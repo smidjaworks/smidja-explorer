@@ -160,7 +160,7 @@ const columns = (): TableColumn<"when" | "what" | "files" | "state">[] => [
   { key: "when", label: t("history.when"), width: "var(--column-short)", mono: true },
   { key: "what", label: t("history.what"), width: "minmax(0, 1fr)" },
   { key: "files", label: t("history.files"), width: "var(--column-short)", align: "end", mono: true },
-  { key: "state", label: t("history.state"), width: "200px" },
+  { key: "state", label: t("history.state"), width: "var(--column-xs)" },
 ];
 
 /** A step as a row: undone or not to be undone, muted. */

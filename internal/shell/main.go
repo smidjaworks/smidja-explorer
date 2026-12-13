@@ -221,9 +221,16 @@ type stores struct {
 	thumbs  *sqlitethumbs.Store
 	vectors *sqlitevec.Store
 	texts   *sqlitevec.Store // textvectors.db: the descriptions' vectors
-	// thumbsRemade says thumbs.db was damaged and set aside, and an empty
-	// one started.
-	thumbsRemade bool
+	// remade says which of the files that are made again were damaged and
+	// set aside, and an empty one started.
+	remade remade
+}
+
+// remade says which damaged files the start set aside and made again
+// empty, for the toasts of board 44.
+type remade struct {
+	thumbs  bool // thumbs.db
+	vectors bool // vectors.db
 }
 
 // openStores opens library.db, thumbs.db and vectors.db in the data folder.
@@ -232,12 +239,12 @@ func openStores(ctx context.Context, dir string) (stores, error) {
 	if err != nil {
 		return stores{}, err
 	}
-	thumbs, remade, err := openRemakeable(ctx, filepath.Join(dir, sqlitethumbs.FileName), sqlitethumbs.Open)
+	thumbs, thumbsRemade, err := openRemakeable(ctx, filepath.Join(dir, sqlitethumbs.FileName), sqlitethumbs.Open)
 	if err != nil {
 		_ = lib.Close()
 		return stores{}, fmt.Errorf("open the thumbnails in %s: %w", dir, err)
 	}
-	vecs, _, err := openRemakeable(ctx, filepath.Join(dir, sqlitevec.FileName), sqlitevec.Open)
+	vecs, vecsRemade, err := openRemakeable(ctx, filepath.Join(dir, sqlitevec.FileName), sqlitevec.Open)
 	if err != nil {
 		_ = thumbs.Close()
 		_ = lib.Close()
@@ -250,7 +257,8 @@ func openStores(ctx context.Context, dir string) (stores, error) {
 		_ = lib.Close()
 		return stores{}, fmt.Errorf("open the descriptions' embeddings in %s: %w", dir, err)
 	}
-	return stores{lib: lib, thumbs: thumbs, vectors: vecs, texts: texts, thumbsRemade: remade}, nil
+	again := remade{thumbs: thumbsRemade, vectors: vecsRemade}
+	return stores{lib: lib, thumbs: thumbs, vectors: vecs, texts: texts, remade: again}, nil
 }
 
 // openRemakeable opens thumbs.db or vectors.db. One that SQLite says is

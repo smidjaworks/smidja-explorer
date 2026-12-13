@@ -1,6 +1,7 @@
 // The health of library.db while the app runs (design board 44): the last
 // check, "Check the library" in Settings › About and diagnostics with its
-// progress, and what the start did to a damaged file, said once by a toast.
+// progress, and what the start did to a damaged file (library.db, thumbs.db,
+// vectors.db), said once by a toast.
 // A damaged file's banner and pill come from the background state (jobs.ts).
 
 import { signal } from "@preact/signals";
@@ -55,6 +56,7 @@ export async function announce(): Promise<void> {
   if (h?.restoredMs) say({ kind: "restored", atMs: h.restoredMs });
   else if (h?.restoreDroppedMs) say({ kind: "restoreDropped", atMs: h.restoreDroppedMs });
   else if (h?.thumbsRemade) say({ kind: "thumbsRemade" });
+  else if (h?.vectorsRemade) say({ kind: "vectorsRemade" });
 }
 
 /** What the last check said, for the status beside "Check the library". */

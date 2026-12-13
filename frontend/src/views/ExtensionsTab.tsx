@@ -1,6 +1,6 @@
 // The Extensions tab (boards 223 to 227): its own column (Discover,
 // Installed, Updates, the sources, Add from a file…, Extension settings)
-// beside the view, or under 960 px the column folded into segments over
+// beside the view, or under the medium breakpoint the column folded into segments over
 // it; an extension's page in the view's place. Opened from Tools, the
 // sidebar's Extensions, Ctrl+Shift+X and every notice about extensions.
 // Escape closes it; Ctrl+1, 2 and 3 go to the views; Ctrl+F finds in
@@ -15,7 +15,7 @@ import { commandFor } from "../keymap";
 import { wantFind } from "../listfind";
 import * as m from "../market";
 import { closeExtensions, extensionsShown, openExtensions } from "../tabs";
-import { useNarrow } from "../ui";
+import { BREAK_MEDIUM, useNarrow } from "../ui";
 import { cx } from "../ui/cx";
 import { ExtensionDialogs } from "./ExtensionDialogs";
 import { ExtensionPage } from "./ExtensionPage";
@@ -65,7 +65,7 @@ export function ExtensionsTab(): JSX.Element | null {
 }
 
 /** Under this width the column folds into segments (board 227). */
-const NARROW_PX = 960;
+const NARROW_PX = BREAK_MEDIUM;
 
 /** The open tab: the column and the view, or the segments over it. */
 function OpenExtensions(): JSX.Element {

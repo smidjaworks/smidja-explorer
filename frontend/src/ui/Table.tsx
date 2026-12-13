@@ -121,12 +121,14 @@ export interface TableProps<T, K extends string> {
    * of its rows under the header.
    */
   virtual?: boolean;
-  /** With `virtual`: the height of every row, default the `row` token (32px). Rows that wrap are not virtual. */
+  /** With `virtual`: the height of every row, default the `row` token (32px), `row-tall` with `lines: 2`. Rows that wrap are not virtual. */
   rowHeight?: number;
   /** With `virtual`: the rows drawn now changed, from `first` up to, not with, `last`; the screen reads what they need. */
   onRange?: (first: number, last: number) => void;
   /** Rows as ListRow `wrap`: cells that are sentences wrap and the row grows. Not with `virtual`. */
   wrap?: boolean;
+  /** Rows as ListRow `lines`: 2 draws every row two lines tall (`row-tall`), the header one line. */
+  lines?: 1 | 2;
   /** Names the table. */
   "aria-label": string;
 }
@@ -335,6 +337,8 @@ interface RowContext<K extends string> {
   opens: boolean;
   /** Rows as ListRow wrap. */
   wrap: boolean;
+  /** Rows as ListRow lines. */
+  lines: 1 | 2;
   r: Rows;
   win: TableWindow;
 }
@@ -343,6 +347,7 @@ interface RowContext<K extends string> {
 function rowProps<K extends string>(view: TableRow, place: number, x: RowContext<K>): ListRowProps {
   const props: ListRowProps = { columns: x.tracks, cells: tableCells(view.cells, x.columns), place };
   if (x.wrap) props.wrap = true;
+  if (x.lines === 2) props.lines = 2;
   if (x.win.on) props.rowIndex = place + 2;
   if (view.muted) props.muted = true;
   if (view.tone) props.tone = view.tone;
@@ -520,7 +525,7 @@ export function Table<T, K extends string>(props: TableProps<T, K>): JSX.Element
   const win = useTableWindow({
     on,
     runs: layoutRuns(runs),
-    rowHeight: props.rowHeight ?? rowHeightNow(),
+    rowHeight: props.rowHeight ?? rowHeightNow(props.lines),
     maxHeight: props.maxHeight,
     box: table,
     onRange: props.onRange,
@@ -534,6 +539,7 @@ export function Table<T, K extends string>(props: TableProps<T, K>): JSX.Element
     grid,
     opens: onOpen !== undefined,
     wrap: props.wrap === true && !virtual,
+    lines: props.lines ?? 1,
     r,
     win,
   };

@@ -130,7 +130,7 @@ function Checking({ progress: p }: CheckingProps): JSX.Element {
       />
       <div class="tagcheck__actions">
         <Button size="sm" variant="plain" icon="pause" onClick={() => void suggesting.pauseModels()}>
-          {t("tagcheck.pause")}
+          {t("lines.models.pause")}
         </Button>
       </div>
     </div>

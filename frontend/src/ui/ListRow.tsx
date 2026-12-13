@@ -22,6 +22,8 @@ export interface ListCell {
   sort?: "ascending" | "descending";
   /** Its words in the tone's colour: a state said in a word, such as Done or Failed. */
   tone?: "ok" | "warn" | "danger";
+  /** In a row of two lines: the words run onto the second line, cut with … after it (a description), in the row's colour. */
+  lines?: 2;
 }
 
 export interface ListRowProps {
@@ -38,6 +40,12 @@ export interface ListRowProps {
   tone?: "warn" | "danger";
   /** Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top. Not on the header. */
   wrap?: boolean;
+  /**
+   * 2: a row of two lines, the `row-tall` token high: a cell with `lines: 2` runs onto the second line, a picture two
+   * `thumb-xs` tall fits beside the name, the other cells keep one line; the chosen row keeps the name's weight. Not on
+   * the header.
+   */
+  lines?: 1 | 2;
   /** In a virtual Table: the row's place among all the rows and the header, from 1 (aria-rowindex). */
   rowIndex?: number;
   /** In a Table that chooses rows: whether this row is the one chosen, said as aria-selected. Default: `selected` when set. */
@@ -68,6 +76,8 @@ export interface BodyCellProps {
   cell: ListCell;
   /** The row is in a grid: the cell is a `gridcell`. */
   grid: boolean;
+  /** The row is two lines tall: a cell with `lines: 2` runs onto the second. */
+  two: boolean;
 }
 
 const COLUMNS = "minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)";
@@ -147,10 +157,11 @@ function CellPress({ cell, onClick }: CellPressProps): JSX.Element {
 }
 
 /** One cell of a row that is not the header. */
-function BodyCell({ cell, grid }: BodyCellProps): JSX.Element {
+function BodyCell({ cell, grid, two }: BodyCellProps): JSX.Element {
   const classes = cx(
     cell.mono && "ap-mono",
     cell.tone && `ap-lrow__cell--${cell.tone}`,
+    two && cell.lines === 2 && "ap-lrow__cell--two",
     cell.align === "end" && "is-end",
   );
   return (
@@ -167,10 +178,11 @@ interface RowLook {
   muted: boolean;
   tone: ListRowProps["tone"] | undefined;
   wrap: boolean;
+  two: boolean;
 }
 
-/** The classes of a row's look: the header, chosen, muted, its tone's bar, its cells that wrap. */
-const rowClasses = ({ header, selected, muted, tone, wrap }: RowLook): string =>
+/** The classes of a row's look: the header, chosen, muted, its tone's bar, its cells that wrap, two lines tall. */
+const rowClasses = ({ header, selected, muted, tone, wrap, two }: RowLook): string =>
   cx(
     "ap-lrow",
     header && "is-header",
@@ -178,6 +190,7 @@ const rowClasses = ({ header, selected, muted, tone, wrap }: RowLook): string =>
     muted && "is-muted",
     !header && tone && `ap-lrow--${tone}`,
     !header && wrap && "ap-lrow--wrap",
+    !header && two && "ap-lrow--two",
   );
 
 /** One row of a table. Rows with columns go in a Table; a ListRow alone is for one row in a panel. */
@@ -189,6 +202,7 @@ export function ListRow({
   muted = false,
   tone,
   wrap = false,
+  lines = 1,
   rowIndex,
   "aria-selected": ariaSelected = selected ? true : undefined,
   "aria-describedby": describedBy,
@@ -201,7 +215,8 @@ export function ListRow({
   drop,
 }: ListRowProps): JSX.Element {
   const dropping = useDrop<HTMLDivElement>(header ? undefined : drop);
-  const classes = cx(rowClasses({ header, selected, muted, tone, wrap }), dropping.classes);
+  const two = lines === 2 && !header;
+  const classes = cx(rowClasses({ header, selected, muted, tone, wrap, two }), dropping.classes);
   return (
     <div
       {...dropping.attributes}
@@ -221,7 +236,9 @@ export function ListRow({
     >
       {cells
         .map(asCell)
-        .map((cell, i) => (header ? <HeaderCell key={i} cell={cell} /> : <BodyCell key={i} cell={cell} grid={grid} />))}
+        .map((cell, i) =>
+          header ? <HeaderCell key={i} cell={cell} /> : <BodyCell key={i} cell={cell} grid={grid} two={two} />,
+        )}
     </div>
   );
 }

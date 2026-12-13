@@ -15,7 +15,7 @@ import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as seq from "../sequences";
 import * as si from "../standin";
 import { asTurn } from "../transform";
-import { Button, GridTile, Heading, Status, Strip } from "../ui";
+import { Button, GridTile, Heading, Status, Strip, type TileTick } from "../ui";
 import * as v from "../viewer";
 import { plainTitle, tileType } from "./kind";
 import { tileTurn } from "./look";
@@ -42,6 +42,8 @@ export interface RowPictureProps {
   label?: string;
   /** Only suggested: a sequence's offered step, dashed (board 117). */
   suggested?: boolean;
+  /** A tick at its top left, where the picture is picked (board 128). */
+  tick?: TileTick;
 }
 
 export interface FilmProps {
@@ -51,9 +53,9 @@ export interface FilmProps {
 }
 
 /** A file's picture as a tile of a strip, or its kind when it has none to show. */
-export function RowPicture({ row, current, height, label, suggested = false }: RowPictureProps): JSX.Element {
+export function RowPicture({ row, current, height, label, suggested = false, tick }: RowPictureProps): JSX.Element {
   const state = current ? "selected" : "default";
-  const caption = label === undefined || label === "" ? {} : { label };
+  const caption = { ...(label === undefined || label === "" ? {} : { label }), ...(tick ? { tick } : {}) };
   const src = si.hasNoPreview(row) ? undefined : pictureUrl(row, failedPictures.value);
   if (src === undefined) {
     return (

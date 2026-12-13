@@ -2,7 +2,9 @@
 // Add, the trust line, the summary, one ExtensionCard row per extension
 // with its own switch and Open, and More to discover under a short list;
 // none yet, an EmptyState pointing to Discover with the first extensions
-// of the lists read. While every extension is off a Banner leads the
+// of the lists read, or to Sources while no source is readable. While the
+// list is read a TabState says so; a read that failed is LoadFailed with
+// Try again (board 75). While every extension is off a Banner leads the
 // list. Up and Down move between the rows, Space switches the row's
 // extension. The only markup written here is layout.
 
@@ -12,21 +14,24 @@ import type { Extension } from "../api";
 import * as x from "../extensions";
 import { waitingUpdates } from "../extensionsview";
 import { compareText, formatNumber, t } from "../i18n";
+import * as m from "../market";
+import { readable } from "../marketstate";
 import { listedUpdate } from "../marketupdates";
 import * as s from "../state";
 import { openExtensions } from "../tabs";
-import { Banner, EmptyState, ExtensionCard, Heading, MenuButton, useNarrow } from "../ui";
+import { BREAK_NARROW, Banner, EmptyState, ExtensionCard, Heading, MenuButton, TabState, useNarrow } from "../ui";
 import type { MenuEntry, Point } from "../ui";
 import { takeFocus } from "../ui/focus";
 import { iconOf } from "./ExtensionParts";
-import { ExtensionsMore, ExtensionsStarters } from "./ExtensionsMore";
+import { ExtensionsMore, ExtensionsStarters, startersShown } from "./ExtensionsMore";
 import { TrustLine } from "./ExtensionsTrust";
 import { installedSummary, rowLine, rowState } from "./installedText";
 import { MenuAt } from "./MenuAt";
 import { RefusedBanner } from "./RefusedBanner";
+import { TabFailed } from "./ToolTab";
 
 /** Under this width a row drops its line (board 227). */
-const NARROW_PX = 720;
+const NARROW_PX = BREAK_NARROW;
 
 /** Installed: the refusals, the head, and the list or the empty state once the list is read. */
 export function ExtensionsInstalled(): JSX.Element {
@@ -34,7 +39,9 @@ export function ExtensionsInstalled(): JSX.Element {
   return (
     <>
       <RefusedBanner title={t("ext.refused")} error={x.refused.value} onDismiss={x.dismiss} />
-      <RefusedBanner title={t("ext.failed")} error={x.failed.value} onDismiss={() => void x.load()} />
+      {x.failed.value ? (
+        <TabFailed title={t("ext.failed")} error={x.failed.value} onRetry={() => void x.load()} />
+      ) : null}
       <InstalledHead count={l?.extensions.length ?? 0} />
       <TrustLine />
       {l !== null && !l.on && l.extensions.length > 0 ? (
@@ -42,9 +49,16 @@ export function ExtensionsInstalled(): JSX.Element {
           {t("ext.all.offBanner")}
         </Banner>
       ) : null}
-      {l === null ? null : l.extensions.length === 0 ? <InstalledNone /> : <InstalledList list={l.extensions} />}
+      <InstalledBody />
     </>
   );
+}
+
+/** The list, none yet, or while it is first read, the note; nothing in its place when that read failed. */
+function InstalledBody(): JSX.Element | null {
+  const l = x.list.value;
+  if (l === null) return x.failed.value ? null : <TabState state="loading" title={t("ext.reading")} />;
+  return l.extensions.length === 0 ? <InstalledNone /> : <InstalledList list={l.extensions} />;
 }
 
 export interface InstalledHeadProps {
@@ -77,19 +91,29 @@ function InstalledHead({ count }: InstalledHeadProps): JSX.Element {
   );
 }
 
-/** None installed yet: what an extension is, Open Discover, and the first ones listed; Add in the head and the column add from a file. */
+/** The sources were read and none on is readable: Discover has nothing to show. */
+function noSource(): boolean {
+  const state = m.state.value;
+  return state !== null && !state.sources.some(readable);
+}
+
+/** The empty state's body and button: the starters below, Discover, or with no source readable, Sources (board 224). */
+function noneWays(): { body: string; action: string; onAction: () => void } {
+  if (noSource())
+    return { body: t("ext.empty.bodyNoSource"), action: t("market.openSources"), onAction: m.openSources };
+  const discover = { action: t("extab.openDiscover"), onAction: () => openExtensions("discover") };
+  return { body: t(startersShown() ? "ext.empty.body" : "ext.empty.bodyDiscover"), ...discover };
+}
+
+/** None installed yet: what an extension is, its way on, and the first ones listed; Add in the head and the column add from a file. */
 function InstalledNone(): JSX.Element {
+  const { body, action, onAction } = noneWays();
   return (
     <>
-      <EmptyState
-        icon="extension"
-        title={t("ext.empty.title")}
-        action={t("extab.openDiscover")}
-        onAction={() => openExtensions("discover")}
-      >
-        {t("ext.empty.body")}
+      <EmptyState icon="extension" title={t("ext.empty.title")} action={action} onAction={onAction}>
+        {body}
       </EmptyState>
-      <ExtensionsStarters />
+      {noSource() ? null : <ExtensionsStarters />}
     </>
   );
 }
@@ -134,7 +158,7 @@ function InstalledList({ list }: InstalledListProps): JSX.Element {
 
 export interface InstalledRowProps {
   e: Extension;
-  /** Under 720 px: no line. */
+  /** Under the narrow breakpoint: no line. */
   narrow: boolean;
 }
 

@@ -100,12 +100,12 @@ GROUP_TEXT = {"lisa": "A young woman in a white dress sits in a carved chair, he
 
 def states():
     """The side in its other states, each one panel."""
-    making = side(body=col(c("Status", "Grouping the descriptions", st="display: flex", tone="warn", detail="the first time, about a minute for 100,000")
-                            + small("The list at the right works all along. The groups come when they are made; after that, new descriptions join them in the background.")))
+    making = side(body=col(c("Status", "Reading the groups…", st="display: flex", tone="warn")
+                            + small("The list at the right works all along.")))
     nomodel = side(body=col(text("Groups need the text model: it reads each description into a vector, as search by meaning does.")
                              + row(btn("Open Models", size="sm"))))
-    none = side(body=bar() + col(allrow(True), gap=4) + col(text("No descriptions alike enough at 80 %.") + small("Looser groups more of them; a group needs three pictures."), gap=2, st="padding: 8px 6px"))
-    return div(col(cap("Being made, the first time") + making, st="flex: none") + col(cap("Without the text model") + nomodel, st="flex: none")
+    none = side(body=bar() + col(allrow(True), gap=4) + col(text("No descriptions alike enough at 80 %.") + small("Looser groups more of them; a group needs three pictures, and new descriptions join the groups in the background."), gap=2, st="padding: 8px 6px"))
+    return div(col(cap("While the groups are read") + making, st="flex: none") + col(cap("Without the text model") + nomodel, st="flex: none")
                + col(cap("No group at this likeness") + none, st="flex: none"), "display: flex; gap: 16px; align-items: flex-start")
 
 
@@ -125,10 +125,9 @@ def body241():
 def lines(keys):
     cols = [{"key": "p", "label": "", "width": "56px"}, {"key": "n", "label": "Name", "width": "200px"}, {"key": "d", "label": "Description", "width": "minmax(0, 1fr)"},
             {"key": "f", "label": "Folder", "width": "120px"}, {"key": "w", "label": "Described", "width": "100px", "align": "end", "mono": True}]
-    rs = [{"key": k, "cells": [{"text": el("GridTile", src=src(k), height=40)}, fname(k),
-                               {"text": J(f"h('span', {{display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal', fontWeight: 400}}, {js(bd.DESC[k][0])})")},
+    rs = [{"key": k, "cells": [{"text": el("GridTile", src=src(k), height=48)}, fname(k), {"text": bd.DESC[k][0], "lines": 2},
                                PICS[k][3].split("/")[0], {"text": bd.DESC[k][5], "mono": True, "align": "end"}]} for k in keys]
-    return c("Table", st="display: flex", aria_label="Descriptions", columns=cols, rows=rs, chosen=keys[0], wrap=True)
+    return c("Table", st="display: flex", aria_label="Descriptions", columns=cols, rows=rs, chosen=keys[0], lines="2")
 
 
 def how():

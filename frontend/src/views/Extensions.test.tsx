@@ -39,14 +39,15 @@ const addFromFile = async (): Promise<HTMLElement> => {
 };
 
 describe("the Extensions tab's Installed and Settings › Extensions", () => {
-  it("keeps Settings › Extensions after Assistants, and starts Installed with Open Discover and Add from a file", async () => {
+  it("keeps Settings › Extensions after Assistants, and starts Installed with Add from a file, and Open Sources while no source is readable (board 224)", async () => {
     await opened([]);
     await withSettings();
     const sections = within(screen.getByRole("navigation", { name: "Sections of the settings" }));
     const names = sections.getAllByRole("button").map((b) => b.textContent);
     expect(names.indexOf("Extensions")).toBe(names.indexOf("Assistants (MCP)") + 1);
     expect(await screen.findByText("No extensions yet")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open Discover" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open Sources" })).toBeTruthy(); // the shipped sources: none readable yet
+    expect(screen.queryByRole("button", { name: "Open Discover" })).toBeNull();
     fireEvent.click(await addFromFile());
     expect(await screen.findByRole("dialog", { name: "Add an extension from a file" })).toBeTruthy();
   });

@@ -15,3 +15,6 @@ export type GridToken = keyof typeof GRID_SPACING;
 
 /** The row token (size.row) in pixels: a row of a table or list, the same whatever the grids' spacing. */
 export const ROW = 32;
+
+/** The row-tall token (size.row-tall) in pixels: a row of two lines (ListRow lines 2). */
+export const ROW_TALL = 56;

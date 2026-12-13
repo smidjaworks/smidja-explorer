@@ -1,7 +1,8 @@
 // Recognise by face in the tag manager's panel as drawn (boards 146 and
 // 147), over a fake API: the switch on a person tag and on no other, its
 // state line, the way to Settings › Models, the faces used with their menu,
-// and the pictures that gave no face.
+// and the pictures that gave no face; folded at first with its line (board
+// 243).
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -57,6 +58,7 @@ async function opened(which: "Mira Hoshi" | "Shenhe" = "Mira Hoshi") {
   const tm = await import("../tagmanager");
   const { TagManager } = await import("./TagManager");
   tabs.openTags();
+  (await import("../metadata")).setOpen("tagFaces", true);
   render(<TagManager />);
   await screen.findByRole("grid");
   tm.choose(chosen);
@@ -74,6 +76,18 @@ describe("Recognise by face in the tag's panel", () => {
     const toggle = await screen.findByRole("switch", { name: "Recognise by face" });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(screen.queryByRole("button", { name: "Make it a person" })).toBeNull();
+  });
+
+  it("is folded at first with its line, and opens on a press, kept with the panel's folds (board 243)", async () => {
+    const { api } = await opened();
+    const meta = await import("../metadata");
+    meta.setOpen("tagFaces", false);
+    await vi.waitFor(() => expect(screen.queryByRole("switch", { name: "Recognise by face" })).toBeNull());
+    expect(screen.getByText("Off")).toBeTruthy();
+    const fold = screen.getByRole("region", { name: "Recognise by face" });
+    fireEvent.click(within(fold).getByRole("button", { name: "Recognise by face" }));
+    await screen.findByRole("switch", { name: "Recognise by face" });
+    expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ tagFaces: true }));
   });
 
   it("opens on the people from the viewer's toast, the tags of kind Person listed", async () => {

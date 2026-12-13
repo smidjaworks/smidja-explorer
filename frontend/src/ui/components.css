@@ -561,6 +561,10 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:var(--chip
 .ap-check--picture .ap-check__box{background:var(--panel, #ffffff)}
 .ap-lrow--wrap{height:auto;min-height:var(--row, 32px);align-items:start;padding-block:var(--space-1, 4px)}
 .ap-lrow--wrap span{white-space:normal;overflow-wrap:anywhere}
+.ap-lrow--two{height:var(--row-tall, 56px);padding-block:var(--space-1, 4px)}
+.ap-lrow--two.is-selected span{font-weight:inherit}
+.ap-lrow span.ap-lrow__cell--two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;color:inherit}
+.ap-lrow span.ap-lrow__cell--two span{white-space:normal;color:inherit}
 .ap-lrow__press{padding:0;border:0;border-radius:4px;background:transparent;color:var(--text, #151515);font:inherit;cursor:pointer}
 .ap-lrow__press:hover{text-decoration:underline}
 .ap-table--virtual{flex:1;min-height:0;overflow:auto}

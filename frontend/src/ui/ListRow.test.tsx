@@ -116,6 +116,24 @@ describe("ListRow", () => {
     expect(body?.className).toContain("ap-lrow--wrap");
   });
 
+  it("draws a row of two lines, its cell with lines: 2 running onto the second, never the header", () => {
+    render(
+      <>
+        <ListRow header lines={2} cells={["Name", "Description"]} />
+        <ListRow lines={2} cells={["a.png", { text: "A knight at dusk", lines: 2 }]} />
+        <ListRow cells={["b.png", { text: "One line", lines: 2 }]} />
+      </>,
+    );
+    const [head, two, one] = screen.getAllByRole("row");
+    expect(head?.className).not.toContain("ap-lrow--two");
+    expect(two?.className).toContain("ap-lrow--two");
+    expect(one?.className).not.toContain("ap-lrow--two");
+    const cells = screen.getAllByRole("cell");
+    expect(cells[1]?.className).toBe("ap-lrow__cell--two");
+    expect(cells[0]?.hasAttribute("class")).toBe(false);
+    expect(cells[3]?.hasAttribute("class")).toBe(false);
+  });
+
   it("sets a cell at the end of its column, the header's arrow before its words there", () => {
     render(
       <>

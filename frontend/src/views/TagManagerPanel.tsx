@@ -1,14 +1,15 @@
-// The chosen tag in the tag manager (design boards 32, 38 and 243), laid
-// out in two columns that fold into one in a narrow panel: at the first its
-// picture (board 230) and name,
-// its files and suggested files, kind and series, which files it applies
-// to (board 59), a person's Recognise by face (TagManagerFaces.tsx), its other names and
-// relations (TagManagerIdentity.tsx), its description with the hint of why
-// to write one, its links (board 111), how it is scored (phase 4) with
-// "Find images for this tag", how it is suggested from the descriptions
-// (TagManagerContext.tsx); across the bottom, what can be done with it.
-// Every change is saved at once: a name on Enter or on leaving the field, a
-// description on leaving it. The only markup written here is layout.
+// The chosen tag in the tag manager (design boards 32, 38 and 243), in one
+// column at most two columns wide: its picture (board 230) and name, its
+// files and suggested files, kind and which files it applies to (board 59),
+// its other names (TagManagerIdentity.tsx), its description with the hint of
+// why to write one, its links (board 111) and relations; then the rarely used
+// sections, folded with a line each (TagManagerFolds.tsx): how it is scored
+// (phase 4) with "Find images for this tag", how it is suggested from the
+// descriptions (TagManagerContext.tsx), a character's series and a person's
+// Recognise by face (TagManagerFaces.tsx); across the bottom, what can be
+// done with it. Every change is saved at once: a name on Enter or on leaving
+// the field, a description on leaving it. The only markup written here is
+// layout.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
@@ -31,6 +32,7 @@ import { OtherNames, Relations, SeriesChips } from "./TagManagerIdentity";
 import { HowSuggested, TagLinks } from "./TagManagerContext";
 import { ByFace } from "./TagManagerFaces";
 import { TagPicture } from "./TagPicture";
+import { TagFold, scoringSummary } from "./TagManagerFolds";
 import { pictureLines } from "./TagPictureMenu";
 import { describes } from "../tagcontext";
 
@@ -38,45 +40,36 @@ export interface TagPanelProps {
   tag: Tag;
 }
 
-/** Everything about one tag: what it is and is called, what it means and how it is found, then the actions (board 243). */
+/** Everything about one tag: what it is, is called and means, the rarely used sections folded, then the actions (board 243). */
 export function TagPanel({ tag }: TagPanelProps): JSX.Element {
   return (
     <div class="tagman__tag">
       <div class="tagman__form">
-        <WhatItIs tag={tag} />
-        <WhatItMeans tag={tag} />
+        <PanelHead tag={tag} />
+        <Counts tag={tag} />
+        <div class="tagman__choices">
+          <KindPicker tag={tag} />
+          <MediaChoice tag={tag} />
+        </div>
+        <OtherNames tag={tag} />
+        <Description key={tag.description} tag={tag} />
+        <TagLinks key={tag.id} tag={tag} />
+        <Relations tag={tag} />
+        <RarelyUsed tag={tag} />
       </div>
       <Actions tag={tag} />
     </div>
   );
 }
 
-/** The first column: the picture and name, the counts, kind and Applies to, by face, the series, the other names and the relations. */
-function WhatItIs({ tag }: TagPanelProps): JSX.Element {
+/** The rarely used sections, each folded with its line (board 243): how it is scored and suggested, the series, by face. */
+function RarelyUsed({ tag }: TagPanelProps): JSX.Element {
   return (
-    <div class="tagman__part">
-      <PanelHead tag={tag} />
-      <Counts tag={tag} />
-      <div class="tagman__choices">
-        <KindPicker tag={tag} />
-        <MediaChoice tag={tag} />
-      </div>
-      <ByFace tag={tag} />
-      {tag.type === "character" ? <SeriesChips tag={tag} /> : null}
-      <OtherNames tag={tag} />
-      <Relations tag={tag} />
-    </div>
-  );
-}
-
-/** The second column: the description, the links, how it is scored and how it is suggested. */
-function WhatItMeans({ tag }: TagPanelProps): JSX.Element {
-  return (
-    <div class="tagman__part">
-      <Description key={tag.description} tag={tag} />
-      <TagLinks tag={tag} />
+    <div class="tagman__folds">
       {scoring.shown() ? <Scoring tag={tag} /> : null}
       <HowSuggested tag={tag} />
+      {tag.type === "character" ? <SeriesChips tag={tag} /> : null}
+      <ByFace tag={tag} />
     </div>
   );
 }
@@ -341,17 +334,19 @@ function scoringRows(sc: scoring.Scored): { label: string; value: string }[] {
   return rows;
 }
 
-/** How the tag is scored, and "Find images for this tag" once it can be. */
+/** How the tag is scored, and "Find images for this tag" once it can be; folded with its line (board 243). */
 function Scoring({ tag }: TagPanelProps): JSX.Element {
   const sc = scoring.scoredOf(tag);
   return (
-    <div class="tagman__counts tagman__scoring">
+    <TagFold part="tagScoring" title={t("tagman.scoring")} summary={scoringSummary(sc)}>
       <PropertyList items={scoringRows(sc)} />
       {sc.how === "none" ? null : (
-        <Button size="sm" onClick={() => findImagesFor(tag.id)}>
-          {t("tagmatch.find")}
-        </Button>
+        <div class="tagman__row-actions">
+          <Button size="sm" onClick={() => findImagesFor(tag.id)}>
+            {t("tagmatch.find")}
+          </Button>
+        </div>
       )}
-    </div>
+    </TagFold>
   );
 }

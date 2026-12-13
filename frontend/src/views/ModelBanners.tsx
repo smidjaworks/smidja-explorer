@@ -72,6 +72,12 @@ export function FolderBanner(): JSX.Element | null {
   );
 }
 
+/** The way on from a refused move (board 45): the log when a file could not be copied, else another folder. */
+function refusedAction(): { action: string; onAction: () => void } {
+  if (folder.failedCopy()) return { action: t("action.openLogFolder"), onAction: () => void folder.showLog() };
+  return { action: t("models.move.chooseAnother"), onAction: () => void folder.chooseAnother(t("models.folder.pick")) };
+}
+
 /** A folder that cannot take the models, a move under way, a move refused, and the old copies a move left. */
 export function FolderNotes(): JSX.Element {
   const moving = folder.move.value?.moving ? folder.move.value : null;
@@ -84,12 +90,7 @@ export function FolderNotes(): JSX.Element {
         <Banner title={t("models.move.moving.title", { path: moving.to })}>{t("models.move.moving.body")}</Banner>
       ) : null}
       {refused ? (
-        <Banner
-          tone="danger"
-          title={t("models.move.refused")}
-          action={t("settings.library.dismiss")}
-          onAction={folder.dismiss}
-        >
+        <Banner tone="danger" title={t("models.move.refused")} {...refusedAction()}>
           {errorText(refused)}
         </Banner>
       ) : null}
