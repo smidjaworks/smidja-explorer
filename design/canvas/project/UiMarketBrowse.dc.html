@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Browse: search, sort, the extensions of every source</title>
+<title>Discover: search, sort, the extensions of every source</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
 <script src="ds/atelier-paper/components/bundle.js"></script>
@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
-<!-- 207 Settings › Extensions › Browse -->
+<!-- 207 Settings › Extensions › Discover -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 207, Browse: the extensions every switched-on source lists, as ExtensionCards (stage 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: a card shows one Status in ExtensionCard's order, {version} revoked (the installed version), Below your least level, Needs smidja explorer {version}, then an update to review or Installed (fix/board-gaps); below the least level or needing a newer app it is muted with Install off and its reason; No source can be read yet takes the grid's place; under 720 px each extension is a row (fix/board-gaps)" style="display: flex">Built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 207, Discover: the extensions every switched-on source lists, as ExtensionCards (stage 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: a card shows one Status in ExtensionCard's order, {version} revoked (the installed version), Below your least level, Needs smidja explorer {version}, then an update to review or Installed (fix/board-gaps); below the least level or needing a newer app it is muted with Install off and its reason; No source can be read yet takes the grid's place; under 720 px each extension is a row (fix/board-gaps)" style="display: flex">Built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -68,7 +68,7 @@ body{margin:0}
 <div style="max-width: 640px; display: flex; flex-direction: column; gap: 8px">
 <sc-for list="{{narrow}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ExtensionCard" name="{{c.name}}" publisher="{{c.publisher}}" icon="{{c.icon}}" src="{{c.src}}" summary="{{c.summary}}" level="{{c.level}}" level-detail="{{c.levelDetail}}" state="{{c.state}}" state-label="{{c.stateLabel}}" action="{{c.action}}" layout="row" style="display: flex"></x-import></sc-for>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Built 2026-12-11 on fix/board-gaps: ExtensionCard's layout row in Browse under 720 px, measured on the list (useNarrow)" style="display: flex">Built: rows when narrow</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Built 2026-12-11 on fix/board-gaps: ExtensionCard's layout row in Discover under 720 px, measured on the list (useNarrow)" style="display: flex">Built: rows when narrow</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -151,7 +151,7 @@ const sections = [
   { title: "Data", rows: [{ label: "Backup and transfer" }, { label: "Thumbnails" }, { label: "Storage" }] },
   { title: "App", rows: [{ label: "Window and tray" }, { label: "Appearance" }, { label: "Language" }, { label: "Privacy" }, { label: "Assistants (MCP)" }, { label: "Extensions", current: true, note: "3 on" }, { label: "Keyboard" }, { label: "Updates" }, { label: "About and diagnostics" }] },
 ];
-const segments = [{ value: "installed", label: "Installed" }, { value: "browse", label: "Browse" }, { value: "updates", label: "Updates (2)" }];
+const segments = [{ value: "installed", label: "Installed" }, { value: "browse", label: "Discover" }, { value: "updates", label: "Updates (2)" }];
 const sortItems = [{ label: "Name", value: "name", checked: true }, { label: "Newest version first", value: "published" }, { label: "Publisher", value: "publisher" }];
 const sourceItems = [{ label: "Every source", value: "all", checked: true }, "-", { label: "smidja marketplace", value: "market" }, { label: "smidja-explorer-extensions", value: "github" }];
 const M = "smidja marketplace", G = "smidja-explorer-extensions";
@@ -174,7 +174,7 @@ const keys = [
   "Ctrl+F goes to the search; typing filters as it goes, on this computer; Down from the search goes to the first card.",
   "Tab order: segments, search, Sort, From, Only ones I can install, Read again, Sources, then each card's name and its button, in reading order.",
   "A card's name is its one press: Enter or a click anywhere on the card opens its page (board 208); the focus ring is the card's.",
-  "Back from an item's page (Alt+Left, or the Browse button) returns the focus to the card it came from, the search and scroll kept.",
+  "Back from an item's page (Alt+Left, or the Discover button) returns the focus to the card it came from, the search and scroll kept.",
   "Escape in the search with words clears them.",
 ];
 const goCalls = [
@@ -189,7 +189,7 @@ const rules = [
   { n: "3", text: "One extension is one card, however many sources list it; the source it installs from is the marketplace first." },
   { n: "4", text: "Sorts are neutral: name, newest version, publisher. Never by downloads, ratings or anything a source could buy." },
   { n: "5", text: "A level is the version's, through TrustMark; a static source's at most Signed." },
-  { n: "6", text: "A card's button only opens the review (board 209) or the page; nothing installs from Browse in one press." },
+  { n: "6", text: "A card's button only opens the review (board 209) or the page; nothing installs from Discover in one press." },
   { n: "7", text: "Only ones I can install hides what needs a newer app; without it they show, muted. Below the least level a card is muted with Install off and its reason; the filter does not hide it." },
   { n: "8", text: "One source's failure never hides the others' cards: a Banner per failing source over the grid." },
 ];
@@ -197,7 +197,7 @@ const questions = [
   { n: "B1", text: "Default sort: Name. Built as recommended; Newest version first is one press away, and nothing in the list can be gamed." },
   { n: "B2", text: "Categories (board 200 showed Sources, Tags, Views, Study tools): the index has none. Recommended: none now; a filter by what an extension adds (a part in the viewer, commands, a tab), from its hooks in the index, when the list is long enough to need it." },
   { n: "B3", text: "Show what cannot be installed here (below the least level, needs a newer app)? Built: shown muted, with Only ones I can install to hide what needs a newer app; below the least level, Install is off with its reason; each says why as its Status (fix/board-gaps)." },
-  { n: "B4", text: "Updates as a third segment with its count, rather than only in each Installed row. Built as recommended: Installed, Browse, Updates (2)." },
+  { n: "B4", text: "Updates as a third segment with its count, rather than only in each Installed row. Built as recommended: Installed, Discover, Updates (2)." },
 ];
 const belowState = { disabled: true, reason: "Below your least level" };
 return { pics, belowState, yes: true, no: false, sections, segments, sortItems, sourceItems, cards, narrow, intended, keys, goCalls, rules, questions };
