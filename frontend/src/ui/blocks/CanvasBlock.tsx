@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../../i18n";
 import { Banner } from "../Banner";
 import { CanvasFrame } from "../CanvasFrame";
+import { takeFocus } from "../focus";
 import { useLatest } from "../latest";
 import { bridge, heightWithin, type BridgeWays, type ToComponent } from "./bridge";
 import type { BlockProps } from "./env";
@@ -165,7 +166,7 @@ function Canvas({ block, env, host, src }: CanvasProps): JSX.Element {
   const [size, resize] = useHeight(block, PLACE_LIMIT[env.place], host.overgrown);
   const focused = useFocusInside(frame);
   const [address] = useState(() => `${src}?theme=${host.theme}`); // the theme after it is told by message
-  const escape = (): void => wrap.current?.focus();
+  const escape = (): void => void takeFocus(wrap.current);
   const post = useBridge(frame, { host, component: block.component ?? "", resize, escape });
   useTold(loads === 1, block, host, env.pickedFiles, post);
   // A second load is the frame gone somewhere of its own: it is taken away, and nothing more is told or heard.

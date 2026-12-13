@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
-	"net/http"
 	"path/filepath"
 	"slices"
 
@@ -210,58 +209,64 @@ func (ds *dialogs) canvasShown(ext, src, token string) (string, bool) {
 // the answer never says which.
 var errNotServed = errors.New("not served")
 
-// ServeCanvas answers the route of the extensions' components
-// (canvas.Served): a component's entry or one of its files, or an inline
-// document. Every answer carries the policy; what is not served is not
-// found, with no word of why.
-func (x *Extensions) ServeCanvas(w http.ResponseWriter, r *http.Request) {
-	t, ok := canvas.Parse(r.URL.Path)
+// Answer is what a route of the extensions' is answered with, as plain
+// data: the feature makes no request and writes none (only
+// internal/extensions/call speaks HTTP to an extension), so internal/app
+// writes it. Status is the HTTP status.
+type Answer struct {
+	Status  int
+	Headers []canvas.Header
+	Body    []byte
+}
+
+// The statuses an Answer carries.
+const (
+	statusOK          = 200
+	statusNotModified = 304
+	statusNotFound    = 404
+	statusNotAllowed  = 405
+)
+
+// Canvas answers the route of the extensions' components (canvas.Served)
+// for a request of method to path, come to origin (its scheme and host,
+// "" when it named no host): a component's entry or one of its files, or
+// an inline document. Every answer carries the policy; what is not served
+// is not found, with no word of why.
+func (x *Extensions) Canvas(ctx context.Context, method, path, origin string) Answer {
+	t, ok := canvas.Parse(path)
 	folder := ""
 	if ok {
 		folder = t.Folder()
 	}
-	for _, h := range canvas.Headers(originOf(r), folder) {
-		w.Header().Set(h.Name, h.Value)
+	ans := Answer{Status: statusOK, Headers: canvas.Headers(origin, folder)}
+	if method != "GET" && method != "HEAD" {
+		ans.Status = statusNotAllowed
+		return ans
 	}
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	body, kind, err := x.canvasBody(r, t, ok)
+	body, kind, err := x.canvasBody(ctx, t, ok)
 	if err != nil {
 		if !errors.Is(err, errNotServed) {
 			logger.Warn("an extension's component is not served", "extension", t.Extension, "component", t.Component, "err", err)
 		}
-		http.Error(w, "not found", http.StatusNotFound)
-		return
+		ans.Status = statusNotFound
+		return ans
 	}
-	w.Header().Set("Content-Type", kind)
-	if r.Method == http.MethodGet {
-		_, _ = w.Write(body)
+	ans.Headers = append(ans.Headers, canvas.Header{Name: "Content-Type", Value: kind})
+	if method == "GET" {
+		ans.Body = body
 	}
-}
-
-// originOf is the scheme and host a request came to, for the policy's
-// "self" written out; "" when the request names no host.
-func originOf(r *http.Request) string {
-	if r.Host == "" {
-		return ""
-	}
-	if r.TLS != nil || r.URL.Scheme == "https" {
-		return "https://" + r.Host
-	}
-	return "http://" + r.Host
+	return ans
 }
 
 // canvasBody is what a target is answered with and its type: an inline
 // document, a component's entry (each with the tokens and the app's lines
 // first) or one of its files. errNotServed unless the extension may be
 // called and a view kept now shows that canvas.
-func (x *Extensions) canvasBody(r *http.Request, t canvas.Target, ok bool) ([]byte, string, error) {
+func (x *Extensions) canvasBody(ctx context.Context, t canvas.Target, ok bool) ([]byte, string, error) {
 	if !ok {
 		return nil, "", errNotServed
 	}
-	e, err := x.callable(r.Context(), t.Extension)
+	e, err := x.callable(ctx, t.Extension)
 	if err != nil {
 		return nil, "", errNotServed
 	}
@@ -272,13 +277,13 @@ func (x *Extensions) canvasBody(r *http.Request, t canvas.Target, ok bool) ([]by
 	if t.Token != "" {
 		return canvas.Document([]byte(html), string(x.CanvasTokens)), canvas.TypeHTML, nil
 	}
-	return x.componentFile(r, e, t)
+	return x.componentFile(ctx, e, t)
 }
 
 // componentFile reads a file of a component from the extension's folder:
 // its entry, or a file beside the entry or below, of a type the route
 // serves and at most canvas.MaxFile.
-func (x *Extensions) componentFile(r *http.Request, e c.Extension, t canvas.Target) ([]byte, string, error) {
+func (x *Extensions) componentFile(ctx context.Context, e c.Extension, t canvas.Target) ([]byte, string, error) {
 	m := x.manifestOf(e)
 	i := slices.IndexFunc(m.Components, func(k extensions.Component) bool { return k.ID == t.Component })
 	if i < 0 || e.Path == "" {
@@ -290,7 +295,7 @@ func (x *Extensions) componentFile(r *http.Request, e c.Extension, t canvas.Targ
 		return nil, "", errNotServed
 	}
 	var data []byte
-	ff := folderFiles{ctx: r.Context(), files: x.b.Files, dir: e.Path}
+	ff := folderFiles{ctx: ctx, files: x.b.Files, dir: e.Path}
 	err := ff.read(name, func(in io.Reader) error {
 		var err error
 		data, err = io.ReadAll(io.LimitReader(in, canvas.MaxFile+1))

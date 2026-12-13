@@ -57,7 +57,7 @@ func (a *Assistant) bridgeRead(ctx context.Context, op string, args json.RawMess
 			return nil, nil, mcp.Fail(mcp.CodeInvalid, "similar takes ref, by and limit")
 		}
 		ans, err := a.Similar(ctx, mcp.SimilarArgs{File: strconv.FormatInt(in.Ref, 10), By: in.By, Limit: min(max(in.Limit, 0), bridgeReadMost)})
-		return ans, conv.Map(ans.Files, func(f mcp.SimilarFile) int64 { return f.File.Ref }), err
+		return ans, conv.Map(ans.Files, func(f mcp.SimilarFile) int64 { return f.Ref }), err
 	case canvas.OpTags:
 		var in mcp.ListTagsArgs
 		if err := json.Unmarshal(args, &in); err != nil {

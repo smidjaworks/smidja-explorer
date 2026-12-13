@@ -19,6 +19,7 @@ import {
 } from "./chartLayout";
 import { useControlled } from "./controlled";
 import { cx } from "./cx";
+import { takeFocus } from "./focus";
 import { Table, type TableColumn, type TableRow } from "./Table";
 
 export type { ChartCell, ChartFocus, ChartKind, ChartPoint, ChartSeries } from "./chartLayout";
@@ -156,7 +157,7 @@ function markProps(m: Marks, at: ChartFocus, name: string): MarkProps {
     if (!next) return;
     e.preventDefault();
     const svg = e.currentTarget instanceof Element ? e.currentTarget.closest("svg") : null;
-    markAt(svg, next)?.focus();
+    takeFocus(markAt(svg, next));
   };
   return {
     class: cx("ap-chart__mark", same(m.ring, at) && "is-focus"),

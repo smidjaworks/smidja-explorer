@@ -2,12 +2,12 @@ package extensions
 
 import (
 	"encoding/json"
-	"net/http"
 	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/blocks"
+	"reflib/internal/extensions/canvas"
 )
 
 // An image block's bytes (step 5.1; design §10.1, ADR 0019): the view a
@@ -39,29 +39,29 @@ func served(d *dialog, v blocks.View, whole []byte) ([]byte, error) {
 	return json.Marshal(out)
 }
 
-// ServePicture answers /ext/<id>/image/<token>: a picture of a view the
-// app keeps for the extension, as the check sniffed it. An SVG is drawn in
-// an <img>, where it runs nothing and loads nothing; the answer is
-// sandboxed all the same, so one opened as a page could do no more.
-func (x *Extensions) ServePicture(w http.ResponseWriter, r *http.Request) {
-	mime, sum, data, ok := x.pictureOf(r.URL.Path)
+// Picture answers /ext/<id>/image/<token>: a picture of a view the app
+// keeps for the extension, as the check sniffed it; ifNoneMatch is the
+// request's header of that name. An SVG is drawn in an <img>, where it
+// runs nothing and loads nothing; the answer is sandboxed all the same, so
+// one opened as a page could do no more.
+func (x *Extensions) Picture(path, ifNoneMatch string) Answer {
+	mime, sum, data, ok := x.pictureOf(path)
 	if !ok {
-		http.NotFound(w, r)
-		return
+		return Answer{Status: statusNotFound}
 	}
-	h := w.Header()
-	h.Set("Content-Type", mime)
-	h.Set("X-Content-Type-Options", "nosniff")
-	h.Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
 	// Asked again each time it is drawn, so it is gone when its view is;
 	// while the view is kept, the same bytes are not sent twice.
-	h.Set("Cache-Control", "no-cache")
-	h.Set("ETag", `"`+sum+`"`)
-	if r.Header.Get("If-None-Match") == `"`+sum+`"` {
-		w.WriteHeader(http.StatusNotModified)
-		return
+	ans := Answer{Status: statusOK, Body: data, Headers: []canvas.Header{
+		{Name: "Content-Type", Value: mime},
+		{Name: "X-Content-Type-Options", Value: "nosniff"},
+		{Name: "Content-Security-Policy", Value: "sandbox; default-src 'none'; style-src 'unsafe-inline'"},
+		{Name: "Cache-Control", Value: "no-cache"},
+		{Name: "ETag", Value: `"` + sum + `"`},
+	}}
+	if ifNoneMatch == `"`+sum+`"` {
+		ans.Status, ans.Body = statusNotModified, nil
 	}
-	_, _ = w.Write(data)
+	return ans
 }
 
 // pictureOf finds the picture a path names: /ext/<id>/image/<shown>.<sum>,
