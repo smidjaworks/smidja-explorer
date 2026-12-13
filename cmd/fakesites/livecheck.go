@@ -1,8 +1,6 @@
 package main
 
 import (
-	"crypto/ed25519"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -13,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"reflib/internal/extensions/pack"
+	"reflib/internal/extensions/fixture"
 )
 
 // The live check's layout under -out: the library the sandbox opens, the
@@ -58,16 +56,16 @@ func livecheck(args []string) error {
 	if err := copyExtension(o.ext, folder, system, entry); err != nil {
 		return err
 	}
-	fixture := filepath.Join(o.out, fixtureDir)
-	name, err := packExtension(folder, fixture)
+	fixtureFolder := filepath.Join(o.out, fixtureDir)
+	name, err := packExtension(folder, fixtureFolder)
 	if err != nil {
 		return err
 	}
-	vars, err := Vars(e, joinAt(o.at, name))
+	vars, err := Vars(e, fixture.JoinAt(o.at, name))
 	if err != nil {
 		return err
 	}
-	if err := writeJSON(filepath.Join(fixture, "vars.json"), vars); err != nil {
+	if err := writeJSON(filepath.Join(fixtureFolder, fixture.VarsFile), vars); err != nil {
 		return err
 	}
 	fmt.Printf("fakesites: the live check's library and fixture in %s, the package %s: %s\n", o.out, name, vars["toast"])
@@ -110,50 +108,18 @@ func Vars(e Expected, pkg string) (map[string]string, error) {
 	}, nil
 }
 
-// joinAt is name inside the folder at, a path of the sandbox's system,
-// with the separator at already uses.
-func joinAt(at, name string) string {
-	sep := "/"
-	if strings.Contains(at, `\`) {
-		sep = `\`
-	}
-	return strings.TrimRight(at, `\/`) + sep + name
-}
-
 // packExtension packs the folder as smidja extension pack does, signed by a
-// key made for this run alone, into dir as <id>-<version>.smidja-extension,
-// and returns that name. The key is never written: nothing is signed by it
-// again.
+// key made for this run alone (fixture.Pack), into dir as
+// <id>-<version>.smidja-extension, and returns that name.
 func packExtension(folder, dir string) (string, error) {
-	files := map[string][]byte{}
-	err := filepath.WalkDir(folder, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || !d.Type().IsRegular() {
-			return err
-		}
-		rel, err := filepath.Rel(folder, path)
-		if err != nil {
-			return err
-		}
-		files[filepath.ToSlash(rel)], err = os.ReadFile(path)
-		return err
-	})
+	files, err := fixture.ReadTree(os.DirFS(folder))
 	if err != nil {
 		return "", err
 	}
-	_, key, err := ed25519.GenerateKey(rand.Reader)
+	name, data, err := fixture.Pack(files)
 	if err != nil {
 		return "", err
 	}
-	data, err := pack.Build(files, key)
-	if err != nil {
-		return "", err
-	}
-	v := pack.Read(data, pack.DefaultLimits)
-	if !v.Accepted {
-		return "", fmt.Errorf("the package would be refused (%s): %w", v.Reason, v.Err)
-	}
-	m := v.Manifest.Manifest
-	name := m.ID + "-" + m.Version + ".smidja-extension"
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
@@ -169,7 +135,7 @@ func copyExtension(src, dst, system, entry string) error {
 	if err != nil {
 		return err
 	}
-	manifest, err := AsProgram(raw, system, entry)
+	manifest, err := fixture.AsProgram(raw, system, entry, nil)
 	if err != nil {
 		return err
 	}
@@ -185,34 +151,6 @@ func copyExtension(src, dst, system, entry string) error {
 		}
 	}
 	return nil
-}
-
-// AsProgram is a manifest with its run replaced by the exe runtime's,
-// starting entry on system; idleAfterMinutes is kept.
-func AsProgram(raw []byte, system, entry string) ([]byte, error) {
-	var m map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return nil, fmt.Errorf("reading the manifest: %w", err)
-	}
-	var old struct {
-		Idle int `json:"idleAfterMinutes"`
-	}
-	if r, ok := m["run"]; ok {
-		if err := json.Unmarshal(r, &old); err != nil {
-			return nil, fmt.Errorf("reading the manifest's run: %w", err)
-		}
-	}
-	run := map[string]any{"runtime": "exe", "entry": map[string]string{system: entry}}
-	if old.Idle > 0 {
-		run["idleAfterMinutes"] = old.Idle
-	}
-	data, err := json.Marshal(run)
-	if err != nil {
-		return nil, err
-	}
-	m["run"] = data
-	out, err := json.MarshalIndent(m, "", "  ")
-	return append(out, '\n'), err
 }
 
 // copyTree copies a file or a folder; one that is not there is passed over.

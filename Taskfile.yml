@@ -232,6 +232,50 @@ tasks:
       - go run ./cmd/fakesites livecheck -out {{.OUT}} -ext {{.EXT}} -entry windows-amd64=bin/dead-links.exe -at 'C:\fixture'
       - go run ./cmd/livecheck -check m1 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
 
+  livecheck:m2:
+    summary: "Runs the live check of the extensions' commands and events (milestone M2, step 3.5) inside Windows Sandbox, which has no Node and no Docker: the rule engine sample is packed as an exe extension started by this computer's own Node program, put in its package (cmd/extlive sample; needs ../smidja-extensions and node on PATH), and the dead-link checker as in livecheck:m1 (needs ../smidja-explorer-extensions); cmd/extlive pictures writes the pictures tagged and those that arrive, then livecheck -check m2; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
+    deps:
+      - task: portable
+    env:
+      GOARCH: amd64
+      CGO_ENABLED: "0"
+      GOWORK: "off"
+    vars:
+      EXT: '{{.EXT | default "../smidja-explorer-extensions/extensions/dead-links"}}'
+      SAMPLES: '{{.SAMPLES | default "../smidja-extensions/samples/explorer"}}'
+      OUT: bin/livecheck/m2
+    cmds:
+      - go -C {{.EXT}} build -trimpath -o "{{.ROOT_DIR | toSlash}}/{{.OUT}}"/extension/bin/dead-links.exe ./cmd/dead-links
+      - go build -o {{.OUT}}/fixture/fakesites.exe ./cmd/fakesites
+      - go build -o {{.OUT}}/fixture/extlive.exe ./cmd/extlive
+      - go run ./cmd/fakesites livecheck -out {{.OUT}} -ext {{.EXT}} -entry windows-amd64=bin/dead-links.exe -at 'C:\fixture'
+      - go run ./cmd/extlive sample -from {{.SAMPLES}}/rule-engine -node windows-amd64=node -out {{.OUT}} -at 'C:\fixture' -var ruleEngine
+      - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 4 -prefix s
+      - go run ./cmd/extlive pictures -out {{.OUT}}/fixture/arrivals -n 3 -prefix a
+      - go run ./cmd/livecheck -check m2 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 20m {{.CLI_ARGS}}
+
+  livecheck:m3:
+    summary: "Runs the live check of the extensions' blocks and places (milestone M3, step 4.7) inside Windows Sandbox: the source lookup sample packed as an exe extension started by this computer's own Node program (cmd/extlive sample; needs ../smidja-extensions and node on PATH), the dead-link checker as in livecheck:m1, answering with its dialog (needs ../smidja-explorer-extensions), and Places check, cmd/extlive's own extension with a tool tab and a settings place (cmd/extlive places), then livecheck -check m3; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
+    deps:
+      - task: portable
+    env:
+      GOARCH: amd64
+      CGO_ENABLED: "0"
+      GOWORK: "off"
+    vars:
+      EXT: '{{.EXT | default "../smidja-explorer-extensions/extensions/dead-links"}}'
+      SAMPLES: '{{.SAMPLES | default "../smidja-extensions/samples/explorer"}}'
+      OUT: bin/livecheck/m3
+    cmds:
+      - go -C {{.EXT}} build -trimpath -o "{{.ROOT_DIR | toSlash}}/{{.OUT}}"/extension/bin/dead-links.exe ./cmd/dead-links
+      - go build -o {{.OUT}}/fixture/fakesites.exe ./cmd/fakesites
+      - go build -o {{.OUT}}/places/extlive.exe ./cmd/extlive
+      - go run ./cmd/fakesites livecheck -out {{.OUT}} -ext {{.EXT}} -entry windows-amd64=bin/dead-links.exe -at 'C:\fixture'
+      - go run ./cmd/extlive sample -from {{.SAMPLES}}/source-lookup -node windows-amd64=node -out {{.OUT}} -at 'C:\fixture' -var sourceLookup
+      - go run ./cmd/extlive places -program windows-amd64={{.OUT}}/places/extlive.exe -out {{.OUT}} -at 'C:\fixture'
+      - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 4 -prefix s
+      - go run ./cmd/livecheck -check m3 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 20m {{.CLI_ARGS}}
+
   measure:
     summary: "Measures the phase 0 targets headless, through the real worker: wails3 task measure CLI_ARGS=\"-lib <folder> -data <folder>\" (docs/measured-targets.md); not part of test"
     deps:
