@@ -26,6 +26,7 @@ import { ReviewGroup } from "./ReviewGroup";
 import { ReviewGroups } from "./ReviewGroups";
 import { noTaggingModel } from "./reviewText";
 import { toolKeys, unpickOrClose } from "./takesKeys";
+import { learnMoreOf } from "./LearnMore";
 
 /** The file under the cursor, when it is read. */
 function cursorRow(): FileRow | undefined {
@@ -163,11 +164,11 @@ function Body(): JSX.Element | null {
   );
 }
 
-/** Nothing to review at all, or nothing of the kind shown; with no tagging model chosen, why so little comes and Open Models (board 162). */
+/** Nothing to review at all, or nothing of the kind shown; with no tagging model chosen, why so little comes and Open Models (board 162), else Learn more (board 138). */
 function Nothing(): JSX.Element {
   const all = review.counts.value.total === 0;
   const noModel = all && noTaggingModel(models.state.value);
-  const open = noModel ? { action: t("review.openModels"), onAction: openModels } : {};
+  const open = noModel ? { action: t("review.openModels"), onAction: openModels } : learnMoreOf("review");
   return (
     <ToolState state="empty" icon="tag" title={all ? t("review.none") : t("review.none.kind")} {...open}>
       <NsfwHidden />

@@ -17,6 +17,7 @@ import { LeastLevel } from "./LeastLevel";
 import { ReachSwitch } from "./MarketParts";
 import { MarketSources } from "./MarketSources";
 import { RefusedBanner } from "./RefusedBanner";
+import { SectionGuide } from "./LearnMore";
 
 /** The section: the heading with Open Extensions, the switches, the sources. */
 export function ExtensionsSection(): JSX.Element {
@@ -35,6 +36,7 @@ export function ExtensionsSection(): JSX.Element {
       >
         {t("ext.lead")}
       </Heading>
+      <SectionGuide section="extensions" />
       <RefusedBanner title={t("ext.refused")} error={x.refused.value} onDismiss={x.dismiss} />
       <RefusedBanner title={t("market.refused")} error={m.refused.value} onDismiss={m.dismiss} />
       {l !== null ? <AllSwitch on={l.on} /> : null}
