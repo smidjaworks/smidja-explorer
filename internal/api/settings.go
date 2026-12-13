@@ -114,9 +114,9 @@ type Settings struct {
 	// height of a tile's picture in CSS pixels (board 66): 120, 168, 240,
 	// 320, 480 or 640; 168 until the owner changes it.
 	TileSize int `json:"tileSize"`
-	// GridSpacing is the space under a tile's last line in every grid that
-	// writes names under its pictures (board 154): SpacingComfortable until
-	// the owner changes it, or SpacingCompact.
+	// GridSpacing is the spacing of the grids of pictures, and of nothing
+	// else (board 154): SpacingComfortable until the owner changes it, or
+	// SpacingCompact.
 	GridSpacing string `json:"gridSpacing"`
 	// DescriptionsView is how the Descriptions tab lists: DescriptionsCards
 	// until the owner changes it, or DescriptionsLines (board 239).
@@ -163,8 +163,8 @@ var ItemOrderLists = map[string][]string{
 	"kinds":    {SortOwn},
 }
 
-// The spacings of the grids (Settings.GridSpacing, board 154): the space
-// under a tile's last line, 12 px or 4 px.
+// The spacings of the grids of pictures (Settings.GridSpacing, board 154):
+// Compact puts the tiles closer and writes one line under each.
 const (
 	SpacingComfortable = "comfortable"
 	SpacingCompact     = "compact"

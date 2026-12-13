@@ -5,7 +5,7 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { compareText, formatList, t } from "../../i18n";
-import { densityOf } from "../density";
+import { ROW } from "../gridTokens";
 import { Floating } from "../Floating";
 import { asksMenu } from "../keys";
 import type { ListCell } from "../ListRow";
@@ -22,8 +22,8 @@ import type { ActionItem, TableBlock, TableColumnSpec, TableRowSpec } from "./ty
 
 /** Rows past this are windowed (components §7). */
 const WINDOWED = 200;
-/** The height a windowed table scrolls in: fifteen rows of the row token, in the density shown. */
-const windowHeight = (): number => 15 * densityOf("row");
+/** The height a windowed table scrolls in: fifteen rows of the row token. */
+const windowHeight = (): number => 15 * ROW;
 /** The key of the icon actions' column. */
 const ACTIONS = "_actions";
 
