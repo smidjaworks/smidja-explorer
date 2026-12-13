@@ -18,7 +18,7 @@ How the user guide is written, illustrated and kept in two languages. The guide'
 - **Lead**: one or two sentences saying what the article lets you do; it is also what search results and Learn more show.
 - **Sections**: an `h2` per task, three to six; `h3` only for Related. Each section starts with where it happens, then steps.
 - **Steps**: a numbered list, one action each, in the order you do them, starting with the verb. What happens after is a sentence after the list, not a step.
-- **Words on screen in bold**, exactly as the app writes them in that language: **Confirm sequence**, **Settings**. Bold is for nothing else. A phrase with a number matches its template (**Make a sequence of 4** is `Make a sequence of {count}`).
+- **Words on screen in bold**, exactly as the app writes them in that language, with their ellipsis and quotation marks: **Confirm sequence**, **Settings**, **Exclude from the library…**. Bold is for nothing else: a name an extension or the owner gave (a command of an extension, a tag) is not bold. A phrase with a number matches its template (**Make a sequence of 4** is `Make a sequence of {count}`); a name the app writes with a value after it may stand without it (**Conflicts** for `Conflicts {count}`); a path is its names joined by ` › ` (**Settings › Folders**) or each bold on its own.
 - **Keys**: `<kbd>Ctrl</kbd>+<kbd>Z</kbd>` in a sentence, drawn as key Badges; two or more keys with what they do are a `keys` block, drawn as KeyHints:
 
   ````
@@ -47,6 +47,6 @@ How the user guide is written, illustrated and kept in two languages. The guide'
 
 - **Every article in both languages**, the same file name, id, sections in the same order and pictures. English is written first; Czech is translated from it with the glossary (`frontend/src/i18n/cs-glossary.md`), not word for word: a Czech sentence may be ordered differently, but says the same.
 - **`translatedFrom`** in the Czech header is the SHA-256 of the English article's body it was translated from. When the English changes, the Czech is out of step until it is translated again and its `translatedFrom` brought up to date.
-- **A test holds them in step** (with the guide's build, later): every article in both languages; the same `h2` count; `translatedFrom` matching the English; every bold phrase found among the values of that language's catalogue (`en.ts`, `cs.ts`); every key name known; every picture present in both; every id the app links to (F1, Learn more) is an article. A release never ships one language behind the other.
+- **A test holds them in step** (with the guide's build, later): every article in both languages; the same `h2` count; `translatedFrom` matching the English; every bold phrase found among the values of that language's catalogue (`en.ts`, `cs.ts`; `frontend/src/i18n/guidewords.test.ts`); every key name known; every picture present in both; every id the app links to (F1, Learn more) is an article. A release never ships one language behind the other.
 - **A change to the app's words** that the guide names fails that test until the guide follows, in the same change.
 - **The site** builds from the same files; nothing in the guide is written twice.

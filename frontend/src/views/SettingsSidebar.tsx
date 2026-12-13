@@ -13,6 +13,7 @@ import { Button, Heading } from "../ui";
 import { PartsOrder, type Part, type ShownPart } from "./PartsOrder";
 import { SidebarRowsSettings } from "./SidebarRowsSettings";
 import { sectionName } from "./SidebarSectionMenu";
+import { SectionGuide } from "./LearnMore";
 
 /** When a section is drawn only at times, in mute (rule 2). */
 const NOTES: Partial<Record<order.Section, "library" | "work" | "pictures">> = {
@@ -42,6 +43,7 @@ export function SidebarSettings(): JSX.Element {
       <Heading level={1} title={t("settings.section.sidebar")}>
         {t("settings.sidebar.lead")}
       </Heading>
+      <SectionGuide section="sidebar" />
       <div class="settings__block">
         <PartsOrder
           label={t("settings.sidebar.sections")}

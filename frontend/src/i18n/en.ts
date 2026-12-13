@@ -3499,6 +3499,7 @@ export const en = defineMessages({
   "firstStart.guide": "Read Getting started",
   "about.guide": "Open the user guide",
   "guide.title": "Guide",
+  "guide.learnMore": "Learn more",
   "guide.contents": "Contents of the guide",
   "guide.contentsPicker": "Contents",
   "guide.search": "Search the guide",

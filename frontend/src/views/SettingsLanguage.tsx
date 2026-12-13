@@ -17,6 +17,7 @@ import {
 import { Heading, PropertyList, SegmentedControl, SettingRow, type PropertyItem } from "../ui";
 import * as uiLanguage from "../uilanguage";
 import { RefusedBanner } from "./RefusedBanner";
+import { SectionGuide } from "./LearnMore";
 
 /** The examples of the formats: a number and a size as the board writes them. */
 const EXAMPLE_NUMBER = 150_000;
@@ -76,6 +77,7 @@ export function LanguageSection(): JSX.Element {
       <Heading level={1} title={t("settings.section.language")}>
         {t("settings.language.intro")}
       </Heading>
+      <SectionGuide section="language" />
       <RefusedBanner error={uiLanguage.failed.value} onDismiss={uiLanguage.dismiss} />
       <LanguageRow />
       <p class="hint">{when}</p>

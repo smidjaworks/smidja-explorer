@@ -4326,6 +4326,7 @@ export const cs = defineLanguage({
   "firstStart.guide": "Přečíst Začínáme",
   "about.guide": "Otevřít uživatelskou příručku",
   "guide.title": "Příručka",
+  "guide.learnMore": "Další informace",
   "guide.contents": "Obsah příručky",
   "guide.contentsPicker": "Obsah",
   "guide.search": "Hledat v příručce",

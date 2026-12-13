@@ -6,7 +6,7 @@ lead: Aplikace umí procházet jakoukoli složku, ale štítky a hledání mají
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 2, 19, 160]
-translatedFrom: 516f61edcda9c01dae98c9da4de243ac28e4e92b8425c14d555cd1afdb82153f
+translatedFrom: 33f51904425b855a2d9fd2d55645ec95da119d31bbcc1091ceecf56bb5c404b3
 ---
 
 # Složky knihovny a ostatní složky
@@ -39,7 +39,7 @@ Složka uvnitř datové složky aplikace nebo složky modelů nemůže být slo�
 Některé složky uvnitř složky knihovny do ní nepatří, třeba složka exportů nebo dočasných souborů.
 
 1. Klikněte na složku ve stromu v postranním panelu pravým tlačítkem.
-2. Zvolte **Vyloučit z knihovny**.
+2. Zvolte **Vyloučit z knihovny…**.
 
 Složka se už neoznačuje štítky ani neprohledává, ale procházet ji jako náhledy můžete dál. **Nastavení** › **Složky** ukazuje všechny vyloučené složky pod **Vyloučeno z knihovny** a **Znovu zahrnout** složku vrátí. Tamtéž **Přidat název nebo vzor** vyloučí každou složku nebo soubor s tímto názvem kdekoli v knihovně, třeba `*.tmp`. Hvězdička zastupuje libovolný text.
 

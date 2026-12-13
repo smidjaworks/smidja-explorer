@@ -20,8 +20,8 @@ Once an extension is added and on, its commands are in your menus and its work s
 The dead-link checker looks at the addresses your pictures were saved from and asks each site whether the page is still there. It asks for the files' facts and sources, to add tags, and for a command. It runs in Docker, so start Docker Desktop first.
 
 1. Right-click a folder, or select some pictures and right-click one of them.
-2. Choose **Extensions › Dead link checker › Check links**.
-3. When it's done, a toast says how many pictures it tagged **dead link**.
+2. Choose **Extensions**, then Dead link checker, then Check links.
+3. When it's done, a toast says how many pictures it tagged “dead link”.
 
 While it works, the Queue shows how many links it has checked. The tags are one step, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes them all off again. A site that's down or slow isn't counted as dead, only one that says the page is gone.
 
