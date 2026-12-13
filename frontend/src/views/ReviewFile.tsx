@@ -22,7 +22,7 @@ import { SourceChips } from "./SourceChips";
 import { evidenceSources } from "./sourceText";
 
 /** What waits, its kind, how sure. Every row shares them. */
-const COLUMNS = "minmax(0, 1fr) 72px 44px";
+const COLUMNS = "minmax(0, 1fr) var(--column-short) var(--column-count)";
 
 export interface ReviewFileProps {
   /** The group shown: its item on the file is the one explained. */

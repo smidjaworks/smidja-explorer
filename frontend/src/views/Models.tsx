@@ -384,8 +384,14 @@ function Switching({ role }: SwitchingProps): JSX.Element | null {
   const before = all.find((m) => m.active.includes(role))?.name ?? "";
   const reading = models.readingOf(next.id, role);
   return (
-    <div class="models__switch">
-      <Heading level={3} flush title={t("models.switching.title", { name: next.name })} />
+    <Card
+      title={t("models.switching.title", { name: next.name })}
+      actions={
+        <Button size="sm" onClick={() => void models.cancelSwitch(role)}>
+          {t("models.switching.cancel")}
+        </Button>
+      }
+    >
       {reading ? (
         <Progress
           value={reading.done}
@@ -397,11 +403,6 @@ function Switching({ role }: SwitchingProps): JSX.Element | null {
         />
       ) : null}
       <span class="hint">{t("models.switching.body", { before, name: next.name })}</span>
-      <span>
-        <Button size="sm" onClick={() => void models.cancelSwitch(role)}>
-          {t("models.switching.cancel")}
-        </Button>
-      </span>
-    </div>
+    </Card>
   );
 }

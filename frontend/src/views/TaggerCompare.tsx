@@ -270,10 +270,10 @@ function reportColumns(r: TaggerComparison): TableColumn<ReportColumn>[] {
   return [
     { key: "kind", label: t("compare.col.kind"), width: "minmax(0, 1fr)" },
     { key: "answers", label: t("compare.col.answers"), width: "var(--column-word)" },
-    { key: "activeRight", label: t("compare.col.right", { name: r.active.name }), width: "180px" },
-    { key: "activeFound", label: t("compare.col.found", { name: r.active.name }), width: "180px" },
-    { key: "candidateRight", label: t("compare.col.right", { name: r.candidate.name }), width: "180px" },
-    { key: "candidateFound", label: t("compare.col.found", { name: r.candidate.name }), width: "180px" },
+    { key: "activeRight", label: t("compare.col.right", { name: r.active.name }), width: "var(--column-xs)" },
+    { key: "activeFound", label: t("compare.col.found", { name: r.active.name }), width: "var(--column-xs)" },
+    { key: "candidateRight", label: t("compare.col.right", { name: r.candidate.name }), width: "var(--column-xs)" },
+    { key: "candidateFound", label: t("compare.col.found", { name: r.candidate.name }), width: "var(--column-xs)" },
   ];
 }
 

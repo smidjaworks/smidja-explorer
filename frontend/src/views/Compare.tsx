@@ -104,7 +104,11 @@ function CompareBar({ count }: CompareBarProps): JSX.Element {
   const back = s.location.value?.dir.name ?? t("comparePicked.backPlain");
   return (
     <div class="panel viewer__bar">
-      <Button icon="chevron-left" title={titleWith(t("comparePicked.back"), "compare", "back")} onClick={cmp.close}>
+      <Button
+        icon="chevron-left"
+        title={titleWith(t("viewer.back", { name: back }), "compare", "back")}
+        onClick={cmp.close}
+      >
         {back}
       </Button>
       <span class="viewer__name">{t("comparePicked.title", { count })}</span>

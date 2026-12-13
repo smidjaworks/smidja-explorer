@@ -16,7 +16,7 @@ import { RefusedBanner } from "./RefusedBanner";
 type CallColumn = "time" | "hook" | "files" | "result" | "ms";
 
 const callColumns = (): readonly TableColumn<CallColumn>[] => [
-  { key: "time", label: t("ext.calls.time"), width: "64px", mono: true },
+  { key: "time", label: t("ext.calls.time"), width: "var(--column-count)", mono: true },
   { key: "hook", label: t("ext.calls.hook"), width: "minmax(0, 1fr)", mono: true },
   { key: "files", label: t("ext.calls.files"), width: "8ch", align: "end", mono: true },
   { key: "result", label: t("ext.calls.result"), width: "minmax(0, 1.6fr)" },

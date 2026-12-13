@@ -21,7 +21,16 @@ import * as lines from "../queuelines";
 import * as boot from "../boot";
 import { queueShown } from "../tabs";
 import * as work from "../worknow";
-import { Button, Heading, PropertyList, SegmentedControl, Status, useNarrow, type PropertyItem } from "../ui";
+import {
+  BREAK_WIDE,
+  Button,
+  Heading,
+  PropertyList,
+  SegmentedControl,
+  Status,
+  useNarrow,
+  type PropertyItem,
+} from "../ui";
 import { workerTone } from "../workertone";
 import { cardName, lastText, lineName, stateText } from "./linesText";
 import { Problem } from "./Problem";
@@ -90,7 +99,7 @@ function OpenQueue(): JSX.Element {
 }
 
 /** Under this width the two columns stand one under the other (board 95): the failed files' five columns need theirs. */
-const STACKED_PX = 960;
+const STACKED_PX = BREAK_WIDE;
 
 /** At the left what ended, what was processed and the worker, at the right the failed files; on a narrow page one column, the failed files first. With Only what needs you, only the failed files and a worker that failed (board 137). */
 function QueueBody(): JSX.Element {

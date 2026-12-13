@@ -3148,6 +3148,7 @@ export const en = defineMessages({
   "comparePicked.fact.folder": "Folder",
   "comparePicked.fact.tags": "Tags",
   "comparePicked.fact.artist": "Artist",
+  "comparePicked.fact.medium": "Medium",
   "comparePicked.fact.same": "Same picture",
   "comparePicked.fact.created": "Created",
   "comparePicked.fact.modified": "Modified",
@@ -3393,6 +3394,7 @@ export const en = defineMessages({
   "toast.restoreDropped": "The library was not restored: the copy of {date} was no longer there. It opened as it was",
   "toast.libraryAdded": "Folder added to the library. Its thumbnails are made in the background",
   "toast.thumbsRemade": "The thumbnails were damaged. They are being made again",
+  "toast.vectorsRemade": "The image search data was damaged. It is being made again",
   "toast.copiedTo": { one: "{count} file copied to {dest}", other: "{count} files copied to {dest}" },
   "toast.movedTo": { one: "{count} file moved to {dest}", other: "{count} files moved to {dest}" },
   "toast.webSaved": "Picture from the web browser saved to {dest}",
@@ -5683,6 +5685,7 @@ export const en = defineMessages({
   "models.move.moving.title": "Moving the models to {path}…",
   "models.move.moving.body": "Browsing and everything without models goes on. Model work waits until it is done.",
   "models.move.refused": "The models were not moved.",
+  "models.move.chooseAnother": "Choose another folder",
   "models.move.cannot": "The models cannot move there.",
   "models.move.left.title": "The old copies were left in {path}.",
   "models.move.left.body": {
@@ -6003,6 +6006,7 @@ export const en = defineMessages({
   "descgroups.pictures": { one: "{count} picture", other: "{count} pictures" },
   "descgroups.list": "The groups of descriptions",
   "descgroups.reading": "Reading the groups…",
+  "descgroups.reading.hint": "The list at the right works all along.",
   "descgroups.none":
     "No descriptions alike enough at {alike}. Looser groups more of them; a group needs three pictures, and new descriptions join the groups in the background.",
   "descgroups.all": "All descriptions",
@@ -6445,7 +6449,7 @@ export const en = defineMessages({
   "facts.override.resumedPast": "Resumed, past the hold: {why}",
   "facts.override.runNowHolds": "Run now, past the holds",
   "facts.override.resumedHolds": "Resumed, past the holds",
-  "facts.override.none": "Run now or Pause all end on their own",
+  "facts.override.none": "Run now and the pause end on their own",
   "resume.battery.title": "Resume on battery?",
   "resume.battery.confirm": "Resume on battery",
   "resume.battery.text":
@@ -6647,7 +6651,6 @@ export const en = defineMessages({
   "tagcheck.check": 'Suggest "{name}" for these',
   "tagcheck.progress": "The description model is looking · {done} of {total} · {time} left",
   "tagcheck.progressHeld": "{state} · {done} of {total}",
-  "tagcheck.pause": "Pause the models",
   "tagcheck.done": {
     one: "The description model looked at {count} image. Where it saw {name}, the tag is suggested.",
     other: "The description model looked at {count} images. Where it saw {name}, the tag is suggested.",
@@ -7164,6 +7167,7 @@ export const en = defineMessages({
   "updates.download.noRoom": "There is not enough room on {drive} for the download: {size} are needed.",
   "updates.download.checkFailed": "The download of {version} did not pass its check, so it was not installed.",
   "updates.download.lost": "The download stopped: the connection was lost.",
+  "updates.download.lostAt": "The connection was lost at {done} of {total}.",
   "updates.agree":
     "An update is installed only when you agree to it. Each check is listed in Privacy › Requests to the internet.",
   "updates.every": "Look for updates",
@@ -7743,9 +7747,10 @@ export const en = defineMessages({
   "ext.dialog.close": "Close",
   "settings.section.extensions": "Extensions",
   "ext.lead":
-    "Programs on this computer that add to the app: a command, a part in the viewer, a tab of their own. Each runs as you, is given only what you allow, and does nothing until you switch it on.",
+    "Programs that add to the app. Find, install and manage them in the Extensions tab; these are the switches over all of them.",
   "ext.refused": "That could not be changed",
   "ext.failed": "The extensions could not be read",
+  "ext.reading": "Reading the extensions…",
   "ext.all": "Extensions on",
   "ext.all.hint":
     "Off stops them all at once: calls under way are cancelled, their parts and commands go. What they found stays.",
@@ -7782,7 +7787,11 @@ export const en = defineMessages({
   "ext.cancel": "Cancel",
   "ext.empty.title": "No extensions yet",
   "ext.empty.body":
+    "Extensions add a command, a part in the viewer or a tab of their own. Start with one listed below, or add one from a file someone gave you.",
+  "ext.empty.bodyDiscover":
     "Extensions add a command, a part in the viewer or a tab of their own. Start with one listed in Discover, or add one from a file someone gave you.",
+  "ext.empty.bodyNoSource":
+    "Extensions add a command, a part in the viewer or a tab of their own. No source can be read now: check them in Sources, or add one from a file someone gave you.",
   "ext.table": "Installed extensions",
   "ext.menu.open": "Open",
   "ext.menu.switchOn": "Switch on",
@@ -8281,7 +8290,7 @@ export const en = defineMessages({
   "market.count.sources": { one: "{count} source", other: "{count} sources" },
   "market.count.unread": "{extensions} · {sources} · not read yet",
   "market.count": "{extensions} · {sources} · read {time}",
-  "market.readAgain": "Read again",
+  "market.readAgain": "Read the lists again",
   "market.reading": { one: "Reading the list of {count} source…", other: "Reading the lists of {count} sources…" },
   "market.none.off": "Every source is off",
   "market.none.off.body": "Switch one on to see what it lists. Installed extensions work as before.",

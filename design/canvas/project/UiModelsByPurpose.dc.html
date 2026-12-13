@@ -133,13 +133,11 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Image similarity" note="Find similar, look-alike groups, tags from examples, search by a sentence"></x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 so400m/16, 384 px" mark="Recommended" detail="2.28 GB · about 1.8 GB of GPU memory" state="done" status="Active"></x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 base/16, 384 px" detail="755.7 MB · about 0.7 GB of GPU memory" state="checking" status="Becoming active"></x-import>
-<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--raised)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Switching to SigLIP 2 base/16, 384 px" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" title="Switching to SigLIP 2 base/16, 384 px" actions="{{switchActs}}" style="display: flex">
 <x-import component-from-global-scope="AtelierPaper.Progress" value="41208" max="148212" label="Reading every image again · 41,208 of 148,212" style="display: block"></x-import>
 <span style="color: var(--mute)">Find similar, look-alike groups and tags from examples keep using SigLIP 2 so400m/16, 384 px until every image is read by SigLIP 2 base/16, 384 px. Then the switch is made in one step.</span>
-<span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Cancel the switch</x-import></span>
-</div>
-<span style="color: var(--mute)">As built today, under its role; the section's Status stays On, as the old model still answers.</span>
+</x-import>
+<span style="color: var(--mute)">As built, under its role: a Card with Cancel the switch at its foot; the section's Status stays On, as the old model still answers.</span>
 </div>
 </div>
 
@@ -248,7 +246,10 @@ const questions = [
   { n: 'Q8', text: 'A section\'s Status at its heading (On, Downloading, Off, warn on a failure)? Recommended: yes, it says at a glance which features work.' },
   { n: 'Q9', text: 'Copy the addresses in "Get the files by hand" (recommended: for fetching on another machine), or only a link to the models page of the project?' },
 ];
-return { yes: true, baseFiles, packFiles, rules, goSide, questions };
+const R = window.React;
+const A = window.AtelierPaper;
+const switchActs = [R && A && A.Button ? R.createElement(A.Button, { key: 'c', size: 'sm' }, 'Cancel the switch') : null];
+return { yes: true, baseFiles, packFiles, rules, goSide, questions, switchActs };
 }
 }
 </script>

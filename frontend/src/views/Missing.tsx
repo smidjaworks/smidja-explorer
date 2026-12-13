@@ -21,11 +21,11 @@ type Column = "tick" | "name" | "where" | "seen" | "size";
 
 /** The tick, name, folder, last seen and the size at the right; nothing sorts, by folder, last seen first. */
 const columns = (): TableColumn<Column>[] => [
-  { key: "tick", label: "", width: "20px" },
+  { key: "tick", label: "", width: "var(--control-xs)" },
   { key: "name", label: t("missing.col.name"), width: "minmax(0, 2fr)" },
   { key: "where", label: t("missing.col.where"), width: "minmax(0, 3fr)", mono: true },
-  { key: "seen", label: t("missing.col.seen"), width: "110px" },
-  { key: "size", label: t("missing.col.size"), width: "90px", align: "end", mono: true },
+  { key: "seen", label: t("missing.col.seen"), width: "var(--column-word)" },
+  { key: "size", label: t("missing.col.size"), width: "var(--column-short)", align: "end", mono: true },
 ];
 
 /** Why a group of missing files is there: moved or deleted, or its drive or library folder away. */

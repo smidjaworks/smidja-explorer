@@ -928,18 +928,7 @@ textarea {
 }
 
 .sequence-pick__tile {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   cursor: pointer;
-}
-
-.sequence-pick__tile .ap-tile {
-  width: 100%;
 }
 
 .viewer--full-screen .viewer__sequence {
@@ -1930,27 +1919,6 @@ textarea {
 
 .storage {
   gap: var(--space-6);
-}
-
-.storage__facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-xs)), 1fr));
-  gap: var(--space-2);
-}
-
-.storage__fact {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-half);
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-}
-
-.storage__value {
-  font: var(--type-title);
-  font-family: var(--font-mono);
 }
 
 .storage__part {
@@ -2991,15 +2959,6 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.models__switch {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 0 0 var(--stroke) var(--line);
 }
 
 .models__away {

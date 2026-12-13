@@ -157,6 +157,11 @@ export interface ThumbsRemade {
   kind: "thumbsRemade";
 }
 
+/** A damaged vectors.db was set aside and image search is made again (board 44). */
+export interface VectorsRemade {
+  kind: "vectorsRemade";
+}
+
 /** A folder was added to the library: its pictures are read in the background; the toast leads to the Queue. */
 export interface LibraryAdded {
   kind: "libraryAdded";
@@ -503,6 +508,7 @@ export type Notice =
   | Restored
   | RestoreDropped
   | ThumbsRemade
+  | VectorsRemade
   | LibraryAdded
   | StepMade
   | Added

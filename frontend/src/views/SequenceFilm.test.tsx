@@ -123,7 +123,7 @@ describe("the film's head", () => {
     const dialog = await screen.findByRole("dialog", { name: "Add pictures to knight" });
     const add = within(dialog).getByRole("button", { name: "Add 0 pictures" });
     expect(add.hasAttribute("disabled")).toBe(true);
-    const tiles = await within(dialog).findAllByRole("button", { pressed: false });
+    const tiles = await within(dialog).findAllByRole("checkbox", { checked: false });
     const first = tiles[0];
     if (!first) throw new Error("no picture to pick");
     fireEvent.click(first);

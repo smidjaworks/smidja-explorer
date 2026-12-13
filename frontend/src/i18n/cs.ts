@@ -3775,6 +3775,7 @@ export const cs = defineLanguage({
   "comparePicked.fact.folder": "Složka",
   "comparePicked.fact.tags": "Štítky",
   "comparePicked.fact.artist": "Umělec",
+  "comparePicked.fact.medium": "Médium",
   "comparePicked.fact.same": "Stejný obrázek",
   "comparePicked.fact.created": "Vytvořeno",
   "comparePicked.fact.modified": "Změněno",
@@ -4153,6 +4154,7 @@ export const cs = defineLanguage({
   "toast.restoreDropped": "Knihovna nebyla obnovena: kopie ze dne {date} už neexistovala. Otevřela se tak, jak byla",
   "toast.libraryAdded": "Složka je přidaná do knihovny. Náhledy se vytvářejí na pozadí",
   "toast.thumbsRemade": "Náhledy byly poškozené. Vytvářejí se znovu",
+  "toast.vectorsRemade": "Data pro hledání obrázků byla poškozená. Vytvářejí se znovu",
   "toast.copiedTo": {
     one: "{count} soubor zkopírován do složky {dest}",
     few: "{count} soubory zkopírovány do složky {dest}",
@@ -7043,6 +7045,7 @@ export const cs = defineLanguage({
   "models.move.moving.body":
     "Procházení i vše, co modely nepotřebuje, běží dál. Práce modelů počká, dokud to nebude hotové.",
   "models.move.refused": "Modely nebyly přesunuty.",
+  "models.move.chooseAnother": "Vybrat jinou složku",
   "models.move.cannot": "Modely tam nelze přesunout.",
   "models.move.left.title": "Staré kopie zůstaly ve složce {path}.",
   "models.move.left.body": {
@@ -7417,6 +7420,7 @@ export const cs = defineLanguage({
   },
   "descgroups.list": "Skupiny popisů",
   "descgroups.reading": "Načítám skupiny…",
+  "descgroups.reading.hint": "Seznam vpravo mezitím funguje dál.",
   "descgroups.none":
     "Při podobnosti {alike} nejsou žádné popisy dost podobné. Volnější jich seskupí víc; skupina potřebuje tři obrázky a nové popisy se ke skupinám přidávají na pozadí.",
   "descgroups.all": "Všechny popisy",
@@ -8076,7 +8080,7 @@ export const cs = defineLanguage({
   "facts.override.resumedPast": "Pokračuje i přes pozastavení: {why}",
   "facts.override.runNowHolds": "Spustit hned, i přes pozastavení",
   "facts.override.resumedHolds": "Pokračuje i přes pozastavení",
-  "facts.override.none": "Spustit hned i Pozastavit vše skončí samy",
+  "facts.override.none": "Spustit hned i pozastavení skončí samy",
   "resume.battery.title": "Pokračovat na baterii?",
   "resume.battery.confirm": "Pokračovat na baterii",
   "resume.battery.text":
@@ -8334,7 +8338,6 @@ export const cs = defineLanguage({
   "tagcheck.check": "Navrhnout „{name}“ pro tyto",
   "tagcheck.progress": "Popisovací model prohlíží · {done} z {total} · zbývá {time}",
   "tagcheck.progressHeld": "{state} · {done} z {total}",
-  "tagcheck.pause": "Pozastavit modely",
   "tagcheck.done": {
     one: "Popisovací model prohlédl {count} obrázek. Kde rozpoznal „{name}“, je štítek navržen.",
     few: "Popisovací model prohlédl {count} obrázky. Kde rozpoznal „{name}“, je štítek navržen.",
@@ -8980,6 +8983,7 @@ export const cs = defineLanguage({
   "updates.download.noRoom": "Na disku {drive} není pro stažení dost místa: je potřeba {size}.",
   "updates.download.checkFailed": "Stažená verze {version} neprošla kontrolou, a proto nebyla nainstalována.",
   "updates.download.lost": "Stahování se zastavilo: spojení bylo ztraceno.",
+  "updates.download.lostAt": "Spojení se přerušilo u {done} z {total}.",
   "updates.agree":
     "Aktualizace se nainstaluje jen s vaším souhlasem. Každá kontrola je uvedena v části Soukromí › Požadavky na internet.",
   "updates.every": "Hledat aktualizace",
@@ -9768,9 +9772,10 @@ export const cs = defineLanguage({
   "ext.dialog.close": "Zavřít",
   "settings.section.extensions": "Rozšíření",
   "ext.lead":
-    "Programy v tomto počítači, které aplikaci něco přidávají: příkaz, část v prohlížeči, vlastní kartu. Každý běží pod vaším účtem, dostane jen to, co povolíte, a nic nedělá, dokud ho nezapnete.",
+    "Programy, které aplikaci něco přidávají. Najdete, nainstalujete a spravujete je na kartě Rozšíření; tady jsou přepínače pro všechna najednou.",
   "ext.refused": "Změnu nelze provést",
   "ext.failed": "Rozšíření se nepodařilo načíst",
+  "ext.reading": "Načítám rozšíření…",
   "ext.all": "Rozšíření zapnuta",
   "ext.all.hint":
     "Vypnutí je zastaví všechna najednou: probíhající volání se zruší, jejich části a příkazy zmizí. Co našla, zůstane.",
@@ -9807,7 +9812,11 @@ export const cs = defineLanguage({
   "ext.cancel": "Zrušit",
   "ext.empty.title": "Zatím žádná rozšíření",
   "ext.empty.body":
+    "Rozšíření přidávají příkaz, část v prohlížeči nebo vlastní kartu. Začněte některým z níže uvedených, nebo přidejte rozšíření ze souboru, který vám někdo dal.",
+  "ext.empty.bodyDiscover":
     "Rozšíření přidávají příkaz, část v prohlížeči nebo vlastní kartu. Začněte některým z Objevovat, nebo přidejte rozšíření ze souboru, který vám někdo dal.",
+  "ext.empty.bodyNoSource":
+    "Rozšíření přidávají příkaz, část v prohlížeči nebo vlastní kartu. Žádný zdroj teď nelze načíst: zkontrolujte je ve Zdrojích, nebo přidejte rozšíření ze souboru, který vám někdo dal.",
   "ext.table": "Nainstalovaná rozšíření",
   "ext.menu.open": "Otevřít",
   "ext.menu.switchOn": "Zapnout",
@@ -10344,7 +10353,7 @@ export const cs = defineLanguage({
   },
   "market.count.unread": "{extensions} · {sources} · zatím nenačteno",
   "market.count": "{extensions} · {sources} · načteno {time}",
-  "market.readAgain": "Načíst znovu",
+  "market.readAgain": "Načíst seznamy znovu",
   "market.reading": {
     one: "Čtu seznam {count} zdroje…",
     few: "Čtu seznamy {count} zdrojů…",

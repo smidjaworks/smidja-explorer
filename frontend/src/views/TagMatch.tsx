@@ -10,7 +10,8 @@
 // "Find images like these" comes first on it, Clear last, and each picture
 // has Find similar on its tile, in its menu and with Shift+S (board 71).
 // A double click, Enter or Open shows a picture in the look-only viewer over
-// the tab (board 57). Escape unticks, then closes it. The only markup written here is layout.
+// the tab (board 57). Escape unticks, then closes it. The tiles take the one
+// tile size, so Ctrl+ and Ctrl- step it here too (board 66). The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { FileRow } from "../api";
@@ -34,11 +35,10 @@ import { toolKeys, unpickOrClose } from "./takesKeys";
 import { tileAction } from "./TileFind";
 import { TagCheck } from "./TagCheck";
 import { shownTagName } from "../shipped";
+import { GAP, cellWidth, size, wantsLargeAt } from "../tilesize";
 
-/** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
-const TILE = 136;
-const CELL = 102 + 8;
-const ROW = TILE + 8;
+/** The row a tile sits in: its picture's height with the gap under it (board 66). */
+const rowOf = (tile: number): number => tile + GAP;
 
 /** Those ticked, else the file under the cursor: what Shift+S finds similar to (board 71). */
 function similarRows(): FileRow[] {
@@ -173,10 +173,11 @@ export interface ImagesProps {
 /** The images, most alike first, each with its score. */
 function Images({ files, scores }: ImagesProps): JSX.Element {
   const rows = files.map((f, i) => ({ file: f, score: scores[i] ?? 0 }));
+  const tile = size.value;
   return (
     <div class="tagmatch__files">
       <VirtualGrid
-        sections={[{ key: "found", items: rows, cellWidth: CELL, rowHeight: ROW }]}
+        sections={[{ key: "found", items: rows, cellWidth: cellWidth(tile), fixed: true, rowHeight: rowOf(tile) }]}
         listKey={tm.tag.value}
         itemKey={(r) => r.file.id}
         cursor={tm.cursor.value}
@@ -229,7 +230,8 @@ function boxClick(at: number): (e: MouseEvent) => void {
  * similar on its tile.
  */
 function Tile({ file, score, at }: TileProps): JSX.Element {
-  const picture = pictureProps(file);
+  const height = size.value;
+  const picture = pictureProps(file, wantsLargeAt(height));
   const ticked = tm.picked.value.has(file.id);
   return (
     <div
@@ -239,7 +241,7 @@ function Tile({ file, score, at }: TileProps): JSX.Element {
       onContextMenu={(e) => openMenu(e, file)}
     >
       <GridTile
-        height={TILE}
+        height={height}
         title={file.name}
         badge={formatPercent(score)}
         onDblClick={() => openOver(file.id)}

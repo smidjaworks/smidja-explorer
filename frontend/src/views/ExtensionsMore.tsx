@@ -60,6 +60,9 @@ export function ExtensionsMore(): JSX.Element | null {
   );
 }
 
+/** Whether To start with has extensions to show. */
+export const startersShown = (): boolean => notInstalled().length > 0;
+
 /** To start with, under the empty state: the first three listed, with the source that lists them. */
 export function ExtensionsStarters(): JSX.Element | null {
   const shown = notInstalled();
