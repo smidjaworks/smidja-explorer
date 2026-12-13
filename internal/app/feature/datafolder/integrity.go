@@ -104,6 +104,12 @@ func (g *Integrity) ThumbsRemade() {
 	g.set(func(h *api.LibraryHealth) { h.ThumbsRemade = true })
 }
 
+// VectorsRemade says the start set a damaged vectors.db aside, for the
+// toast: image search is made again from the pictures (board 44).
+func (g *Integrity) VectorsRemade() {
+	g.set(func(h *api.LibraryHealth) { h.VectorsRemade = true })
+}
+
 // Health is the state of the file.
 func (g *Integrity) Health() api.LibraryHealth {
 	g.mu.Lock()

@@ -1733,6 +1733,7 @@ function fakeEvents() {
       restoredMs: 0,
       restoreDroppedMs: 0,
       thumbsRemade: false,
+      vectorsRemade: false,
     })),
     checkLibrary: vi.fn(async () => undefined),
     licences: vi.fn(async (): Promise<Licences> => ({
