@@ -261,20 +261,27 @@ type Card struct {
 	Actions []Action `json:"actions,omitempty"`
 }
 
-// Hotspot is a place on an Image that does something.
+// Hotspot is a place on an Image that does something. Spot (the app's) is
+// its place in the tool's list, sent as a press's values.spot; written only
+// when the check left a hotspot before it out, so its place among those
+// drawn is another.
 type Hotspot struct {
 	Shape  string    `json:"shape"`
 	Coords []float64 `json:"coords"`
 	Label  string    `json:"label"`
 	Action string    `json:"action,omitempty"`
 	Ref    *int64    `json:"ref,omitempty"`
+	Spot   *int      `json:"spot,omitempty"`
 }
 
-// Image is a picture the tool made; Data is base64.
+// Image is a picture the tool made; Data is base64. Src (the app's) is the
+// address the app serves its bytes from, in the view handed to the UI, which
+// carries no Data (Served).
 type Image struct {
 	Base
 	Mime      string    `json:"mime"`
-	Data      string    `json:"data"`
+	Data      string    `json:"data,omitempty"`
+	Src       string    `json:"src,omitempty"`
 	Width     int       `json:"width"`
 	Height    int       `json:"height"`
 	Alt       string    `json:"alt"`
@@ -282,6 +289,8 @@ type Image struct {
 	Hotspots  []Hotspot `json:"hotspots,omitempty"`
 	Clickable string    `json:"clickable,omitempty"`
 	Zoom      bool      `json:"zoom,omitempty"`
+
+	sum string // Sum, worked out once by the check
 }
 
 // Axis is a chart's axis.

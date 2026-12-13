@@ -512,6 +512,9 @@ export interface DialogProps {
   onClose?: () => void;
   /** A dialog an extension opened: From Source lookup at the start of the foot, in mute. */
   from?: string;
+  /** The way into the guide, Learn more: a plain xs Button with the help icon at the start of the foot (board 138), for a dialog that asks something the owner may not know, such as a model's first download. */
+  help?: string;
+  onHelp?: () => void;
   /** Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in text; and for a form of several groups, such as the folder import (board 116), at measure (820px), its groups in two columns of at least column-md that stack under narrow. */
   width?: number;
 }
@@ -777,6 +780,8 @@ export interface BadgeProps {
   variant?: 'count' | 'alert' | 'key';
   /** The number or key name. */
   children?: ReactNode;
+  /** A key a search found (the guide's search, board 141): a stroke-strong ring in accent around the key. */
+  marked?: boolean;
 }
 export declare function Badge(props: BadgeProps): JSX.Element;
 
@@ -1235,8 +1240,13 @@ export interface CalloutProps {
 export declare function Callout(props: CalloutProps): JSX.Element;
 
 export interface FigureProps {
-  /** The screen shown: the board's own components laid out as the screen, shown at zoom; in the built guide an image of the app. */
+  /** The screen shown: the board's own components laid out as the screen, shown at zoom. */
   children?: ReactNode;
+  /** In place of children, in the built guide: an image of the app. It fills the frame's width at its own proportions. */
+  src?: string;
+  /** The image's size in pixels, with height, so its place is kept before it loads. */
+  width?: number;
+  height?: number;
   /** How small the screen inside is drawn, such as 0.5 for a 1440px screen in a 720px frame. */
   zoom?: number;
   /** The frame's aspect ratio, 16 / 10 for a window; what does not fit is cut at the frame. */
@@ -1646,7 +1656,7 @@ export interface ImageMapProps {
   width?: number;
   /** The picture's own height in pixels. */
   height?: number;
-  /** Places to press: rect [x1, y1, x2, y2], poly [x, y, …]. preview, for a board, the colour of the file's preview shown on hover. */
+  /** Places to press: rect [x1, y1, x2, y2], poly [x, y, …]. preview, a CSS background shown over the label in the tooltip: the thumbnail of the file it names, a colour on a board. */
   hotspots?: {shape: 'rect' | 'poly', coords: number[], label: string, preview?: string}[];
   /** For a board: the hotspot under the pointer. */
   hovered?: number;
@@ -1687,6 +1697,18 @@ export interface ChartProps {
   onTable?: (table: boolean) => void;
   /** Default Show as table. */
   tableLabel?: string;
+  /** The names of the table's columns when the axes have none: over the series, a heatmap's rows and values, x and y. */
+  labels?: {series?: string, row?: string, value?: string, x?: string, y?: string};
+  /** A bar chart's series on top of each other, not side by side. */
+  stacked?: boolean;
+  /** An x as it is written under the plot and in the table: a date, a number in the owner's language. */
+  formatX?: (x: string | number) => string;
+  /** A value as it is written at the gridlines, beside a mark and in the table. */
+  formatY?: (y: number) => string;
+  /** A mark's name for a screen reader, from its series, its x and its value as written. Default x: y. */
+  pointName?: (series: string, x: string, y: string) => string;
+  /** A press, Enter or Space on a mark; of a heatmap, series 0 and the cell's index. */
+  onPoint?: (at: {series: number, point: number}) => void;
   /** What the chart shows, for screen readers. */
   'aria-label'?: string;
 }

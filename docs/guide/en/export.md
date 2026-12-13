@@ -14,7 +14,7 @@ The work you put into your library is kept in the data folder: the tags you adde
 
 ## Export the library
 
-1. Open **Settings** and choose **Data and thumbnails**.
+1. Open **Settings** and choose **Backup and transfer**.
 2. Under **Export the library**, press **Export…**.
 3. Check what will go in, then choose where to save the file and what to call it.
 4. Press **Export**.
@@ -29,7 +29,7 @@ You can keep working while the export is written; the pill in the status bar sho
 ## Add it on another computer
 
 1. Copy the pictures to the other computer, into any folders you like.
-2. In the app there, open **Settings** › **Data and thumbnails**, and under **Add from an export** press **Add tags from an export…**.
+2. In the app there, open **Settings** › **Backup and transfer**, and under **Add from an export** press **Add tags from an export…**.
 3. Choose the export file.
 4. In **Where the folders are**, choose where each folder from the export is now, or **Leave it out**.
 5. Press **Add**.
@@ -42,7 +42,7 @@ Pins from the export go after the ones you have in the sidebar. A pin to a folde
 
 When it's done, the app tells you how many files were **Matched**, and how many were **Not found**, **Changed** or had **Several copies**. Press **Show the files not found** to list them, along with what each one carried, such as tags, a note or a description.
 
-This list is kept with the library. After you close the result, you can open it again with **Show the files not found** under **Add from an export** in **Settings** › **Data and thumbnails**. Copy the missing pictures over, then press **Look again** in the list to match the ones that have arrived. **Save the list as a text file** writes out the whole list so you can go through it.
+This list is kept with the library. After you close the result, you can open it again with **Show the files not found** under **Add from an export** in **Settings** › **Backup and transfer**. Copy the missing pictures over, then press **Look again** in the list to match the ones that have arrived. **Save the list as a text file** writes out the whole list so you can go through it.
 
 ## Related
 

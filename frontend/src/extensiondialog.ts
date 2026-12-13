@@ -11,7 +11,7 @@ import * as api from "./api";
 import type { ExtensionActReply, ExtensionRan } from "./api";
 import * as ext from "./extensioncommands";
 import { ownText } from "./extensionlist";
-import { openReplied, place, toastReplied } from "./extensionplace";
+import { openReplied, place, sent, toastReplied } from "./extensionplace";
 import { say } from "./notice";
 import * as problem from "./problem";
 import type { Press } from "./ui/blocks/host";
@@ -36,7 +36,7 @@ export const openDialog: ReadonlySignal<OpenDialog | null> = opened;
 let left: OpenDialog | null = null;
 
 /** The dialog's view and its presses. */
-export const dialogPlace = place({ send, replied, told });
+export const dialogPlace = place({ send, replied, told, kept: () => opened.value?.dialog ?? "" });
 
 /** A reply to a dialog let go that wrote or had a write refused: its toast, with Undo, in that dialog's names. */
 function told(reply: ExtensionActReply): void {
@@ -49,7 +49,7 @@ function send(press: Press): Promise<ExtensionActReply> {
   const d = opened.value;
   const view = dialogPlace.shown.value?.view;
   if (!d || !view) return Promise.reject(new Error("no dialog is open"));
-  return api.extensionAct({ dialog: d.dialog, view: view.id, action: press.action, values: press.values });
+  return api.extensionAct({ dialog: d.dialog, view: view.id, ...sent(press) });
 }
 
 /** Whether a reply opens something elsewhere in the window: a search or a file. */

@@ -13,9 +13,6 @@ import (
 // one. The frame is closed (sandbox="allow-scripts", an opaque origin);
 // what its component asks by message the window checks and hands here.
 
-// RouteExtension is where an extension's components are served from.
-const RouteExtension = "/ext/"
-
 // ExtensionBridge is a component's call of one of the bridge's
 // operations: Shown is the place's view as Go keeps it (ExtensionShown.
 // Shown, or a dialog's ID), Op the operation's name and Args its

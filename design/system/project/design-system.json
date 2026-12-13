@@ -24,5 +24,5 @@
   "docs": {
     "sections": []
   },
-  "lastChange": {"by": "Claude", "at": "2026-12-13T08:42:30Z", "via": "Claude Code", "note": "Grid spacing (board 154), the owner's decision: the density tokens become tokens.json › gridSpacing (grid-gap, tile-gap, under-name, name-leading, tile-lines), the picture grids only; row stays size.row, panel-gap and setting-gap move to spacing, one value each."}
+  "lastChange": {"by": "Claude", "at": "2026-12-13T15:30:00Z", "via": "Claude Code", "note": "The Guide tab's leftovers: a key Badge takes `marked` (a stroke-strong accent ring where the guide's search found the key, board 141); Figure takes `src`, `width` and `height`, an image of the app that fills the frame; Dialog takes `help` and `onHelp`, Learn more at the start of its foot (board 138)."}
 }

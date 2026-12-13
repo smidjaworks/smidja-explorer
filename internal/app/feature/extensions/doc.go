@@ -70,6 +70,10 @@
 //     it is removed, switched off or given other folders, none kept once
 //     the app quits; Dialog and CloseDialog; RefsIn and FolderIn, handed
 //     in by the assembly.
+//   - chooser.go: the chooser of a view's folder and file fields (board
+//     205): ChooseIn and ChooserList check the field against the view kept
+//     and ask the rows of ChooserRows, handed in by the assembly, with the
+//     extension's folders now.
 //   - places.go: a place shown (step 4.7): ShowPlace asks view for a part
 //     of the viewer (its file given as the grant allows; a file held back
 //     or outside the scope not), a tool tab or the settings, keeps the
@@ -79,6 +83,10 @@
 //     the place's files and the view's state, one at a time a dialog,
 //     under the caller's context and the dialog's; its reply's writes
 //     made as a command's are, then its run, view, patch or close taken.
+//   - pictures.go: an image block's bytes (step 5.1): the view handed to
+//     the UI names /ext/<id>/image/<token> in place of them, ServePicture
+//     answers it from the view kept; and the point of a press on a
+//     clickable image, sent only for that image and inside it.
 //   - canvas.go: an extension's own component (step 6.1): where each
 //     canvas of a kept view is served from (placeCanvases; an inline
 //     one's html kept by a token, gone with the view), and ServeCanvas,
@@ -130,7 +138,9 @@
 //     internal/extensions'): Change, Tell and Listening,
 //     the extensions that listen (on, asked, granted events.files or
 //     events.tags) built again when the extensions change, the scope, who
-//     made a change (by) and the loop guard; FromCLI marks smidja's commands.
+//     made a change (by) and the loop guard; a file is named by its library
+//     path (c.LibraryPath), its path on disk deciding the scope only;
+//     FromCLI marks smidja's commands.
 //   - eventhub.go: one extension's batches, sent through Do at most every
 //     2 s (longer after failures in a row, up to a minute), one at a time
 //     with seq, folded into resets past 2,000 or after a batch dropped,

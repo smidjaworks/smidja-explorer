@@ -19,6 +19,7 @@ import { cellsOf, toneOf } from "./fileLogText";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolTab } from "./ToolTab";
 import { toolKeys } from "./takesKeys";
+import { learnMoreOf } from "./LearnMore";
 
 type Column = "time" | "what" | "file" | "by" | "result" | "took";
 
@@ -102,7 +103,7 @@ function Entries(): JSX.Element | null {
   return <EntryTable entries={list} />;
 }
 
-/** Nothing on the days matches: the filters may leave it all out. */
+/** Nothing on the days matches: the filters may leave it all out, and are cleared here; with none, Learn more (board 138). */
 function Nothing(): JSX.Element {
   const narrowed = fv.filtered(fv.filters.value) || fv.step.value !== 0;
   const one = fv.days.value.preset === "day";
@@ -111,8 +112,7 @@ function Nothing(): JSX.Element {
       plain
       icon="file"
       title={t(one ? "filelog.empty.day" : "filelog.empty.days")}
-      {...(narrowed ? { action: t("filelog.clear") } : {})}
-      onAction={() => void fv.clearFilters()}
+      {...(narrowed ? { action: t("filelog.clear"), onAction: () => void fv.clearFilters() } : learnMoreOf("filelog"))}
     >
       {narrowed ? t("filelog.empty.body", { count: fv.totalOf(fv.summary.value) }) : t("filelog.empty.none")}
     </EmptyState>

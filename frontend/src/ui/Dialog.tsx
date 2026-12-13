@@ -27,6 +27,9 @@ export interface DialogProps {
   onClose?: () => void;
   /** A dialog an extension opened: "From <extension>" at the start of the foot, in mute. */
   from?: string;
+  /** The way into the guide, Learn more: a plain button with the help icon at the start of the foot (board 138). */
+  help?: string;
+  onHelp?: () => void;
   /** Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in text; and for a form of several groups at FORM_WIDTH (board 116). Never past the window. */
   width?: number;
 }
@@ -72,6 +75,8 @@ export function Dialog({
   onCancel,
   onClose = onCancel,
   from,
+  help,
+  onHelp,
   width,
 }: DialogProps): JSX.Element {
   const dialog = useModal();
@@ -101,6 +106,13 @@ export function Dialog({
       ) : null}
       <div class="ap-dialog__actions">
         {has(from) ? <span class="ap-dialog__from">{from}</span> : null}
+        {has(help) ? (
+          <span class="ap-dialog__help">
+            <Button variant="plain" size="xs" icon="help" onClick={() => onHelp?.()}>
+              {help}
+            </Button>
+          </span>
+        ) : null}
         {cancel ? <Button onClick={() => onCancel?.()}>{cancel}</Button> : null}
         {confirm ? (
           <Button

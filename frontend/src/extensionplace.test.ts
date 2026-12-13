@@ -6,6 +6,7 @@ import {
   patched,
   place,
   refsOf,
+  sent,
   shownAfter,
   toastReplied,
   type PlaceShown,
@@ -81,6 +82,31 @@ describe("a place's replies", () => {
 
   it("names the files of a view", () => {
     expect(refsOf(VIEW)).toEqual([7]);
+  });
+
+  it("names the files an image's hotspots name, for their previews, inside a group too", () => {
+    const image: Block = {
+      type: "image",
+      mime: "image/png",
+      src: "/ext/x/image/t",
+      width: 10,
+      height: 10,
+      alt: "A",
+      hotspots: [
+        { shape: "rect", coords: [0, 0, 5, 5], label: "a", ref: 12 },
+        { shape: "rect", coords: [5, 5, 9, 9], label: "b", action: "go" },
+      ],
+    };
+    expect(refsOf({ id: "v", blocks: [{ type: "card", id: "c", blocks: [image] }] })).toEqual([12]);
+  });
+
+  it("sends a press's point only when it has one", () => {
+    expect(sent({ action: "a", values: { item: "r" }, key: "a@r" })).toEqual({ action: "a", values: { item: "r" } });
+    expect(sent({ action: "map", values: {}, key: "map", point: { x: 1.5, y: 2 } })).toEqual({
+      action: "map",
+      values: {},
+      point: { x: 1.5, y: 2 },
+    });
   });
 });
 

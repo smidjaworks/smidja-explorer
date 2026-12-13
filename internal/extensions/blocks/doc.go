@@ -18,7 +18,8 @@
 //   - blocks.go: the block types, a block's type, place, count and id; groups
 //     inside groups flattened; the view's three notices.
 //   - types.go: the checked blocks, as the schema has them, with the fields
-//     the app adds (Text.Tree, Notice.Code, Files.Hidden).
+//     the app adds (Text.Tree, Notice.Code, Files.Hidden, Image.Src,
+//     Hotspot.Spot).
 //   - text.go: heading, text, snippet, fields, facts, status, notice,
 //     progress, empty.
 //   - actions.go: action items, one primary a view, and the actions block.
@@ -26,7 +27,11 @@
 //   - form.go: form and its eleven field kinds with their values; no field
 //     named files or items, the names of the view's ticks.
 //   - groups.go: section and card.
-//   - pictures.go: image (its bytes sniffed, its hotspots), chart, canvas.
+//   - pictures.go: image (its bytes sniffed, its hotspots, each with its
+//     place in the tool's list), chart, canvas.
+//   - served.go: Served, a view as the UI takes it (an image by an address
+//     of the app's in place of its bytes), Picture, an image of a view by
+//     its sum, for the route that answers the address.
 //   - canvases.go: Canvases, the canvas blocks of a checked view, for the
 //     place that serves them (Canvas.Src, the app's).
 //   - library.go: the profile's files, tags and swatches.

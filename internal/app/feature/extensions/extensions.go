@@ -85,6 +85,9 @@ type Extensions struct {
 	// puts no tokens, nil answers no read.
 	CanvasTokens Tokens
 	BridgeRead   BridgeRead
+	// ChooserRows are the rows of a folder or file field's chooser (board
+	// 205): set by the assembly; nil opens none.
+	ChooserRows ChooserRows
 
 	look job.Periodic
 	revs event.Sequence

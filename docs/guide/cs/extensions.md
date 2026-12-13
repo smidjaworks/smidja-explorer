@@ -6,7 +6,7 @@ lead: Rozšíření je malý program, který máte u sebe a který aplikace vol�
 version: 0.1.0
 minutes: 5
 screens: [boards 189, 190, 191, 201, 205]
-translatedFrom: 0023d88171d4f20caaef07ab6fd064c9bcd86695b05d1561b95d9b9559ea2ba8
+translatedFrom: 3e833d2bba380795ede274097df172f73ec75e7f40d1f6edd8fc5492847c568a
 ---
 
 # Přidání rozšíření
@@ -74,7 +74,7 @@ Docker | Spuštěný Docker Desktop | Rozšíření je kontejner, který aplikac
 Příkaz | Co příkaz potřebuje | Spustí se, jak je napsaný, a uvidíte ho celý.
 ```
 
-Když něco chybí, rozšíření zůstane vypnuté a jeho řádek řekne co, například **Potřebuje Node 18 nebo novější**, s odkazem, kde ho získat. Aplikace jen kontroluje: sama nikdy nic neinstaluje. Pokud se program nebo jeho soubory později změní, rozšíření se vypne, dokud se na ně znovu nepodíváte.
+Když něco chybí, rozšíření zůstane vypnuté a jeho řádek řekne co, například **Nenalezeno: Node.js**, s odkazem, kde ho získat. Aplikace jen kontroluje: sama nikdy nic neinstaluje. Pokud se program nebo jeho soubory později změní, rozšíření se vypne, dokud se na ně znovu nepodíváte.
 
 ## Related
 

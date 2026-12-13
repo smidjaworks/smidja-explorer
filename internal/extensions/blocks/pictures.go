@@ -40,9 +40,18 @@ func checkImage(c *checker, p string, raw json.RawMessage, _ int) Block {
 	}
 	b.Clickable = c.optID(p+".clickable", b.Clickable)
 	b.Hotspots = cut(c, p+".hotspots", b.Hotspots, maxHotspots)
+	kept := 0
 	b.Hotspots = keep(b.Hotspots, func(i int, h *Hotspot) bool {
-		return c.hotspot(at(p+".hotspots", i), h, b.Width, b.Height)
+		if !c.hotspot(at(p+".hotspots", i), h, b.Width, b.Height) {
+			return false
+		}
+		if i != kept {
+			h.Spot = &i
+		}
+		kept++
+		return true
 	})
+	b.sum = sumOf(b.Data)
 	return &b
 }
 

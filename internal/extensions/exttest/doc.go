@@ -6,7 +6,8 @@
 // a wrong key, 204 to events), records every request, and is scripted per
 // hook point to break a rule: another reply or status, progress lines, a
 // delay, a dropped connection, a body that never ends, a reply that
-// differs on every call. The conformance check (internal/extensions/conform)
+// differs on every call; SetView answers one place's view with a view
+// given. The conformance check (internal/extensions/conform)
 // is tested against it; cmd/extfake serves it as a program for live checks.
 // Only _test files and cmd/extfake import it (depguard test-support).
 //

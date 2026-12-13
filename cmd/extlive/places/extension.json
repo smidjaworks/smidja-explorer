@@ -1,0 +1,20 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [1],
+  "app": "explorer",
+  "profile": [1],
+  "id": "places-check",
+  "version": "1.0.0",
+  "publisher": { "id": "livecheck", "name": "Live check" },
+  "license": "MIT",
+  "name": { "en": "Places check" },
+  "about": { "en": "A tool tab and a settings place for the live check of milestone M3: a small view in each, with one press." },
+  "icon": "archive",
+  "permissions": ["ui.tab", "ui.settings"],
+  "hooks": ["view", "action"],
+  "places": [
+    { "id": "board", "in": "tab", "title": { "en": "Check board" } },
+    { "id": "prefs", "in": "settings", "title": { "en": "Check settings" } }
+  ],
+  "checksKey": true
+}

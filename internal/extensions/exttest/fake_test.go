@@ -3,6 +3,7 @@ package exttest
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -111,4 +112,40 @@ func TestTheFakeIsScriptedPerHookPoint(t *testing.T) {
 	wantKind(t, err, call.KindTooLarge)
 	_, err = call.Do[any, json.RawMessage](context.Background(), c, call.Call[any]{Hook: "action", Data: map[string]any{"place": "panel", "view": "v", "action": "a"}})
 	wantKind(t, err, call.KindDropped)
+}
+
+// A view set for a place answers that place alone; a script's reply wins.
+func TestTheFakeAnswersAViewPerPlace(t *testing.T) {
+	t.Parallel()
+	f := New()
+	f.SetView("map", []byte(`{"id":"map","blocks":[{"type":"text","text":"The map."}]}`))
+	c := client(t, f, DefaultKey, call.Options{})
+	view := func(place string) string {
+		t.Helper()
+		got, err := call.Do[any, json.RawMessage](context.Background(), c, call.Call[any]{Hook: "view", Data: map[string]any{"place": place, "why": "shown"}})
+		if err != nil {
+			t.Fatalf("%s: %v", place, err)
+		}
+		return string(got)
+	}
+	if got := view("map"); !strings.Contains(got, "The map.") {
+		t.Errorf("the place's view: %s", got)
+	}
+	if got := view("panel"); !strings.Contains(got, "A fake view.") {
+		t.Errorf("another place's view: %s", got)
+	}
+	f.Script("view", Script{Reply: okOf(t, map[string]any{"id": "scripted", "blocks": []any{}})})
+	if got := view("map"); !strings.Contains(got, "scripted") {
+		t.Errorf("a scripted view: %s", got)
+	}
+}
+
+// okOf is ok as a reply's body.
+func okOf(t *testing.T, ok any) []byte {
+	t.Helper()
+	b, err := json.Marshal(OK(ok))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
 }

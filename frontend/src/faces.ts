@@ -3,11 +3,13 @@
 // that takes it as its example, the match's suggestion, no one), whether the boxes are drawn on the picture, the face
 // under the pointer, and the answers: this is a person, this is not, the
 // answer taken back. Read when the file is shown and again after an answer
-// or a change of its tags; a picture that waits is read again as the face
+// or a change of its tags; an answer also tells People (faceview.ts), which
+// reads its list again when the viewer lies over it; a picture that waits is read again as the face
 // models move on.
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
+import * as faceview from "./faceview";
 import { fileRead, type OfFile } from "./fileread";
 import { live } from "./live";
 import * as meta from "./metadata";
@@ -205,10 +207,11 @@ export const stopNaming = (): void => {
 
 // ---- the answers ----
 
-/** After an answer: the faces of the file shown and how the tags stand are read again. */
+/** After an answer: the faces of the file shown and how the tags stand are read again, and People under the viewer (board 213) reads its list and set again, as after its own answers. */
 async function answered(call: () => Promise<unknown>): Promise<boolean> {
   if (!(await attempt(call))) return false;
   await Promise.all([reader.again(), scoring.load()]);
+  faceview.answeredOutside();
   return true;
 }
 

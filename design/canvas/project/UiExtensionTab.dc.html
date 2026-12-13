@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Extensions at work, 3 of 3: a tool tab (tab kind extension) holding an extension's view: Similarity map's clusters, Batch timeline's chart -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="A tool tab that holds an extension's view: opened from Tools or Extensions ›, its blocks drawn by the system's ImageMap, Facts, Chart, Table, Disclosure and Buttons, in the frame's states. ADR 0072. The tab, Facts, Table, Disclosure and Buttons are built; the chart and image map blocks (Chart, ImageMap) are not: the owner postponed them to later, and the app shows them as needing a newer app" style="display: flex">Partly built: chart and map later</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="A tool tab that holds an extension's view: opened from Tools or Extensions ›, its blocks drawn by the system's ImageMap, Facts, Chart, Table, Disclosure and Buttons, in the frame's states. ADR 0072. Built 2026-12-13 with the image and chart blocks (ImageMap, Chart; stage 5, M4): a picture is served by the app from its /ext/ route, hotspots go in the order the extension gives them, a chart takes one Tab stop and the arrow keys. Not built: an image's zoom, and the tab widened past measure for a picture" style="display: flex">Built</x-import></div>
 
 <!-- 1. Similarity map in its tab -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -95,7 +95,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.ImageMap" alt="The pictures of Refs placed by how alike they look, in 9 groups" width="1200" height="640" tone="#efede8" hotspots="{{spots}}" focused="{{three}}" style="display: block">
 <sc-for list="{{blobs}}" as="b" hint-placeholder-count="9"><div style="position: absolute; left: {{b.x}}; top: {{b.y}}; width: {{b.w}}; height: {{b.h}}; border-radius: 50%; background: {{b.c}}; opacity: 0.55"></div></sc-for>
 </x-import>
-<span style="color: var(--mute)">Tab goes through the hotspots in reading order, top to bottom, then left to right; the focus is the 3 px accent edge on the shape and the tooltip names it. Enter opens the group; a hotspot naming one file shows its preview and Enter opens the viewer.</span>
+<span style="color: var(--mute)">Tab goes through the hotspots in the order the extension gives them; the focus is the 3 px accent edge on the shape and the tooltip names it. Enter opens the group; a hotspot naming one file shows its preview and Enter opens the viewer.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -289,7 +289,7 @@ const rules = [
   { n: '1', text: 'A tab place opens a tool tab of kind extension, titled with the place\'s title; from Tools › Extensions › or the extension\'s page, never a second tab of the same place and aim.' },
   { n: '2', text: 'The view stands in a BlockFrame at level 2 with its own edge (panel), at most measure (820 px) wide unless it holds a picture or a table that asks for the tab\'s width.' },
   { n: '3', text: 'Each block is drawn by its component: facts by Facts, image by ImageMap, chart by Chart, table by Table, section by Disclosure at level 2, actions by Buttons, one primary.' },
-  { n: '4', text: 'A hotspot is a button: Tab in reading order, Enter or a click; one naming a file shows the app\'s thumbnail in its tooltip and opens the viewer.' },
+  { n: '4', text: 'A hotspot is a button: Tab in the order the extension gives them, Enter, Space or a click; one naming a file shows the app\'s thumbnail in its tooltip and opens the viewer.' },
   { n: '5', text: 'A chart\'s first series is accent, the second chart-2; Show as table gives the same numbers; every point is reached by the keys and read as "<series>, <x>: <y>".' },
   { n: '6', text: 'A ref cell is the file\'s thumbnail and name and opens the viewer; a tags cell is chips, drawn as the library\'s tags.' },
   { n: '7', text: 'A refresh keeps the last view dimmed until the new one comes; folds, sort, chosen row and scroll stay when the view\'s id is the same.' },

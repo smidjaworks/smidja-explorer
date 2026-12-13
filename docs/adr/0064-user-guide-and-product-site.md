@@ -42,7 +42,7 @@ Nine components (Article, Callout, Figure, PageNav, Wordmark, SiteHeader, SiteFo
 - The app's name and a domain for the site.
 - The graphics memory the models need, to measure on request ([0039](0039-measuring-performance-on-request.md)), and whether Windows 10 is claimed.
 - The screenshots of the screens that need a model (Review, find similar, descriptions, faces), once the demo library has their models; the viewer's and the duplicates' screenshots.
-- The test of the bold words against the catalogue (board 142, D6), and Learn more on the screens of board 138, D5; F1 with a dialog open opens the article of the screen under it.
+- F1 with a dialog open opens the article of the screen under it. Learn more opens an article at its top: a section's anchor differs by language.
 
 ## Consequences
 

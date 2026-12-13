@@ -73,12 +73,12 @@ def bar():
                f"{PANEL}; padding: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px")
 
 
-def rail():
+def rail(current="All tags"):
     kinds = [("All tags", "27"), ("Character", "0"), ("Series", "0"), ("Person", "2"), ("Artist", "1"), ("Medium", "8"),
              ("Subject", "8"), ("General", "5"), ("Meta", "3")]
     att = [("Alike names", "0"), ("Other names to look at", "0"), ("Ignored names", "19"), ("On no file", "9"), ("Used often, no description", "5")]
-    rows = "".join(c("SidebarRow", label=a, count=b, current=a == "All tags") for a, b in kinds)
-    arows = "".join(c("SidebarRow", label=a, count=b, muted=b == "0") for a, b in att)
+    rows = "".join(c("SidebarRow", label=a, count=b, current=a == current) for a, b in kinds)
+    arows = "".join(c("SidebarRow", label=a, count=b, muted=b == "0", current=a == current) for a, b in att)
     return div(c("Disclosure", rows, level="3", title="Kind", open=True) + c("Disclosure", arows, level="3", title="Needs attention", open=True),
                f"{PANEL}; flex: 0 0 228px; padding: 8px; display: flex; flex-direction: column; gap: 1px; overflow: hidden")
 
@@ -239,6 +239,38 @@ def form_folded(scored_open=False, empty=False):
                gap=16, st="max-width: 664px")
 
 
+def form_wide():
+    """The chosen tag in a wide panel: the form at the left, what the tag goes with, the folded sections and the actions beside it."""
+    left = col(tag_head() + counts() + kind_media() + names_short() + description() + links_empty(), gap=16)
+    right = col(relations() + folds() + actions(), gap=16)
+    return grid(left + right, "minmax(0, 664px) minmax(0, 664px)", 24, st="align-items: start")
+
+
+def body_wide():
+    lst = pane(narrow_table(), "flex: 0 0 560px; padding: 12px")
+    return bar() + div(rail() + lst + pane(form_wide(), "flex: 1"), "flex: 1; min-height: 0; display: flex; gap: 8px")
+
+
+IGNORED = ["absurdres", "bad id", "bad link", "check translation", "commentary", "duplicate", "highres", "lowres", "md5 mismatch", "tagme", "translated"]
+
+
+def body_ignored():
+    """Another line of the rail in a wide window: its list at most the measure, what the line is beside it."""
+    rows = [{"key": n, "cells": [n, "Built in", {"text": el("Button", "Stop ignoring", size="sm", variant="plain")}]} for n in IGNORED]
+    cols = [{"key": "n", "label": "Name", "width": "minmax(0, 1fr)"}, {"key": "b", "label": "Ignored by", "width": "120px"}, {"key": "a", "label": "", "width": "120px"}]
+    lst = pane(c("Table", st="display: flex", aria_label="Ignored names", columns=cols, rows=rows, sticky=True)
+               + c("Field", aria_label="Ignore a name", placeholder="Ignore a name", icon="plus"), "flex: 0 0 820px; padding: 12px 16px")
+    about = pane(mute("The merge drops an ignored name: no file gets it suggested, and it does not wait in New names. Built-in names are site housekeeping and come with the app; “You” are the names answered “Not a tag” or added here. Stopping one merges the library again in the background.", "max-width: 680px"), "flex: 1")
+    return bar() + div(rail("Ignored names") + lst + about, "flex: 1; min-height: 0; display: flex; gap: 8px")
+
+
+WIDE_LINES = ["The list grows with the window, from 400 px to 560 px (a quarter of the body between them), so fewer names end in an ellipsis.",
+              "From a panel of 1,040 px the chosen tag is in two columns, each at most 664 px: the form at the left (picture and name, the counts, Kind and Applies to, Other names, the description, the links); at the right what the tag goes with, the folded sections and the actions. Narrower, the right column goes under the form in the same order: the one column of frame 1.",
+              "What is left of a very wide window stays empty at the right of the panel; no field grows past 664 px.",
+              "The other lines of the rail: their list is at most 820 px wide (the measure), so a name and its action stay on one short line; what the line is takes the rest, its words at most 680 px wide.",
+              "Several tags picked (board 74) and a pair of alike names keep one column, at most 664 px."]
+
+
 def body_side():
     a = panel(head("1. At 1,440 px", "The list at the side, the chosen tag large: horse is chosen. The rarely used sections are folded, each with its line; the form is one column.")
               + win("", body_a(form_folded())))
@@ -253,22 +285,26 @@ def body_side():
                             + small("Hover on \u201cNo links\u201d: Opens in your browser when you click it. The app never visits a link by itself: no preview, no title, no icon fetched."), gap=16),
                         f"{PANEL}; width: 720px; padding: 16px"))
     why = questions([("One column or two, now that four sections are folded?",
-                      "one column, at most two columns' width (664 px). Folded, the form is short enough to read top to bottom without scrolling at 1,440 px; in two columns the right one was a description and four lines, and opening a fold made one column long and the other short. One column also reads in the order of use, and is the same at every width, so the narrow layout is no longer a second one."),
+                      "one column, at most two columns' width (664 px), while the panel is narrower than 1,040 px. Folded, the form is short enough to read top to bottom without scrolling at 1,440 px; in two columns the right one was a description and four lines, and opening a fold made one column long and the other short. One column also reads in the order of use. In a wide window (frame 5) the sections after the links stand beside the form, in the same order, so the panel is not a strip at the left of an empty page."),
                      ("Which sections fold?", "How it is scored, How it is suggested, Series and Recognise by face: closed at first, each remembered with the viewer's folds. Name and picture, the counts and Review suggested, Kind and Applies to, Other names, the description and the links stay open."),
                      ("What does a folded section say?", "one line from what the app knows: how it is scored and from what score it suggests; whether the descriptions are read and by which model; the series' names or No series; Recognise by face on or off, waiting for a model, or For a person only.")],
                     title="Picked by recommendation, 2026-12-13", word="Recommended:")
     rules = numbered("Rules", A_LINES[:2] + [
-        "The panel takes the rest of the width, its form in one column at most two columns wide (664 px): what the tag is, is called and means, then the rarely used sections, then the actions across the bottom.",
+        "The panel takes the rest of the width, its form in one column at most two columns wide (664 px): what the tag is, is called and means, then the rarely used sections, then the actions across the bottom. In a wide window: frame 5.",
         "The four rarely used sections are Disclosures at level 2, as Merge or other name? under the actions: closed at first, the summary at the right while closed, each fold kept between starts.",
         "An empty section says so in two or three words with its action beside it; the longer hint is the words' tooltip, not a line under them. Other names keeps its field, the hint on hover.",
         "The list is the same Table as before, with the same keys, picking several (board 74), dropping files on a row (board 104), the menu and the sort.",
-        "The other lines of the rail (Alike names, Other names to look at, Ignored names, Names from sites) keep their tables and panels as they are.",
+        "The other lines of the rail (Alike names, Other names to look at, Ignored names, Names from sites) keep their tables and panels; how wide each is: frame 6.",
         "No new component: Table, Heading, Disclosure, Field, MenuButton, SegmentedControl, Chip, RelationList, PropertyList, Button."])
-    return grid(a + col(long_ + why + rules), "1464px minmax(0, 1fr)", 16) + grid(opened + empty, "760px 760px", 16)
+    wide = panel(head("5. In a wide window, 2,560 px", "The owner, 2026-12-13: “the layout for tags manager is totally broken, try to check in larger screen”. The list is wider and the chosen tag is in two columns; before, a form of 664 px stood at the left of an empty panel.")
+                 + win("", body_wide(), w=2560, h=900) + numbered("In a wide window", WIDE_LINES))
+    other = panel(head("6. Another line of the rail in a wide window: Ignored names at 1,920 px", "Its list keeps a width a line can be read at; before, it took all the width and what the line is was a strip at the right.")
+                  + win("", body_ignored(), w=1920, h=640))
+    return grid(a + col(long_ + why + rules), "1464px minmax(0, 1fr)", 16) + grid(opened + empty, "760px 760px", 16) + wide + other
 
 
 def write(out):
     board(out, "UiTagManagerLayouts", "Tag manager: three layouts for the list and the panel", 2320, OWNER,
           "2026-12-13: A recommended and agreed by recommendation (board 243); B and C drawn for the comparison", body_layouts, tone="ok", state="Decided")
-    board(out, "UiTagManagerSide", "Tag manager: a list at the side, the chosen tag large", 2300, OWNER + " / folds: the rarely used sections folded, empty ones short",
-          "2026-12-13: layout A of board 242; the rarely used sections folded, one column, agreed by recommendation", body_side, tone="ok", state="Agreed by recommendation")
+    board(out, "UiTagManagerSide", "Tag manager: a list at the side, the chosen tag large", 4350, OWNER + " / folds: the rarely used sections folded, empty ones short / wide: totally broken on a larger screen",
+          "2026-12-13: layout A of board 242; the rarely used sections folded, one column, two in a wide window; agreed by recommendation", body_side, tone="ok", state="Agreed by recommendation")

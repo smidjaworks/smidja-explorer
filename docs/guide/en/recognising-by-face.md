@@ -74,7 +74,7 @@ If you press <kbd>P</kbd> to turn faces on and none can be shown, a toast explai
 > **Tip**
 > **Find pictures with this face** in a face's menu lists photos with a similar face, most alike first. It doesn't need a tag and doesn't store anything.
 
-Every face found, sorted by person and in groups, is in the **People** tab. **Show all faces** under **Faces used** opens it at the person, and **All faces** in a face's menu opens it at that face.
+Every face found, sorted by person and in groups, is in the **People** tab. **Show all 12 faces** under **Faces used** opens it at the person, and **All faces** in a face's menu opens it at that face.
 
 ## Correct what was found
 

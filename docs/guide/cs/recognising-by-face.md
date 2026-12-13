@@ -6,7 +6,7 @@ lead: U osoby, kterou jste označili štítkem, umí aplikace podle obličeje na
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147, 151, 156, 159, 213]
-translatedFrom: da94a706bed0f567b00bfcb22995c61adfa04a0c3523b0f8aa585cad691d9b41
+translatedFrom: fde4ac0288382a7151d74846b10449bbaac6f072cd34cd25d0324ba2bf6673a2
 ---
 
 # Rozpoznání osoby podle obličeje
@@ -75,7 +75,7 @@ Když klávesou <kbd>P</kbd> obličeje zapnete a žádné nelze ukázat, oznáme
 > **Tip**
 > **Najít obrázky s tímto obličejem** v nabídce obličeje vypíše fotografie s podobným obličejem, nejpodobnější jako první. Nepotřebuje k tomu štítek a nic neukládá.
 
-Každý nalezený obličej, podle osob i ve skupinách, je na kartě **Lidé**. **Ukázat všechny obličeje** pod **Použité obličeje** ji otevře u osoby a **Všechny obličeje** v nabídce obličeje ji otevře u toho obličeje.
+Každý nalezený obličej, podle osob i ve skupinách, je na kartě **Lidé**. **Zobrazit všech 12 obličejů** pod **Použité obličeje** ji otevře u osoby a **Všechny obličeje** v nabídce obličeje ji otevře u toho obličeje.
 
 ## Opravte, co se našlo
 

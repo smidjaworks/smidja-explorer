@@ -45,6 +45,8 @@ export function errorWords(e: FieldError): string {
 }
 
 export interface FormFieldProps {
+  /** The id of the field's form. */
+  form: string;
   field: FormField;
   value: FieldValue;
   onChange: (value: FieldValue) => void;
@@ -188,7 +190,7 @@ function SliderValueField({ field, value, onChange, error }: FormFieldProps): JS
 }
 
 /** The library's fields: tag, folder and file, through the app's choosers. */
-function LibraryValueField({ field, value, onChange, error, env }: FormFieldProps): JSX.Element {
+function LibraryValueField({ form, field, value, onChange, error, env }: FormFieldProps): JSX.Element {
   const shared = { field, env, ...(error ? { error } : {}) };
   if (field.kind === "tag") {
     const names = Array.isArray(value) ? value : [];
@@ -196,11 +198,21 @@ function LibraryValueField({ field, value, onChange, error, env }: FormFieldProp
   }
   if (field.kind === "folder") {
     return (
-      <FolderValueField {...shared} value={typeof value === "string" ? value : ""} onChange={(v) => onChange(v)} />
+      <FolderValueField
+        {...shared}
+        form={form}
+        value={typeof value === "string" ? value : ""}
+        onChange={(v) => onChange(v)}
+      />
     );
   }
   return (
-    <FileValueField {...shared} value={typeof value === "number" ? value : undefined} onChange={(v) => onChange(v)} />
+    <FileValueField
+      {...shared}
+      form={form}
+      value={typeof value === "number" ? value : undefined}
+      onChange={(v) => onChange(v)}
+    />
   );
 }
 

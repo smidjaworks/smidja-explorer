@@ -158,6 +158,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-badge{font-family:$mono;font-size:12px;color:$mute}
 .ap-badge--alert{padding:1px 6px;border-radius:$pill;background:$accent;color:$on;font-size:11px}
 .ap-badge--key{flex:none;padding:1px 6px;border-radius:4px;background:$chip;color:$text;font-size:11px;font-weight:500;white-space:nowrap}
+.ap-badge--key.is-marked{box-shadow:0 0 0 $strong $accent}
+.ap-badge--key .ap-mark{background:transparent;color:inherit}
 
 .ap-status{display:inline-flex;align-items:center;gap:6px;overflow-wrap:break-word}
 .ap-status i{width:8px;height:8px;border-radius:4px;background:$mute}
@@ -685,6 +687,7 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-figure{display:flex;flex-direction:column;gap:$stwo;margin:0;min-width:0}
 .ap-figure__frame{position:relative;overflow:hidden;border-radius:$rmd;background:$bg;box-shadow:0 0 0 1px $line}
 .ap-figure--plain .ap-figure__frame{box-shadow:none}
+.ap-figure__frame>img{display:block;width:100%;height:auto}
 .ap-figure__screen{pointer-events:none}
 .ap-figure__blank{width:100%;height:100%;min-height:120px}
 .ap-figure__mark{position:absolute;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:$pill;background:$accent;color:$on;box-shadow:0 0 0 2px $panel;font-family:$mono;font-size:12px;font-weight:500;z-index:$lraised}
@@ -988,6 +991,7 @@ button.ap-facebox{cursor:pointer}
 
 .ap-toast__from{opacity:.7;font-size:12px}
 .ap-dialog__from{margin-right:auto;align-self:center;color:$mute;font-size:12px}
+.ap-dialog__help{margin-right:auto;align-self:center}
 
 .ap-chooser{display:flex;flex-direction:column;gap:$stwo;min-width:0;color:$text}
 .ap-chooser__top{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo}
@@ -1413,6 +1417,8 @@ add("Dialog", "Feedback", 190, [
     ("onCancel", "() => void", ""),
     ("onClose", "() => void", "Called on Escape."),
     ("from", "string", "A dialog an extension opened: `From Source lookup` at the start of the foot, in `mute`."),
+    ("help", "string", "The way into the guide, `Learn more`: a plain xs Button with the help icon at the start of the foot (board 138), for a dialog that asks something the owner may not know, such as a model's first download."),
+    ("onHelp", "() => void", ""),
     ("width", "number", "Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in `text`; and for a form of several groups, such as the folder import (board 116), at `measure` (820px), its groups in two columns of at least `column-md` that stack under `narrow`."),
 ], """h(A.Dialog,{title:'Move 128 files to the recycle bin?',confirm:'Move 128 files'},'Their tags and notes are kept for 30 days in case you restore them.')""")
 
@@ -1627,11 +1633,13 @@ add("Disclosure", "Content", 420, [
 add("Badge", "Content", 70, [
     ("variant", "'count' | 'alert' | 'key'", "Plain count, a count needing attention, or a key hint. Default `count`."),
     ("children", "ReactNode", "The number or key name."),
-], """row(h(A.Badge,null,'12,480'),h(A.Badge,{variant:'alert'},'3'),h(A.Badge,{variant:'key'},'F2'),h(A.Badge,{variant:'key'},'Ctrl K'))""",
+    ("marked", "boolean", "A key a search found (the guide's search, board 141): a `stroke-strong` ring in `accent` around the key."),
+], """row(h(A.Badge,null,'12,480'),h(A.Badge,{variant:'alert'},'3'),h(A.Badge,{variant:'key'},'F2'),h(A.Badge,{variant:'key'},'Ctrl K'),h(A.Badge,{variant:'key',marked:true},'Ctrl'),h(A.Badge,{variant:'key',marked:true},'Z'))""",
     "A number beside a name, a number that needs attention, or a key hint. Never a state.",
     ["`count`: mono 12 in `mute`, beside a name (a folder, a tag, a group).",
      "`alert`: the same number on an `accent` pill, when it waits for the owner (Review's count when something is new).",
      "`key`: a key or chord on a `chip`, such as `Ctrl K`.",
+     "`marked`, on a key: the search found this key. The `mark` fill of Marked does not read on a `chip`, so the whole key takes a `stroke-strong` ring in `accent`, and a Marked inside it draws no fill. The ring is square to the key and has no gap, so it is never taken for the keyboard focus (`ring`).",
      "Round A roles: a Badge says how many or which key. A state (running, paused, failed, ready) is always a Status, and what a file is (photo, art) a MediumBadge."])
 
 add("Status", "Content", 170, [
@@ -2060,7 +2068,10 @@ add("Callout", "Content", 230, [
      "Only in an Article. A screen's message is a Banner, an InlineError or a Toast, never a Callout."])
 
 add("Figure", "Content", 360, [
-    ("children", "ReactNode", "The screen shown: the board's own components laid out as the screen, shown at `zoom`; in the built guide an image of the app."),
+    ("children", "ReactNode", "The screen shown: the board's own components laid out as the screen, shown at `zoom`."),
+    ("src", "string", "In place of children, in the built guide: an image of the app. It fills the frame's width at its own proportions."),
+    ("width", "number", "The image's size in pixels, with `height`, so its place is kept before it loads."),
+    ("height", "number", ""),
     ("zoom", "number", "How small the screen inside is drawn, such as `0.5` for a 1440px screen in a 720px frame."),
     ("ratio", "string", "The frame's aspect ratio, `16 / 10` for a window; what does not fit is cut at the frame."),
     ("tone", "string", "The placeholder's fill while there is no screen (`var(--thumb-cool)`)."),
@@ -2404,7 +2415,7 @@ add("ImageMap", "Content", 380, [
     ("alt", "string", "Required by the block: what the picture shows."),
     ("width", "number", "The picture's own width in pixels: the hotspots' coordinates are in these."),
     ("height", "number", "The picture's own height in pixels."),
-    ("hotspots", "{shape: 'rect' | 'poly', coords: number[], label: string, preview?: string}[]", "Places to press: `rect` `[x1, y1, x2, y2]`, `poly` `[x, y, …]`. `preview`, for a board, the colour of the file's preview shown on hover."),
+    ("hotspots", "{shape: 'rect' | 'poly', coords: number[], label: string, preview?: string}[]", "Places to press: `rect` `[x1, y1, x2, y2]`, `poly` `[x, y, …]`. `preview`, a CSS background shown over the label in the tooltip: the thumbnail of the file it names, a colour on a board."),
     ("hovered", "number", "For a board: the hotspot under the pointer."),
     ("focused", "number", "For a board: the hotspot with the focus ring."),
     ("onHotspot", "(index: number) => void", "A press, Enter or Space on a hotspot."),
@@ -2415,7 +2426,7 @@ add("ImageMap", "Content", 380, [
     "A picture an extension made, with places on it to press, scaled with the picture.",
     ["The picture fills the place's width and keeps its shape; hotspots scale with it, in the picture's own pixels.",
      "At rest a hotspot is a fine `panel` edge; under the pointer it takes an `accent` edge and a light veil, and a tooltip names it, with the file's preview when it names a file.",
-     "Each hotspot is a button in reading order (top to bottom, then left to right): Tab goes through them, Enter or Space presses, the focus is a 3px `accent` edge on its shape.",
+     "Each hotspot is a button, in the order the extension gives them: Tab goes through them, Enter, Space or a click presses, the keyboard's focus is a 3px `accent` edge on its shape. A press on a hotspot does not reach what holds the picture, so the place can take a press on the picture itself.",
      "Never a picture from an outside address: the app serves the extension's bytes from its own route."])
 
 add("Chart", "Content", 640, [
@@ -2431,14 +2442,21 @@ add("Chart", "Content", 640, [
     ("asTable", "boolean", "Shows the numbers as a Table; the head's button turns it."),
     ("onTable", "(table: boolean) => void", ""),
     ("tableLabel", "string", "Default `Show as table`."),
+    ("labels", "{series?: string, row?: string, value?: string, x?: string, y?: string}", "The names of the table's columns when the axes have none: over the series, a heatmap's rows and values, x and y."),
+    ("stacked", "boolean", "A bar chart's series on top of each other, not side by side."),
+    ("formatX", "(x: string | number) => string", "An x as it is written under the plot and in the table: a date, a number in the owner's language."),
+    ("formatY", "(y: number) => string", "A value as it is written at the gridlines, beside a mark and in the table."),
+    ("pointName", "(series: string, x: string, y: string) => string", "A mark's name for a screen reader, from its series, its x and its value as written. Default `x: y`."),
+    ("onPoint", "(at: {series: number, point: number}) => void", "A press, Enter or Space on a mark; of a heatmap, series 0 and the cell's index."),
     ("aria-label", "string", "What the chart shows, for screen readers."),
 ], """col(h('div',{style:{width:560}},h(A.Chart,{kind:'bar',title:'Files added a month',yLabel:'Files',focus:{series:0,point:4},series:[{name:'Added',points:[{x:'Jul',y:420},{x:'Aug',y:610},{x:'Sep',y:380},{x:'Oct',y:900},{x:'Nov',y:1240},{x:'Dec',y:520}]},{name:'Tagged',points:[{x:'Jul',y:300},{x:'Aug',y:540},{x:'Sep',y:350},{x:'Oct',y:610},{x:'Nov',y:980},{x:'Dec',y:400}]}]})),h('div',{style:{width:560}},h(A.Chart,{kind:'heatmap',title:'When you collect',height:180,cells:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].reduce(function(a,d,i){return a.concat(['Morning','Afternoon','Evening'].map(function(t,j){return {x:d,y:t,v:(i*7+j*5)%11};}));},[])})))""",
     "A chart from an extension's numbers, in the system's colours: bar, line, scatter or heatmap, with Show as table.",
     ["Marks from the chart palette, `chart-1` (the `accent`) to `chart-6`, checked for contrast in both themes; the first series leads, others quieter. A heatmap shades one colour by value.",
-     "Fine dashed gridlines in `line`, the axis in `mute`, ticks in mono 11; ticks drop as the place narrows (one every 56 px at most).",
+     "Fine dashed gridlines in `line`, the axis in `mute`, ticks in mono 11; ticks drop as the place narrows (one every 56 px at most). A bar chart stands on bands; a line or a scatter whose every x is a number stands on a scale of numbers, with its ticks; the scale goes below 0 only for a value under it. `stacked` puts a bar chart's series on top of each other.",
      "A legend in the head when there is more than one series; values are drawn only on the point with the focus or under the pointer.",
-     "Every mark is focusable in order and names its value; Show as table gives the same numbers as a Table, for reading and copying.",
-     "A point naming a file opens it; one with an action sends it. No animation."])
+     "Tab stops on one mark, the first or the one that last had the focus; Left and Right go along a series, Up and Down between series (in a heatmap, along its row and its column). Every mark names its value (`pointName`); Show as table gives the same numbers as a Table, for reading and copying.",
+     "A press, Enter or Space on a mark tells the place (`onPoint`): a point naming a file opens it; one with an action sends it. No animation.",
+     "The words are the app's: the button, the table's column names (`labels`) and the values as written (`formatX`, `formatY`)."])
 
 add("CanvasFrame", "Content", 300, [
     ("children", "ReactNode", "On a board, a picture of the extension's component; in the app, its sandboxed iframe."),

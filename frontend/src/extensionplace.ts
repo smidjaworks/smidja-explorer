@@ -109,13 +109,22 @@ export function shownRefused(shown: PlaceShown, error: ApiError, press: Press): 
   return { ...shown, problem: isOffRefusal(error) ? { kind: "off" } : { kind: "refused", error, retry: press } };
 }
 
+/** What a press sends: its action and values, and the point of a press on a clickable image. */
+export const sent = (
+  press: Press,
+): { action: string; values: Press["values"]; point?: NonNullable<Press["point"]> } => ({
+  action: press.action,
+  values: press.values,
+  ...(press.point ? { point: press.point } : {}),
+});
+
 /** The refs of a table's ref columns. */
 function tableRefs(b: Extract<Block, { type: "table" }>): number[] {
   const cols = b.columns.filter((c) => c.kind === "ref").map((c) => c.id);
   return b.rows.flatMap((r) => cols.map((c) => r.cells[c]).filter((v): v is number => typeof v === "number"));
 }
 
-/** The files a block names: a files block's, a row's, a table's ref cells, inside groups too. */
+/** The files a block names: a files block's, a row's, a table's ref cells, an image's hotspots (for their previews), inside groups too. */
 function blockRefs(b: Block): number[] {
   switch (b.type) {
     case "files":
@@ -129,6 +138,8 @@ function blockRefs(b: Block): number[] {
       return b.blocks.flatMap(blockRefs);
     case "form":
       return b.fields.flatMap((f) => (f.kind === "file" && typeof f.value === "number" ? [f.value] : []));
+    case "image":
+      return (b.hotspots ?? []).flatMap((h) => (h.ref === undefined ? [] : [h.ref]));
     default:
       return [];
   }
@@ -176,6 +187,8 @@ export interface PlaceWays {
   told?: (reply: ExtensionActReply) => void;
   /** Go no longer keeps the view pressed (extension_dialog_gone): the place asks its view again instead of showing the problem. Without it the problem is shown. */
   gone?: () => void;
+  /** The ID Go keeps the place's view by now (a dialog's, a place's shown); "" for none. */
+  kept?: () => string;
 }
 
 /** One place's view and its presses: what it shows, the presses waiting, a press, Try again. */
@@ -192,6 +205,8 @@ export interface Place {
   act: (press: Press) => Promise<ExtensionActReply | null>;
   retry: () => void;
   clear: () => void;
+  /** The ID Go keeps the view by now, "" for none: what the chooser of its folder and file fields names it by (board 205). */
+  kept: () => string;
 }
 
 /** The place's view as a press finds it when its reply comes: still the one it was pressed on, or another (shown or cleared since). */
@@ -261,6 +276,7 @@ export function place(ways: PlaceWays): Place {
       anew();
       shown.value = null;
     },
+    kept: () => ways.kept?.() ?? "",
   };
 }
 

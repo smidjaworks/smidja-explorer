@@ -4,6 +4,7 @@ import type { BlockProps } from "./env";
 import { FormBlockView } from "./FormBlock";
 import { ActionsBlockView, CardBlockView, SectionBlockView } from "./GroupBlocks";
 import { ListBlockView } from "./ListBlock";
+import { ChartBlockView, ImageBlockView } from "./PictureBlocks";
 import { FilesBlockView, SwatchesBlockView, TagsBlockView } from "./ProfileBlocks";
 import {
   EmptyBlockView,
@@ -48,13 +49,17 @@ export function BlockView({ block, env }: BlockProps<Block>): JSX.Element {
   }
 }
 
-/** The blocks of structure: lists, tables, groups and buttons; another type as the newer notice. */
+/** The blocks of structure: lists, tables, pictures, groups and buttons; another type as the newer notice. */
 function StructureBlockView({ block, env }: BlockProps<Block>): JSX.Element {
   switch (block.type) {
     case "list":
       return <ListBlockView block={block} env={env} />;
     case "table":
       return <TableBlockView block={block} env={env} />;
+    case "image":
+      return <ImageBlockView block={block} env={env} />;
+    case "chart":
+      return <ChartBlockView block={block} env={env} />;
     case "section":
       return <SectionBlockView block={block} env={env} />;
     case "card":

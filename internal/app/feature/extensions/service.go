@@ -354,6 +354,18 @@ func (s *ExtensionService) Act(ctx context.Context, act api.ExtensionAct) (api.E
 	return s.x.Act(ctx, act)
 }
 
+// ChooseIn opens the chooser of a folder or file field of a view Go keeps
+// (board 205): the field's folder, with its first page.
+func (s *ExtensionService) ChooseIn(ctx context.Context, ask api.ExtensionChooseIn) (api.ExtensionChooserPage, error) {
+	return s.x.ChooseIn(ctx, ask)
+}
+
+// ChooserList is a page of a chooser's rows: a folder's, or those found
+// by name below it.
+func (s *ExtensionService) ChooserList(ctx context.Context, ask api.ExtensionChooserList) (api.ExtensionChooserPage, error) {
+	return s.x.ChooserList(ctx, ask)
+}
+
 // CloseDialog forgets the dialog, or the place shown; an action waiting is
 // dropped.
 func (s *ExtensionService) CloseDialog(dialog string) error {

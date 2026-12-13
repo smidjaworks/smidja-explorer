@@ -68,7 +68,7 @@ function DialogView({ open, shown }: DialogViewProps): JSX.Element {
     item: 0,
     leave: close,
   });
-  const host = placeHost(dialogPlace, "dialog", close, canvas);
+  const host = placeHost(dialogPlace, "dialog", open.name, close, canvas);
   return (
     <ViewBlocks
       blocks={shown.view.blocks}

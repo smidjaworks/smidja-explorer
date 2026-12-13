@@ -58,7 +58,7 @@ func (x *Extensions) Act(ctx context.Context, req api.ExtensionAct) (api.Extensi
 	if err := x.stillGiven(ctx, d, e); err != nil {
 		return out, err
 	}
-	a, err := x.callAction(ctx, d, view, req.Action, values)
+	a, err := x.callAction(ctx, d, view, pressOf(view, req), values)
 	if err != nil {
 		return out, actFailed(&out, err)
 	}
@@ -113,14 +113,27 @@ type acted struct {
 	rep  extensions.ActionReply
 }
 
+// press is what was pressed: the action, and the point of a press on a
+// clickable image.
+type press struct {
+	action string
+	point  *extensions.Point
+}
+
+// pressOf is the press of req in view: its point only when the view holds
+// an image whose clickable is the action, and the point lies inside it.
+func pressOf(view blocks.View, req api.ExtensionAct) press {
+	return press{action: req.Action, point: pointIn(view.Blocks, req)}
+}
+
 // callAction sends the press with the values checked, under ctx.
-func (x *Extensions) callAction(ctx context.Context, d *dialog, view blocks.View, action string, values map[string]any) (acted, error) {
+func (x *Extensions) callAction(ctx context.Context, d *dialog, view blocks.View, p press, values map[string]any) (acted, error) {
 	place := d.place.ID
 	if d.in == extensions.PlaceDialog {
 		place = extensions.PlaceDialog
 	}
 	refs := d.picked()
-	data := extensions.ActionRequest{Place: place, View: view.ID, Action: action, Refs: refs, State: view.State}
+	data := extensions.ActionRequest{Place: place, View: view.ID, Action: p.action, Point: p.point, Refs: refs, State: view.State}
 	if len(values) > 0 {
 		b, err := json.Marshal(values)
 		if err != nil {
@@ -276,8 +289,8 @@ func (x *Extensions) newView(ctx context.Context, d *dialog, scope []c.DirID, ra
 }
 
 // checkedView checks a view for d's place, against the extension's
-// folders, scope, and keeps it there: the view as JSON, or why it is not
-// drawn.
+// folders, scope, and keeps it there: the view as JSON for the UI (its
+// images by their addresses, pictures.go), or why it is not drawn.
 func (x *Extensions) checkedView(ctx context.Context, d *dialog, scope []c.DirID, raw json.RawMessage) (json.RawMessage, error) {
 	p := x.placeEnv(ctx, d, scope)
 	v, problems, err := blocks.Check(raw, p.env)
@@ -290,6 +303,9 @@ func (x *Extensions) checkedView(ctx context.Context, d *dialog, scope []c.DirID
 	}
 	inline := placeCanvases(d.ext, p.m, v.Blocks)
 	b, err := fitting(v)
+	if err == nil {
+		b, err = served(d, v, b)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -319,7 +335,7 @@ func (x *Extensions) patchView(ctx context.Context, d *dialog, scope []c.DirID, 
 	}
 	out.Patch = make([]api.ExtensionPatch, len(patches))
 	for i, b := range got.Blocks {
-		raw, err := json.Marshal(b)
+		raw, err := json.Marshal(blocks.ServedBlock(b, pictureSrc(d)))
 		if err != nil {
 			out.Misfit, out.Patch = api.MisfitPatch, nil
 			return

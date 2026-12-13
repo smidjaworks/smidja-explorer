@@ -4,6 +4,7 @@ import type { JSX } from "preact";
 import { describe, expect, it, vi } from "vitest";
 import { drawBlocks, testHost, testTagInput, themeClasses } from "../../test/blockhost";
 import type { BlockEnv } from "./env";
+import type { ChooserAt } from "./host";
 import { FileValueField, FolderValueField, TagValueField } from "./LibraryFields";
 import type { Block, FormField } from "./types";
 import { ViewBlocks } from "./ViewBlocks";
@@ -232,13 +233,16 @@ describe("library fields", () => {
   });
 
   it("chooses a folder through the app's chooser, held to the extension's folders", async () => {
-    const chooseFolder = vi.fn<(current: string) => Promise<string | null>>().mockResolvedValue("Refs/anatomy");
+    const chooseFolder = vi
+      .fn<(at: ChooserAt, current: string) => Promise<string | null>>()
+      .mockResolvedValue("Refs/anatomy");
     const env = fieldEnv({ chooseFolder });
     render(
       <Kept<string>
         start=""
         draw={(value, set) => (
           <FolderValueField
+            form="rule"
             field={{ name: "folder", kind: "folder", label: "Folder" }}
             value={value}
             onChange={set}
@@ -248,19 +252,22 @@ describe("library fields", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Choose a folder" }));
-    expect(chooseFolder).toHaveBeenCalledWith("");
+    expect(chooseFolder).toHaveBeenCalledWith({ form: "rule", field: "folder", label: "Folder" }, "");
     await waitFor(() => expect(screen.getByRole("button", { name: "Refs/anatomy" })).toBeTruthy());
     expect(screen.getByRole("group", { name: "Folder" })).toBeTruthy();
   });
 
   it("chooses a file of the library and shows its name; an error under it", async () => {
-    const chooseFile = vi.fn<(current: number | undefined) => Promise<number | null>>().mockResolvedValue(102);
+    const chooseFile = vi
+      .fn<(at: ChooserAt, current: number | undefined) => Promise<number | null>>()
+      .mockResolvedValue(102);
     const env = fieldEnv({ chooseFile });
     render(
       <Kept<number | undefined>
         start={undefined}
         draw={(value, set) => (
           <FileValueField
+            form="rule"
             field={{ name: "file", kind: "file", label: "Picture" }}
             value={value}
             onChange={set}
@@ -276,6 +283,25 @@ describe("library fields", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Choose a file" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "knight_02.jpg" })).toBeTruthy());
+    expect(chooseFile).toHaveBeenCalledWith({ form: "rule", field: "file", label: "Picture" }, undefined);
+  });
+
+  it("says a field not chosen yet in mute with the view's placeholder, and a chosen file's folder as its hint", () => {
+    const file = (ref: number): { name: string; folder: string } | undefined =>
+      ref === 7 ? { name: "hand-study-03.jpg", folder: "Refs/anatomy/hands" } : undefined;
+    const env = fieldEnv({ file, chooseFile: () => Promise.resolve(null) });
+    const field: FormField = { name: "like", kind: "file", label: "Like this picture", placeholder: "Any picture" };
+    const { rerender } = render(
+      <FileValueField form="rule" field={field} value={undefined} onChange={() => undefined} env={env} />,
+    );
+    const empty = screen.getByRole("button", { name: "Any picture" });
+    expect(empty.querySelector(".ap-picker__value")?.className).toBe("ap-picker__value is-empty");
+    expect(empty.title).toBe("");
+    rerender(<FileValueField form="rule" field={field} value={7} onChange={() => undefined} env={env} />);
+    const chosen = screen.getByRole("button", { name: "hand-study-03.jpg" });
+    expect(chosen.querySelector(".ap-picker__value")?.className).toContain("ap-mono");
+    expect(chosen.title).toBe("Refs/anatomy/hands/hand-study-03.jpg");
+    expect(screen.getByText("In Refs/anatomy/hands")).toBeTruthy();
   });
 
   it("draws a library tag added with create as its tag, a new name as suggested", () => {
@@ -294,10 +320,18 @@ describe("library fields", () => {
   });
 
   it("says when a chooser fails, and is disabled where the place has none", async () => {
-    const chooseFolder = vi.fn<(current: string) => Promise<string | null>>().mockRejectedValue(new Error("gone"));
+    const chooseFolder = vi
+      .fn<(at: ChooserAt, current: string) => Promise<string | null>>()
+      .mockRejectedValue(new Error("gone"));
     const field: FormField = { name: "folder", kind: "folder", label: "Folder" };
     const { unmount } = render(
-      <FolderValueField field={field} value="" onChange={() => undefined} env={fieldEnv({ chooseFolder })} />,
+      <FolderValueField
+        form="rule"
+        field={field}
+        value=""
+        onChange={() => undefined}
+        env={fieldEnv({ chooseFolder })}
+      />,
     );
     const picker = screen.getByRole("button", { name: "Choose a folder" });
     // It opens the app's chooser, a dialog: no menu popup to announce.
@@ -306,7 +340,7 @@ describe("library fields", () => {
     fireEvent.click(picker);
     await waitFor(() => expect(screen.getByText("The chooser could not be opened. Try again.")).toBeTruthy());
     unmount();
-    render(<FolderValueField field={field} value="" onChange={() => undefined} env={fieldEnv()} />);
+    render(<FolderValueField form="rule" field={field} value="" onChange={() => undefined} env={fieldEnv()} />);
     expect(screen.getByRole("button", { name: "Choose a folder" })).toHaveProperty("disabled", true);
   });
 });

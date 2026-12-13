@@ -6,7 +6,7 @@ lead: Kde aplikace uchovává vaši knihovnu, jak přidat první složku knihovn
 version: 0.1.0
 minutes: 4
 screens: [boards 14, 16, 44, 177]
-translatedFrom: d8be3ad2ea9e9d63aa18a7ab163749164d19f946318b8375a3953c073588a92f
+translatedFrom: aae96a032cd3ce3ca4853d6f89df10c2089db255ff4348460004cf75f6627544
 ---
 
 # První spuštění
@@ -19,7 +19,7 @@ Když se aplikace otevře poprvé, ukáže vaši složku Obrázky. Jakoukoli slo
 
 Chcete-li ji mít jinde, třeba na rychlejším nebo větším disku:
 
-1. Otevřete **Nastavení** a pak **Data a náhledy**.
+1. Otevřete **Nastavení** a pak **Úložiště**.
 2. U položky **Datová složka** stiskněte **Přesunout**.
 3. Zvolte prázdnou složku.
 4. Stiskněte **Přesunout a restartovat**.

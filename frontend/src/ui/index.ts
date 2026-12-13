@@ -8,7 +8,18 @@ export { Breadcrumbs, type BreadcrumbsProps } from "./Breadcrumbs";
 export { Card, type CardProps } from "./Card";
 export { Button, buttonClass, type ActionState, type ButtonLook, type ButtonProps } from "./Button";
 export { CanvasFrame, type CanvasFrameProps } from "./CanvasFrame";
+export {
+  Chart,
+  type ChartCell,
+  type ChartFocus,
+  type ChartKind,
+  type ChartLabels,
+  type ChartPoint,
+  type ChartProps,
+  type ChartSeries,
+} from "./Chart";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
+export { Chooser, type ChooserItem, type ChooserProps, type ChooserState, type ChooserWords } from "./Chooser";
 export { Chip, type ChipProps } from "./Chip";
 export { Dialog, FORM_WIDTH, openModals, useModal, type DialogProps } from "./Dialog";
 export { Disclosure, type DisclosureProps } from "./Disclosure";
@@ -54,6 +65,7 @@ export { Icon, isIconName, type IconName, type IconProps } from "./Icon";
 export { InlineError, type InlineErrorProps } from "./InlineError";
 export { JobCard, type JobCardProps, type JobState } from "./JobCard";
 export { IconPicker, type IconPickerProps, type IconTint, type TintOption } from "./IconPicker";
+export { ImageMap, type ImageMapHotspot, type ImageMapProps } from "./ImageMap";
 export { KeyHints, type KeyHint, type KeyHintsProps } from "./KeyHints";
 export { LoadFailed, type LoadFailedProps } from "./LoadFailed";
 export { LicenceBlock, type LicenceBlockProps } from "./LicenceBlock";
