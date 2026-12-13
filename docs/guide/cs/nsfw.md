@@ -6,7 +6,7 @@ lead: Označte soubory i celé složky jako NSFW a jedním přepínačem všechn
 version: 0.1.0
 minutes: 3
 screens: [boards 232, 233, 234]
-translatedFrom: 2a717cf936b237287335abb13fc69ff0f21b1bec5b1f7071f8b14ca7a4b545fd
+translatedFrom: 08ec7821f695277e2a7f0172406bc014da83a7b09c922123784a138750b58ac6
 ---
 
 # Skrytí souborů NSFW

@@ -4585,6 +4585,7 @@ export const cs = defineLanguage({
   "error.not_built": "Zatím nesestaveno",
   "error.no_embedder": "Nepoužívá se žádný model pro hledání podobných obrázků",
   "error.no_description_model": "Nepoužívá se žádný popisovací model",
+  "error.no_text_model": "Nepoužívá se žádný textový model, popisy proto nelze seskupit",
   "error.not_loopback": "Modelový server musí být na tomto počítači: adresa {address} není",
   "error.server_address": "Adresa {address} není adresou modelového serveru",
   "error.no_picture": "Ve schránce není žádný obrázek",

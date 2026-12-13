@@ -44,7 +44,7 @@ func assembled(t *testing.T) (*shell, *app.Core) {
 // (internal/app/job/jobplan.go). A job added or taken away changes this list.
 var shellJobs = []string{
 	"counts", "check", "governor", "prune", "hash", "palette", "layout", "sequences", "purge", "thumbnail", "sweep.animations",
-	"sources", "merge", "census", "describe", "classify", "caption_match", "lookalike", "facegroups",
+	"sources", "merge", "census", "describe", "classify", "caption_match", "lookalike", "description_groups", "facegroups",
 	"repair.vectors", "repair.textvectors", "search", "updates", "extensions", "runs", "compare", "cleanup", "copy",
 }
 
