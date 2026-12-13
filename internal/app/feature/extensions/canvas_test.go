@@ -20,10 +20,22 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// inlineView is a view with an inline canvas that also names a src of its
-// own, which the app never takes.
+// inlineView is a view with an inline canvas.
 const inlineView = `{"id":"cmp","blocks":[{"type":"canvas","id":"k","html":"<head></head><p>hi there</p>",` +
-	`"src":"https://evil.example/x.html","data":{"item":"m1"}}]}`
+	`"data":{"item":"m1"}}]}`
+
+// A canvas that names a src of its own is no view of the protocol: the
+// schema refuses the reply, and nothing is shown.
+func TestACanvasNamingItsOwnSrcIsRefused(t *testing.T) {
+	t.Parallel()
+	r := newFindRig(t, extensions.PermCommand, "ui.viewer")
+	scriptView(r.fake, strings.Replace(inlineView, `"data":`, `"src":"https://evil.example/x.html","data":`, 1))
+	shown, err := r.x.ShowPlace(tctx, api.ExtensionShowPlace{Extension: r.id, Place: manifest().Places[0].ID, File: int64(r.files[0])})
+	must(t, err)
+	if shown.Shown != "" || shown.View != nil || shown.Failure != "invalid" {
+		t.Fatalf("shown %+v", shown)
+	}
+}
 
 // canvasPart is the find rig's viewer part shown for its first file with
 // view, and the src of its first canvas.

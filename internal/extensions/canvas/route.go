@@ -117,7 +117,8 @@ func InlineURL(extension, token string) string {
 
 // InFolder is the path, below the extension's folder, of the file a
 // target names: beside the component's entry or below it, never above.
-// False when the entry itself is no plain path.
+// False when the entry itself is no plain path, or the file leads out of
+// the entry's folder.
 func InFolder(entry, file string) (string, bool) {
 	entry = path.Clean(strings.ReplaceAll(entry, `\`, "/"))
 	if entry == "." || path.IsAbs(entry) || strings.HasPrefix(entry, "../") || entry == ".." {
@@ -126,7 +127,12 @@ func InFolder(entry, file string) (string, bool) {
 	if file == "" {
 		return entry, true
 	}
-	return path.Join(path.Dir(entry), file), true
+	dir := path.Dir(entry)
+	name := path.Join(dir, strings.ReplaceAll(file, `\`, "/"))
+	if dir != "." && !strings.HasPrefix(name, dir+"/") || strings.HasPrefix(name, "../") || name == ".." || path.IsAbs(file) {
+		return "", false
+	}
+	return name, true
 }
 
 // Header is one header of an answer.

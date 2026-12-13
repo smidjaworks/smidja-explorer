@@ -79,6 +79,14 @@ func TestInFolder(t *testing.T) {
 			t.Errorf("%s + %s: %q %v, want %q", c.entry, c.file, got, ok, c.want)
 		}
 	}
+	for _, file := range []string{"../secret.js", "../../extension.json", "img/../../secret.js", "/abs.js", `..\secret.js`} {
+		if got, ok := InFolder("ui/compare/index.html", file); ok {
+			t.Errorf("the file %q leads out of the folder: %q", file, got)
+		}
+		if got, ok := InFolder("timer.html", file); ok {
+			t.Errorf("beside timer.html, the file %q leads out of the folder: %q", file, got)
+		}
+	}
 	for _, entry := range []string{"../index.html", "/index.html", "", ".."} {
 		if got, ok := InFolder(entry, "a.js"); ok {
 			t.Errorf("the entry %q is taken: %q", entry, got)

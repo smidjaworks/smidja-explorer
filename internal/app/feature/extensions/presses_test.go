@@ -150,7 +150,8 @@ func TestADialogsPressesGoOneAtATime(t *testing.T) {
 	}
 }
 
-// A view the protocol allows is kept, its images past the old 2 MiB too.
+// A view the protocol allows is kept, its images past the old 2 MiB too:
+// the UI is handed the picture's address, and the route its bytes whole.
 func TestABigViewIsKept(t *testing.T) {
 	t.Parallel()
 	png := append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 3<<20)...)
@@ -159,8 +160,11 @@ func TestABigViewIsKept(t *testing.T) {
 	r, _, run := openDialog(t, view)
 	d, err := r.x.Dialog(run)
 	must(t, err)
-	if len(d.View) < 3<<20 || !strings.Contains(string(d.View), `"image"`) {
-		t.Fatalf("the view kept is %d bytes", len(d.View))
+	if !strings.Contains(string(d.View), `"image"`) {
+		t.Fatalf("the view handed on: %s", d.View)
+	}
+	if got := fetched(r, srcOf(t, d.View)).Body.Len(); got != len(png) {
+		t.Fatalf("the picture kept is %d bytes, want %d", got, len(png))
 	}
 }
 
