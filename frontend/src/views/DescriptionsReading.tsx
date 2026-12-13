@@ -17,7 +17,7 @@ import { formatNumber, t } from "../i18n";
 import { lookInDescriptions } from "../looks";
 import { failedFullUrl, failedPictures, fullUrl, pictureFailed } from "../picture";
 import { hasNoPreview } from "../standin";
-import { Button, GridTile, KeyHints, Strip, useNarrow } from "../ui";
+import { BREAK_WIDE, Button, GridTile, KeyHints, Strip, useNarrow } from "../ui";
 import { cx } from "../ui/cx";
 import { takeFocus } from "../ui/focus";
 import { covering, stripAround } from "../viewer";
@@ -27,7 +27,7 @@ import { RowPicture } from "./SequenceStrip";
 import { questionOpen } from "./takesKeys";
 import { FailedPicture } from "./ViewerStage";
 
-const NARROW_PX = 1000; // under it the text goes below the picture
+const NARROW_PX = BREAK_WIDE; // under it the text goes below the picture
 const STRIP = 64; // the height of a tile of the strip
 const PLAIN = 240; // the height of the tile that stands for a file without a picture
 const MOUSE_BACK = 3; // the mouse's back button, as the browser counts them

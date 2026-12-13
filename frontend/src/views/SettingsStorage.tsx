@@ -12,7 +12,7 @@ import type { Storage } from "../api";
 import { errorText, formatList, formatDateTime, formatNumber, formatSize, t, textFor } from "../i18n";
 import * as models from "../models";
 import * as storage from "../storage";
-import { Banner, Button, Heading, Progress, Status, TabState, Table, useTableSort } from "../ui";
+import { Banner, Button, Facts, Heading, Progress, Status, TabState, Table, useTableSort, type FactItem } from "../ui";
 import { TabFailed } from "./ToolTab";
 import { DataFolderPart } from "./DataFolder";
 import type { ListCell, TableColumn, TableRow, TableSort } from "../ui";
@@ -36,7 +36,7 @@ const col = (key: string, label: string, more: Partial<Column> = {}): Column => 
 const number = (key: string, label: string): Column =>
   col(key, label, { width: "var(--column-short)", align: "end", mono: true, sortable: true, first: "descending" });
 /** The column of the actions. */
-const act = (): Column => col("act", "", { width: "220px" });
+const act = (): Column => col("act", "", { width: "var(--column-sm)" });
 
 /** The app's own files: what, where, size, note, action. */
 const itemColumns = (): readonly Column[] => [
@@ -119,7 +119,7 @@ function StoragePage({ info }: StoragePageProps): JSX.Element {
   const wins = storage.wins(info, catalogue);
   return (
     <>
-      <Facts info={info} wins={wins} />
+      <StorageFacts info={info} wins={wins} />
       <Drives info={info} />
       <OwnFiles info={info} />
       <Pictures info={info} />
@@ -128,56 +128,37 @@ function StoragePage({ info }: StoragePageProps): JSX.Element {
   );
 }
 
-export interface FactsProps {
+export interface StorageFactsProps {
   info: Storage;
   wins: readonly storage.WinRow[];
 }
 
-/** The four facts at the top: the pictures, the app's files, what can be won back, the free space. */
-function Facts({ info, wins }: FactsProps): JSX.Element {
+/** The four facts at the top, as the system's Facts: the pictures, the app's files, what can be won back, the free space. */
+function StorageFacts({ info, wins }: StorageFactsProps): JSX.Element {
   const pics = storage.pictures(info.folders);
   const data = storage.bytesOf(info.data);
   const own = storage.bytesOf(info.models);
-  const won = storage.winTotal(wins);
   const drive = storage.dataDrive(info);
-  return (
-    <div class="storage__facts">
-      <Fact
-        label={t("storage.fact.pictures")}
-        value={formatSize(pics.bytes)}
-        detail={t("storage.fact.picturesDetail", { count: pics.files })}
-      />
-      <Fact
-        label={t("storage.fact.own")}
-        value={formatSize(data + own)}
-        detail={t("storage.fact.ownDetail", { data: formatSize(data), models: formatSize(own) })}
-      />
-      <Fact label={t("storage.fact.won")} value={formatSize(won)} detail={t("storage.fact.wonDetail")} />
-      <Fact
-        label={t("storage.fact.free", { drive: drive?.root ?? "" })}
-        value={drive ? formatSize(drive.free) : t("storage.fact.noDrive")}
-        detail={drive && storage.isLow(drive) ? t("storage.fact.freeLow") : t("storage.fact.freeDetail")}
-      />
-    </div>
-  );
+  const low = drive !== undefined && storage.isLow(drive);
+  const items: FactItem[] = [
+    fact(t("storage.fact.pictures"), formatSize(pics.bytes), t("storage.fact.picturesDetail", { count: pics.files })),
+    fact(
+      t("storage.fact.own"),
+      formatSize(data + own),
+      t("storage.fact.ownDetail", { data: formatSize(data), models: formatSize(own) }),
+    ),
+    fact(t("storage.fact.won"), formatSize(storage.winTotal(wins)), t("storage.fact.wonDetail")),
+    fact(
+      t("storage.fact.free", { drive: drive?.root ?? "" }),
+      drive ? formatSize(drive.free) : t("storage.fact.noDrive"),
+      low ? t("storage.fact.freeLow") : t("storage.fact.freeDetail"),
+    ),
+  ];
+  return <Facts items={items} />;
 }
 
-export interface FactProps {
-  label: string;
-  value: string;
-  detail: string;
-}
-
-/** One fact: its name, the number in the count type, and a line under it. */
-function Fact({ label, value, detail }: FactProps): JSX.Element {
-  return (
-    <div class="storage__fact">
-      <Heading level={3} title={label} />
-      <span class="storage__value">{value}</span>
-      <span class="hint">{detail}</span>
-    </div>
-  );
-}
+/** One fact: its name, the size in the count type, and a line under it. */
+const fact = (label: string, value: string, note: string): FactItem => ({ label, value, note, mono: true });
 
 /** Each drive with its bar, in warn under a tenth free (rule 6). */
 function Drives({ info }: StoragePageProps): JSX.Element {
@@ -285,7 +266,7 @@ function Pictures({ info }: StoragePageProps): JSX.Element {
 }
 
 /** What can be won back, each row with the action that exists for it today (rule 5). */
-function WonBack({ info, wins }: FactsProps): JSX.Element {
+function WonBack({ info, wins }: StorageFactsProps): JSX.Element {
   const rows = winRows(wins);
   return (
     <div class="storage__part">
