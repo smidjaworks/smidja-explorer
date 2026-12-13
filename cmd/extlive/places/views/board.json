@@ -1,0 +1,15 @@
+{
+  "id": "board",
+  "title": "Round trip",
+  "blocks": [
+    { "type": "text", "text": "The app draws this tab from the blocks its tool answered with." },
+    {
+      "type": "fields",
+      "items": [
+        { "label": "Place", "value": "A tool tab" },
+        { "label": "Asked with", "value": "view" }
+      ]
+    },
+    { "type": "actions", "items": [{ "id": "press", "label": "Press in the tab", "variant": "primary" }] }
+  ]
+}

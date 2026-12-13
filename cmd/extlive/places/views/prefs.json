@@ -1,0 +1,13 @@
+{
+  "id": "prefs",
+  "title": "As shipped",
+  "blocks": [
+    { "type": "fields", "items": [{ "label": "Place", "value": "Its settings" }] },
+    {
+      "type": "form",
+      "id": "note",
+      "fields": [{ "name": "note", "kind": "text", "label": "Check note", "value": "as shipped" }],
+      "submit": { "id": "save", "label": "Save the note", "variant": "primary" }
+    }
+  ]
+}

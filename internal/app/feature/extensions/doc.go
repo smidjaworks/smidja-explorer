@@ -122,7 +122,9 @@
 //     internal/extensions'): Change, Tell and Listening,
 //     the extensions that listen (on, asked, granted events.files or
 //     events.tags) built again when the extensions change, the scope, who
-//     made a change (by) and the loop guard; FromCLI marks smidja's commands.
+//     made a change (by) and the loop guard; a file is named by its library
+//     path (c.LibraryPath), its path on disk deciding the scope only;
+//     FromCLI marks smidja's commands.
 //   - eventhub.go: one extension's batches, sent through Do at most every
 //     2 s (longer after failures in a row, up to a minute), one at a time
 //     with seq, folded into resets past 2,000 or after a batch dropped,
