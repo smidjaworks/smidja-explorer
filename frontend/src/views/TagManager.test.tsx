@@ -62,7 +62,7 @@ describe("the tag manager", () => {
   it("is a Table: a header press sorts and is kept, the arrows choose, Enter goes to the panel and Escape back", async () => {
     const { api } = await opened();
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "rim lite", "tmp"]));
-    const files = screen.getAllByRole("columnheader")[4];
+    const files = screen.getAllByRole("columnheader")[1];
     expect(files?.getAttribute("aria-sort")).toBe("descending");
     expect(files?.className).toContain("is-end");
     fireEvent.click(screen.getByRole("button", { name: "Tag" }));

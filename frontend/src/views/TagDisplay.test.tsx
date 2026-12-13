@@ -181,7 +181,7 @@ describe("Applies to", () => {
     await vi.waitFor(() => expect(tagging.tagById(1)?.media).toBe("video"));
   });
 
-  it("is a choice in the tag manager's panel, and a column of its table, blank for any", async () => {
+  it("is a choice in the tag manager's panel, and no column of its list (board 243)", async () => {
     const { api } = await tagged();
     const tabs = await import("../tabs");
     const { TagManager } = await import("./TagManager");
@@ -190,9 +190,11 @@ describe("Applies to", () => {
     const choice = within(await screen.findByRole("radiogroup", { name: "Applies to" }));
     fireEvent.click(choice.getByRole("radio", { name: "Images" }));
     await vi.waitFor(() => expect(api.setTagMedia).toHaveBeenCalledWith(1, "image"));
+    await vi.waitFor(() =>
+      expect(choice.getByRole("radio", { name: "Images" }).getAttribute("aria-checked")).toBe("true"),
+    );
     const table = within(screen.getByRole("grid"));
-    expect(table.getByRole("columnheader", { name: "Applies to" })).toBeTruthy();
-    await vi.waitFor(() => expect(table.getByText("Images")).toBeTruthy());
+    expect(table.queryByRole("columnheader", { name: "Applies to" })).toBeNull();
   });
 
   it("asks before a tag for videos goes on an image by hand; Cancel leaves it off", async () => {

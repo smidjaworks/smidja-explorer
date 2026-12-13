@@ -1781,7 +1781,6 @@ export const cs = defineLanguage({
     "Fotografie označuje štítky jen hlavní štítkovací model, který mnohem lépe zná kresby. Otevře Modely",
   "tagman.table": "Štítky",
   "tagman.head.tag": "Štítek",
-  "tagman.head.kind": "Druh",
   "tagman.head.aliases": "Jiné názvy",
   "tagman.head.files": "Soubory",
   "tagman.head.suggested": "Navrženo",
@@ -6401,15 +6400,6 @@ export const cs = defineLanguage({
   "viewer.taggers.name.body": "{from}: {what}.",
   "viewer.taggers.name.series": "{kind}, ze série {series}",
   "viewer.taggers.name.create": "Vytvořit",
-  "tagman.head.scored": "Hodnocení",
-  "tagman.scored.examples": {
-    one: "Z {count} příkladu",
-    few: "Z {count} příkladů",
-    many: "Z {count} příkladu",
-    other: "Z {count} příkladů",
-  },
-  "tagman.scored.description": "Z popisu",
-  "tagman.scored.none": "Nehodnoceno: {have} z {need} příkladů",
   "tagman.scored.examplesLong": {
     one: "Z {count} příkladu: potvrzeno {count}, odmítnuto {rejected}",
     few: "Z {count} příkladů: potvrzeno {count}, odmítnuto {rejected}",

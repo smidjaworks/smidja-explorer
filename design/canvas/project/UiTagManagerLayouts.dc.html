@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tag manager: three layouts for the list and the panel</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2320px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: "we should rework the tag management page, the line with tags can be too long, and its details/form too small" -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-13: A recommended and agreed by recommendation (board 243); B and C drawn for the comparison" style="display: flex">Decided</x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="A. A list at the side, the panel takes the rest" style="display: block">Recommended, agreed by recommendation 2026-12-13 and drawn in full on board 243.</x-import>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><div style="position: relative; width: 1440px; height: 900px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v15}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v14}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left" style="display: inline-flex; flex: none">Back</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tag manager" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a tag" placeholder="Find a tag or another name" key-hint="Ctrl K" style="display: block; flex: 1 1 240px; min-width: 0; margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Kind: all tags" items="{{v4}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Files: any number" items="{{v5}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="plus" variant="plain" style="display: inline-flex; flex: none">New tag</x-import>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 228px; padding: 8px; display: flex; flex-direction: column; gap: 1px; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Kind" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="All tags" count="27" current="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Character" count="0" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Series" count="0" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Person" count="2" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Artist" count="1" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Medium" count="8" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Subject" count="8" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="General" count="5" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Meta" count="3" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Needs attention" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Alike names" count="0" muted="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to look at" count="0" muted="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Ignored names" count="19" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="9" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Used often, no description" count="5" style="display: block"></x-import>
+</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden; flex: 0 0 400px; padding: 12px"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{v1}}" rows="{{v2}}" chosen="horse" sort="{{v3}}" sticky="{{yes}}" style="display: flex"></x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden; flex: 1"><div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; "><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; "><div style="display: flex; align-items: center; gap: 12px; min-width: 0; align-items: flex-start"><div style="flex: none; width: 72px; height: 72px; box-sizing: border-box; border-radius: 4px; background: var(--raised); display: flex; align-items: center; justify-content: center"><x-import component-from-global-scope="AtelierPaper.Icon" name="target" size="{{v7}}" style="display: inline-flex"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="horse" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Choose a picture…" size="sm" items="{{v6}}" style="display: inline-flex"></x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap"><span style="color: var(--mute); ">On 40 files, 3 more suggested</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Review 3 suggested</x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 24px; min-width: 0; align-items: flex-start; flex-wrap: wrap"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><span style="color: var(--mute); ">Kind</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" value="Subject" items="{{v8}}" style="display: inline-flex"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><span style="color: var(--mute); ">Applies to</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" aria-label="Applies to" options="{{v9}}" value="Images" style="display: flex"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="color: var(--mute); ">Other names</span>
+<div style="display: flex; flex-wrap: wrap; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">foal</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">horses</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">mare</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">pony</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">stallion</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" aria-label="Add another name" placeholder="Add another name" hint="A name a site or a tagger uses for the same thing." style="display: block"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.RelationList" title="Appears with" items="{{v10}}" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Field" label="Description" multiline="{{yes}}" rows="{{v11}}" value="Horses as the main subject: studies, riders, armour for horses. Not a horse far off in a landscape." hint="What a picture with this tag shows. The description model suggests the tag from these words." style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><span style="color: var(--mute); ">Links</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">No links yet. Drag a tag here, or add one, to say what else the tag is about.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="color: var(--mute); ">How it is scored</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v12}}" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Find images for this tag</x-import>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Merge into another tag</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" style="display: inline-flex; flex: none">Show its files</x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="danger" icon="trash" style="display: inline-flex; flex: none">Delete from 40 files</x-import>
+</div>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v13}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">What changes</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The list is a column of its own, 400 px: the name with its picture or kind's icon, Files and Suggested. A long name ends in an ellipsis and shows whole in the panel and on hover.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Kind, Applies to and the other names leave the list: the panel says them, the Kind filter and the rail filter by kind.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> The panel takes the rest of the width, its form in two columns: what the tag is and is called at the left, what it means and how it is found at the right; the actions across the bottom.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> While the panel is narrower than two columns of 320 px, at about 1,400 px of window, the form folds into one column.</span>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="B. The table on top, the panel under it" style="display: block">The table keeps all its columns at the full width; the panel lies under it in three columns.</x-import>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><div style="position: relative; width: 1440px; height: 900px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v30}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v29}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left" style="display: inline-flex; flex: none">Back</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tag manager" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a tag" placeholder="Find a tag or another name" key-hint="Ctrl K" style="display: block; flex: 1 1 240px; min-width: 0; margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Kind: all tags" items="{{v19}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Files: any number" items="{{v20}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="plus" variant="plain" style="display: inline-flex; flex: none">New tag</x-import>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 228px; padding: 8px; display: flex; flex-direction: column; gap: 1px; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Kind" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="All tags" count="27" current="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Character" count="0" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Series" count="0" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Person" count="2" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Artist" count="1" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Medium" count="8" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Subject" count="8" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="General" count="5" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Meta" count="3" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Needs attention" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Alike names" count="0" muted="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to look at" count="0" muted="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Ignored names" count="19" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="9" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Used often, no description" count="5" style="display: block"></x-import>
+</x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; min-height: 0"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden; flex: 0 0 300px; padding: 12px"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{v16}}" rows="{{v17}}" chosen="horse" sort="{{v18}}" sticky="{{yes}}" style="display: flex"></x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden; flex: 1"><div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; "><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; "><div style="display: flex; align-items: center; gap: 12px; min-width: 0; align-items: flex-start"><div style="flex: none; width: 72px; height: 72px; box-sizing: border-box; border-radius: 4px; background: var(--raised); display: flex; align-items: center; justify-content: center"><x-import component-from-global-scope="AtelierPaper.Icon" name="target" size="{{v22}}" style="display: inline-flex"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="horse" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Choose a picture…" size="sm" items="{{v21}}" style="display: inline-flex"></x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap"><span style="color: var(--mute); ">On 40 files, 3 more suggested</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Review 3 suggested</x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 24px; min-width: 0; align-items: flex-start; flex-wrap: wrap"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><span style="color: var(--mute); ">Kind</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" value="Subject" items="{{v23}}" style="display: inline-flex"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><span style="color: var(--mute); ">Applies to</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" aria-label="Applies to" options="{{v24}}" value="Images" style="display: flex"></x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; "><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="color: var(--mute); ">Other names</span>
+<div style="display: flex; flex-wrap: wrap; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">foal</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">horses</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">mare</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">pony</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">stallion</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" aria-label="Add another name" placeholder="Add another name" hint="A name a site or a tagger uses for the same thing." style="display: block"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.RelationList" title="Appears with" items="{{v25}}" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Field" label="Description" multiline="{{yes}}" rows="{{v26}}" value="Horses as the main subject: studies, riders, armour for horses. Not a horse far off in a landscape." hint="What a picture with this tag shows. The description model suggests the tag from these words." style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="color: var(--mute); ">How it is scored</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v27}}" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Find images for this tag</x-import>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Merge into another tag</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" style="display: inline-flex; flex: none">Show its files</x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="danger" icon="trash" style="display: inline-flex; flex: none">Delete from 40 files</x-import>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v28}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Against it</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> Only seven rows show: a library of hundreds of tags is read a few at a time.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> The other names still end in an ellipsis: the table is wider, the column is not.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> The panel's three columns are short, so the description field is small again.</span>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="C. The tag opens as a page of its own" style="display: block">The table is as it is today, at the full width; Enter or a double click opens the tag in place, with All tags to go back.</x-import>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><div style="position: relative; width: 1440px; height: 900px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v42}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v41}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left" style="display: inline-flex; flex: none">Back</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tag manager" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a tag" placeholder="Find a tag or another name" key-hint="Ctrl K" style="display: block; flex: 1 1 240px; min-width: 0; margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Kind: all tags" items="{{v31}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Files: any number" items="{{v32}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="plus" variant="plain" style="display: inline-flex; flex: none">New tag</x-import>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 228px; padding: 8px; display: flex; flex-direction: column; gap: 1px; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Kind" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="All tags" count="27" current="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Character" count="0" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Series" count="0" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Person" count="2" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Artist" count="1" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Medium" count="8" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Subject" count="8" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="General" count="5" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Meta" count="3" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Needs attention" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Alike names" count="0" muted="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to look at" count="0" muted="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Ignored names" count="19" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="9" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Used often, no description" count="5" style="display: block"></x-import>
+</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden; flex: 1"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left" size="sm" variant="plain" style="display: inline-flex; flex: none">All tags</x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">horse, 3 of 27 in the list; Up and Down go to the tag before and after</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; "><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; "><div style="display: flex; align-items: center; gap: 12px; min-width: 0; align-items: flex-start"><div style="flex: none; width: 72px; height: 72px; box-sizing: border-box; border-radius: 4px; background: var(--raised); display: flex; align-items: center; justify-content: center"><x-import component-from-global-scope="AtelierPaper.Icon" name="target" size="{{v34}}" style="display: inline-flex"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="horse" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Choose a picture…" size="sm" items="{{v33}}" style="display: inline-flex"></x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap"><span style="color: var(--mute); ">On 40 files, 3 more suggested</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Review 3 suggested</x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 24px; min-width: 0; align-items: flex-start; flex-wrap: wrap"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><span style="color: var(--mute); ">Kind</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" value="Subject" items="{{v35}}" style="display: inline-flex"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><span style="color: var(--mute); ">Applies to</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" aria-label="Applies to" options="{{v36}}" value="Images" style="display: flex"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="color: var(--mute); ">Other names</span>
+<div style="display: flex; flex-wrap: wrap; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">foal</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">horses</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">mare</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">pony</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">stallion</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" aria-label="Add another name" placeholder="Add another name" hint="A name a site or a tagger uses for the same thing." style="display: block"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.RelationList" title="Appears with" items="{{v37}}" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Field" label="Description" multiline="{{yes}}" rows="{{v38}}" value="Horses as the main subject: studies, riders, armour for horses. Not a horse far off in a landscape." hint="What a picture with this tag shows. The description model suggests the tag from these words." style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><span style="color: var(--mute); ">Links</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">No links yet. Drag a tag here, or add one, to say what else the tag is about.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="color: var(--mute); ">How it is scored</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v39}}" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Find images for this tag</x-import>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Merge into another tag</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" style="display: inline-flex; flex: none">Show its files</x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="danger" icon="trash" style="display: inline-flex; flex: none">Delete from 40 files</x-import>
+</div>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v40}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Against it</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The list and the tag are never seen together: going through tags one by one is a step there and back each time.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Dropping files on a tag's row (board 104) and picking several (board 74) need the list, so the page has to be left for them.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> The other names still end in an ellipsis in the table.</span>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Picked by recommendation, 2026-12-13</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Which layout? <span style="font-weight: 600">Recommended:</span> A. The list fits a name and its counts and nothing more, so the line is never too long; the form gets two thirds of the window. It is the layout Review, Duplicates and the file log have: a list at the side, the chosen thing large.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Keep the table's Kind, Applies to and Other names columns as a choice? <span style="font-weight: 600">Recommended:</span> no: the panel shows them and the find searches the other names; one more setting for a column nobody can read at 400 px is not worth it.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> A minimum for the panel? <span style="font-weight: 600">Recommended:</span> no: as today, the rail, the list and the panel give up room together in a narrow window, and the form is then one column.</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2320}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: [{"key": "n", "label": "Tag", "width": "minmax(0, 1fr)", "sortable": true}, {"key": "f", "label": "Files", "width": "64px", "align": "end", "mono": true, "sortable": true}, {"key": "s", "label": "Suggested", "width": "96px", "align": "end", "mono": true, "sortable": true}],
+v2: [{"key": "landscape", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "landscape"))}, {"text": "60", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "portrait", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "portrait"))}, {"text": "55", "mono": true, "align": "end"}, {"text": "4", "mono": true, "align": "end"}]}, {"key": "horse", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "target", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "horse"))}, {"text": "40", "mono": true, "align": "end"}, {"text": "3", "mono": true, "align": "end"}]}, {"key": "hands", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "target", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "hands"))}, {"text": "33", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "armor", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "target", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "armor"))}, {"text": "30", "mono": true, "align": "end"}, {"text": "12", "mono": true, "align": "end"}]}, {"key": "architecture", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "architecture"))}, {"text": "27", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "sketch", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "image", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "sketch"))}, {"text": "25", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "anatomy reference with muscles and bones drawn from several sides", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "target", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "anatomy reference with muscles and bones drawn from several sides"))}, {"text": "21", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "oil on canvas", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "image", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "oil on canvas"))}, {"text": "18", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "costume", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "target", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "costume"))}, {"text": "15", "mono": true, "align": "end"}, {"text": "2", "mono": true, "align": "end"}]}, {"key": "flowers", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "target", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "flowers"))}, {"text": "12", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "favourite pose", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "info", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "favourite pose"))}, {"text": "11", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "still life", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "still life"))}, {"text": "9", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "Edgar Degas", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "pencil", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "Edgar Degas"))}, {"text": "7", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "needs crop", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "info", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "needs crop"))}, {"text": "5", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "street", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "target", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "street"))}, {"text": "4", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "Dora Wheeler", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "user", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "Dora Wheeler"))}, {"text": "3", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "Tieleman Roosterman", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "user", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "Tieleman Roosterman"))}, {"text": "2", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}],
+v3: {"key": "f", "dir": "descending"},
+v4: ["All tags"],
+v5: ["Any number"],
+v6: ["Choose a picture…"],
+v7: 24,
+v8: ["Subject"],
+v9: ["Any file", "Images", "Videos"],
+v10: [{"name": "armor", "count": "9", "detail": "Subject"}, {"name": "landscape", "count": "7", "detail": "General"}, {"name": "Edgar Degas", "count": "5", "detail": "Artist"}],
+v11: 6,
+v12: [{"label": "Scored", "value": "From 40 examples and 6 rejected"}, {"label": "Fitted", "value": "Dec 13, 9:38 AM for SigLIP 2"}, {"label": "Suggests", "value": "From 62%"}],
+v13: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v14: ["Review", "Queue"],
+v15: el("Tabs", {"fit": "shrink", "items": ["pics", "Tag manager"], "value": "Tag manager", "aria-label": "Open tabs"}),
+v16: [{"key": "n", "label": "Tag", "width": "minmax(16ch, 2fr)", "sortable": true}, {"key": "k", "label": "Kind", "width": "96px", "sortable": true}, {"key": "m", "label": "Applies to", "width": "96px", "sortable": true}, {"key": "o", "label": "Other names", "width": "minmax(0, 1fr)"}, {"key": "f", "label": "Files", "width": "64px", "align": "end", "mono": true, "sortable": true}, {"key": "s", "label": "Suggested", "width": "96px", "align": "end", "mono": true, "sortable": true}],
+v17: [{"key": "landscape", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "landscape"))}, "General", "", "", {"text": "60", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "portrait", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "portrait"))}, "General", "", "bust, head study", {"text": "55", "mono": true, "align": "end"}, {"text": "4", "mono": true, "align": "end"}]}, {"key": "horse", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "target", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "horse"))}, "Subject", "Images", "foal, horses, mare, pony, stallion", {"text": "40", "mono": true, "align": "end"}, {"text": "3", "mono": true, "align": "end"}]}, {"key": "hands", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "target", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "hands"))}, "Subject", "", "fingers, hand study", {"text": "33", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "armor", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "target", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "armor"))}, "Subject", "Images", "armour, chain mail, cuirass, helmet and visor, plate armour", {"text": "30", "mono": true, "align": "end"}, {"text": "12", "mono": true, "align": "end"}]}, {"key": "architecture", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "architecture"))}, "General", "", "buildings, facade", {"text": "27", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}, {"key": "sketch", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "image", "size": 16})), h('span', {overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}, "sketch"))}, "Medium", "Images", "drawing, study sheet", {"text": "25", "mono": true, "align": "end"}, {"text": "0", "mono": true, "align": "end"}]}],
+v18: {"key": "f", "dir": "descending"},
+v19: ["All tags"],
+v20: ["Any number"],
+v21: ["Choose a picture…"],
+v22: 24,
+v23: ["Subject"],
+v24: ["Any file", "Images", "Videos"],
+v25: [{"name": "armor", "count": "9", "detail": "Subject"}, {"name": "landscape", "count": "7", "detail": "General"}, {"name": "Edgar Degas", "count": "5", "detail": "Artist"}],
+v26: 4,
+v27: [{"label": "Scored", "value": "From 40 examples and 6 rejected"}, {"label": "Fitted", "value": "Dec 13, 9:38 AM for SigLIP 2"}, {"label": "Suggests", "value": "From 62%"}],
+v28: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v29: ["Review", "Queue"],
+v30: el("Tabs", {"fit": "shrink", "items": ["pics", "Tag manager"], "value": "Tag manager", "aria-label": "Open tabs"}),
+v31: ["All tags"],
+v32: ["Any number"],
+v33: ["Choose a picture…"],
+v34: 24,
+v35: ["Subject"],
+v36: ["Any file", "Images", "Videos"],
+v37: [{"name": "armor", "count": "9", "detail": "Subject"}, {"name": "landscape", "count": "7", "detail": "General"}, {"name": "Edgar Degas", "count": "5", "detail": "Artist"}],
+v38: 6,
+v39: [{"label": "Scored", "value": "From 40 examples and 6 rejected"}, {"label": "Fitted", "value": "Dec 13, 9:38 AM for SigLIP 2"}, {"label": "Suggests", "value": "From 62%"}],
+v40: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v41: ["Review", "Queue"],
+v42: el("Tabs", {"fit": "shrink", "items": ["pics", "Tag manager"], "value": "Tag manager", "aria-label": "Open tabs"}),
+};
+}
+}
+</script>
+</body>
+</html>

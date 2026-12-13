@@ -1,0 +1,226 @@
+# Boards 242 and 243: the tag manager's list and its panel laid out again (the owner's list of 2026-12-13).
+#   python -X utf8 design/scripts/tag_manager_layout.py design/canvas/project
+from boardkit import *
+
+OWNER = '"we should rework the tag management page, the line with tags can be too long, and its details/form too small"'
+
+ICONS = {"General": "tag", "Subject": "target", "Medium": "image", "Person": "user", "Artist": "pencil", "Meta": "info"}
+
+# name, kind, applies to, other names, files, suggested
+TAGS = [("landscape", "General", "", "", "60", "0"),
+        ("portrait", "General", "", "bust, head study", "55", "4"),
+        ("horse", "Subject", "Images", "foal, horses, mare, pony, stallion", "40", "3"),
+        ("hands", "Subject", "", "fingers, hand study", "33", "0"),
+        ("armor", "Subject", "Images", "armour, chain mail, cuirass, helmet and visor, plate armour", "30", "12"),
+        ("architecture", "General", "", "buildings, facade", "27", "0"),
+        ("sketch", "Medium", "Images", "drawing, study sheet", "25", "0"),
+        ("anatomy reference with muscles and bones drawn from several sides", "Subject", "", "anatomical study, écorché, muscle chart", "21", "0"),
+        ("oil on canvas", "Medium", "Images", "oil painting, oils", "18", "0"),
+        ("costume", "Subject", "", "clothing, dress, garments, historical costume", "15", "2"),
+        ("flowers", "Subject", "", "bouquet, still life with flowers", "12", "0"),
+        ("favourite pose", "Meta", "", "", "11", "0"),
+        ("still life", "General", "", "", "9", "0"),
+        ("Edgar Degas", "Artist", "", "Degas, Hilaire-Germain-Edgar Degas", "7", "0"),
+        ("needs crop", "Meta", "", "", "5", "0"),
+        ("street", "Subject", "Images", "", "4", "0"),
+        ("Dora Wheeler", "Person", "", "", "3", "0"),
+        ("Tieleman Roosterman", "Person", "", "", "2", "0")]
+
+CHOSEN = "horse"
+
+
+def lead(t):
+    return J(f"h('span', {{width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}}, {el('Icon', name=ICONS[t[1]], size=16)})")
+
+
+def namecell(t):
+    return {"text": J(f"h('span', {{display: 'flex', alignItems: 'center', gap: 8, minWidth: 0}}, {lead(t)}, "
+                      f"h('span', {{overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}, {json.dumps(t[0])}))")}
+
+
+def count(n, press=False):
+    return {"text": n, "mono": True, "align": "end"}
+
+
+FILES = {"key": "f", "label": "Files", "width": "64px", "align": "end", "mono": True, "sortable": True}
+SUGG = {"key": "s", "label": "Suggested", "width": "96px", "align": "end", "mono": True, "sortable": True}
+
+
+def narrow_table(n=18, chosen=CHOSEN):
+    cols = [{"key": "n", "label": "Tag", "width": "minmax(0, 1fr)", "sortable": True}, FILES, SUGG]
+    rows = [{"key": t[0], "cells": [namecell(t), count(t[4]), count(t[5])]} for t in TAGS[:n]]
+    return c("Table", st="display: flex", aria_label="Tags", columns=cols, rows=rows, chosen=chosen,
+             sort={"key": "f", "dir": "descending"}, sticky=True)
+
+
+def wide_table(n=18, chosen=CHOSEN):
+    cols = [{"key": "n", "label": "Tag", "width": "minmax(16ch, 2fr)", "sortable": True},
+            {"key": "k", "label": "Kind", "width": "96px", "sortable": True},
+            {"key": "m", "label": "Applies to", "width": "96px", "sortable": True},
+            {"key": "o", "label": "Other names", "width": "minmax(0, 1fr)"}, FILES, SUGG]
+    rows = [{"key": t[0], "cells": [namecell(t), t[1], t[2], t[3], count(t[4]), count(t[5])]} for t in TAGS[:n]]
+    return c("Table", st="display: flex", aria_label="Tags", columns=cols, rows=rows, chosen=chosen,
+             sort={"key": "f", "dir": "descending"}, sticky=True)
+
+
+def bar():
+    return div(btn("Back", icon="chevron-left") + c("Heading", st="display: block", level="2", title="Tag manager")
+               + c("Field", st="display: block; flex: 1 1 240px; min-width: 0; margin-left: auto", search=True, aria_label="Find a tag",
+                   placeholder="Find a tag or another name", key_hint="Ctrl K")
+               + c("MenuButton", st="display: flex", label="Kind: all tags", items=["All tags"])
+               + c("MenuButton", st="display: flex", label="Files: any number", items=["Any number"])
+               + btn("New tag", icon="plus", variant="plain"),
+               f"{PANEL}; padding: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px")
+
+
+def rail():
+    kinds = [("All tags", "27"), ("Character", "0"), ("Series", "0"), ("Person", "2"), ("Artist", "1"), ("Medium", "8"),
+             ("Subject", "8"), ("General", "5"), ("Meta", "3")]
+    att = [("Alike names", "0"), ("Other names to look at", "0"), ("Ignored names", "19"), ("On no file", "9"), ("Used often, no description", "5")]
+    rows = "".join(c("SidebarRow", label=a, count=b, current=a == "All tags") for a, b in kinds)
+    arows = "".join(c("SidebarRow", label=a, count=b, muted=b == "0") for a, b in att)
+    return div(c("Disclosure", rows, level="3", title="Kind", open=True) + c("Disclosure", arows, level="3", title="Needs attention", open=True),
+               f"{PANEL}; flex: 0 0 228px; padding: 8px; display: flex; flex-direction: column; gap: 1px; overflow: hidden")
+
+
+def label(t):
+    return c("Heading", level="3", flush=True, title=t)
+
+
+def picture_box():
+    return div(c("Icon", st="display: inline-flex", name="target", size=24),
+               "flex: none; width: 72px; height: 72px; box-sizing: border-box; border-radius: 4px; background: var(--raised); display: flex; align-items: center; justify-content: center")
+
+
+def tag_head():
+    words = col(c("Field", label="Name", value="horse") + row(c("MenuButton", st="display: inline-flex", label="Choose a picture…", size="sm", items=["Choose a picture…"])), gap=8, st="flex: 1")
+    return row(picture_box() + words, gap=12, st="align-items: flex-start")
+
+
+def counts():
+    return row(mute("On 40 files, 3 more suggested") + btn("Review 3 suggested", size="sm", variant="plain"), gap=8, st="flex-wrap: wrap")
+
+
+def kind_media():
+    kind = col(mute("Kind") + row(c("MenuButton", st="display: inline-flex", value="Subject", items=["Subject"])), gap=4)
+    media = col(mute("Applies to") + c("SegmentedControl", st="display: flex", aria_label="Applies to", options=["Any file", "Images", "Videos"], value="Images"), gap=4)
+    return row(kind + media, gap=24, st="align-items: flex-start; flex-wrap: wrap")
+
+
+def names():
+    chips = "".join(c("Chip", a, st="display: inline-flex") for a in ["foal", "horses", "mare", "pony", "stallion"])
+    return col(mute("Other names") + div(chips, "display: flex; flex-wrap: wrap; gap: 4px")
+               + c("Field", aria_label="Add another name", placeholder="Add another name", hint="A name a site or a tagger uses for the same thing."), gap=6)
+
+
+def relations():
+    return c("RelationList", title="Appears with", items=[{"name": "armor", "count": "9", "detail": "Subject"}, {"name": "landscape", "count": "7", "detail": "General"},
+                                                          {"name": "Edgar Degas", "count": "5", "detail": "Artist"}])
+
+
+def description(rows=6):
+    return c("Field", label="Description", multiline=True, rows=rows, value="Horses as the main subject: studies, riders, armour for horses. Not a horse far off in a landscape.",
+             hint="What a picture with this tag shows. The description model suggests the tag from these words.")
+
+
+def links():
+    return col(mute("Links") + small("No links yet. Drag a tag here, or add one, to say what else the tag is about."), gap=4)
+
+
+def scoring():
+    return col(mute("How it is scored") + c("PropertyList", items=[{"label": "Scored", "value": "From 40 examples and 6 rejected"},
+                                                                     {"label": "Fitted", "value": "Dec 13, 9:38 AM for SigLIP 2"},
+                                                                     {"label": "Suggests", "value": "From 62%"}])
+               + row(btn("Find images for this tag", size="sm")), gap=6)
+
+
+def actions(across=True):
+    left = btn("Merge into another tag", size="sm") + btn("Show its files", size="sm", variant="quiet")
+    danger = btn("Delete from 40 files", size="sm", variant="danger", icon="trash")
+    if across:
+        return row(left + div("", "flex: 1") + danger, st="padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap")
+    return col(row(left) + div(danger, "padding-top: 12px; border-top: 1px solid var(--line)"), gap=12)
+
+
+def form_two():
+    """The chosen tag in two columns: what it is and is called at the left, what it means and how it is found at the right."""
+    left = col(tag_head() + counts() + kind_media() + names() + relations(), gap=16)
+    right = col(description() + links() + scoring(), gap=16)
+    return col(grid(left + right, "minmax(0, 1fr) minmax(0, 1fr)", 24) + actions(), gap=16)
+
+
+def form_three():
+    a = col(tag_head() + counts() + kind_media(), gap=16)
+    b = col(names() + relations(), gap=16)
+    d = col(description(4) + scoring(), gap=16)
+    return col(grid(a + b + d, 3, 24) + actions(), gap=16)
+
+
+def form_one():
+    return col(tag_head() + counts() + kind_media() + names() + description(4) + links() + scoring() + actions(False), gap=16)
+
+
+def pane(inner, st=""):
+    return div(inner, f"{PANEL}; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden; {st}")
+
+
+def body_a(form=None, rail_on=True):
+    lst = pane(narrow_table(), "flex: 0 0 400px; padding: 12px")
+    return bar() + div((rail() if rail_on else "") + lst + pane(form or form_two(), "flex: 1"), "flex: 1; min-height: 0; display: flex; gap: 8px")
+
+
+def body_b():
+    top = pane(wide_table(7), "flex: 0 0 300px; padding: 12px")
+    return bar() + div(rail() + col(top + pane(form_three(), "flex: 1"), gap=8, st="flex: 1; min-height: 0"), "flex: 1; min-height: 0; display: flex; gap: 8px")
+
+
+def body_c():
+    back = row(btn("All tags", icon="chevron-left", size="sm", variant="plain") + small("horse, 3 of 27 in the list; Up and Down go to the tag before and after"), gap=8)
+    return bar() + div(rail() + pane(back + form_two(), "flex: 1"), "flex: 1; min-height: 0; display: flex; gap: 8px")
+
+
+def win(label_, body, w=1440, h=900):
+    return window(label_, ["pics", "Tag manager"], "Tag manager", body, w=w, h=h)
+
+
+A_LINES = ["The list is a column of its own, 400 px: the name with its picture or kind's icon, Files and Suggested. A long name ends in an ellipsis and shows whole in the panel and on hover.",
+           "Kind, Applies to and the other names leave the list: the panel says them, the Kind filter and the rail filter by kind.",
+           "The panel takes the rest of the width, its form in two columns: what the tag is and is called at the left, what it means and how it is found at the right; the actions across the bottom.",
+           "While the panel is narrower than two columns of 320 px, at about 1,400 px of window, the form folds into one column."]
+
+
+def body_layouts():
+    a = panel(head("A. A list at the side, the panel takes the rest", "Recommended, agreed by recommendation 2026-12-13 and drawn in full on board 243.") + win("", body_a()) + numbered("What changes", A_LINES))
+    b = panel(head("B. The table on top, the panel under it", "The table keeps all its columns at the full width; the panel lies under it in three columns.") + win("", body_b())
+              + numbered("Against it", ["Only seven rows show: a library of hundreds of tags is read a few at a time.",
+                                        "The other names still end in an ellipsis: the table is wider, the column is not.",
+                                        "The panel's three columns are short, so the description field is small again."]))
+    cc = panel(head("C. The tag opens as a page of its own", "The table is as it is today, at the full width; Enter or a double click opens the tag in place, with All tags to go back.") + win("", body_c())
+               + numbered("Against it", ["The list and the tag are never seen together: going through tags one by one is a step there and back each time.",
+                                         "Dropping files on a tag's row (board 104) and picking several (board 74) need the list, so the page has to be left for them.",
+                                         "The other names still end in an ellipsis in the table."]))
+    why = questions([("Which layout?", "A. The list fits a name and its counts and nothing more, so the line is never too long; the form gets two thirds of the window. It is the layout Review, Duplicates and the file log have: a list at the side, the chosen thing large."),
+                     ("Keep the table's Kind, Applies to and Other names columns as a choice?", "no: the panel shows them and the find searches the other names; one more setting for a column nobody can read at 400 px is not worth it."),
+                     ("A minimum for the panel?", "no: as today, the rail, the list and the panel give up room together in a narrow window, and the form is then one column.")],
+                    title="Picked by recommendation, 2026-12-13", word="Recommended:")
+    return grid(a + b, 2, 16) + grid(cc + why, 2, 16)
+
+
+def body_side():
+    a = panel(head("1. At 1,440 px", "The list at the side, the chosen tag large. horse is chosen; its row is the chosen row of the Table.") + win("", body_a()))
+    long_ = panel(head("2. A long name", "In the list it ends in an ellipsis and shows whole on hover; the panel's name field has it whole.")
+                  + div(narrow_table(9, chosen="anatomy reference with muscles and bones drawn from several sides"), f"{PANEL}; width: 400px; padding: 12px"))
+    narrow = panel(head("3. At 1,100 px", "The rail and the list stay; the form folds into one column, which scrolls.") + win("", body_a(form_one()), w=1100, h=900))
+    rules = numbered("Rules", A_LINES + [
+        "The list is the same Table as before, with the same keys, picking several (board 74), dropping files on a row (board 104), the menu and the sort; only its columns change. Sorting by Kind or Applies to is left out with their columns; a sort kept by kind goes back to Files.",
+        "The other lines of the rail (Alike names, Other names to look at, Ignored names, Names from sites) keep their tables and panels as they are: their rows are pairs and sentences, which need the width.",
+        "The panel's parts are those of board 38 and the later boards, each as it was; only where each stands changes. Picked tags (board 74) fill the same panel.",
+        "No new component: Table, Heading, Field, MenuButton, SegmentedControl, Chip, RelationList, PropertyList, Button."])
+    return grid(a + col(long_ + rules), "1464px minmax(0, 1fr)", 16) + narrow
+
+
+def write(out):
+    board(out, "UiTagManagerLayouts", "Tag manager: three layouts for the list and the panel", 2320, OWNER,
+          "2026-12-13: A recommended and agreed by recommendation (board 243); B and C drawn for the comparison", body_layouts, tone="ok", state="Decided")
+    board(out, "UiTagManagerSide", "Tag manager: a list at the side, the chosen tag large", 2100, OWNER,
+          "2026-12-13: layout A of board 242, agreed by recommendation and built", body_side, tone="ok", state="Agreed by recommendation")
