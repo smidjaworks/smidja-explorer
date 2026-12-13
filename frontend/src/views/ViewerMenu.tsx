@@ -14,7 +14,7 @@ import { commandItem, type LineLook } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 import { becauseOf, filesLook } from "./nsfwLines";
 
-/** NSFW on the picture shown (board 232): pressed in when marked, greyed with the folder's name when only its folder is. */
+/** Mark as NSFW on the picture shown (board 232): Unmark NSFW when marked, greyed with the folder's name when only its folder is. */
 function nsfwLook(row: FileRow): LineLook {
   const look = filesLook([row]);
   return look.reason === undefined ? look : { ...look, reason: becauseOf(v.nsfwBy.value?.name) };

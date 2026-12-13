@@ -101,6 +101,7 @@ describe("the files found", () => {
       "TagsT",
       "Add to favouritesS",
       "Add to a collection",
+      "Mark as NSFWShift N",
     ]); // the first lines of every picture's menu (board 71), then the browse grid's lines on the picked (board 112)
     expect(within(grid).getAllByRole("button", { name: "Find similar" })).toHaveLength(3);
     fireEvent.click(await screen.findByRole("menuitem", { name: /Find images like these/ }));
@@ -127,7 +128,7 @@ describe("the files found", () => {
       "Find similar",
       "Add to favourites",
       "Add to a collection",
-      "NSFW",
+      "Mark as NSFW",
       "Write metadata files…",
       "Copy path",
       "Show in Explorer",

@@ -269,20 +269,6 @@ const chipsOf = (d: Display, kind: api.TagKind, suggested: boolean): boolean =>
 /** Whether any tile draws chips: the tiles are then taller by two lines of them. */
 export const tilesHaveChips = (d: Display): boolean => KINDS.some((k) => chipsOf(d, k, false));
 
-/** Whether a file's tile draws a chip: a confirmed tag, or a suggested one, of a kind set to show it; stops at the first. */
-export function hasTileTags(
-  row: Pick<api.FileRow, "tags" | "suggested">,
-  tagOf: (id: number) => api.Tag | undefined,
-  d: Display,
-): boolean {
-  const shows = (ids: readonly number[] | null, suggested: boolean): boolean =>
-    (ids ?? []).some((id) => {
-      const tag = tagOf(id);
-      return tag !== undefined && chipsOf(d, kindOf(tag.type), suggested);
-    });
-  return shows(row.tags, false) || shows(row.suggested, true);
-}
-
 /** The chips of a file's tile: its confirmed tags, then its suggested ones, of the kinds set to show them, each in the kind order. */
 export function tileTags(
   row: Pick<api.FileRow, "tags" | "suggested">,

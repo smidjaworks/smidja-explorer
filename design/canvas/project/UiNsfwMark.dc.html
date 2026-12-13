@@ -21,7 +21,7 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: you mark files and folders NSFW by hand, and one switch hides them everywhere in the window; nothing is found by a model. Drawn as built (ADR 0079). Continued on boards 233 and 234" style="display: flex">Built</x-import>
 </div>
 
-<div style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. One file or many" style="display: block">In the menu of the files picked, with its key. The line is a switch: pressed in when every file picked is marked, so the same press takes the mark off.</x-import>
+<div style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. One file or many" style="display: block">In the menu of the files picked, with its key. The line says what it does: Mark as NSFW, or Unmark NSFW when every file picked is marked, so the same press takes the mark off.</x-import>
 <div style="display: flex; gap: 24px; align-items: flex-start"><div style="width: 560px; flex: none"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; align-items: start"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0; "></x-import>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" name="cuirassier-s-armor_170162.jpg" title="cuirassier-s-armor_170162.jpg" state="selected" style="display: block; min-width: 0; "></x-import>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/528d271cb707e523c5a9f423e2c99d5d" name="vale-of-kashmir_171296.jpg" title="vale-of-kashmir_171296.jpg" style="display: block; min-width: 0; "></x-import>
@@ -41,11 +41,11 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Compare</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Find similar</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Make a sequence of 2</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm" pressed="{{yes}}" title="NSFW (Shift N)" style="display: inline-flex; flex: none">NSFW</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" title="Unmark NSFW (Shift N)" style="display: inline-flex; flex: none">Unmark NSFW</x-import>
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="More" size="sm" items="{{v6}}" style="display: inline-flex"></x-import>
 </x-import>
 </div>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The selection bar has it as a button, after the sequence buttons: pressed in when every file picked is marked, as here, and grey with the reason when they are so only by their folder. In a narrow bar it goes under More with the rest. Some marked and some not: the press marks them all; a second press takes the mark off all. Files and folders picked together are marked by one press and are two steps in the history, the files and the folders: Undo takes back the folders first. It is also in the keyboard help and can be given another key.</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The selection bar has it as a button, after the sequence buttons, with the same words: Unmark NSFW when every file picked is marked, as here, and grey with the reason when they are so only by their folder. In a narrow bar it goes under More with the rest. Some marked and some not: the press marks them all; a second press takes the mark off all. Files and folders picked together are marked by one press and are two steps in the history, the files and the folders: Undo takes back the folders first. It is also in the keyboard help and can be given another key.</span>
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. While NSFW files are shown" style="display: block">The word at the bottom left, where GIF and a video&#x27;s length stand. It is there whenever the file counts as NSFW, by its own mark or by its folder&#x27;s. No blur: who shows them wants to see them, and a blurred picture asks to be opened.</x-import>
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; align-items: start"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0; "></x-import>
@@ -124,7 +124,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Toast" actions="{{v33}}" style="display: block">2 files are marked NSFW.</x-import>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The same, switch off: they leave the view at once</span>
 <x-import component-from-global-scope="AtelierPaper.Toast" actions="{{v34}}" style="display: block">2 files are marked NSFW and hidden.</x-import>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Left: the file's own mark is a tag among its tags, first; its cross takes it off, and typing nsfw in the field puts it on. Right: no tag, so no cross that would do nothing. The line says which folder, and is a link to it. Its menu line is pressed in and grey, with the same reason; where the screen does not know the folder, it says Because of its folder.</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Left: the file's own mark is a tag among its tags, first; its cross takes it off, and typing nsfw in the field puts it on. Right: no tag, so no cross that would do nothing. The line says which folder, and is a link to it. Its menu line, Unmark NSFW, is grey, with the same reason; where the screen does not know the folder, it says Because of its folder.</span>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">A file in a marked folder can have its own mark too: type nsfw in the field. Then it stays NSFW when it leaves the folder.</span>
 </div>
 </div>
@@ -134,7 +134,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Moving files and folders" columns="{{v35}}" rows="{{v36}}" wrap="{{yes}}" style="display: flex"></x-import>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Undo of a move puts the files back, and with the place what they count as.</span>
 </div>
-<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="6. The viewer" style="display: block">Shift N, or NSFW in its menu. With the switch off, the picture marked is left and the next one shows; the toast of section 4 says why.</x-import>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="6. The viewer" style="display: block">Shift N, or Mark as NSFW in its menu. With the switch off, the picture marked is left and the next one shows; the toast of section 4 says why.</x-import>
 <div style="display: flex; gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg); height: 380px; box-sizing: border-box"><div style="flex: 1; display: flex; padding: 12px; min-width: 0"><div style="flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0"><img src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" alt="" style="display: block; height: 340px"></div>
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 250px; padding: 12px; display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="cuirassier-s-armor_170162.jpg" style="display: block"></x-import>
@@ -181,8 +181,8 @@ yes: true,
 v1: () => {},
 v2: () => {},
 v3: () => {},
-v4: [{"label": "Open", "hint": "Enter"}, {"label": "Find similar"}, {"label": "Show in Explorer"}, "-", {"label": "Tags", "hint": "T"}, {"label": "Compare", "hint": "C"}, {"label": "Add to favourites", "hint": "S"}, {"label": "Add to a collection", "items": ["New collection…"]}, {"label": "NSFW", "hint": "Shift N", "toggle": true, "checked": false}, "-", {"label": "Rename", "hint": "F2"}, {"label": "Move to the recycle bin", "hint": "Delete", "danger": true}],
-v5: [{"label": "Open", "hint": "Enter"}, {"label": "Find similar"}, {"label": "Show in Explorer"}, "-", {"label": "Tags", "hint": "T"}, {"label": "Compare", "hint": "C"}, {"label": "Add to favourites", "hint": "S"}, {"label": "Add to a collection", "items": ["New collection…"]}, {"label": "NSFW", "hint": "Shift N", "toggle": true, "checked": true}, "-", {"label": "Rename", "hint": "F2"}, {"label": "Move to the recycle bin", "hint": "Delete", "danger": true}],
+v4: [{"label": "Open", "hint": "Enter"}, {"label": "Find similar"}, {"label": "Show in Explorer"}, "-", {"label": "Tags", "hint": "T"}, {"label": "Compare", "hint": "C"}, {"label": "Add to favourites", "hint": "S"}, {"label": "Add to a collection", "items": ["New collection…"]}, {"label": "Mark as NSFW", "hint": "Shift N"}, "-", {"label": "Rename", "hint": "F2"}, {"label": "Move to the recycle bin", "hint": "Delete", "danger": true}],
+v5: [{"label": "Open", "hint": "Enter"}, {"label": "Find similar"}, {"label": "Show in Explorer"}, "-", {"label": "Tags", "hint": "T"}, {"label": "Compare", "hint": "C"}, {"label": "Add to favourites", "hint": "S"}, {"label": "Add to a collection", "items": ["New collection…"]}, {"label": "Unmark NSFW", "hint": "Shift N"}, "-", {"label": "Rename", "hint": "F2"}, {"label": "Move to the recycle bin", "hint": "Delete", "danger": true}],
 v6: ["Suggest tags", "Write metadata files…", "Copy path"],
 v7: 96,
 v8: ["C:", "Refs", "Studies"],
@@ -196,9 +196,9 @@ v15: 1,
 v16: [{"label": "Undo"}],
 v17: [{"label": "Undo"}],
 v18: [{"label": "Undo"}, {"label": "Show NSFW files"}],
-v19: [{"label": "Open in a new tab"}, {"label": "Pin this folder"}, "-", {"label": "NSFW, with everything in it", "hint": "Shift N", "toggle": true, "checked": false}, "-", {"label": "Exclude from the library…"}, {"label": "Look for changes now"}],
-v20: [{"label": "Open in a new tab"}, {"label": "Pin this folder"}, "-", {"label": "NSFW, with everything in it", "hint": "Shift N", "toggle": true, "checked": true}, "-", {"label": "Exclude from the library…"}, {"label": "Look for changes now"}],
-v21: [{"label": "Open in a new tab"}, {"label": "Pin this folder"}, "-", {"label": "NSFW", "hint": null, "toggle": true, "checked": true, "disabled": true, "reason": "Because of the folder Studies"}, "-", {"label": "Exclude from the library…"}, {"label": "Look for changes now"}],
+v19: [{"label": "Open in a new tab"}, {"label": "Pin this folder"}, "-", {"label": "Mark as NSFW, with everything in it", "hint": "Shift N"}, "-", {"label": "Exclude from the library…"}, {"label": "Look for changes now"}],
+v20: [{"label": "Open in a new tab"}, {"label": "Pin this folder"}, "-", {"label": "Unmark NSFW", "hint": "Shift N"}, "-", {"label": "Exclude from the library…"}, {"label": "Look for changes now"}],
+v21: [{"label": "Open in a new tab"}, {"label": "Pin this folder"}, "-", {"label": "Unmark NSFW", "hint": null, "disabled": true, "reason": "Because of the folder Studies"}, "-", {"label": "Exclude from the library…"}, {"label": "Look for changes now"}],
 v22: [{"label": "Size", "value": "3.1 MB", "mono": true}, {"label": "Folder", "value": "C:\\Refs\\Armor", "mono": true}],
 v23: () => {},
 v24: () => {},

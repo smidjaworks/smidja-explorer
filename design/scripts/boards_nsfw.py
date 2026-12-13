@@ -77,14 +77,14 @@ def filemenu(checked):
     return c("Menu", aria_label="The files", items=[
         {"label": "Open", "hint": "Enter"}, {"label": "Find similar"}, {"label": "Show in Explorer"}, "-",
         {"label": "Tags", "hint": "T"}, {"label": "Compare", "hint": "C"}, {"label": "Add to favourites", "hint": "S"}, {"label": "Add to a collection", "items": ["New collection…"]},
-        {"label": "NSFW", "hint": "Shift N", "toggle": True, "checked": checked}, "-",
+        {"label": "Unmark NSFW" if checked else "Mark as NSFW", "hint": "Shift N"}, "-",
         {"label": "Rename", "hint": "F2"}, {"label": "Move to the recycle bin", "hint": "Delete", "danger": True}])
 
 
 def foldermenu(name, checked, reason=None):
-    mark = {"label": "NSFW, with everything in it", "hint": "Shift N", "toggle": True, "checked": checked}
+    mark = {"label": "Unmark NSFW" if checked else "Mark as NSFW, with everything in it", "hint": "Shift N"}
     if reason:
-        mark = {**mark, "label": "NSFW", "hint": None, "disabled": True, "reason": reason}
+        mark = {**mark, "label": "Unmark NSFW", "hint": None, "disabled": True, "reason": reason}
     return col(cap(name) + c("Menu", aria_label="Folder", items=[{"label": "Open in a new tab"}, {"label": "Pin this folder"}, "-", mark, "-",
                {"label": "Exclude from the library…"}, {"label": "Look for changes now"}]), gap=6, st=f"width: {300 if reason else 270}px; flex: none")
 
@@ -107,12 +107,12 @@ def viewer():
 
 
 def files232():
-    return panel(head("1. One file or many", "In the menu of the files picked, with its key. The line is a switch: pressed in when every file picked is marked, so the same press takes the mark off.")
+    return panel(head("1. One file or many", "In the menu of the files picked, with its key. The line says what it does: Mark as NSFW, or Unmark NSFW when every file picked is marked, so the same press takes the mark off.")
               + div(div(tiles(["dora", "cuirass", "kashmir", "degas", "helmet", "glass"], 3, badge=False, selected=("cuirass", "helmet")), "width: 560px; flex: none")
                     + div(cap("Two picked, none marked") + filemenu(False), "width: 250px; flex: none; display: flex; flex-direction: column; gap: 6px")
                     + div(cap("Two picked, both marked") + filemenu(True), "width: 250px; flex: none; display: flex; flex-direction: column; gap: 6px"), "display: flex; gap: 24px; align-items: flex-start")
-              + div(c("SelectionBar", btn("Tags", size="sm") + btn("Compare", size="sm") + btn("Find similar", size="sm") + btn("Make a sequence of 2", size="sm") + btn("NSFW", size="sm", pressed=True, title="NSFW (Shift N)") + c("MenuButton", st="display: inline-flex", label="More", size="sm", items=["Suggest tags", "Write metadata files…", "Copy path"]), summary="2 of 110 selected", detail="4.2 MB"), "max-width: 900px")
-              + small("The selection bar has it as a button, after the sequence buttons: pressed in when every file picked is marked, as here, and grey with the reason when they are so only by their folder. In a narrow bar it goes under More with the rest. Some marked and some not: the press marks them all; a second press takes the mark off all. Files and folders picked together are marked by one press and are two steps in the history, the files and the folders: Undo takes back the folders first. It is also in the keyboard help and can be given another key."))
+              + div(c("SelectionBar", btn("Tags", size="sm") + btn("Compare", size="sm") + btn("Find similar", size="sm") + btn("Make a sequence of 2", size="sm") + btn("Unmark NSFW", size="sm", title="Unmark NSFW (Shift N)") + c("MenuButton", st="display: inline-flex", label="More", size="sm", items=["Suggest tags", "Write metadata files…", "Copy path"]), summary="2 of 110 selected", detail="4.2 MB"), "max-width: 900px")
+              + small("The selection bar has it as a button, after the sequence buttons, with the same words: Unmark NSFW when every file picked is marked, as here, and grey with the reason when they are so only by their folder. In a narrow bar it goes under More with the rest. Some marked and some not: the press marks them all; a second press takes the mark off all. Files and folders picked together are marked by one press and are two steps in the history, the files and the folders: Undo takes back the folders first. It is also in the keyboard help and can be given another key."))
 
 
 def folders232():
@@ -146,7 +146,7 @@ def because232():
               + cap("Some marked themselves, one by its folder") + c("Toast", "The mark is off 2 files. 1 file stays NSFW because of the folder Studies.", actions=[{"label": "Undo"}])
               + cap("Files of their own mark, switch on") + c("Toast", "2 files are marked NSFW.", actions=[{"label": "Undo"}])
               + cap("The same, switch off: they leave the view at once") + c("Toast", "2 files are marked NSFW and hidden.", actions=[{"label": "Undo"}, {"label": "Show NSFW files"}])
-              + small("Left: the file's own mark is a tag among its tags, first; its cross takes it off, and typing nsfw in the field puts it on. Right: no tag, so no cross that would do nothing. The line says which folder, and is a link to it. Its menu line is pressed in and grey, with the same reason; where the screen does not know the folder, it says Because of its folder.")
+              + small("Left: the file's own mark is a tag among its tags, first; its cross takes it off, and typing nsfw in the field puts it on. Right: no tag, so no cross that would do nothing. The line says which folder, and is a link to it. Its menu line, Unmark NSFW, is grey, with the same reason; where the screen does not know the folder, it says Because of its folder.")
               + small("A file in a marked folder can have its own mark too: type nsfw in the field. Then it stays NSFW when it leaves the folder."), gap=8, st="flex: 1; align-items: flex-start")
     return panel(head("4. Its own mark, or its folder's", "The viewer's panel says which, because the way to take it off differs.") + div(own + inh + say, "display: flex; gap: 20px; align-items: flex-start"))
 
@@ -164,7 +164,7 @@ def moves232():
 
 
 def body232():
-    viewpart = panel(head("6. The viewer", "Shift N, or NSFW in its menu. With the switch off, the picture marked is left and the next one shows; the toast of section 4 says why.") + viewer())
+    viewpart = panel(head("6. The viewer", "Shift N, or Mark as NSFW in its menu. With the switch off, the picture marked is left and the next one shows; the toast of section 4 says why.") + viewer())
     rules = numbered("Rules", [
         "A file counts as NSFW when it has the confirmed tag NSFW, or when a folder above it is marked. One question, asked in one place (board 234).",
         "NSFW is a tag that comes with the app. It can be given other names. Rename, merge, change of kind and delete are greyed on it, with the reason: The app uses this tag.",

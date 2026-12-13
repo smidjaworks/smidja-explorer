@@ -50,7 +50,7 @@ import { roleText } from "./ViewerSequence";
 import { groupSections } from "./DateHeader";
 import { FILES, FOLDERS, type CellProps, type Files, type Item, type Measure } from "./sections";
 
-/** A tile's row: its picture, the tile's own gap, one line of name, and the space under it: the density tokens (board 154). */
+/** A tile's row: its picture, the tile's own gap, one line of name, and the space under it: the grid's spacing tokens (board 154). */
 const rowOf = (picture: number): number => picture + nameLine() + underName();
 /** The line under the name that says where a search matched (board 37): one more line of the name's leading. */
 const lineHeight = (): number => gridOf("name-leading");
@@ -59,26 +59,16 @@ const STRIP = 4 + 8; // the space above, and the palette's strip while a colour 
 const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chips (board 59)
 
 /**
- * A tile's height in a section of the grid: one line more while words are searched, for where each file matched, or
- * a sentence, for the sources that found it (board 86); the palette's strip while a colour is; a line for its size
- * while a size is (board 114); two lines of chips more only while some file of the section shows a tag (board 154).
+ * A tile's row in the grid: one line more while words are searched, for where each file matched, or a sentence, for
+ * the sources that found it (board 86); the palette's strip while a colour is; a line for its size while a size is
+ * (board 114); two lines of chips more while the tiles show a kind's tags (board 154). Every term follows a setting or
+ * the search, never the rows read: a row read on a scroll would make every row of its section taller.
  */
-const rowFor = (picture: number, ids: readonly number[]): number => {
-  const { line, strip, size: sized } = extraLines();
-  const chips = sectionHasChips(ids);
+const rowFor = (picture: number): number => {
+  const { line, strip, size: sized, chips } = extraLines();
   const words = lineHeight();
   return rowOf(picture) + (line ? words : 0) + (strip ? STRIP : 0) + (sized ? words : 0) + (chips ? TAG_LINES : 0);
 };
-
-/** Whether some file of a section, of those read, draws a tag's chip under its tile: the section then holds the two lines. */
-function sectionHasChips(ids: readonly number[]): boolean {
-  const d = show.display();
-  if (!show.tilesHaveChips(d)) return false;
-  return ids.some((id) => {
-    const r = row(id);
-    return r !== undefined && show.hasTileTags(r, tagging.tagById, d);
-  });
-}
 
 /** Where a file matched the words searched; nothing while not known or not searched, nor for a sentence, whose sources show as chips (board 86). */
 function matchLine(id: number): JSX.Element | null {
@@ -181,11 +171,11 @@ function SectionHead({ title, count }: SectionHeadProps): JSX.Element {
   );
 }
 
-/** How the grid measures the tiles of a section's files at the size chosen. */
-const tileMeasure = (ids: readonly number[]): Measure => {
+/** How the grid measures the tiles of the files at the size chosen. */
+const tileMeasure = (): Measure => {
   const picture = size.value;
   const gap = gridGap();
-  return { cellWidth: tileWidth(picture) + gap, fixed: true, gap, rowHeight: rowFor(picture, ids) };
+  return { cellWidth: tileWidth(picture) + gap, fixed: true, gap, rowHeight: rowFor(picture) };
 };
 
 /** The lines a tile has under its name: where a search matched, the palette's strip, the tags' chips; what a card adds under its facts too (board 115). */
@@ -200,7 +190,7 @@ export function extraLines(): { line: boolean; strip: boolean; size: boolean; ch
   };
 }
 
-/** Folders and files as sections of tiles: the folders under their heading, the files under theirs or under their date groups' headers; measured as tiles, each section by its files, unless told otherwise (Cards, board 115). */
+/** Folders and files as sections of tiles: the folders under their heading, the files under theirs or under their date groups' headers; measured as tiles unless told otherwise (Cards, board 115). */
 export function gridSections(
   dirs: readonly DirNode[],
   files: Files,

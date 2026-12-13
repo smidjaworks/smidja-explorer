@@ -20,7 +20,7 @@ export const pin = table({
   unpin: { label: "pins.menu.unpin", keys: ["ctrl+d", "Delete"] },
   up: { label: "pins.menu.up", keys: ["ctrl+shift+ArrowUp"] },
   down: { label: "pins.menu.down", keys: ["ctrl+shift+ArrowDown"] },
-  nsfw: { label: "nsfw.dir", keys: ["shift+n"] }, // a pinned folder alone (board 232)
+  nsfw: { label: "nsfw.markDir", keys: ["shift+n"] }, // a pinned folder alone (board 232)
   previous: { label: "command.pin.previous", keys: ["ArrowUp"] },
   next: { label: "command.pin.next", keys: ["ArrowDown"] },
   // ---- the menu's own: no key of the map asks for them ----
