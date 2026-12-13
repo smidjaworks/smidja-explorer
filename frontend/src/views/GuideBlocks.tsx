@@ -7,7 +7,7 @@
 
 import type { JSX } from "preact";
 import * as api from "../api";
-import { go } from "../guide";
+import { copySnippet, go, openLink } from "../guide";
 import { t } from "../i18n";
 import { Badge, Callout, Facts, Figure, KeyHints, Marked, PropertyList, Snippet } from "../ui";
 import { copyWords } from "../ui/blocks/copywords";
@@ -106,7 +106,7 @@ function RowsBlock({ block: b }: GuideBlockProps): JSX.Element | null {
       );
     case "code":
       return (
-        <Snippet {...copyWords()} onCopy={() => void api.copyText(b.text ?? "")}>
+        <Snippet {...copyWords()} onCopy={() => copySnippet(b.text ?? "")}>
           {b.text ?? ""}
         </Snippet>
       );
@@ -154,7 +154,7 @@ export interface RunLinkProps extends RunProps {
 function RunLink({ run: r, children }: RunLinkProps): JSX.Element {
   const open = (event: MouseEvent): void => {
     event.preventDefault();
-    if (r.href) void api.openURL(r.href);
+    if (r.href) openLink(r.href);
     else if (r.article) go(r.section ? { id: r.article, section: r.section } : { id: r.article });
   };
   return (
