@@ -16,18 +16,16 @@ export interface RowProps {
   row: DescriptionRow;
 }
 
-export interface RowTextProps extends RowProps {
-  /** How many lines of the text are drawn before it is cut. */
-  lines: 2 | 3;
-}
-
-/** The text of a row, the words searched marked, with … where text was left out; an earlier model's in mute. */
-export function RowText({ row, lines }: RowTextProps): JSX.Element {
+/**
+ * The text of a row, the words searched marked, with … where text was left out; an earlier model's in mute. A card cuts
+ * it after three lines, a line of the list (its cell `lines: 2`) after two.
+ */
+export function RowText({ row }: RowProps): JSX.Element {
   const text = `${row.cutStart ? "… " : ""}${row.text}${row.cutEnd ? " …" : ""}`;
   const shift = row.cutStart ? 2 : 0;
   const marks = row.marks.map((m) => ({ start: m.start + shift, end: m.end + shift }));
   return (
-    <span class={cx("descriptions__text", lines === 2 && "is-two", row.state === "earlier" && "is-earlier")}>
+    <span class={cx("descriptions__text", row.state === "earlier" && "is-earlier")}>
       <Marked text={text} marks={marks} />
     </span>
   );

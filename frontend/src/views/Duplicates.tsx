@@ -273,6 +273,7 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
         columns={groupColumns()}
         rows={groupLines(groups)}
         draw={groupRow}
+        lines={2}
         sort={dupes.list.sort.value}
         onSort={(k, dir) => {
           if (k === "picture") return;
@@ -328,7 +329,7 @@ export interface GroupThumbProps {
   row: DuplicateCopy["row"];
 }
 
-/** The small square picture of the copy suggested to keep, as the Look-alikes list draws one (board 173). */
+/** The small square picture of the copy suggested to keep, two thumb-xs as a row of two lines holds it (board 173). */
 function GroupThumb({ row }: GroupThumbProps): JSX.Element {
   return (
     <span class="dupes__thumb">

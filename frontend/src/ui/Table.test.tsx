@@ -561,6 +561,17 @@ describe("Table, virtual", () => {
     expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["May", "April"]);
   });
 
+  it("draws rows of two lines row-tall high, the header one line", () => {
+    render(
+      <Table aria-label="Lines" virtual lines={2} maxHeight={160} columns={lineColumns} rows={lines} draw={drawLine} />,
+    );
+    const [head, first] = screen.getAllByRole("row");
+    expect(head?.className).not.toContain("ap-lrow--two");
+    expect(first?.className).toContain("ap-lrow--two");
+    const body = screen.getByRole("table").querySelector<HTMLElement>(".ap-table__body--virtual");
+    expect(body?.style.height).toBe(`${500 * 56}px`);
+  });
+
   it("draws every row of a table that is not virtual, rows wrapping when asked", () => {
     render(<Table aria-label="Lines" wrap columns={lineColumns} rows={lines.slice(0, 40)} draw={drawLine} />);
     expect(drawn()).toHaveLength(40);

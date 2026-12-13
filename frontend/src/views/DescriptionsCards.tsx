@@ -165,7 +165,7 @@ function DescriptionCard({ place, onPress }: DescriptionCardProps): JSX.Element 
         <span class="file-card__name" title={row.name}>
           {row.name}
         </span>
-        {hasNone(row) ? <NoText row={row} /> : <RowText row={row} lines={3} />}
+        {hasNone(row) ? <NoText row={row} /> : <RowText row={row} />}
         <span class="descriptions__foot" title={row.dirPath}>
           {footOf(row)}
         </span>
