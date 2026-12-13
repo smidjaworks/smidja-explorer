@@ -2259,21 +2259,27 @@ textarea {
   overflow: auto;
 }
 
+/* A line's list (the pairs, the other names to look at, the ignored names):
+   at most the measure wide, so a name and its action stay on one short line
+   in a wide window (board 243, frame 6); what the line is takes the rest. */
 .tagman__list {
   display: flex;
   flex: 999 1 var(--column-md);
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  max-width: var(--measure);
   box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
   overflow: auto;
 }
 
 /* The tag list (board 243): a column of its own beside the rail, the name
-   and two counts, so a line is never too long; the chosen tag takes the rest. */
+   and two counts, so a line is never too long; it grows with the window, a
+   quarter of the body between its two widths (frame 5), and the chosen tag
+   takes the rest. */
 .tagman__list--tags {
-  flex: 0 1 var(--column-lg);
+  flex: 0 1 clamp(var(--column-lg), 25%, var(--column-xl));
   padding: var(--space-3);
 }
 
@@ -2289,36 +2295,59 @@ textarea {
   margin-left: auto;
 }
 
+/* The panel is the container its tag is laid out by (board 243, frame 5). */
 .tagman__panel {
   flex: 1 1 var(--column-md);
   min-width: 0;
   box-sizing: border-box;
   padding: var(--space-3);
   overflow: auto;
+  container: tagman-panel / inline-size;
+}
+
+/* What a line is, in words: a width that reads, however wide the panel. */
+.tagman__panel > .tagman__note {
+  display: block;
+  max-width: var(--measure-text);
 }
 
 .tagman__tag,
 .tagman__name,
 .tagman__form,
+.tagman__more,
 .tagman__tag-actions {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-/* The chosen tag's form (board 243): one column, at most two columns'
-   width, the rarely used sections folded at its end. */
+/* The chosen tag (board 243): one column, at most two columns' width: the
+   form, then what the tag goes with, the rarely used sections folded, and
+   the actions. Several tags picked and a pair are laid out the same. */
 .tagman__tag {
+  --tagman-column: calc(var(--column-md) * 2 + var(--space-6));
+
   gap: var(--space-4);
+  max-width: var(--tagman-column);
 }
 
 .tagman__form,
-.tagman__form ~ .tagman__tag-actions {
-  max-width: calc(var(--column-md) * 2 + var(--space-6));
+.tagman__more {
+  gap: var(--space-4);
+  min-width: 0;
 }
 
-.tagman__form {
-  gap: var(--space-4);
+/* In a wide panel (board 243, frame 5) what comes after the form stands
+   beside it, each column at most as wide as the one column was; no field
+   grows past it, and what is left of the window stays empty at the right. */
+@container tagman-panel (min-width: 1040px) {
+  .tagman__tag--columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: var(--space-6);
+    max-width: calc(var(--tagman-column) * 2 + var(--space-6));
+  }
 }
 
 /* The rarely used sections, folded with a line each (board 243). */

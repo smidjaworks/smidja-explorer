@@ -2,6 +2,8 @@
 // settings. The kinds and what needs attention at the left, the list of
 // tags (or the pairs, or the ignored names) beside them, the chosen tag
 // (or the pair, or what the line is) large at the right; Back and Escape close it.
+// In a wide window the list grows a little and the chosen tag is in two
+// columns (board 243, frames 5 and 6; style.css).
 // Files dragged in from Explorer onto a tag's row get the tag (board 104).
 // The only markup written here is layout.
 
@@ -324,10 +326,23 @@ function useChosenInView(): RefObject<HTMLElement | null> {
   return box;
 }
 
+/**
+ * The list comes back from a line that lists no tags (the pairs, the ignored names): the chosen tag stays
+ * while this line lists it, else the line's first tag is chosen, so the panel never shows a tag the list
+ * beside it does not have. With no tag chosen none is, and nothing changes before the tags are read.
+ */
+function useChosenListed(list: readonly Tag[]): void {
+  useEffect(() => {
+    const first = list[0];
+    if (tm.chosen.value !== 0 && first && !list.some((x) => x.id === tm.chosen.value)) tm.choose(first.id);
+  }, []);
+}
+
 /** The tags of the line chosen at the left that the find and the filters keep, in the sort's order; a click or the arrow keys choose one, Enter goes to its panel. */
 function TagTable(): JSX.Element {
   const box = useChosenInView();
   const list = tm.listed(tm.tags.value, tm.shown.value, tm.query.value, tm.filesFilter(), tm.list.sort.value);
+  useChosenListed(list);
   useKeepChosen(
     list,
     (x) => x.id === tm.chosen.value,

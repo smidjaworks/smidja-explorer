@@ -6,7 +6,8 @@
 // at the left, a Table sorted by its headers; the set chosen in the middle
 // (faceparts.ts) with its answers (faceanswers.ts); the face under the
 // cursor at the right. The list holds still while the owner works: an
-// answer, another kind or person, or the find reads it again; when
+// answer (the page's own, one given in the viewer over it, or one an undo
+// took back), another kind or person, or the find reads it again; when
 // faces.changed brought new faces, or said new suggestions wait (a person's
 // fit landed after the answer), and the count held still for 5 seconds, a
 // Banner offers them (board 163, section 8). The count of the sidebar's
@@ -21,6 +22,7 @@ import { live } from "./live";
 import { attempt } from "./problem";
 import * as tagging from "./tagging";
 import { screen } from "./tabs";
+import { onWalked } from "./undo";
 import type { TableSort } from "./ui/tableSort";
 import { compareText } from "./i18n";
 
@@ -385,6 +387,16 @@ export function changed(news = false): void {
   void readMatching();
 }
 
+/**
+ * An answer for a face was given outside the page: in the viewer opened over it (board 213), or taken back or
+ * given again by an undo or a redo. The tab shown reads its list and its set again, as after its own answers,
+ * so the face answered leaves the part it was in; else the sidebar's count follows.
+ */
+export function answeredOutside(): void {
+  if (shown) void load();
+  else void recount();
+}
+
 /** An event was missed: the count is read again, and the tab shown reads everything again. */
 export function readAgain(): void {
   if (shown) void load();
@@ -397,6 +409,7 @@ export function listen(): void {
   if (listening) return;
   listening = true;
   api.onFacesChanged(changed);
+  onWalked(answeredOutside);
 }
 
 // The Faces tab: it reads when it comes on screen and lets go when another does; closed, its set keeps its first pages.

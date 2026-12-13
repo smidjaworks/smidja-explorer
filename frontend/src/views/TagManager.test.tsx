@@ -59,6 +59,25 @@ describe("the tag manager", () => {
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light"]));
   });
 
+  it("shows a tag of the list when the list comes back from a line that lists no tags, and lays it out as the form and what stands beside it (board 243)", async () => {
+    await opened();
+    await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "rim lite", "tmp"]));
+    fireEvent.click(row("rim light"));
+    await screen.findByRole("region", { name: "rim light" });
+    // The form, then what a wide panel puts beside it: the relations, the folded sections and the actions.
+    const tag = document.querySelector(".tagman__tag--columns");
+    expect(tag?.children).toHaveLength(2);
+    expect(tag?.querySelector(":scope > .tagman__form input")).toBeTruthy();
+    expect(tag?.querySelector(":scope > .tagman__more .tagman__tag-actions")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Ignored names/ }));
+    await screen.findAllByRole("region", { name: "Ignored names" });
+    // On no file lists tmp alone: rim light, on two files, is no longer the tag shown beside it.
+    fireEvent.click(screen.getByRole("button", { name: /On no file/ }));
+    await vi.waitFor(() => expect(tableNames()).toEqual(["tmp"]));
+    await screen.findByRole("region", { name: "tmp" });
+    expect(screen.queryByRole("region", { name: "rim light" })).toBeNull();
+  });
+
   it("is a Table: a header press sorts and is kept, the arrows choose, Enter goes to the panel and Escape back", async () => {
     const { api } = await opened();
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "rim lite", "tmp"]));
