@@ -419,6 +419,25 @@ describe("the People tab", () => {
     expect(await screen.findByText("Nothing waits for your answer for Mira Hoshi.")).toBeTruthy();
   });
 
+  it("says the suggestions are being updated, and keeps those it has, until Go says they are made again (board 214, section 6)", async () => {
+    const mira = { tag: 7, name: "Mira Hoshi", byFace: true, faces: 2, photos: 2, waiting: 1, face: face(40, 7) };
+    const app = await started({ ...overview(), people: [mira] });
+    app.fake.faces.sets.set(setKey({ kind: "waiting", tag: 7, group: NO }), [face(41, 7)]);
+    app.fake.faces.matching = [7];
+    fireEvent.click(await people());
+    fireEvent.click(await screen.findByRole("radio", { name: "Named 1" }));
+    await vi.waitFor(() => expect(screen.getAllByText("Updating the suggestions…")).toHaveLength(2));
+    expect(screen.getByText("these stay until the new ones are ready")).toBeTruthy();
+    expect(screen.getByTitle("Updating the suggestions").textContent).toBe("1 …");
+    expect(screen.queryByText("Matching Mira Hoshi's faces")).toBeNull();
+    expect(screen.getByRole("group", { name: "Faces suggested for Mira Hoshi" })).toBeTruthy();
+    app.fake.faces.matching = [];
+    await act(async () => app.fv.changed());
+    await vi.waitFor(() => expect(screen.queryByText("Updating the suggestions…")).toBeNull());
+    expect(screen.queryByTitle("Updating the suggestions")).toBeNull();
+    expect(screen.getByRole("group", { name: "Faces suggested for Mira Hoshi" })).toBeTruthy();
+  });
+
   it("says Recognise by face is off for a person, Off in Waiting, with Turn it on (board 214)", async () => {
     const off = { tag: 7, name: "Mira Hoshi", byFace: false, faces: 2, photos: 2, waiting: 0, face: face(40, 7) };
     const { api } = await opened({ ...overview(), people: [off] });

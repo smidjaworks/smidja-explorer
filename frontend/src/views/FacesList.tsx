@@ -1,8 +1,10 @@
 // The left of the People tab (boards 163 and 214), as Review's list: the
-// Banner of the faces that came while the list held still, the find of a
+// Banner of the faces that came while the list held still, the Status
+// line while suggestions are made again (board 214, section 6), the find of a
 // person (Ctrl K) with Groups, Shown or Hidden, as its filter, and the
 // kind's Table, sorted by its headers: Named (a person's face at 16 px in
-// the name, Wait, Off for a person with Recognise by face off, and Faces),
+// the name, Wait, Off for a person with Recognise by face off, a mute …
+// after the count of one whose suggestions are made again, and Faces),
 // the groups To name (Group, Photos, Faces; Ctrl and a click pick two to
 // keep apart, the SelectionBar under it says so) or The others, with Marked
 // not a face among them (board 212). A row shows its set in the middle.
@@ -14,6 +16,7 @@ import { faceCrop } from "../facecrop";
 import * as answers from "../faceanswers";
 import * as fp from "../faceparts";
 import * as fv from "../faceview";
+import { isMatching, updating } from "../facematching";
 import { formatNumber, t } from "../i18n";
 import { thumbUrl } from "../picture";
 import {
@@ -21,6 +24,7 @@ import {
   Button,
   FaceCutout,
   SelectionBar,
+  Status,
   Table,
   type ListCell,
   type TableColumn,
@@ -42,6 +46,7 @@ export function FacesList({ overview }: FacesListProps): JSX.Element {
   return (
     <section class="panel tool__side dupes__list faces__list" aria-label={t("faceview.list")}>
       <Arrived />
+      {updating() ? <Status tone="warn">{t("faceview.updating")}</Status> : null}
       <ListFind
         scope="faces"
         label={t("faceview.find")}
@@ -115,6 +120,23 @@ const countCell = (n: number, blank = false): ListCell => ({
   mono: true,
 });
 
+/** Waiting of a person whose suggestions are made again: the count there is, then a mute … (board 214, section 6). */
+const updatingCell = (n: number): ListCell => ({
+  text: (
+    <span title={t("faceview.wait.updating")}>
+      {n === 0 ? "" : `${formatNumber(n)} `}
+      <span class="hint">…</span>
+    </span>
+  ),
+  mono: true,
+});
+
+/** A person's Waiting: Off, the count while it is made again, or the count. */
+function waitCell(p: api.FacePerson): ListCell {
+  if (!p.byFace) return offCell();
+  return isMatching(p.tag) ? updatingCell(p.waiting) : countCell(p.waiting, true);
+}
+
 /** Waiting of a person with Recognise by face off: Off, in mute, why nothing waits (board 214, B2). */
 const offCell = (): ListCell => ({ text: <span class="hint">{t("faceview.wait.off")}</span> });
 
@@ -140,7 +162,7 @@ function People({ overview }: FacesListProps): JSX.Element {
   const people = fv.peopleShown(overview);
   const draw = (p: api.FacePerson): TableRow => ({
     key: rowKey("p", fp.setOf("person", p.tag)),
-    cells: [named(p.face, p.name), p.byFace ? countCell(p.waiting, true) : offCell(), countCell(p.faces)],
+    cells: [named(p.face, p.name), waitCell(p), countCell(p.faces)],
   });
   return (
     <Table

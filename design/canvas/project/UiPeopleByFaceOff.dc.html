@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's TODO, 2026-12-11: a person whose tag has Recognise by face off gets no suggestions, and the page does not say why. Tags made in Tags have it off by default (board 146). The page says so plainly, with Turn it on. And the arrivals Banner of board 163, section 8, as fix/face-suggestions-refresh builds it: new suggestions since the list was read, even when no new face came. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 214, from the owner's TODO of 2026-12-11: a person with Recognise by face off says so in the person's head, with Turn it on (TagService.SetByFace); the list marks them Off; section 3 is the arrivals Banner (fix/face-suggestions-refresh). Built 2026-12-11 on feat/people-not-a-face and fix/people-board-gaps, drawn as built: the Banner's words, the toast after Turn it on in its own words, and Suggested's Matching Kei Arima's faces line, shown only while Suggested is empty and the person's faces wait for the classifier's next pass (FacesService.Matching)" style="display: flex">Built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 214, from the owner's TODO of 2026-12-11: a person with Recognise by face off says so in the person's head, with Turn it on (TagService.SetByFace); the list marks them Off; section 3 is the arrivals Banner (fix/face-suggestions-refresh). Built 2026-12-11 on feat/people-not-a-face and fix/people-board-gaps, drawn as built: the Banner's words, the toast after Turn it on in its own words, and Suggested's Matching Kei Arima's faces line, shown only while Suggested is empty and the person's faces wait for the classifier's next pass (FacesService.Matching). Section 6, the owner on 2026-12-13 (we should also see that face re-calculation is in progress), agreed by recommendation and built on fix/face-suggestions-recompute: while a person's suggestions are made again the list, the person's row and Suggested say so, and the suggestions shown stay until the new ones are ready" style="display: flex">Built</x-import></div>
 
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
@@ -78,7 +78,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">New suggestions since this list was read.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">12 new faces and new suggestions since this list was read.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">3 new faces since this list was read.</x-import>
-<span style="color: var(--mute)">The list holds still while you work. When the faces are grouped again, after an answer's regroup or a person's match that lands a minute later, faces.changed says whether faces now wait under a person that did not; once the count has held still for 5 seconds the Banner says what came: new faces, new suggestions, or both. Show them reads the list again, keeping the person chosen. It sits at the top of the list pane, where board 163 has it.</span>
+<span style="color: var(--mute)">The list holds still while you work. When the faces are grouped again, soon after a person's match ran or a minute after new faces were read, faces.changed says whether faces now wait under a person that did not; once the count has held still for 5 seconds the Banner says what came: new faces, new suggestions, or both. Show them reads the list again, keeping the person chosen. It sits at the top of the list pane, where board 163 has it.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -89,6 +89,25 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 The words, English and Czech</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{words}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 While the suggestions are made again (the owner, 2026-12-13)</span>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 0 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" style="display: flex">Updating the suggestions…</x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a person" placeholder="Find a person" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="People, two being matched" columns="{{peopleCols}}" rows="{{updatingRows}}" chosen="mira" style="display: flex"></x-import>
+</div>
+<div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Suggested" count="37" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="these stay until the new ones are ready" style="display: flex">Updating the suggestions…</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px" role="grid" aria-label="Faces suggested for Mira Hoshi">
+<sc-for list="{{suggestedFaces}}" as="f" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="96" tone="{{f.tone}}" aria-label="{{f.label}}" on-click="{{noop}}"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" aria-label="{{f.label}}"></x-import></x-import></sc-for>
+</div>
+</div>
+</div>
+<span style="color: var(--mute)">After Confirm or Reject the faces answered leave Suggested at once and the others stay where they are: nothing is made again before the answer returns. The person's match then runs in the background, and the faces are grouped again soon after it. Until both are done the person is in Go's list of those being matched: the list pane says Updating the suggestions… over the find (the Status line Look-alikes and Descriptions use while their groups are read), the person's Waiting has its count followed by a mute …, or the … alone with none, and Suggested says so under its heading while it has faces; with none it says Matching {name}'s faces, as section 2. The line goes when faces.changed arrives; new suggestions then come through the Banner of section 3, never by moving the grid under the pointer.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -127,11 +146,19 @@ const peopleRows = [
   { key: 'kei', cells: [person('Kei Arima', tones[1]), off, n('96')] },
   { key: 'ren', cells: [person('Ren Mori', tones[5]), off, n('17')] },
 ];
+const more = (count) => ({ text: R ? R.createElement('span', { title: 'Updating the suggestions' }, count, R.createElement('span', { style: { color: 'var(--mute)' } }, count ? ' …' : '…')) : count + ' …', mono: true, align: 'end' });
+const updatingRows = [
+  { key: 'mira', cells: [person('Mira Hoshi', tones[0]), more('37'), n('215')] },
+  { key: 'yuna', cells: [person('Yuna Sato', tones[3]), n('3'), n('58')] },
+  { key: 'sora', cells: [person('Sora Lind', tones[2]), more(''), n('41')] },
+  { key: 'kei', cells: [person('Kei Arima', tones[1]), off, n('96')] },
+];
+const suggestedFaces = tones.slice(0, 6).map((tone, i) => ({ tone, label: 'A face suggested for Mira Hoshi, ' + (i + 1) + ' of 37' }));
 const confirmed = tones.map((tone, i) => ({ tone, label: 'A face of Kei Arima, ' + (i + 1) + ' of 96' }));
 const when = [
   { label: 'Off', value: 'The tag is a person with Recognise by face off: the warn Banner over Suggested, Off in the list' },
   { label: 'Models missing', value: 'Not this Banner: board 151\'s state, Get them in Models' },
-  { label: 'On, being matched', value: 'Suggested, while it has no face, says Matching {name}\'s faces; then the arrivals Banner' },
+  { label: 'On, being matched', value: 'Suggested, while it has no face, says Matching {name}\'s faces; with faces, Updating the suggestions… (section 6); then the arrivals Banner' },
   { label: 'Not a person tag', value: 'Never on this page' },
 ];
 const words = [
@@ -143,20 +170,25 @@ const words = [
   { label: 'Recognise by face is on for {name}. Suggestions come as their faces are matched.', value: 'Rozpoznávání podle obličeje je pro {name} zapnuté. Návrhy přijdou, jak se obličeje porovnají.' },
   { label: 'Matching {name}\'s faces', value: 'Porovnávají se obličeje: {name}' },
   { label: 'the first come in about a minute', value: 'první přijdou asi za minutu' },
+  { label: 'Updating the suggestions…', value: 'Návrhy se aktualizují…' },
+  { label: 'these stay until the new ones are ready', value: 'tyto zůstanou, dokud nebudou připravené nové' },
+  { label: 'Updating the suggestions (the title of … in Waiting)', value: 'Návrhy se aktualizují' },
   { label: 'New suggestions since this list was read.', value: 'Od načtení seznamu přibyly nové návrhy.' },
   { label: '{count} new faces and new suggestions since this list was read.', value: 'Od načtení seznamu přibyly obličeje: {count}, a nové návrhy.' },
 ];
 const goSide = [
   { label: 'Built', value: 'TagService.SetByFace(tag, on), one step of undo; its toast undo.step.tag.by_face.on; FacePerson\'s byFace, the Banner (FacesSet.tsx ByFaceOff) and Off in Waiting (feat/people-not-a-face)' },
   { label: 'Built (matching)', value: 'FacesService.Matching, the persons whose fit waits (internal/app/facesmatching.go); facematching.ts reads it; FacesParts.tsx NoFaces shows the Status (fix/people-board-gaps)' },
+  { label: 'Built (made again)', value: 'fix/face-suggestions-recompute: a Yes or a No is put into the census the page reads (FaceGroups.Said) and regroups nothing; FacesService.Matching lists a person until the fit ran and the groups read its suggestions (FaceGroups.Awaited), FaceMatch.Fitted has the groups made soon after the fit; FacesList.tsx Updating, the row\'s Waiting, FacesParts.tsx' },
   { label: 'Built (arrivals)', value: 'fix/face-suggestions-refresh: faces.changed carries suggested; the Banner\'s three texts (faceview.arrived, .suggested, .both)' },
   { label: 'Built from', value: 'Board 163\'s page: Banner (warn, primary action), Table, Heading, FaceCutout, Toast, Status; no new component' },
 ];
 const decide = [
   { n: 'B1', text: 'Turn it on from People at once, or open the tag\'s panel?', rec: 'at once, with Undo in the toast: it is the one thing the Banner asks; Manage this tag stays beside it for the rest.' },
   { n: 'B2', text: 'Mark the person in the list too, Off in Waiting?', rec: 'yes, in mute: the owner sees which people will never get suggestions without opening each.' },
+  { n: 'B3', text: 'While suggestions are made again: hide them, or keep them and say so?', rec: 'keep them, minus the faces answered, and say so in three places with the Status line the groups of Look-alikes use; a Progress bar would promise a share the match does not know.' },
 ];
-return { yes: true, noop: () => {}, peopleCols, peopleRows, confirmed, when, words, goSide, decide };
+return { yes: true, noop: () => {}, peopleCols, peopleRows, updatingRows, suggestedFaces, confirmed, when, words, goSide, decide };
 }
 }
 </script>

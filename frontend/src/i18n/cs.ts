@@ -9571,6 +9571,9 @@ export const cs = defineLanguage({
   "faceview.matching": "Porovnávají se obličeje: {name}",
   "faceview.matching.detail": "první přijdou asi za minutu",
   "faceview.wait.off": "Vyp.",
+  "faceview.updating": "Návrhy se aktualizují…",
+  "faceview.updating.detail": "tyto zůstanou, dokud nebudou připravené nové",
+  "faceview.wait.updating": "Návrhy se aktualizují",
   "undo.step.faces.notFaces": {
     one: "Označeno jako není obličej: {count}. Už se nezobrazují ani neporovnávají.",
     few: "Označeno jako není obličej: {count}. Už se nezobrazují ani neporovnávají.",

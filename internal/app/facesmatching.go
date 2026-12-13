@@ -14,8 +14,8 @@ const matchingLimit = 100000
 // running in the classifier's next pass, and those fitted whose new
 // suggestions the groups of faces have not read yet (FaceGroups.Awaited).
 // The People page says so on each one's row and above its list, and
-// "Matching {name}'s faces" where a person has no suggestion yet (boards
-// 214 and 244). None while a face model is missing: then nothing is
+// "Matching {name}'s faces" where a person has no suggestion yet (board
+// 214, sections 2 and 6). None while a face model is missing: then nothing is
 // matched.
 func (s *FacesService) Matching() ([]int64, error) {
 	ctx := context.Background()

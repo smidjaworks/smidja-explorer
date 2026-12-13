@@ -40,6 +40,11 @@ export function FacePart({ part, name }: FacePartProps): JSX.Element {
         <NoFaces part={part} name={name} />
       ) : (
         <>
+          {suggested && isMatching(part.set.tag) ? (
+            <Status tone="warn" detail={t("faceview.updating.detail")}>
+              {t("faceview.updating")}
+            </Status>
+          ) : null}
           <Ticks part={part} />
           <FaceGrid
             part={part}
