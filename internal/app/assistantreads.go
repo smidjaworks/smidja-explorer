@@ -22,6 +22,10 @@ type Assistant struct {
 	// owner is the command line's: the owner at a terminal, whom the
 	// never-send rules do not concern (ADR 0028).
 	owner bool
+	// extension is a canvas's bridge (extensionbridge.go): the scope is
+	// kept to the extension's library folders, within (none for all).
+	extension bool
+	within    []c.DirID
 }
 
 var _ mcp.Library = (*Assistant)(nil)

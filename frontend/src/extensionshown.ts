@@ -59,6 +59,8 @@ export interface ShownPlace {
   spec: ShownSpec;
   place: Place;
   state: ReadonlySignal<ShownState>;
+  /** The view's ID as Go keeps it, "" for none: what its canvases' bridge names (stage 6). */
+  id: () => string;
   /** The viewer's file the view is of; 0 for another place. */
   file: ReadonlySignal<number>;
   /** Asks the view; the viewer's file with it. */
@@ -75,7 +77,7 @@ export interface ShownPlace {
 const WIDTHS: Readonly<Record<ShownKind, number>> = { viewer: 360, tab: 820, settings: 680 };
 
 /** The theme shown, light or dark, for a picture the tool draws. */
-function themeNow(): "light" | "dark" {
+export function themeNow(): "light" | "dark" {
   const named = document.documentElement.dataset["theme"];
   if (named === "graphite") return "dark";
   if (named === "paper") return "light";
@@ -102,6 +104,11 @@ export function wokeState(err: ApiError): ShownState {
 export function stateAfter(got: ExtensionShown): ShownState | null {
   if (got.held) return { kind: "held" };
   if (got.outside) return { kind: "outside" };
+  if (got.misfit && got.missingComponent !== "")
+    return {
+      kind: "failed",
+      reason: t("ext.canvas.missing", { component: got.missingComponent, entry: got.missingEntry }),
+    };
   if (got.misfit) return { kind: "failed", reason: t("ext.dialog.misfit") };
   if (got.failure === "refused") return { kind: "unreachable", reason: failureReason(got) };
   if (got.failure !== "" && got.failure !== "cancelled") return { kind: "failed", reason: failureReason(got) };
@@ -264,7 +271,7 @@ export function shownPlace(spec: ShownSpec): ShownPlace {
     state.value = { kind: "idle" };
   };
   const { wake, waking } = waker(spec.extension, show, (err) => (state.value = wokeState(err)));
-  return { spec, place: p, state, file, show, hide, wake, waking };
+  return { spec, place: p, state, id: kept.id, file, show, hide, wake, waking };
 }
 
 /** Whether an extension may be called now, as the list says: it and every extension on. */

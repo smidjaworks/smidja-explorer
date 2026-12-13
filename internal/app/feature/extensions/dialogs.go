@@ -75,6 +75,12 @@ type dialog struct {
 	view  blocks.View
 	refs  []int64    // the files picked (scope files), sent as an action's refs
 	files []c.FileID // every file the run gave, sorted: a reply may write to them
+	// inline are the view's inline canvas documents by their tokens, gone
+	// with the view; flying the bridge's calls under way (canvas.go); grew
+	// that a component of the view asked past the place's limit, logged.
+	inline map[string]string
+	flying int
+	grew   bool
 }
 
 // current is the dialog's view now.

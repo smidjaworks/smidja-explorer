@@ -23,25 +23,25 @@
       "name": "search",
       "access": "read",
       "about": "The files matching a search line, in the search bar's syntax.",
-      "surfaces": { "mcp": "search", "cli": "find" }
+      "surfaces": { "mcp": "search", "cli": "find", "extension": "search" }
     },
     {
       "name": "file.info",
       "access": "read",
       "about": "One file: its facts, tags, suggestions, description, palette, metadata, sources and note.",
-      "surfaces": { "mcp": "get_file", "cli": "info" }
+      "surfaces": { "mcp": "get_file", "cli": "info", "extension": "file.detail" }
     },
     {
       "name": "file.thumbnail",
       "access": "read",
       "about": "A file's stored thumbnail, at most 512 pixels on the long side; never the file itself.",
-      "surfaces": { "mcp": "get_thumbnail" }
+      "surfaces": { "mcp": "get_thumbnail", "extension": "file.thumbnail" }
     },
     {
       "name": "tags.list",
       "access": "read",
       "about": "The library's tags with their kinds and counts; with a name, that tag and the files carrying it.",
-      "surfaces": { "mcp": "list_tags", "cli": "tags" }
+      "surfaces": { "mcp": "list_tags", "cli": "tags", "extension": "tags.list" }
     },
     {
       "name": "tag.info",
@@ -53,7 +53,7 @@
       "name": "similar",
       "access": "read",
       "about": "The files most like a file, by look or by palette.",
-      "surfaces": { "mcp": "find_similar", "cli": "similar" }
+      "surfaces": { "mcp": "find_similar", "cli": "similar", "extension": "similar" }
     },
     {
       "name": "suggestions.list",
@@ -65,13 +65,13 @@
       "name": "tags.add",
       "access": "write",
       "about": "Puts a tag the library has on files; one step of undo.",
-      "surfaces": { "mcp": "add_tags", "cli": "tag add" }
+      "surfaces": { "mcp": "add_tags", "cli": "tag add", "extension": "tags.add" }
     },
     {
       "name": "tags.remove",
       "access": "write",
       "about": "Takes a confirmed tag off files; the tag stays. One step of undo.",
-      "surfaces": { "mcp": "remove_tags", "cli": "tag rm" }
+      "surfaces": { "mcp": "remove_tags", "cli": "tag rm", "extension": "tags.remove" }
     },
     {
       "name": "suggestions.answer",
@@ -84,6 +84,18 @@
       "access": "write",
       "about": "Puts files first in the local description model's line.",
       "surfaces": { "mcp": "request_description" }
+    },
+    {
+      "name": "file.preview",
+      "access": "read",
+      "about": "A preview of an image, at most 2048 pixels on the long side; never the file itself.",
+      "surfaces": { "extension": "file.preview" }
+    },
+    {
+      "name": "sources.claim",
+      "access": "write",
+      "about": "Keeps a source an extension claims for the file its place shows, as its evidence.",
+      "surfaces": { "extension": "sources.claim" }
     },
     {
       "name": "library.restore",

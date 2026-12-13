@@ -66,7 +66,10 @@ export interface ImageBlock extends Omit<gen.BlockImage, "data" | "hotspots"> {
   hotspots?: (NonNullable<gen.BlockImage["hotspots"]>[number] & { spot?: number })[];
 }
 export type ChartBlock = gen.BlockChart;
-export type CanvasBlock = gen.BlockCanvas2;
+/** src: where the app serves the component from, set by Go after its check (a tool's own is never taken); html never reaches the window. */
+export interface CanvasBlock extends gen.BlockCanvas2 {
+  src?: string;
+}
 /** hidden: how many refs Go left out (not in the library, outside the extension's folders, hidden). */
 export interface FilesBlock extends gen.BlockFiles {
   hidden?: number;

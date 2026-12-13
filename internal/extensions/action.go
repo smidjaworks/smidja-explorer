@@ -38,7 +38,7 @@ type ActionRequest struct {
 // ActionReply is action's ok (core views §6, profile §7): one of a view, a
 // patch or close, the errors under the fields, a toast, and the profile's
 // writes and openings. Run is taken in the viewer's part (source.find on
-// its file); Data (a canvas's) is read but not taken yet.
+// its file); Data is handed to the place's canvases.
 type ActionReply struct {
 	View   json.RawMessage   `json:"view,omitempty"`
 	Patch  []Patch           `json:"patch,omitempty"`
@@ -56,4 +56,14 @@ type ActionReply struct {
 type Patch struct {
 	ID    string          `json:"id"`
 	Block json.RawMessage `json:"block"`
+}
+
+// CanvasCallRequest is canvas.call's data (core hooks §4): the component
+// that asks, the name and the payload as it gave them, and the place's
+// items.
+type CanvasCallRequest struct {
+	Component string          `json:"component"`
+	Name      string          `json:"name"`
+	Payload   json.RawMessage `json:"payload,omitempty"`
+	Refs      []int64         `json:"refs,omitempty"`
 }

@@ -46,6 +46,8 @@ export interface ExtensionActReply {
   knownTags: readonly string[];
   written: ExtensionRan["written"];
   refused: ExtensionRan["refused"];
+  /** What the reply hands the place's canvases (any JSON); null for none. */
+  data: unknown;
 }
 
 const isObject = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === "object" && v !== null;
@@ -57,6 +59,9 @@ const isBlock = (v: unknown): v is Block => isObject(v) && typeof v["type"] === 
 function isView(v: unknown): v is View {
   return isObject(v) && typeof v["id"] === "string" && Array.isArray(v["blocks"]) && v["blocks"].every(isBlock);
 }
+
+/** Any JSON Go sent as it is, null for none. */
+const jsonOf = (v: unknown): unknown => v ?? null;
 
 const viewOf = (v: unknown): View | null => (isView(v) ? v : null);
 
@@ -86,6 +91,7 @@ function replyOf(r: ReplyDTO): ExtensionActReply {
     view: viewOf(r.view),
     patch,
     errors: textsOf(r.errors),
+    data: jsonOf(r.data),
     knownTags: r.knownTags ?? [],
     written: { ...r.written, made: r.written.made ?? [] },
     refused: (r.refused ?? []).map((x) => ({ ...x, names: x.names ?? [] })),
@@ -137,6 +143,9 @@ export interface ExtensionShown {
   code: string;
   message: string;
   misfit: boolean;
+  /** With misfit, when a canvas names a component whose entry is not in the extension's folder (board 199): its ID and the entry; "" otherwise. */
+  missingComponent: string;
+  missingEntry: string;
 }
 
 const shownOf = (s: ShownDTO): ExtensionShown => ({ ...s, view: viewOf(s.view) });

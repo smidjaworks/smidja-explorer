@@ -101,6 +101,9 @@ type ExtensionActReply struct {
 	KnownTags  []string           `json:"knownTags"`
 	Written    ExtensionWritten   `json:"written"`
 	Refused    []ExtensionRefusal `json:"refused"`
+	// Data is the reply's data, any JSON, for the place's canvases
+	// (ExtensionCanvasAPI); null for none.
+	Data json.RawMessage `json:"data"`
 }
 
 // ExtensionShowPlace asks for a place's view (step 4.7, core hooks §2):
@@ -133,6 +136,12 @@ type ExtensionShown struct {
 	Code    string          `json:"code"`
 	Message string          `json:"message"`
 	Misfit  bool            `json:"misfit"`
+	// MissingComponent and MissingEntry say why with Misfit, when the
+	// view names a canvas component whose entry is not in the
+	// extension's folder (board 199): the component's ID and its entry's
+	// path there; "" otherwise.
+	MissingComponent string `json:"missingComponent"`
+	MissingEntry     string `json:"missingEntry"`
 }
 
 // What a chooser's rows are, and what its field chooses (board 205).

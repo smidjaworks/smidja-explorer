@@ -9,7 +9,9 @@ const (
 	RouteAnim    = "/anim/"    // /anim/<file id>?v=<thumb version>  the start of an animated image as an animated WebP (ADR 0068)
 	RouteIcon    = "/icon/"    // /icon/<type>?s=<px>[&id=<file id>]  the system's icon of a type, or of a file that carries its own
 	// RouteExtension is what the app serves of an extension's:
-	// /ext/<extension id>/image/<token>, a picture of a view it keeps (ADR 0072).
+	// /ext/<extension id>/image/<token>, a picture of a view it keeps, and
+	// /ext/<extension id>/component/<component>/… or /canvas/<token>/, its
+	// own component for a closed frame (ADR 0072, stage 6).
 	RouteExtension = "/ext/"
 )
 

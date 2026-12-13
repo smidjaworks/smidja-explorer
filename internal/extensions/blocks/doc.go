@@ -32,6 +32,8 @@
 //   - served.go: Served, a view as the UI takes it (an image by an address
 //     of the app's in place of its bytes), Picture, an image of a view by
 //     its sum, for the route that answers the address.
+//   - canvases.go: Canvases, the canvas blocks of a checked view, for the
+//     place that serves them (Canvas.Src, the app's).
 //   - library.go: the profile's files, tags and swatches.
 //   - markdown.go: the Markdown subset parsed to Nodes.
 //   - icons.go: the design system's icon names.

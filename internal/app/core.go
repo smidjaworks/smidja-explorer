@@ -182,6 +182,10 @@ type Core struct {
 	// Extensions are the extensions the owner added (ADR 0072); nil until
 	// UseExtensions.
 	Extensions *extensions.Extensions
+	// CanvasTokens is the design system's token stylesheet, which the
+	// extensions put first in a canvas component's document (stage 6);
+	// set by the shell before UseExtensions, "" for none.
+	CanvasTokens string
 }
 
 // Stop cancels the core's own background work and waits for it: the

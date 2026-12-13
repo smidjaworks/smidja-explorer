@@ -83,3 +83,24 @@ func TestAboutIsOneLine(t *testing.T) {
 		}
 	}
 }
+
+// The bridge of an extension's canvas gets nine operations, under its own
+// names (ADR 0072, profile §8): no listing of folders, no restore, no
+// switch of the extensions, no suggestion answered.
+func TestTheBridgeGetsNine(t *testing.T) {
+	want := []string{"search", "file.detail", "file.thumbnail", "tags.list", "similar", "tags.add", "tags.remove", "file.preview", "sources.claim"}
+	got := For(Extension)
+	if len(got) != len(want) {
+		t.Fatalf("the bridge may use %d operations, not %d", len(got), len(want))
+	}
+	for i, c := range got {
+		if c.Surfaces[Extension] != want[i] {
+			t.Errorf("operation %d is %q, not %q", i, c.Surfaces[Extension], want[i])
+		}
+	}
+	for _, name := range []string{"files.list", "library.restore", "extensions.on", "suggestions.answer", "status"} {
+		if c := byName(t, name); c.Surfaces[Extension] != "" {
+			t.Errorf("%s is not the bridge's", name)
+		}
+	}
+}

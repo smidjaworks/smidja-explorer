@@ -7,6 +7,7 @@ export { BlockFrame, type BlockFrameProps, type FrameMenuValue, type FrameState 
 export { Breadcrumbs, type BreadcrumbsProps } from "./Breadcrumbs";
 export { Card, type CardProps } from "./Card";
 export { Button, buttonClass, type ActionState, type ButtonLook, type ButtonProps } from "./Button";
+export { CanvasFrame, type CanvasFrameProps } from "./CanvasFrame";
 export {
   Chart,
   type ChartCell,

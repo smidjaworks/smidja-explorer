@@ -390,7 +390,7 @@ Every block has `type` and an optional `id` (needed for a patch, [§9](#9-action
 | | `card` | `Card` | A raised box with its actions |
 | Pictures | `image` | `ImageMap` | A picture with hotspots |
 | | `chart` | `Chart` | Bar, line, scatter, heatmap |
-| | `canvas` | `CanvasFrame` | The extension's own component ([§10.3](#103-canvas); stage 6, not built) |
+| | `canvas` | `CanvasFrame` | The extension's own component ([§10.3](#103-canvas); stage 6) |
 
 **Accessibility**: every block is reachable by the keyboard in its order; images and hotspots need `alt` and `label`; a view without them is drawn, and the missing labels are logged.
 
@@ -476,6 +476,8 @@ The escape hatch for interactive visuals (a timer, drawing, a comparison, live z
 
 A component never calls the internet itself: its requests would leave no record, and most services refuse an opaque origin anyway. It asks its tool (`tool`), which may call any service.
 
+As built (stage 6): a reply's `error` is one code, `denied`, `not_found`, `limit`, `invalid`, `failed` or `cancelled`; a message with a key its shape does not name does nothing; `'self'` in the policy is written out as the component's own folder address; a canvas's `src` is always the app's (a tool's own is dropped); a component is served only while a view the app keeps shows it and its extension may be called; a write through the bridge names only the files the place was given; a file is handed only if the app shows it to the owner now, inside the extension's folders and past the never-send rules, and is recorded in Sent; a component that loads another page is taken away. The places' limits are 2,000 px in a tab and 720 elsewhere (board 199). What is open is in [the plan](extensions-implementation.md#stage-6-as-built-2026-12-13).
+
 ## 11. Results and the pipeline
 
 - **`extension_results`** keeps each `source.find` answer (and an action's `claims`): file, extension, hook point, the extension's version, the claims, when.
@@ -550,7 +552,7 @@ The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `
 | Job | same | One job `extensions` in `internal/app/job/jobplan.go`: the handshakes every 10 minutes, and a manager of the background `source.find` lines, one per extension, held by the pause and the light hold | `job.Periodic` |
 | Sources | `internal/sources`, `internal/merge`, `internal/contracts` | `Input.Extra`; `c.ProducerExtension`; its trust row | `Derive`, `trusts` |
 | Stores | `internal/contracts`, `sqlitelib`, `memlib`, `libtest` | `ExtensionStore`, `ExtensionResultStore` | — |
-| Routes | `internal/app/routes.go`, `feature/extensions/pictures.go` | `/ext/<id>/image/<token>`, answered from the view the app keeps (the token is the view's ID and the picture's sum); `/ext/<id>/component/<component>/` and `/ext/<id>/canvas/<token>/` with their headers (stage 6, not built) | `serveMade` |
+| Routes | `internal/app/routes.go`, `feature/extensions/pictures.go` | `/ext/<id>/image/<token>`, answered from the view the app keeps (the token is the view's ID and the picture's sum); `/ext/<id>/component/<component>/` and `/ext/<id>/canvas/<token>/` with their headers (stage 6: `feature/extensions/canvas.go`, `internal/extensions/canvas`) | `serveMade` |
 | Assembly | `internal/app/extensionsuse.go`, `extensiongive.go`, `extensionfind.go`, `extensionplace.go`, `commandextensions.go`, `internal/shell` | The feature handed: the given files, the library wrapped for the events (`app.WatchForExtensions`), the results' reader to the sources pass, the files of the background line, `smidja`'s commands | ADR 0069's rules |
 
 Depguard: `internal/app/feature/extensions` imports no other feature; `internal/extensions` and `blocks` are pure; only `call` makes requests.

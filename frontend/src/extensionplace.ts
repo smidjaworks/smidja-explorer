@@ -197,8 +197,12 @@ export interface Place {
   /** The files the view names, as the library has them; read again after each view or patch. */
   files: ReadonlySignal<ReadonlyMap<number, FileInfo>>;
   busy: ReadonlySignal<ReadonlySet<string>>;
+  /** The data of the last reply that handed some to the place's canvases, counted (stage 6). */
+  handed: ReadonlySignal<{ count: number; data: unknown } | undefined>;
   show: (view: View) => void;
   press: (press: Press) => void;
+  /** A press whose reply is waited for, as a canvas's action is: the reply taken, or null when it was not sent, dropped or refused. */
+  act: (press: Press) => Promise<ExtensionActReply | null>;
   retry: () => void;
   clear: () => void;
   /** The ID Go keeps the view by now, "" for none: what the chooser of its folder and file fields names it by (board 205). */
@@ -217,6 +221,7 @@ export function place(ways: PlaceWays): Place {
   const shown = signal<PlaceShown | null>(null);
   const busy = signal<ReadonlySet<string>>(new Set());
   const files = signal<ReadonlyMap<number, FileInfo>>(new Map());
+  const handed = signal<{ count: number; data: unknown } | undefined>(undefined);
   let turn = 0; // bumped by show and clear: a press of an earlier turn is dropped
   const readFiles = (): void => {
     const now = shown.value;
@@ -234,22 +239,29 @@ export function place(ways: PlaceWays): Place {
     turn++;
     busy.value = new Set();
   };
-  const press = (p: Press): void => {
-    if (busy.value.has(p.key) || shown.value === null) return;
+  const act = async (p: Press): Promise<ExtensionActReply | null> => {
+    if (busy.value.has(p.key) || shown.value === null) return null;
     busy.value = new Set(busy.value).add(p.key);
     const mine = turn;
-    void sendPress(ways, { shown, current: () => turn === mine }, p).finally(() => {
+    try {
+      const reply = await sendPress(ways, { shown, current: () => turn === mine }, p);
+      if (reply && reply.data !== null) handed.value = { count: (handed.value?.count ?? 0) + 1, data: reply.data };
+      return reply;
+    } finally {
       if (turn === mine) {
         settle(p.key);
         readFiles();
       }
       ways.settled?.();
-    });
+    }
   };
+  const press = (p: Press): void => void act(p);
   return {
     shown,
     files,
     busy,
+    handed,
+    act,
     show: (view) => {
       anew();
       shown.value = { view, viewCount: (shown.value?.viewCount ?? -1) + 1, errors: {}, problem: null };
@@ -268,20 +280,22 @@ export function place(ways: PlaceWays): Place {
   };
 }
 
-/** Sends a press and puts its reply into the place, if the place still shows what it was pressed on. */
-async function sendPress(ways: PlaceWays, at: Turn, press: Press): Promise<void> {
+/** Sends a press and puts its reply into the place, if the place still shows what it was pressed on; the reply taken, or null for one dropped or refused. */
+async function sendPress(ways: PlaceWays, at: Turn, press: Press): Promise<ExtensionActReply | null> {
   try {
     const reply = await ways.send(press);
     if (!at.current() || at.shown.value === null) {
       if (wrote(reply)) ways.told?.(reply);
-      return;
+      return null;
     }
     at.shown.value = shownAfter(at.shown.value, reply, press);
     if (reply.failure !== "cancelled") ways.replied(reply);
+    return reply;
   } catch (err) {
-    if (!at.current() || at.shown.value === null) return;
+    if (!at.current() || at.shown.value === null) return null;
     const error = api.toApiError(err);
     if (isGoneRefusal(error) && ways.gone) ways.gone();
     else at.shown.value = shownRefused(at.shown.value, error, press);
+    return null;
   }
 }

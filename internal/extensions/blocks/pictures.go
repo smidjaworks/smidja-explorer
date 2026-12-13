@@ -215,6 +215,7 @@ func checkCanvas(c *checker, p string, raw json.RawMessage, _ int) Block {
 	if !ok {
 		return nil
 	}
+	b.Src = "" // the app's: a tool never says where a frame loads from
 	if b.Height != 0 {
 		b.Height = clamp(c, p+".height", b.Height, minCanvasTop, maxCanvasTop)
 	}

@@ -10,6 +10,7 @@
 // extension becomes callable (switched on here or elsewhere); a folded
 // part is not. The only markup written here is layout.
 
+import { canvasHost } from "../extensioncanvas";
 import { useEffect, useRef } from "preact/hooks";
 import type { JSX } from "preact";
 import type { Extension } from "../api";
@@ -117,6 +118,14 @@ export function ExtensionShownFrame(props: ExtensionShownFrameProps): JSX.Elemen
   useAskWhenCallable(shown, e.on && x.allOn.value, open);
   const name = x.nameOf(e);
   const again = (): void => shown.show("again");
+  const canvas = canvasHost({
+    shown: shown.id,
+    extension: e.id,
+    name,
+    title,
+    place: shown.place,
+    item: shown.file.value,
+  });
   const notGiven = st.kind === "held" || st.kind === "outside";
   const lines =
     notGiven || now?.problem ? (
@@ -140,7 +149,7 @@ export function ExtensionShownFrame(props: ExtensionShownFrameProps): JSX.Elemen
       icon={e.icon}
       {...(now ? { view: now.view, errors: now.errors, viewCount: now.viewCount } : {})}
       status={frameStatus(st, e, x.allOn.value, slow)}
-      host={placeHost(shown.place, shown.spec.in, name)}
+      host={placeHost(shown.place, shown.spec.in, name, undefined, canvas)}
       onRetry={again}
       onStart={() => shown.wake("start")}
       onSwitchOn={() => shown.wake("switchOn")}
