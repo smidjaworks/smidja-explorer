@@ -25,6 +25,12 @@
   --danger: #b3261e;
   --mark: #d4d4d4;
   --thumb-cool: #6b7f93;
+  --chart-1: #151515;
+  --chart-2: #3f6fb5;
+  --chart-3: #b06a12;
+  --chart-4: #2f8a5b;
+  --chart-5: #8f4a8a;
+  --chart-6: #6b7f93;
   --thumb-warm: #8c7767;
   --shadow-float: 0 0 0 1px var(--line), 0 8px 24px rgba(0, 0, 0, 0.14);
   --shadow-dialog: 0 0 0 1px var(--line), 0 16px 40px rgba(0, 0, 0, 0.18);
@@ -147,6 +153,12 @@
     --danger: #ff8f85;
     --mark: #4a4a4a;
     --thumb-cool: #6b7f93;
+    --chart-1: #f2f2f2;
+    --chart-2: #7fa6e0;
+    --chart-3: #e0a050;
+    --chart-4: #6cc495;
+    --chart-5: #cf8fca;
+    --chart-6: #9fb1c3;
     --thumb-warm: #8c7767;
     --shadow-float: 0 0 0 1px var(--line), 0 8px 24px rgba(0, 0, 0, 0.14);
     --shadow-dialog: 0 0 0 1px var(--line), 0 16px 40px rgba(0, 0, 0, 0.18);
@@ -172,6 +184,12 @@
   --danger: #ff8f85;
   --mark: #4a4a4a;
   --thumb-cool: #6b7f93;
+  --chart-1: #f2f2f2;
+  --chart-2: #7fa6e0;
+  --chart-3: #e0a050;
+  --chart-4: #6cc495;
+  --chart-5: #cf8fca;
+  --chart-6: #9fb1c3;
   --thumb-warm: #8c7767;
   --shadow-float: 0 0 0 1px var(--line), 0 8px 24px rgba(0, 0, 0, 0.14);
   --shadow-dialog: 0 0 0 1px var(--line), 0 16px 40px rgba(0, 0, 0, 0.18);

@@ -13,11 +13,18 @@ export type Place = "viewer" | "tab" | "dialog" | "settings";
 /** What a press sends besides its action: components §3, "What an action sends". */
 export type Values = Readonly<Record<string, unknown>>;
 
-/** A press of a control: the action sent, its values, and the key that marks the control busy while it waits. */
+/** A place on an image block, in the image's own pixels. */
+export interface PicturePoint {
+  x: number;
+  y: number;
+}
+
+/** A press of a control: the action sent, its values, and the key that marks the control busy while it waits; point, where a clickable image was pressed outside its hotspots. */
 export interface Press {
   action: string;
   values: Values;
   key: string;
+  point?: PicturePoint;
 }
 
 /** A file of the library as a block draws it: its name and, once made, its thumbnail. */

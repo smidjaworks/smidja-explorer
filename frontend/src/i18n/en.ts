@@ -7767,6 +7767,13 @@ export const en = defineMessages({
   "ext.tags.open": "Show files tagged {name}",
   "ext.files.hidden": { one: "{count} file is not shown", other: "{count} files are not shown" },
   "ext.files.pick": "Pick {name}",
+  "ext.chart.label": "Chart",
+  "ext.chart.table": "Show as table",
+  "ext.chart.series": "Series",
+  "ext.chart.row": "Row",
+  "ext.chart.x": "X",
+  "ext.chart.value": "Value",
+  "ext.chart.point": "{series}, {x}: {y}",
   // A swatch of an extension's colours: a press searches the library by it
   "ext.swatch.search": "Search by {hex}",
   "ext.form.removeTag": "Remove {name}",

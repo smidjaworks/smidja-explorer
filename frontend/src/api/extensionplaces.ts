@@ -103,7 +103,10 @@ export const extensionAct = async (act: {
   view: string;
   action: string;
   values: Readonly<Record<string, unknown>>;
-}): Promise<ExtensionActReply> => replyOf(await ExtensionService.Act({ ...act, values: { ...act.values } }));
+  /** Where a clickable image was pressed outside its hotspots, in its own pixels. */
+  point?: { x: number; y: number } | undefined;
+}): Promise<ExtensionActReply> =>
+  replyOf(await ExtensionService.Act({ ...act, values: { ...act.values }, point: act.point ?? null }));
 
 /** Forgets the dialog, or the place shown, in Go; a press waiting is dropped. */
 export const closeExtensionDialog = (dialog: string): Promise<void> => ExtensionService.CloseDialog(dialog);

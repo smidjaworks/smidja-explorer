@@ -3,7 +3,7 @@
 // scripts/blocktypes.mjs), the one union of them, and the few fields the app
 // adds when Go checks a view (internal/extensions/blocks): the Markdown tree
 // of a text, the files left out of a files block, the app's own notices, the
-// tags the library has.
+// tags the library has, an image's address.
 
 import type * as gen from "./schema.gen";
 
@@ -59,7 +59,12 @@ export interface SectionBlock extends Omit<gen.BlockSection, "blocks"> {
 export interface CardBlock extends Omit<gen.BlockCard, "blocks"> {
   blocks: readonly Block[];
 }
-export type ImageBlock = gen.BlockImage;
+/** src: where the app serves the picture from, in place of data, as Go hands a view to the UI; spot: a hotspot's place in the tool's list, when the check left one before it out. */
+export interface ImageBlock extends Omit<gen.BlockImage, "data" | "hotspots"> {
+  data?: string;
+  src?: string;
+  hotspots?: (NonNullable<gen.BlockImage["hotspots"]>[number] & { spot?: number })[];
+}
 export type ChartBlock = gen.BlockChart;
 export type CanvasBlock = gen.BlockCanvas2;
 /** hidden: how many refs Go left out (not in the library, outside the extension's folders, hidden). */
