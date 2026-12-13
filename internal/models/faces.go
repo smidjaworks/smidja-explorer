@@ -118,14 +118,20 @@ func (e CatalogueEntry) GroupCut() (float32, bool) {
 // is as likely the person as not, and how fast that rises with the
 // cosine. The match's probability is sigmoid(Slope × (cosine − Half)),
 // the same in every library, however many other faces it holds.
+//
+// Examples is how many example faces the two were measured with: every
+// face's cosine to the mean of more examples is higher, so a person's
+// rule of more is brought to the scale of this many (classify.FitFace,
+// ADR 0065 §7). Zero, for an entry without it, leaves the mean as it is.
 type FaceMatch struct {
-	Half  float64 `json:"half"`
-	Slope float64 `json:"slope"`
+	Half     float64 `json:"half"`
+	Slope    float64 `json:"slope"`
+	Examples int     `json:"examples,omitempty"`
 }
 
 // whole says whether the calibration can be scored by.
 func (m *FaceMatch) whole() bool {
-	return m != nil && m.Half > 0 && m.Half < 1 && m.Slope > 0
+	return m != nil && m.Half > 0 && m.Half < 1 && m.Slope > 0 && m.Examples >= 0
 }
 
 // mostFaces is how many faces of one picture a detector's answer keeps.

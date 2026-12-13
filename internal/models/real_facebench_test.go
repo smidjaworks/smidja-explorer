@@ -134,8 +134,9 @@ func benchDetector(t *testing.T, dir, device string, s *worker.Supervisor, v ben
 	return NewWorkerFaceDetector(run, s)
 }
 
-// benchRecogniser is SFace as a variant has it, and its calibration.
-func benchRecogniser(t *testing.T, dir, device string, s *worker.Supervisor, v benchVariant) (c.FaceRecogniser, classify.Scale) {
+// benchRecogniser is SFace as a variant has it, and its calibration:
+// the scale, and how many examples it was measured with.
+func benchRecogniser(t *testing.T, dir, device string, s *worker.Supervisor, v benchVariant) (c.FaceRecogniser, classify.Scale, int) {
 	t.Helper()
 	entry, _, ok := gateEntry(t, dir, "sface-2021dec", device)
 	if !ok {
@@ -149,7 +150,7 @@ func benchRecogniser(t *testing.T, dir, device string, s *worker.Supervisor, v b
 	run := entry.Runner(filepath.Join(dir, gateFolders[entry.ID]), nil)
 	run.Load.Device = device
 	m := entry.Faces.Match
-	return NewWorkerFaceRecogniser(run, s), classify.Scale{Logit: m.Slope, Bias: -m.Slope * m.Half}
+	return NewWorkerFaceRecogniser(run, s), classify.Scale{Logit: m.Slope, Bias: -m.Slope * m.Half}, m.Examples
 }
 
 // benchWider are benchPictures of WIDER FACE's validation photos, spread
@@ -285,7 +286,7 @@ func benchPeopleOf(t *testing.T, dir string) [][]string {
 // small.
 func benchMatch(t *testing.T, v benchVariant, dir, device string, s *worker.Supervisor, d c.FaceDetector, people, small [][]string) {
 	t.Helper()
-	r, scale := benchRecogniser(t, dir, device, s, v)
+	r, scale, measuredWith := benchRecogniser(t, dir, device, s, v)
 	found, _ := gateDetect(t, d, people)
 	vecs := gateEmbed(t, r, found)
 	foundSmall, missed := gateDetect(t, d, small)
@@ -295,7 +296,7 @@ func benchMatch(t *testing.T, v benchVariant, dir, device string, s *worker.Supe
 		queries[p] = mine[max(0, len(mine)-benchQueries):]
 	}
 	for _, known := range []int{5, 8, 15} {
-		f := classify.Fitting{Model: "bench", Scale: scale, Centres: v.centres}
+		f := classify.Fitting{Model: "bench", Scale: scale, Centres: v.centres, MeasuredWith: measuredWith}
 		t.Logf("%s match from %d: %s", v.name, known, benchRules(t, f, vecs, queries, known))
 		t.Logf("%s small from %d: %s (%d small photos without a face)", v.name, known, benchRules(t, f, vecs, vecsSmall, known), missed)
 	}

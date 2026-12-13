@@ -245,11 +245,12 @@ func count(yes bool) int {
 // more; each person's last calHeld photos are never confirmed and are
 // what is looked for, with 5, 8 and 15 of the others confirmed, and then
 // with each person's five nearest pictures of other people rejected,
-// which makes every rule linear. From 5 confirmed, calOwn of a hundred of
-// a person's own photos are at Not sure or more and calClear are
-// suggestions, and no picture of another person is named for anyone, in
-// any round. The library's other faces are 580 here; the scores do not
-// depend on how many they are (classify.FitFace).
+// which changes no rule: it stays the centroid, and a rejected picture is
+// out by its answer. From 5 confirmed, calOwn of a hundred of a person's
+// own photos are at Not sure or more and calClear are suggestions, and no
+// picture of another person is named for anyone, in any round. The
+// library's other faces are 580 here; the scores do not depend on how
+// many they are (classify.FitFace).
 const (
 	calPeople = 30
 	calEach   = 20
@@ -297,7 +298,7 @@ func calMatch(t *testing.T, dir, root, recogniser string) {
 	before := k.reject(t)
 	k.settle(t)
 	k.report(t, fmt.Sprintf("%2d confirmed, %d rejected", from, calReject))
-	k.lowered(t, before)
+	k.unmoved(t, before)
 }
 
 // confirm confirms a person's photos from one number to another for the
@@ -360,28 +361,25 @@ func (k *calRig) reject(t *testing.T) map[c.TagID]map[c.FileID]float64 {
 	return out
 }
 
-// lowered holds every rejected picture to score no more after the refit
-// than before and at most the ceiling of a rejected face, so one that
-// was a wrong match is one no more.
-func (k *calRig) lowered(t *testing.T, before map[c.TagID]map[c.FileID]float64) {
+// unmoved holds every rejected picture to score as it did before the
+// rejections: they move no rule (ADR 0065 §7).
+func (k *calRig) unmoved(t *testing.T, before map[c.TagID]map[c.FileID]float64) {
 	t.Helper()
 	rules, vecs, _ := k.scored(t)
-	var was, now []float64
+	var was []float64
 	matched := 0
 	for tag, files := range before {
 		for f, p := range files {
-			after := bestScore(rules[tag], vecs[f])
-			was, now = append(was, p), append(now, after)
+			was = append(was, p)
 			matched += count(p >= classify.ExampleFloor)
-			if after > p+1e-6 || after > classify.RejectedCeiling+1e-3 {
+			if after := bestScore(rules[tag], vecs[f]); after != p {
 				t.Errorf("%s: a rejected picture scores %.3f, %.3f before", k.recogniser, after, p)
 			}
 		}
 	}
 	slices.Sort(was)
-	slices.Sort(now)
-	t.Logf("%s: %d rejected pictures, %d of them matches before: scored 50th %.2f, highest %.2f before; 50th %.2f, highest %.2f after",
-		k.recogniser, len(was), matched, at(was, 50), at(was, 100), at(now, 50), at(now, 100))
+	t.Logf("%s: %d rejected pictures, %d of them matches before: scored 50th %.2f, highest %.2f, and the same after",
+		k.recogniser, len(was), matched, at(was, 50), at(was, 100))
 }
 
 // calScores are the scores of one kind of pair: the rule's score of each

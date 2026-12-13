@@ -47,7 +47,7 @@ text{fill:#e7ebf3}
 
 <rect x="270" y="560" width="870" height="160" rx="10" class="group"/>
 <text x="286" y="582" class="g">Matching</text>
-<text x="286" y="599" class="s">the classifier's pass, per tag recognised by face · one or several centres · the recogniser's calibration</text>
+<text x="286" y="599" class="s">the classifier's pass, per tag recognised by face · one or several centres · the recogniser's calibration, on the scale of the examples it was measured with</text>
 
 <!-- detection nodes -->
 <rect x="290" y="80" width="170" height="80" rx="6" class="node"/>
@@ -99,7 +99,7 @@ text{fill:#e7ebf3}
 
 <rect x="510" y="620" width="170" height="80" rx="6" class="node"/>
 <text x="595" y="647" class="t" text-anchor="middle">Fit</text>
-<text x="595" y="667" class="s" text-anchor="middle">centroid · linear</text>
+<text x="595" y="667" class="s" text-anchor="middle">centroid only</text>
 <text x="595" y="684" class="s" text-anchor="middle">several centres</text>
 
 <rect x="730" y="620" width="170" height="80" rx="6" class="node"/>

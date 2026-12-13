@@ -60,6 +60,8 @@ Open a photo in the viewer. The panel has a **Faces** part with a row for each f
 
 For a suggested face, **Yes** on its row says yes straight away, and **Not Mira Hoshi** next to it says no. <kbd>Y</kbd> and <kbd>R</kbd> do the same for the face you point at, or the face you opened from **People**; from there the viewer then goes on to the person's next suggested face, on the same photo or the next, and <kbd>Tab</kbd> goes to the next face without answering. When you say who a face is, the tag is added to the picture and the face becomes an example, the best kind of example a tag can have. This is also how you answer for a picture with several people in it.
 
+Saying no only takes that one face away from the person. It's never suggested for them again, and it doesn't change how their other faces are matched. If someone looks a lot like them, that person's other faces keep being suggested until you've answered each one. How sure a match is doesn't depend on how many examples a person has: someone with fifty example faces is matched on the same scale as someone with five.
+
 In a picture that already has the person's tag, the app names the face that the tag uses as its example, and the row shows the name with **By the picture's tag**. This isn't one of your answers and nothing is stored, but the face already counts as that person, so there's nothing to confirm. **Change** names someone else, and the face's menu has the line saying it isn't them.
 
 ```keys

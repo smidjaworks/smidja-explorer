@@ -22,7 +22,7 @@ func TestAPicturesScoreIsItsBestFaces(t *testing.T) {
 		2: {faceVec(1, -0.5, 0)},
 		3: {faceVec(1, 0.9, 0, 0)}, // another model's size
 	})
-	hits, err := ScanFaces(context.Background(), views, []c.ClassifierRule{faceRule(7)})
+	hits, err := ScanFaces(context.Background(), views, []c.ClassifierRule{faceRule(7)}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,9 +32,23 @@ func TestAPicturesScoreIsItsBestFaces(t *testing.T) {
 	if len(hits[2]) != 0 || len(hits[3]) != 0 {
 		t.Errorf("a face under the floor, or of another size, is a hit: %+v", hits)
 	}
+	refused := Refused{7: {{File: 1, Face: 2}: true}, 8: {{File: 1, Face: 1}: true}}
+	hits, err = ScanFaces(context.Background(), views, []c.ClassifierRule{faceRule(7), faceRule(8)}, refused)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := hits[1]
+	if len(got) != 2 || got[0].Tag != 7 || got[0].Face != 1 || got[1].Tag != 8 || got[1].Face != 2 {
+		t.Errorf("a face refused for a tag still gives that tag its score, or is lost to another: %+v", got)
+	}
+	refused[7][c.FaceRef{File: 1, Face: 1}] = true
+	hits, _ = ScanFaces(context.Background(), views, []c.ClassifierRule{faceRule(7)}, refused)
+	if len(hits[1]) != 0 {
+		t.Errorf("a picture whose faces are all refused is a hit: %+v", hits[1])
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := ScanFaces(ctx, views, []c.ClassifierRule{faceRule(7)}); err == nil {
+	if _, err := ScanFaces(ctx, views, []c.ClassifierRule{faceRule(7)}, nil); err == nil {
 		t.Error("a scan after its end gave no error")
 	}
 }
@@ -48,7 +62,8 @@ func TestTheEvidenceOfAFaceNamesItsBox(t *testing.T) {
 		{Hit: Hit{Tag: 9, Kind: c.RuleLinear, P: 0.7}, Face: 1},
 		{Hit: Hit{Tag: 11, Kind: c.RuleCentroid, P: 0.9}, Face: 3}, // a face the detector no longer has
 	}
-	rw := UpdateFaces(nil, 5, "sface", hits, box, nil)
+	u := FaceUpdate{Recogniser: "sface", Box: box, Exact: true}
+	rw := UpdateFaces(nil, 5, hits, u)
 	if len(rw.Put) != 2 || len(rw.Drop) != 0 {
 		t.Fatalf("a row per rule kind: %+v", rw)
 	}
@@ -56,27 +71,46 @@ func TestTheEvidenceOfAFaceNamesItsBox(t *testing.T) {
 	if m := got[7]; len(got) != 2 || m.Kind != c.RuleCentroid || m.P != 0.8 || !m.Box.SameFace(c.FaceBox{X: 0.2, Y: 0.2, W: 0.25, H: 0.25}) {
 		t.Errorf("the faces read back: %+v", got)
 	}
-	if again := UpdateFaces(rw.Put, 5, "sface", hits, box, nil); !again.Empty() {
+	if again := UpdateFaces(rw.Put, 5, hits, u); !again.Empty() {
 		t.Errorf("the same hits written again: %+v", again)
 	}
-	only9 := func(tag c.TagID) bool { return tag == 9 }
-	rw = UpdateFaces(rw.Put, 5, "sface", nil, box, only9)
+	u.Redone = func(tag c.TagID) bool { return tag == 9 }
+	rw = UpdateFaces(rw.Put, 5, nil, u)
 	if len(rw.Put) != 0 || len(rw.Drop) != 1 || rw.Drop[0] != EvidenceModel(c.RuleLinear, "sface") {
 		t.Errorf("a tag scored again with no hit leaves its row dropped and the other alone: %+v", rw)
 	}
 }
 
-func TestAnotherFaceIsAChange(t *testing.T) {
-	a := map[c.FileID][]FaceHit{1: {{Hit: Hit{Tag: 7, Kind: c.RuleCentroid, P: 0.8}, Face: 1}}}
-	b := map[c.FileID][]FaceHit{1: {{Hit: Hit{Tag: 7, Kind: c.RuleCentroid, P: 0.8}, Face: 2}}}
-	if got := ChangedFaces(a, a); len(got) != 0 {
-		t.Errorf("the same hits changed: %v", got)
+// A row is written again when a score moved by Moved or more, a tag came
+// or went, or another face gives the score; with Exact, on any change.
+func TestAScoreThatHardlyMovedIsNotWrittenAgain(t *testing.T) {
+	box := func(face int) (c.FaceBox, bool) {
+		return c.FaceBox{X: 0.1 * float64(face), Y: 0.2, W: 0.25, H: 0.25}, true
 	}
-	if got := ChangedFaces(a, b); len(got) != 1 {
-		t.Errorf("another face is no change: %v", got)
+	hit := func(p float64, face int) []FaceHit {
+		return []FaceHit{{Hit: Hit{Tag: 7, Kind: c.RuleCentroid, P: p}, Face: face}}
 	}
-	if got := ChangedFaces(a, nil); len(got) != 1 {
-		t.Errorf("a hit lost is no change: %v", got)
+	u := FaceUpdate{Recogniser: "sface", Box: box}
+	have := UpdateFaces(nil, 5, hit(0.8, 1), u).Put
+	if len(have) != 1 {
+		t.Fatalf("the first row: %+v", have)
+	}
+	if rw := UpdateFaces(have, 5, hit(0.81, 1), u); !rw.Empty() {
+		t.Errorf("a score that moved by a hundredth is written again: %+v", rw)
+	}
+	exact := u
+	exact.Exact = true
+	if rw := UpdateFaces(have, 5, hit(0.81, 1), exact); len(rw.Put) != 1 {
+		t.Errorf("an exact update left a moved score: %+v", rw)
+	}
+	if rw := UpdateFaces(have, 5, hit(0.77, 1), u); len(rw.Put) != 1 {
+		t.Errorf("a score that moved by three hundredths is left: %+v", rw)
+	}
+	if rw := UpdateFaces(have, 5, hit(0.8, 2), u); len(rw.Put) != 1 {
+		t.Errorf("another face is no change: %+v", rw)
+	}
+	if rw := UpdateFaces(have, 5, nil, u); len(rw.Drop) != 1 {
+		t.Errorf("a hit lost is no change: %+v", rw)
 	}
 	if got := FaceTrusts("sface", 0.85); len(got) != 2 || got[0].Model != "centroid:sface" || got[1].Trust != 0.85 {
 		t.Errorf("the match's counted models: %+v", got)
