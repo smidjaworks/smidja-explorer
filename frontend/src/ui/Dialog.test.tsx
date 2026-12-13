@@ -35,6 +35,17 @@ describe("Dialog", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it("leads into the guide from the start of its foot, before its buttons", () => {
+    const onHelp = vi.fn<() => void>();
+    render(
+      <Dialog title="Download the GPU pack" confirm="Download" cancel="Cancel" help="Learn more" onHelp={onHelp} />,
+    );
+    const names = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(names).toEqual(["Learn more", "Cancel", "Download"]);
+    fireEvent.click(screen.getByRole("button", { name: "Learn more" }));
+    expect(onHelp).toHaveBeenCalledTimes(1);
+  });
+
   it("names itself after its question and calls the button pressed", () => {
     const onConfirm = vi.fn<() => void>();
     const onCancel = vi.fn<() => void>();

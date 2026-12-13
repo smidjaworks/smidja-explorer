@@ -12,6 +12,7 @@ import { Heading, Slider, Switch } from "../ui";
 import { OrderRows } from "./SortOrder";
 import { ThumbSettings } from "./ThumbSettings";
 import { UpdatesPart } from "./UpdatesPart";
+import { SectionGuide } from "./LearnMore";
 
 /** The tiles' size, as the browser's slider sets it: one size for every grid. */
 function TileSizeRow(): JSX.Element {
@@ -39,6 +40,7 @@ export function BrowsingSection(): JSX.Element {
       <Heading level={1} title={t("settings.section.browsing")}>
         {t("settings.browsing.lead")}
       </Heading>
+      <SectionGuide section="browsing" />
       <Heading level={3} flush title={t("settings.defaultOrder")} />
       <div class="settings__order">
         <OrderRows order={set.defaultOrder()} onChange={(next) => void set.setDefaultOrder(next)} />
@@ -55,6 +57,7 @@ export function ThumbnailsSection(): JSX.Element {
   return (
     <section class="settings__section">
       <Heading level={1} title={t("settings.section.thumbnails")} />
+      <SectionGuide section="thumbnails" />
       <ThumbSettings />
     </section>
   );
@@ -65,6 +68,7 @@ export function UpdatesSection(): JSX.Element {
   return (
     <section class="settings__section">
       <Heading level={1} title={t("settings.section.updates")} />
+      <SectionGuide section="updates" />
       <UpdatesPart />
     </section>
   );

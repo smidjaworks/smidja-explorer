@@ -9,7 +9,10 @@ A picture of the app in an article or on the site: the screen in a frame, number
 
 | Prop       | Type                  | Notes                                                                                                                                                                 |
 |------------|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `children` | `ReactNode`           | The screen shown: the board's own components laid out as the screen, shown at `zoom`; in the built guide an image of the app.                                         |
+| `children` | `ReactNode`           | The screen shown: the board's own components laid out as the screen, shown at `zoom`.                                                                                 |
+| `src`      | `string`              | In place of children, in the built guide: an image of the app. It fills the frame's width at its own proportions.                                                     |
+| `width`    | `number`              | The image's size in pixels, with `height`, so its place is kept before it loads.                                                                                      |
+| `height`   | `number`              |                                                                                                                                                                       |
 | `zoom`     | `number`              | How small the screen inside is drawn, such as `0.5` for a 1440px screen in a 720px frame.                                                                             |
 | `ratio`    | `string`              | The frame's aspect ratio, `16 / 10` for a window; what does not fit is cut at the frame.                                                                              |
 | `tone`     | `string`              | The placeholder's fill while there is no screen (`var(--thumb-cool)`).                                                                                                |

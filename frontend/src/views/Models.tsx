@@ -41,6 +41,7 @@ import { RefusedBanner } from "./RefusedBanner";
 import { TextModelHint } from "./TextModelHint";
 import { roleText, sectionStatus, sectionText } from "./modelText";
 import { TabFailed } from "./ToolTab";
+import { SectionGuide } from "./LearnMore";
 
 /** The section of Settings: read when it opens, then the top, what failed, and the rest. */
 export function ModelsPage(): JSX.Element {
@@ -50,6 +51,7 @@ export function ModelsPage(): JSX.Element {
   return (
     <section class="settings__section models__page" aria-label={t("models.title")}>
       <Top />
+      <SectionGuide section="models" />
       {failed ? (
         <TabFailed
           title={t(st ? "models.failedAgain" : "models.failed")}

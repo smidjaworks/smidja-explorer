@@ -56,6 +56,7 @@ import { TagsSection } from "./TagSettings";
 import { ComparePage } from "./TaggerCompare";
 import { toolKeys } from "./takesKeys";
 import { ToolTab } from "./ToolTab";
+import { SectionGuide } from "./LearnMore";
 
 /** Ctrl+F (or Ctrl+K): the cursor into the search over the sections. */
 handle("settings", { find: sf.askFocus });
@@ -191,6 +192,7 @@ function Appearance(): JSX.Element {
   return (
     <section class="settings__section">
       <Heading level={1} title={t("settings.section.appearance")} />
+      <SectionGuide section="appearance" />
       <SettingRow
         title={t("settings.theme")}
         control={
@@ -224,6 +226,7 @@ function Folders(): JSX.Element {
   return (
     <section class="settings__section">
       <Heading level={1} title={t("settings.section.folders")} />
+      <SectionGuide section="folders" />
       <Heading
         level={2}
         title={t("settings.library.title")}
@@ -343,6 +346,7 @@ function Files(): JSX.Element {
   return (
     <section class="settings__section">
       <Heading level={1} title={t("settings.files")} />
+      <SectionGuide section="files" />
       <SettingRow
         title={t("settings.allowDelete")}
         hint={t("settings.allowDelete.how")}

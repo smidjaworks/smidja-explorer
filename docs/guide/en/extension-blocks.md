@@ -58,7 +58,7 @@ run: Runs a hook point on the panel's files, then shows the panel again.
 
 ## A panel, played back
 
-The source lookup is the sample extension of the specification: a command, a part of the viewer, and a component of its own. It looks a picture up and offers the matches, each with **Use this source** and **Compare**. Below, its panel is drawn from the replies its tool gives. Press its buttons: the request the app sends and the reply are shown under it.
+The source lookup is the sample extension of the specification: a command, a part of the viewer, and a component of its own. It looks a picture up and offers the matches, each with “Use this source” and “Compare”. Below, its panel is drawn from the replies its tool gives. Press its buttons: the request the app sends and the reply are shown under it.
 
 ```extension-playback
 ```

@@ -27,6 +27,7 @@ import {
   type Cell,
   type Row,
 } from "../storageRows";
+import { SectionGuide } from "./LearnMore";
 
 type Column = TableColumn<string>;
 
@@ -95,6 +96,7 @@ export function StorageSection(): JSX.Element {
         {info?.measuring ? <Status tone="idle">{t("storage.measuring")}</Status> : null}
         <Button onClick={() => void storage.measureAgain()}>{t("storage.measureAgain")}</Button>
       </div>
+      <SectionGuide section="storage" />
       {failed ? (
         <TabFailed
           title={t(info ? "storage.failedAgain" : "storage.failed")}

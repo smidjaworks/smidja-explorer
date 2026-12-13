@@ -6,7 +6,7 @@ lead: Uložte své štítky, poznámky, popisy, kolekce, zobrazení a připnutí
 version: 0.1.0
 minutes: 4
 screens: [board 43]
-translatedFrom: 34b5faa2224108bcfe587f290e4959a6b236b6fed88962a297ed60470286cb8a
+translatedFrom: 401f051996eb3d62e81f70be15b0f0e4867f0687b30528850a4f9768e7acead2
 ---
 
 # Export a import
@@ -15,7 +15,7 @@ Práce, kterou jste do knihovny vložili, je uložená v datové složce: štít
 
 ## Exportujte knihovnu
 
-1. Otevřete **Nastavení** a zvolte **Data a náhledy**.
+1. Otevřete **Nastavení** a zvolte **Zálohy a přenos**.
 2. V části **Export knihovny** stiskněte **Exportovat…**.
 3. Zkontrolujte, co v exportu bude, a zvolte, kam soubor uložit a jak ho pojmenovat.
 4. Stiskněte **Exportovat**.
@@ -30,7 +30,7 @@ Během zápisu exportu můžete pracovat dál; ukazatel práce ve stavovém řá
 ## Přidejte ho na jiném počítači
 
 1. Zkopírujte obrázky do druhého počítače, do libovolných složek.
-2. V aplikaci na něm otevřete **Nastavení** › **Data a náhledy** a v části **Přidat z exportu** stiskněte **Přidat štítky z exportu…**.
+2. V aplikaci na něm otevřete **Nastavení** › **Zálohy a přenos** a v části **Přidat z exportu** stiskněte **Přidat štítky z exportu…**.
 3. Vyberte soubor exportu.
 4. V tabulce **Kde jsou složky** zvolte, kde je teď každá složka z exportu, nebo **Vynechat**.
 5. Stiskněte **Přidat**.
@@ -43,7 +43,7 @@ Připnutí z exportu se zařadí za ta, která už v postranním panelu máte. P
 
 Po skončení vám aplikace řekne, kolik souborů je **Spárováno** a kolik je **Nenalezeno**, **Změněno** nebo má **Více kopií**. Stisknutím **Zobrazit nenalezené soubory** je vypíšete i s tím, co který nesl, třeba štítky, poznámku nebo popis.
 
-Tento seznam se uchovává s knihovnou. Když výsledek zavřete, otevřete ho znovu tlačítkem **Zobrazit nenalezené soubory** v části **Přidat z exportu** v **Nastavení** › **Data a náhledy**. Zkopírujte chybějící obrázky a pak v seznamu stiskněte **Hledat znovu**, aby se ty, které už dorazily, spárovaly. **Uložit seznam jako textový soubor** zapíše celý seznam, abyste si ho mohli projít.
+Tento seznam se uchovává s knihovnou. Když výsledek zavřete, otevřete ho znovu tlačítkem **Zobrazit nenalezené soubory** v části **Přidat z exportu** v **Nastavení** › **Zálohy a přenos**. Zkopírujte chybějící obrázky a pak v seznamu stiskněte **Hledat znovu**, aby se ty, které už dorazily, spárovaly. **Uložit seznam jako textový soubor** zapíše celý seznam, abyste si ho mohli projít.
 
 ## Related
 

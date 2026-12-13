@@ -38,7 +38,7 @@ A folder inside the app's data folder or models folder can't be a library folder
 Some folders inside a library folder don't belong in it, such as a folder of exports or temporary files.
 
 1. Right-click the folder in the sidebar's tree.
-2. Choose **Exclude from the library**.
+2. Choose **Exclude from the library…**.
 
 The folder is no longer tagged or searched, but you can still browse it as thumbnails. **Settings** › **Folders** lists every excluded folder under **Excluded from the library**, and **Include again** brings one back. There, **Add a name or pattern** leaves out every folder or file with that name anywhere in the library, such as `*.tmp`. A star stands for any text.
 
