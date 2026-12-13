@@ -8,8 +8,9 @@ import (
 // An extension's places (ADR 0072, steps 4.6 and 4.7, boards 196 to 198):
 // the dialog a command's last reply opens with its view, the places shown
 // (a part of the viewer's panel, a tool tab, the extension's settings)
-// whose view is asked of the tool, and the presses of a view's controls
-// sent back to the tool as actions, whose replies change it.
+// whose view is asked of the tool, the presses of a view's controls sent
+// back to the tool as actions, whose replies change it, and the chooser
+// of a view's folder and file fields (board 205).
 
 // The refusals of a place's actions.
 const (
@@ -124,9 +125,91 @@ type ExtensionShown struct {
 	Misfit  bool            `json:"misfit"`
 }
 
+// What a chooser's rows are, and what its field chooses (board 205).
+const (
+	ChooserFolder = "folder"
+	ChooserFile   = "file"
+	// ChooserPageRows is how many rows a chooser is sent at a time.
+	ChooserPageRows = 200
+)
+
+// ExtensionChooseIn opens the chooser of a folder or file field (board
+// 205): Dialog is the dialog's ID, or a place's shown, Form and Field the
+// field of its view as Go keeps it, and Folder or File the field's value
+// now ("" and 0 for none), which the chooser opens on.
+type ExtensionChooseIn struct {
+	Dialog string `json:"dialog"`
+	Form   string `json:"form"`
+	Field  string `json:"field"`
+	Folder string `json:"folder"`
+	File   int64  `json:"file"`
+}
+
+// ExtensionChooserList asks a chooser's rows: the field as
+// ExtensionChooseIn names it, the folder open (its library folder's name,
+// then the folders below it; "" the top of what the extension may see),
+// the words of the find field ("" lists the folder), and After, the rows
+// had already (a page's After; 0 the first page).
+type ExtensionChooserList struct {
+	Dialog string `json:"dialog"`
+	Form   string `json:"form"`
+	Field  string `json:"field"`
+	Folder string `json:"folder"`
+	Query  string `json:"query"`
+	After  int    `json:"after"`
+}
+
+// ExtensionChooserItem is a row of a chooser: Key names it among the rows
+// (a folder's is its path as a folder field holds it); Count a folder's
+// files the extension may see, directly in it; File and ThumbV a file's
+// ID and its thumbnail's version; Detail a found row's folder below the
+// open one; Path the whole path, for the tooltip.
+type ExtensionChooserItem struct {
+	Key    string `json:"key"`
+	Name   string `json:"name"`
+	Kind   string `json:"kind"` // ChooserFolder or ChooserFile
+	Count  int    `json:"count"`
+	File   int64  `json:"file"`
+	ThumbV string `json:"thumbV"`
+	Detail string `json:"detail"`
+	Path   string `json:"path"`
+}
+
+// ExtensionChooserPage is a page of a chooser's rows, folders first, each
+// by name: only what the extension may see, less what the never-send
+// rules hold back and what the window hides. Pick is what the field
+// chooses; Scoped says the extension was given picked folders, which are
+// the top; Held that never-send rules apply; Folder the folder open and
+// Crumbs its names from the top down; Folders and Files how many rows of
+// each there are in all; After what to ask the next page with, 0 at the
+// end; Value the key of the field's value, on the page ChooseIn opens.
+type ExtensionChooserPage struct {
+	Pick    string                 `json:"pick"`
+	Scoped  bool                   `json:"scoped"`
+	Held    bool                   `json:"held"`
+	Folder  string                 `json:"folder"`
+	Crumbs  []string               `json:"crumbs"`
+	Items   []ExtensionChooserItem `json:"items"`
+	Folders int                    `json:"folders"`
+	Files   int                    `json:"files"`
+	After   int                    `json:"after"`
+	Value   string                 `json:"value"`
+}
+
 // ExtensionPlaceAPI is the places' part of ExtensionService (steps 4.6
 // and 4.7).
 type ExtensionPlaceAPI interface {
+	// ChooseIn opens the chooser of a folder or file field of a view Go
+	// keeps (board 205): the field's folder with its first page, the top
+	// when the field has no value the extension may see. Refused with
+	// ReasonExtensionDialogGone when the view, or the field in it, is not
+	// kept, and while the extension is not callable.
+	ChooseIn(ctx context.Context, ask ExtensionChooseIn) (ExtensionChooserPage, error)
+	// ChooserList is a page of a chooser's rows: a folder's, or those
+	// found by name below it. Refused as ChooseIn, and with
+	// ReasonFolderUnknown for a folder the extension may not see or the
+	// library no longer has.
+	ChooserList(ctx context.Context, ask ExtensionChooserList) (ExtensionChooserPage, error)
 	// Dialog is the dialog a run's last reply opened; refused with
 	// ReasonExtensionDialogGone when it is not kept.
 	Dialog(dialog string) (ExtensionDialog, error)

@@ -63,6 +63,7 @@ export function FormBlockView({ block, env }: BlockProps<FormBlock>): JSX.Elemen
     return (
       <div key={field.name} data-field={field.name}>
         <FormFieldView
+          form={block.id}
           field={field}
           value={env.forms.value(block, field)}
           onChange={change}

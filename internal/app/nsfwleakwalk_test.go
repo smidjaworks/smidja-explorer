@@ -11,6 +11,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/app/feature/extensions"
 	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/metafiles"
@@ -258,7 +259,16 @@ func walkWork(r *leakRig, ctx context.Context, out map[string]leakCall) {
 	out["FolderImport.State"] = func() (any, error) { v, err := imp.State(); return v, err }
 }
 
-func walkSettings(r *leakRig, _ context.Context, out map[string]leakCall) {
+func walkSettings(r *leakRig, ctx context.Context, out map[string]leakCall) {
+	ext := extensions.NewExtensionService(r.core.Extensions)
+	out["Extension.ChooseIn"] = func() (any, error) {
+		v, err := ext.ChooseIn(ctx, api.ExtensionChooseIn{Dialog: "none", Form: "f", Field: "folder"})
+		return v, err
+	}
+	out["Extension.ChooserList"] = func() (any, error) {
+		v, err := ext.ChooserList(ctx, api.ExtensionChooserList{Dialog: "none", Form: "f", Field: "folder", Folder: "Refs"})
+		return v, err
+	}
 	set, roles := NewSettingsService(r.core), NewRoleService(r.core)
 	one := []int64{r.file("a.png"), r.file("zzhidfile.png"), r.file("zzhid1.png")}
 	out["Settings.LibraryDirs"] = func() (any, error) { v, err := set.LibraryDirs(); return v, err }

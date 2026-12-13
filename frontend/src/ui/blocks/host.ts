@@ -20,10 +20,18 @@ export interface Press {
   key: string;
 }
 
-/** A file of the library as a block draws it: its name and, once made, its thumbnail. */
+/** A file of the library as a block draws it: its name and, once made, its thumbnail; its folder (from its library folder's name down) when the app's chooser chose it. */
 export interface FileInfo {
   name: string;
   src?: string;
+  folder?: string;
+}
+
+/** The folder or file field a chooser is opened for: its form's id, its name in the form and its label. */
+export interface ChooserAt {
+  form: string;
+  field: string;
+  label: string;
 }
 
 /** What the tag field of a form is handed: the app's own tag field draws it, with the chosen names as chips. A disabled field never reaches it (a disabled Field draws the chips). */
@@ -62,10 +70,10 @@ export interface BlockHost {
   openTag: (name: string) => void;
   /** What a swatch does in the viewer: search by this colour. */
   searchColour: (hex: string) => void;
-  /** The app's folder chooser, held to the extension's folders; null when nothing was chosen. */
-  chooseFolder?: (current: string) => Promise<string | null>;
-  /** The app's file chooser of the library (never the system's dialog); null when nothing was chosen. */
-  chooseFile?: (current: number | undefined) => Promise<number | null>;
+  /** The app's folder chooser for a field, held to the extension's folders and opened on the folder the field holds; null when nothing was chosen. */
+  chooseFolder?: (at: ChooserAt, current: string) => Promise<string | null>;
+  /** The app's file chooser of the library for a field (never the system's dialog), opened on the file the field holds; null when nothing was chosen. */
+  chooseFile?: (at: ChooserAt, current: number | undefined) => Promise<number | null>;
   /** The app's tag field, for a form's tag field. */
   tagInput?: (props: TagInputProps) => JSX.Element;
 }

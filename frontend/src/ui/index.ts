@@ -8,6 +8,7 @@ export { Breadcrumbs, type BreadcrumbsProps } from "./Breadcrumbs";
 export { Card, type CardProps } from "./Card";
 export { Button, buttonClass, type ActionState, type ButtonLook, type ButtonProps } from "./Button";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
+export { Chooser, type ChooserItem, type ChooserProps, type ChooserState, type ChooserWords } from "./Chooser";
 export { Chip, type ChipProps } from "./Chip";
 export { Dialog, FORM_WIDTH, openModals, useModal, type DialogProps } from "./Dialog";
 export { Disclosure, type DisclosureProps } from "./Disclosure";
