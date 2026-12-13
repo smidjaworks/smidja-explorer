@@ -35,8 +35,8 @@ Each card shows its state, such as **Working**, **Waiting** or **Up to date**, h
 
 ## Pause and resume
 
-- To pause everything, press **Pause all** in the summary and choose **For an hour** or **Until I resume**.
-- To pause one kind of work, press **Pause** on its card. The models share one pause: **Pause the models** on their group.
+- To pause everything, press **Pause** in the summary and choose **Pause for an hour** or **Pause until I resume**.
+- To pause one kind of work, press **Pause** on its card. The models share one pause: **Run models only when I say** on their group, the same choice as in the summary's **Pause** menu.
 - To carry on, press **Resume** on the card, **Resume all** in the summary, or the button on the pill.
 
 A pause you set lasts until you resume, except **For an hour**, which ends by itself. The pill tells you what's paused, such as **1 kind paused by you**.
