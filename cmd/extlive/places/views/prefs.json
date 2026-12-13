@@ -6,7 +6,10 @@
     {
       "type": "form",
       "id": "note",
-      "fields": [{ "name": "note", "kind": "text", "label": "Check note", "value": "as shipped" }],
+      "fields": [
+        { "name": "note", "kind": "text", "label": "Check note", "value": "as shipped" },
+        { "name": "folder", "kind": "folder", "label": "Check folder" }
+      ],
       "submit": { "id": "save", "label": "Save the note", "variant": "primary" }
     }
   ]

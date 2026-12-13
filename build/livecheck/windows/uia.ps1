@@ -147,15 +147,21 @@ function Send-ControlText($el, [string] $text) {
 # keyboard's focus. The web view's window is a top-level window of its own in
 # the sandbox, so the field's own window is brought forward; when UI
 # Automation's SetFocus leaves the focus elsewhere, the field is clicked, as
-# a person would.
+# a person would. The focus is waited for up to a second first: a control
+# below the fold is scrolled to as it takes the focus, and a click made
+# while it still moves lands where it was, on nothing, and takes the focus
+# from the page. A click made is written to driver.log.
 function Set-ControlFocus($el) {
     Set-WindowForeground (Get-TopWindow $el)
     $el.SetFocus()
-    Start-Sleep -Milliseconds 150
-    if (-not $el.Current.HasKeyboardFocus) {
-        Invoke-ClickOn $el
+    $until = (Get-Date).AddSeconds(1)
+    do {
         Start-Sleep -Milliseconds 150
-    }
+        if ($el.Current.HasKeyboardFocus) { return }
+    } while ((Get-Date) -lt $until)
+    Write-DriverNote "focus by a click: '$($el.Current.Name)' did not take it"
+    Invoke-ClickOn $el
+    Start-Sleep -Milliseconds 150
 }
 
 # The handle of the top-level window an element is in.
