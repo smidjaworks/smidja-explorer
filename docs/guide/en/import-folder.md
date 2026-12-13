@@ -20,7 +20,7 @@ A folder from an old drive or another program is often sorted already, for examp
 4. Under **Tags for every file**, add any tags that all the files should have. To give a tag a kind, write the kind before a colon, such as `artist:mori_k`.
 5. Press **Look through the folder**.
 
-You can also drag a folder from Explorer onto a library folder and choose to import it, or start from **Settings** › **Data and thumbnails** with **Import a folder, with tags…**.
+You can also drag a folder from Explorer onto a library folder and choose to import it, or start from **Settings** › **Backup and transfer** with **Import a folder, with tags…**.
 
 ## Tags from subfolder names
 

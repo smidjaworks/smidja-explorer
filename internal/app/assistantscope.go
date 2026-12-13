@@ -193,27 +193,13 @@ func (s *assistantScope) tagShown(id c.TagID) bool { return !s.tags[id] }
 
 // rootOf is the library folder a full path is in.
 func (s *assistantScope) rootOf(path string) (c.Dir, bool) {
-	best, found := c.Dir{}, false
-	for _, r := range s.roots {
-		if c.Within(path, r.Path) && (!found || len(r.Path) > len(best.Path)) {
-			best, found = r, true
-		}
-	}
-	return best, found
+	return c.LibraryRoot(s.roots, path)
 }
 
 // shown is a full path as the assistant sees it: from its library folder
 // down, under the folder's name, with forward slashes.
 func (s *assistantScope) shown(path string) string {
-	root, ok := s.rootOf(path)
-	if !ok {
-		return filepath.Base(path)
-	}
-	rel, err := filepath.Rel(root.Path, path)
-	if err != nil || rel == "." {
-		return root.Name
-	}
-	return root.Name + "/" + filepath.ToSlash(rel)
+	return c.LibraryPath(s.roots, path)
 }
 
 // fileNamed is the file a call names: by its ref, or by its path from a

@@ -14,12 +14,14 @@ import { ExchangeCards } from "./ExchangeSettings";
 import { LibraryCheckCard } from "./LibraryCheck";
 import { RefusedBanner } from "./RefusedBanner";
 import { LibraryCopies } from "./LibraryCopies";
+import { SectionGuide } from "./LearnMore";
 
 /** Backup and transfer: the export and the import, the copies of the library, and Check the library. */
 export function DataSection(): JSX.Element {
   return (
     <section class="settings__section">
       <Heading level={1} title={t("settings.section.data")} />
+      <SectionGuide section="data" />
       <ExchangeCards />
       <LibraryCopies />
       <LibraryCheckCard />

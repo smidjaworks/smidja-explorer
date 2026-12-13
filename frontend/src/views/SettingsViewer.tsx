@@ -10,6 +10,7 @@ import * as meta from "../metadata";
 import * as parts from "../panelparts";
 import { Button, Heading, SettingRow, Switch } from "../ui";
 import { PartsOrder, type Part, type ShownPart } from "./PartsOrder";
+import { SectionGuide } from "./LearnMore";
 
 /** When a part shows only on some files, in mute. */
 const NOTES: Partial<Record<parts.Part, "images" | "note" | "sequence" | "location" | "faces">> = {
@@ -83,6 +84,7 @@ export function ViewerSettings(): JSX.Element {
       <Heading level={1} title={t("settings.section.viewer")}>
         {t("settings.viewer.lead")}
       </Heading>
+      <SectionGuide section="viewer" />
       <PanelParts />
       <Picture />
       <span>

@@ -6,7 +6,7 @@ lead: Každý panel, který rozšíření ukazuje, je seznam bloků, které apli
 version: 0.1.0
 minutes: 8
 screens: [boards 196, 197, 198, 199]
-translatedFrom: 9b58a920c5befbb2c23d8b1e16e22587df11ddf7d003a91d763abe3af9cf8e52
+translatedFrom: 273a69906d4d178e242967e26da43257d6fd572cf3993e88f16d7ad32dabdb46
 ---
 
 # Bloky vedle svého JSON
@@ -59,7 +59,7 @@ run: Spustí bod volání na souborech panelu a pak panel ukáže znovu.
 
 ## Panel přehraný krok za krokem
 
-Vyhledání zdroje je ukázkové rozšíření specifikace: příkaz, část prohlížeče a vlastní komponenta. Vyhledá obrázek a nabídne shody, každou s **Use this source** a **Compare**. Níže je jeho panel vykreslený z odpovědí, které dává jeho nástroj. Mačkejte jeho tlačítka: pod ním uvidíte požadavek, který aplikace posílá, i odpověď.
+Vyhledání zdroje je ukázkové rozšíření specifikace: příkaz, část prohlížeče a vlastní komponenta. Vyhledá obrázek a nabídne shody, každou s „Use this source“ a „Compare“. Níže je jeho panel vykreslený z odpovědí, které dává jeho nástroj. Mačkejte jeho tlačítka: pod ním uvidíte požadavek, který aplikace posílá, i odpověď.
 
 ```extension-playback
 ```

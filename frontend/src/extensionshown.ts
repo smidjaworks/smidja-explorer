@@ -189,6 +189,7 @@ function shownWays(
       toastReplied(reply, name, title);
     },
     gone: () => again(),
+    kept: () => kept().id,
   };
 }
 

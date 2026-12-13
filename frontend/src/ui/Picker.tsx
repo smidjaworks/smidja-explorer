@@ -19,6 +19,8 @@ export interface PickerProps {
   title?: string;
   /** Nothing to open now, such as a form's field the extension turned off or a chooser the place lacks: natively disabled, its value in mute. */
   disabled?: boolean;
+  /** Said in mute while there is no value, never in mono: Choose a folder, an extension's folder or file field not yet filled (board 205). */
+  placeholder?: string;
   /** Opens what it opens. */
   onClick?: () => void;
 }
@@ -45,20 +47,24 @@ export function Picker({
   expanded,
   title,
   disabled = false,
+  placeholder,
   onClick,
 }: PickerProps): JSX.Element {
+  const empty = value === "";
   return (
     <button
       type="button"
       class={pickerClass({ fill, size })}
-      title={title ?? value}
+      title={title ?? (empty ? undefined : value)}
       aria-haspopup={expanded === undefined ? undefined : "menu"}
       aria-expanded={expanded}
       disabled={disabled || undefined}
       onClick={onClick}
     >
       {label ? <span class="ap-picker__label">{label}</span> : null}
-      <span class={cx("ap-picker__value", mono && "ap-mono")}>{value}</span>
+      <span class={cx("ap-picker__value", mono && !empty && "ap-mono", empty && "is-empty")}>
+        {empty ? placeholder : value}
+      </span>
       <Icon name="chevron-down" size={12} />
     </button>
   );

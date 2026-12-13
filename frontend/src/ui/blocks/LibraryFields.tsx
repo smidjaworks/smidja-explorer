@@ -79,10 +79,21 @@ export function TagValueField({
   });
 }
 
+/** A folder or file field: also the id of its form, by which the app's chooser is opened for it. */
+export interface ChosenFieldProps<V> extends LibraryFieldProps<V> {
+  form: string;
+}
+
 export interface PickedFieldProps<V> {
   field: FormField;
-  /** The chosen thing's words in the Picker, or what to do when none is chosen. */
+  /** The chosen thing's words in the Picker, "" when none is chosen. */
   shown: string;
+  /** What to do while none is chosen, in mute: the view's placeholder, else the app's. */
+  placeholder: string;
+  /** The Picker's tooltip, when it says more than what is shown: a file's whole path. */
+  title?: string | undefined;
+  /** In place of the field's hint: where the chosen file is. */
+  hint?: string | undefined;
   mono: boolean;
   error: string | undefined;
   /** The app's chooser from the current value; undefined where the place has none (the Picker is disabled). */
@@ -91,7 +102,17 @@ export interface PickedFieldProps<V> {
 }
 
 /** A field that opens a chooser: a Field with its label over a Picker, its hint or its error under it; a chooser that fails says so there. */
-function PickedField<V>({ field, shown, mono, error, choose, onChange }: PickedFieldProps<V>): JSX.Element {
+function PickedField<V>({
+  field,
+  shown,
+  placeholder,
+  title,
+  hint = field.hint,
+  mono,
+  error,
+  choose,
+  onChange,
+}: PickedFieldProps<V>): JSX.Element {
   const [failed, setFailed] = useState(false);
   const pick = (): void => {
     if (!choose) return;
@@ -107,23 +128,35 @@ function PickedField<V>({ field, shown, mono, error, choose, onChange }: PickedF
   return (
     <Field
       label={field.label}
-      {...(field.hint ? { hint: field.hint } : {})}
+      {...(hint ? { hint } : {})}
       {...(line ? { error: line } : {})}
-      control={<Picker value={shown} fill mono={mono} disabled={field.disabled === true || !choose} onClick={pick} />}
+      control={
+        <Picker
+          value={shown}
+          placeholder={placeholder}
+          fill
+          mono={mono}
+          {...(title ? { title } : {})}
+          disabled={field.disabled === true || !choose}
+          onClick={pick}
+        />
+      }
     />
   );
 }
 
 /** The folder field: a Picker opening the app's folder chooser, held to the extension's folders. */
-export function FolderValueField({ field, value, onChange, error, env }: LibraryFieldProps<string>): JSX.Element {
+export function FolderValueField({ form, field, value, onChange, error, env }: ChosenFieldProps<string>): JSX.Element {
   const choose = env.chooseFolder;
+  const at = { form, field: field.name, label: field.label };
   return (
     <PickedField<string>
       field={field}
-      shown={value === "" ? t("ext.form.chooseFolder") : value}
-      mono={value !== ""}
+      shown={value}
+      placeholder={field.placeholder ?? t("ext.form.chooseFolder")}
+      mono
       error={error}
-      choose={choose ? () => choose(value) : undefined}
+      choose={choose ? () => choose(at, value) : undefined}
       onChange={onChange}
     />
   );
@@ -131,21 +164,27 @@ export function FolderValueField({ field, value, onChange, error, env }: Library
 
 /** The file field: a Picker opening the app's file chooser of the library; the value is a ref. */
 export function FileValueField({
+  form,
   field,
   value,
   onChange,
   error,
   env,
-}: LibraryFieldProps<number | undefined>): JSX.Element {
+}: ChosenFieldProps<number | undefined>): JSX.Element {
   const choose = env.chooseFile;
   const file = value === undefined ? undefined : env.file(value);
+  const at = { form, field: field.name, label: field.label };
+  const folder = file?.folder;
   return (
     <PickedField<number>
       field={field}
-      shown={file ? file.name : t("ext.form.chooseFile")}
-      mono={false}
+      shown={file ? file.name : ""}
+      placeholder={field.placeholder ?? t("ext.form.chooseFile")}
+      title={file && folder ? t("ext.form.filePath", { folder, name: file.name }) : undefined}
+      hint={folder ? t("ext.form.inFolder", { folder }) : field.hint}
+      mono
       error={error}
-      choose={choose ? () => choose(value) : undefined}
+      choose={choose ? () => choose(at, value) : undefined}
       onChange={onChange}
     />
   );

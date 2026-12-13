@@ -216,6 +216,8 @@ What changed in the library, for a tool that keeps something in step (a rule eng
 
 The manifest's `events` names those it wants; `events.files` grants the first four, `events.tags` the last two.
 
+A file event's `path`, `from` and `to` are the file's library path, as a given file's `path`: from the library folder down under its name, with forward slashes (`Refs/cats/a.png`). The path on disk is never in an event; `file.path` alone gives it, on a given file.
+
 ### 7.2 The request
 
 ```json

@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 205 The chooser of an extension's folder and file fields, at work -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 205, Extensions at work: the app's chooser of a library folder or file for an extension's fields (Chooser, new in the design system), and Add's way to a file anywhere on disk. ADR 0072. Add&#x27;s system dialog is built (2026-12-10); the Chooser for an extension&#x27;s folder and file fields is not built yet, so those fields stay greyed out" style="display: flex">Partly built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Board 205, Extensions at work: the app's chooser of a library folder or file for an extension's fields (Chooser, new in the design system), and Add's way to a file anywhere on disk. ADR 0072. Add&#x27;s system dialog is built (2026-12-10); the Chooser for an extension&#x27;s folder and file fields is built (2026-12-13), with what was decided and where it differs under Decided by recommendation" style="display: flex">Built</x-import></div>
 
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--mark); display: flex; flex-direction: column; gap: 12px">
 <span style="color: var(--mute)">Refs › anatomy. Extensions › Rule engine › New rule… answered with a view holding a folder field and a file field (board 198). Choose a folder… opens the chooser over the dialog, on the field's folder.</span>
@@ -235,7 +235,7 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decided by recommendation, 2026-12-13</span>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
@@ -287,11 +287,11 @@ const keys = [
   { keys: ['Esc'], text: 'Clear the find words, then cancel' },
 ];
 const goCalls = [
-  { label: 'Open', value: 'The field\'s Picker calls ExtensionService.ChooseIn(ctx, {dialog | place, form, field, folder}): Go checks the field is a folder or file field of a view it keeps, and answers the folder to open (the field\'s value, else the top) with its first page' },
-  { label: 'List', value: 'ExtensionService.ChooserList(ctx, {chooser, folder, query, after}) answers {crumbs, items[{key, name, kind, count, thumb}], total, after}: 200 rows a page, folders first by name, then files by name; the scope and the never-send rules applied in the query, never after it; thumbnails by the app\'s own thumbnail route' },
-  { label: 'Find', value: 'The same call with query: names below the open folder within the scope, through the library\'s name search; each row\'s folder as detail' },
+  { label: 'Open', value: 'The field\'s Picker calls ExtensionService.ChooseIn(ctx, {dialog, form, field, folder, file}), dialog being the ID the view is kept by (a dialog\'s, or a place\'s shown): Go checks the field is a folder or file field of a view it keeps, not disabled, and answers the folder to open (the field\'s value, else the top) with its first page and the value picked' },
+  { label: 'List', value: 'ExtensionService.ChooserList(ctx, {dialog, form, field, folder, query, after}) answers {pick, scoped, held, folder, crumbs, items[{key, name, kind, count, file, thumbV, detail, path}], folders, files, after, value}; Go keeps no chooser, each call names the field again. A folder\'s count is the files directly in it that the extension may see: 200 rows a page, folders first by name, then files by name; the scope and the never-send rules applied in the query, never after it; thumbnails by the app\'s own thumbnail route' },
+  { label: 'Find', value: 'The same call with query: names below the open folder within the scope: a file field finds files through the library\'s search, a folder field folders by a walk of at most 2,000 folders; each row\'s folder as detail. The top of picked folders has no find field' },
   { label: 'Value', value: 'Choose returns the field\'s value: a folder as FolderIn has it (the library folder\'s name, then the path below it); a file as its id. The field shows a folder\'s path and a file\'s name with its folder; nothing is sent to the extension until an action is pressed, checked again then (board 198, rule 6)' },
-  { label: 'Errors', value: 'extension_dialog_gone when the view is no longer kept (the chooser closes, the dialog shows its state); a folder gone or not readable answers the failed state with its code' },
+  { label: 'Errors', value: 'extension_dialog_gone when the view is no longer kept (the chooser closes, the dialog shows its state); a folder gone, or one the extension may not see, answers the failed state with folder_unknown' },
   { label: 'Add', value: 'ExtensionService.ChooseAddFile(title, filter) through Base.ChooseFile with a new dialog kind, extension, remembering its last folder; ChooseAddFolder(title) through the system\'s folder dialog (Base.Pick, as Settings › Library › Add folder). Empty means cancelled; the path fills Add\'s field and nothing else happens' },
 ];
 const rules = [
@@ -307,12 +307,12 @@ const rules = [
   { n: '10', text: 'Interface text in sentence case; folder and file names as the owner wrote them.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Add from a file and from a folder: Windows\' own dialog beside the path field, or the app\'s chooser made to browse the whole disk? Recommended: Windows\' dialog. The rest of the app already picks outside the library with it (Add folder, export, search by an image), it reaches every drive and share, and a disk browser would be a second copy of Windows in the app.' },
-  { n: 'Q2', text: 'Several folders or files at once, if a schema adds it: a Checkbox before each row and the count in the dialog\'s foot, the field a list of Chips. Recommended: not now; explorer-1 has one value per field.' },
-  { n: 'Q3', text: 'Clearing an optional field: a Clear button in the chooser\'s foot, at the start where From is. Recommended: yes, only when the field is not required and has a value.' },
-  { n: 'Q4', text: 'Does the chooser say that the never-send rules held something back? Recommended: one line under the rows, without a count, only while the rules apply to that extension; the owner should not wonder why a file is missing.' },
-  { n: 'Q5', text: 'Which files a file field lists: every file the library holds, or only pictures? Recommended: every library file the browser shows; an extension narrows it later with a schema field (accept), not now.' },
-  { n: 'Q6', text: 'Thumbnails at 24 px in the rows, or a grid of GridTiles for a file field? Recommended: rows. The same keys as a folder field, and a 560 px dialog shows nine names at once; the grid is for browsing, the chooser for finding one.' },
+  { n: 'Q1', text: 'Add from a file and from a folder: Windows\' own dialog beside the path field, or the app\'s chooser made to browse the whole disk? Recommended: Windows\' dialog. The rest of the app already picks outside the library with it (Add folder, export, search by an image), it reaches every drive and share, and a disk browser would be a second copy of Windows in the app. Decided: Windows\' dialog; built.' },
+  { n: 'Q2', text: 'Several folders or files at once, if a schema adds it: a Checkbox before each row and the count in the dialog\'s foot, the field a list of Chips. Recommended: not now; explorer-1 has one value per field. Decided: not now; nothing is built for it.' },
+  { n: 'Q3', text: 'Clearing an optional field: a Clear button in the chooser\'s foot, at the start where From is. Recommended: yes, only when the field is not required and has a value. Decided: yes. Not built yet: the Dialog has no button at the start of its foot, which goes into the design system first.' },
+  { n: 'Q4', text: 'Does the chooser say that the never-send rules held something back? Recommended: one line under the rows, without a count, only while the rules apply to that extension; the owner should not wonder why a file is missing. Decided: as recommended; built. The same line says when only the extension\'s folders are shown.' },
+  { n: 'Q5', text: 'Which files a file field lists: every file the library holds, or only pictures? Recommended: every library file the browser shows; an extension narrows it later with a schema field (accept), not now. Decided: every library file the browser shows; built.' },
+  { n: 'Q6', text: 'Thumbnails at 24 px in the rows, or a grid of GridTiles for a file field? Recommended: rows. The same keys as a folder field, and a 560 px dialog shows nine names at once; the grid is for browsing, the chooser for finding one. Decided: rows; built. As built the dialog takes the dialog-wide token, 620 px, where these frames draw 560.' },
 ];
 const why = [
   { n: '1', text: 'It must reach anywhere: Downloads, another drive, a share, a USB stick. The app\'s chooser is the library, held to a scope; the system\'s dialog is the whole computer.' },

@@ -33,6 +33,7 @@ import { FillChoice, PinPopover, ShownFirst } from "./ChooseTags";
 import { kindName } from "./kindText";
 import { LibraryChecks } from "./LibraryChecks";
 import { takeFocus } from "../ui/focus";
+import { SectionGuide } from "./LearnMore";
 
 /** The section: the table of kinds and the pinned tags. */
 export function TagsSection(): JSX.Element {
@@ -47,6 +48,7 @@ export function TagsSection(): JSX.Element {
           {t("settings.tags.reset")}
         </Button>
       </div>
+      <SectionGuide section="tags" />
       <KindTable display={d} />
       <p class="hint">{t("settings.tags.hint.sidebar")}</p>
       <p class="hint">{t("settings.tags.hint.tiles")}</p>

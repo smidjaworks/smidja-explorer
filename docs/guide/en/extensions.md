@@ -73,7 +73,7 @@ Docker | Docker Desktop, running | The extension is a container the app starts a
 A command | Whatever the command needs | Started as written, and shown to you whole.
 ```
 
-If something is missing, the extension stays off and its line says what, such as **Needs Node 18 or later**, with a link to where to get it. The app only checks: it never installs anything itself. If the program or its files change later, the extension is switched off until you look at it again.
+If something is missing, the extension stays off and its line says what, such as **Node.js was not found**, with a link to where to get it. The app only checks: it never installs anything itself. If the program or its files change later, the extension is switched off until you look at it again.
 
 ## Related
 

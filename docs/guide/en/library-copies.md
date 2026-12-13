@@ -14,7 +14,7 @@ Everything you tell the app, including your tags, your answers to suggestions, y
 
 ## Set how often copies are made
 
-1. Open **Settings** and choose **Data and thumbnails**.
+1. Open **Settings** and choose **Backup and transfer**.
 2. Under **Copies of the library**, choose how often to **Copy the library**: **Every day**, **Every week**, **Every month** or **Off**.
 3. Set how many **Copies kept**. When a new copy is made, the oldest one goes.
 
