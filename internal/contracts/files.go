@@ -190,6 +190,34 @@ func Within(path, root string) bool {
 	return strings.HasPrefix(p, r)
 }
 
+// LibraryRoot is the library folder among roots a full path is in: the
+// deepest one, for a library folder inside another.
+func LibraryRoot(roots []Dir, path string) (Dir, bool) {
+	best, found := Dir{}, false
+	for _, r := range roots {
+		if Within(path, r.Path) && (!found || len(r.Path) > len(best.Path)) {
+			best, found = r, true
+		}
+	}
+	return best, found
+}
+
+// LibraryPath is a full path as everything outside the window names it
+// (smidja --json, the MCP tools, the extensions): from its library folder
+// down, under the folder's name, with forward slashes ("Refs/cats/a.png").
+// A path in no library folder is its last name alone.
+func LibraryPath(roots []Dir, path string) string {
+	root, ok := LibraryRoot(roots, path)
+	if !ok {
+		return filepath.Base(path)
+	}
+	rel, err := filepath.Rel(root.Path, path)
+	if err != nil || rel == "." {
+		return root.Name
+	}
+	return root.Name + "/" + filepath.ToSlash(rel)
+}
+
 // Overlap is how one folder meets another (board 160).
 type Overlap int
 
