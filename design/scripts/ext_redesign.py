@@ -138,7 +138,7 @@ def one_listed(cols=3):
     span = cols - 1
     end = (f'<div style="grid-column: span {span}; box-sizing: border-box; border-radius: 8px; border: 1px dashed var(--line); padding: 16px; display: flex; align-items: center; justify-content: center">'
            + imp("EmptyState", {"plain": YES, "icon": "cloud", "title": "That is every extension listed so far", "action": "Sources"},
-                 "smidja-explorer-extensions lists one. The smidja marketplace opens later; you can add a source you trust, or add an extension from a file.")
+                 "The sources you read list no more for now. You can add a source you trust in Extension settings, or add an extension from a file.")
            + '</div>')
     return grid(cards("one", 1) + end, cols=cols)
 

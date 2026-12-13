@@ -29,7 +29,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Models held: another program is using the graphics card" style="flex: 1 1 560px; display: block">Other programs use 34 % of the graphics card. The models go on after 2 minutes under 5 %. Everything else goes on, except the two kinds you paused.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Run now</x-import>
-<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Pause all" icon="pause" items="{{pauseAll}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Pause" icon="pause" aria-label="Pause background work" items="{{pauseAll}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
 </div>
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
@@ -160,7 +160,7 @@ body{margin:0}
 class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Queue', 'Settings'];
-const pauseAll = ['For an hour', 'Until I resume'];
+const pauseAll = ['Pause for an hour', 'Pause until I resume', '-', { label: 'Run models only when I say', hint: 'Settings', toggle: true }];
 const P = { label: 'Pause', icon: 'pause', pressed: false, title: 'Keeps new work of this kind from starting until you resume it' };
 const R = { label: 'Resume', icon: 'play', pressed: true, title: 'Ends your pause: this kind of work starts again' };
 const RN = { label: 'Run now' };
@@ -247,7 +247,7 @@ const rules = [
   { n: '5', text: 'Pause and Resume are one toggle in one place: on a paused card the button reads Resume, pressed, with the play icon, and sends JobAPI.ResumeNow(kind, false). It ends the kind\'s pause and any timed pause, and nothing more: the models keep their own holds. A held card has Run now in its place: JobAPI.RunNow, the models run now until the run-now limit.' },
   { n: '6', text: 'When a full-screen program or the battery holds the work, Resume and Run now ask first, naming which. On yes Resume sends ResumeNow(kind, true) and Run now RunNowPastHolds(): all background work, not only that kind, runs past them until the run-now limit (ADR 0021). The strip, its Override fact and the pill say so in warn, with Stop.' },
   { n: '7', text: 'The summary strip says the first reason in its heading, as the pill does, then four facts from BackgroundState: Light work (Light, Reason), Models (Heavy, HeavyReason), Paused by you (PausedKinds), Your override (Override, UntilMs, OverrideHolds, OverriddenReason).' },
-  { n: '8', text: 'One primary button in the strip: Run now while the models are held, Resume all while all work is paused, none while everything runs. Pause all is a menu: for an hour (PauseFor 60), until I resume (Pause "").' },
+  { n: '8', text: 'One primary button in the strip: Run now while the models are held, Resume all while all work is paused, none while everything runs. Pause is one menu (board 174): for an hour (PauseFor 60), until I resume (Pause ""), and Run models only when I say.' },
   { n: '9', text: 'Resume of one kind while all work is paused leaves the others paused (JobAPI.Resume); its card leaves Paused by you, the strip keeps "Paused".' },
   { n: '10', text: 'The pill keeps one reason. On battery it has Run now, which asks first. Kinds paused one by one show in the pill as "Working · 2 kinds paused".' },
   { n: '11', text: 'Settings › Background work gains a Limits section after the hours: seven numbers from BackgroundLimitsState, each with its words, its default and its range in the hint, checked in Go; Back to the defaults is ResetBackgroundLimits.' },

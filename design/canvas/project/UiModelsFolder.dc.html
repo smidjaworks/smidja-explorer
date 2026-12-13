@@ -84,8 +84,8 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The app's folder can't be written: a choice at the first download</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Where should the models go?" confirm="Use this folder" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>The app's folder, C:\Program Files\smidja explorer, can't be written, so the models can't go next to it. This drive has the most free room:</span><x-import component-from-global-scope="AtelierPaper.Picker" value="J:\RefLib\models" mono="{{yes}}" fill="{{yes}}"></x-import><span style="color: var(--mute)">812 GB free on J:. The GPU pack goes here too.</span></span></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The app's folder can't be written: the banner in Models until a folder is chosen</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Choose where the models go." action="Choose a folder" style="display: block">The app&#x27;s folder can&#x27;t be written, so the models can&#x27;t go next to it.</x-import><span style="color: var(--mute)">Choose a folder opens the system&#x27;s folder picker (Choose the models folder); the first download waits until a folder is chosen.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
