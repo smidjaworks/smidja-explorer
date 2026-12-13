@@ -23,6 +23,7 @@ import { ShowMore } from "./ShowMore";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { toolKeys } from "./takesKeys";
 import { lastPart } from "../folderpath";
+import { learnMoreOf } from "./LearnMore";
 
 /** What each key does to the list and the sequence shown (board 125). */
 handle("sequences", {
@@ -135,7 +136,7 @@ function NoneYet(): JSX.Element {
     );
   }
   return (
-    <ToolState state="empty" icon="film" title={t("sequences.none")}>
+    <ToolState state="empty" icon="film" title={t("sequences.none")} {...learnMoreOf("sequences")}>
       <NsfwHidden />
       {t("sequences.noneBody")}
     </ToolState>

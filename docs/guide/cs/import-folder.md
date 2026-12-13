@@ -6,7 +6,7 @@ lead: Zkopírujte složku s obrázky do složky knihovny a označte každý soub
 version: 0.1.0
 minutes: 4
 screens: [boards 63, 90, 116, 219]
-translatedFrom: 437f99e56daec0975e6b2006e8cf71bd436f6e94595b3aa3ab9347d9325eb01c
+translatedFrom: c71ebb69dde807f03ebc9411448d28661098abf3319038af5e2157e8181e0444
 ---
 
 # Import složky se štítky
@@ -21,7 +21,7 @@ Složka ze starého disku nebo z jiného programu bývá už roztříděná, nap
 4. Do pole **Štítky pro každý soubor** přidejte štítky, které mají mít všechny soubory. Chcete-li štítku dát druh, napište druh před dvojtečku, například `artist:mori_k`.
 5. Stiskněte **Projít složku**.
 
-Složku můžete také přetáhnout z Průzkumníka na složku knihovny a zvolit import, nebo začít v **Nastavení** › **Data a náhledy** tlačítkem **Importovat složku se štítky…**.
+Složku můžete také přetáhnout z Průzkumníka na složku knihovny a zvolit import, nebo začít v **Nastavení** › **Zálohy a přenos** tlačítkem **Importovat složku se štítky…**.
 
 ## Štítky z názvů podsložek
 

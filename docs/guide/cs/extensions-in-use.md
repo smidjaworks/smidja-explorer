@@ -6,7 +6,7 @@ lead: Spusťte příkaz rozšíření, s kontrolou mrtvých odkazů jako příkl
 version: 0.1.0
 minutes: 5
 screens: [boards 189, 191, 193, 195]
-translatedFrom: e964afcad3d406fe0777ef96b788e7d395c462167e0e08cee597690fe1cbb6e0
+translatedFrom: feaca7a017fbdf17d5014f9ebbf69307a318db144c8923f3e92b548b448b358c
 ---
 
 # Používání rozšíření
@@ -21,8 +21,8 @@ Když je rozšíření přidané a zapnuté, jeho příkazy najdete ve svých na
 Kontrola mrtvých odkazů projde adresy, odkud jsou vaše obrázky uložené, a u každého webu se zeptá, jestli stránka pořád existuje. Žádá o údaje o souborech a jejich zdroje, o přidávání štítků a o příkaz. Běží v Dockeru, takže nejdřív spusťte Docker Desktop.
 
 1. Klikněte pravým tlačítkem na složku, nebo vyberte několik obrázků a klikněte pravým tlačítkem na jeden z nich.
-2. Zvolte **Rozšíření › Kontrola mrtvých odkazů › Zkontrolovat odkazy**.
-3. Až skončí, oznámení řekne, kolik obrázků označila štítkem **mrtvý odkaz**.
+2. Zvolte **Rozšíření**, pak Kontrola mrtvých odkazů a pak Zkontrolovat odkazy.
+3. Až skončí, oznámení řekne, kolik obrázků označila štítkem „mrtvý odkaz“.
 
 Během práce ukazuje fronta, kolik odkazů už zkontrolovala. Štítky jsou jeden krok, takže je <kbd>Ctrl</kbd>+<kbd>Z</kbd> všechny zase odebere. Web, který neodpovídá nebo je pomalý, se za nefunkční nepočítá; jen ten, který řekne, že stránka zmizela.
 
@@ -48,7 +48,7 @@ Něco potřebuje: Chybí program, na kterém běží; řádek řekne který a kd
 
 Pokud se aplikace zavřela, zatímco čekala na rozšíření, upozornění při příštím spuštění to rozšíření jmenuje a zeptá se, jestli rozšíření pro jistotu vypnout: stiskněte **Vypnout rozšíření**, nebo **Nechat zapnutá**.
 
-Stránka každého rozšíření má také **Kontrolu**: zavolá rozšíření tak, jako by to udělala aplikace, jen s vymyšlenými soubory, a vypíše každou kontrolu s tím, jestli prošla. Nic z jeho odpovědí se do vaší knihovny nezapíše.
+Stránka každého rozšíření má také část **Kontrola**: zavolá rozšíření tak, jako by to udělala aplikace, jen s vymyšlenými soubory, a vypíše každou kontrolu s tím, jestli prošla. Nic z jeho odpovědí se do vaší knihovny nezapíše.
 
 ## Podívejte se, co bylo odesláno
 

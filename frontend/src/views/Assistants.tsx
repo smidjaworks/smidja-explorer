@@ -24,6 +24,7 @@ import {
 import type { TableColumn, TableRow } from "../ui";
 import { attemptText, isRefused, resultText, statusOf, toolText } from "./assistantText";
 import { RefusedBanner } from "./RefusedBanner";
+import { SectionGuide } from "./LearnMore";
 
 /** The section: read when it opens, followed while it is open. */
 export function AssistantsSection(): JSX.Element {
@@ -37,6 +38,7 @@ export function AssistantsSection(): JSX.Element {
       <Heading level={1} title={t("settings.section.assistants")}>
         {t("assistants.lead")}
       </Heading>
+      <SectionGuide section="assistants" />
       <RefusedBanner title={t("assistants.refusedChange")} error={as.refused.value} onDismiss={as.dismiss} />
       <RefusedBanner title={t("assistants.failed")} error={as.failed.value} onDismiss={() => void as.load()} />
       {s !== null ? <AssistantParts s={s} /> : null}

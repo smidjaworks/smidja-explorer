@@ -6,7 +6,7 @@ lead: Vaše štítky, odpovědi, kolekce a poznámky jsou uložené v jednom sou
 version: 0.1.0
 minutes: 4
 screens: [board 122]
-translatedFrom: aaacb39fdc5ec7d9ded17b674e5e3095095ed1c563b10189ddecab32e1053d94
+translatedFrom: a1df53a623139306941c3800f8e03edf7bfda8d515c122c32eca67f45759ec58
 ---
 
 # Kopie knihovny
@@ -15,7 +15,7 @@ Vše, co aplikaci řeknete, tedy štítky, odpovědi na návrhy, kolekce a pozn�
 
 ## Nastavte, jak často se kopie vytvářejí
 
-1. Otevřete **Nastavení** a zvolte **Data a náhledy**.
+1. Otevřete **Nastavení** a zvolte **Zálohy a přenos**.
 2. V části **Kopie knihovny** zvolte u **Kopírovat knihovnu**, jak často: **Každý den**, **Každý týden**, **Každý měsíc** nebo **Vypnuto**.
 3. Nastavte počet **Ponechané kopie**. Když vznikne nová kopie, nejstarší se odstraní.
 

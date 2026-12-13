@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(row(h(A.Badge,null,'12,480'),h(A.Badge,{variant:'alert'},'3'),h(A.Badge,{variant:'key'},'F2'),h(A.Badge,{variant:'key'},'Ctrl K')));
+ReactDOM.createRoot(document.getElementById('root')).render(row(h(A.Badge,null,'12,480'),h(A.Badge,{variant:'alert'},'3'),h(A.Badge,{variant:'key'},'F2'),h(A.Badge,{variant:'key'},'Ctrl K'),h(A.Badge,{variant:'key',marked:true},'Ctrl'),h(A.Badge,{variant:'key',marked:true},'Z')));
 })();
 </script>
 </body>

@@ -37,6 +37,7 @@ import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
 import { toolKeys } from "./takesKeys";
+import { learnMoreOf } from "./LearnMore";
 
 /** How many cards a row of the group's cards holds as laid out now; 1 when it cannot be told. */
 function cardsPerRow(): number {
@@ -223,7 +224,7 @@ function Body(): JSX.Element | null {
   }
   if (!group) {
     return (
-      <ToolState state="empty" icon="images" title={t("dupes.none")}>
+      <ToolState state="empty" icon="images" title={t("dupes.none")} {...learnMoreOf("duplicates")}>
         <NsfwHidden />
         {t("dupes.noneBody")}
       </ToolState>

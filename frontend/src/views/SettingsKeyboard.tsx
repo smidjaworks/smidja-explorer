@@ -12,6 +12,7 @@ import * as help from "../keyhelp";
 import { EmptyState, Heading, SidebarRow } from "../ui";
 import { takeFocus } from "../ui/focus";
 import { KeySearch, KeyTable, texts, titleOf } from "./KeysHelp";
+import { SectionGuide } from "./LearnMore";
 
 /** The element that holds a group's rows while searching, so a press in the list scrolls to it. */
 const groupElementId = (id: help.Found["id"]): string => `keys-group-${id}`;
@@ -31,6 +32,7 @@ export function KeyboardSection(): JSX.Element {
         </Heading>
         <KeySearch value={search} onChange={setSearch} />
       </div>
+      <SectionGuide section="keyboard" />
       {searching ? <Found search={search} onClear={() => setSearch("")} /> : <Chosen />}
     </section>
   );

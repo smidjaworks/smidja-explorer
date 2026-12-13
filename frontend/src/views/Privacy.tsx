@@ -15,6 +15,7 @@ import type { TableColumn, TableRow } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
 import { TagField } from "./TagField";
 import { shownTagName } from "../shipped";
+import { SectionGuide } from "./LearnMore";
 
 /** The section: read when it opens. */
 export function PrivacySection(): JSX.Element {
@@ -26,6 +27,7 @@ export function PrivacySection(): JSX.Element {
       <Heading level={1} title={t("settings.section.privacy")}>
         {t("privacy.lead")}
       </Heading>
+      <SectionGuide section="privacy" />
       <RefusedBanner title={t("assistants.refusedChange")} error={as.refused.value} onDismiss={as.dismiss} />
       {rules !== null ? <Never rules={rules} /> : null}
       {sent !== null ? <Sent sent={sent} /> : null}
