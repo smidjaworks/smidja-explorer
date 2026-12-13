@@ -15,10 +15,10 @@ import {
   type TableLayout,
 } from "./tableWindow";
 import { takeFocus } from "./focus";
-import { ROW } from "./gridTokens";
+import { ROW, ROW_TALL } from "./gridTokens";
 
-/** The `row` token: a row's height unless the table says another; the grids' spacing leaves it alone. */
-export const rowHeightNow = (): number => ROW;
+/** The `row` token, or `row-tall` for rows of two lines: a row's height unless the table says another; the grids' spacing leaves it alone. */
+export const rowHeightNow = (lines: 1 | 2 = 1): number => (lines === 2 ? ROW_TALL : ROW);
 
 /** A group's level 4 heading until one is measured. */
 const HEADING_HEIGHT = 36;
