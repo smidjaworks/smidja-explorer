@@ -53,13 +53,14 @@ type Fake struct {
 	key      string
 	unknown  int
 	scripts  map[string]Script
+	views    map[string][]byte
 	calls    int
 	requests []Request
 }
 
 // New is a fake serving Manifest, refusing a key other than DefaultKey.
 func New() *Fake {
-	f := &Fake{key: DefaultKey, scripts: map[string]Script{}}
+	f := &Fake{key: DefaultKey, scripts: map[string]Script{}, views: map[string][]byte{}}
 	f.SetManifest(Manifest())
 	return f
 }
@@ -95,6 +96,14 @@ func (f *Fake) Script(hook string, s Script) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.scripts[hook] = s
+}
+
+// SetView answers the hook point view for place with view (a view's JSON)
+// from now on, instead of the default view; a script's Reply still wins.
+func (f *Fake) SetView(place string, view []byte) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.views[place] = okBody(json.RawMessage(view))
 }
 
 // Requests are the requests the fake got, in order.
@@ -142,6 +151,7 @@ type state struct {
 	unknown  int
 	script   Script
 	call     int
+	view     []byte // the reply set for the place a view request names (SetView)
 }
 
 // record keeps r with body and reads the state it is answered from.
@@ -152,6 +162,23 @@ func (f *Fake) record(r *http.Request, body []byte, hook string) state {
 	f.calls++
 	return state{
 		manifest: f.manifest, served: slices.Contains(f.hooks, hook), key: f.key,
-		unknown: f.unknown, script: f.scripts[hook], call: f.calls,
+		unknown: f.unknown, script: f.scripts[hook], call: f.calls, view: f.viewOf(hook, body),
 	}
+}
+
+// viewOf is the reply set for the place a view request names, nil for
+// another hook point or a place with none. Called under the lock.
+func (f *Fake) viewOf(hook string, body []byte) []byte {
+	if hook != extensions.HookView || len(f.views) == 0 {
+		return nil
+	}
+	var req struct {
+		Data struct {
+			Place string `json:"place"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(body, &req) != nil {
+		return nil
+	}
+	return f.views[req.Data.Place]
 }

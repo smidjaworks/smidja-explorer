@@ -20,7 +20,8 @@ import (
 // /file/ gives the original, /thumb/ its thumbnail, /preview/ a large
 // picture of an image the webview cannot draw and /anim/ the start of an
 // animated image for the tile that plays; /icon/ is the system's icon
-// for a file without a picture. A request names a
+// for a file without a picture; /ext/ a picture an extension's view
+// holds, from the view the app keeps. A request names a
 // file by its ID, never by a path, so the webview can reach nothing the
 // library has not listed, nor one that is hidden now. /file/ serves images and video only, and every
 // answer is sandboxed: a downloaded HTML or SVG file must never run as a page
@@ -52,9 +53,22 @@ func (k *Core) Routes(next http.Handler) http.Handler {
 		case strings.HasPrefix(r.URL.Path, api.RouteHeldPicture):
 			k.serveHeldPicture(w, r)
 			return
+		case strings.HasPrefix(r.URL.Path, api.RouteExtension):
+			k.serveExtension(w, r)
+			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// serveExtension answers /ext/<id>/image/<token>: a picture of a view an
+// extension answered with, from the view the app keeps (ADR 0072).
+func (k *Core) serveExtension(w http.ResponseWriter, r *http.Request) {
+	if k.Extensions == nil {
+		http.NotFound(w, r)
+		return
+	}
+	k.Extensions.ServePicture(w, r)
 }
 
 // routeFile finds the file a byte route names: /<prefix>/<file id>. It has
