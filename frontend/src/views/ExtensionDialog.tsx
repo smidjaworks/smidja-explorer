@@ -58,7 +58,7 @@ function DialogView({ open, shown }: DialogViewProps): JSX.Element {
   const frame: FootFrame = (body, foot, env) => (
     <DialogFrame open={open} shown={shown} off={off} stopped={off || gone} body={body} foot={foot} env={env} />
   );
-  const host = placeHost(dialogPlace, "dialog", close);
+  const host = placeHost(dialogPlace, "dialog", open.name, close);
   return (
     <ViewBlocks
       blocks={shown.view.blocks}

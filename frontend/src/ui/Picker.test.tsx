@@ -27,4 +27,14 @@ describe("Picker", () => {
     rerender(<Picker value="D:/Pictures" title="Choose the folder" />);
     expect(screen.getByRole("button").title).toBe("Choose the folder");
   });
+
+  it("says its placeholder in mute while it has no value, never in mono and with no tooltip", () => {
+    const { rerender } = render(<Picker value="" placeholder="Choose a folder" mono fill />);
+    const value = (): Element | null => screen.getByRole("button").querySelector(".ap-picker__value");
+    expect(screen.getByRole("button", { name: "Choose a folder" }).title).toBe("");
+    expect(value()?.className).toBe("ap-picker__value is-empty");
+    rerender(<Picker value="Refs/anatomy" placeholder="Choose a folder" mono fill />);
+    expect(value()?.className).toBe("ap-picker__value ap-mono");
+    expect(value()?.textContent).toBe("Refs/anatomy");
+  });
 });

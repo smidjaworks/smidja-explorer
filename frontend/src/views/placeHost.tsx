@@ -2,17 +2,19 @@
 // the same for the dialog (board 198), a part of the viewer (196), a tool
 // tab (197) and the settings: the place's presses and the files its view
 // names, the app's own copy, links, viewer, tags and colour search, and
-// its tag field. A press that leads elsewhere in the window goes through
+// its tag field, and the app's chooser for its folder and file fields
+// (board 205). A press that leads elsewhere in the window goes through
 // `leave` first (the dialog closes).
 
 import { computed } from "@preact/signals";
 import type { JSX } from "preact";
 import * as colours from "../colours";
+import * as chooser from "../extensionchooser";
 import { copyText, openURL, type Place } from "../extensionplace";
 import * as problem from "../problem";
 import * as tabs from "../tabs";
 import * as tagging from "../tagging";
-import type { BlockHost, Place as PlaceKind } from "../ui/blocks/host";
+import type { BlockHost, ChooserAt, Place as PlaceKind } from "../ui/blocks/host";
 import * as viewer from "../viewer";
 import { ExtensionTagInput } from "./ExtensionTagInput";
 
@@ -28,17 +30,19 @@ const after =
     go(...args);
   };
 
-/** What a place of the kind hands its blocks; `leave` runs before a press that leads elsewhere in the window. */
-export function placeHost(place: Place, kind: PlaceKind, leave: () => void = () => undefined): BlockHost {
+/** What a place of the kind hands its blocks: `name` is its extension's, as the chooser says whom it chooses for; `leave` runs before a press that leads elsewhere in the window. */
+export function placeHost(place: Place, kind: PlaceKind, name: string, leave: () => void = () => undefined): BlockHost {
   const files = place.files.value;
+  const chosen = chooser.chosen.value;
   const away = after(leave);
+  const at = (f: ChooserAt): chooser.ChooserFor => ({ kept: place.kept, name, ...f });
   return {
     place: kind,
     press: place.press,
     busy: place.busy.value,
     copy: (text) => void problem.attempt(() => copyText(text)),
     openLink: (url) => void problem.attempt(() => openURL(url)),
-    file: (ref) => files.get(ref),
+    file: (ref) => files.get(ref) ?? chosen.get(ref),
     openFile: away((ref: number) => viewer.openInItsFolder(ref)),
     knownTags: libraryNames.value,
     openTag: away((name: string) => {
@@ -46,6 +50,8 @@ export function placeHost(place: Place, kind: PlaceKind, leave: () => void = () 
       if (tag) void tabs.showTagged(tag.id);
     }),
     searchColour: away((hex: string) => colours.add(hex)),
+    chooseFolder: (f, current) => chooser.chooseFolder(at(f), current),
+    chooseFile: (f, current) => chooser.chooseFile(at(f), current),
     tagInput: (props): JSX.Element => <ExtensionTagInput {...props} />,
   };
 }

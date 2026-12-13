@@ -9,6 +9,8 @@ var sameShown = map[string]string{
 	"Describe.Asks":                 "nothing is asked for here: TestAnAskNamesNothingHidden",
 	"Describe.Plan":                 "no description model here: TestAnAskNamesNothingHidden",
 	"Descriptions.SuggestedTags":    "no model read a description here; a hidden file is refused as Descriptions.Of refuses it",
+	"Extension.ChooseIn":            "no view is kept here, so it is refused: TestAChooserListsNothingHidden asks its rows",
+	"Extension.ChooserList":         "no view is kept here, so it is refused: TestAChooserListsNothingHidden asks its rows",
 	"Faces.Overview":                "no face model here: TestHiddenFilesLeaveTheFaces",
 	"FileOps.Clipboard":             "a count of what was copied, by the owner's own press",
 	"FileOps.Transfers":             "nothing is copied here: TestATransferOfWhatIsHiddenHasNoName",
