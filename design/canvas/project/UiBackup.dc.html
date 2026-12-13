@@ -21,9 +21,9 @@ body{margin:0}
 <!-- Phase 8 (docs/plan.md): scheduled copies of library.db and a restore the owner starts from Settings or smidja restore, done at the next start. Agreed and built 2026-12-04 (D1 to D15) and 2026-12-12 (D16 and D17, a folder the owner chooses) -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: the folder of the copies (D16 and D17); D1 to D15 agreed and built 2026-12-04" style="display: flex">Agreed and built</x-import></div>
 
-<!-- 1. Settings › Data and thumbnails -->
+<!-- 1. Settings › Backup and transfer -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Settings › Data and thumbnails: Copies of the library, after Clean up thumbnails (D1 to D5)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Settings › Backup and transfer: Copies of the library, after Export the library and its import (D1 to D5)</span>
 <div style="display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 10px; background: var(--bg)">
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; max-width: 820px">
 <span style="color: var(--mute)">… Thumbnail size, quality and Clean up thumbnails, as board 7.</span>
@@ -42,7 +42,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; padding: 16px; border-radius: 10px; background: var(--bg)">
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--panel)"><span style="font-size: 12px; font-weight: 600">A folder on another drive</span><x-import component-from-global-scope="AtelierPaper.SettingRow" title="Folder of the copies" hint="On another drive, they are still there when this one fails. Copies already made stay where they are, and Restore a copy… offers them too." control="{{chooseFolder}}" style="display: block"><span style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px"><span class="mono">E:\Backup\smidja</span><span style="color: var(--mute)">7 copies made before are still in the folder used then.</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Keep them in the data folder</x-import></span></x-import><span style="color: var(--mute)">Last copy today at 09:12, 412 MB. 2 copies take 824 MB in the folder of the copies.</span></div>
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--panel)"><span style="font-size: 12px; font-weight: 600">Its drive is away</span><x-import component-from-global-scope="AtelierPaper.SettingRow" title="Folder of the copies" hint="On another drive, they are still there when this one fails. Copies already made stay where they are, and Restore a copy… offers them too." control="{{chooseFolder}}" style="display: block"><span style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px"><span class="mono">E:\Backup\smidja</span><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" style="display: flex">This folder cannot be reached now.</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Keep them in the data folder</x-import></span></x-import><span style="color: var(--mute)">Once a copy was due, the Status goes and the line under the buttons says it instead, once:</span><x-import component-from-global-scope="AtelierPaper.InlineError">Not copied since 4 Dec, 09:12: the folder of the copies cannot be reached. The app looks for it every hour and makes the copy once it is back.</x-import></div>
-<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--panel)"><span style="font-size: 12px; font-weight: 600">A folder refused</span><x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Dismiss" style="display: block">E:\Refs\Old is inside the library folder E:\Refs. Choose a folder outside the library.</x-import><span style="color: var(--mute)">Above the row, the refusal's banner of the library folders. Also refused: inside the data folder, no file can be made there, not enough free space. The folder used before stays in use.</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--panel)"><span style="font-size: 12px; font-weight: 600">A folder refused</span><x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Close" style="display: block">E:\Refs\Old is inside the library folder E:\Refs. Choose a folder outside the library.</x-import><span style="color: var(--mute)">Above the row, the refusal's banner of the library folders. Also refused: inside the data folder, no file can be made there, not enough free space. The folder used before stays in use.</span></div>
 </div>
 </div>
 
@@ -74,7 +74,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. A restore is waiting for the next start (D10)</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="info" action="Restart now" title="The copy of 3 Dec, 09:12 is used at the next start." style="display: block">Until then you are working in the library as it is now, and that work will not be in the copy.</x-import>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Cancel the restore</x-import></div>
-<span style="color: var(--mute)">At the top of Settings › Data and thumbnails, and as a status bar segment ("Restore at the next start"), so it is not forgotten. Cancel clears it; nothing was changed yet.</span>
+<span style="color: var(--mute)">At the top of Settings › Backup and transfer, and as a status bar segment ("Restore at the next start"), so it is not forgotten. Cancel clears it; nothing was changed yet.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -165,7 +165,7 @@ const stRows = [
   { key: 'd', cells: ['The library before a restore', '411 MB', 'Kept until you remove it'] },
 ];
 const won = [
-  { label: 'Keep 3 copies', value: '1.6 GB, in Settings › Data and thumbnails' },
+  { label: 'Keep 3 copies', value: '1.6 GB, in Settings › Backup and transfer' },
   { label: 'Remove the library before a restore', value: '411 MB, here' },
 ];
 const after = [

@@ -113,7 +113,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What can be typed: board 37's table, the size lines (shown in the keyboard help's search group too)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What can be typed: board 37's table, the size lines (the keyboard help has no search group)</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{syntax}}"></x-import>
 </div>
 
@@ -247,7 +247,7 @@ const rules = [
   { n: '11', text: 'Size terms search where words search: the open folder and its subfolders, or the strip\'s choice; with a site or a batch, the library. Library folders only.' },
   { n: '12', text: 'Size terms alone, with no words, keep the folder\'s order; Best match is offered only while words are searched (board 37, rule 7).' },
   { n: '13', text: 'A saved view keeps its size terms with the rest of the line; MCP\'s search and smidja find read the same syntax (phase 7).' },
-  { n: '14', text: 'The keyboard help\'s search group and board 37\'s table list the size lines.' },
+  { n: '14', text: 'Board 37\'s table lists the size lines; the keyboard help has no search group, so it does not.' },
 ];
 const goSide = [
   { label: 'Parse', value: 'internal/search/size.go: contracts.SizeTerm{Key, Low, High, Negated} in Parsed.Sizes, orientation read as a range of the ratio; Parsed.BadSizes with the codes size, ratio and orientation, as BadKind is (api.BadSize)' },

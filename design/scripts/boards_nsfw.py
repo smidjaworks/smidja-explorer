@@ -248,7 +248,7 @@ def setrow(title, hint, on, **p):
 
 
 def settings(on, label, h=520):
-    groups = [("Library", ["Folders", "Files", "Tags", "Browsing", "Viewer"]), ("Models and work", ["Models", "Background work"]), ("Data", ["Data and thumbnails", "Storage"]), ("App", ["Appearance", "Privacy", "Keyboard"])]
+    groups = [("Library", ["Folders", "Files", "Tags", "Browsing", "Sidebar", "Viewer"]), ("Models and work", ["Models", "Background work"]), ("Data", ["Backup and transfer", "Thumbnails", "Storage"]), ("App", ["Window and tray", "Appearance", "Language", "Privacy", "Assistants (MCP)", "Extensions", "Keyboard", "Updates", "About and diagnostics"])]
     nav = div("".join(c("Heading", level="3", title=g) + "".join(c("SidebarRow", label=r, current=r == "Folders") for r in rs) for g, rs in groups), f"{PANEL}; flex: 0 0 220px; padding: 8px; display: flex; flex-direction: column; gap: 0; overflow: hidden")
     main = div(c("Heading", level="1", title="Folders") + mute("The library folders come first (board 19). Then what is listed, in every folder and view.")
                + setrow("Show hidden and system files", None, False)

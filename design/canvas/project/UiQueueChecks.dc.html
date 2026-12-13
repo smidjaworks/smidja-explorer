@@ -27,7 +27,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Working: the description model is checking tags" style="display: block">36 of the 312 pictures you asked Suggest tags for. Everything else is up to date.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Models" note="On the graphics card; one pause for all of them" action="Pause the models" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Models" note="On the graphics card; one pause for all of them" action="Run models only when I say" style="display: block"></x-import>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 <sc-for list="{{models}}" as="c" hint-placeholder-count="6"><div style="border-radius: 10px; box-shadow: {{c.edge}}"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" detail="{{c.detail}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block"></x-import></div></sc-for>
 </div>
