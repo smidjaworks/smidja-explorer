@@ -1,7 +1,7 @@
-// The tag manager (design boards 32 and 38): a tab of its own, like the
-// settings. The kinds and what needs attention at the left, the table of
-// tags (or the pairs, or the ignored names) in the middle, the chosen tag
-// (or the pair, or what the line is) at the right; Back and Escape close it.
+// The tag manager (design boards 32, 38 and 243): a tab of its own, like the
+// settings. The kinds and what needs attention at the left, the list of
+// tags (or the pairs, or the ignored names) beside them, the chosen tag
+// (or the pair, or what the line is) large at the right; Back and Escape close it.
 // Files dragged in from Explorer onto a tag's row get the tag (board 104).
 // The only markup written here is layout.
 
@@ -22,7 +22,6 @@ import * as scoring from "../tagscoring";
 import * as tagdrop from "../tagdrop";
 import { shownTagName } from "../shipped";
 import { PicturedName } from "./TagPicture";
-import * as tagging from "../tagging";
 import { useKeepChosen } from "../listview";
 import {
   Button,
@@ -45,7 +44,7 @@ import { SplitDialog } from "./TagManagerIdentity";
 import { NewTagDialog } from "./TagManagerNew";
 import { PairList, PairPanel } from "./TagManagerPairs";
 import { RailSection } from "./TagManagerRail";
-import { scoredText, TagPanel } from "./TagManagerPanel";
+import { TagPanel } from "./TagManagerPanel";
 import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManagerPicked";
 import { TagManagerTaggers } from "./TagManagerTaggers";
 import { toolKeys } from "./takesKeys";
@@ -273,55 +272,33 @@ function suggestedCell(tag: Tag): ListCell {
   };
 }
 
-/** Which files the tag is for, blank for any (board 59). */
-const mediaText = (tag: Tag): string => {
-  const media = tagging.mediaOf(tag);
-  return media === "any" ? "" : t(`tags.media.${media}`);
-};
-
-/** A column of the tag table: one it sorts by, the other names, or how a tag is scored. */
-type TagColumn = tm.TagSort | "aliases" | "scored";
-
-/** Whether a column sorts the tags. */
-const sorts = (key: TagColumn): key is tm.TagSort => key !== "aliases" && key !== "scored";
+/** A column of the tag list (board 243): the tag, its files and its suggested files, each sorting. */
+type TagColumn = tm.TagSort;
 
 /** A tag's name with its picture, its face or its kind's icon before it (board 230). */
 const nameCell = (tag: Tag): ListCell => ({ text: <PicturedName tag={tag} name={shownTagName(tag)} /> });
 
-/** A tag as a row of the table: picked with others, drawn so; on no file, muted. */
-const tagRow = (tag: Tag, scored: boolean): TableRow => ({
+/** A tag as a row of the list: picked with others, drawn so; on no file, muted. */
+const tagRow = (tag: Tag): TableRow => ({
   ...(picks.picked.value.has(tag.id) ? { selected: true } : {}),
   key: tag.id,
-  cells: [
-    nameCell(tag),
-    kindName(tag.type),
-    mediaText(tag),
-    formatList((tag.otherNames ?? []).map((a) => a.text)),
-    formatNumber(tag.count),
-    suggestedCell(tag),
-    ...(scored ? [scoredText(scoring.scoredOf(tag))] : []),
-  ],
+  cells: [nameCell(tag), formatNumber(tag.count), suggestedCell(tag)],
   ...(tag.count === 0 ? { muted: true } : {}),
   drop: tagdrop.tagDrop({ key: `manager:${tag.id}`, tag: tag.id, name: tag.name, medium: tag.type === "medium" }),
 });
 
 /**
- * The table's columns (board 68): tag, kind, applies to, other names (no sort),
- * files and suggested at the right, and how it is scored. Suggested is sized in
- * the type's units, so its header and its sort arrow fit. The tag's name takes
- * twice the room of the other names and never less than a short name, so the
- * other columns do not cut it short in a narrow list.
+ * The list's columns (board 243): the tag, then files and suggested at the
+ * right; the kind, what it applies to, its other names and how it is scored
+ * are the panel's. Suggested is sized in the type's units, so its header and
+ * its sort arrow fit.
  */
-function tagColumns(scored: boolean): TableColumn<TagColumn>[] {
+function tagColumns(): TableColumn<TagColumn>[] {
   const count = { align: "end", mono: true, sortable: true, first: "descending" } as const;
   return [
-    { key: "name", label: t("tagman.head.tag"), width: "minmax(16ch, 2fr)", sortable: true },
-    { key: "kind", label: t("tagman.head.kind"), width: "var(--column-short)", sortable: true },
-    { key: "media", label: t("tags.media.label"), width: "var(--column-short)", sortable: true },
-    { key: "aliases", label: t("tagman.head.aliases"), width: "minmax(0, 1fr)" },
-    { key: "files", label: t("tagman.head.files"), width: "10ch", ...count },
+    { key: "name", label: t("tagman.head.tag"), width: "minmax(0, 1fr)", sortable: true },
+    { key: "files", label: t("tagman.head.files"), width: "8ch", ...count },
     { key: "suggested", label: t("tagman.head.suggested"), width: "12ch", ...count },
-    ...(scored ? [{ key: "scored" as const, label: t("tagman.head.scored"), width: "var(--column-xs)" }] : []),
   ];
 }
 
@@ -351,7 +328,6 @@ function useChosenInView(): RefObject<HTMLElement | null> {
 function TagTable(): JSX.Element {
   const box = useChosenInView();
   const list = tm.listed(tm.tags.value, tm.shown.value, tm.query.value, tm.filesFilter(), tm.list.sort.value);
-  const scored = scoring.shown();
   useKeepChosen(
     list,
     (x) => x.id === tm.chosen.value,
@@ -359,17 +335,15 @@ function TagTable(): JSX.Element {
     [tm.query.value, tm.filesFilter(), tm.shown.value, tm.list.sort.value],
   );
   return (
-    <section class="panel tagman__list" aria-label={t("tagman.table")} ref={box}>
+    <section class="panel tagman__list tagman__list--tags" aria-label={t("tagman.table")} ref={box}>
       {tm.shown.value === "empty" ? <EmptyActions count={list.length} /> : null}
       <Table
         aria-label={t("tagman.table")}
-        columns={tagColumns(scored)}
+        columns={tagColumns()}
         rows={list}
-        draw={(tag) => tagRow(tag, scored)}
+        draw={tagRow}
         sort={tm.list.sort.value}
-        onSort={(key, dir) => {
-          if (sorts(key)) tm.list.press(key, dir);
-        }}
+        onSort={(key, dir) => tm.list.press(key, dir)}
         chosen={tm.chosen.value}
         onChoose={chooseTag}
         onPick={(tags) => picks.pickRun(tags.map((tag) => tag.id))}

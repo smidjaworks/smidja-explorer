@@ -56,7 +56,7 @@ This shows what the library takes up on disk, all in one place: **Free space** o
 
 ## Appearance
 
-The **Theme** can be **Paper**, **Graphite** or **Same as Windows**. **Spacing in the grids** can be **Comfortable** or **Compact**.
+The **Theme** can be **Paper**, **Graphite** or **Same as Windows**. **Spacing in the grids** can be **Comfortable** or **Compact**: Compact puts the pictures closer together, with one line under each, and changes nothing else.
 
 ## Language
 

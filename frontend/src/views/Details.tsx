@@ -17,7 +17,7 @@ import * as s from "../state";
 import * as rows from "../rows";
 import * as sorting from "../sorting";
 import * as tagging from "../tagging";
-import { densityOf, ListRow, Marked, type GridSection, type ListCell } from "../ui";
+import { ListRow, Marked, ROW, type GridSection, type ListCell } from "../ui";
 import { shownSize } from "../sizes";
 import { kindText } from "./kind";
 import { NameField } from "./NameField";
@@ -46,8 +46,8 @@ function columns(): string {
   if (fitShown()) return BY_SENTENCE;
   return personShown() ? BY_PERSON : PLAIN;
 }
-/** A row: the `row` token in the density shown (board 154) and the space under it. */
-const rowOf = (): number => densityOf("row") + 2;
+/** A row: the `row` token and the space under it. */
+const rowOf = (): number => ROW + 2;
 
 type HeadKey = Extract<MessageKey, `details.${string}`>;
 

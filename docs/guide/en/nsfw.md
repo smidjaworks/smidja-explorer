@@ -15,11 +15,11 @@ Some pictures aren't for every moment. Mark them once, and one switch takes them
 ## Mark files and folders
 
 1. Select the files, or open one in the viewer.
-2. Press <kbd>Shift</kbd>+<kbd>N</kbd>, or right-click and choose **NSFW**.
+2. Press <kbd>Shift</kbd>+<kbd>N</kbd>, or right-click and choose **Mark as NSFW**.
 
-To take the mark off, do the same again. Marked files get the tag **NSFW**, which comes with the app. You can search for it like any other tag, but you can't rename, merge or delete it.
+To take the mark off, do the same again: the line then says **Unmark NSFW**. Marked files get the tag **NSFW**, which comes with the app. You can search for it like any other tag, but you can't rename, merge or delete it.
 
-To mark a folder, right-click it in the folder tree, on its tile or on its pin, and choose **NSFW, with everything in it**. The folders inside it count too, and so does every file you add later. A file you move out of it no longer counts, unless it has a mark of its own.
+To mark a folder, right-click it in the folder tree, on its tile or on its pin, and choose **Mark as NSFW, with everything in it**. The folders inside it count too, and so does every file you add later. A file you move out of it no longer counts, unless it has a mark of its own.
 
 ## Hide what you marked
 

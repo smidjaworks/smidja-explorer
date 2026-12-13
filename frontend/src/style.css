@@ -2294,6 +2294,13 @@ textarea {
   overflow: auto;
 }
 
+/* The tag list (board 243): a column of its own beside the rail, the name
+   and two counts, so a line is never too long; the chosen tag takes the rest. */
+.tagman__list--tags {
+  flex: 0 1 var(--column-lg);
+  padding: var(--space-3);
+}
+
 .tagman__actions,
 .tagman__row-actions {
   display: flex;
@@ -2301,10 +2308,9 @@ textarea {
   gap: var(--space-2);
 }
 
-/* Delete the tag, apart from the other actions under a hairline (board 172). */
+/* Delete the tag, apart from the other actions at the end of their row (boards 172 and 243). */
 .tagman__danger {
-  padding-top: var(--space-3);
-  border-top: var(--stroke) solid var(--line);
+  margin-left: auto;
 }
 
 .tagman__panel {
@@ -2317,10 +2323,43 @@ textarea {
 
 .tagman__tag,
 .tagman__name,
+.tagman__part,
 .tagman__tag-actions {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+/* The chosen tag's form (board 243): two columns while the panel holds two
+   lists' widths, else one. */
+.tagman__tag {
+  gap: var(--space-4);
+}
+
+.tagman__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-md)), 1fr));
+  align-items: start;
+  gap: var(--space-4) var(--space-6);
+}
+
+.tagman__part {
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* The actions across the bottom, under a hairline. */
+.tagman__tag-actions {
+  padding-top: var(--space-3);
+  border-top: var(--stroke) solid var(--line);
+}
+
+/* Kind and Applies to side by side, under each other when there is no room. */
+.tagman__choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-6);
 }
 
 /* The tag's picture beside its name and what is done with it (board 230). */
@@ -4048,11 +4087,12 @@ textarea {
 }
 
 /* "Applies to" in the tag manager's panel (board 59): the label beside its choice. */
+/* Applies to: its label over the choice, as the kind's beside it (board 243). */
 .tagman__media {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
 }
 
 /* Tags under a tile (board 59): small chips, two lines at most; the rest is named in the tooltip. */

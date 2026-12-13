@@ -594,7 +594,9 @@ export const cs = defineLanguage({
   "folders.count": { one: "{count} složka", few: "{count} složky", many: "{count} složky", other: "{count} složek" },
   // Soubory a složky označené jako NSFW (ADR 0079, boardy 232 až 234)
   "nsfw.files": "NSFW",
-  "nsfw.dir": "NSFW, se vším, co je uvnitř",
+  "nsfw.mark": "Označit jako NSFW",
+  "nsfw.markDir": "Označit jako NSFW, se vším, co je uvnitř",
+  "nsfw.unmark": "Zrušit označení NSFW",
   "nsfw.because": "Kvůli složce {folder}",
   "nsfw.because.folder": "Kvůli své složce",
   "nsfw.drive": "Disk označit nelze",
@@ -1779,7 +1781,6 @@ export const cs = defineLanguage({
     "Fotografie označuje štítky jen hlavní štítkovací model, který mnohem lépe zná kresby. Otevře Modely",
   "tagman.table": "Štítky",
   "tagman.head.tag": "Štítek",
-  "tagman.head.kind": "Druh",
   "tagman.head.aliases": "Jiné názvy",
   "tagman.head.files": "Soubory",
   "tagman.head.suggested": "Navrženo",
@@ -3098,7 +3099,7 @@ export const cs = defineLanguage({
   "settings.theme.system": "Podle Windows",
   "settings.spacing": "Rozestupy v mřížkách",
   "settings.spacing.hint":
-    "Těsné se vejde víc: menší mezery mezi obrázky, pod každým jeden řádek a nižší řádky v seznamech, postranním panelu a panelech.",
+    "Těsné vejde na obrazovku víc obrázků: menší mezery mezi nimi a pod každým jeden řádek. Mění se jen mřížky obrázků; seznamy, panely a nastavení zůstávají stejné.",
   "settings.spacing.comfortable": "Volné",
   "settings.spacing.compact": "Těsné",
   "settings.section.language": "Jazyk",
@@ -6399,15 +6400,6 @@ export const cs = defineLanguage({
   "viewer.taggers.name.body": "{from}: {what}.",
   "viewer.taggers.name.series": "{kind}, ze série {series}",
   "viewer.taggers.name.create": "Vytvořit",
-  "tagman.head.scored": "Hodnocení",
-  "tagman.scored.examples": {
-    one: "Z {count} příkladu",
-    few: "Z {count} příkladů",
-    many: "Z {count} příkladu",
-    other: "Z {count} příkladů",
-  },
-  "tagman.scored.description": "Z popisu",
-  "tagman.scored.none": "Nehodnoceno: {have} z {need} příkladů",
   "tagman.scored.examplesLong": {
     one: "Z {count} příkladu: potvrzeno {count}, odmítnuto {rejected}",
     few: "Z {count} příkladů: potvrzeno {count}, odmítnuto {rejected}",
