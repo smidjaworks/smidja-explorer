@@ -2097,7 +2097,7 @@ function fakeTransfers({ act }: Refusals) {
 }
 
 /** The helpers of the api folder that call nothing: the fake hands them on as they are. */
-const PURE: ReadonlySet<string> = new Set(["roleOf"]);
+const PURE: ReadonlySet<string> = new Set(["roleOf", "textOf"]);
 
 /**
  * The constants of the api folder, from the folder itself: every export of it that is not a function, and the

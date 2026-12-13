@@ -1,4 +1,4 @@
-// Browse › an extension's page (board 208): what it does (its README,
+// Discover › an extension's page (boards 208, 226), laid out by ExtensionLayout: what it does (its README,
 // read apart, or the list's about line), its level and its publisher's,
 // one installed from elsewhere (its updates taken over on the same key),
 // Install (or how it stands here) with the download in its place (board
@@ -17,7 +17,6 @@ import { idOf, listingState, trustLevel } from "../marketstate";
 import {
   Banner,
   Button,
-  ExtensionIcon,
   Heading,
   InlineError,
   isIconName,
@@ -34,6 +33,7 @@ import { MarketDownload, MarketDownloadFailed } from "./MarketParts";
 import { MarketChecks } from "./MarketReviewParts";
 import { MarketElsewhere, MarketTakeOverDialog } from "./MarketTakeOver";
 import { MarketVersions } from "./MarketVersions";
+import { ExtensionLayout } from "./ExtensionLayout";
 import { aboutOf, levelText, levelWord, titleOf } from "./marketText";
 import { RefusedBanner } from "./RefusedBanner";
 
@@ -67,44 +67,69 @@ export interface ItemProps {
   i: MarketItemDetails;
 }
 
-/** The head, then the two columns. */
+/** The head, then the two columns (board 226). */
 function ItemBody({ i }: ItemProps): JSX.Element {
   return (
+    <ExtensionLayout
+      {...(isIconName(i.icon) ? { icon: i.icon } : {})}
+      title={titleOf(i)}
+      meta={t("market.item.meta", { publisher: i.publisher.name, version: i.version })}
+      marks={<ItemMarks i={i} />}
+      action={<ItemAction i={i} />}
+      notices={<ItemNotices i={i} />}
+      left={<ItemLeft i={i} />}
+      right={<ItemRight i={i} />}
+    />
+  );
+}
+
+/** Under the head: one installed from elsewhere, its take-over, and below the least level. */
+function ItemNotices({ i }: ItemProps): JSX.Element {
+  return (
     <>
-      <ItemHead i={i} />
       {i.installed !== "" && i.from !== i.source ? <MarketElsewhere i={i} /> : null}
       <MarketTakeOverDialog i={i} />
       {i.belowLevel && listingState(i) !== "installed" ? <BelowLevelBanner i={i} /> : null}
-      <div class="market__columns">
-        <div class="settings__part">
-          <Heading level={2} title={t("market.item.about")} />
-          <ItemAbout i={i} />
-          <Heading level={2} title={t("market.item.asks")}>
-            {t("market.item.asks.lead")}
-          </Heading>
-          <PermissionList
-            groups={underAsks(askedGroups(i.permissions))}
-            words={permissionWords()}
-            readOnly
-            aria-label={t("market.item.asks.label", { name: titleOf(i) })}
-          />
+    </>
+  );
+}
+
+/** What it does and what it asks for. */
+function ItemLeft({ i }: ItemProps): JSX.Element {
+  return (
+    <>
+      <Heading level={2} title={t("market.item.about")} />
+      <ItemAbout i={i} />
+      <Heading level={2} title={t("market.item.asks")}>
+        {t("market.item.asks.lead")}
+      </Heading>
+      <PermissionList
+        groups={underAsks(askedGroups(i.permissions))}
+        words={permissionWords()}
+        readOnly
+        aria-label={t("market.item.asks.label", { name: titleOf(i) })}
+      />
+    </>
+  );
+}
+
+/** Who signed it and what was checked, what it needs, its code and its versions. */
+function ItemRight({ i }: ItemProps): JSX.Element {
+  return (
+    <>
+      <Heading level={2} title={t("market.item.signed")} />
+      <PropertyList items={signedFacts(i)} />
+      <MarketChecks checks={i.checks} sourceName={i.sourceName} level={2} />
+      <Heading level={2} title={t("market.item.needs")} />
+      <PropertyList items={needsFacts(i)} />
+      {i.repository !== "" ? (
+        <div>
+          <Button variant="plain" size="sm" icon="external" onClick={() => void x.openPage(i.repository)}>
+            {t("market.item.code")}
+          </Button>
         </div>
-        <div class="settings__part">
-          <Heading level={2} title={t("market.item.signed")} />
-          <PropertyList items={signedFacts(i)} />
-          <MarketChecks checks={i.checks} sourceName={i.sourceName} level={2} />
-          <Heading level={2} title={t("market.item.needs")} />
-          <PropertyList items={needsFacts(i)} />
-          {i.repository !== "" ? (
-            <div>
-              <Button variant="plain" size="sm" icon="external" onClick={() => void x.openPage(i.repository)}>
-                {t("market.item.code")}
-              </Button>
-            </div>
-          ) : null}
-          <MarketVersions i={i} />
-        </div>
-      </div>
+      ) : null}
+      <MarketVersions i={i} />
     </>
   );
 }
@@ -153,24 +178,6 @@ function ItemMarks({ i }: ItemProps): JSX.Element {
   );
 }
 
-/** The mark, the title with its publisher and version, what it does, the marks; Install or how it stands, at the end. */
-function ItemHead({ i }: ItemProps): JSX.Element {
-  return (
-    <div class="market__head">
-      <ExtensionIcon {...(isIconName(i.icon) ? { name: i.icon } : {})} size={64} />
-      <div class="market__title">
-        <Heading
-          level={1}
-          title={titleOf(i)}
-          meta={t("market.item.meta", { publisher: i.publisher.name, version: i.version })}
-        />
-        <ItemMarks i={i} />
-      </div>
-      <ItemAction i={i} />
-    </div>
-  );
-}
-
 /** Below the least level (board 209): Install is off, and the setting a press away. */
 function BelowLevelBanner({ i }: ItemProps): JSX.Element {
   return (
@@ -191,21 +198,13 @@ function ItemAction({ i }: ItemProps): JSX.Element {
   const f = failed.value;
   if (d !== null && isInstalling(i.source, i.name)) {
     const shown = downloadOf(i, d);
-    return (
-      <div class="market__action">
-        <MarketDownload name={`${i.name} ${shown.version}`} size={shown.size} got={d.got} />
-      </div>
-    );
+    return <MarketDownload name={`${i.name} ${shown.version}`} size={shown.size} got={d.got} />;
   }
   if (f !== null && f.source === i.source && f.name === i.name) {
     const shown = downloadOf(i, f);
-    return (
-      <div class="market__action">
-        <MarketDownloadFailed name={`${i.name} ${shown.version}`} f={{ ...f, size: shown.size }} />
-      </div>
-    );
+    return <MarketDownloadFailed name={`${i.name} ${shown.version}`} f={{ ...f, size: shown.size }} />;
   }
-  return <div class="market__action">{actionOf(i)}</div>;
+  return actionOf(i);
 }
 
 /** What the head's end holds by how it stands here. */
