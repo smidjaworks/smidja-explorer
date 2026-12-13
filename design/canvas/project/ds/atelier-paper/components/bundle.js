@@ -765,12 +765,13 @@
   }
 
   // One row of a table, as ListRow and Table draw it; cols, when given, are the Table's columns.
+  // lines 2 (a number, or "2" as a board's attribute gives it) draws a row of two lines, row-tall high.
   // Given drop, a body row is a DropTarget (edge inside): the tag manager's rows take files dropped on a tag (board 104).
   function rowOf(p, cols, attrs) {
     var cells = list(p.cells);
     var drop = !p.header && p.drop;
     return h('div', Object.assign({
-      className: cx('ap-lrow', p.header && 'is-header', p.selected && 'is-selected', p.muted && 'is-muted', !p.header && p.tone && 'ap-lrow--' + p.tone, !p.header && p.wrap && 'ap-lrow--wrap', drop && 'ap-drop', drop && drop.over && 'is-over', p.className),
+      className: cx('ap-lrow', p.header && 'is-header', p.selected && 'is-selected', p.muted && 'is-muted', !p.header && p.tone && 'ap-lrow--' + p.tone, !p.header && p.wrap && 'ap-lrow--wrap', !p.header && p.lines == 2 && 'ap-lrow--two', drop && 'ap-drop', drop && drop.over && 'is-over', p.className),
       style: { gridTemplateColumns: p.columns || 'minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)' }, role: 'row'
     }, drop ? dropHandlers(drop) : null, attrs), cells.map(function (c, i) {
       var o = typeof c === 'string' || typeof c === 'number' ? { text: c } : (c || { text: '' });
@@ -784,7 +785,7 @@
         onDoubleClick: function (e) { e.stopPropagation(); },
         onKeyDown: function (e) { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }
       }, o.text) : o.text;
-      return h('span', { key: i, role: p.grid ? 'gridcell' : 'cell', className: cx((o.mono || col.mono) && 'ap-mono', o.tone && 'ap-lrow__cell--' + o.tone, end && 'is-end') }, text);
+      return h('span', { key: i, role: p.grid ? 'gridcell' : 'cell', className: cx((o.mono || col.mono) && 'ap-mono', o.tone && 'ap-lrow__cell--' + o.tone, p.lines == 2 && o.lines == 2 && 'ap-lrow__cell--two', end && 'is-end') }, text);
     }));
   }
 
@@ -873,7 +874,7 @@
     }
     var drawn = rows.slice(win.first, win.last).map(function (r, j) {
       var i = win.first + j, key = keys[i], chosen = i === at;
-      return rowOf({ cells: r.cells, columns: tracks, selected: chosen || r.selected, muted: r.muted, tone: r.tone, drop: r.drop, wrap: p.wrap && !win.on, grid: grid,
+      return rowOf({ cells: r.cells, columns: tracks, selected: chosen || r.selected, muted: r.muted, tone: r.tone, drop: r.drop, wrap: p.wrap && !win.on, lines: p.lines, grid: grid,
         className: cx(p.hovered !== undefined && p.hovered === key && 'is-hover', p.focused !== undefined && p.focused === key && 'is-focus') }, cols, {
         key: String(key), 'data-row': i, tabIndex: (cur < 0 ? i === 0 : i === cur) ? 0 : -1,
         'aria-selected': grid ? !!(chosen || r.selected) : undefined,
@@ -912,7 +913,7 @@
   // and the scroll that brings a row moved to by the keys into view. A table that is not virtual draws every row.
   function useTableWindow(p, box, n, grouped) {
     var on = !!p.virtual && !grouped;
-    var rowH = parseFloat(p.rowHeight) || 32;
+    var rowH = parseFloat(p.rowHeight) || (p.lines == 2 ? 56 : 32);
     var top = useState(0);
     var seen = useState(has(p.maxHeight) ? parseFloat(p.maxHeight) : 320);
     var want = React.useRef(-1);

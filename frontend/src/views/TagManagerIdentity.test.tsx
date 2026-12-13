@@ -123,7 +123,9 @@ describe("an other name in the tag manager", () => {
   it("puts a character in a series by chip, lists who drew it, and opens the files with both", async () => {
     const { api, shenhe, kuro, genshin } = await opened();
     const filtering = await import("../filtering");
-    fireEvent.click(screen.getByRole("button", { name: "Add a series" }));
+    expect(screen.getByText("No series")).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("region", { name: "Series" })).getByRole("button", { name: "Series" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add a series" }));
     type(await screen.findByRole("textbox", { name: "A series" }), "gen");
     fireEvent.click(await screen.findByRole("menuitem", { name: /Genshin Impact/ }));
     await vi.waitFor(() => expect(api.setTagSeries).toHaveBeenCalledWith(shenhe, [genshin]));

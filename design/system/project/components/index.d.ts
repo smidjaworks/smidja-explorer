@@ -364,8 +364,8 @@ export interface GridTileProps {
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
 export interface ListRowProps {
-  /** First cell is the name; in a body row onClick makes the cell's words a press of their own, such as a count that opens Review on that tag (the tag manager), named by pressLabel, its digits where the column's others are; text is a string or a node, such as a Marked for the words a search matched; mono sets numbers in count type; tone (ok, warn, danger) colours a cell that says a result in words; align: 'end' sets a number at the right edge of its column. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end. */
-  cells?: (string | {text, mono?, tone?, align?, onClick?, pressLabel?, sort?})[];
+  /** First cell is the name; in a body row onClick makes the cell's words a press of their own, such as a count that opens Review on that tag (the tag manager), named by pressLabel, its digits where the column's others are; text is a string or a node, such as a Marked for the words a search matched; mono sets numbers in count type; tone (ok, warn, danger) colours a cell that says a result in words; align: 'end' sets a number at the right edge of its column; lines: 2, in a row of two lines, lets the cell's words run onto the second line, cut with an ellipsis after it (a description, a note). In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end. */
+  cells?: (string | {text, mono?, tone?, align?, lines?, onClick?, pressLabel?, sort?})[];
   /** CSS grid columns shared by every row of the table. */
   columns?: string;
   /** The header row. */
@@ -377,6 +377,8 @@ export interface ListRowProps {
   tone?: 'warn' | 'danger';
   /** Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top (the look-alikes' comparison). Default: one line, cut with an ellipsis. */
   wrap?: boolean;
+  /** 2: a row of two lines, row-tall high (56px) and the same for every row, so a virtual Table can hold it: a cell with lines: 2 (a description) runs onto the second line and is cut with an ellipsis after it, a picture two thumb-xs tall (48px) fits beside the name, and the other cells keep one line, centred. The two-line cell takes the row's colour, text, or mute in a muted row. The chosen row says so by its fill and bar alone: the name keeps its weight. Descriptions' lines and the groups of Duplicates. Not on the header. Default 1. */
+  lines?: 1 | 2;
   /** The row is in a grid: in a Table that chooses or opens rows (role="grid") and in the browser's Details view, its cells are gridcells, else cells. Table sets it on its own rows. No change to the look. */
   grid?: boolean;
   /** Makes a body row a DropTarget (edge inside), with DropTarget's props: the dashed outline while over. The tag manager's rows take files dropped on a tag this way (board 104). */
@@ -435,6 +437,8 @@ export interface TableProps {
   onRange?: (first: number, last: number) => void;
   /** Rows as ListRow wrap: cells that are sentences wrap and the row grows. Not with virtual. */
   wrap?: boolean;
+  /** Rows as ListRow lines: 2 draws every row two lines tall (row-tall), the header one line; with virtual the rows are row-tall high unless rowHeight says another. Default 1. */
+  lines?: 1 | 2;
   /** The rows on their way, for a first read slower than the wait-slow token (board 110): with no rows, that many flat bars (at most ten) stand in their places in place of the empty state, and the table is aria-busy. 0 draws nothing and still holds back the empty state. Leave out once the rows are read. */
   loading?: number;
   /** Names the table. */

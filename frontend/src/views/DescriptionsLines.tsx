@@ -1,7 +1,8 @@
-// The Descriptions tab as Lines (board 239): a virtual Table, each row the
-// picture small, the name, two lines of the description, the folder and
-// when; the model has a column only when the list has more than one, how
-// alike a sentence is one while it is searched by its meaning.
+// The Descriptions tab as Lines (board 239): a virtual Table of rows of two
+// lines (ListRow lines 2), each the picture small, the name, two lines of
+// the description, the folder and when; the model has a column only when the
+// list has more than one, how alike a sentence is one while it is searched
+// by its meaning.
 
 import type { JSX } from "preact";
 import { useLayoutEffect, useMemo, useRef } from "preact/hooks";
@@ -25,8 +26,7 @@ import {
   type RowProps,
 } from "./DescriptionRowParts";
 
-const PICTURE = 40; // the height of a line's picture
-const ROW = 52; // the height of a line: two lines of text with the room around them
+const PICTURE = 48; // the height of a line's picture: two thumb-xs, as a row of two lines holds it
 
 type Column = "pic" | "name" | "desc" | "folder" | "model" | "made" | "score";
 
@@ -64,7 +64,7 @@ function columnsOf({ model, score }: Extra): TableColumn<Column>[] {
 
 /** The description's cell: two lines of the text; or why there is none, with the button that asks for it. */
 function TextCell({ row }: RowProps): JSX.Element {
-  if (!hasNone(row)) return <RowText row={row} lines={2} />;
+  if (!hasNone(row)) return <RowText row={row} />;
   const why = row.state === "failed" ? reasonOf(row) : t("description.state.none");
   return (
     <div class="descriptions__state">
@@ -86,7 +86,7 @@ function cellsOf(row: DescriptionRow, { model, score }: Extra): ListCell[] {
   const all: (ListCell | false)[] = [
     { text: <LinePicture row={row} /> },
     { text: <span title={row.name}>{row.name}</span> },
-    { text: <TextCell row={row} /> },
+    { text: <TextCell row={row} />, ...(hasNone(row) ? {} : { lines: 2 as const }) },
     { text: <span title={row.dirPath}>{folderOf(row.dirPath)}</span> },
     model && { text: writerOf(row) },
     { text: row.madeMs > 0 ? formatShortDateTime(row.madeMs) : "" },
@@ -131,7 +131,6 @@ export function DescriptionsLines({ total }: DescriptionsLinesProps): JSX.Elemen
     <div
       class="descriptions__lines"
       ref={box}
-      style={{ "--descriptions-row": `${ROW}px` }}
       onScrollCapture={(e) => {
         if (e.target instanceof HTMLElement) scrolled("lines", e.target.scrollTop);
       }}
@@ -139,7 +138,7 @@ export function DescriptionsLines({ total }: DescriptionsLinesProps): JSX.Elemen
       <Table
         aria-label={t("descriptions.list")}
         virtual
-        rowHeight={ROW}
+        lines={2}
         columns={columns}
         rows={places}
         draw={draw}

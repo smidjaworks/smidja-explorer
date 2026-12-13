@@ -17,6 +17,7 @@ import { Button, Chip, Dialog, Field, RelationList, type MenuEntry, MenuButton, 
 import { kindA, kindName, kindWord } from "./kindText";
 import { MenuAt } from "./MenuAt";
 import { TagField } from "./TagField";
+import { TagFold, seriesSummary } from "./TagManagerFolds";
 import { takeFocus } from "../ui/focus";
 
 export interface IdentityProps {
@@ -32,12 +33,14 @@ function originText(alias: AliasDTO): string {
   return alias.site === "" ? origin : t("tagman.aliasOrigin", { origin, site: alias.site });
 }
 
-/** The other names as chips, the field that adds one, and its refusals. */
+/** The other names as chips, the field that adds one, and its refusals; what they are for on hover over the label (board 243). */
 export function OtherNames({ tag }: IdentityProps): JSX.Element {
   const names = tag.otherNames ?? [];
   return (
     <div class="tagman__aliases">
-      <span class="tagman__note">{t("tagman.aliases")}</span>
+      <span class="tagman__note" title={t("tagman.aliasHint")}>
+        {t("tagman.aliases")}
+      </span>
       {names.length > 0 ? (
         <div class="tagman__chips">
           {names.map((alias) => (
@@ -130,7 +133,6 @@ function AddName(): JSX.Element {
         spellcheck={false}
         value={text}
         {...(problem ? { error: refusalText(problem) } : {})}
-        hint={t("tagman.aliasHint")}
         onChange={setText}
       />
       {problem?.reason === "alias_kind_stated" ? (
@@ -144,7 +146,7 @@ function AddName(): JSX.Element {
   );
 }
 
-/** A character's series as chips, each taken off by its cross, and "Add a series" with a field of the series. */
+/** A character's series as chips, each taken off by its cross, and "Add a series" with a field of the series; folded with its line (board 243). */
 export function SeriesChips({ tag }: IdentityProps): JSX.Element {
   const [adding, setAdding] = useState(false);
   const add = (series: Tag | string): void => {
@@ -152,8 +154,7 @@ export function SeriesChips({ tag }: IdentityProps): JSX.Element {
     if (typeof series !== "string") void tm.addSeries(series.id);
   };
   return (
-    <div class="tagman__aliases">
-      <span class="tagman__note">{t("tagman.series")}</span>
+    <TagFold part="tagSeries" title={t("tagman.series")} summary={seriesSummary(tag)}>
       <div class="tagman__chips">
         {(tag.series ?? []).map((id) => {
           const name = tm.tagById(id)?.name ?? "";
@@ -179,7 +180,7 @@ export function SeriesChips({ tag }: IdentityProps): JSX.Element {
           onAdd={add}
         />
       ) : null}
-    </div>
+    </TagFold>
   );
 }
 

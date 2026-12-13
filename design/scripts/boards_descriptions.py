@@ -324,10 +324,10 @@ def lines239(keys):
     rows = []
     for k in keys:
         t, d = from_word(k)
-        rows.append({"key": k, "cells": [{"text": el("GridTile", src=src(k), height=40)}, fname(k),
-                    {"text": J(f"h('span', {{display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal', fontWeight: 400}}, {el('Marked', text=t, marks=d)})")},
+        rows.append({"key": k, "cells": [{"text": el("GridTile", src=src(k), height=48)}, fname(k),
+                    {"text": el("Marked", text=t, marks=d), "lines": 2},
                     PICS[k][3].split("/")[0], {"text": DESC[k][5], "mono": True, "align": "end"}]})
-    return c("Table", st="display: flex", aria_label="Descriptions", columns=cols, rows=rows, chosen="arabian", wrap=True)
+    return c("Table", st="display: flex", aria_label="Descriptions", columns=cols, rows=rows, chosen="arabian", lines="2")
 
 
 def strip239(cur, st=""):

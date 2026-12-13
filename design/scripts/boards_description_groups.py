@@ -125,10 +125,9 @@ def body241():
 def lines(keys):
     cols = [{"key": "p", "label": "", "width": "56px"}, {"key": "n", "label": "Name", "width": "200px"}, {"key": "d", "label": "Description", "width": "minmax(0, 1fr)"},
             {"key": "f", "label": "Folder", "width": "120px"}, {"key": "w", "label": "Described", "width": "100px", "align": "end", "mono": True}]
-    rs = [{"key": k, "cells": [{"text": el("GridTile", src=src(k), height=40)}, fname(k),
-                               {"text": J(f"h('span', {{display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal', fontWeight: 400}}, {js(bd.DESC[k][0])})")},
+    rs = [{"key": k, "cells": [{"text": el("GridTile", src=src(k), height=48)}, fname(k), {"text": bd.DESC[k][0], "lines": 2},
                                PICS[k][3].split("/")[0], {"text": bd.DESC[k][5], "mono": True, "align": "end"}]} for k in keys]
-    return c("Table", st="display: flex", aria_label="Descriptions", columns=cols, rows=rs, chosen=keys[0], wrap=True)
+    return c("Table", st="display: flex", aria_label="Descriptions", columns=cols, rows=rs, chosen=keys[0], lines="2")
 
 
 def how():

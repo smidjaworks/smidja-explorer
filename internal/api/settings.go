@@ -226,6 +226,9 @@ type ListView struct {
 // (board 49). Taggers is "Taggers on this file", a group of Tags closed at
 // first (boards 39, 48 and 88). Note is the note's fold for a file without
 // a note, closed at first; a file with a note shows it open (board 20).
+// TagScoring, TagSuggested, TagSeries and TagFaces are the tag manager's
+// rarely used sections, How it is scored, How it is suggested, Series and
+// Recognise by face, closed at first (board 243).
 // Sequence is the part of a picture in a sequence, open at first (board
 // 117). Location is the part of a photo whose metadata gives a place, open
 // at first (board 149). Faces is the part of a picture the face models
@@ -240,26 +243,30 @@ type ListView struct {
 // (board 196), each "<extension>/<place>"; folded at first. A key of an
 // extension no longer there is harmless and dropped on the next save.
 type Panel struct {
-	File        bool     `json:"file"`
-	View        bool     `json:"view"`
-	Metadata    bool     `json:"metadata"`
-	Source      bool     `json:"source"`
-	Tags        bool     `json:"tags"`
-	Collections bool     `json:"collections"`
-	Colours     bool     `json:"colours"`
-	Description bool     `json:"description"`
-	Navigator   bool     `json:"navigator"`
-	Why         bool     `json:"why"`
-	MergeHelp   bool     `json:"mergeHelp"`
-	Taggers     bool     `json:"taggers"`
-	Note        bool     `json:"note"`
-	Sequence    bool     `json:"sequence"`
-	Location    bool     `json:"location"`
-	Faces       bool     `json:"faces"`
-	FaceBoxes   bool     `json:"faceBoxes"`
-	Order       []string `json:"order"`
-	Hidden      []string `json:"hidden"`
-	Extensions  []string `json:"extensions"`
+	File         bool     `json:"file"`
+	View         bool     `json:"view"`
+	Metadata     bool     `json:"metadata"`
+	Source       bool     `json:"source"`
+	Tags         bool     `json:"tags"`
+	Collections  bool     `json:"collections"`
+	Colours      bool     `json:"colours"`
+	Description  bool     `json:"description"`
+	Navigator    bool     `json:"navigator"`
+	Why          bool     `json:"why"`
+	MergeHelp    bool     `json:"mergeHelp"`
+	Taggers      bool     `json:"taggers"`
+	Note         bool     `json:"note"`
+	TagScoring   bool     `json:"tagScoring"`
+	TagSuggested bool     `json:"tagSuggested"`
+	TagSeries    bool     `json:"tagSeries"`
+	TagFaces     bool     `json:"tagFaces"`
+	Sequence     bool     `json:"sequence"`
+	Location     bool     `json:"location"`
+	Faces        bool     `json:"faces"`
+	FaceBoxes    bool     `json:"faceBoxes"`
+	Order        []string `json:"order"`
+	Hidden       []string `json:"hidden"`
+	Extensions   []string `json:"extensions"`
 }
 
 // When the models work on the graphics card (Settings.BackgroundMode).

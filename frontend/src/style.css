@@ -2291,29 +2291,42 @@ textarea {
 
 .tagman__tag,
 .tagman__name,
-.tagman__part,
+.tagman__form,
 .tagman__tag-actions {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-/* The chosen tag's form (board 243): two columns while the panel holds two
-   lists' widths, else one. */
+/* The chosen tag's form (board 243): one column, at most two columns'
+   width, the rarely used sections folded at its end. */
 .tagman__tag {
   gap: var(--space-4);
 }
 
-.tagman__form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-md)), 1fr));
-  align-items: start;
-  gap: var(--space-4) var(--space-6);
+.tagman__form,
+.tagman__form ~ .tagman__tag-actions {
+  max-width: calc(var(--column-md) * 2 + var(--space-6));
 }
 
-.tagman__part {
+.tagman__form {
   gap: var(--space-4);
-  min-width: 0;
+}
+
+/* The rarely used sections, folded with a line each (board 243). */
+.tagman__folds,
+.tagman__fold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* An empty section's few words with its action beside them: "No links" and Add a link. */
+.tagman__empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 /* The actions across the bottom, under a hairline. */
@@ -3454,24 +3467,13 @@ textarea {
   padding-top: var(--bar);
 }
 
-/* A line of the list holds two lines of text: the view says how tall it is. */
-.descriptions__lines .ap-table__body .ap-lrow {
-  --row: var(--descriptions-row);
-}
-
-/* A line chosen or picked says so by its ground and its bar: two lines of text in strong would be too much. */
-.descriptions__lines .ap-lrow.is-selected span {
-  font-weight: inherit;
-}
-
 .descriptions__card {
   cursor: default;
   user-select: none;
 }
 
-/* The text of a card, three lines, or of a line, two: cut with … at the end. */
-.descriptions__card .descriptions__text,
-.descriptions__lines .ap-lrow .descriptions__text {
+/* The text of a card, three lines, cut with … at the end; a line of the list cuts it after two (ListRow lines 2). */
+.descriptions__card .descriptions__text {
   display: -webkit-box;
   overflow: hidden;
   color: var(--text);
@@ -3480,17 +3482,12 @@ textarea {
   -webkit-line-clamp: 3;
 }
 
-.descriptions__lines .ap-lrow .descriptions__text.is-two {
-  -webkit-line-clamp: 2;
-}
-
 .descriptions__text > .ap-marked {
   color: inherit;
   white-space: normal;
 }
 
-.descriptions__card .descriptions__text.is-earlier,
-.descriptions__lines .ap-lrow .descriptions__text.is-earlier {
+.descriptions__card .descriptions__text.is-earlier {
   color: var(--mute);
 }
 
@@ -4457,13 +4454,6 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-/* The duplicates list's rows grow to the kept copy's picture (board 173). */
-.dupes__list .ap-lrow:not(.is-header) {
-  height: auto;
-  min-height: var(--row);
-  padding-block: var(--space-1);
 }
 
 .dupes__thumb {
