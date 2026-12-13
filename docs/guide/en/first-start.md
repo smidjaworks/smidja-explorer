@@ -18,7 +18,7 @@ Your tags, notes, answers and thumbnails are kept in the app's own data folder, 
 
 To keep it somewhere else, such as on a faster or larger drive:
 
-1. Open **Settings**, then **Data and thumbnails**.
+1. Open **Settings**, then **Storage**.
 2. Under **Data folder**, press **Move**.
 3. Choose an empty folder.
 4. Press **Move and restart**.

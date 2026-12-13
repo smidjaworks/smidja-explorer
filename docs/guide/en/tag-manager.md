@@ -31,7 +31,7 @@ If another tag of the same kind already has the new name, the panel tells you an
 1. Select the tags in the table. <kbd>Ctrl</kbd> and a click adds one.
 2. Press **Merge the 3 selected…**, or right-click one of them.
 3. Under **Keep the name**, choose which name stays, or choose **Another name…** to type a new one.
-4. Check **After the merge**, then press **Merge 3 tags into "knight"**.
+4. Check **After the merge**, then press **Merge 3 tags into “knight”**.
 
 All the files move to the tag you keep, and the other names become its other names, so typing them still finds it. For a single tag, **Merge into another tag** at the bottom of its panel does the same.
 
