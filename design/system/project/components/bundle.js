@@ -2074,12 +2074,16 @@
     var w = parseFloat(p.width) || 640, ht = parseFloat(p.height) || 400;
     var spots = Array.isArray(p.hotspots) ? p.hotspots : [];
     var hover = useValue(p.hovered, null, null);
+    var keyed = useState(null);
     function shape(s, i) {
       var c = s.coords || [];
-      var on = hover[0] === i || p.focused === i;
-      var common = { key: i, className: cx('ap-imap__spot', on && 'is-on', p.focused === i && 'is-focus'), tabIndex: 0, role: 'button', 'aria-label': s.label,
-        onMouseEnter: function () { hover[1](i); }, onMouseLeave: function () { hover[1](null); }, onFocus: function () { hover[1](i); }, onBlur: function () { hover[1](null); },
-        onClick: function () { if (p.onHotspot) p.onHotspot(i); }, onKeyDown: function (e) { if ((e.key === 'Enter' || e.key === ' ') && p.onHotspot) { e.preventDefault(); p.onHotspot(i); } } };
+      var ring = p.focused === i || (p.focused === undefined && keyed[0] === i);
+      var on = hover[0] === i || ring;
+      var common = { key: i, className: cx('ap-imap__spot', on && 'is-on', ring && 'is-focus'), tabIndex: 0, role: 'button', 'aria-label': s.label,
+        onMouseEnter: function () { hover[1](i); }, onMouseLeave: function () { hover[1](null); },
+        onFocus: function (e) { hover[1](i); var shows = true; try { shows = e.currentTarget.matches(':focus-visible'); } catch (err) { shows = true; } keyed[1](shows ? i : null); },
+        onBlur: function () { hover[1](null); keyed[1](null); },
+        onClick: function (e) { e.stopPropagation(); if (p.onHotspot) p.onHotspot(i); }, onKeyDown: function (e) { if ((e.key === 'Enter' || e.key === ' ') && p.onHotspot) { e.preventDefault(); p.onHotspot(i); } } };
       if (s.shape === 'poly') {
         var pts = [];
         for (var k = 0; k + 1 < c.length; k += 2) pts.push(c[k] + ',' + c[k + 1]);
@@ -2125,35 +2129,95 @@
     var n = v / m;
     return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * m;
   }
-  function chartMarks(kind, series, W, H, pad, focus) {
-    var cats = [];
-    series.forEach(function (s) { (s.points || []).forEach(function (pt) { if (cats.indexOf(String(pt.x)) < 0) cats.push(String(pt.x)); }); });
-    var numeric = kind === 'scatter';
-    var xs = [], ys = [];
-    series.forEach(function (s) { (s.points || []).forEach(function (pt) { xs.push(+pt.x); ys.push(+pt.y); }); });
-    var ymax = niceMax(Math.max.apply(null, ys.concat([0])));
+  // What every mark takes: its name, the one Tab stop, the pointer, the focus and the keys. Left and Right go along
+  // a series, Up and Down between series; Enter, Space or a click presses it.
+  function chartMarkProps(o, si, pi, name) {
+    var isStop = o.stop && o.stop.series === si && o.stop.point === pi;
+    var ring = o.focus && o.focus.series === si && o.focus.point === pi;
+    return { className: cx('ap-chart__mark', ring && 'is-focus'), tabIndex: isStop ? 0 : -1, role: o.onPoint ? 'button' : 'img', 'aria-label': name, 'data-at': si + '-' + pi,
+      onMouseEnter: function () { o.show({ series: si, point: pi }); }, onMouseLeave: function () { o.show(null); },
+      onFocus: function () { o.setStop({ series: si, point: pi }); o.show({ series: si, point: pi }); }, onBlur: function () { o.show(null); },
+      onClick: function () { if (o.onPoint) o.onPoint({ series: si, point: pi }); },
+      onKeyDown: function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { if (o.onPoint) { e.preventDefault(); o.onPoint({ series: si, point: pi }); } return; }
+        var next = o.step({ series: si, point: pi }, e.key);
+        if (!next) return;
+        e.preventDefault();
+        var svg = e.currentTarget.closest('svg');
+        var to = svg && svg.querySelector('[data-at="' + next.series + '-' + next.point + '"]');
+        if (to) to.focus();
+      } };
+  }
+  function chartStep(series, at, key) {
+    var along = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0, across = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
+    if (along) {
+      var pi = at.point + along, n = ((series[at.series] || {}).points || []).length;
+      return pi >= 0 && pi < n ? { series: at.series, point: pi } : null;
+    }
+    for (var s = at.series + across; across && s >= 0 && s < series.length; s += across) {
+      var count = (series[s].points || []).length;
+      if (count) return { series: s, point: Math.min(at.point, count - 1) };
+    }
+    return null;
+  }
+  function chartStepCell(cells, at, key) {
+    var from = cells[at];
+    var along = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0, across = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
+    if (!from || (!along && !across)) return null;
+    var line = [];
+    cells.forEach(function (c) { var v = along ? c.x : c.y; if (line.indexOf(v) < 0) line.push(v); });
+    var by = along || across;
+    for (var i = line.indexOf(along ? from.x : from.y) + by; i >= 0 && i < line.length; i += by) {
+      for (var k = 0; k < cells.length; k++) {
+        if (along ? (cells[k].x === line[i] && cells[k].y === from.y) : (cells[k].y === line[i] && cells[k].x === from.x)) return k;
+      }
+    }
+    return null;
+  }
+  // A bar, line or scatter chart's gridlines, ticks, lines and marks. A line or a scatter whose every x is a number
+  // stands on a scale of numbers, else on bands; `stacked` puts a bar chart's series on top of each other.
+  function chartMarks(kind, series, W, H, pad, o) {
+    var cats = [], all = [];
+    series.forEach(function (s) { (s.points || []).forEach(function (pt) { all.push(pt); if (cats.indexOf(String(pt.x)) < 0) cats.push(String(pt.x)); }); });
+    var numeric = kind !== 'bar' && all.length > 0 && all.every(function (pt) { return typeof pt.x === 'number'; });
+    var stack = !!o.stacked && kind === 'bar';
+    var sums = {}, feet = series.map(function (s) { return (s.points || []).map(function (pt) { var f = stack ? (sums[String(pt.x)] || 0) : 0; sums[String(pt.x)] = f + pt.y; return f; }); });
+    var tops = [];
+    series.forEach(function (s, si) { (s.points || []).forEach(function (pt, pi) { tops.push(feet[si][pi] + pt.y); }); });
+    var ymax = niceMax(Math.max.apply(null, tops.concat([0])));
+    var least = Math.min.apply(null, tops.concat([0])), ymin = least < 0 ? -niceMax(-least) : 0;
+    var xs = all.map(function (pt) { return +pt.x; });
     var xmin = numeric ? Math.min.apply(null, xs) : 0, xmax = numeric ? Math.max.apply(null, xs) : 1;
-    var iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    var iw = Math.max(W - pad.l - pad.r, 1), ih = Math.max(H - pad.t - pad.b, 1);
+    var band = iw / Math.max(cats.length, 1), bw = band * 0.7 / (stack ? 1 : Math.max(series.length, 1));
+    function NX(v) { return pad.l + (xmax === xmin ? iw / 2 : (v - xmin) / (xmax - xmin) * iw); }
     function X(pt, si) {
-      if (numeric) return pad.l + (xmax === xmin ? iw / 2 : (pt.x - xmin) / (xmax - xmin) * iw);
-      var band = iw / Math.max(cats.length, 1);
+      if (numeric) return NX(+pt.x);
       var i = cats.indexOf(String(pt.x));
-      if (kind === 'bar') { var bw = band * 0.7 / series.length; return pad.l + band * i + band * 0.15 + bw * si; }
+      if (kind === 'bar') return pad.l + band * i + band * 0.15 + (stack ? 0 : bw * si);
       return pad.l + band * i + band / 2;
     }
-    function Y(v) { return pad.t + ih - (v / ymax) * ih; }
+    function Y(v) { return pad.t + ih - ((v - ymin) / (ymax - ymin)) * ih; }
     var out = [];
     for (var g = 0; g <= 4; g++) {
       var gy = pad.t + ih * g / 4;
       out.push(h('line', { key: 'g' + g, x1: pad.l, x2: W - pad.r, y1: gy, y2: gy, className: g === 4 ? 'ap-chart__axis' : 'ap-chart__grid' }));
-      out.push(h('text', { key: 'gt' + g, x: pad.l - 6, y: gy + 4, className: 'ap-chart__tick', textAnchor: 'end' }, String(Math.round(ymax * (4 - g) / 4 * 100) / 100)));
+      out.push(h('text', { key: 'gt' + g, x: pad.l - 6, y: gy + 4, className: 'ap-chart__tick', textAnchor: 'end' }, o.formatY(Math.round((ymin + (ymax - ymin) * (4 - g) / 4) * 100) / 100)));
     }
-    var step = Math.ceil(cats.length / Math.max(1, Math.floor(iw / 56)));
-    if (!numeric) cats.forEach(function (c, i) {
-      if (i % step) return;
-      var band = iw / cats.length;
-      out.push(h('text', { key: 'x' + i, x: pad.l + band * i + band / 2, y: H - pad.b + 16, className: 'ap-chart__tick', textAnchor: 'middle' }, c));
-    });
+    var room = Math.max(1, Math.floor(iw / 56));
+    if (numeric) {
+      var n = xmax === xmin ? 0 : Math.min(4, room);
+      for (var t = 0; t <= n; t++) {
+        var tv = n ? xmin + (xmax - xmin) * t / n : xmin;
+        out.push(h('text', { key: 'x' + t, x: NX(tv), y: H - pad.b + 16, className: 'ap-chart__tick', textAnchor: 'middle' }, o.formatX(tv)));
+      }
+    } else {
+      var step = Math.ceil(cats.length / room);
+      cats.forEach(function (c, i) {
+        if (i % step) return;
+        out.push(h('text', { key: 'x' + i, x: pad.l + band * i + band / 2, y: H - pad.b + 16, className: 'ap-chart__tick', textAnchor: 'middle' }, o.formatX(c)));
+      });
+    }
     series.forEach(function (s, si) {
       var col = CHART_COLOURS[si % CHART_COLOURS.length];
       var pts = s.points || [];
@@ -2161,27 +2225,37 @@
         out.push(h('polyline', { key: 'l' + si, points: pts.map(function (pt) { return X(pt, si) + ',' + Y(pt.y); }).join(' '), fill: 'none', stroke: col, strokeWidth: 2, strokeLinejoin: 'round' }));
       }
       pts.forEach(function (pt, pi) {
-        var on = focus && focus.series === si && focus.point === pi;
+        var on = o.shown && o.shown.series === si && o.shown.point === pi;
+        var value = pt.label || o.formatY(pt.y);
+        var props = chartMarkProps(o, si, pi, o.pointName(s.name, o.formatX(pt.x), value));
+        var my;
         if (kind === 'bar') {
-          var band = iw / Math.max(cats.length, 1), bw = band * 0.7 / series.length;
-          out.push(h('rect', { key: 'b' + si + '-' + pi, x: X(pt, si), y: Y(pt.y), width: Math.max(bw - 1, 1), height: pad.t + ih - Y(pt.y), fill: col, className: cx('ap-chart__mark', on && 'is-focus'), tabIndex: 0, 'aria-label': (pt.label || (pt.x + ': ' + pt.y)) }));
+          var ya = Y(feet[si][pi]), yb = Y(feet[si][pi] + pt.y);
+          my = Math.min(ya, yb);
+          out.push(h('rect', Object.assign({ key: 'b' + si + '-' + pi, x: X(pt, si), y: my, width: Math.max(bw - 1, 1), height: Math.abs(ya - yb), fill: col }, props)));
         } else {
-          out.push(h('circle', { key: 'p' + si + '-' + pi, cx: X(pt, si), cy: Y(pt.y), r: on ? 5 : kind === 'line' ? 3 : 4, fill: col, className: cx('ap-chart__mark', on && 'is-focus'), tabIndex: 0, 'aria-label': (pt.label || (pt.x + ': ' + pt.y)) }));
+          my = Y(pt.y);
+          out.push(h('circle', Object.assign({ key: 'p' + si + '-' + pi, cx: X(pt, si), cy: my, r: on ? 5 : kind === 'line' ? 3 : 4, fill: col }, props)));
         }
-        if (on) out.push(h('text', { key: 'v', x: X(pt, si) + (kind === 'bar' ? 0 : 8), y: Y(pt.y) - 8, className: 'ap-chart__value' }, pt.label || String(pt.y)));
+        if (on) out.push(h('text', { key: 'v', x: X(pt, si) + (kind === 'bar' ? 0 : 8), y: my - 8, className: 'ap-chart__value' }, value));
       });
     });
     return out;
   }
-  function heatMarks(cells, W, H, pad) {
+  function heatMarks(cells, W, H, pad, o) {
     var rows = [], cols = [], max = 0;
     cells.forEach(function (c) { if (rows.indexOf(c.y) < 0) rows.push(c.y); if (cols.indexOf(c.x) < 0) cols.push(c.x); max = Math.max(max, c.v); });
-    var cw = (W - pad.l - pad.r) / cols.length, ch = (H - pad.t - pad.b) / rows.length;
+    var iw = Math.max(W - pad.l - pad.r, 1);
+    var cw = iw / Math.max(cols.length, 1), ch = Math.max(H - pad.t - pad.b, 1) / Math.max(rows.length, 1);
     var out = cells.map(function (c, i) {
-      return h('rect', { key: i, x: pad.l + cols.indexOf(c.x) * cw + 1, y: pad.t + rows.indexOf(c.y) * ch + 1, width: cw - 2, height: ch - 2, rx: 2, fill: 'var(--chart-1, #151515)', fillOpacity: max ? 0.08 + 0.92 * c.v / max : 0, className: 'ap-chart__mark', tabIndex: 0, 'aria-label': c.x + ', ' + c.y + ': ' + c.v });
+      return h('rect', Object.assign({ key: i, x: pad.l + cols.indexOf(c.x) * cw + 1, y: pad.t + rows.indexOf(c.y) * ch + 1, width: Math.max(cw - 2, 1), height: Math.max(ch - 2, 1), rx: 2, fill: 'var(--chart-1, #151515)', fillOpacity: max ? 0.08 + 0.92 * Math.max(c.v, 0) / max : 0 },
+        chartMarkProps(o, 0, i, o.formatX(c.x) + ', ' + c.y + ': ' + o.formatY(c.v))));
     });
     rows.forEach(function (r, i) { out.push(h('text', { key: 'r' + i, x: pad.l - 6, y: pad.t + i * ch + ch / 2 + 4, className: 'ap-chart__tick', textAnchor: 'end' }, r)); });
-    cols.forEach(function (c, i) { out.push(h('text', { key: 'c' + i, x: pad.l + i * cw + cw / 2, y: H - pad.b + 16, className: 'ap-chart__tick', textAnchor: 'middle' }, c)); });
+    var step = Math.ceil(cols.length / Math.max(1, Math.floor(iw / 56)));
+    cols.forEach(function (c, i) { if (i % step) return; out.push(h('text', { key: 'c' + i, x: pad.l + i * cw + cw / 2, y: H - pad.b + 16, className: 'ap-chart__tick', textAnchor: 'middle' }, o.formatX(c))); });
+    var at = o.shown ? cells[o.shown.point] : null;
+    if (at) out.push(h('text', { key: 'v', x: pad.l + cols.indexOf(at.x) * cw + cw / 2, y: pad.t + rows.indexOf(at.y) * ch + ch / 2 + 4, className: 'ap-chart__value', textAnchor: 'middle' }, o.formatY(at.v)));
     return out;
   }
   function Chart(p) {
@@ -2189,27 +2263,44 @@
     var W = useWidth(ref, parseFloat(p.width) || 560);
     var H = parseFloat(p.height) || 240;
     var kind = p.kind || 'bar';
+    var heat = kind === 'heatmap';
     var series = Array.isArray(p.series) ? p.series : [];
+    var cells = Array.isArray(p.cells) ? p.cells : [];
     var table = useValue(p.asTable, false, p.onTable);
+    var shown = useState(null), stop = useState(null);
+    var labels = p.labels || {};
+    var formatX = p.formatX || String, formatY = p.formatY || String;
+    var first = null;
+    if (heat) first = cells.length ? { series: 0, point: 0 } : null;
+    else series.some(function (s, i) { if ((s.points || []).length) { first = { series: i, point: 0 }; return true; } return false; });
+    function holds(at) { return !!at && (heat ? at.point < cells.length : at.point < ((series[at.series] || {}).points || []).length); }
+    var o = { stacked: p.stacked, formatX: formatX, formatY: formatY, onPoint: p.onPoint, focus: p.focus,
+      pointName: p.pointName || function (s, x, y) { return x + ': ' + y; },
+      shown: p.focus || (holds(shown[0]) ? shown[0] : null), stop: holds(stop[0]) ? stop[0] : first, show: shown[1], setStop: stop[1],
+      step: function (at, key) {
+        if (!heat) return chartStep(series, at, key);
+        var c = chartStepCell(cells, at.point, key);
+        return c === null ? null : { series: 0, point: c };
+      } };
     var pad = { l: 44, r: 16, t: 12, b: 28 };
-    var legend = series.length > 1 ? h('div', { className: 'ap-chart__legend' }, series.map(function (s, i) {
+    var legend = series.length > 1 && !heat ? h('div', { className: 'ap-chart__legend' }, series.map(function (s, i) {
       return h('span', { key: i, className: 'ap-chart__key' }, h('i', { style: { background: CHART_COLOURS[i % CHART_COLOURS.length] } }), s.name);
     })) : null;
     var body;
     if (table[0]) {
       var rows = [];
-      series.forEach(function (s) { (s.points || []).forEach(function (pt, i) { rows.push({ key: s.name + i, cells: [s.name, String(pt.x), String(pt.y)] }); }); });
-      if (kind === 'heatmap') rows = (p.cells || []).map(function (c, i) { return { key: i, cells: [String(c.y), String(c.x), String(c.v)] }; });
-      body = h(Table, { columns: [{ key: 's', label: kind === 'heatmap' ? (p.yLabel || 'Row') : 'Series' }, { key: 'x', label: p.xLabel || 'x' }, { key: 'y', label: kind === 'heatmap' ? 'Value' : (p.yLabel || 'y'), align: 'end' }], rows: rows, maxHeight: H, 'aria-label': p['aria-label'] });
+      series.forEach(function (s) { (s.points || []).forEach(function (pt, i) { rows.push({ key: s.name + i, cells: [s.name, formatX(pt.x), pt.label || formatY(pt.y)] }); }); });
+      if (heat) rows = cells.map(function (c, i) { return { key: i, cells: [String(c.y), formatX(c.x), formatY(c.v)] }; });
+      body = h(Table, { columns: [{ key: 's', label: heat ? (p.yLabel || labels.row || 'Row') : (labels.series || 'Series') }, { key: 'x', label: p.xLabel || labels.x || 'x' }, { key: 'y', label: heat ? (labels.value || 'Value') : (p.yLabel || labels.y || 'y'), align: 'end' }], rows: rows, maxHeight: H, 'aria-label': p['aria-label'] });
     } else {
-      body = h('svg', { className: 'ap-chart__svg', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': p['aria-label'] },
-        kind === 'heatmap' ? heatMarks(p.cells || [], W, H, { l: 12 + 7 * (p.cells || []).reduce(function (m, c) { return Math.max(m, String(c.y).length); }, 0), r: 8, t: 8, b: 24 }) : chartMarks(kind, series, W, H, pad, p.focus));
+      body = h('svg', { className: 'ap-chart__svg', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': p['aria-label'] },
+        heat ? heatMarks(cells, W, H, { l: 12 + 7 * cells.reduce(function (m, c) { return Math.max(m, String(c.y).length); }, 0), r: 8, t: 8, b: 24 }, o) : chartMarks(kind, series, W, H, pad, o));
     }
     return h('figure', { className: cx('ap-chart', p.className) },
       h('div', { className: 'ap-chart__head' }, has(p.title) ? h('span', { className: 'ap-chart__title' }, p.title) : h('span'), legend,
         h(Button, { size: 'xs', variant: 'plain', pressed: !!table[0], onClick: function () { table[1](!table[0]); } }, p.tableLabel || 'Show as table')),
       h('div', { ref: ref, className: 'ap-chart__plot' }, body),
-      has(p.yLabel) && !table[0] && kind !== 'heatmap' ? h('span', { className: 'ap-chart__axislabel' }, p.yLabel) : null);
+      has(p.yLabel) && !table[0] && !heat ? h('span', { className: 'ap-chart__axislabel' }, p.yLabel) : null);
   }
 
   // The frame around an extension's own canvas component: the one place a picture is not the system's. A fine edge,

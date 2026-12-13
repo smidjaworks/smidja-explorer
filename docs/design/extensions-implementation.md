@@ -15,7 +15,7 @@ Each step was one branch in its own worktree and one merge into `main`, with `wa
 - [Stage 2: the feature and the source lookup](#stage-2-the-feature-and-the-source-lookup)
 - [Stage 3: commands and events](#stage-3-commands-and-events)
 - [Stage 4: blocks and places](#stage-4-blocks-and-places)
-- [Stages 5 to 9: not started](#stages-5-to-9-not-started)
+- [Stages 5 to 9](#stages-5-to-9)
 - [Stage 10: the marketplace](#stage-10-the-marketplace)
 - [What runs through every step](#what-runs-through-every-step)
 - [Risks](#risks)
@@ -28,7 +28,8 @@ Each step was one branch in its own worktree and one merge into `main`, with `wa
 - **The chooser**: the app has no chooser of its own of library folders or files, so a form's `folder` and `file` fields show their value and do not open ([4.5](#45-the-profiles-blocks-and-fields), [4.6](#46-places-and-the-round-trip)). Board 205 and the design system's `Chooser` draw it, waiting for the owner's agreement before it is built. Add's Choose…, Windows' own dialog, is built ([2.5](#25-settings--extensions-and-the-viewers-sources)).
 - **A stall detector for the POST hooks**, for the owner to decide ([1.4](#14-internalextensionscall-the-client)).
 - **`ask`** on a command: shown disabled with "Needs a newer smidja explorer" until it is switched on ([3.1](#31-filescommand-and-the-menus), [4.4](#44-forms)).
-- **M4**, pictures (stage 5: `image` and `chart`), and **M5**, the canvas (stage 6); then the kits, `uv` and profile 2 (stages 7 to 9). [Stages 5 to 9](#stages-5-to-9-not-started).
+- **M5**, the canvas (stage 6); then the kits, `uv` and profile 2 (stages 7 to 9). [Stages 5 to 9](#stages-5-to-9).
+- **Left of M4** ([stage 5](#stage-5-pictures)): an image's `zoom`, the tab widened past measure for a picture (board 197, D3), and a look at the two blocks in the built app.
 - **The marketplace**: its hosting and key, and the static source published ([stage 10](#stage-10-the-marketplace)).
 - **Smaller pieces the built steps left**, each in its step's note: `file.bytes`, the per-extension switch of the never-send rules and `concurrency` above 1 (2.3, 3.4); the list's Publisher column and the page's README, changelog, Results and log buttons, developer mode and the start's dialog after a crash (2.5); an update waiting kept across starts, the double-click, Export (2.6; the drop on the window and Choose… are built); the command palette and keys bound to commands (3.1); the closest names suggested for an unknown tag (3.2); events recorded in Sent (3.3); Pause on the background line and its daily budget (3.4); a tile's menu in a `files` block (4.5); and 4.7's list of what it did not build.
 - **For smidja-extensions to fix**: its example manifest's `settings` place without `ui.settings` (1.2); its profile's §5.1 on which files the background line asks (3.4); the archive matcher's settings view holding `facts` (4.1); its SVG check, which should follow this app's allowlist (1.2).
@@ -44,7 +45,7 @@ The owner's choice (2026-12-09): the first extension built is the **dead-link ch
 | **M1c** | Find source online, through the source lookup sample | 2.3, 2.6, the viewer's part (4.7) | Built |
 | **M2** | A rule engine tags new files; commands of extensions in the menus | 3.1 to 3.5 | Built; the live check waits |
 | **M3** | An extension's panel in the viewer, its tabs and dialogs | 4.1 to 4.7 | Built; the live check waits |
-| **M4** | Maps and charts | 5.1 to 5.3 | Not started |
+| **M4** | Maps and charts | 5.1 to 5.3 | Built (2026-12-13); a look at the built app waits |
 | **M5** | The sample's Compare, a gesture timer | 6.1 to 6.3 | Not started |
 
 Each milestone is usable alone: the owner may stop after any of them.
@@ -409,9 +410,9 @@ As built (4.6's host reused: `extensionplace.ts`'s `place`, `act.go`, `blocks.Pa
 - **Not built**: moving the extensions' parts in Settings › Viewer; a failed refresh shows Failed rather than the last view with a notice; the toast when a removed extension's tab closes.
 - **Tests**: Go, `places_test.go` (a viewer part's round trip: shown, the refresh with the state, Find source online from the part then the view again, Use this source's claim kept; a place refused, denied or missing; a press after close); Vitest, `extensionshown.test.ts` (asks, gives up, states, refresh, a part's fold surviving a reload of the setting), `ui/blocks/golden.test.tsx` (every use case's golden view drawn in its place's frame), `tabs.test.ts` (an extension's tab, kept). The live check is left to the owner's run.
 
-## Stages 5 to 9: not started
+## Stages 5 to 9
 
-The plan as agreed; each step a branch, as the others were.
+Stage 5 is built; stages 6 to 9 are the plan as agreed, each step a branch, as the others were.
 
 ### Stage 5: pictures
 
@@ -433,6 +434,17 @@ The plan as agreed; each step a branch, as the others were.
 - The block over the component; a point's `ref` and `action`; ticks dropped in a panel.
 
 **Done when** a batch timeline and a similarity map work from the use cases' views. **About 300 lines.** **M4 reached.**
+
+As built (one branch, `feat/ext-m4`), where it differs:
+
+- **The checks** (`internal/extensions/blocks/pictures.go`) were built with 4.1: an image's size, its bytes sniffed against `mime` (PNG, JPEG, WebP, SVG by the icon's allowlist), 4 MiB a picture and 16 MiB a view, 500 hotspots inside the picture, a chart's kind, axes, 10 series and 5,000 points. New here: a hotspot kept after one left out carries `spot`, its place in the tool's list, which a press sends; an image carries its sum.
+- **The route** (5.1): the UI is never handed an image's bytes. `blocks.Served` gives the view for the UI, each image with `src` in place of `data`; `feature/extensions/pictures.go` names `/ext/<id>/image/<shown>.<sum>` (`api.RouteExtension`): the ID of the dialog or the place shown and the sum of the picture's data, so no store of tokens is kept, an address is good only while that view is kept and holds that picture, and a patch that leaves a picture alone leaves its address. `ExtensionService` hands `Dialog`, `ShowPlace`, a reply's view and a patch's blocks this way; `Extensions.ServePicture` answers from the view kept (`blocks.Picture`), with the type the check sniffed, `nosniff`, the sandbox policy of `/file/`, and an ETag asked again each time (`no-cache`), so nothing outlives the view. Not `serveMade`: nothing is made, the bytes are the tool's.
+- **`point`**: `api.ExtensionAct.Point` and `extensions.ActionRequest.Point`; Go sends it only when the action is the `clickable` of an image of the view and the point lies inside the picture.
+- **The components** (5.2): `frontend/src/ui/ImageMap.tsx` and `Chart.tsx` (its places worked out in `chartLayout.ts`), ported from the design system with its stylesheet unchanged, and the tokens `chart-1` to `chart-6`. Where the port went past the design system's component, the system took it in the same change (its `bundle.js`, README and typings): a chart's `onPoint`, one Tab stop with the arrow keys along and between series, `stacked`, `formatX`, `formatY`, `pointName` and `labels` (the words are the app's), a scale of numbers with its ticks for a line or a scatter whose every x is a number, a scale below 0 only for a value under it; a hotspot's ring on the keyboard's focus, and its press kept from what holds the picture. Hotspots go in the tool's order, not reading order.
+- **The blocks** (5.3, `ui/blocks/PictureBlocks.tsx`): a hotspot with an `action` sends it with `{"spot"}`, one with only a `ref` opens the viewer, and a `ref` shows the file's thumbnail in the tooltip (the place reads the hotspots' files with the view's others); a press outside the hotspots of a `clickable` image sends its action with `point` in the picture's pixels, to a tenth. A chart's point with an `action` sends `{"series", "x", "y"}`, one with only a `ref` opens the viewer; each point is read as "<series>, <x>: <y>"; a `time` axis is Unix milliseconds written as dates, numbers in the owner's language; a `heatmap` takes each series as a row and its points as the row's cells by `x`. Ticks drop by the place's width (one every 56 px at most), so a panel shows fewer.
+- **The use cases' views by hand**: `cmd/extfake -view <place>=<file>` serves a view's JSON as a tool tab of that ID (exttest's `SetView`), asking for what its manifest needs: `go run ./cmd/extfake -listen 127.0.0.1:7890 -view timeline=internal/extensions/testdata/use-cases/batch-timeline.view.json -view map=internal/extensions/testdata/use-cases/similarity-map.view.json`, added by its address (Add › address, developer's way). No change to the shared schema or to smidja-extensions.
+- **Not built**: `zoom` (checked and kept, not drawn: the system has no component for a picture over the window in the app); the tab widened past measure for a view whose first block is an image (board 197, D3); the series past six repeat the six colours.
+- **Tests**: Go, `blocks/served_test.go` (the served view, a picture by its sum, a hotspot's place), `feature/extensions/pictures_test.go` (an image served from the view kept, gone after a patch and after close; a point only for a clickable image), `exttest/fake_test.go` (a view per place); Vitest, `ui/ImageMap.test.tsx`, `ui/chartLayout.test.ts`, `ui/Chart.test.tsx`, `ui/blocks/PictureBlocks.test.tsx`, `extensionplace.test.ts` (the hotspots' files, a press's point); the use cases' golden views are drawn by `ui/blocks/golden.test.tsx` as before, now with their pictures.
 
 ### Stage 6: the canvas
 

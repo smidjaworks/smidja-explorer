@@ -1646,7 +1646,7 @@ export interface ImageMapProps {
   width?: number;
   /** The picture's own height in pixels. */
   height?: number;
-  /** Places to press: rect [x1, y1, x2, y2], poly [x, y, …]. preview, for a board, the colour of the file's preview shown on hover. */
+  /** Places to press: rect [x1, y1, x2, y2], poly [x, y, …]. preview, a CSS background shown over the label in the tooltip: the thumbnail of the file it names, a colour on a board. */
   hotspots?: {shape: 'rect' | 'poly', coords: number[], label: string, preview?: string}[];
   /** For a board: the hotspot under the pointer. */
   hovered?: number;
@@ -1687,6 +1687,18 @@ export interface ChartProps {
   onTable?: (table: boolean) => void;
   /** Default Show as table. */
   tableLabel?: string;
+  /** The names of the table's columns when the axes have none: over the series, a heatmap's rows and values, x and y. */
+  labels?: {series?: string, row?: string, value?: string, x?: string, y?: string};
+  /** A bar chart's series on top of each other, not side by side. */
+  stacked?: boolean;
+  /** An x as it is written under the plot and in the table: a date, a number in the owner's language. */
+  formatX?: (x: string | number) => string;
+  /** A value as it is written at the gridlines, beside a mark and in the table. */
+  formatY?: (y: number) => string;
+  /** A mark's name for a screen reader, from its series, its x and its value as written. Default x: y. */
+  pointName?: (series: string, x: string, y: string) => string;
+  /** A press, Enter or Space on a mark; of a heatmap, series 0 and the cell's index. */
+  onPoint?: (at: {series: number, point: number}) => void;
   /** What the chart shows, for screen readers. */
   'aria-label'?: string;
 }
