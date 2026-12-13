@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
-<!-- 208 Browse › an extension's page -->
+<!-- 208 Discover › an extension's page -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 208, an extension's page in Browse: what it does, its versions and levels, what it asks, who signed it, where it is listed (stage 10.3, 10.4; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: From shows only when two sources list it; Versions lists the revoked ones with the reason; below the least level, a Banner with Open the setting and Install off; an update signed by a new key of the publisher is accepted when the list gives it. The README (About), What was checked and What changed under Versions built 2026-12-11 on feat/ext-market-readme, from the marketplace's index (its decision 0015). Taking over the updates of one installed from a file or another source, on the same key and after a confirmation, built 2026-12-11 on feat/ext-take-over-updates" style="display: flex">Built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 208, an extension's page in Discover: what it does, its versions and levels, what it asks, who signed it, where it is listed (stage 10.3, 10.4; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: From shows only when two sources list it; Versions lists the revoked ones with the reason; below the least level, a Banner with Open the setting and Install off; an update signed by a new key of the publisher is accepted when the list gives it. The README (About), What was checked and What changed under Versions built 2026-12-11 on feat/ext-market-readme, from the marketplace's index (its decision 0015). Taking over the updates of one installed from a file or another source, on the same key and after a confirmation, built 2026-12-11 on feat/ext-take-over-updates" style="display: flex">Built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -29,7 +29,7 @@ body{margin:0}
 </div>
 <div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 24px">
 
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Browse</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Discover</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
 <x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="book" size="48"></x-import>
 <div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px">
@@ -94,7 +94,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Installed, an update listed</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="download">Update to 1.2.0…</x-import><span style="color: var(--mute)">2.1 MB · opens the review first</span></div>
-<span style="color: var(--mute)">Installed from this source at 1.1.2: the head's button is Update. It opens the review of an update (boards 192 and 210): only what is new. Browse's card says 1.2.0 to review.</span>
+<span style="color: var(--mute)">Installed from this source at 1.1.2: the head's button is Update. It opens the review of an update (boards 192 and 210): only what is new. Discover's card says 1.2.0 to review.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -246,12 +246,12 @@ const newKey = [
   { label: "Endorsed", value: "By the earlier key, checked by the smidja marketplace" },
 ];
 const keys = [
-  "Tab goes Browse, Install (or Update, Open on Installed), From when shown, then the parts in reading order.",
-  "Browse goes back to the list, its search and filters kept.",
+  "Tab goes Discover, Install (or Update, Open on Installed), From when shown, then the parts in reading order.",
+  "Discover goes back to the list, its search and filters kept.",
   "Versions is a Table: Up and Down move the row, Enter on a row that fits opens its review (an older version, said there).",
 ];
 const goCalls = [
-  { label: "Item", value: "MarketService.Item(source, name) MarketItemDetails: from the verified list kept, no request; the item as Browse has it, with its versions (level, published, size, fits), permissions, hosts, runtime, licence, repository, publisher, key, proved identities, the source's name and kind, and the version installed here and where from; the versions the list revokes with the reason and when; belowLevel on the item and each version" },
+  { label: "Item", value: "MarketService.Item(source, name) MarketItemDetails: from the verified list kept, no request; the item as Discover has it, with its versions (level, published, size, fits), permissions, hosts, runtime, licence, repository, publisher, key, proved identities, the source's name and kind, and the version installed here and where from; the versions the list revokes with the reason and when; belowLevel on the item and each version" },
   { label: "README", value: "MarketService.Readme(source, name, version) string: the README read apart (readmeUrl, at most readmeSize, checked against readmeSha256 and as UTF-8), once a run; a request in Privacy › Sent (market_readme); \"\" when the list gives none" },
   { label: "Notes and checks", value: "In the list: each MarketVersion's notes (its CHANGELOG section, Markdown, at most 4 KiB) and checks ({id, by}: source or publisher); readme says whether there is a README" },
 ];

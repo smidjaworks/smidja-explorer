@@ -13,30 +13,54 @@ import { nameOf } from "../modelnames";
 import * as ctx from "../tagcontext";
 import * as tm from "../tagmanager";
 import { Button, Field, PropertyList, ReorderList } from "../ui";
+import { TagFold, suggestedSummary } from "./TagManagerFolds";
 
 export interface TagContextProps {
   tag: api.Tag;
 }
 
-/** The tag's links: a press opens one in the browser, a drag or Ctrl+Shift+Up and Down orders them, the cross takes one off; an address and a title add one. */
+/** The tag's links: a press opens one in the browser, a drag or Ctrl+Shift+Up and Down orders them, the cross takes one off; Add a link opens the address and title of a new one. None says "No links" beside it, the longer hint on hover (board 243). */
 export function TagLinks({ tag }: TagContextProps): JSX.Element {
+  const [adding, setAdding] = useState(false);
   const links = ctx.linksOf(tag);
   const move = (from: number, to: number): void => void tm.setLinks(ctx.moved(links, from, to));
+  const room = links.length < ctx.MAX_LINKS;
   return (
     <div class="tagman__links">
-      <span class="tagman__note">{t("tagman.links")}</span>
-      <ReorderList
-        aria-label={t("tagman.links")}
-        items={links.map(ctx.linkRow)}
-        empty={t("tagman.links.none")}
-        moveHint={t("tagman.links.move")}
-        onMove={move}
-        onPress={(at) => void ctx.openLink(links[at]?.url ?? "")}
-        onRemove={(at) => void tm.setLinks(links.filter((_, i) => i !== at))}
-        removeLabel={(name) => t("tagman.links.remove", { name })}
-      />
-      {links.length < ctx.MAX_LINKS ? <AddLink links={links} /> : null}
-      <span class="tagman__note">{t("tagman.links.hint")}</span>
+      <span class="tagman__note" title={t("tagman.links.hint")}>
+        {t("tagman.links")}
+      </span>
+      {links.length > 0 ? (
+        <ReorderList
+          aria-label={t("tagman.links")}
+          items={links.map(ctx.linkRow)}
+          moveHint={t("tagman.links.move")}
+          onMove={move}
+          onPress={(at) => void ctx.openLink(links[at]?.url ?? "")}
+          onRemove={(at) => void tm.setLinks(links.filter((_, i) => i !== at))}
+          removeLabel={(name) => t("tagman.links.remove", { name })}
+        />
+      ) : null}
+      {room && adding ? <AddLink links={links} /> : null}
+      {room && !adding ? <AddLinkButton none={links.length === 0} onAdd={() => setAdding(true)} /> : null}
+    </div>
+  );
+}
+
+export interface AddLinkButtonProps {
+  /** No link yet: "No links" stands before the button, the hint on hover. */
+  none: boolean;
+  onAdd: () => void;
+}
+
+/** Add a link, after "No links" while there is none. */
+function AddLinkButton({ none, onAdd }: AddLinkButtonProps): JSX.Element {
+  return (
+    <div class="tagman__empty">
+      {none ? <span title={t("tagman.links.hint")}>{t("tagman.links.none")}</span> : null}
+      <Button size="sm" variant="plain" icon="plus" onClick={onAdd}>
+        {t("tagman.links.addOne")}
+      </Button>
     </div>
   );
 }
@@ -93,15 +117,14 @@ function howRows(how: api.TagSuggestedBy): { label: string; value: string }[] {
   ];
 }
 
-/** How the tag is suggested from the descriptions, for a describing kind. */
+/** How the tag is suggested from the descriptions, for a describing kind; folded with its line (board 243). */
 export function HowSuggested({ tag }: TagContextProps): JSX.Element | null {
   useEffect(() => void ctx.loadHow(tag.id), [tag.id, tag.name, tag.description, tag.aliases?.length]);
   const how = ctx.how.value;
   if (!how?.describes) return null;
   return (
-    <div class="tagman__counts tagman__scoring">
-      <span class="tagman__note">{t("tagman.how")}</span>
+    <TagFold part="tagSuggested" title={t("tagman.how")} summary={suggestedSummary(how)}>
       <PropertyList items={howRows(how)} />
-    </div>
+    </TagFold>
   );
 }

@@ -113,7 +113,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Its source failed</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="tools.kanaworks.jp's list is out of date." action="Try again" style="display: block">It is past its expiry and is not used: the source has stopped signing it, or an old copy answered.</x-import>
-<span style="color: var(--mute)">The same Banner as Browse's (board 207), over the table, for each source the installed ones came from whose read failed.</span>
+<span style="color: var(--mute)">The same Banner as Discover's (board 207), over the table, for each source the installed ones came from whose read failed.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -163,7 +163,7 @@ const sections = [
   { title: "Data", rows: [{ label: "Backup and transfer" }, { label: "Thumbnails" }, { label: "Storage" }] },
   { title: "App", rows: [{ label: "Window and tray" }, { label: "Appearance" }, { label: "Language" }, { label: "Privacy" }, { label: "Assistants (MCP)" }, { label: "Extensions", current: true, note: "3 on" }, { label: "Keyboard" }, { label: "Updates" }, { label: "About and diagnostics" }] },
 ];
-const segments = [{ value: "installed", label: "Installed" }, { value: "browse", label: "Browse" }, { value: "updates", label: "Updates (4)" }];
+const segments = [{ value: "installed", label: "Installed" }, { value: "browse", label: "Discover" }, { value: "updates", label: "Updates (4)" }];
 const headEnd = R ? R.createElement('span', { style: { display: 'inline-flex', gap: '8px' } }, mk('Button', { size: 'sm' }, 'Review all…'), mk('Button', { size: 'sm', variant: 'plain', icon: 'refresh' }, 'Check now')) : null;
 const dailySwitch = mk('Switch', { defaultChecked: true, 'aria-label': 'Look for extension updates once a day' });
 const updCols = [
@@ -236,7 +236,7 @@ const rules = [
   { n: "6", text: "Below the least level, an update is not offered (Update not offered, board 211); the installed one keeps running." },
 ];
 const questions = [
-  { n: "U1", text: "An extension installed from a file, later listed by a source with the same key: look for its updates there? Recommended: yes, once the owner has opened its page or Browse shows it, with the source named on Installed." },
+  { n: "U1", text: "An extension installed from a file, later listed by a source with the same key: look for its updates there? Recommended: yes, once the owner has opened its page or Discover shows it, with the source named on Installed." },
   { n: "U2", text: "Update all without a review for updates that ask nothing new? Recommended: no; Review all is one dialog with everything folded, so it is one press more, and nothing changes unseen." },
 ];
 return { yes: true, no: false, w640: 640, updPerms, permWords, sections, segments, headEnd, dailySwitch, updCols, updRows, updColsAll, updRowsAll, all, listCols, listRows, toastActions, keys, goCalls, rules, questions };
