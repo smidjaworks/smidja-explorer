@@ -10,7 +10,7 @@
 
 import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FaceGroupRow, FaceSet, FacesOverview, ShownFace } from "../api";
+import type { FaceGroupRow, FaceSet, FacesOverview, FileFace, ShownFace } from "../api";
 import { startedApp } from "../test/app";
 import { dupRow } from "../test/fakeDuplicates";
 import { noFacesFound, setKey } from "../test/fakeFaces";
@@ -250,6 +250,52 @@ describe("the People tab", () => {
     await screen.findByRole("heading", { name: "These 4 faces look like one person" });
     fireEvent.click(screen.getByRole("button", { name: "Show again" }));
     await vi.waitFor(() => expect(fake.faces.shown).toEqual([{ file: 30, face: 1 }]));
+  });
+
+  it("reads the list and the set again after an answer given in the viewer over it, so the face leaves Suggested (board 213)", async () => {
+    const { fake, api } = await opened();
+    const suggested = await screen.findByRole("group", { name: "Faces suggested for Mira Hoshi" });
+    expect(within(suggested).getAllByRole("button")).toHaveLength(2);
+    // The photo of the first suggested face, as the viewer reads it, and what Go answers after Not Mira Hoshi.
+    const inPhoto: FileFace = {
+      number: 1,
+      box: face(41).box,
+      score: 0.9,
+      counts: true,
+      read: true,
+      failed: false,
+      taken: 0,
+      suggested: 7,
+      suggestedScore: 0.91,
+      answers: [],
+      drawn: false,
+      byBox: false,
+    };
+    const mira = { tag: 7, name: "Mira Hoshi", byFace: true, faces: 2, photos: 2, waiting: 1, face: face(40, 7) };
+    fake.faces.overview = { ...overview(), people: [mira] };
+    fake.faces.sets.set(setKey({ kind: "waiting", tag: 7, group: NO }), [face(42, 7, 0.55)]);
+    const faces = await import("../faces");
+    await act(async () => {
+      expect(await faces.answerSuggested(41, inPhoto, "no")).toBe(true);
+    });
+    expect(api.setFace).toHaveBeenCalledWith(41, 7, inPhoto.box, "no");
+    await vi.waitFor(() =>
+      expect(
+        within(screen.getByRole("group", { name: "Faces suggested for Mira Hoshi" })).getAllByRole("button"),
+      ).toHaveLength(1),
+    );
+    expect(screen.getByText("2 confirmed faces in 2 photos; 1 suggested waits for your answer.")).toBeTruthy();
+  });
+
+  it("reads the list again after an undo, which may have taken an answer back", async () => {
+    const { api } = await opened();
+    await screen.findByRole("heading", { name: /^Mira Hoshi/ });
+    const reads = vi.mocked(api.facesOverview).mock.calls.length;
+    const undo = await import("../undo");
+    await act(async () => {
+      await undo.undoStep(1);
+    });
+    await vi.waitFor(() => expect(vi.mocked(api.facesOverview).mock.calls.length).toBeGreaterThan(reads));
   });
 
   it("holds the list still and offers the faces that came once their count held still", async () => {
