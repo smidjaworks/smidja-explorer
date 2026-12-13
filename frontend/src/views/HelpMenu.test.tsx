@@ -4,11 +4,13 @@ import * as keyhelp from "../keyhelp";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-describe("the Help menu (board 178)", () => {
-  it("lists the keyboard shortcuts with ? or F1, then About and diagnostics", async () => {
+describe("the Help menu (boards 138 and 178)", () => {
+  it("lists the guide with F1, the keyboard shortcuts with ?, what is new, then About and diagnostics (board 138)", async () => {
     const { helpItems } = await import("./HelpMenu");
     expect(helpItems()).toEqual([
-      { value: "keys", label: "Keyboard shortcuts", hint: "? or F1" },
+      { value: "guide", label: "User guide", hint: "F1" },
+      { value: "keys", label: "Keyboard shortcuts", hint: "?" },
+      { value: "new", label: "What is new in this version" },
       "-",
       { value: "about", label: "About and diagnostics" },
     ]);

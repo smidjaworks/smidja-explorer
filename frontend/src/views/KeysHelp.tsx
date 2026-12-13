@@ -10,7 +10,9 @@ import { keysText } from "../commandtext";
 import { formatKey, t } from "../i18n";
 import * as help from "../keyhelp";
 import { commandFor, isTyping } from "../keymap";
-import { Dialog, Field, Heading, KeyHints, useWindowKey, type KeyHint } from "../ui";
+import { GUIDE_KEYS } from "../guidelinks";
+import { openGuide } from "../tabs";
+import { Button, Dialog, Field, Heading, KeyHints, useWindowKey, type KeyHint } from "../ui";
 import { questionAsked } from "./takesKeys";
 
 /** The help's width: three groups side by side (board 13); the Dialog keeps it inside the window. */
@@ -110,6 +112,22 @@ export function KeySearch({ value, onChange }: KeySearchProps): JSX.Element {
   );
 }
 
+/** The one way on, to the guide's Keyboard shortcuts article (board 138, D6). */
+function GuideFoot(): JSX.Element {
+  const open = (): void => {
+    help.hide();
+    openGuide({ id: GUIDE_KEYS });
+  };
+  return (
+    <span class="keys-help__guide">
+      <span class="keys-help__mute">{t("help.guideFoot")}</span>
+      <Button variant="plain" size="xs" icon="help" onClick={open}>
+        {t("help.guideButton")}
+      </Button>
+    </span>
+  );
+}
+
 /** The help over the window, or nothing while it is closed. */
 export function KeysHelp(): JSX.Element | null {
   useHelpKey();
@@ -128,6 +146,7 @@ function OpenHelp(): JSX.Element {
         </div>
         <KeyGroups search={search} />
         <span class="keys-help__mute">{t("help.note")}</span>
+        <GuideFoot />
       </div>
     </Dialog>
   );

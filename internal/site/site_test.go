@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"reflib/internal/userguide"
 )
 
 func sources(t *testing.T) Sources {
@@ -42,7 +44,7 @@ func TestBuildMakesEveryPageInBothLanguages(t *testing.T) {
 	src := sources(t)
 	o := readOutline(t, src.Guide)
 	pages := []string{"", "screenshots/", "features/", "download/", "privacy/", "credits/", "guide/"}
-	for _, f := range Written(src.Guide, o) {
+	for _, f := range userguide.Written(src.Guide, o) {
 		pages = append(pages, "guide/"+f+"/")
 	}
 	for _, lang := range Langs {
@@ -100,13 +102,13 @@ func checkLink(t *testing.T, files Files, from, link string) {
 	}
 }
 
-func readOutline(t *testing.T, guide fs.FS) Outline {
+func readOutline(t *testing.T, guide fs.FS) userguide.Outline {
 	t.Helper()
 	src, err := fs.ReadFile(guide, "outline.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	o, err := ReadOutline(src)
+	o, err := userguide.ReadOutline(src)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,16 +125,16 @@ var (
 func TestGuideArticlesInBothLanguages(t *testing.T) {
 	guide := sources(t).Guide
 	o := readOutline(t, guide)
-	written := Written(guide, o)
+	written := userguide.Written(guide, o)
 	if len(written) == 0 {
 		t.Fatal("no article written")
 	}
 	for _, f := range written {
-		en, err := ReadArticle(guide, "en", f)
+		en, err := userguide.ReadArticle(guide, "en", f)
 		if err != nil {
 			t.Fatal(err)
 		}
-		cs, err := ReadArticle(guide, "cs", f)
+		cs, err := userguide.ReadArticle(guide, "cs", f)
 		if err != nil {
 			t.Errorf("%s: no Czech article: %v", f, err)
 			continue
@@ -141,9 +143,9 @@ func TestGuideArticlesInBothLanguages(t *testing.T) {
 	}
 }
 
-func checkPair(t *testing.T, f string, en, cs Article) {
+func checkPair(t *testing.T, f string, en, cs userguide.Article) {
 	t.Helper()
-	for _, a := range []Article{en, cs} {
+	for _, a := range []userguide.Article{en, cs} {
 		if a.Front.ID != "guide."+f {
 			t.Errorf("%s/%s.md: id %q, want guide.%s", a.Lang, f, a.Front.ID, f)
 		}
@@ -151,8 +153,8 @@ func checkPair(t *testing.T, f string, en, cs Article) {
 			t.Errorf("%s/%s.md: the header lacks a title, a lead or the minutes", a.Lang, f)
 		}
 	}
-	if cs.Front.TranslatedFrom != BodyHash(en.Body) {
-		t.Errorf("cs/%s.md: translatedFrom is not the English body's SHA-256 %s: translate it again", f, BodyHash(en.Body))
+	if cs.Front.TranslatedFrom != userguide.BodyHash(en.Body) {
+		t.Errorf("cs/%s.md: translatedFrom is not the English body's SHA-256 %s: translate it again", f, userguide.BodyHash(en.Body))
 	}
 	if a, b := len(h2.FindAll(en.Body, -1)), len(h2.FindAll(cs.Body, -1)); a != b {
 		t.Errorf("%s: %d sections in English, %d in Czech", f, a, b)
@@ -174,7 +176,7 @@ func TestOutlineAndChaptersInStep(t *testing.T) {
 	src := sources(t)
 	o := readOutline(t, src.Guide)
 	outline, _ := fs.ReadFile(src.Guide, "outline.md")
-	written := Written(src.Guide, o)
+	written := userguide.Written(src.Guide, o)
 	for _, c := range o.Chapters {
 		for _, f := range c.Files {
 			marked := bytes.Contains(outline, []byte("(`"+f+"`, written)"))
@@ -186,7 +188,7 @@ func TestOutlineAndChaptersInStep(t *testing.T) {
 	for _, lang := range Langs {
 		text := readText(t, src.Site, lang)
 		for _, f := range written {
-			a, err := ReadArticle(src.Guide, lang, f)
+			a, err := userguide.ReadArticle(src.Guide, lang, f)
 			if err != nil {
 				continue
 			}

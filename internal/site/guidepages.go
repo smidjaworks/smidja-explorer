@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"reflib/internal/userguide"
 )
 
 // articleLink is how a page links an article of the guide by its file name: written, a link; in the outline but
@@ -25,9 +27,9 @@ func (b *builder) articleLink(p *Page) func(file string) (string, bool, error) {
 // guidePicture is an article's picture, "../img/<lang>/<file>", as the page links it.
 func (b *builder) guidePicture(p *Page) func(dest string) (Picture, error) {
 	return func(dest string) (Picture, error) {
-		name := strings.TrimPrefix(dest, "../")
-		if !strings.HasPrefix(name, "img/"+p.Lang+"/") || strings.Contains(strings.TrimPrefix(name, "img/"), "..") {
-			return Picture{}, fmt.Errorf("a picture at %q: an article shows its own language's pictures, ../img/%s/", dest, p.Lang)
+		name, err := userguide.PictureName(dest, p.Lang)
+		if err != nil {
+			return Picture{}, err
 		}
 		w, h, err := size(b.src.Guide, name)
 		if err != nil {
@@ -67,7 +69,7 @@ type GuideHomeData struct {
 type ArticleData struct {
 	Chapter  string
 	Article  Rendered
-	Front    Front
+	Front    userguide.Front
 	Meta     string
 	Chapters []ChapterEntry
 	Sections []Section
@@ -78,11 +80,11 @@ type ArticleData struct {
 }
 
 // guide reads and renders every written article of a language, in the outline's order.
-func (b *builder) guide(lang string) ([]Article, []Rendered, error) {
-	var arts []Article
+func (b *builder) guide(lang string) ([]userguide.Article, []Rendered, error) {
+	var arts []userguide.Article
 	var outs []Rendered
 	for _, f := range b.written {
-		a, err := ReadArticle(b.src.Guide, lang, f)
+		a, err := userguide.ReadArticle(b.src.Guide, lang, f)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -98,7 +100,7 @@ func (b *builder) guide(lang string) ([]Article, []Rendered, error) {
 }
 
 // chapters groups the written articles by the outline's chapters, as page p links them.
-func (b *builder) chapters(p *Page, arts []Article, outs []Rendered, current string) []ChapterEntry {
+func (b *builder) chapters(p *Page, arts []userguide.Article, outs []Rendered, current string) []ChapterEntry {
 	var out []ChapterEntry
 	for _, ct := range p.T.Chapters {
 		c := ChapterEntry{Title: ct.Title, Lead: ct.Lead}
@@ -118,7 +120,7 @@ func (b *builder) chapters(p *Page, arts []Article, outs []Rendered, current str
 	return out
 }
 
-func (b *builder) entry(p *Page, a Article, out Rendered) Entry {
+func (b *builder) entry(p *Page, a userguide.Article, out Rendered) Entry {
 	return Entry{
 		File: a.File, Title: a.Front.Title, Lead: a.Front.Lead, Href: p.href("guide/" + a.File + "/"),
 		Minutes: plural(p.T.Nav.Minutes, p.Lang, a.Front.Minutes), Sections: out.Sections,
@@ -139,7 +141,7 @@ func (b *builder) guideHome(lang string) error {
 }
 
 // searchIndex writes guide/search.json: each article's title, lead and sections, its address from the guide's home.
-func (b *builder) searchIndex(p *Page, arts []Article, outs []Rendered) error {
+func (b *builder) searchIndex(p *Page, arts []userguide.Article, outs []Rendered) error {
 	entries := make([]Entry, 0, len(arts))
 	for i, a := range arts {
 		e := b.entry(p, a, outs[i])

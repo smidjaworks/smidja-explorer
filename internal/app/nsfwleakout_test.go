@@ -49,6 +49,8 @@ var leftOut = map[string]string{
 		Model.ShowModelFiles Server.CheckServer Server.Server Server.SetServer Server.SetServerKey Server.StartServer
 		Server.StartServerAgain Server.StopServer Tag.CompareTaggers Tag.CancelComparison Tag.ComparisonState Tag.ComparisonReport
 		Tag.CaptionCalibration Tag.Scoring Sequence.Learning Sequence.SetLearning Role.SetRoleRule`,
+	"the user guide built into the app: its articles, no file of the library": `
+		Guide.Article Guide.Contents Guide.Search`,
 	"the app's own updates": `
 		Updates.Check Updates.Download Updates.Install Updates.InstallAtQuit Updates.OpenReleasePage Updates.Pause Updates.Resume
 		Updates.Seen Updates.SetEvery Updates.Skip Updates.Status Updates.Stop Updates.Unskip`,

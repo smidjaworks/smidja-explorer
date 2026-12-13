@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"reflib/internal/userguide"
 )
 
 // The statuses a feature has (board 202, D2): in the version the site is written for, built and still being
@@ -176,7 +178,7 @@ func (b *builder) featureGroup(lang string, g FeatureGroup, t FeaturesText, mark
 // checkFeatures holds site/features.json to its own rules: a known chapter and status per row, the card's
 // column only on what is built, an article for what is in the version, a line of the plan for what is planned
 // (board 202, D3, D4, D8).
-func checkFeatures(l FeatureList, o Outline, written []string) error {
+func checkFeatures(l FeatureList, o userguide.Outline, written []string) error {
 	chapters := map[string]bool{}
 	for _, c := range o.Chapters {
 		chapters[c.Key] = true

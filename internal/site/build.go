@@ -1,7 +1,8 @@
 // Package site builds the product's static site (ADR 0064): the home page, the screenshots, the features,
 // download, privacy and picture credits from site/, and the user guide from docs/guide, in English and Czech,
-// styled by the design system's own stylesheet. It reads through fs.FS and returns the files; cmd/site writes
-// them. Every link is relative, so the same files work under any address (GitHub Pages'
+// styled by the design system's own stylesheet; the guide's articles are read by internal/userguide, as the
+// app's Guide tab reads them. It reads through fs.FS and returns the files; cmd/site writes them. Every link is
+// relative, so the same files work under any address (GitHub Pages'
 // <user>.github.io/<repo>, a domain later).
 //
 // Its sources in site/: site.json, the name and the release;
@@ -26,6 +27,8 @@ import (
 	"path"
 	"sort"
 	"strings"
+
+	"reflib/internal/userguide"
 )
 
 // Sources are the folders the site is built from.
@@ -49,7 +52,7 @@ type builder struct {
 	src     Sources
 	cfg     Config
 	text    map[string]*Text
-	outline Outline
+	outline userguide.Outline
 	written []string
 	demo    Demo
 	// featureList is site/features.json, the Features page's table (board 202).
@@ -104,10 +107,10 @@ func (b *builder) load() error {
 	if err != nil {
 		return err
 	}
-	if b.outline, err = ReadOutline(src); err != nil {
+	if b.outline, err = userguide.ReadOutline(src); err != nil {
 		return err
 	}
-	b.written = Written(b.src.Guide, b.outline)
+	b.written = userguide.Written(b.src.Guide, b.outline)
 	if err := readJSON(b.src.Site, "demo.json", &b.demo); err != nil {
 		return err
 	}

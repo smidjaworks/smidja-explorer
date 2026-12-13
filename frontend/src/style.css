@@ -2072,6 +2072,14 @@ textarea {
   color: var(--mute);
 }
 
+/* The help's foot: the one way on, to the guide (board 138, D6). */
+.keys-help__guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
 .keys-help__search {
   flex: 1 1 var(--column-sm);
   min-width: 0;
@@ -4459,4 +4467,102 @@ a {
 .dupes__thumb {
   display: block;
   width: calc(2 * var(--thumb-xs));
+}
+
+/* ---- the Guide tab (boards 139 and 141): the contents or the results, the
+   article at the reading width, On this page; under the medium breakpoint
+   the picker over the article ---- */
+
+.guide {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.guide__rail,
+.guide__side {
+  display: flex;
+  flex: 0 0 var(--column-md);
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  padding: var(--space-2);
+  overflow: auto;
+}
+
+.guide__side {
+  flex-basis: var(--column-sm);
+}
+
+.guide__contents,
+.guide__sections {
+  display: flex;
+  flex-direction: column;
+}
+
+.guide__count,
+.guide__web {
+  padding: 0 var(--space-1);
+  color: var(--mute);
+}
+
+.guide__article {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+
+.guide__reading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-6);
+}
+
+.guide__reading > * {
+  width: 100%;
+  max-width: var(--measure-text);
+}
+
+.guide__matches {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.guide__matchesText {
+  flex: 1;
+  color: var(--mute);
+}
+
+.guide__picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.guide__pickerbar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.guide:has(.guide__picker) {
+  flex-direction: column;
+}
+
+@media (max-width: 640px) {
+  .guide__reading {
+    padding: var(--space-4);
+  }
 }

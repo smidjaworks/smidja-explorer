@@ -1,16 +1,19 @@
 // The first start's card (board 177), in place of the Not in the library
 // banner while there is no library folder: what a library folder is, the
 // open folder made one, another folder added, and where the data folder is
-// with Change…, before anything is put in it. The only markup written here is
+// with Change…, before anything is put in it; Read Getting started opens
+// the guide beside it (board 138, D7). The only markup written here is
 // layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import * as data from "../datafolder";
 import * as start from "../firststart";
+import { GUIDE_FIRST } from "../guidelinks";
 import { t } from "../i18n";
 import * as library from "../library";
 import * as s from "../state";
+import { openGuide } from "../tabs";
 import { Button, Card } from "../ui";
 import { ConfirmMove } from "./DataFolder";
 
@@ -55,6 +58,9 @@ export function FirstStartCard(): JSX.Element | null {
         <div class="first-start__actions">
           <MakeButton />
           <Button onClick={() => void library.add(t("settings.library.pick"))}>{t("firstStart.addOther")}</Button>
+          <Button variant="plain" icon="help" onClick={() => openGuide({ id: GUIDE_FIRST })}>
+            {t("firstStart.guide")}
+          </Button>
         </div>
         <DataPlace />
       </div>

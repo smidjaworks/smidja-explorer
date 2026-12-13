@@ -180,6 +180,7 @@ export const groups = [
       row("queueFocus", key("queue", "section.focus")),
       row("history", tab("tab.history")),
       row("extensions", tab("tab.extensions")),
+      row("guide", key("guideKey", "open")),
       row("quit", tab("app.quit")),
     ],
   },
@@ -214,6 +215,7 @@ const tools = {
   fileLog: "help.group.fileLog",
   extensions: "help.group.extensions",
   settings: "help.group.settings",
+  guide: "help.group.guide",
 } as const satisfies Partial<Record<Scope, PlainKey>>;
 
 export type ToolScope = keyof typeof tools;

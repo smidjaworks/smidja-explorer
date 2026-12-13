@@ -19,6 +19,7 @@ import (
 	"reflib/internal/app/feature/exchanges"
 	"reflib/internal/app/feature/extensions"
 	"reflib/internal/app/feature/folderimport"
+	"reflib/internal/app/feature/guidetab"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/metafiles"
 	"reflib/internal/app/feature/modelmanager"
@@ -62,6 +63,7 @@ func leakServices(k *Core) map[string]any {
 		"NewExtensionService":       extensions.NewExtensionService(k.Extensions),
 		"NewExtensionMarketService": extensions.NewExtensionMarketService(k.Extensions),
 		"NewService":                (*modelmanager.Service)(nil),
+		"NewGuideService":           (*guidetab.GuideService)(nil),
 	}
 }
 

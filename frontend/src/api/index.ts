@@ -25,6 +25,7 @@ export * from "./fileops";
 export * from "./files";
 export * from "./folderimport";
 export * from "./folders";
+export * from "./guide";
 export * from "./jobs";
 export * from "./language";
 export * from "./metadata";

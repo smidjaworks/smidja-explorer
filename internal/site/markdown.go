@@ -7,7 +7,6 @@ import (
 	"html"
 	"html/template"
 	"strings"
-	"unicode"
 
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
@@ -15,7 +14,8 @@ import (
 	"github.com/yuin/goldmark/renderer"
 	gmtext "github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
-	"golang.org/x/text/unicode/norm"
+
+	"reflib/internal/userguide"
 )
 
 // Picture is an image an article shows, as the page links it: its address and its size in pixels.
@@ -125,7 +125,7 @@ func (t *tidy) node(n ast.Node) error {
 }
 
 func (t *tidy) heading(h *ast.Heading) error {
-	words := plain(h, t.src)
+	words := userguide.Plain(h, t.src)
 	switch {
 	case h.Level == 1 && t.title == "":
 		t.title = words
@@ -146,7 +146,7 @@ func (t *tidy) heading(h *ast.Heading) error {
 		id = "related"
 	}
 	if id == "" {
-		id = Slug(words)
+		id = userguide.Slug(words)
 	}
 	if t.ids[id] {
 		return fmt.Errorf("two sections named %q", id)
@@ -176,10 +176,9 @@ func (t *tidy) callout(q *ast.Blockquote) error {
 	if !ok || em.Level != 2 {
 		return errors.New("a quote that is not a callout: start it with **Note**, **Tip** or **Caution: …**")
 	}
-	kind, title, _ := strings.Cut(plain(em, t.src), ":")
-	tone := map[string]string{"Note": toneNote, "Tip": toneTip, "Caution": toneCaution}[kind]
+	tone, title := userguide.CalloutTone(userguide.Plain(em, t.src))
 	if tone == "" {
-		return fmt.Errorf("a callout of kind %q", kind)
+		return fmt.Errorf("a callout of kind %q", userguide.Plain(em, t.src))
 	}
 	p.RemoveChild(p, em)
 	if first, ok := p.FirstChild().(*ast.Text); ok && len(bytes.TrimSpace(first.Segment.Value(t.src))) == 0 {
@@ -189,20 +188,16 @@ func (t *tidy) callout(q *ast.Blockquote) error {
 		q.RemoveChild(q, p)
 	}
 	q.SetAttributeString("tone", []byte(tone))
-	q.SetAttributeString("title", []byte(capital(strings.TrimSpace(title))))
+	q.SetAttributeString("title", []byte(title))
 	return nil
 }
 
 func (t *tidy) link(l *ast.Link) error {
-	dest := string(l.Destination)
-	if strings.HasPrefix(dest, "https://") || strings.HasPrefix(dest, "#") {
-		return nil
+	file, anchor, external, err := userguide.LinkTo(string(l.Destination))
+	if external || err != nil {
+		return err
 	}
-	file, anchor, _ := strings.Cut(dest, "#")
-	if !strings.HasSuffix(file, ".md") || strings.Contains(file, "/") {
-		return fmt.Errorf("a link to %q: link an article by its file name", dest)
-	}
-	href, written, err := t.r.Article(strings.TrimSuffix(file, ".md"))
+	href, written, err := t.r.Article(file)
 	if err != nil {
 		return err
 	}
@@ -272,54 +267,6 @@ func (t *tidy) fence(f *ast.FencedCodeBlock) error {
 	}
 }
 
-// plain is the words of a node, without their marks.
-func plain(n ast.Node, src []byte) string {
-	var b strings.Builder
-	_ = ast.Walk(n, func(c ast.Node, entering bool) (ast.WalkStatus, error) {
-		if !entering {
-			return ast.WalkContinue, nil
-		}
-		switch v := c.(type) {
-		case *ast.Text:
-			b.Write(v.Segment.Value(src))
-			if v.SoftLineBreak() || v.HardLineBreak() {
-				b.WriteByte(' ')
-			}
-		case *ast.String:
-			b.Write(v.Value)
-		case *ast.CodeSpan:
-			for g := v.FirstChild(); g != nil; g = g.NextSibling() {
-				if tx, ok := g.(*ast.Text); ok {
-					b.Write(tx.Segment.Value(src))
-				}
-			}
-			return ast.WalkSkipChildren, nil
-		}
-		return ast.WalkContinue, nil
-	})
-	return strings.TrimSpace(b.String())
-}
-
-// Slug is a heading's anchor: its words in lower case without diacritics, joined by hyphens.
-func Slug(words string) string {
-	var b strings.Builder
-	dash := false
-	for _, r := range norm.NFD.String(strings.ToLower(words)) {
-		switch {
-		case unicode.Is(unicode.Mn, r):
-		case unicode.IsLetter(r) || unicode.IsDigit(r):
-			if dash && b.Len() > 0 {
-				b.WriteByte('-')
-			}
-			b.WriteRune(r)
-			dash = false
-		default:
-			dash = true
-		}
-	}
-	return b.String()
-}
-
 // sections gathers the page's h2s and the words under each; the words before the first h2 are a section
 // without an anchor.
 func sections(doc ast.Node, src []byte) []Section {
@@ -327,7 +274,7 @@ func sections(doc ast.Node, src []byte) []Section {
 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
 		if h, ok := n.(*ast.Heading); ok && h.Level == 2 {
 			id, _ := h.AttributeString("id")
-			out = append(out, Section{ID: string(asBytes(id)), Title: plain(h, src)})
+			out = append(out, Section{ID: string(asBytes(id)), Title: userguide.Plain(h, src)})
 			continue
 		}
 		last := &out[len(out)-1]
@@ -345,15 +292,7 @@ func blockWords(n ast.Node, src []byte) string {
 		}
 		return b.String()
 	}
-	return plain(n, src)
+	return userguide.Plain(n, src)
 }
 
 func esc(s string) string { return html.EscapeString(s) }
-
-// capital starts a callout's title with a capital, as a heading is written ("Caution: your answers…").
-func capital(s string) string {
-	for i, r := range s {
-		return string(unicode.ToUpper(r)) + s[i+len(string(r)):]
-	}
-	return s
-}

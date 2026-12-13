@@ -1,0 +1,30 @@
+{
+  "name": "guide",
+  "about": "The Guide tab (boards 138 to 142): F1 opens the article for the folder, Help's User guide the guide, the search finds Ctrl+Z and opens Undo with its matches marked, F3 steps through them, Esc clears the search; then the folder's Help shows its lines.",
+  "steps": [
+    { "do": "wait", "name": "Settings", "role": "button", "timeout": "2m", "label": "the window is up" },
+    { "do": "pause", "for": "2s" },
+    { "do": "keys", "keys": ["f1"], "label": "the article for the folder" },
+    { "do": "wait", "name": "On this page", "label": "the Guide tab is open" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "guide-f1" },
+    { "do": "type", "name": "Search the guide", "role": "edit", "text": "ctrl+z" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "guide-search" },
+    { "do": "keys", "keys": ["enter"], "label": "the first result, at its first match" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "guide-match" },
+    { "do": "keys", "keys": ["f3"], "label": "the next match" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "guide-next-match" },
+    { "do": "keys", "keys": ["esc"], "label": "the search cleared" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "guide-cleared" },
+    { "do": "keys", "keys": ["ctrl+w"], "label": "the Guide tab closed, back to the folder, where the toolbar has Help" },
+    { "do": "pause", "for": "1s" },
+    { "do": "invoke", "name": "Help", "role": "button" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "help-menu" },
+    { "do": "tree", "file": "guide" }
+  ]
+}

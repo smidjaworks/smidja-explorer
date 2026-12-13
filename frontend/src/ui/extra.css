@@ -119,3 +119,10 @@ dialog.ap-dialog--wide {
   border-radius: 11px;
   font-weight: 500;
 }
+
+/* Figure: the built guide's picture is an image of the app, where the design system's boards draw its components. */
+.ap-figure__frame > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}

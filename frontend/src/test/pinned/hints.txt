@@ -74,6 +74,8 @@ key.grey	cs	G
 key.grey	en	G
 key.groupStep	cs	Ctrl Šipka nahoru, Ctrl Šipka dolů
 key.groupStep	en	Ctrl Up, Ctrl Down
+key.guide	cs	F1
+key.guide	en	F1
 key.history	cs	Ctrl H
 key.history	en	Ctrl H
 key.importHere	cs	Ctrl I

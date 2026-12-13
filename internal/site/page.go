@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"html/template"
 	"strings"
+
+	"reflib/internal/userguide"
 )
 
 // Link is a link as a page draws it: its words, its address from that page, and whether it is the page itself.
@@ -89,7 +91,7 @@ func (b *builder) footer(p *Page) []FootCol {
 		if i == 2 {
 			break
 		}
-		if a, err := ReadArticle(b.src.Guide, p.Lang, f); err == nil {
+		if a, err := userguide.ReadArticle(b.src.Guide, p.Lang, f); err == nil {
 			guide = append(guide, Link{Label: a.Front.Title, Href: p.href("guide/" + f + "/")})
 		}
 	}
