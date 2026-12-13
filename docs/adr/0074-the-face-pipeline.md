@@ -8,7 +8,7 @@ The owner finds faces missed, false faces, and people not matched or matched wro
 
 - **Missed.** The detector sees a photo once, letterboxed to its input (640 px for YuNet). On a 6000 px photo, a face under about 90 px is lost, so the least side of 40 px is never the real limit. There is only one upright pass.
 - **False.** Boxes are kept from a score of 0.6, and nothing checks that the five points form a face.
-- **Matched.** A tag has one centre (or one linear rule), so a person in different looks is covered only near the average. Each face has one embedding.
+- **Matched.** A tag has one centre, so a person in different looks is covered only near the average. Each face has one embedding.
 - **Not measured.** The gate's set ([0065](0065-recognising-a-person-by-face.md) §9, LFW) has large faces turned to the camera, so it shows none of these.
 
 Fixing these one model at a time would tie each fix to YuNet and SFace. The owner asked for a generic implementation.
@@ -29,7 +29,7 @@ The steps are pure Go in `internal/faces` (`steps.go`, `views.go`, `filters.go`,
 | | join | each view's boxes and points placed back in the picture through the view's inverse matrix; a box within 2 px of a tile's inner edge dropped, as another tile holds it whole; overlaps dropped (`KeepFaces`), at most 64 kept; `MostFaces` bounds the faces read per file |
 | | `Filter` | `score` (the least score kept; the decode starts at the lowest the filters keep); `shape` (the five points in the box, the eyes on one side of the nose and the mouth corners on the same side, the nose between eyes and mouth, sensible lengths) |
 | Embedding | `EmbedView` | `aligned` (the matrix of `faces.Align`); `mirrored` (the same, flipped); the views' vectors averaged and of unit length, one vector per face as before |
-| Matching | `classify.Centres` | when a tag has at least `from` examples, they are joined into clumps by average linkage while the two most alike clumps' mean cosine is at least `apart`; clumps of at least `least` faces become centres, at most `most`, each vetoed by the counter-examples as the linear rule is; a face scores its nearest. With fewer than two clumps, one centre as before |
+| Matching | `classify.Centres` | when a tag has at least `from` examples, they are joined into clumps by average linkage while the two most alike clumps' mean cosine is at least `apart`; clumps of at least `least` faces become centres, at most `most`, each on the scale of the examples the calibration was measured with ([0065](0065-recognising-a-person-by-face.md) §7); a face scores its nearest. With fewer than two clumps, one centre as before. The faces the owner rejected move no centre |
 
 The owner's draw box (0065 §8) keeps its own look (`DetectIn`). The owner's marks (Not a face, a face drawn) are applied as before. A dropped face carries no reason code; the tag's panel counts what it counted before.
 

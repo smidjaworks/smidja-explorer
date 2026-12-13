@@ -10,6 +10,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/merge"
+	"reflib/internal/vectors"
 )
 
 // The match by face (ADR 0065 §7): a tag's rule fitted by FitFace on the
@@ -17,21 +18,20 @@ import (
 // by its best face. The evidence is face_match's: a row per rule kind as
 // the classifier's, with the box of the face that gave each score.
 
-// FaceKinds are the kinds a rule on faces has: there is no phrase for a
-// face.
+// FaceKinds are the kinds a face_match row may have. A rule on faces is a
+// centroid (FaceVersion 5); the linear kind is that of the rules of the
+// versions before, named here so that their evidence is found and
+// dropped when a tag is fitted again, and their rules retired.
 var FaceKinds = []c.RuleKind{c.RuleCentroid, c.RuleLinear}
 
 // FaceVersion is the version of the fitting of the rules on faces, stored
 // with each and kept apart from Version, the picture classifier's: rules
 // of another version are fitted again. 3 scores a face by the
 // recogniser's own calibration and no longer by Platt scaling against the
-// library's other faces; 4 may give a rule several centres.
-const FaceVersion = 4
-
-// RejectedCeiling is the most a face the owner rejected scores under the
-// tag's linear rule: well under ExampleFloor, so faces much like it fall
-// under the floor with it.
-const RejectedCeiling = 0.3
+// library's other faces; 4 may give a rule several centres; 5 fits a
+// centroid only, the rejected faces changing nothing, on the scale of as
+// many examples as the calibration was measured with.
+const FaceVersion = 5
 
 // FitFace fits a tag's rule on its example faces (ADR 0065 §7); ok is
 // false with fewer than MinPositives, or for a recogniser whose scale is
@@ -40,17 +40,17 @@ const RejectedCeiling = 0.3
 // embedding model's: nothing is fitted against the library's other
 // faces, so the score does not move with how many the library has.
 //
-//   - The centroid's vector is the examples' normalised mean; with
-//     f.Centres, the examples split into clumps of different looks give a
-//     centre each, held one after another in the weights, and a face is
-//     scored by its nearest (FaceScore, ADR 0074 §2).
-//   - The linear rule's, from negatives enough, is the vector nearest
-//     that mean under which no negative scores more than RejectedCeiling
-//     (vetoed): the centroid, less what the rejected faces share with it.
-//     A face rejected as a wrong match is lowered, and faces like it with
-//     it; the person's own faces lose only what they share with those.
+// The rule is a centroid, whatever the owner rejected: its vector is the
+// examples' mean on the scale of f.MeasuredWith examples (centreOf);
+// with f.Centres, the examples split into clumps of different looks give
+// a centre each, held one after another in the weights, and a face is
+// scored by its nearest (FaceScore, ADR 0074 §2).
 //
-// ex.Background is not read. It stops with ctx's error when ctx ends.
+// ex.Negatives are counted and no more: a face the owner rejected lies
+// along the person's own direction, having scored as a match, so a rule
+// pushed away from such faces loses the person's own. A rejected face
+// stays out by the owner's answer (ScanFaces' Refused). ex.Background is
+// not read. It stops with ctx's error when ctx ends.
 func FitFace(ctx context.Context, f Fitting, ex Examples) (c.ClassifierRule, bool, error) {
 	if err := ctx.Err(); err != nil {
 		return c.ClassifierRule{}, false, err
@@ -58,62 +58,53 @@ func FitFace(ctx context.Context, f Fitting, ex Examples) (c.ClassifierRule, boo
 	if len(ex.Positives) < MinPositives || !f.Scale.Calibrated() {
 		return c.ClassifierRule{}, false, nil
 	}
-	centres, ok := centresOf(ex.Positives, f.Centres)
+	centres, ok := centresOf(ex.Positives, f.Centres, f.MeasuredWith)
 	rule := c.ClassifierRule{
 		Tag: f.Tag, Model: f.Model, Kind: c.RuleCentroid, Positives: len(ex.Positives), Negatives: len(ex.Negatives),
 		CalibA: f.Scale.Logit, CalibB: f.Scale.Bias, Version: FaceVersion, FittedAt: f.At,
+		Weights: slices.Concat(centres...),
 	}
-	if ok && linearReady(len(ex.Positives), len(ex.Negatives)) {
-		// The cosine at which the calibration gives the ceiling.
-		most := (logit(RejectedCeiling) - f.Scale.Bias) / f.Scale.Logit
-		rule.Kind = c.RuleLinear
-		for i, ce := range centres {
-			centres[i] = vetoed(ce, ex.Negatives, most)
-		}
-	}
-	rule.Weights = slices.Concat(centres...)
 	return rule, ok, nil
 }
 
-// logit is the log-odds of a probability.
-func logit(p float64) float64 { return math.Log(p / (1 - p)) }
-
-// vetoRounds bounds vetoed's passes over the negatives; it settles in a
-// few.
-const vetoRounds = 200
-
-// vetoed is the vector nearest centre whose dot product with every
-// negative is at most the given one: centre less a share of each negative
-// that would score more, found by Hildreth's method, a pass over the
-// negatives at a time until none moves.
-func vetoed(centre []float32, negatives [][]float32, most float64) []float32 {
-	w := make([]float64, len(centre))
-	addScaled(w, centre, 1)
-	held := make([]float64, len(negatives)) // each negative's share taken out so far
-	for range vetoRounds {
-		moved := 0.0
-		for j, n := range negatives {
-			size := dot(n, n)
-			if len(n) != len(w) || size == 0 {
-				continue
-			}
-			over := -most
-			for i, x := range n {
-				over += w[i] * float64(x)
-			}
-			next := max(0, held[j]+over/size)
-			addScaled(w, n, held[j]-next)
-			moved, held[j] = max(moved, math.Abs(next-held[j])), next
-		}
-		if moved < 1e-7 {
-			break
-		}
+// centreOf is the centre of example faces, the rule's vector: their mean
+// on the scale of measuredWith examples. ok is false when they have no
+// mean.
+//
+// A face's cosine to the mean of n examples grows with n, a stranger's
+// as much as the person's own: with every face a unit vector, the mean m
+// of n has the squared length alike + (1 - alike)/n, where alike is the
+// examples' mean cosine to one another, and a face's cosine to it is its
+// dot product with m over that length. The more examples, the shorter
+// the mean and the higher every cosine. The recogniser's calibration was
+// measured with rules of measuredWith examples, so the mean is divided
+// by the length the mean of measuredWith such examples would have,
+// sqrt(alike + (1 - alike)/measuredWith): a face scores as it would
+// against that many, however many there are. alike is read from the
+// examples themselves, as (n × |m|² - 1) / (n - 1); no other face is
+// read. With measuredWith examples or fewer, or none given, the mean is
+// of unit length.
+func centreOf(examples [][]float32, measuredWith int) ([]float32, bool) {
+	unit, ok := vectors.Mean(examples)
+	n := float64(len(examples))
+	if !ok || measuredWith < 2 || len(examples) <= measuredWith {
+		return unit, ok
 	}
-	out := make([]float32, len(w))
-	for i, x := range w {
-		out[i] = float32(x)
+	sum := sumOf(examples, len(unit))
+	var length2 float64 // the mean's squared length
+	for _, x := range sum {
+		length2 += (x / n) * (x / n)
 	}
-	return out
+	alike := (n*length2 - 1) / (n - 1)
+	at := alike + (1-alike)/float64(measuredWith)
+	if at <= 0 {
+		return unit, true
+	}
+	scale := float32(math.Sqrt(length2 / at))
+	for i := range unit {
+		unit[i] *= scale
+	}
+	return unit, true
 }
 
 // FaceTrusts are the match's counted models on a recogniser, for
@@ -149,10 +140,16 @@ type FaceHit struct {
 	Face int
 }
 
-// ScanFaces scores every picture's faces with the rules. A picture's
-// probability for a rule is its best face's, written from ExampleFloor. It
-// stops with ctx's error when ctx ends.
-func ScanFaces(ctx context.Context, views FaceViews, rules []c.ClassifierRule) (map[c.FileID][]FaceHit, error) {
+// Refused are the faces the owner said are not a tag's person, by tag: a
+// face refused gives its tag no score, so the owner's answer alone keeps
+// it out, and the picture's other faces are still matched (ADR 0065 §7).
+type Refused map[c.TagID]map[c.FaceRef]bool
+
+// ScanFaces scores every picture's faces with the rules, the faces
+// refused for a rule's tag left out. A picture's probability for a rule
+// is its best face's, written from ExampleFloor. It stops with ctx's
+// error when ctx ends.
+func ScanFaces(ctx context.Context, views FaceViews, rules []c.ClassifierRule, refused Refused) (map[c.FileID][]FaceHit, error) {
 	out := map[c.FileID][]FaceHit{}
 	n := 0
 	for file, faces := range views {
@@ -160,7 +157,7 @@ func ScanFaces(ctx context.Context, views FaceViews, rules []c.ClassifierRule) (
 			return nil, err
 		}
 		for _, r := range rules {
-			if hit, ok := bestFace(r, faces); ok {
+			if hit, ok := bestFace(r, file, faces, refused[r.Tag]); ok {
 				out[file] = append(out[file], hit)
 			}
 		}
@@ -168,12 +165,13 @@ func ScanFaces(ctx context.Context, views FaceViews, rules []c.ClassifierRule) (
 	return out, nil
 }
 
-// bestFace is the rule's hit on the faces: the one that scores best, the
-// lower number of two that score the same; ok is false under the floor.
-func bestFace(r c.ClassifierRule, faces []c.ViewVector) (FaceHit, bool) {
+// bestFace is the rule's hit on a picture's faces, those refused left
+// out: the one that scores best, the lower number of two that score the
+// same; ok is false under the floor.
+func bestFace(r c.ClassifierRule, file c.FileID, faces []c.ViewVector, refused map[c.FaceRef]bool) (FaceHit, bool) {
 	best := FaceHit{Hit: Hit{Tag: r.Tag, Kind: r.Kind, P: -1}}
 	for _, f := range faces {
-		if f.View.Kind != c.ViewFace || !centresFit(r, f.Vec) {
+		if f.View.Kind != c.ViewFace || !centresFit(r, f.Vec) || refused[c.FaceRef{File: file, Face: f.View.Index}] {
 			continue
 		}
 		if p := FaceScore(r, f.Vec); p > best.P || (p == best.P && f.View.Index < best.Face) {
@@ -204,68 +202,46 @@ func centresFit(r c.ClassifierRule, v []float32) bool {
 	return len(v) > 0 && len(r.Weights) >= len(v) && len(r.Weights)%len(v) == 0
 }
 
-// ChangedFaces lists, by ID, the files whose hits differ between two
-// scans: a tag gained or lost, another face, or a probability moved by
-// Moved or more.
-func ChangedFaces(before, after map[c.FileID][]FaceHit) []c.FileID {
-	var out []c.FileID
-	for file, hits := range after {
-		if !sameFaceHits(before[file], hits) {
-			out = append(out, file)
-		}
-	}
-	for file := range before {
-		if _, ok := after[file]; !ok {
-			out = append(out, file)
-		}
-	}
-	slices.Sort(out)
-	return out
-}
-
-func sameFaceHits(a, b []FaceHit) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for _, x := range a {
-		i := slices.IndexFunc(b, func(y FaceHit) bool { return y.Tag == x.Tag })
-		if i < 0 || b[i].Kind != x.Kind || b[i].Face != x.Face || abs(b[i].P-x.P) >= Moved {
-			return false
-		}
-	}
-	return true
-}
-
 // faceScore is a tag's entry of a face_match row.
 type faceScore struct {
 	score uint16
 	box   [4]float64
 }
 
+// FaceUpdate is what a file's face_match evidence is written again with:
+// the recogniser, the box of a face by its number, and which tags were
+// scored again (nil is every tag). With Exact a row is written whenever
+// a score changed; without, a row whose tags and faces are the same and
+// whose scores moved by less than Moved is left as it is.
+type FaceUpdate struct {
+	Recogniser string
+	Box        func(face int) (c.FaceBox, bool)
+	Redone     func(c.TagID) bool
+	Exact      bool
+}
+
 // UpdateFaces is how a file's face_match evidence on a recogniser changes
 // when the rules of some tags scored it again, as Update is for the
-// classifier's: box gives the box of a face by its number, and a hit
-// whose face has none is left out. redone says which tags were scored
-// again; nil is every tag.
-func UpdateFaces(have []c.Evidence, file c.FileID, recogniser string, hits []FaceHit, box func(face int) (c.FaceBox, bool), redone func(c.TagID) bool) Rewrite {
+// classifier's. A hit whose face has no box is left out.
+func UpdateFaces(have []c.Evidence, file c.FileID, hits []FaceHit, u FaceUpdate) Rewrite {
 	var out Rewrite
 	for _, kind := range FaceKinds {
-		model := EvidenceModel(kind, recogniser)
+		model := EvidenceModel(kind, u.Recogniser)
 		old, stored := storedFaces(have, model)
 		next := map[c.TagID]faceScore{}
 		for tag, s := range old {
-			if redone != nil && !redone(tag) {
+			if u.Redone != nil && !u.Redone(tag) {
 				next[tag] = s
 			}
 		}
 		for _, h := range hits {
-			if b, ok := box(h.Face); ok && h.Kind == kind {
+			if b, ok := u.Box(h.Face); ok && h.Kind == kind {
 				b = b.Rounded()
 				next[h.Tag] = faceScore{score: thousandths(h.P), box: [4]float64{b.X, b.Y, b.W, b.H}}
 			}
 		}
 		switch {
-		case maps.Equal(old, next):
+		case maps.Equal(old, next) || (!u.Exact && sameFaceScores(old, next)):
 		case len(next) == 0 && stored:
 			out.Drop = append(out.Drop, model)
 		case len(next) > 0:
@@ -273,6 +249,21 @@ func UpdateFaces(have []c.Evidence, file c.FileID, recogniser string, hits []Fac
 		}
 	}
 	return out
+}
+
+// sameFaceScores says whether two rows name the same tags by the same
+// faces, no score moved by Moved or more.
+func sameFaceScores(a, b map[c.TagID]faceScore) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for tag, x := range a {
+		y, ok := b[tag]
+		if !ok || x.box != y.box || abs(float64(x.score)-float64(y.score)) >= Moved*1000 {
+			return false
+		}
+	}
+	return true
 }
 
 // storedFaces reads the file's face_match row of the model; stored is

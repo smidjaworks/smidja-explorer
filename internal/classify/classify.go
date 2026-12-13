@@ -17,7 +17,9 @@
 // answers (FitScale, board 134); a picture scored by its best face, with
 // evidence that names the face's box (faces.go, ADR 0065 §7), against one
 // centre or, for a person in several looks, the nearest of a few
-// (centres.go, ADR 0074).
+// (centres.go, ADR 0074). A rule on faces is a centroid only, on the
+// scale of the examples the recogniser's calibration was measured with,
+// and a face the owner said is not the person is left out of the scan.
 package classify
 
 import (

@@ -101,11 +101,12 @@ func (e CatalogueEntry) LicenceKey() string {
 // not 4.699), and logit_bias; zero for a model that has none.
 //
 // A face recogniser's is its calibration of a face's cosine to a person's
-// example faces (FaceMatch), in the same form: the slope, and the bias
-// that puts a half at its cosine.
+// example faces (FaceMatch), in the same form: the slope, the bias that
+// puts a half at its cosine, and how many examples it was measured with.
 func (e CatalogueEntry) Scale() Scale {
 	if e.Faces != nil && e.Faces.Match.whole() {
-		return Scale{Logit: e.Faces.Match.Slope, Bias: -e.Faces.Match.Slope * e.Faces.Match.Half}
+		m := e.Faces.Match
+		return Scale{Logit: m.Slope, Bias: -m.Slope * m.Half, Examples: m.Examples}
 	}
 	return Scale{Logit: e.LogitScale, Bias: e.LogitBias}
 }

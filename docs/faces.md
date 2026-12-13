@@ -52,15 +52,17 @@ The owner's own marks still win: a face marked **Not a face** is dropped, and a 
 - in a confirmed picture with one face, that face;
 - in a confirmed picture with several faces, the one clearly nearest the other examples.
 
-Faces the owner said are *not* this person are kept as counter-examples.
+Faces the owner said are *not* this person are never examples, and are never matched for that person again: the answer alone keeps such a face out (step 11).
 
 **Step 10, fit a rule.** From five examples, Go makes a rule for the tag:
 
-- **Centroid**: the average of the examples. *On.*
-- **Linear**: the average nudged away from the counter-examples, so a look-alike the owner rejected stays out. *On, when there are counter-examples.*
+- **Centroid**: the average of the examples. *On, and the only rule for faces.*
+- **Linear**: the average nudged away from the faces the owner rejected. *No longer used for faces.* A face rejected on the People page had scored as a match, so it lies in the same direction as the person's own faces; a rule pushed away from five or ten such faces pushed the person's own faces under the floor with them, and their suggestions vanished. The picture classifier keeps its linear rule; only faces lost it.
 - **Several centres**: when there are enough examples and they fall into clearly different looks (costumes, make-up, years apart), one centre for each look, and a face is compared with the nearest. *Off:* the test set has every person in one look, so it could not show a gain yet.
 
-**Step 11, score.** A face's score is how close its vector is to the rule (the *cosine*), turned into a probability by the recogniser's own calibration. It never depends on how many other people are in the library. A picture's score is the score of its best face.
+**Step 11, score.** A face's score is how close its vector is to the rule (the *cosine*), turned into a probability by the recogniser's own calibration. It never depends on how many other people are in the library. A picture's score is the score of its best face, a face the owner said is not this person left out.
+
+The score also does not rise with the number of examples. The average of many faces is steadier than the average of few, so every face, a stranger's as much as the person's own, comes out closer to the average of 50 examples than to the average of 5: by about 4 in 100 for SFace on the test photos, and more for a person whose examples differ more from each other. The calibration was measured with rules of 5 examples (the catalogue's `examples` beside `half` and `slope`), so a rule of more examples is brought back to that scale: Go reads from the examples themselves how alike they are, works out how long the average of 5 such faces would be, and scales the rule by it. A person with 5 examples scores exactly as before; a person with 50 scores as they would with 5.
 
 **Step 12, evidence.** A score of 0.5 or more is written as `face_match` evidence, with the box of the face that gave it. The merge joins it with the other evidence, so a face match alone becomes a suggestion from about 0.71 and is otherwise Not sure. The suggestion then waits in **Review**, where **Why** shows the matched face.
 
@@ -72,7 +74,7 @@ The app remembers, for each face model, the steps its stored work was made with 
 |---|---|
 | A view or a filter, or another detector | Part 1 for every photo, then part 2 for every face, then part 3 |
 | An embed view, or another recogniser | Part 2 for every face, then part 3 |
-| The centres, or the calibration | Part 3 only: every tag with the switch on is fitted again |
+| The centres, the calibration, or the way a rule is fitted | Part 3 only: every tag with the switch on is fitted again |
 | An answer in Review or on a face | Part 3 for that tag |
 
 An answer on the **People** page or in the viewer goes in this order:
@@ -102,4 +104,18 @@ A step is turned on only if it beats what was there before on public photo sets 
 
 So on large photos about a quarter more faces are found, and more than twice as many of the small ones, with a quarter fewer false boxes; on ordinary photos a third fewer false boxes, for 4 in 100 faces the detector was least sure of. Matching found every person's other photos at Not sure or above, and named no one else, before and after. The whole table, with the steps that stayed off, is in [ADR 0074](adr/0074-the-face-pipeline.md) §5.
 
-The first start of this version looks at the faces of every photo again once, since YuNet's steps changed.
+The first start of that version looked at the faces of every photo again once, since YuNet's steps changed.
+
+The match with many examples is held by `TestTheFaceMatchWithManyExamplesWithTheRealModels`: the 24 people of the LFW set with 35 photos or more, 55 of each at most, among 400 strangers. For SFace, on 2026-12-13, for the 9 people with 55 photos (45 photos looked for, 13,410 pictures of other people):
+
+| | 5 examples | 15 | 30 | 50 | 50, and 10 pictures rejected |
+|---|---|---|---|---|---|
+| Before: own photos at 0.5 or more, at 0.71 or more | 100%, 100% | 100%, 100% | 100%, 100% | 100%, 100% | 95.6%, 88.9% |
+| Before: own photos' median score | 0.92 | 0.93 | 0.94 | 0.94 | 0.92 (the lowest twentieth at 0.53) |
+| Before: other people's pictures at 0.5 or more | 18 | 16 | 16 | 16 | 0 |
+| Now: own photos at 0.5 or more, at 0.71 or more | 100%, 100% | 100%, 100% | 100%, 100% | 100%, 100% | 100%, 100% |
+| Now: own photos' median score | 0.92 | 0.92 | 0.92 | 0.93 | 0.93 (the lowest twentieth at 0.87) |
+| Now: other people's pictures at 0.5 or more | 18 | 15 | 15 | 15 | 3, each waiting for an answer |
+
+The other people's pictures that score highest score as the person's own photos do (the highest at 0.90, ten of them at 0.71 or more). The set files a photo of several people under one name, so these most likely show the person beside the one named; this was not checked by eye. Rejecting them is then what an owner does on rejecting a look-alike that is too alike, and before, it cost the person's own photos. The first start of this version fits every person again once (part 3 only): no photo is looked at again.
+

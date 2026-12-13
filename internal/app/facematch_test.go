@@ -38,6 +38,10 @@ type faceMatchRig struct {
 // 0.5 to the examples' centre.
 var faceScale = classify.Scale{Logit: 8, Bias: -4}
 
+// faceMeasuredWith is how many examples the tests' calibration counts as
+// measured with.
+const faceMeasuredWith = 5
+
 // faceGroupCut is the fake recogniser's cut for the groups of faces.
 const faceGroupCut = 0.5
 
@@ -69,7 +73,7 @@ func newFaceMatchRig(t *testing.T) *faceMatchRig {
 	must(t, r.lib.SetTagByFace(r.ctx, 0, r.anna, true))
 	r.k.Faces = NewFaceMatch(r.lib, r.vecs)
 	r.k.Faces.Models = func() (FaceModels, bool) {
-		return FaceModels{Detector: faceDetector, Recogniser: faceRecogniser, Scale: faceScale}, true
+		return FaceModels{Detector: faceDetector, Recogniser: faceRecogniser, Scale: faceScale, MeasuredWith: faceMeasuredWith}, true
 	}
 	return r
 }
@@ -242,9 +246,12 @@ func TestRulesOfAnotherFittingAreFittedAgain(t *testing.T) {
 	}
 }
 
-// A look-alike the owner rejects on five pictures is matched no more: the
-// rule is linear from then, and the person's own pictures stay.
-func TestRejectedLookAlikesAreMatchedNoMore(t *testing.T) {
+// A look-alike the owner rejects on five pictures changes nothing in the
+// rule (ADR 0065 §7): it stays the centroid, the same one, the person's
+// own pictures stay matched, and so do the look-alike's other pictures,
+// until the owner answers them. A rejected picture is out by its answer:
+// the merge and the People page name no tag rejected on a picture.
+func TestRejectedLookAlikesLeaveTheRuleAndThePersonsOwnPictures(t *testing.T) {
 	t.Parallel()
 	r := newFaceMatchRig(t)
 	twin := r.gen.At(r.centre, 0.75)
@@ -254,6 +261,7 @@ func TestRejectedLookAlikesAreMatchedNoMore(t *testing.T) {
 	}
 	r.confirm(t, r.photos[:5]...)
 	r.pass(t)
+	centroid, _ := r.faceRule(t)
 	before := r.matched(t)
 	for _, f := range alike {
 		if _, ok := before[f]; !ok {
@@ -263,18 +271,120 @@ func TestRejectedLookAlikesAreMatchedNoMore(t *testing.T) {
 	must(t, r.lib.SettleTags(r.ctx, 0, alike[:5], []c.TagDecision{{Tag: r.anna, State: c.TagRejected}}))
 	r.pass(t)
 	rule, _ := r.faceRule(t)
-	if rule.Kind != c.RuleLinear || rule.Negatives != 5 {
-		t.Fatalf("the rule after five rejections: %+v", rule)
+	if rule.Kind != c.RuleCentroid || rule.Negatives != 5 || !slices.Equal(rule.Weights, centroid.Weights) {
+		t.Fatalf("the rule after five rejections: %s, %d negatives, moved %v", rule.Kind, rule.Negatives, !slices.Equal(rule.Weights, centroid.Weights))
 	}
 	after := r.matched(t)
-	for _, f := range alike {
-		if m, ok := after[f]; ok {
-			t.Errorf("the look-alike in file %d is still matched at %.2f, %.2f before", f, m.P, before[f].P)
+	for _, f := range slices.Concat(r.photos[5:annaIn], alike[5:]) {
+		if m, ok := after[f]; !ok || m.P != before[f].P {
+			t.Errorf("file %d, matched at %.2f before the rejections, is at %.2f now (%v)", f, before[f].P, m.P, ok)
 		}
+	}
+}
+
+// A face the owner said is not the person gives the tag no score (ADR
+// 0065 §7): its picture's evidence goes while the rule stays as it was,
+// the picture's other face is matched in its place when it is hers, and
+// the answer taken back brings the match back. It is no example either.
+func TestAFaceSaidNotToBeThePersonIsMatchedNoMore(t *testing.T) {
+	t.Parallel()
+	r := newFaceMatchRig(t)
+	twin := r.gen.At(r.centre, 0.75)
+	alone, beside := r.photos[annaIn+10], r.photos[annaIn+11]
+	r.putFaces(t, alone, c.FileFaces{Width: 640, Height: 480, Faces: []c.Face{firstBox}}, [][]float32{r.gen.At(twin, 0.9)})
+	r.putFaces(t, beside, c.FileFaces{Width: 640, Height: 480, Faces: []c.Face{firstBox, secondBox}},
+		[][]float32{r.gen.At(twin, 0.95), r.gen.At(r.centre, 0.7)})
+	r.confirm(t, r.photos[:5]...)
+	r.pass(t)
+	centroid, _ := r.faceRule(t)
+	before := r.matched(t)
+	if a, b := before[alone], before[beside]; !a.Box.SameFace(firstBox.Box()) || !b.Box.SameFace(firstBox.Box()) {
+		t.Fatalf("the look-alike's faces are no matches: %+v, %+v", a, b)
+	}
+	say := func(file c.FileID) {
+		t.Helper()
+		must(t, r.lib.SetTagFace(r.ctx, 0, c.TagFace{File: file, Tag: r.anna, Box: firstBox.Box(), Answer: c.FaceNo}))
+		must(t, r.lib.MarkClassifierDue(r.ctx, []c.TagID{r.anna}))
+		r.pass(t)
+	}
+	say(alone)
+	say(beside)
+	rule, _ := r.faceRule(t)
+	if rule.Kind != c.RuleCentroid || rule.Positives != 5 || rule.Negatives != 2 || !slices.Equal(rule.Weights, centroid.Weights) {
+		t.Fatalf("the rule after the answers: %s of %d and %d", rule.Kind, rule.Positives, rule.Negatives)
+	}
+	after := r.matched(t)
+	if m, ok := after[alone]; ok {
+		t.Errorf("the face said not to be her is still matched, at %.2f", m.P)
+	}
+	if m, ok := after[beside]; !ok || !m.Box.SameFace(secondBox.Box()) {
+		t.Errorf("the other face of the picture is not matched in its place: %+v, %v", m, ok)
 	}
 	for _, f := range r.photos[5:annaIn] {
 		if _, ok := after[f]; !ok {
 			t.Errorf("file %d, which shows her, is matched no more", f)
+		}
+	}
+	// Read again, as when the detector looked at the picture again: the answer holds.
+	r.k.Faces.Enqueue([]c.FileID{alone})
+	r.pass(t)
+	if _, ok := r.matched(t)[alone]; ok {
+		t.Error("the face said not to be her is matched again when its picture is scored as new")
+	}
+	must(t, r.lib.ClearTagFace(r.ctx, 0, alone, r.anna, firstBox.Box()))
+	must(t, r.lib.MarkClassifierDue(r.ctx, []c.TagID{r.anna}))
+	r.pass(t)
+	if m, ok := r.matched(t)[alone]; !ok || m.P != before[alone].P {
+		t.Errorf("the answer taken back did not bring the match back: %+v, %v", m, ok)
+	}
+}
+
+// The rules of the fitting before, linear ones among them, are fitted
+// again as centroids once: the evidence under the linear kind goes, and a
+// match the old rule had that the new one does not reach is dropped.
+func TestALinearRuleOfTheFittingBeforeIsFittedAgainAsACentroid(t *testing.T) {
+	t.Parallel()
+	r := newFaceMatchRig(t)
+	r.confirm(t, r.photos[:5]...)
+	r.pass(t)
+	old, _ := r.faceRule(t)
+	own, stranger := r.photos[5], r.photos[annaIn+12]
+	strangers, err := r.vecs.GetVectors(r.ctx, faceRecogniser, []c.FileID{stranger})
+	must(t, err)
+	// As the fitting before left it: a linear rule, which also matched a stranger.
+	old.Kind, old.Version, old.Negatives = c.RuleLinear, 4, 5
+	old.Weights = slices.Clone(old.Weights)
+	for i, x := range strangers[stranger][0].Vec {
+		old.Weights[i] += x
+	}
+	must(t, r.lib.PutClassifierRule(r.ctx, old))
+	box := func(int) (c.FaceBox, bool) { return firstBox.Box(), true }
+	for _, f := range []c.FileID{own, stranger} {
+		hit := []classify.FaceHit{{Hit: classify.Hit{Tag: r.anna, Kind: c.RuleLinear, P: 0.9}, Face: 1}}
+		rw := classify.UpdateFaces(nil, f, hit, classify.FaceUpdate{Recogniser: faceRecogniser, Box: box, Exact: true})
+		drop := []c.EvidenceDrop{{File: f, Producer: c.ProducerFaceMatch, Model: classify.EvidenceModel(c.RuleCentroid, faceRecogniser)}}
+		must(t, r.lib.RewriteEvidence(r.ctx, rw.Put, drop))
+	}
+	must(t, writeSetting(r.ctx, r.lib, settingFacesFitted, faceRecogniser+"|"+faceDetector+"|4|8|-4|"))
+	r.pass(t)
+	rule, ok := r.faceRule(t)
+	if !ok || rule.Kind != c.RuleCentroid || rule.Version != classify.FaceVersion {
+		t.Fatalf("the rule after the start: %+v, %v", rule, ok)
+	}
+	got := r.matched(t)
+	if m, ok := got[own]; !ok || m.Kind != c.RuleCentroid {
+		t.Errorf("her own picture's match: %+v, %v", m, ok)
+	}
+	if m, ok := got[stranger]; ok {
+		t.Errorf("the stranger the old rule matched is still matched: %+v", m)
+	}
+	have, err := r.lib.EvidenceOf(r.ctx, c.ProducerFaceMatch, r.files)
+	must(t, err)
+	for f, rows := range have {
+		for _, e := range rows {
+			if e.Model == classify.EvidenceModel(c.RuleLinear, faceRecogniser) {
+				t.Errorf("file %d keeps evidence of the linear rule", f)
+			}
 		}
 	}
 }

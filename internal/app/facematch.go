@@ -22,7 +22,9 @@ import (
 // vectors of the faces in the tag's pictures. It runs in the classifier's
 // pass, off the same tickets: a tag due is fitted again by both, and its
 // evidence written before the ticket is cleared. A picture's score is its
-// best face's, and its evidence (face_match) names that face by its box.
+// best face's, a face the owner said is not the person left out, and its
+// evidence (face_match) names that face by its box. The rule is a
+// centroid, whatever was rejected: a rejected face is out by its answer.
 // A tag with the switch off, or no longer a person, loses its rule and its
 // evidence at its next ticket.
 
@@ -47,6 +49,9 @@ type FaceModels struct {
 	Detector   string
 	Recogniser string
 	Scale      classify.Scale
+	// MeasuredWith is how many example faces the Scale was measured
+	// with: a rule of more is brought to their scale (classify.FitFace).
+	MeasuredWith int
 	// Centres is the recogniser's split of a person's example faces
 	// (ADR 0074 §2); Steps the two models' steps.
 	Centres classify.Centres
@@ -54,10 +59,13 @@ type FaceModels struct {
 }
 
 // fitted names what the rules are fitted for: the models and their
-// steps, the fitting's version, the recogniser's calibration and centres.
-// Another of any fits again.
+// steps, the fitting's version, the recogniser's calibration, with the
+// examples it was measured with, and centres. Another of any fits again.
 func (m FaceModels) fitted() string {
 	key := fmt.Sprintf("%s|%s|%d|%g|%g|%s", m.Recogniser, m.Detector, classify.FaceVersion, m.Scale.Logit, m.Scale.Bias, m.Steps)
+	if m.MeasuredWith != 0 {
+		key += fmt.Sprintf("|examples(%d)", m.MeasuredWith)
+	}
 	if cen := m.Centres; cen != (classify.Centres{}) {
 		key += fmt.Sprintf("|centres(%d,%d,%d,%g)", cen.From, cen.Most, cen.Least, cen.Apart)
 	}
@@ -135,7 +143,7 @@ func (k *Core) faceModels() (FaceModels, bool) {
 	}
 	if role, ok := reg.FaceRecogniser(); ok {
 		m.Recogniser, recSteps = role.Info().ID, role.Info().Steps
-		m.Scale = outside.ScaleOf(reg, m.Recogniser)
+		m.Scale, m.MeasuredWith = outside.ScaleOf(reg, m.Recogniser), reg.Scale(m.Recogniser).Examples
 		s := reg.Centres(m.Recogniser)
 		m.Centres = classify.Centres{From: s.From, Most: s.Most, Least: s.Least, Apart: s.Apart}
 	}
@@ -393,34 +401,94 @@ func (f *FaceMatch) fitInto(ctx context.Context, m FaceModels, tag c.Tag, next m
 
 // fit fits a tag's rule on its gathered example faces; ok is false with
 // too few. The library's other faces are not read: a face is scored by
-// the recogniser's own calibration (classify.FitFace).
+// the recogniser's own calibration (classify.FitFace). The faces that
+// are not the person are counted with the rule and change nothing in it.
 func (f *FaceMatch) fit(ctx context.Context, m FaceModels, tag c.Tag, g gathered) (c.ClassifierRule, bool, error) {
 	ex := classify.Examples{Positives: g.positives(), Negatives: g.negatives()}
-	return classify.FitFace(ctx, classify.Fitting{Tag: tag.ID, Model: m.Recogniser, Scale: m.Scale, At: f.clock(), Centres: m.Centres}, ex)
+	return classify.FitFace(ctx, classify.Fitting{
+		Tag: tag.ID, Model: m.Recogniser, Scale: m.Scale, At: f.clock(), Centres: m.Centres, MeasuredWith: m.MeasuredWith,
+	}, ex)
 }
 
-// rescore scores every face with the redone tags' rules before and after
-// and writes the evidence of the pictures whose hits changed.
+// rescore scores every face with the redone tags' rules, the faces the
+// owner said are not the tag's person left out, and writes the evidence
+// of every picture a rule hit before or hits now. The stored evidence
+// says what changed (classify.UpdateFaces), so a face refused since, or
+// no longer refused, is written whether or not the rule moved; when a
+// rule of another version of the fitting is replaced, every score is
+// written as it is now.
 func (f *FaceMatch) rescore(ctx context.Context, m FaceModels, all *faceVectors, old, next map[c.TagID]c.ClassifierRule, redone []c.TagID) error {
+	exact := false
 	pick := func(rules map[c.TagID]c.ClassifierRule) []c.ClassifierRule {
 		var out []c.ClassifierRule
 		for _, id := range slices.Sorted(slices.Values(redone)) {
 			if r, ok := rules[id]; ok {
 				out = append(out, r)
+				exact = exact || r.Version != classify.FaceVersion
 			}
 		}
 		return out
 	}
-	before, err := classify.ScanFaces(ctx, all.views(), pick(old))
+	before, err := classify.ScanFaces(ctx, all.views(), pick(old), nil)
 	if err != nil {
 		return err
 	}
-	after, err := classify.ScanFaces(ctx, all.views(), pick(next))
+	refused, err := f.refused(ctx, m, redone, nil)
 	if err != nil {
 		return err
 	}
+	after, err := classify.ScanFaces(ctx, all.views(), pick(next), refused)
+	if err != nil {
+		return err
+	}
+	files := slices.Sorted(maps.Keys(before))
+	for file := range after {
+		if _, hit := before[file]; !hit {
+			files = append(files, file)
+		}
+	}
+	slices.Sort(files)
 	isRedone := func(id c.TagID) bool { return slices.Contains(redone, id) }
-	return f.writeHits(ctx, m, classify.ChangedFaces(before, after), after, isRedone)
+	return f.writeHits(ctx, m, files, after, faceWrite{redone: isRedone, exact: exact})
+}
+
+// refused are the faces the owner said are not the tags' persons (ADR
+// 0065 §7), in the files given, or in every file for nil: each answer's
+// box named by the found faces it is.
+func (f *FaceMatch) refused(ctx context.Context, m FaceModels, tags []c.TagID, only []c.FileID) (classify.Refused, error) {
+	out := classify.Refused{}
+	said := map[c.TagID][]c.TagFace{}
+	var files []c.FileID
+	for _, tag := range tags {
+		answers, err := f.lib.TagFaces(ctx, tag)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range answers {
+			if a.Answer == c.FaceNo && (only == nil || slices.Contains(only, a.File)) {
+				said[tag], files = append(said[tag], a), append(files, a.File)
+			}
+		}
+	}
+	if len(files) == 0 {
+		return out, nil
+	}
+	slices.Sort(files)
+	found, err := markedFaces(ctx, f.vecs, f.lib, m.Detector, slices.Compact(files))
+	if err != nil {
+		return nil, err
+	}
+	for tag, answers := range said {
+		out[tag] = map[c.FaceRef]bool{}
+		for _, a := range answers {
+			for i, face := range found[a.File].Faces {
+				if a.Box.SameFace(face.Box()) {
+					out[tag][c.FaceRef{File: a.File, Face: i + 1}] = true
+				}
+			}
+		}
+	}
+	return out, nil
 }
 
 // storeRules writes the redone tags' new rules, or deletes those they had
@@ -444,10 +512,17 @@ func (f *FaceMatch) storeRules(ctx context.Context, recogniser string, tags map[
 	return nil
 }
 
+// faceWrite is how hits are written: which tags were scored again (nil
+// is every tag), and whether a score that hardly moved is written too.
+type faceWrite struct {
+	redone func(c.TagID) bool
+	exact  bool
+}
+
 // writeHits rewrites the files' face_match evidence for the tags scored
 // again, classifyWriteBatch files a transaction; the store marks the
 // files for the merge. Wrote is told once something was written.
-func (f *FaceMatch) writeHits(ctx context.Context, m FaceModels, files []c.FileID, hits map[c.FileID][]classify.FaceHit, redone func(c.TagID) bool) error {
+func (f *FaceMatch) writeHits(ctx context.Context, m FaceModels, files []c.FileID, hits map[c.FileID][]classify.FaceHit, w faceWrite) error {
 	wrote := false
 	defer func() {
 		if wrote && f.Wrote != nil {
@@ -466,7 +541,9 @@ func (f *FaceMatch) writeHits(ctx context.Context, m FaceModels, files []c.FileI
 		var put []c.Evidence
 		var drop []c.EvidenceDrop
 		for _, file := range chunk {
-			rw := classify.UpdateFaces(have[file], file, m.Recogniser, hits[file], boxIn(found[file]), redone)
+			rw := classify.UpdateFaces(have[file], file, hits[file], classify.FaceUpdate{
+				Recogniser: m.Recogniser, Box: boxIn(found[file]), Redone: w.redone, Exact: w.exact,
+			})
 			put = append(put, rw.Put...)
 			for _, model := range rw.Drop {
 				drop = append(drop, c.EvidenceDrop{File: file, Producer: c.ProducerFaceMatch, Model: model})
@@ -513,11 +590,15 @@ func (f *FaceMatch) scoreNew(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	hits, err := classify.ScanFaces(ctx, classify.GivenFaces(vecs), rules)
+	refused, err := f.refused(ctx, m, conv.Map(rules, func(r c.ClassifierRule) c.TagID { return r.Tag }), files)
 	if err != nil {
 		return 0, err
 	}
-	if err := f.writeHits(ctx, m, files, hits, nil); err != nil {
+	hits, err := classify.ScanFaces(ctx, classify.GivenFaces(vecs), rules, refused)
+	if err != nil {
+		return 0, err
+	}
+	if err := f.writeHits(ctx, m, files, hits, faceWrite{exact: true}); err != nil {
 		return 0, err
 	}
 	if cursor != nil {
@@ -711,7 +792,8 @@ func (r readFaces) picture(file c.FileID, said []c.TagFace) (faces.Picture, []in
 	return p, numbers, ok
 }
 
-// others are the negatives outside the confirmed pictures (ADR 0065 §7):
+// others are the faces that are not the person outside the confirmed
+// pictures, counted with the rule (ADR 0065 §7):
 // a rejected picture's face most like the examples, and the faces the
 // owner said are not the person in pictures not confirmed.
 func (r readFaces) others(positives [][]float32, confirmed map[c.FileID]bool, rejected []c.FileID, said map[c.FileID][]c.TagFace) [][]float32 {

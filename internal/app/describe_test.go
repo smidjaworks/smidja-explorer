@@ -161,7 +161,7 @@ func (r *modelRig) read(m c.InstalledModel) (models.Installed, error) {
 	}
 	in := models.Installed{Entry: models.Entry{Info: info}, When: r.whens[m.ID]}
 	if info.Producer == c.ProducerFaceRecogniser {
-		in.Scale, in.GroupCut = models.Scale(faceScale), faceGroupCut
+		in.Scale, in.GroupCut = models.Scale{Logit: faceScale.Logit, Bias: faceScale.Bias, Examples: faceMeasuredWith}, faceGroupCut
 	}
 	if real, ok := r.realFaces[m.ID]; ok {
 		in.Entry, in.Scale = real, r.realScales[m.ID]

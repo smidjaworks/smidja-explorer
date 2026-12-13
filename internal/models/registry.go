@@ -98,10 +98,13 @@ type Installed struct {
 	Centres FaceCentres
 }
 
-// Scale is an embedder's logit scale and bias (ADR 0047 §1).
+// Scale is an embedder's logit scale and bias (ADR 0047 §1). A face
+// recogniser's also says how many example faces it was measured with
+// (FaceMatch.Examples); zero for an embedder.
 type Scale struct {
-	Logit float64
-	Bias  float64
+	Logit    float64
+	Bias     float64
+	Examples int
 }
 
 // Reader turns an installed model's row into its entry: the catalogue's

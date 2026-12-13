@@ -35,6 +35,10 @@ type Fitting struct {
 	// Centres is when a rule on faces has several centres (FitFace); the
 	// zero value is one.
 	Centres Centres
+	// MeasuredWith is, for a rule on faces, how many example faces the
+	// recogniser's Scale was measured with: a rule of more is brought to
+	// their scale (centreOf). Zero leaves the mean as it is.
+	MeasuredWith int
 }
 
 // Fit fits a tag's rule (ADR 0044): linear with enough negatives, a

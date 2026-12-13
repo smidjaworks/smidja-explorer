@@ -31,11 +31,12 @@ func (s Centres) on(n int) bool { return s.Most >= 2 && s.Least >= 1 && n >= max
 // join the clump whose centre is nearest.
 const clusterAtMost = 200
 
-// centresOf are the examples' centres, each the mean of its clump, of
-// unit length, the largest clump first; one, the mean of all, when they
-// do not split. ok is false when they have no mean.
-func centresOf(positives [][]float32, s Centres) ([][]float32, bool) {
-	all, ok := vectors.Mean(positives)
+// centresOf are the examples' centres, each the centre of its clump
+// (centreOf, on the scale of measuredWith examples), the largest clump
+// first; one, that of all, when they do not split. ok is false when they
+// have no mean.
+func centresOf(positives [][]float32, s Centres, measuredWith int) ([][]float32, bool) {
+	all, ok := centreOf(positives, measuredWith)
 	if !ok || !s.on(len(positives)) {
 		return [][]float32{all}, ok
 	}
@@ -57,7 +58,7 @@ func centresOf(positives [][]float32, s Centres) ([][]float32, bool) {
 	if len(centres) < 2 {
 		return [][]float32{all}, true
 	}
-	return regathered(positives, centres), true
+	return regathered(positives, centres, measuredWith), true
 }
 
 // joinClumps joins the faces into clumps, the two most alike on average
@@ -132,7 +133,7 @@ func counted(clumps [][]int, least int) int {
 
 // regathered are the centres made again from every example, each joining
 // the centre it is nearest; a centre no example joins keeps its own.
-func regathered(positives, centres [][]float32) [][]float32 {
+func regathered(positives, centres [][]float32, measuredWith int) [][]float32 {
 	groups := make([][][]float32, len(centres))
 	for _, v := range positives {
 		best, at := -2.0, 0
@@ -145,7 +146,7 @@ func regathered(positives, centres [][]float32) [][]float32 {
 	}
 	out := make([][]float32, len(centres))
 	for i, g := range groups {
-		if m, ok := vectors.Mean(g); ok {
+		if m, ok := centreOf(g, measuredWith); ok {
 			out[i] = m
 		} else {
 			out[i] = centres[i]

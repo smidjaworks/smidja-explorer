@@ -6,7 +6,7 @@ lead: U osoby, kterou jste označili štítkem, umí aplikace podle obličeje na
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147, 151, 156, 159, 213]
-translatedFrom: fde4ac0288382a7151d74846b10449bbaac6f072cd34cd25d0324ba2bf6673a2
+translatedFrom: f039e79641bb15ffc609e744882e185f0c9d249d83f687a6490fc505fbd3a811
 ---
 
 # Rozpoznání osoby podle obličeje
@@ -60,6 +60,8 @@ Otevřete fotografii v prohlížeči. Panel má část **Obličeje** s řádkem 
 3. Zvolte **To je…** a vyberte osobu, nebo napište nové jméno.
 
 U navrženého obličeje řeknete ano hned tlačítkem **Ano** na jeho řádku a ne tlačítkem **Není to Mira Hoshi** vedle něj. Klávesy <kbd>Y</kbd> a <kbd>R</kbd> udělají totéž u obličeje, na který ukazujete, nebo u obličeje otevřeného z části **Lidé**; odtud pak prohlížeč přejde na další navržený obličej té osoby, na stejné fotografii nebo na další, a <kbd>Tab</kbd> přejde na další obličej bez odpovědi. Když řeknete, čí obličej to je, štítek se přidá k obrázku a obličej se stane příkladem, a to tím nejlepším, jaký štítek může mít. Takto také odpovíte u obrázku, na kterém je několik lidí.
+
+Odpovědí ne té osobě odeberete jen ten jeden obličej. Už se u ní nikdy nenavrhne a na to, jak se porovnávají její ostatní obličeje, to nemá vliv. Pokud je jí někdo hodně podobný, jeho další obličeje se budou navrhovat dál, dokud na každý neodpovíte. Jistota shody nezávisí na tom, kolik má osoba příkladů: někdo s padesáti příklady obličeje se porovnává na stejné stupnici jako někdo s pěti.
 
 Na obrázku, který už štítek osoby má, aplikace pojmenuje obličej, který štítek používá jako příklad, a řádek ukáže jméno s poznámkou **Podle štítku obrázku**. Není to vaše odpověď a nic se neukládá, ale obličej už se za tu osobu počítá, takže není co potvrzovat. **Změnit** určí někoho jiného a v nabídce obličeje je řádek, kterým řeknete, že to ta osoba není.
 
