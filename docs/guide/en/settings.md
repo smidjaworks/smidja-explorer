@@ -42,13 +42,17 @@ This section covers the graphics card, the GPU pack, the models folder and a mod
 
 Here you choose when background work steps aside: **Pause while a full-screen program is in front** and **Pause on battery**. **The graphics card** has the switch for when another program is using the card, the list of programs to pause for, and **When to work on the graphics card**: **Automatic**, **Only at set hours** or **Only when I say**. **Limits** are the numbers that decide when the work steps aside. See [Background work and the Queue](queue.md).
 
-## Data and thumbnails
+## Backup and transfer
 
-The **Data folder** is where your tags, notes and thumbnails are kept, with **Open** and **Move** buttons. You can also set the **Thumbnail size** and **Thumbnail quality**, turn **Play animations in the grid** on or off, and choose when to **Clean up thumbnails**. **Copies of the library** sets up the copies made in the background. See [Copies of the library](library-copies.md).
+**Copies of the library** sets up the copies made in the background, and restores the library from one. **Export the library** writes your tags, notes and collections to one file, to bring the library to another computer, and **Add from an export** adds what such a file holds. **Import a folder, with tags** copies a folder of pictures into the library, with tags you choose. **Check the library** runs a full check of the library's file. See [Copies of the library](library-copies.md), [Export and import](export.md) and [Importing a folder with tags](import-folder.md).
+
+## Thumbnails
+
+Here you set the **Thumbnail size** and **Thumbnail quality**, turn **Play animations in the grid** on or off, and choose when to **Clean up thumbnails**. Changing the size or the quality remakes the thumbnails in the background.
 
 ## Storage
 
-This shows what the library takes up on disk, all in one place: **Free space** on each drive, **The app's own files**, **Your pictures** by folder and by format, and **What can be won back**. It's measured in the background, and **Measure again** measures it afresh.
+The **Data folder** is where your tags, notes and thumbnails are kept, with **Open** and **Move** buttons. The rest of the section shows what the library takes up on disk, all in one place: **Free space** on each drive, **The app's own files**, **Your pictures** by folder and by format, and **What can be won back**. It's measured in the background, and **Measure again** measures it afresh.
 
 ## Window and tray
 
