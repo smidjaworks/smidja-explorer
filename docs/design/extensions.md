@@ -388,8 +388,8 @@ Every block has `type` and an optional `id` (needed for a patch, [§9](#9-action
 | | `actions` | `Button` | Up to six buttons, wrapping onto more lines |
 | Grouping | `section` | `Disclosure` | A group that folds, one level |
 | | `card` | `Card` | A raised box with its actions |
-| Pictures | `image` | `ImageMap` | A picture with hotspots (stage 5, not built) |
-| | `chart` | `Chart` | Bar, line, scatter, heatmap (stage 5, not built) |
+| Pictures | `image` | `ImageMap` | A picture with hotspots |
+| | `chart` | `Chart` | Bar, line, scatter, heatmap |
 | | `canvas` | `CanvasFrame` | The extension's own component ([§10.3](#103-canvas); stage 6, not built) |
 
 **Accessibility**: every block is reachable by the keyboard in its order; images and hotspots need `alt` and `label`; a view without them is drawn, and the missing labels are logged.
@@ -428,19 +428,19 @@ While an action waits, its control shows the system's busy state; the rest of th
 
 ## 10. Image, chart and canvas
 
-Three levels of custom visuals, safest first. The frame around each (its title, the loading, the error) is the app's. None is built yet (stages 5 and 6 of [the plan](extensions-implementation.md#stages-5-to-9-not-started)): the app checks their blocks in Go and draws them as "needs a newer smidja explorer".
+Three levels of custom visuals, safest first. The frame around each (its title, the loading, the error) is the app's. `image` and `chart` are built (stage 5 of [the plan](extensions-implementation.md#stages-5-to-9)); `canvas` is not yet (stage 6): the app checks its block in Go and draws it as "needs a newer smidja explorer".
 
 ### 10.1 `image`
 
 Its fields and behaviour: [components §10](extensions/components.md#image).
 
-The app checks the bytes' type by sniffing, never by `mime` alone, and serves them from `/ext/<id>/image/<token>` (a token per view, gone with the view). An SVG is shown in an `<img>`, where the browser runs no script and loads nothing. Hotspots are drawn as the system's focus ring on hover and focus, reachable by Tab in their order; a `ref` hotspot opens the viewer and shows the tile's preview on hover.
+The app checks the bytes' type by sniffing, never by `mime` alone, and serves them from `/ext/<id>/image/<token>` (a token per view, gone with the view). An SVG is shown in an `<img>`, where the browser runs no script and loads nothing. Hotspots are drawn as the system's focus ring on hover and focus, reachable by Tab in their order; a hotspot with an `action` sends it, one with only a `ref` opens the viewer, and a `ref` shows the tile's preview on hover.
 
 ### 10.2 `chart`
 
 Its fields and behaviour: [components §10](extensions/components.md#chart).
 
-Drawn by the design system's `Chart` in its own colours, light and dark. A point with `ref` opens the viewer; with `action`, sends it.
+Drawn by the design system's `Chart` in its own colours, light and dark. A point with an `action` sends it; one with only a `ref` opens the viewer. A heatmap takes each series as a row and its points as the row's cells by `x`; a `time` axis is Unix milliseconds.
 
 ### 10.3 `canvas`
 
@@ -550,7 +550,7 @@ The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `
 | Job | same | One job `extensions` in `internal/app/job/jobplan.go`: the handshakes every 10 minutes, and a manager of the background `source.find` lines, one per extension, held by the pause and the light hold | `job.Periodic` |
 | Sources | `internal/sources`, `internal/merge`, `internal/contracts` | `Input.Extra`; `c.ProducerExtension`; its trust row | `Derive`, `trusts` |
 | Stores | `internal/contracts`, `sqlitelib`, `memlib`, `libtest` | `ExtensionStore`, `ExtensionResultStore` | — |
-| Routes (stages 5 and 6, not built) | `internal/app/routes.go` | `/ext/<id>/image/<token>`, `/ext/<id>/component/<component>/`, `/ext/<id>/canvas/<token>/` with their headers | `serveMade` |
+| Routes | `internal/app/routes.go`, `feature/extensions/pictures.go` | `/ext/<id>/image/<token>`, answered from the view the app keeps (the token is the view's ID and the picture's sum); `/ext/<id>/component/<component>/` and `/ext/<id>/canvas/<token>/` with their headers (stage 6, not built) | `serveMade` |
 | Assembly | `internal/app/extensionsuse.go`, `extensiongive.go`, `extensionfind.go`, `extensionplace.go`, `commandextensions.go`, `internal/shell` | The feature handed: the given files, the library wrapped for the events (`app.WatchForExtensions`), the results' reader to the sources pass, the files of the background line, `smidja`'s commands | ADR 0069's rules |
 
 Depguard: `internal/app/feature/extensions` imports no other feature; `internal/extensions` and `blocks` are pure; only `call` makes requests.
@@ -661,7 +661,7 @@ Better built into the app than as extensions: reading AI images' embedded parame
 
 ## 20. Phases and sizes
 
-The phases first planned here were replaced by the stages and milestones of [extensions-implementation.md](extensions-implementation.md), which records each step as built and what is left: stages 0 to 4 (the foundations, the feature, commands and events, blocks and places) and stage 10 (the marketplace) are built; stages 5 to 9 (pictures, the canvas, the kits, `uv`, profile 2) are not started.
+The phases first planned here were replaced by the stages and milestones of [extensions-implementation.md](extensions-implementation.md), which records each step as built and what is left: stages 0 to 4 (the foundations, the feature, commands and events, blocks and places) and stage 10 (the marketplace) and stage 5 (pictures) are built; stages 6 to 9 (the canvas, the kits, `uv`, profile 2) are not started.
 
 ## 21. Decisions left to the owner
 

@@ -109,13 +109,22 @@ export function shownRefused(shown: PlaceShown, error: ApiError, press: Press): 
   return { ...shown, problem: isOffRefusal(error) ? { kind: "off" } : { kind: "refused", error, retry: press } };
 }
 
+/** What a press sends: its action and values, and the point of a press on a clickable image. */
+export const sent = (
+  press: Press,
+): { action: string; values: Press["values"]; point?: NonNullable<Press["point"]> } => ({
+  action: press.action,
+  values: press.values,
+  ...(press.point ? { point: press.point } : {}),
+});
+
 /** The refs of a table's ref columns. */
 function tableRefs(b: Extract<Block, { type: "table" }>): number[] {
   const cols = b.columns.filter((c) => c.kind === "ref").map((c) => c.id);
   return b.rows.flatMap((r) => cols.map((c) => r.cells[c]).filter((v): v is number => typeof v === "number"));
 }
 
-/** The files a block names: a files block's, a row's, a table's ref cells, inside groups too. */
+/** The files a block names: a files block's, a row's, a table's ref cells, an image's hotspots (for their previews), inside groups too. */
 function blockRefs(b: Block): number[] {
   switch (b.type) {
     case "files":
@@ -129,6 +138,8 @@ function blockRefs(b: Block): number[] {
       return b.blocks.flatMap(blockRefs);
     case "form":
       return b.fields.flatMap((f) => (f.kind === "file" && typeof f.value === "number" ? [f.value] : []));
+    case "image":
+      return (b.hotspots ?? []).flatMap((h) => (h.ref === undefined ? [] : [h.ref]));
     default:
       return [];
   }

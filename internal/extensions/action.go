@@ -15,13 +15,22 @@ func PlacePermission(in string) string {
 	return "ui." + in
 }
 
+// Point is where a clickable image was pressed outside its hotspots, in the
+// image's own pixels.
+type Point struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
 // ActionRequest is action's data (core views §5): where it was pressed,
-// the action, what the press gave, the place's files and the view's state.
+// the action, what the press gave, the point of a press on a clickable
+// image, the place's files and the view's state.
 type ActionRequest struct {
 	Place  string          `json:"place"`
 	View   string          `json:"view"`
 	Action string          `json:"action"`
 	Values json.RawMessage `json:"values,omitempty"`
+	Point  *Point          `json:"point,omitempty"`
 	Refs   []int64         `json:"refs,omitempty"`
 	State  string          `json:"state,omitempty"`
 }

@@ -16,6 +16,7 @@ import {
   isOffRefusal,
   openReplied,
   place,
+  sent,
   toastReplied,
   unreachable,
   type Place,
@@ -176,7 +177,7 @@ function shownWays(
   return {
     send: (press) => {
       const { id, view } = kept();
-      return api.extensionAct({ dialog: id, view: view?.id ?? "", action: press.action, values: press.values });
+      return api.extensionAct({ dialog: id, view: view?.id ?? "", ...sent(press) });
     },
     replied: (reply) => {
       const { name, title } = spec.names();

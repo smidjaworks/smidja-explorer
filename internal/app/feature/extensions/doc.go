@@ -83,6 +83,10 @@
 //     the place's files and the view's state, one at a time a dialog,
 //     under the caller's context and the dialog's; its reply's writes
 //     made as a command's are, then its run, view, patch or close taken.
+//   - pictures.go: an image block's bytes (step 5.1): the view handed to
+//     the UI names /ext/<id>/image/<token> in place of them, ServePicture
+//     answers it from the view kept; and the point of a press on a
+//     clickable image, sent only for that image and inside it.
 //   - checks.go: Go's own checks of a press's values (required, pattern,
 //     the library's tags, a folder or a file in the folders the row names
 //     now), only the values checked sent, and the action's label for its

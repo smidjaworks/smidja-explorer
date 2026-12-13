@@ -38,7 +38,7 @@ func (f *Fake) handshake(w http.ResponseWriter, r *http.Request, body []byte) {
 }
 
 // hook answers a hook call: refused, unsupported, invalid, or the script's
-// answer over the default one.
+// answer over the view set for the place (SetView) or the default one.
 func (f *Fake) hook(w http.ResponseWriter, r *http.Request, body []byte, hook string) {
 	st := f.record(r, body, hook)
 	switch {
@@ -50,6 +50,8 @@ func (f *Fake) hook(w http.ResponseWriter, r *http.Request, body []byte, hook st
 		writeJSON(w, http.StatusOK, errorBody(extensions.CodeUnsupported, "Not served: "+hook))
 	case !st.script.Lenient && !requestOK(hook, body):
 		writeJSON(w, http.StatusOK, errorBody(extensions.CodeInvalid, "The request was not understood."))
+	case st.view != nil && !st.script.Varies:
+		respond(w, r, st.script, st.view)
 	default:
 		respond(w, r, st.script, defaultReply(hook, st.script.Varies, st.call))
 	}

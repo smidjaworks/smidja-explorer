@@ -472,7 +472,7 @@ A picture the tool made, with places on it that do something.
 | `clickable` | action id | none | A click outside the hotspots sends it with `point: {x, y}` in image pixels |
 | `zoom` | boolean | false | A click opens it whole over the window, as the site's screenshots do |
 
-`shape` is `rect` (`[x1, y1, x2, y2]`) or `poly` (`[x, y, …]`, 3 to 32 points), in image pixels. Drawn scaled to the place's width, its shape kept; an SVG in an `<img>`, so it runs no script and loads nothing; served from `/ext/<id>/image/<token>`. Hotspots are invisible until the pointer or the focus is on one: then the system's focus ring and its label as a tooltip; Tab moves through them in their order, Enter presses; a `ref` hotspot opens the viewer and shows the tile's preview on hover.
+`shape` is `rect` (`[x1, y1, x2, y2]`) or `poly` (`[x, y, …]`, 3 to 32 points), in image pixels. Drawn scaled to the place's width, its shape kept; an SVG in an `<img>`, so it runs no script and loads nothing; served from `/ext/<id>/image/<token>`, from the view the app keeps, so the address is gone with the view. At rest a hotspot is a fine edge (the design system's `ImageMap`); under the pointer or with the focus it takes the accent edge and its label as a tooltip; Tab moves through them in their order, Enter, Space or a click presses: a hotspot with an `action` sends it (`{"spot"}` is its place in the list the tool sent), one with only a `ref` opens the viewer; a `ref` shows the tile's preview in the tooltip. As built, `zoom` is checked and kept but not drawn yet.
 
 ### `chart`
 
@@ -486,7 +486,7 @@ Numbers drawn.
 | `series` | `[{name, points: [{x, y, ref?, action?}]}]` | required | 10 series, 5,000 points in all |
 | `stacked` | boolean | false | `bar` only |
 
-Drawn by the design system's `Chart` ([§14](#14-what-the-design-system-needs); the block is stage 5, not built) in its own colours, light and dark: axes in `line`, marks in the series' colours from one validated categorical palette, the values formatted by the app. A point with `ref` opens the viewer, with `action` sends it; every point is reachable by the keys (Left and Right along a series, Up and Down between series) and read out as "<series>, <x>: <y>"; a table of the points is one press away (Show as table), drawn as a `table`.
+Drawn by the design system's `Chart` ([§14](#14-what-the-design-system-needs)) in its own colours, light and dark: axes in `line`, marks in the series' colours from one validated categorical palette, the values formatted by the app. A point with an `action` sends it, one with only a `ref` opens the viewer; Tab stops on one point, every point is reachable by the keys (Left and Right along a series, Up and Down between series) and read out as "<series>, <x>: <y>"; a table of the points is one press away (Show as table), drawn as a `table`. A `time` axis takes Unix milliseconds, written as dates; a line or a scatter whose every `x` is a number stands on a scale of numbers, any other chart on bands in the order the points come. A `heatmap` takes each series as a row and its points as the row's cells by `x`, shaded by `y`.
 
 ### `canvas`
 

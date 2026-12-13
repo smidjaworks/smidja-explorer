@@ -51,14 +51,24 @@ type ExtensionDialog struct {
 	View      json.RawMessage `json:"view"`
 }
 
+// ExtensionPoint is a place on an image block, in the image's own pixels.
+type ExtensionPoint struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
 // ExtensionAct is a press in a place: Dialog is the dialog's ID, or a
 // place's shown (ExtensionShown.Shown); the view's id as drawn, the action
-// and its values (components §3, "What an action sends").
+// and its values (components §3, "What an action sends"). Point is where a
+// clickable image was pressed outside its hotspots, nil for any other
+// press; Go sends it only for an image of the view whose clickable is the
+// action, inside the picture.
 type ExtensionAct struct {
-	Dialog string         `json:"dialog"`
-	View   string         `json:"view"`
-	Action string         `json:"action"`
-	Values map[string]any `json:"values"`
+	Dialog string          `json:"dialog"`
+	View   string          `json:"view"`
+	Action string          `json:"action"`
+	Values map[string]any  `json:"values"`
+	Point  *ExtensionPoint `json:"point"`
 }
 
 // ExtensionPatch is a block of a patch reply, checked: Block replaces the

@@ -350,7 +350,11 @@ func (x *Extensions) Dialog(id string) (api.ExtensionDialog, error) {
 	if !ok {
 		return api.ExtensionDialog{}, errDialogGone(id)
 	}
-	view, err := json.Marshal(d.current())
+	v := d.current()
+	view, err := json.Marshal(v)
+	if err == nil {
+		view, err = served(d, v, view)
+	}
 	if err != nil {
 		return api.ExtensionDialog{}, err
 	}
