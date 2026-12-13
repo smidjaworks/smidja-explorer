@@ -1,11 +1,12 @@
-// The chosen tag in the tag manager (design boards 32 and 38): its picture
-// (board 230) and name,
+// The chosen tag in the tag manager (design boards 32, 38 and 243), laid
+// out in two columns that fold into one in a narrow panel: at the first its
+// picture (board 230) and name,
 // its files and suggested files, kind and series, which files it applies
 // to (board 59), a person's Recognise by face (TagManagerFaces.tsx), its other names and
 // relations (TagManagerIdentity.tsx), its description with the hint of why
 // to write one, its links (board 111), how it is scored (phase 4) with
 // "Find images for this tag", how it is suggested from the descriptions
-// (TagManagerContext.tsx), and what can be done with it.
+// (TagManagerContext.tsx); across the bottom, what can be done with it.
 // Every change is saved at once: a name on Enter or on leaving the field, a
 // description on leaving it. The only markup written here is layout.
 
@@ -37,23 +38,45 @@ export interface TagPanelProps {
   tag: Tag;
 }
 
-/** Everything about one tag. */
+/** Everything about one tag: what it is and is called, what it means and how it is found, then the actions (board 243). */
 export function TagPanel({ tag }: TagPanelProps): JSX.Element {
   return (
     <div class="tagman__tag">
+      <div class="tagman__form">
+        <WhatItIs tag={tag} />
+        <WhatItMeans tag={tag} />
+      </div>
+      <Actions tag={tag} />
+    </div>
+  );
+}
+
+/** The first column: the picture and name, the counts, kind and Applies to, by face, the series, the other names and the relations. */
+function WhatItIs({ tag }: TagPanelProps): JSX.Element {
+  return (
+    <div class="tagman__part">
       <PanelHead tag={tag} />
       <Counts tag={tag} />
-      <KindPicker tag={tag} />
-      <MediaChoice tag={tag} />
+      <div class="tagman__choices">
+        <KindPicker tag={tag} />
+        <MediaChoice tag={tag} />
+      </div>
       <ByFace tag={tag} />
       {tag.type === "character" ? <SeriesChips tag={tag} /> : null}
       <OtherNames tag={tag} />
       <Relations tag={tag} />
+    </div>
+  );
+}
+
+/** The second column: the description, the links, how it is scored and how it is suggested. */
+function WhatItMeans({ tag }: TagPanelProps): JSX.Element {
+  return (
+    <div class="tagman__part">
       <Description key={tag.description} tag={tag} />
       <TagLinks tag={tag} />
       {scoring.shown() ? <Scoring tag={tag} /> : null}
       <HowSuggested tag={tag} />
-      <Actions tag={tag} />
     </div>
   );
 }
@@ -222,6 +245,9 @@ function MediaChoice({ tag }: TagPanelProps): JSX.Element {
   );
 }
 
+/** The description's height in lines: the panel has the room, so a few sentences show whole (board 243). */
+const DESCRIPTION_ROWS = 6;
+
 /** What an image with the tag shows; saved on leaving the field. */
 function Description({ tag }: TagPanelProps): JSX.Element {
   const [text, setText] = useState(tag.description);
@@ -229,6 +255,7 @@ function Description({ tag }: TagPanelProps): JSX.Element {
     <div onFocusOut={onLeave(() => void tm.describe(text))}>
       <Field
         multiline
+        rows={DESCRIPTION_ROWS}
         label={t("tagman.description")}
         value={text}
         {...(describes(tag.type) ? { hint: t("tagman.description.hint") } : {})}
@@ -244,7 +271,7 @@ const renameRow =
   (name: string): NewRow | null =>
     tm.kindHas(tm.tags.value, tag.type, name) ? null : { label: t("tagman.mergeRename", { name, old: tag.name }) };
 
-/** Merge, show the files, then delete apart under a hairline, in the danger tone with its count (board 172); the merge first asks which tag to merge into, or the name to rename to. The help on merge or other name follows. */
+/** Across the bottom under a hairline: merge and show the files, then delete apart at the end, in the danger tone with its count (boards 172 and 243); the merge first asks which tag to merge into, or the name to rename to. The help on merge or other name follows. */
 function Actions({ tag }: TagPanelProps): JSX.Element {
   const into = (target: Tag | string): void =>
     void (typeof target === "string" ? tm.renameKeeping(target) : tm.merge(target));
@@ -259,11 +286,11 @@ function Actions({ tag }: TagPanelProps): JSX.Element {
         <Button size="sm" variant="quiet" onClick={() => void showTagged(tag.id)}>
           {t("tagman.showFiles")}
         </Button>
-      </div>
-      <div class="tagman__danger">
-        <Button size="sm" variant="danger" icon="trash" {...kept} onClick={() => void tm.remove(tag)}>
-          {tag.count > 0 ? t("tagman.deleteFrom", { count: tag.count }) : t("tagman.delete")}
-        </Button>
+        <div class="tagman__danger">
+          <Button size="sm" variant="danger" icon="trash" {...kept} onClick={() => void tm.remove(tag)}>
+            {tag.count > 0 ? t("tagman.deleteFrom", { count: tag.count }) : t("tagman.delete")}
+          </Button>
+        </div>
       </div>
       {tm.choosingTarget.value ? (
         <TagField
@@ -283,13 +310,6 @@ function Actions({ tag }: TagPanelProps): JSX.Element {
 }
 
 // ---- how the tag is scored (board 38, phase 4) ----
-
-/** The table's words of how a tag is scored: "From 412 examples", "From its description", "Not scored: 2 of 5 examples". */
-export function scoredText(sc: scoring.Scored): string {
-  if (sc.how === "examples") return t("tagman.scored.examples", { count: sc.examples });
-  if (sc.how === "description") return t("tagman.scored.description");
-  return t("tagman.scored.none", { have: sc.examples, need: sc.needed });
-}
 
 /** The panel's longer words of how it is scored. */
 function scoredLong(sc: scoring.Scored): string {

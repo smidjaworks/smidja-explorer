@@ -1424,7 +1424,6 @@ export const en = defineMessages({
     "Photos are tagged by the main tagger alone, which knows drawings far better. Opens Models",
   "tagman.table": "Tags",
   "tagman.head.tag": "Tag",
-  "tagman.head.kind": "Kind",
   "tagman.head.aliases": "Other names",
   "tagman.head.files": "Files",
   "tagman.head.suggested": "Suggested",
@@ -5104,10 +5103,6 @@ export const en = defineMessages({
   "viewer.taggers.name.series": "{kind}, of the series {series}",
   "viewer.taggers.name.create": "Create it",
   // ---- how tags are scored, and images for a tag (boards 38 and 27) ----
-  "tagman.head.scored": "Scored",
-  "tagman.scored.examples": { one: "From {count} example", other: "From {count} examples" },
-  "tagman.scored.description": "From its description",
-  "tagman.scored.none": "Not scored: {have} of {need} examples",
   "tagman.scored.examplesLong": {
     one: "From {count} example: {count} confirmed, {rejected} rejected",
     other: "From {count} examples: {count} confirmed, {rejected} rejected",

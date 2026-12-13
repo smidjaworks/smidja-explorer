@@ -13,7 +13,7 @@ import { latest } from "./latest";
 import * as problem from "./problem";
 import * as ignoring from "./tagignored";
 import * as pairing from "./tagpairs";
-import { isKind, kindRank } from "./kinds";
+import { isKind } from "./kinds";
 import { holds, listState, sortRows, type Columns, type ListState } from "./listview";
 import type { TableSort } from "./ui/tableSort";
 import { normal } from "./tagging";
@@ -116,8 +116,8 @@ export function show(which: Shown): void {
 
 // ---- what the table lists ----
 
-/** The columns the table sorts by. */
-export type TagSort = "name" | "kind" | "media" | "files" | "suggested";
+/** The columns the list sorts by (board 243): the kind and what a tag applies to are the panel's, so a list kept sorted by them goes back to Files. */
+export type TagSort = "name" | "files" | "suggested";
 /** How many files the Files filter keeps: any, none ("On no file"), 1 to 9, 10 to 99, 100 or more. */
 export type FilesFilter = "" | "none" | "few" | "some" | "many";
 /** The Files filter's choices, in the picker's order. */
@@ -126,7 +126,7 @@ export const FILES_FILTERS: readonly FilesFilter[] = ["", "none", "few", "some",
 /** The table's sort, its kind and Files filters, and the find, kept as the tag list in the settings. */
 export const list: ListState<TagSort, "kind" | "files"> = listState(
   "tags",
-  ["name", "kind", "media", "files", "suggested"],
+  ["name", "files", "suggested"],
   { key: "files", dir: "descending" },
   { kind: "", files: "" },
 );
@@ -155,14 +155,9 @@ function onFiles(t: api.Tag, files: FilesFilter): boolean {
   return true;
 }
 
-/** "Applies to" sorts any (blank) first, then images, then videos; an unknown value as any. */
-const MEDIA_ORDER: readonly string[] = ["any", "image", "video"];
-
 /** What each column sorts by. */
 const sortBy: Columns<api.Tag, TagSort> = {
   name: (t) => t.name,
-  kind: (t) => kindRank(t.type),
-  media: (t) => MEDIA_ORDER.indexOf(t.media),
   files: (t) => t.count,
   suggested: (t) => t.suggested,
 };

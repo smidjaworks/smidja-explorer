@@ -74,7 +74,7 @@ describe("what the table lists", () => {
     expect(ids("some", none)).toEqual([]);
     expect(ids("", { key: "files", dir: "descending" })).toEqual([1, 2, 3]);
     expect(ids("", { key: "name", dir: "ascending" })).toEqual([2, 3, 1]);
-    expect(ids("", { key: "kind", dir: "ascending" })).toEqual([2, 3, 1]);
+    expect(ids("", { key: "suggested", dir: "descending" })).toEqual([2, 3, 1]);
   });
 
   it("makes “On no file” and the Files filter one, and a kind at the left and the Kind filter one", async () => {
