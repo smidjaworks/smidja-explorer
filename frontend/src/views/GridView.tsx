@@ -29,7 +29,7 @@ import { gridGap, nameLine, underName } from "../gridspacing";
 import {
   Button,
   Chip,
-  densityOf,
+  gridOf,
   FaceBox,
   FolderTile,
   GridTile,
@@ -53,7 +53,7 @@ import { FILES, FOLDERS, type CellProps, type Files, type Item, type Measure } f
 /** A tile's row: its picture, the tile's own gap, one line of name, and the space under it: the density tokens (board 154). */
 const rowOf = (picture: number): number => picture + nameLine() + underName();
 /** The line under the name that says where a search matched (board 37): one more line of the name's leading. */
-const lineHeight = (): number => densityOf("name-leading");
+const lineHeight = (): number => gridOf("name-leading");
 const STRIP = 4 + 8; // the space above, and the palette's strip while a colour is searched (board 78)
 
 const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chips (board 59)

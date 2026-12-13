@@ -26,7 +26,7 @@ describe("Settings, appearance", () => {
     await openSettingsAt("Appearance");
     const group = await screen.findByRole("radiogroup", { name: "Spacing in the grids" });
     expect(group.querySelector("[aria-checked='true']")?.textContent).toBe("Comfortable");
-    expect(screen.getByText(/Compact fits more on the screen/)).toBeTruthy();
+    expect(screen.getByText(/Only the grids of pictures change/)).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Compact" }));
     await vi.waitFor(() => expect(api.saveGridSpacing).toHaveBeenLastCalledWith("compact"));
     expect(spacing.underName()).toBe(4);

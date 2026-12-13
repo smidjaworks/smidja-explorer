@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Spacing: Comfortable and Compact, Compact clearly denser through the density tokens</title>
+<title>Spacing in the grids: Comfortable and Compact, the picture grids only, through the grid spacing tokens</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
 <script src="ds/atelier-paper/components/bundle.js"></script>
@@ -17,8 +17,8 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Board 154, redrawn 2026-12-11: the owner found Compact "doesn't work and looks the same as Comfortable". As built (feat/grid-spacing) it took only the space under a tile's last line from 12 to 4 px, and Duplicates' and Sequences' row gap from space-3 to space-2. Now Compact swaps the density tokens of the design system. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Built 2026-12-11 (feat/compact-density): tokens.css sets the density tokens at :root[data-spacing=compact], ui/densityTokens.ts gives the layout code the same values (generated from tokens.json); GridTile, every row (Table, ListRow, SidebarRow, ReorderList, Chooser, KeyHints), the viewer's panel, Settings' sections, Duplicates' copies and Sequences' steps read them; the hint says what Compact does. As built: the browser's grid and the found tiles with names now keep grid-gap between columns, so Comfortable is 12 px there where it was 8; the built grids already wrote the name alone (the size line only while a size is searched, Find similar's likeness line stays as a match line), so tile-lines moves only Sequences' role into the tooltip; there is no inspector, panel-gap is the viewer's panel" style="display: flex">Built</x-import></div>
+<!-- Board 154, redrawn 2026-12-11: the owner found Compact "doesn't work and looks the same as Comfortable". As built (feat/grid-spacing) it took only the space under a tile's last line from 12 to 4 px, and Duplicates' and Sequences' row gap from space-3 to space-2. Now Compact swaps the grid spacing tokens of the design system. Changed 2026-12-13 (fix/grid-only-spacing), the owner's decision: the setting spaces the picture grids only; rows, panels and Settings keep their Comfortable size in both. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Built 2026-12-13 (fix/grid-only-spacing; first built 2026-12-11, feat/compact-density): the owner reversed D1, Compact spaces the picture grids only. tokens.css sets the grid spacing tokens at :root[data-spacing=compact], ui/gridTokens.ts gives the layout code the same values (generated from tokens.json › gridSpacing); GridTile, the browser's grid, Find similar and the found tiles, Duplicates' copies and Sequences' steps read them; row, panel-gap and setting-gap no longer change, so the sidebar, the tree, tables, the viewer's panel and Settings look the same in both; the hint says so. As built: the browser's grid and the found tiles with names now keep grid-gap between columns, so Comfortable is 12 px there where it was 8; the built grids already wrote the name alone (the size line only while a size is searched, Find similar's likeness line stays as a match line), so tile-lines moves only Sequences' role into the tooltip; there is no inspector, panel-gap is the viewer's panel" style="display: flex">Built</x-import></div>
 
 <!-- 1. The browser's grid -->
 <div style="flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
@@ -33,7 +33,7 @@ body{margin:0}
 </sc-for>
 </div>
 
-<!-- 2. A table, the sidebar and the tree, the viewer's panel -->
+<!-- 2. A table, the sidebar and the tree, the viewer's panel: the same in both -->
 <div style="flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
 <sc-for list="{{modes}}" as="g" hint-placeholder-count="2">
 <div style="{{g.vars}} box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -61,20 +61,20 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="Theme" control="{{themeCtl}}" style="display: flex"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Spacing in the grids" hint="Compact fits more on the screen: less space between pictures, one line under each, and lower rows in lists, the sidebar and the panels." control="{{spacingCtl}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Spacing in the grids" hint="Compact fits more pictures on the screen: less space between them and one line under each. Only the grids of pictures change; lists, panels and Settings stay as they are." control="{{spacingCtl}}" style="display: flex"></x-import>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="Motiv" control="{{themeCtlCs}}" style="display: flex"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Rozestupy v mřížkách" hint="Těsné se vejde víc: menší mezery mezi obrázky, pod každým jeden řádek a nižší řádky v seznamech, postranním panelu a panelech." control="{{spacingCtlCs}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Rozestupy v mřížkách" hint="Těsné vejde na obrazovku víc obrázků: menší mezery mezi nimi a pod každým jeden řádek. Mění se jen mřížky obrázků; seznamy, panely a nastavení zůstávají stejné." control="{{spacingCtlCs}}" style="display: flex"></x-import>
 </div>
 </div>
-<span style="color: var(--mute)">Texts: settings.spacing and its two choices as built ("Spacing in the grids", "Comfortable", "Compact"; cs "Rozestupy v mřížkách", "Volné", "Těsné"); new settings.spacing.hint, in both languages above. The name could say more than grids now; recommended to keep it (D5).</span>
+<span style="color: var(--mute)">Texts: settings.spacing and its two choices as built ("Spacing in the grids", "Comfortable", "Compact"; cs "Rozestupy v mřížkách", "Volné", "Těsné"); new settings.spacing.hint, in both languages above. The name says the truth again: only the grids change (D5).</span>
 </div>
 
 <!-- 4. The tokens -->
 <div style="flex: 1 1 1700px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. The density tokens, and who reads them" style="display: block">New in the design system (tokens.json › density). Compact sets them at :root[data-spacing="compact"], as the theme sets the colours: a component or a screen reads the variable and never checks the setting.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The density tokens" columns="{{tokCols}}" rows="{{tokRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. The grid spacing tokens, and who reads them" style="display: block">In the design system (tokens.json › gridSpacing). row (size), panel-gap and setting-gap (spacing) are single values, the same in both. Compact sets them at :root[data-spacing="compact"], as the theme sets the colours: a component or a screen reads the variable and never checks the setting.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The grid spacing tokens" columns="{{tokCols}}" rows="{{tokRows}}" wrap="{{yes}}" style="display: flex"></x-import>
 </div>
 
 <div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -108,13 +108,13 @@ const modes = [
   { vars: '', gap: '12px', under: '12px', panelGap: '16px', tiles: tiles(true),
     gridTitle: '1. Comfortable: the browser\'s grid', gridMeta: 'today\'s, the default',
     gridNote: 'grid-gap 12, tile-gap 6, a name and its second line on 20 px lines, 12 under the last line. Three rows of 120 px pictures take 3 × (120 + 6 + 40 + 12) = 534 px.',
-    restTitle: '2. Comfortable: the tree, a table and the viewer\'s panel', restMeta: 'row 32, panel-gap 16',
+    restTitle: '2. Comfortable: the tree, a table and the viewer\'s panel', restMeta: 'row 32, panel-gap 16, in both',
     restNote: 'Rows of 32 px in the sidebar, the folder tree, Settings\' sections and every table; 16 px between the parts of a panel.' },
-  { vars: '--row: 28px; --tile-gap: 2px; --name-leading: 16px;', gap: '4px', under: '4px', panelGap: '8px', tiles: tiles(false),
+  { vars: '--tile-gap: 2px; --name-leading: 16px;', gap: '4px', under: '4px', panelGap: '16px', tiles: tiles(false),
     gridTitle: '1. Compact: the same grid', gridMeta: 'clearly denser',
     gridNote: 'grid-gap 4, tile-gap 2, the name alone on a 16 px line (its size and kind in the tooltip), 4 under it. Three rows take 3 × (120 + 2 + 16 + 4) = 426 px: a row more on a 1080p window at the default size, and 8 px less between columns, often a column more.',
-    restTitle: '2. Compact: the same tree, table and panel', restMeta: 'row 26, panel-gap 8',
-    restNote: 'Rows of 26 px: 19 % more rows in a table, the sidebar and the tree; 8 px between the panel\'s parts. Text stays 13 px: Compact takes space, never size of letters.' },
+    restTitle: '2. Compact: the same tree, table and panel, unchanged', restMeta: 'row 32, panel-gap 16',
+    restNote: 'Nothing here changes: the setting spaces the picture grids only (the owner\'s decision, 2026-12-13). Rows stay 32 px in the sidebar, the tree, Settings\' sections and every table; 16 px between the panel\'s parts.' },
 ];
 const tree = [
   { label: 'D:\\Refs', level: 0, count: '148,212' }, { label: 'Armor', level: 1, count: '4,210' }, { label: 'Gold', level: 2, count: '812', current: true }, { label: 'Knights', level: 2, count: '1,904' },
@@ -151,28 +151,28 @@ const tokRows = [
   { key: 't3', cells: ['under-name', '12px', '4px', 'Under a tile\'s last line, before the next row', 'gridspacing.ts (in place of its UNDER numbers)'] },
   { key: 't4', cells: ['name-leading', '20px', '16px', 'The line height of a tile\'s name and its second line', 'GridTile'] },
   { key: 't5', cells: ['tile-lines', '2', '1', 'The name and its second line (size, kind), or the name alone with the rest in the tooltip; the extra lines a grid shows (where a search matched, the palette, tags) stay', 'The screens: at 1 they leave GridTile\'s label out'] },
-  { key: 't6', cells: ['row', '32px', '28px', 'Every row: a Table\'s and a ListRow\'s, a SidebarRow (the sidebar, the folder tree, Settings\' sections), a ReorderList\'s, the Chooser\'s list, KeyHints as a table', 'SidebarRow, ListRow and Table, ReorderList, Chooser, KeyHints (they already read --row)'] },
-  { key: 't7', cells: ['panel-gap', '16px', '8px', 'Between the parts of a side panel: the viewer\'s info panel, the inspector', 'ViewerInfo\'s parts, the inspector'] },
-  { key: 't8', cells: ['setting-gap', '12px', '8px', 'Between the SettingRows of a section', 'Settings\' sections'] },
+  { key: 't6', cells: ['row', '32px', '32px', 'Not a grid spacing token (size.row): every row of a Table, ListRow, SidebarRow, ReorderList, the Chooser, KeyHints; the setting leaves it alone', 'SidebarRow, ListRow and Table, ReorderList, Chooser, KeyHints; ROW in gridTokens.ts for the layout code'] },
+  { key: 't7', cells: ['panel-gap', '16px', '16px', 'Not a grid spacing token (spacing): between the parts of the viewer\'s info panel', 'ViewerInfo\'s parts'] },
+  { key: 't8', cells: ['setting-gap', '12px', '12px', 'Not a grid spacing token (spacing): between the SettingRows of a section', 'Settings\' sections'] },
 ];
 const goCalls = [
   { label: 'Setting', value: 'The same: SettingsService keeps "comfortable" or "compact" as built (feat/grid-spacing); no new field' },
-  { label: 'UI', value: 'applySpacing sets data-spacing on the root, as today; tokens.css gains the :root[data-spacing="compact"] block generated from tokens.json › density; gridspacing.ts reads under-name and grid-gap from the variables in place of its numbers' },
+  { label: 'UI', value: 'applySpacing sets data-spacing on the root, as today; tokens.css has the :root[data-spacing="compact"] block generated from tokens.json › gridSpacing, the five grid tokens only; gridspacing.ts reads them through ui/gridSpacing.ts (gridOf), tables and lists read ROW, a fixed size' },
 ];
 const rules = [
   { n: '1', text: 'One setting, Spacing in the grids: Comfortable (the default) or Compact. Kept with the settings, read at the start before the first grid is laid out.' },
-  { n: '2', text: 'Compact is denser everywhere a list or grid is: the gaps between tiles, the tile, the lines under a picture, every row of a table, list, sidebar and tree, and the space between a panel\'s parts.' },
+  { n: '2', text: 'Compact is denser in the picture grids only: the gaps between tiles, the tile, the lines under a picture. Rows of tables, lists, the sidebar and the tree, panels and Settings keep their size in both.' },
   { n: '3', text: 'Compact takes space, never the size of things: text stays 13 px, pictures keep the tile size chosen, controls keep their height (32 and 28 px), a click target stays at least 24 px.' },
-  { n: '4', text: 'Every value is a density token with its two values; no number is typed into a stylesheet or a layout. A screen reads the variable, never the setting.' },
+  { n: '4', text: 'Every value is a grid spacing token with its two values; no number is typed into a stylesheet or a layout. A screen reads the variable, never the setting.' },
   { n: '5', text: 'Changing it lays everything out again at once, keeping the file under the cursor in view, as a change of size does (board 66).' },
   { n: '6', text: 'Cards (board 115) keep their padding: a card is a box of its own; only the gap between cards is grid-gap.' },
 ];
 const decide = [
-  { n: 'D1', text: 'Compact beyond the grids: rows of tables, lists, the sidebar, the tree and the panels too?', rec: 'yes: the owner looks for a denser app, and the grids alone changed too little to see.' },
-  { n: 'D2', text: 'Rows at 26 or at 24 px in Compact?', rec: '26: 24 is a Chip\'s height (control-xs), so a row holding a chip would touch its edges; 26 still gives about a fifth more rows.' },
+  { n: 'D1', text: 'Compact beyond the grids: rows of tables, lists, the sidebar, the tree and the panels too?', rec: 'no, decided by the owner 2026-12-13 (it was yes on 2026-12-11): it shrank Settings and the panels too; the setting spaces the picture grids only.' },
+  { n: 'D2', text: 'Rows at 26 or at 24 px in Compact?', rec: 'neither, after D1: rows stay 32 px.' },
   { n: 'D3', text: 'The name alone under a picture in Compact, its size and kind in the tooltip?', rec: 'yes: a second line costs 20 px a row; the extra lines a grid shows by choice (palette, tags, where a search matched) stay.' },
   { n: 'D4', text: 'Compact also in Cards?', rec: 'only the gap between cards: a card\'s inside is its own design (board 115).' },
-  { n: 'D5', text: 'Rename the setting, since it is no longer only the grids?', rec: 'no: keep "Spacing in the grids" and its two choices, as the owner knows them; the new hint says what else it changes.' },
+  { n: 'D5', text: 'Rename the setting?', rec: 'no: "Spacing in the grids" is exactly what it does after D1; the hint says nothing else changes.' },
 ];
 return { yes: true, pic, modes, tree, side, cols, rows, panel, themeCtl, spacingCtl, themeCtlCs, spacingCtlCs, tokCols, tokRows, goCalls, rules, decide };
 }

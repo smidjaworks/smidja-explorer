@@ -2570,10 +2570,10 @@ export const en = defineMessages({
   "settings.theme.paper": "Paper",
   "settings.theme.graphite": "Graphite",
   "settings.theme.system": "Same as Windows",
-  // Settings › Appearance: the app's density, Compact clearly denser (board 154)
+  // Settings › Appearance: the picture grids' spacing, Compact clearly denser, nothing else changes (board 154)
   "settings.spacing": "Spacing in the grids",
   "settings.spacing.hint":
-    "Compact fits more on the screen: less space between pictures, one line under each, and lower rows in lists, the sidebar and the panels.",
+    "Compact fits more pictures on the screen: less space between them and one line under each. Only the grids of pictures change; lists, panels and Settings stay as they are.",
   "settings.spacing.comfortable": "Comfortable",
   "settings.spacing.compact": "Compact",
   "settings.section.language": "Language",

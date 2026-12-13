@@ -3100,7 +3100,7 @@ export const cs = defineLanguage({
   "settings.theme.system": "Podle Windows",
   "settings.spacing": "Rozestupy v mřížkách",
   "settings.spacing.hint":
-    "Těsné se vejde víc: menší mezery mezi obrázky, pod každým jeden řádek a nižší řádky v seznamech, postranním panelu a panelech.",
+    "Těsné vejde na obrazovku víc obrázků: menší mezery mezi nimi a pod každým jeden řádek. Mění se jen mřížky obrázků; seznamy, panely a nastavení zůstávají stejné.",
   "settings.spacing.comfortable": "Volné",
   "settings.spacing.compact": "Těsné",
   "settings.section.language": "Jazyk",
