@@ -104,7 +104,7 @@ def states():
                             + small("The list at the right works all along. The groups come when they are made; after that, new descriptions join them in the background.")))
     nomodel = side(body=col(text("Groups need the text model: it reads each description into a vector, as search by meaning does.")
                              + row(btn("Open Models", size="sm"))))
-    none = side(body=bar() + col(allrow(True), gap=4) + col(text("No descriptions alike enough at 80 %.") + small("Looser groups more of them; a group needs three pictures."), gap=2, st="padding: 8px 6px"))
+    none = side(body=bar() + col(allrow(True), gap=4) + col(text("No descriptions alike enough at 80 %.") + small("Looser groups more of them; a group needs three pictures, and new descriptions join the groups in the background."), gap=2, st="padding: 8px 6px"))
     return div(col(cap("Being made, the first time") + making, st="flex: none") + col(cap("Without the text model") + nomodel, st="flex: none")
                + col(cap("No group at this likeness") + none, st="flex: none"), "display: flex; gap: 16px; align-items: flex-start")
 

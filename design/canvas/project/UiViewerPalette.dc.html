@@ -29,22 +29,22 @@ body{margin:0}
 <div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="heart" title="Add to favourites (S)">Favourite</x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,Fill,100%" value="Fit" aria-label="Size of the picture"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" title="Find similar (Shift+S)">Find similar</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" icon="palette" title="Images with a palette like this one (Shift+C)" style="box-shadow: 0 0 0 2px var(--text); border-radius: 6px">Like this palette</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" title="Find similar (Shift S)">Find similar</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="palette" title="Images with a palette like this one (Shift C)" style="box-shadow: 0 0 0 2px var(--text); border-radius: 6px">Like this palette</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button">Show in Explorer</x-import>
 </div>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
 <div style="flex: 999 1 640px; min-width: 0; min-height: 720px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 10px; background: var(--panel)">
-<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous file"></x-import>
 <div style="position: relative; height: 560px; aspect-ratio: 1.5; border-radius: 4px; overflow: hidden; background: #e9d8b4">
 <div style="position: absolute; left: 0; right: 0; top: 0; height: 46%; background: #f4f1ea"></div>
 <div style="position: absolute; left: -10%; right: 30%; bottom: 0; height: 62%; border-radius: 50% 50% 0 0; background: #7a8f6a"></div>
 <div style="position: absolute; left: 35%; right: -15%; bottom: 0; height: 48%; border-radius: 50% 50% 0 0; background: #2f3b4a"></div>
 <div style="position: absolute; left: 58%; top: 18%; width: 18%; aspect-ratio: 1; border-radius: 50%; background: #b3402a"></div>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next file"></x-import>
 </div>
 
 <!-- The panel -->
@@ -81,7 +81,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Like this palette: always beside Find similar</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{pictureMenu}}" aria-label="File"></x-import></div>
-<span style="color: var(--mute)">One placement rule: Like this palette sits wherever Find similar sits, right after it, in the same form: a button after Find similar in the viewer's bar (outlined above), the line after Find similar in every picture's menu, Shift+C beside Shift+S. Never on a Palette or a part's heading: the Colours part shows the colours, the bar holds the actions on the picture. Before the colours are read the button is disabled, its tooltip "The colours are not read yet".</span>
+<span style="color: var(--mute)">One placement rule: Like this palette sits wherever Find similar sits, right after it, in the same form: a button after Find similar in the viewer's bar (outlined above), the line after Find similar in every picture's menu, Shift C beside Shift S. Never on a Palette or a part's heading: the Colours part shows the colours, the bar holds the actions on the picture. Before the colours are read the button is disabled, its tooltip "The colours are not read yet".</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Where it sits</span>
@@ -155,7 +155,7 @@ const raw = [['#e9d8b4', 340], ['#2f3b4a', 230], ['#7a8f6a', 200], ['#f4f1ea', 1
 const pct = (s) => Math.round(s / 10) + '%';
 const palette = raw.map(([hex, share]) => ({ hex, share, shareText: pct(share), title: hex + ' · ' + pct(share) + '. Search by it' }));
 const swatches = raw.map(([hex, share]) => ({ hex, share: pct(share), tip: 'Search by ' + hex + '. Right-click for more' }));
-const likeButton = mk('Button', { size: 'xs', variant: 'plain', icon: 'palette', title: 'Images with a palette like this one (Shift+C)' }, 'Like this palette');
+const likeButton = mk('Button', { size: 'xs', variant: 'plain', icon: 'palette', title: 'Images with a palette like this one (Shift C)' }, 'Like this palette');
 const likeOff = mk('Button', { size: 'xs', variant: 'plain', icon: 'palette', disabled: true, title: 'The colours are not read yet' }, 'Like this palette');
 const tabs = [{ value: 'env', label: 'Environments' }, { value: 'view', label: 'ember_valley_study.jpg' }, { value: 'search', label: 'Colour: #b3402a' }];
 const swatchMenu = [
@@ -165,8 +165,8 @@ const swatchMenu = [
 ];
 const pictureMenu = [
   { label: 'Open', hint: 'Enter' },
-  { label: 'Find similar', hint: 'Shift+S' },
-  { label: 'Like this palette', hint: 'Shift+C', active: true },
+  { label: 'Find similar', hint: 'Shift S' },
+  { label: 'Like this palette', hint: 'Shift C', active: true },
   { label: 'Show in Explorer' },
   '-',
   { label: 'Copy path' },
@@ -179,7 +179,7 @@ const rules = [
   { n: '2', text: 'Up to five colours, largest share first, drawn by the one Palette component at md: the strip, then each colour\'s code and share in one wrapping line, the share through the formatting module. The same Palette heads board 80\'s tab; under a tile it is Palette at sm.' },
   { n: '3', text: 'A press on a swatch or a band searches the library by that colour in a new browser tab after the active one, the viewer left as it was. The keyboard: Tab to a swatch, Enter.' },
   { n: '4', text: 'A swatch\'s menu: Search by this colour, Copy the code. Ctrl+C on a focused swatch copies its code; a toast says so.' },
-  { n: '5', text: 'Like this palette opens board 80\'s tab. It sits wherever Find similar sits, right after it: the viewer\'s bar, every picture\'s menu, Shift+C beside Shift+S. Never in the Colours part.' },
+  { n: '5', text: 'Like this palette opens board 80\'s tab. It sits wherever Find similar sits, right after it: the viewer\'s bar, every picture\'s menu, Shift C beside Shift S. Never in the Colours part.' },
   { n: '6', text: 'Not read yet: a Status in the Queue\'s words, with Open the Queue when the job is paused or held. None: the dashed empty strip and one sentence. Failed: LoadFailed.' },
   { n: '7', text: 'The palette is the app\'s reading of the thumbnail, not a choice of the owner\'s: nothing to confirm, nothing written back.' },
   { n: '8', text: 'A stand-in\'s palette comes from its embedded preview (board 81), shown the same.' },
@@ -196,7 +196,7 @@ const decide = [
 const questions = [
   { n: 'Q1', text: 'After the tags, before the note.' },
   { n: 'Q2', text: 'A press on a colour opens a new browser tab searching the whole library for it.' },
-  { n: 'Q3', text: 'Shift+C is Like this palette, in the browser, the viewer and find similar\'s tab; it clashes with nothing (Ctrl+Shift+C copies the path).' },
+  { n: 'Q3', text: 'Shift C is Like this palette, in the browser, the viewer and find similar\'s tab; it clashes with nothing (Ctrl+Shift C copies the path).' },
 ];
 return { yes: true, decide, palette, swatches, likeButton, likeOff, tabs, swatchMenu, pictureMenu, none, plain, rules, goSide, questions };
 }

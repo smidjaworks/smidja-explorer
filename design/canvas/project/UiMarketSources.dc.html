@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
-<!-- 206 Settings › Extensions › Browse, before the first reach; and Browse › Sources -->
+<!-- 206 Settings › Extensions › Discover, before the first reach; and Discover › Sources -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 206, the marketplace's sources and the switch that lets the app reach them (stage 10.2, 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: Add a source asks for the address and its publisher's public key (Check the key), then the fingerprint to confirm; Rename… on a source the owner added; a source that does not answer, or lists for another product, fails when it is read, on its card and as Browse's Banner, not in the dialog; the sources are also read by the daily check, switched on in Updates (board 210). Not built yet: a check in the dialog; the live check of the marketplace's screens (stage 10.5)" style="display: flex">Built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 206, the marketplace's sources and the switch that lets the app reach them (stage 10.2, 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: Add a source asks for the address and its publisher's public key (Check the key), then the fingerprint to confirm; Rename… on a source the owner added; a source that does not answer, or lists for another product, fails when it is read, on its card and as Discover's Banner, not in the dialog; the sources are also read by the daily check, switched on in Updates (board 210). Not built yet: a check in the dialog; the live check of the marketplace's screens (stage 10.5)" style="display: flex">Built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -29,13 +29,13 @@ body{margin:0}
 </div>
 
 <div style="flex: 1 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 24px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Browse, the first time: nothing has been reached yet</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Discover, the first time: nothing has been reached yet</span>
 <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Extensions" style="display: block">Programs on this computer that add to the app. Each runs as you, is given only what you allow, and starts only after you have seen the command it runs.</x-import>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Installed,Browse,Updates" default-value="Browse" aria-label="Extensions"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Installed,Discover,Updates" default-value="Discover" aria-label="Extensions"></x-import>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px; max-width: 680px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Browse extensions others have published" style="display: block">The list comes from the sources below. Nothing is read from them until you switch this on.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Discover extensions others have published" style="display: block">The list comes from the sources below. Nothing is read from them until you switch this on.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reach the marketplace</span><x-import component-from-global-scope="AtelierPaper.Switch" aria-label="Reach the marketplace"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{whatSent}}"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-right">Sources</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Open Privacy › Sent</x-import></div>
@@ -44,14 +44,14 @@ body{margin:0}
 </div>
 
 <div style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Browse › Sources: where Browse and Updates look</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Browse</x-import></div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Discover › Sources: where Discover and Updates look</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Discover</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Sources" count="3" style="display: block">Each source is a signed list of extensions. The app reads a list only if it is signed by the key it was given for that source.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reach the marketplace <span style="color: var(--mute)">Off: no source is read.</span></span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Reach the marketplace"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 12px">
 <sc-for list="{{sources}}" as="s" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Card" title="{{s.name}}" note="{{s.note}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Status" tone="{{s.tone}}" detail="{{s.detail}}">{{s.state}}</x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{s.on}}" aria-label="{{s.switchLabel}}"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" variant="plain" size="sm" icon-only="{{yes}}" icon="chevron-down" aria-label="{{s.menuLabel}}" items="{{s.menu}}"></x-import></div><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{s.facts}}"></x-import></div></x-import></sc-for>
 </div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="plus">Add a source…</x-import><span style="color: var(--mute)">Read when Browse opens or updates are checked, and once a day when the daily check is on; never at the start.</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="plus">Add a source…</x-import><span style="color: var(--mute)">Read when Discover opens or updates are checked, and once a day when the daily check is on; never at the start.</span></div>
 </div>
 </div>
 </div>
@@ -65,7 +65,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Field" label="Address" value="https://tools.kanaworks.jp/smidja/" spellcheck="{{no}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" label="Its publisher's public key" value="MCowBQYDK2VwAyEA3q9v8tzA1kcE77rdM2xpLf4gUb0x…" spellcheck="{{no}}" hint="As its publisher gives it on its own page" style="display: block"></x-import>
-<span style="color: var(--mute)">The address of a list published as the smidja marketplace publishes it. Nothing is read from it until you open Browse.</span>
+<span style="color: var(--mute)">The address of a list published as the smidja marketplace publishes it. Nothing is read from it until you open Discover.</span>
 </div>
 </x-import>
 <span style="color: var(--mute)">Check the key stays off until both fields have text. Go checks the address and the key (CheckSource), reading nothing: the fingerprint and a name from the address come back for step 4.</span>
@@ -90,7 +90,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing answers there, or a list for another product</span>
 <x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Not reachable</x-import>
-<span style="color: var(--mute)">The dialog reads nothing, so these show at the source's first read: its card's Status (Not reachable; Its list did not pass its check, with the code) and Browse's Banner over the cards (board 207).</span>
+<span style="color: var(--mute)">The dialog reads nothing, so these show at the source's first read: its card's Status (Not reachable; Its list did not pass its check, with the code) and Discover's Banner over the cards (board 207).</span>
 <x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (CheckSource reading catalog.json and its signature before the fingerprint is shown)">Not built yet: a check in the dialog</x-import>
 </div>
 
@@ -121,7 +121,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Rename tools.kanaworks.jp" confirm="Rename" cancel="Cancel" width="{{w480}}">
 <x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Kana Works tools" spellcheck="{{no}}" style="display: block"></x-import>
 </x-import>
-<span style="color: var(--mute)">The focus starts in Name, the old name in it; Rename stays off while it is empty. Go refuses an empty name under the field: A source needs a name. The new name shows on its card, Browse's cards and filter, Sent and Installed (From Kana Works tools · 1.2.0).</span>
+<span style="color: var(--mute)">The focus starts in Name, the old name in it; Rename stays off while it is empty. Go refuses an empty name under the field: A source needs a name. The new name shows on its card, Discover's cards and filter, Sent and Installed (From Kana Works tools · 1.2.0).</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -158,7 +158,7 @@ const sections = [
   { title: "App", rows: [{ label: "Window and tray" }, { label: "Appearance" }, { label: "Language" }, { label: "Privacy" }, { label: "Assistants (MCP)" }, { label: "Extensions", current: true, note: "3 on" }, { label: "Keyboard" }, { label: "Updates" }, { label: "About and diagnostics" }] },
 ];
 const whatSent = [
-  { label: "When", value: "Only when you open Browse or Updates, or press Read again or Check now; and once a day if you switch on the daily check in Updates" },
+  { label: "When", value: "Only when you open Discover or Updates, or press Read again or Check now; and once a day if you switch on the daily check in Updates" },
   { label: "What is asked", value: "Each source's whole list and its signature; an extension's package when you install it" },
   { label: "What is never sent", value: "Nothing of your library, nothing of what is installed, no number naming this computer, no account" },
   { label: "Where it shows", value: "Every request in Settings › Privacy › Sent, naming its source" },
@@ -192,16 +192,16 @@ const probe = [
 ];
 const states = [
   { tone: "idle", label: "Off", detail: "", line: "Switched off on its card: not read, its extensions not listed; installed ones stay." },
-  { tone: "idle", label: "Not open yet", detail: "", line: "The built-in smidja marketplace, until it is hosted: not counted as a failure, not shown on Browse as one." },
+  { tone: "idle", label: "Not open yet", detail: "", line: "The built-in smidja marketplace, until it is hosted: not counted as a failure, not shown on Discover as one." },
   { tone: "idle", label: "No key yet", detail: "", line: "A built-in source whose key the app does not carry yet: Key says None yet; not read." },
   { tone: "danger", label: "Not signed by its key", detail: "", line: "The list or its signature does not match the key kept for the source. Nothing from it is shown or used, and it is logged. A changed key means removing the source and adding it again." },
   { tone: "danger", label: "Turned back", detail: "", line: "Its serial is lower than the last one read: an old list replayed, which could hide a revocation. Refused." },
   { tone: "warn", label: "Out of date", detail: "", line: "The list is past its expiry; it is not used. The source has stopped signing, or a stale copy answered." },
-  { tone: "warn", label: "Not reachable", detail: "", line: "No answer, not a list, too large, or a list for another product. Installed extensions work as before; Try again on Browse." },
-  { tone: "warn", label: "Needs a newer smidja explorer", detail: "", line: "A document whose format this version does not read: Open Updates on Browse's Banner." },
+  { tone: "warn", label: "Not reachable", detail: "", line: "No answer, not a list, too large, or a list for another product. Installed extensions work as before; Try again on Discover." },
+  { tone: "warn", label: "Needs a newer smidja explorer", detail: "", line: "A document whose format this version does not read: Open Updates on Discover's Banner." },
   { tone: "danger", label: "Its list did not pass its check", detail: "the code", line: "Any other refusal of the list; the Status names Go's code." },
   { tone: "ok", label: "Ready", detail: "read 14:20 · 1 extension", line: "Signed by its key, for this product, not expired, not older than the last." },
-  { tone: "idle", label: "Not read yet", detail: "", line: "On and open, but not read since the app started: Browse or Read now reads it." },
+  { tone: "idle", label: "Not read yet", detail: "", line: "On and open, but not read since the app started: Discover or Read now reads it." },
 ];
 const sentCols = [
   { key: "when", label: "When", width: "14ch" },
@@ -217,7 +217,7 @@ const sentRows = [
 ];
 const sourceMenu = menuOf(true, true);
 const keys = [
-  "Browse: Tab from the segmented control to Reach the marketplace, then Sources and Open Privacy › Sent; Sources' Back is the Browse button.",
+  "Discover: Tab from the segmented control to Reach the marketplace, then Sources and Open Privacy › Sent; Sources' Back is the Discover button.",
   "Sources: each Card is a group; Tab goes switch, menu, next card, then Add a source.",
   "Add a source: the focus starts in Address; Check the key is off until Address and the key have text.",
   "Escape closes either step; nothing is added before Add the source.",
@@ -232,7 +232,7 @@ const goCalls = [
 ];
 const rules = [
   { n: "1", text: "Off until the owner switches Reach the marketplace on, as the app's own update check." },
-  { n: "2", text: "A source is read only when Browse or Updates opens, on Read again, Read now or Check now, or by the daily check the owner switched on; never at the start." },
+  { n: "2", text: "A source is read only when Discover or Updates opens, on Read again, Read now or Check now, or by the daily check the owner switched on; never at the start." },
   { n: "3", text: "A request names nothing of the owner: lists are read whole; what is installed is compared on this computer." },
   { n: "4", text: "Each source is pinned to one key: the marketplace's and smidja's are built in; an added one's is typed by the owner as its publisher gives it, and its fingerprint confirmed once." },
   { n: "5", text: "A list must be for explorer, in a format the app reads, unexpired, signed by its key, and not older than the last read (formats §4)." },
@@ -242,7 +242,7 @@ const rules = [
   { n: "9", text: "Removing a source removes no extension." },
 ];
 const questions = [
-  { n: "M1", text: "Where Browse lives: a segment of Settings › Extensions beside Installed and Updates (board 200, D5). Built as recommended: Sources is a page inside Browse, not a fourth segment." },
+  { n: "M1", text: "Where Discover lives: a segment of Settings › Extensions beside Installed and Updates (board 200, D5). Built as recommended: Sources is a page inside Discover, not a fourth segment." },
   { n: "M2", text: "One switch for every source, or one per source only? Built as recommended: one switch, Reach the marketplace, plus each source's own." },
   { n: "M3", text: "May owners add their own sources? Built: yes, by address and its publisher's public key, the fingerprint shown to confirm, capped at Signed, never from a link. The key is typed rather than taken from the list on first use, so nothing is trusted that the owner did not bring." },
   { n: "M4", text: "The GitHub source's address and its key: smidja.github.io/smidja-explorer-extensions and smidja's publisher key are placeholders here; which account and key? Recommended: the key that signs smidja's packages, so its list and its packages are one identity." },
