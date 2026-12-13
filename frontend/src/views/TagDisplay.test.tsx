@@ -232,22 +232,23 @@ describe("tags on the tiles", () => {
     expect(tagging.tagById(2)?.type).toBe("artist");
   });
 
-  it("hold the two lines of chips only in a section where some file shows one (board 154), in either spacing", async () => {
+  it("hold the two lines of chips while the tiles show a kind's tags, whatever rows a scroll reads (board 154), in either spacing", async () => {
     const { show } = await tagged();
     const rows = await import("../rows");
     const spacing = await import("../gridspacing");
     const { GridCell, gridSections } = await import("./GridView");
-    rows.need([101, 103]);
-    await vi.waitFor(() => expect(rows.row(103)?.tags?.length).toBe(2));
-    await vi.waitFor(() => expect(rows.row(101)).toBeDefined());
     const filesRow = (ids: number[]): number | undefined =>
       gridSections([], { ids, groups: null }).find((x) => x.key === "files")?.rowHeight;
+    expect(filesRow([101, 103])).toBe(168 + 6 + 20 + 12); // no kind shows on the tiles: no lines held
     await show.setKind("general", { tiles: "confirmed" });
-    expect(filesRow([103])).toBe(168 + 6 + 20 + 12 + 56); // dusk shows: two lines of chips held
-    expect(filesRow([101])).toBe(168 + 6 + 20 + 12); // no tag to show: no empty lines
     spacing.setSpacing("compact");
-    expect(filesRow([101])).toBe(168 + 2 + 16 + 4); // tile-gap, name-leading and under-name of Compact
-    expect(filesRow([101, 103])).toBe(168 + 2 + 16 + 4 + 56);
+    rows.need([101]); // the first screen: a file with no tag to show
+    await vi.waitFor(() => expect(rows.row(101)).toBeDefined());
+    const first = filesRow([101, 103]);
+    expect(first).toBe(168 + 2 + 16 + 4 + 56); // tile-gap, name-leading and under-name of Compact, and the chips' lines
+    rows.need([103]); // a scroll reads a file that shows dusk: the rows stay as they were
+    await vi.waitFor(() => expect(rows.row(103)?.tags?.length).toBe(2));
+    expect(filesRow([101, 103])).toBe(first);
     const files = gridSections([], { ids: [101], groups: null }).find((x) => x.key === "files");
     expect([files?.gap, files?.cellWidth]).toEqual([4, 224 + 4]); // grid-gap of Compact beside a 224 wide tile
     const plain = render(<GridCell item={101} selected={false} editing={false} />);

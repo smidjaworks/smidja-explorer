@@ -157,23 +157,6 @@ describe("the tags on a tile", () => {
     expect(show.tilesHaveChips(d)).toBe(false);
     expect(show.tileTags(row, tagOf, d)).toEqual([]);
   });
-
-  it("say whether a file draws any chip, as tileTags does", () => {
-    const kinds: Parameters<typeof withKinds>[0][] = [
-      { character: { tiles: "confirmed" } },
-      { artist: { tiles: "suggested" } },
-      { general: { tiles: "confirmed" } },
-      { medium: { tiles: "suggested" } },
-      {},
-    ];
-    for (const k of kinds) {
-      const d = withKinds(k);
-      expect(show.hasTileTags(row, tagOf, d)).toBe(show.tileTags(row, tagOf, d).length > 0);
-    }
-    expect(
-      show.hasTileTags({ tags: null, suggested: null }, tagOf, withKinds({ general: { tiles: "confirmed" } })),
-    ).toBe(false);
-  });
 });
 
 describe("the viewer", () => {

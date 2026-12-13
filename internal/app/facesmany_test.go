@@ -165,3 +165,45 @@ func TestFoundCountsTheFacesOfTheSets(t *testing.T) {
 		t.Errorf("faces found: %d", n)
 	}
 }
+
+func TestRejectedSuggestionsLeaveTheSuggestedAtOnce(t *testing.T) {
+	t.Parallel()
+	v := newSuggestedView(t)
+	_, before := v.annaCounts(t)
+	n, err := v.svc.Answer(refsOf(v.one[5:]), int64(v.anna), "no")
+	must(t, err)
+	if n != 3 {
+		t.Errorf("faces answered: %d", n)
+	}
+	for _, ref := range pageOf(t, v.svc, v.suggested()) {
+		if slices.Contains(v.one[5:], c.FileID(ref.File)) {
+			t.Errorf("a face rejected is still suggested for anna: %+v", ref)
+		}
+	}
+	if faces, waiting := v.annaCounts(t); faces != 5 || waiting != before-3 {
+		t.Errorf("after Reject: %d confirmed, %d suggested, want 5 and %d", faces, waiting, before-3)
+	}
+}
+
+// The face's pane says Yes or Not <name> for one face (board 213) through
+// SetFace: the face leaves the suggested as at once as Reject's.
+func TestOneFaceSaidNoInThePhotoLeavesTheSuggestedAtOnce(t *testing.T) {
+	t.Parallel()
+	v := newSuggestedView(t)
+	_, before := v.annaCounts(t)
+	page, err := v.svc.Faces(v.suggested(), 0, 0)
+	must(t, err)
+	if len(page.Faces) == 0 {
+		t.Fatal("no face is suggested for anna")
+	}
+	f := page.Faces[0]
+	must(t, NewTagService(v.r.core).SetFace(f.File.ID, int64(v.anna), f.Box, "no"))
+	for _, ref := range pageOf(t, v.svc, v.suggested()) {
+		if ref.File == f.File.ID && ref.Face == f.Number {
+			t.Errorf("the face said not anna is still suggested: %+v", ref)
+		}
+	}
+	if _, waiting := v.annaCounts(t); waiting != before-1 {
+		t.Errorf("after Not anna in the photo: %d suggested, want %d", waiting, before-1)
+	}
+}

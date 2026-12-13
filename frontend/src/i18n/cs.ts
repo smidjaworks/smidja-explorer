@@ -594,7 +594,9 @@ export const cs = defineLanguage({
   "folders.count": { one: "{count} složka", few: "{count} složky", many: "{count} složky", other: "{count} složek" },
   // Soubory a složky označené jako NSFW (ADR 0079, boardy 232 až 234)
   "nsfw.files": "NSFW",
-  "nsfw.dir": "NSFW, se vším, co je uvnitř",
+  "nsfw.mark": "Označit jako NSFW",
+  "nsfw.markDir": "Označit jako NSFW, se vším, co je uvnitř",
+  "nsfw.unmark": "Zrušit označení NSFW",
   "nsfw.because": "Kvůli složce {folder}",
   "nsfw.because.folder": "Kvůli své složce",
   "nsfw.drive": "Disk označit nelze",

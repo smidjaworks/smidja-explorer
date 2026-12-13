@@ -31,7 +31,7 @@ func (s *TagService) SetByFace(tag int64, on bool) error {
 		return faceError(s.core.Lib.SetTagByFace(ctx, step, t.ID, on), t)
 	})
 	if err == nil {
-		s.core.faceChanged(ctx, t.ID)
+		s.core.faceAnswered(ctx, t.ID)
 	}
 	return err
 }
@@ -100,13 +100,22 @@ func (s *TagService) SetFace(file, tag int64, box api.FaceBox, answer string) er
 	if err != nil {
 		return err
 	}
-	s.core.faceChanged(ctx, t.ID)
+	s.core.faceAnswered(ctx, t.ID)
 	if !yes {
 		return nil
 	}
 	s.core.TagsChanged.Add(file)
 	s.core.MergeDue()
 	return nil
+}
+
+// faceAnswered tells what a tag's switch or an answer for one face
+// changed: the person's fit, and the groups made again at once, so the
+// Faces view read again shows the face where the answer put it, as after
+// its own answers (the job's kick alone waits a minute).
+func (k *Core) faceAnswered(ctx context.Context, tag c.TagID) {
+	k.faceChanged(ctx, tag)
+	logError("faces: the groups after an answer", k.FaceGroups.Regroup(ctx))
 }
 
 // faceTag is the tag of the ID when a face may be answered for it: a
@@ -136,7 +145,7 @@ func (s *TagService) ClearFace(file, tag int64, box api.FaceBox) error {
 		return faceError(s.core.Lib.ClearTagFace(ctx, step, c.FileID(file), t.ID, c.FaceBox(box)), t)
 	})
 	if err == nil {
-		s.core.faceChanged(ctx, t.ID)
+		s.core.faceAnswered(ctx, t.ID)
 	}
 	return err
 }

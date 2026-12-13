@@ -564,7 +564,9 @@ export const en = defineMessages({
   "folders.count": { one: "{count} folder", other: "{count} folders" },
   // Files and folders marked NSFW (ADR 0079, boards 232 to 234)
   "nsfw.files": "NSFW",
-  "nsfw.dir": "NSFW, with everything in it",
+  "nsfw.mark": "Mark as NSFW",
+  "nsfw.markDir": "Mark as NSFW, with everything in it",
+  "nsfw.unmark": "Unmark NSFW",
   "nsfw.because": "Because of the folder {folder}",
   "nsfw.because.folder": "Because of its folder",
   "nsfw.drive": "A drive cannot be marked",
