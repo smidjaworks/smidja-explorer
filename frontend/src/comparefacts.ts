@@ -1,5 +1,5 @@
 // The facts table of Compare (design board 220): for each file compared its
-// pixels, size, type, folder, tags, artist, which of them are the same
+// pixels, size, type, folder, tags, artist, medium, which of them are the same
 // picture, and its dates. A fact's values are compared as Go sent them
 // (numbers, codes, names), before they are worded; the facts that differ
 // come first, the ones the same in every file after.
@@ -17,7 +17,18 @@ export interface Compared {
 }
 
 /** The facts, in the board's order. */
-export const FACTS = ["pixels", "size", "type", "folder", "tags", "artist", "same", "created", "modified"] as const;
+export const FACTS = [
+  "pixels",
+  "size",
+  "type",
+  "folder",
+  "tags",
+  "artist",
+  "medium",
+  "same",
+  "created",
+  "modified",
+] as const;
 export type FactId = (typeof FACTS)[number];
 
 /** One file's value of a fact: what is compared, and what is written. */
@@ -49,10 +60,19 @@ function folderOf(detail: ComparedDetail | undefined): FactValue {
   return value(folder.toLowerCase(), folder);
 }
 
-/** The names of the confirmed tags of a file, those of the artist kind or the others, in the language's order. */
-function tagNames(detail: ComparedDetail | undefined, artists: boolean): FactValue {
+/** The kinds of tag with a fact of their own; the Tags fact holds the others. */
+const OWN_FACT: ReadonlySet<string> = new Set(["artist", "medium"]);
+
+/** Which tags a fact holds: those of one kind with a fact of its own, or the others. */
+type TagFact = "artist" | "medium" | "other";
+
+/** Whether a tag of this kind is one the fact holds. */
+const holds = (fact: TagFact, kind: string): boolean => (fact === "other" ? !OWN_FACT.has(kind) : kind === fact);
+
+/** The names of the confirmed tags of a file that a fact holds, in the language's order. */
+function tagNames(detail: ComparedDetail | undefined, fact: TagFact): FactValue {
   const names = (detail?.tags ?? [])
-    .filter((tag) => tag.state === "confirmed" && (tag.type === "artist") === artists)
+    .filter((tag) => tag.state === "confirmed" && holds(fact, tag.type))
     .map((tag) => tag.name)
     .sort(compareText);
   return value(names.join("\n"), names.length === 0 ? t("comparePicked.fact.none") : formatList(names));
@@ -90,9 +110,11 @@ function factOf(id: FactId, files: readonly Compared[], i: number): FactValue {
     case "folder":
       return folderOf(detail);
     case "tags":
-      return tagNames(detail, false);
+      return tagNames(detail, "other");
     case "artist":
-      return tagNames(detail, true);
+      return tagNames(detail, "artist");
+    case "medium":
+      return tagNames(detail, "medium");
     case "same":
       return sameOf(files, i);
     case "created":

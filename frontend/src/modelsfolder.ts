@@ -85,5 +85,17 @@ export function hideLeft(): void {
   left.value = null;
 }
 
+/** The refused move stopped on a file that could not be copied: the log says why (board 45). */
+export const failedCopy = (): boolean => refused.value?.reason === api.REASON_MODELS_MOVE_FAILED;
+
+/** After a refused move: its note closes, and another folder is asked for (board 45). */
+export function chooseAnother(title: string): Promise<void> {
+  refusal.dismiss();
+  return choose(title);
+}
+
+/** Shows the app's log folder in Explorer, where a failed copy says why (board 45). */
+export const showLog = (): Promise<boolean> => api.failInto(refused, api.showLog);
+
 /** Shows the models folder in Explorer. */
 export const reveal = (): Promise<boolean> => api.failInto(refused, api.revealModelsFolder);

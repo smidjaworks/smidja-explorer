@@ -166,6 +166,9 @@ export function downloadFailedText(st: api.UpdateStatus): string {
   if (d.state !== "failed") return "";
   if (d.failed === "no_room") return t("updates.download.noRoom", { drive: d.drive, size: formatSize(d.need) });
   if (d.failed === "check_failed") return t("updates.download.checkFailed", { version: st.found?.version ?? "" });
+  if (d.done > 0 && d.total > 0) {
+    return t("updates.download.lostAt", { done: formatSize(d.done), total: formatSize(d.total) });
+  }
   return t("updates.download.lost");
 }
 
