@@ -27,15 +27,7 @@ body{margin:0}
 <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Storage" meta="Measured 2 minutes ago" style="display: block">What the library takes on disk, in one place: your pictures, the app's databases, the models, the copies and the logs. Measured in the background and kept; the page never waits for 150,000 files.</x-import>
 
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
-<sc-for list="{{facts}}" as="f" hint-placeholder-count="4">
-<div style="box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 2px; min-width: 0">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{f.label}}" style="display: block; margin-left: -8px"></x-import>
-<span style="font-family: 'Geist Mono', monospace; font-size: 15px; line-height: 22px">{{f.value}}</span>
-<span style="color: var(--mute)">{{f.detail}}</span>
-</div>
-</sc-for>
-</div>
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{facts}}" style="display: block"></x-import>
 
 <div style="display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Free space" style="display: block">Each drive the library uses, and what is on it.</x-import>
@@ -105,10 +97,10 @@ const size = (key, label) => col(key, label, { width: '96px', align: 'end', mono
 // The section list as built: board 98's four groups (settings.ts)
 const rail = [{ title: 'Library', rows: [{ label: 'Folders', current: false }, { label: 'Files', current: false }, { label: 'Tags', current: false }, { label: 'Sidebar', current: false }, { label: 'Viewer', current: false }] }, { title: 'Models and work', rows: [{ label: 'Models', current: false }, { label: 'Background work', current: false }] }, { title: 'Data', rows: [{ label: 'Data and thumbnails', current: false }, { label: 'Storage', current: true }] }, { title: 'App', rows: [{ label: 'Appearance', current: false }, { label: 'Language', current: false }, { label: 'Privacy', current: false }, { label: 'Assistants (MCP)', current: false }, { label: 'Keyboard', current: false }, { label: 'About and diagnostics', current: false }] }];
 const facts = [
-  { label: 'Your pictures', value: '412 GB', detail: '148,212 files in 3 library folders' },
-  { label: 'The app\'s own files', value: '16.7 GB', detail: 'Data folder 11.1 GB, models folder 5.66 GB' },
-  { label: 'Can be won back', value: '2.7 GB', detail: 'By the actions in the list below' },
-  { label: 'Free on C:', value: '61.2 GB', detail: 'The data folder\'s drive; D: has 1.12 TB' },
+  { label: 'Your pictures', value: '412 GB', note: '148,212 files in 3 library folders', mono: true },
+  { label: 'The app\'s own files', value: '16.7 GB', note: 'Data folder 11.1 GB, models folder 5.66 GB', mono: true },
+  { label: 'Can be won back', value: '2.7 GB', note: 'By the actions in the list below', mono: true },
+  { label: 'Free on C:', value: '61.2 GB', note: 'The data folder\'s drive; D: has 1.12 TB', mono: true },
 ];
 const drives = [
   { name: 'C:', holds: 'data folder', used: 891, size: 952, free: '61.2 GB free of 952 GB', tone: 'warn' },

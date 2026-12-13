@@ -71,8 +71,8 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The copy failed</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The models were not moved." action="Show the log" style="display: block">model.onnx of JoyTag could not be read on D:. The app still uses D:\Apps\smidja-explorer\models; nothing was removed from it.</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The move was refused: Open the log folder when a file could not be copied, Choose another folder for any other reason</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The models were not moved." action="Open the log folder" style="display: block">model.onnx of JoyTag could not be read on D:. The app still uses D:\Apps\smidja-explorer\models; nothing was removed from it.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The models were not moved." action="Choose another folder" style="display: block">J: has 3.2 GB free; the models need 5.7 GB. The app still uses D:\Apps\smidja-explorer\models.</x-import>
 </div>
 

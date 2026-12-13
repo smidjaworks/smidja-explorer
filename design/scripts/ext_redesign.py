@@ -134,6 +134,26 @@ def empty_installed(cols=3):
     foot = rowd(mute("Or add a package from a file:") + imp("Button", {"variant": "plain", "size": "sm", "icon": "plus"}, "Add from a file…", style="display: inline-flex"), gap=4)
     return e + starters + foot
 
+def installed_states():
+    """Box 3 of board 224: Installed while its list is read, when the read failed, and the empty state's other two cases, at 1:1."""
+    def state(title, inner):
+        return col(caption(title) + inner, gap=6)
+    body = "Extensions add a command, a part in the viewer or a tab of their own. "
+    return (f'<div style="{PANEL}; padding: 24px; display: flex; flex-direction: column; gap: 16px">'
+            + caption("3 The other states of Installed, at 1:1")
+            + state("While the list is first read: TabState loading, shown past wait-slow",
+                    imp("TabState", {"state": "loading", "title": "Reading the extensions…"}))
+            + state("The read failed: LoadFailed above the head, Try again reads it again",
+                    imp("LoadFailed", {"title": "The extensions could not be read", "action": "Try again"},
+                        "The data folder could not be read."))
+            + state("None installed, no source readable: Open Sources, no starters",
+                    imp("EmptyState", {"icon": "extension", "title": "No extensions yet", "action": "Open Sources"},
+                        body + "No source can be read now: check them in Sources, or add one from a file someone gave you."))
+            + state("None installed, the sources not read yet: Open Discover, no starters",
+                    imp("EmptyState", {"icon": "extension", "title": "No extensions yet", "action": "Open Discover"},
+                        body + "Start with one listed in Discover, or add one from a file someone gave you."))
+            + '</div>')
+
 def one_listed(cols=3):
     span = cols - 1
     end = (f'<div style="grid-column: span {span}; box-sizing: border-box; border-radius: 8px; border: 1px dashed var(--line); padding: 16px; display: flex; align-items: center; justify-content: center">'
@@ -339,7 +359,8 @@ a_empty = a_nav("Installed") + a_content(
 left = window("1 Installed, none yet: the empty state points to Discover and shows the first extensions", "tabsA", a_empty) + \
        window("2 Installed with three: one with an update waiting, one switched off", "tabsA", a_inst)
 right = (note_box("Direction A, the Extensions tab", para("Extensions is a tab of its own, as People and Duplicates are: opened from Tools (Extensions, Ctrl Shift X), from the sidebar's Extensions row, and from every notice that today opens Settings › Extensions. Its left column is its own: Discover, Installed with the count, Updates with the count as an alert, the sources with when each was read, and at the foot Add from a file… and Extension settings."))
-         + note_box("1 Empty", para("An EmptyState in place of the grey box: what an extension is in one line, Open Discover as its one button, and the first three extensions of the sources read, as large cards, so the first install is one press from here. Add from a file… stays in the header and at the foot. With no source readable the starters are left out and the EmptyState's button is Sources."))
+         + note_box("1 Empty", para("An EmptyState in place of the grey box: what an extension is in one line, Open Discover as its one button, and the first three extensions of the sources read, as large cards, so the first install is one press from here. Add from a file… stays in the header and at the foot. Until the sources are read, the body says Discover in place of below; with no source readable the starters are left out and the EmptyState's button is Open Sources (box 3)."))
+         + installed_states()
          + note_box("2 Three installed", para("One ExtensionCard per extension in the new list layout: the mark at 32, the name over its publisher and version, one line of where it shows and what it did last, a Status only when something waits (0.2.0 waiting, Stopped after failing, Revoked), its own switch and Open. Switched off, the row is muted and its line says what is hidden. The whole row opens its page; the switch and Open are their own Tab stops. Under the list, More to discover shows three large cards not installed yet, so a short list never leaves the page empty.") + para("The master switch, Extensions on, is in Extension settings. While it is off a warn Banner leads this list: Extensions are off, with Switch on."))
          + note_box("The short trust line", para("One line with the shield in place of the paragraph: Each extension runs as you, starts switched off, and gets only what you allow at its review. How they are checked opens a dialog of the levels and what each checked (ADR 0076). The line is the same on Discover, Installed and an extension's page."))
          + note_box("Keys", para("Ctrl Shift X opens the tab. Ctrl 1, 2, 3 go to Discover, Installed, Updates while it is open. In the list: Up and Down move between rows, Enter opens, Space switches the row's extension on or off.")))
