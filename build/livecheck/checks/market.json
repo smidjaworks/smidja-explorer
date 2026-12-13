@@ -30,7 +30,7 @@
     { "do": "shot", "file": "sources-on" },
     { "do": "keys", "keys": ["ctrl+shift+x"], "label": "back to the Extensions tab" },
     { "do": "invoke", "name": "Discover", "role": "button", "label": "Discover" },
-    { "do": "invoke", "name": "Read again", "role": "button", "label": "the added source read" },
+    { "do": "invoke", "name": "Read the lists again", "role": "button", "label": "the added source read" },
     { "do": "wait", "name": "Market check", "label": "the source's extension is listed" },
     { "do": "pause", "for": "1s" },
     { "do": "shot", "file": "browse-on" },
