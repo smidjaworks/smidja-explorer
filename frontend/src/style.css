@@ -3088,37 +3088,37 @@ textarea {
   color: var(--mute);
 }
 
-/* ---- the look-alike groups (board 11): laid out as the duplicates ---- */
+/* ---- the side of groups (GroupSide, boards 11 and 241) ---- */
 
-.lookalikes__list {
+.groupside {
   flex: 0 1 var(--panel-side);
   gap: var(--space-2);
   padding: var(--space-3);
 }
 
-.lookalikes__bar {
+.groupside__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
-.lookalikes__tau,
-.lookalikes__count {
+.groupside__tau,
+.groupside__count {
   font: var(--type-count);
 }
 
-.lookalikes__tau {
+.groupside__tau {
   color: var(--mute);
 }
 
-.lookalikes__groups {
+.groupside__groups {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-.lookalikes__row {
+.groupside__row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -3127,29 +3127,48 @@ textarea {
   cursor: default;
 }
 
-.lookalikes__row.is-selected {
+.groupside__row.is-selected {
   background: var(--chip);
 }
 
-.lookalikes__thumbs {
+.groupside__thumbs {
   display: grid;
   flex: 0 0 var(--thumb-md);
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-half);
 }
 
-.lookalikes__what {
+.groupside__what {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
 }
 
-.lookalikes__hint {
+.groupside__hint {
   overflow: hidden;
   color: var(--mute);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* All descriptions' mark, in the place of a group's three pictures (board 241). */
+.groupside__all {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 1;
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+}
+
+/* What the side needs in place of its groups. */
+.groupside__note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
 }
 
 .lookalikes__against {
@@ -3438,6 +3457,16 @@ textarea {
 
 .descriptions__views {
   margin-left: auto;
+}
+
+/* The search and the list, or Reading, beside the groups (board 241). */
+.descriptions__main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
 }
 
 .descriptions__panel {

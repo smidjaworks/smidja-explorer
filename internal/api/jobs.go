@@ -87,18 +87,21 @@ const (
 	JobMerge        = "merge"     // suggestions for review
 	JobCensus       = "census"    // counting new tag names
 	JobLookalike    = "lookalike" // look-alike groups
-	JobSequences    = "sequences" // the steps of one drawing, found per folder (ADR 0061)
-	JobSearch       = "search"    // the search index
-	JobCleanup      = "cleanup"   // clean-up of thumbnails and image similarity
-	JobCopy         = "copy"      // the scheduled copies of the library (board 122)
-	JobCheck        = "check"     // the library check
-	JobPrune        = "prune"     // clearing out deleted files' records
-	JobExport       = "export"    // started elsewhere: sent only while it runs
-	JobImport       = "import"
-	JobMetadata     = "metadata" // metadata files written beside the pictures (ADR 0061 §5)
-	JobDownload     = "download"
-	JobTransfer     = "transfer"
-	JobCompare      = "compare" // the comparison of the taggers (board 47)
+	// JobDescriptionGroups is the groups of descriptions alike, by the
+	// text model (ADR 0080).
+	JobDescriptionGroups = "description_groups"
+	JobSequences         = "sequences" // the steps of one drawing, found per folder (ADR 0061)
+	JobSearch            = "search"    // the search index
+	JobCleanup           = "cleanup"   // clean-up of thumbnails and image similarity
+	JobCopy              = "copy"      // the scheduled copies of the library (board 122)
+	JobCheck             = "check"     // the library check
+	JobPrune             = "prune"     // clearing out deleted files' records
+	JobExport            = "export"    // started elsewhere: sent only while it runs
+	JobImport            = "import"
+	JobMetadata          = "metadata" // metadata files written beside the pictures (ADR 0061 §5)
+	JobDownload          = "download"
+	JobTransfer          = "transfer"
+	JobCompare           = "compare" // the comparison of the taggers (board 47)
 )
 
 // The states of a line.

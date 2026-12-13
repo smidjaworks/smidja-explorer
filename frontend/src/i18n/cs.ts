@@ -7382,6 +7382,36 @@ export const cs = defineLanguage({
   "outside.saved": "Uloženo jako {name} ve složce {folder}",
   "outside.picture": "Obrázek, podle kterého se hledá",
   "lookalikes.tab": "Podobné obrázky",
+  "descgroups.title": "Skupiny",
+  "descgroups.body":
+    "Popisy, které říkají skoro totéž, podle textového modelu. Vyberte jednu a seznam ukáže jen její obrázky.",
+  "descgroups.pictures": {
+    one: "{count} obrázek",
+    few: "{count} obrázky",
+    many: "{count} obrázku",
+    other: "{count} obrázků",
+  },
+  "descgroups.list": "Skupiny popisů",
+  "descgroups.reading": "Načítám skupiny…",
+  "descgroups.none":
+    "Při podobnosti {alike} nejsou žádné popisy dost podobné. Volnější jich seskupí víc; skupina potřebuje tři obrázky a nové popisy se ke skupinám přidávají na pozadí.",
+  "descgroups.all": "Všechny popisy",
+  "descgroups.all.count": {
+    one: "{described} popsaný",
+    few: "{described} popsané",
+    many: "{described} popsaného",
+    other: "{described} popsaných",
+  },
+  "descgroups.row": {
+    one: "{count} obrázek · {alike}",
+    few: "{count} obrázky · {alike}",
+    many: "{count} obrázku · {alike}",
+    other: "{count} obrázků · {alike}",
+  },
+  "descgroups.choose": "Ukázat skupinu „{text}“",
+  "descgroups.needs":
+    "Skupiny potřebují textový model: ten čte každý popis do vektoru, stejně jako hledání podle významu.",
+  "descgroups.chip": "Ve skupině: {text}",
   "lookalikes.title": "Skupiny podobných",
   "lookalikes.count": "{groups} · {files}",
   "lookalikes.groups": {
@@ -7581,6 +7611,7 @@ export const cs = defineLanguage({
   "lines.name.merge": "Návrhy ke kontrole",
   "lines.name.census": "Počítání nových názvů štítků",
   "lines.name.lookalike": "Skupiny podobných",
+  "lines.name.description_groups": "Skupiny popisů",
   "lines.name.sequences": "Sekvence",
   "lines.name.search": "Index hledání",
   "lines.name.cleanup": "Úklid náhledů a podobnosti obrázků",

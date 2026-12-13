@@ -24,6 +24,7 @@ export type LineKind =
   | "merge"
   | "census"
   | "lookalike"
+  | "description_groups"
   | "sequences"
   | "search"
   | "cleanup"
@@ -55,6 +56,7 @@ export const LINE_KINDS: readonly LineKind[] = [
   "merge",
   "census",
   "lookalike",
+  "description_groups",
   "sequences",
   "search",
   "cleanup",

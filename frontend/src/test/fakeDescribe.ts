@@ -15,6 +15,8 @@ import type {
   Description,
   DescriptionCounts,
   DescriptionDTO,
+  DescriptionGroup,
+  DescriptionGroupPage,
   DescriptionQuery,
   DescriptionRow,
   DescriptionState,
@@ -23,6 +25,7 @@ import type {
   TagLike,
 } from "../api";
 import * as descriptionsApi from "../api/descriptions";
+import { rejection } from "./rejection";
 
 /** What the fake answers, set by a test. */
 export interface DescribeData {
@@ -48,6 +51,10 @@ export interface DescribeData {
   likeTags: TagLike[];
   /** The tags each file's description suggests (board 111). */
   suggestedTags: Map<number, DescriptionTags>;
+  /** The description groups (board 241), each with its files; null refuses them as without the text model. */
+  groups: { group: DescriptionGroup; files: number[] }[] | null;
+  /** Their likeness, as Tighter and Looser leave it. */
+  groupsTau: number;
 }
 
 /** No description, no description model in use. */
@@ -88,7 +95,43 @@ const empty = (): DescribeData => ({
   check: { listed: [], reason: "" },
   likeTags: [],
   suggestedTags: new Map(),
+  groups: [],
+  groupsTau: 0.8,
 });
+
+/** The description groups' calls (board 241). */
+function groupSpies(data: DescribeData) {
+  const page = (offset: number, limit: number): DescriptionGroupPage => {
+    const all = data.groups ?? [];
+    return {
+      groups: all.slice(offset, offset + limit).map((g) => g.group),
+      total: all.length,
+      files: all.reduce((n, g) => n + g.files.length, 0),
+      tau: data.groupsTau,
+      minTau: 0.4,
+      maxTau: 0.99,
+    };
+  };
+  const move = (by: number) => async (): Promise<number> => {
+    await Promise.resolve();
+    data.groupsTau = Math.round((data.groupsTau + by) * 100) / 100;
+    return data.groupsTau;
+  };
+  return {
+    descriptionGroups: vi.fn(async (_order: string, offset: number, limit: number): Promise<DescriptionGroupPage> => {
+      await Promise.resolve();
+      if (data.groups === null) throw rejection("unavailable", "no_text_model");
+      return page(offset, limit);
+    }),
+    descriptionGroupsTighter: vi.fn(move(0.03)),
+    descriptionGroupsLooser: vi.fn(move(-0.03)),
+    onDescriptionGroupsChanged: vi.fn(
+      (_fn: () => void): (() => void) =>
+        () =>
+          undefined,
+    ),
+  };
+}
 
 /** Whether an address is on this computer, as Go checks it. */
 const loopback = (address: string): boolean => /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(address);
@@ -169,9 +212,14 @@ export function fakeDescribe(reject: (reason: string, values?: Record<string, st
 
 /** The Descriptions tab's calls and the asks' (boards 96, 97). */
 function tabSpies(data: DescribeData, changed: (files: number[]) => void) {
+  const inGroup = (q: DescriptionQuery, file: number): boolean =>
+    q.group === 0 || (data.groups ?? []).some((g) => g.group.id === q.group && g.files.includes(file));
   const rowsOf = (q: DescriptionQuery): DescriptionRow[] =>
-    data.rows.filter((r) => r.state === (q.state || "described") && r.text.includes(q.meaning ? "" : q.text));
+    data.rows.filter(
+      (r) => r.state === (q.state || "described") && r.text.includes(q.meaning ? "" : q.text) && inGroup(q, r.file),
+    );
   return {
+    ...groupSpies(data),
     descriptionList: vi.fn(async (q: DescriptionQuery, offset: number, limit: number) => {
       await Promise.resolve();
       const all = rowsOf(q);

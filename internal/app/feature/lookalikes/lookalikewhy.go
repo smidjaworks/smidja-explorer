@@ -112,7 +112,7 @@ func (l *Lookalikes) whyInGroup(ctx context.Context, model string, g c.Lookalike
 // medoidCosines is each member's cosine similarity to the medoid, by the
 // stored vectors' whole-file views; a file without a vector is left out.
 func (l *Lookalikes) medoidCosines(ctx context.Context, model string, g c.LookalikeGroup) (map[c.FileID]float32, error) {
-	got, err := l.base.Vectors.GetVectors(ctx, model, g.Members)
+	got, err := l.vectors().GetVectors(ctx, model, g.Members)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +150,7 @@ func wholeView(views []c.ViewVector) c.ViewVector {
 // mutualWithMedoid says, by member, whether it and the medoid name each
 // other in their lists at tau or more, as the groups join them.
 func (l *Lookalikes) mutualWithMedoid(ctx context.Context, model string, g c.LookalikeGroup, tau float32) (map[c.FileID]bool, error) {
-	lists, err := l.base.Vectors.NeighboursOf(ctx, model, g.Members)
+	lists, err := l.vectors().NeighboursOf(ctx, model, g.Members)
 	if err != nil {
 		return nil, err
 	}

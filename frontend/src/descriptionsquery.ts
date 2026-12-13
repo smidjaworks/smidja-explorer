@@ -23,6 +23,10 @@ export interface Query {
   /** The folder's path, for the menu's value. */
   dirPath: string;
   show: api.Show;
+  /** The description group listed, by the file it is named by (board 241); 0 every description. */
+  group: number;
+  /** The description the group is named by, for its chip. */
+  groupText: string;
 }
 
 /** The list as it first opens: the described ones, the newest first. */
@@ -35,6 +39,8 @@ export const DEFAULT: Query = {
   dir: 0,
   dirPath: "",
   show: "described",
+  group: 0,
+  groupText: "",
 };
 
 const DAY = 86_400_000;
@@ -56,6 +62,7 @@ export function toApi(q: Query, now = Date.now()): api.DescriptionQuery {
     dir: q.dir,
     state: q.show,
     sort: q.sort,
+    group: q.group,
   };
 }
 
@@ -65,7 +72,7 @@ const isWhen = (v: unknown): v is When => WHENS.some((w) => w === v);
 const isShow = (v: unknown): v is api.Show => api.SHOWS.some((x) => x === v);
 const isSort = (v: unknown): v is api.DescriptionSort => api.DESCRIPTION_SORTS.some((x) => x === v);
 
-/** What is kept of a query between runs: the choices, not the text nor the folder. */
+/** What is kept of a query between runs: the choices, not the text, the folder nor the group. */
 export function keptOf({ by, sort, model, when, show }: Query): string {
   return JSON.stringify({ by, sort, model, when, show });
 }

@@ -130,7 +130,11 @@ function readList(
       pictures.value = picturesOf(pictures.value, next.values());
       void readPictures(next.values());
     },
-    (err) => loadFailed.fail(err),
+    (err) => {
+      if (q.group !== 0 && api.toApiError(err).reason === api.REASON_LOOKALIKE_GROUP)
+        void setGroup(0); // the groups were made again
+      else loadFailed.fail(err);
+    },
   );
 }
 
@@ -207,6 +211,9 @@ export const setModel = (model: string): Promise<void> => requery({ ...query.val
 export const setWhen = (when: When): Promise<void> => requery({ ...query.value, when });
 export const setShow = (show: api.Show): Promise<void> => requery({ ...query.value, show });
 export const setFolder = (dir: number, dirPath: string): Promise<void> => requery({ ...query.value, dir, dirPath });
+/** Lists only a description group's pictures (board 241), or every description with 0; the search and the filters stay. */
+export const setGroup = (group: number, groupText = ""): Promise<void> =>
+  group === query.value.group ? Promise.resolve() : requery({ ...query.value, group, groupText });
 /** Takes the search and the filters off, leaving the order. */
 export const clearAll = (): Promise<void> =>
   requery({ ...DEFAULT, sort: query.value.sort === "best" ? "newest" : query.value.sort });

@@ -2,10 +2,12 @@
 // when it comes on screen, what it is opened on, what it keeps between runs
 // and when it is closed; the question before a text not saved in Reading is
 // closed with it; and, kept up to date with Go, the counts for the sidebar's
-// row and the list or the picture read while the tab is open.
+// row and the list or the picture read while the tab is open; the groups at
+// its left are descriptiongroups.ts.
 
 import * as api from "./api";
 import { live } from "./live";
+import * as dg from "./descriptiongroups";
 import * as dv from "./descriptionsview";
 import { keptOf, queryFrom } from "./descriptionsquery";
 import * as rd from "./descriptionsreading";
@@ -14,7 +16,7 @@ import { unsavedText } from "./unsaved";
 
 /** The tab comes on screen: the counts, and the list or the picture read, as they are now. */
 export async function open(): Promise<void> {
-  await Promise.all([dv.readCounts(), rd.reading.value ? rd.changed() : dv.openList()]);
+  await Promise.all([dv.readCounts(), dg.load(), rd.reading.value ? rd.changed() : dv.openList()]);
 }
 
 /** "Search in the descriptions" from the search field's menu, or "All descriptions" from the viewer: the tab with a search typed, or as it was. */
