@@ -140,7 +140,7 @@ export function ExtensionShownFrame(props: ExtensionShownFrameProps): JSX.Elemen
       icon={e.icon}
       {...(now ? { view: now.view, errors: now.errors, viewCount: now.viewCount } : {})}
       status={frameStatus(st, e, x.allOn.value, slow)}
-      host={placeHost(shown.place, shown.spec.in)}
+      host={placeHost(shown.place, shown.spec.in, name)}
       onRetry={again}
       onStart={() => shown.wake("start")}
       onSwitchOn={() => shown.wake("switchOn")}

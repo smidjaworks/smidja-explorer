@@ -96,6 +96,50 @@ func TestEventsAreBatchedInOrderWithSeq(t *testing.T) {
 	}
 }
 
+// A file's event names it by its library path, from the library folder
+// down under its name, as a given file and smidja --json do; the path on
+// disk decides the scope only and is never sent.
+func TestAFileEventNamesTheLibraryPath(t *testing.T) {
+	t.Parallel()
+	roots := []c.Dir{{Path: filepath.Join("lib", "Refs"), Name: "Refs"}}
+	shown := func(path string) string { return c.LibraryPath(roots, path) }
+	at := func(names ...string) string { return filepath.Join(append([]string{"lib", "Refs"}, names...)...) }
+	cases := []struct {
+		ch   Change
+		want string
+	}{
+		{Change{Event: extensions.EventFilesAdded, Ref: 1, Path: at("anatomy", "a.png")}, `{"ref":1,"path":"Refs/anatomy/a.png"}`},
+		{Change{Event: extensions.EventFilesChanged, Ref: 1, Path: at("a.png")}, `{"ref":1,"path":"Refs/a.png"}`},
+		{Change{Event: extensions.EventFilesMoved, Ref: 1, From: at("a.png"), Path: at("cats", "b.png")}, `{"ref":1,"from":"Refs/a.png","to":"Refs/cats/b.png"}`},
+		{Change{Event: extensions.EventFilesRemoved, Ref: 1, Path: at("a.png"), Trashed: true}, `{"ref":1,"path":"Refs/a.png","trashed":true}`},
+	}
+	for _, tc := range cases {
+		got, err := json.Marshal(payload(tc.ch, shown))
+		if err != nil || string(got) != tc.want {
+			t.Errorf("%s: %s, %v; want %s", tc.ch.Event, got, err, tc.want)
+		}
+	}
+}
+
+// A new file in a library folder is sent as files.added with its library
+// path, read from the library's folders.
+func TestANewFileIsSentByItsLibraryPath(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	f, _, _ := r.listened(t, 20*time.Millisecond)
+	dir := filepath.Join(t.TempDir(), "Refs")
+	must(t, r.lib.UpsertScan(tctx, dir, []c.ScanEntry{{Name: "x.png", Size: 1}}))
+	d, err := r.lib.DirByPath(tctx, dir)
+	must(t, err)
+	must(t, r.lib.SetLibrary(tctx, d.ID, true))
+	r.x.Tell(tctx, []Change{{Event: extensions.EventFilesAdded, Ref: 7, Path: filepath.Join(d.Path, "anatomy", "a.png")}})
+	got := waitEvents(t, f, 1)
+	ch, _ := got[0].Changes[0].(map[string]any)
+	if got[0].Event != extensions.EventFilesAdded || ch["path"] != "Refs/anatomy/a.png" {
+		t.Errorf("sent %+v", got[0])
+	}
+}
+
 // A batch dropped after its retries leaves a gap in seq, and the next
 // batch of its event is a reset. The fake fails every call, so the first
 // reset it is sent comes after the dropped batch whatever the timing.

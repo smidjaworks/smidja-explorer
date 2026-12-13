@@ -158,6 +158,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-badge{font-family:$mono;font-size:12px;color:$mute}
 .ap-badge--alert{padding:1px 6px;border-radius:$pill;background:$accent;color:$on;font-size:11px}
 .ap-badge--key{flex:none;padding:1px 6px;border-radius:4px;background:$chip;color:$text;font-size:11px;font-weight:500;white-space:nowrap}
+.ap-badge--key.is-marked{box-shadow:0 0 0 $strong $accent}
+.ap-badge--key .ap-mark{background:transparent;color:inherit}
 
 .ap-status{display:inline-flex;align-items:center;gap:6px;overflow-wrap:break-word}
 .ap-status i{width:8px;height:8px;border-radius:4px;background:$mute}
@@ -685,6 +687,7 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-figure{display:flex;flex-direction:column;gap:$stwo;margin:0;min-width:0}
 .ap-figure__frame{position:relative;overflow:hidden;border-radius:$rmd;background:$bg;box-shadow:0 0 0 1px $line}
 .ap-figure--plain .ap-figure__frame{box-shadow:none}
+.ap-figure__frame>img{display:block;width:100%;height:auto}
 .ap-figure__screen{pointer-events:none}
 .ap-figure__blank{width:100%;height:100%;min-height:120px}
 .ap-figure__mark{position:absolute;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:$pill;background:$accent;color:$on;box-shadow:0 0 0 2px $panel;font-family:$mono;font-size:12px;font-weight:500;z-index:$lraised}
@@ -988,6 +991,7 @@ button.ap-facebox{cursor:pointer}
 
 .ap-toast__from{opacity:.7;font-size:12px}
 .ap-dialog__from{margin-right:auto;align-self:center;color:$mute;font-size:12px}
+.ap-dialog__help{margin-right:auto;align-self:center}
 
 .ap-chooser{display:flex;flex-direction:column;gap:$stwo;min-width:0;color:$text}
 .ap-chooser__top{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo}
@@ -1413,6 +1417,8 @@ add("Dialog", "Feedback", 190, [
     ("onCancel", "() => void", ""),
     ("onClose", "() => void", "Called on Escape."),
     ("from", "string", "A dialog an extension opened: `From Source lookup` at the start of the foot, in `mute`."),
+    ("help", "string", "The way into the guide, `Learn more`: a plain xs Button with the help icon at the start of the foot (board 138), for a dialog that asks something the owner may not know, such as a model's first download."),
+    ("onHelp", "() => void", ""),
     ("width", "number", "Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in `text`; and for a form of several groups, such as the folder import (board 116), at `measure` (820px), its groups in two columns of at least `column-md` that stack under `narrow`."),
 ], """h(A.Dialog,{title:'Move 128 files to the recycle bin?',confirm:'Move 128 files'},'Their tags and notes are kept for 30 days in case you restore them.')""")
 
@@ -1627,11 +1633,13 @@ add("Disclosure", "Content", 420, [
 add("Badge", "Content", 70, [
     ("variant", "'count' | 'alert' | 'key'", "Plain count, a count needing attention, or a key hint. Default `count`."),
     ("children", "ReactNode", "The number or key name."),
-], """row(h(A.Badge,null,'12,480'),h(A.Badge,{variant:'alert'},'3'),h(A.Badge,{variant:'key'},'F2'),h(A.Badge,{variant:'key'},'Ctrl K'))""",
+    ("marked", "boolean", "A key a search found (the guide's search, board 141): a `stroke-strong` ring in `accent` around the key."),
+], """row(h(A.Badge,null,'12,480'),h(A.Badge,{variant:'alert'},'3'),h(A.Badge,{variant:'key'},'F2'),h(A.Badge,{variant:'key'},'Ctrl K'),h(A.Badge,{variant:'key',marked:true},'Ctrl'),h(A.Badge,{variant:'key',marked:true},'Z'))""",
     "A number beside a name, a number that needs attention, or a key hint. Never a state.",
     ["`count`: mono 12 in `mute`, beside a name (a folder, a tag, a group).",
      "`alert`: the same number on an `accent` pill, when it waits for the owner (Review's count when something is new).",
      "`key`: a key or chord on a `chip`, such as `Ctrl K`.",
+     "`marked`, on a key: the search found this key. The `mark` fill of Marked does not read on a `chip`, so the whole key takes a `stroke-strong` ring in `accent`, and a Marked inside it draws no fill. The ring is square to the key and has no gap, so it is never taken for the keyboard focus (`ring`).",
      "Round A roles: a Badge says how many or which key. A state (running, paused, failed, ready) is always a Status, and what a file is (photo, art) a MediumBadge."])
 
 add("Status", "Content", 170, [
@@ -2060,7 +2068,10 @@ add("Callout", "Content", 230, [
      "Only in an Article. A screen's message is a Banner, an InlineError or a Toast, never a Callout."])
 
 add("Figure", "Content", 360, [
-    ("children", "ReactNode", "The screen shown: the board's own components laid out as the screen, shown at `zoom`; in the built guide an image of the app."),
+    ("children", "ReactNode", "The screen shown: the board's own components laid out as the screen, shown at `zoom`."),
+    ("src", "string", "In place of children, in the built guide: an image of the app. It fills the frame's width at its own proportions."),
+    ("width", "number", "The image's size in pixels, with `height`, so its place is kept before it loads."),
+    ("height", "number", ""),
     ("zoom", "number", "How small the screen inside is drawn, such as `0.5` for a 1440px screen in a 720px frame."),
     ("ratio", "string", "The frame's aspect ratio, `16 / 10` for a window; what does not fit is cut at the frame."),
     ("tone", "string", "The placeholder's fill while there is no screen (`var(--thumb-cool)`)."),

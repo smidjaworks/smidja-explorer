@@ -15,6 +15,7 @@ import { SegmentedControl, SettingRow, Switch, Heading } from "../ui";
 import { GpuPart } from "./BackgroundGpu";
 import { LimitsPart } from "./LimitsSettings";
 import { SequenceSettings } from "./SequenceSettings";
+import { SectionGuide } from "./LearnMore";
 
 /** The switches that pause the background work, when it goes on again, the sequences, the graphics card and the limits. */
 export function BackgroundSection(): JSX.Element {
@@ -23,6 +24,7 @@ export function BackgroundSection(): JSX.Element {
     <section class="settings__section">
       <Heading level={1} title={t("settings.section.background")} />
       <p class="hint">{t("settings.background.hint")}</p>
+      <SectionGuide section="background" />
       <SettingRow
         title={t("settings.background.fullScreen")}
         controlId="background-full-screen"
@@ -46,6 +48,7 @@ export function WindowSection(): JSX.Element {
   return (
     <section class="settings__section">
       <Heading level={1} title={t("settings.section.window")} />
+      <SectionGuide section="window" />
       <SettingRow
         title={t("settings.window.close")}
         control={

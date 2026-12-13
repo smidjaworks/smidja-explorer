@@ -1,12 +1,14 @@
 // The UI's calls to Go: an extension's places (steps 4.6 and 4.7, boards
 // 196 to 198): the dialog a command's last reply opened, a place's view
-// asked of its tool, a press of a view sent as an action, and the dialog
-// or the place forgotten. Go checked every view and block it hands over;
+// asked of its tool, a press of a view sent as an action, the dialog or the
+// place forgotten, and the rows of the chooser of a view's folder and file
+// fields (board 205). Go checked every view and block it hands over;
 // the shapes are narrowed here once.
 // Only the files of this folder talk to Go (ADR 0019).
 
 import type {
   ExtensionActReply as ReplyDTO,
+  ExtensionChooserPage as ChooserPageDTO,
   ExtensionShown as ShownDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as ExtensionService from "../../bindings/reflib/internal/app/feature/extensions/extensionservice";
@@ -144,3 +146,69 @@ export function showExtensionPlace(ask: ShowPlaceAsk): { done: Promise<Extension
   const call = ExtensionService.ShowPlace(ask);
   return { done: call.then(shownOf), cancel: () => void call.cancel() };
 }
+
+/** A folder or file field of a view Go keeps: the dialog's ID or a place's shown, the form's id and the field's name. */
+export interface ChooserField {
+  dialog: string;
+  form: string;
+  field: string;
+}
+
+/** A row of an extension's chooser (board 205): a folder by its path as a folder field holds it, or a file by its ID. */
+export interface ChooserRow {
+  key: string;
+  name: string;
+  kind: "folder" | "file";
+  /** A folder's files, those directly in it that the extension may see. */
+  count: number;
+  /** A file's ID and its thumbnail's version ("" until one is made). */
+  file: number;
+  thumbV: string;
+  /** A found row's folder below the open one. */
+  detail: string;
+  /** The whole path, from its library folder's name. */
+  path: string;
+}
+
+/** A page of a chooser's rows: only what the extension may see, as Go listed it. */
+export interface ChooserPage {
+  pick: "folder" | "file";
+  /** The extension was given picked folders: they are the top. */
+  scoped: boolean;
+  /** Never-send rules apply to what is listed. */
+  held: boolean;
+  /** The folder open, "" the top, and its names from the top down. */
+  folder: string;
+  crumbs: readonly string[];
+  items: readonly ChooserRow[];
+  /** How many folders and files there are in all, over every page. */
+  folders: number;
+  files: number;
+  /** What the next page is asked with; 0 at the end. */
+  after: number;
+  /** The key of the field's value, on the page a chooser opens with. */
+  value: string;
+}
+
+const chooserPage = (p: ChooserPageDTO): ChooserPage => ({
+  pick: p.pick === "file" ? "file" : "folder",
+  scoped: p.scoped,
+  held: p.held,
+  folder: p.folder,
+  crumbs: p.crumbs ?? [],
+  items: (p.items ?? []).map((it) => ({ ...it, kind: it.kind === "file" ? "file" : "folder" })),
+  folders: p.folders,
+  files: p.files,
+  after: p.after,
+  value: p.value,
+});
+
+/** Opens the chooser of a folder or file field on the field's value (a folder's path, or a file's ID; "" and 0 for none): its folder's first page, the top when the extension may not see it. */
+export const extensionChooseIn = (at: ChooserField, value: { folder: string; file: number }): Promise<ChooserPage> =>
+  ExtensionService.ChooseIn({ ...at, ...value }).then(chooserPage);
+
+/** A page of a chooser's rows: the folder's ("" the top), or with words those found by name below it; `after` is the last page's. */
+export const extensionChooserList = (
+  at: ChooserField,
+  ask: { folder: string; query: string; after: number },
+): Promise<ChooserPage> => ExtensionService.ChooserList({ ...at, ...ask }).then(chooserPage);

@@ -39,8 +39,9 @@ const (
 )
 
 // Change is one change of the library an event tells. Path is the file's
-// path (for a move where it is now), also on a tags.changed change, where
-// it is not sent but decides the scope.
+// full path on disk (for a move where it is now), which decides the scope,
+// also on a tags.changed change, where no path is sent. What is sent is
+// the library path (payload).
 type Change struct {
 	Event   string
 	Ref     c.FileID
@@ -123,18 +124,38 @@ func (x *Extensions) Tell(ctx context.Context, changes []Change) {
 	x.ev.mu.Lock()
 	defer x.ev.mu.Unlock()
 	x.buildListeners(ctx)
+	shown := x.shownPaths(ctx)
 	for _, l := range x.ev.all {
 		if l.id == from {
 			continue
 		}
 		for _, ch := range changes {
-			l.tell(ch, by, from)
+			l.tell(ch, by, from, shown)
 		}
 	}
 }
 
+// shownPaths names a full path as an event sends it: the library path
+// (c.LibraryPath), as a given file's path and smidja --json's. The library
+// folders are read once, at the first path asked.
+func (x *Extensions) shownPaths(ctx context.Context) func(path string) string {
+	roots := sync.OnceValue(func() []c.Dir {
+		dirs, err := x.store.LibraryDirs(ctx)
+		if err != nil {
+			return nil // no folder known: a file is named by its name alone
+		}
+		return dirs
+	})
+	return func(path string) string {
+		if path == "" {
+			return ""
+		}
+		return c.LibraryPath(roots(), path)
+	}
+}
+
 // tell gathers one change if l listens to it and may see it.
-func (l *listener) tell(ch Change, by, from string) {
+func (l *listener) tell(ch Change, by, from string, shown func(string) string) {
 	if ch.Reset {
 		if l.events[ch.Event] {
 			l.hub.reset(ch.Event, by, from)
@@ -143,7 +164,7 @@ func (l *listener) tell(ch Change, by, from string) {
 	}
 	for _, ch := range l.scoped(ch) {
 		if l.events[ch.Event] {
-			l.hub.add(ch.Event, by, from, payload(ch))
+			l.hub.add(ch.Event, by, from, payload(ch, shown))
 		}
 	}
 }
@@ -187,19 +208,21 @@ func (l *listener) sees(path string) bool {
 	return false
 }
 
-// payload is ch as the event's changes name it.
-func payload(ch Change) any {
+// payload is ch as the event's changes name it, a file by what shown
+// makes of its full path: the library path, never the one on disk, which
+// only file.path gives.
+func payload(ch Change, shown func(string) string) any {
 	switch ch.Event {
 	case extensions.EventFilesMoved:
-		return movedChange{Ref: ch.Ref, From: ch.From, To: ch.Path}
+		return movedChange{Ref: ch.Ref, From: shown(ch.From), To: shown(ch.Path)}
 	case extensions.EventFilesRemoved:
-		return removedChange{Ref: ch.Ref, Path: ch.Path, Trashed: ch.Trashed}
+		return removedChange{Ref: ch.Ref, Path: shown(ch.Path), Trashed: ch.Trashed}
 	case extensions.EventTagsChanged:
 		return tagsChange{Ref: ch.Ref, Added: strs(ch.Added), Removed: strs(ch.Removed)}
 	case extensions.EventVocabularyChanged:
 		return vocabularyChange{Kind: ch.Kind, Tag: ch.Tag, To: ch.To}
 	}
-	return fileChange{Ref: ch.Ref, Path: ch.Path}
+	return fileChange{Ref: ch.Ref, Path: shown(ch.Path)}
 }
 
 type fileChange struct {

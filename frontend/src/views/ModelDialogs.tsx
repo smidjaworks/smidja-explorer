@@ -15,6 +15,8 @@ import * as models from "../models";
 import { Dialog, InlineError, LicenceBlock } from "../ui";
 import { ModelFrom, PartFrom } from "./ModelSource";
 import { noteText, partText, spdxText, summaryText } from "./modelText";
+import { openGuide } from "../tabs";
+import { GUIDE_MODELS } from "../guidelinks";
 
 /** Every question of the model screens that is asked now. */
 export function ModelDialogs(): JSX.Element {
@@ -25,6 +27,12 @@ export function ModelDialogs(): JSX.Element {
       <RemoveDialog />
     </>
   );
+}
+
+/** Learn more in the download's dialog (board 138): the question is left unanswered, as the guide opens under a dialog. */
+function learnMore(): void {
+  ask.cancel();
+  openGuide({ id: GUIDE_MODELS });
 }
 
 /** The licences of the entry asked about, before its download or before its files in place are taken. */
@@ -38,8 +46,10 @@ function LicenceDialog(): JSX.Element | null {
       title={titleOf(m)}
       confirm={t(inPlace(m) ? "models.ask.acceptInPlace" : "models.ask.accept")}
       cancel={t("models.ask.cancel")}
+      help={t("guide.learnMore")}
       onConfirm={() => void ask.accept()}
       onCancel={ask.cancel}
+      onHelp={learnMore}
     >
       <span class="models__dialog">
         <span>{leadOf(m)}</span>

@@ -187,6 +187,8 @@ export interface PlaceWays {
   told?: (reply: ExtensionActReply) => void;
   /** Go no longer keeps the view pressed (extension_dialog_gone): the place asks its view again instead of showing the problem. Without it the problem is shown. */
   gone?: () => void;
+  /** The ID Go keeps the place's view by now (a dialog's, a place's shown); "" for none. */
+  kept?: () => string;
 }
 
 /** One place's view and its presses: what it shows, the presses waiting, a press, Try again. */
@@ -199,6 +201,8 @@ export interface Place {
   press: (press: Press) => void;
   retry: () => void;
   clear: () => void;
+  /** The ID Go keeps the view by now, "" for none: what the chooser of its folder and file fields names it by (board 205). */
+  kept: () => string;
 }
 
 /** The place's view as a press finds it when its reply comes: still the one it was pressed on, or another (shown or cleared since). */
@@ -260,6 +264,7 @@ export function place(ways: PlaceWays): Place {
       anew();
       shown.value = null;
     },
+    kept: () => ways.kept?.() ?? "",
   };
 }
 

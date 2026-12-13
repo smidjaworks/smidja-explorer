@@ -512,6 +512,9 @@ export interface DialogProps {
   onClose?: () => void;
   /** A dialog an extension opened: From Source lookup at the start of the foot, in mute. */
   from?: string;
+  /** The way into the guide, Learn more: a plain xs Button with the help icon at the start of the foot (board 138), for a dialog that asks something the owner may not know, such as a model's first download. */
+  help?: string;
+  onHelp?: () => void;
   /** Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in text; and for a form of several groups, such as the folder import (board 116), at measure (820px), its groups in two columns of at least column-md that stack under narrow. */
   width?: number;
 }
@@ -777,6 +780,8 @@ export interface BadgeProps {
   variant?: 'count' | 'alert' | 'key';
   /** The number or key name. */
   children?: ReactNode;
+  /** A key a search found (the guide's search, board 141): a stroke-strong ring in accent around the key. */
+  marked?: boolean;
 }
 export declare function Badge(props: BadgeProps): JSX.Element;
 
@@ -1235,8 +1240,13 @@ export interface CalloutProps {
 export declare function Callout(props: CalloutProps): JSX.Element;
 
 export interface FigureProps {
-  /** The screen shown: the board's own components laid out as the screen, shown at zoom; in the built guide an image of the app. */
+  /** The screen shown: the board's own components laid out as the screen, shown at zoom. */
   children?: ReactNode;
+  /** In place of children, in the built guide: an image of the app. It fills the frame's width at its own proportions. */
+  src?: string;
+  /** The image's size in pixels, with height, so its place is kept before it loads. */
+  width?: number;
+  height?: number;
   /** How small the screen inside is drawn, such as 0.5 for a 1440px screen in a 720px frame. */
   zoom?: number;
   /** The frame's aspect ratio, 16 / 10 for a window; what does not fit is cut at the frame. */

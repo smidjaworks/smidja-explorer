@@ -275,7 +275,7 @@
   }
 
   function Badge(p) {
-    return h('span', { className: cx('ap-badge', 'ap-badge--' + (p.variant || 'count'), p.className) }, p.children);
+    return h('span', { className: cx('ap-badge', 'ap-badge--' + (p.variant || 'count'), p.marked && 'is-marked', p.className) }, p.children);
   }
 
   // The one way to show a state: a dot (or an icon) in the tone and a word. Inline by default; shape 'pill' is the
@@ -1051,6 +1051,7 @@
       p.children ? h('div', { className: 'ap-dialog__body' }, p.children) : null,
       h('div', { className: 'ap-dialog__actions' },
         has(p.from) ? h('span', { className: 'ap-dialog__from' }, p.from) : null,
+        has(p.help) ? h(Button, { variant: 'plain', size: 'xs', icon: 'help', className: 'ap-dialog__help', onClick: p.onHelp }, p.help) : null,
         p.cancel === false || p.cancel === 'none' ? null : h(Button, { onClick: p.onCancel }, p.cancel || 'Cancel'),
         p.confirm ? h(Button, { variant: 'primary', disabled: p.confirmDisabled, reason: p.confirmReason, busy: p.confirmBusy, onClick: p.onConfirm }, p.confirm) : null));
   }
@@ -1442,14 +1443,16 @@
   }
 
   // A picture of the app in an article or on the site: a framed screen with numbered marks and a caption under it.
-  // The screen is the children (a board's own components, shown at zoom) or, while there is none, a placeholder tone.
+  // The screen is an image of the app (src), the children (a board's own components, shown at zoom) or, while there
+  // is neither, a placeholder tone.
   function Figure(p) {
     var marks = Array.isArray(p.marks) ? p.marks : [];
     var zoom = parseFloat(p.zoom) || 1;
-    var inner = p.children ? h('div', { className: 'ap-figure__screen', style: zoom !== 1 ? { zoom: zoom } : undefined }, p.children)
+    var inner = has(p.src) ? h('img', { src: p.src, alt: p.alt, width: p.width, height: p.height, loading: 'lazy' })
+      : p.children ? h('div', { className: 'ap-figure__screen', style: zoom !== 1 ? { zoom: zoom } : undefined }, p.children)
       : h('div', { className: 'ap-figure__blank', style: { background: p.tone || 'var(--thumb-cool, #6b7f93)' } });
     return h('figure', { className: cx('ap-figure', p.frame === 'plain' && 'ap-figure--plain', p.className) },
-      h('div', { className: 'ap-figure__frame', role: 'img', 'aria-label': p.alt, style: has(p.ratio) ? { aspectRatio: p.ratio } : undefined },
+      h('div', { className: 'ap-figure__frame', role: has(p.src) ? undefined : 'img', 'aria-label': has(p.src) ? undefined : p.alt, style: has(p.ratio) ? { aspectRatio: p.ratio } : undefined },
         inner,
         marks.map(function (m, i) {
           return h('span', { key: i, className: 'ap-figure__mark', style: { left: m.x + '%', top: m.y + '%' }, 'aria-hidden': true }, m.n || i + 1);

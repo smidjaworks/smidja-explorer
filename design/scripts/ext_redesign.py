@@ -162,7 +162,7 @@ def one_listed(cols=3):
            + '</div>')
     return grid(cards("one", 1) + end, cols=cols)
 
-def item_body(back):
+def item_body(back, about="What it does", signed="Who made and checked it"):
     head = rowd(
         imp("ExtensionIcon", {"name": "search", "size": "64"}, style="display: inline-flex")
         + col(imp("Heading", {"level": "1", "title": "Source lookup", "meta": "smidja · 0.2.0"})
@@ -171,12 +171,12 @@ def item_body(back):
                      + mute("Listed by smidja-explorer-extensions"), gap=10), gap=6, extra="; flex: 1 1 400px")
         + col(imp("Button", {"variant": "primary", "icon": "download"}, "Install…", style="display: inline-flex") + mute("180 kB · opens the review first", "; font-size: 12px"), gap=4, extra="; align-items: flex-end"),
         gap=16, extra="; align-items: flex-start")
-    left = col(imp("Heading", {"level": "2", "title": "What it does"})
+    left = col(imp("Heading", {"level": "2", "title": about})
                + '<p style="margin: 0; max-width: 640px">Sends a small copy of the picture you choose to SauceNAO and shows the posts it finds, with their artist and site. You pick the one that is right; its address and artist become the picture\'s source and tags. Nothing is sent until you ask, one picture at a time.</p>'
                + '<div style="height: 8px"></div>'
                + imp("Heading", {"level": "2", "title": "What it asks for"}, "You choose at the review; nothing is given before.")
                + imp("PermissionList", {"groups": "{{perms}}", "read-only": YES, "aria-label": "What it asks for"}), gap=10, extra="; flex: 3 1 0")
-    right = col(imp("Heading", {"level": "2", "title": "Who made and checked it"})
+    right = col(imp("Heading", {"level": "2", "title": signed})
                 + imp("PropertyList", {"items": "{{who}}"})
                 + imp("Heading", {"level": "2", "title": "What it needs"})
                 + imp("PropertyList", {"items": "{{needs}}"})
@@ -385,7 +385,7 @@ right = (note_box("A large card (ExtensionCard size lg, new in the system)", par
 boards["UiExtTabDiscover"] = ("A: Discover, one extension and eight", 2200, "Board 225, proposed 2026-12-11: direction A, Discover.", "Direction A, board 225: Discover in the Extensions tab, with one extension, with eight, and with no source readable. Drawn 2026-12-11; the owner chose A the same day; built 2026-12-11", left, right, "const extra = {};")
 
 # 226 A item and updates
-a_item = a_nav("Discover") + a_content(item_body("Discover") + "", pad="20px 28px")
+a_item = a_nav("Discover") + a_content(item_body("Discover", about="About", signed="Who signed it") + "", pad="20px 28px")
 a_upd = a_nav("Updates") + a_content(updates_body())
 left = window("1 An extension's page, from Discover", "tabsA", a_item) + window("2 Updates: one waiting, two up to date", "tabsA", a_upd)
 right = (note_box("An extension's page", para("A head that reads at a glance: the mark at 64, the name with its publisher and version, the one-line pitch, the level, where it is listed; Install… as the view's one primary button, with its size and opens the review first. Under it two columns: what it does and what it asks for (the PermissionList read only, New on what an update adds) at the left; who made and checked it, what it needs and the versions at the right. Installed, the button is Open, with the switch beside it, and the page gains Activity and Settings as on board 191."))

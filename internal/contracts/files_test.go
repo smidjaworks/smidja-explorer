@@ -57,3 +57,22 @@ func TestFoldersOverlapEitherWay(t *testing.T) {
 		t.Errorf("no overlap: %q, %v", got, how)
 	}
 }
+
+// A library path is from the library folder down under its name, with
+// forward slashes; the deepest library folder is the one a file is in.
+func TestLibraryPathIsFromTheLibraryFolderDown(t *testing.T) {
+	p := filepath.FromSlash
+	roots := []c.Dir{{Path: p("/lib/art"), Name: "Refs"}, {Path: p("/lib/art/inner"), Name: "Inner"}}
+	cases := []struct{ path, want string }{
+		{"/lib/art/cats/a.png", "Refs/cats/a.png"},
+		{"/LIB/Art/a.png", "Refs/a.png"},
+		{"/lib/art", "Refs"},
+		{"/lib/art/inner/b.png", "Inner/b.png"},
+		{"/elsewhere/c.png", "c.png"},
+	}
+	for _, tc := range cases {
+		if got := c.LibraryPath(roots, p(tc.path)); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.path, got, tc.want)
+		}
+	}
+}

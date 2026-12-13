@@ -18,6 +18,7 @@ export {
   type ChartSeries,
 } from "./Chart";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
+export { Chooser, type ChooserItem, type ChooserProps, type ChooserState, type ChooserWords } from "./Chooser";
 export { Chip, type ChipProps } from "./Chip";
 export { Dialog, FORM_WIDTH, openModals, useModal, type DialogProps } from "./Dialog";
 export { Disclosure, type DisclosureProps } from "./Disclosure";

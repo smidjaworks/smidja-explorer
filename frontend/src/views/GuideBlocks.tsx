@@ -135,10 +135,16 @@ export interface RunProps {
   run: api.GuideRun;
 }
 
-/** One piece: the words, marked where the search found them, then bold, italic, code, a key, a link around them. */
+/** One piece: the words, marked where the search found them, then bold, italic, code, a key (marked whole where the search found it), a link around them. */
 function Run({ run: r }: RunProps): JSX.Element {
   let out: JSX.Element = <Marked text={r.text} marks={r.marks ?? []} />;
-  if (r.key) out = <Badge variant="key">{out}</Badge>;
+  if (r.key) {
+    out = (
+      <Badge variant="key" marked={(r.marks ?? []).length > 0}>
+        {out}
+      </Badge>
+    );
+  }
   if (r.code) out = <code>{out}</code>;
   if (r.em) out = <em>{out}</em>;
   if (r.strong) out = <strong>{out}</strong>;

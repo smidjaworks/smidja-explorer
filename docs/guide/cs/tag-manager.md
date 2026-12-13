@@ -6,7 +6,7 @@ lead: Správce štítků vypisuje všechny vaše štítky. Můžete je v něm p�
 version: 0.1.0
 minutes: 5
 screens: [boards 38, 49, 74, 111, 230, 231]
-translatedFrom: 50a990df70d9ceaed9f66cb231371245c5e45cc3048f5d1259011709845c05d6
+translatedFrom: cab68cbc5d362e8f7502b0bba1b0f6280b6de019b2fd1c319a04506b378ccd23
 ---
 
 # Pořádek ve štítcích

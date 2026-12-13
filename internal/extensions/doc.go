@@ -7,7 +7,8 @@
 // no network; the caller hands it the bytes and the extension's files
 // (Files), and the client, internal/extensions/call, sends what it
 // builds. The package file is read in pack/, the runtimes in runtime/,
-// the marketplace's sources and their signed documents in market/.
+// the marketplace's sources and their signed documents in market/, what a
+// live check's fixture of an extension is packed with in fixture/.
 //
 // Files:
 //   - schema.go: the schema embedded and compiled, Validate, Encode, and the

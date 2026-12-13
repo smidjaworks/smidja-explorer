@@ -1,46 +1,20 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-)
 
-// The manifest's run becomes the exe runtime's program; everything else
-// and idleAfterMinutes stay.
-func TestAsProgramSwapsTheRun(t *testing.T) {
-	raw := []byte(`{"id":"dead-links","permissions":["tags.add"],"run":{"runtime":"docker","image":"x@sha256:0","port":8080,"idleAfterMinutes":10}}`)
-	out, err := AsProgram(raw, "windows-amd64", "bin/dead-links.exe")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var m struct {
-		ID          string   `json:"id"`
-		Permissions []string `json:"permissions"`
-		Run         struct {
-			Runtime string            `json:"runtime"`
-			Entry   map[string]string `json:"entry"`
-			Image   string            `json:"image"`
-			Idle    int               `json:"idleAfterMinutes"`
-		} `json:"run"`
-	}
-	if err := json.Unmarshal(out, &m); err != nil {
-		t.Fatal(err)
-	}
-	if m.ID != "dead-links" || len(m.Permissions) != 1 || m.Run.Runtime != "exe" || m.Run.Image != "" ||
-		m.Run.Entry["windows-amd64"] != "bin/dead-links.exe" || m.Run.Idle != 10 {
-		t.Fatalf("got %s", out)
-	}
-}
+	"reflib/internal/extensions/fixture"
+)
 
 // The toast and the count of pictures tagged are worded with the plan's
 // totals.
 func TestVarsNameWhatTheCheckLooksFor(t *testing.T) {
 	e := Plan(40, 1, "http://"+sitesAddr)
-	vars, err := Vars(e, joinAt(`C:\fixture`, "dead-links-0.1.0.smidja-extension"))
+	vars, err := Vars(e, fixture.JoinAt(`C:\fixture`, "dead-links-0.1.0.smidja-extension"))
 	if err != nil {
 		t.Fatal(err)
 	}

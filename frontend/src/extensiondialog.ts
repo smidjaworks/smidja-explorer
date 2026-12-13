@@ -36,7 +36,7 @@ export const openDialog: ReadonlySignal<OpenDialog | null> = opened;
 let left: OpenDialog | null = null;
 
 /** The dialog's view and its presses. */
-export const dialogPlace = place({ send, replied, told });
+export const dialogPlace = place({ send, replied, told, kept: () => opened.value?.dialog ?? "" });
 
 /** A reply to a dialog let go that wrote or had a write refused: its toast, with Undo, in that dialog's names. */
 function told(reply: ExtensionActReply): void {

@@ -6,7 +6,7 @@ lead: Aplikace na pozadí vytváří náhledy, čte zdroje a spouští modely, a
 version: 0.1.0
 minutes: 5
 screens: [boards 61, 94, 95, 108, 184]
-translatedFrom: 2a41491013d71e5cbbbd215732ae28173f442a531613f069c7488c0dea1f1cc7
+translatedFrom: ddbfdf96175c3344b588babb127028a14867140884e348933b5e3439703acfef
 ---
 
 # Práce na pozadí a fronta
@@ -40,7 +40,7 @@ Každá karta ukazuje svůj stav, například **Pracuje**, **Čeká** nebo **Akt
 - Chcete-li pozastavit jeden druh práce, stiskněte na jeho kartě **Pozastavit**. Modely mají jedno společné pozastavení: **Spouštět modely, jen když řeknu** u jejich skupiny, stejná volba jako v nabídce **Pozastavit** v souhrnu.
 - Chcete-li pokračovat, stiskněte **Pokračovat** na kartě, **Pokračovat ve všem** v souhrnu nebo tlačítko na ukazateli práce.
 
-Vaše pozastavení platí, dokud nebudete pokračovat, kromě volby **Na hodinu**, která skončí sama. Ukazatel práce říká, co je pozastavené, například **1 druh pozastaven vámi**.
+Vaše pozastavení platí, dokud nebudete pokračovat, kromě volby **Pozastavit na hodinu**, která skončí sama. Ukazatel práce říká, co je pozastavené, například **1 druh pozastaven vámi**.
 
 ## Proč práce čeká
 
