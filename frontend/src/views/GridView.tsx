@@ -50,7 +50,7 @@ import { roleText } from "./ViewerSequence";
 import { groupSections } from "./DateHeader";
 import { FILES, FOLDERS, type CellProps, type Files, type Item, type Measure } from "./sections";
 
-/** A tile's row: its picture, the tile's own gap, one line of name, and the space under it: the density tokens (board 154). */
+/** A tile's row: its picture, the tile's own gap, one line of name, and the space under it: the grid's spacing tokens (board 154). */
 const rowOf = (picture: number): number => picture + nameLine() + underName();
 /** The line under the name that says where a search matched (board 37): one more line of the name's leading. */
 const lineHeight = (): number => gridOf("name-leading");
