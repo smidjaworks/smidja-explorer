@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/extensions"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/extensions/canvas"
 	"reflib/internal/metrics"
@@ -75,10 +76,32 @@ func (k *Core) serveExtension(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if canvas.Served(r.URL.Path) {
-		k.Extensions.ServeCanvas(w, r)
+		writeAnswer(w, k.Extensions.Canvas(r.Context(), r.Method, r.URL.Path, originOf(r)))
 		return
 	}
-	k.Extensions.ServePicture(w, r)
+	writeAnswer(w, k.Extensions.Picture(r.URL.Path, r.Header.Get("If-None-Match")))
+}
+
+// writeAnswer writes what the extensions' feature answered a route with:
+// the feature itself speaks no HTTP (only internal/extensions/call does).
+func writeAnswer(w http.ResponseWriter, a extensions.Answer) {
+	for _, h := range a.Headers {
+		w.Header().Set(h.Name, h.Value)
+	}
+	w.WriteHeader(a.Status)
+	_, _ = w.Write(a.Body)
+}
+
+// originOf is the scheme and host a request came to, for the canvas
+// policy's "self" written out; "" when the request names no host.
+func originOf(r *http.Request) string {
+	if r.Host == "" {
+		return ""
+	}
+	if r.TLS != nil || r.URL.Scheme == "https" {
+		return "https://" + r.Host
+	}
+	return "http://" + r.Host
 }
 
 // routeFile finds the file a byte route names: /<prefix>/<file id>. It has

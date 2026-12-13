@@ -271,10 +271,17 @@ export function firstPoint(series: readonly ChartSeries[]): ChartFocus | undefin
   return at < 0 ? undefined : { series: at, point: 0 };
 }
 
+/** The way an arrow key leads: Right and Left along (1, -1), Down and Up across; both 0 for another key. */
+function arrowOf(key: string): { along: number; across: number } {
+  return {
+    along: key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0,
+    across: key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0,
+  };
+}
+
 /** The mark an arrow key leads to: Left and Right along a series, Up and Down between series; undefined for another key or at an end. */
 export function stepPoint(series: readonly ChartSeries[], at: ChartFocus, key: string): ChartFocus | undefined {
-  const along = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
-  const across = key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0;
+  const { along, across } = arrowOf(key);
   if (along !== 0) {
     const point = at.point + along;
     return point >= 0 && point < (series[at.series]?.points.length ?? 0) ? { series: at.series, point } : undefined;
@@ -290,8 +297,7 @@ export function stepPoint(series: readonly ChartSeries[], at: ChartFocus, key: s
 export function stepCell(cells: readonly ChartCell[], at: number, key: string): number | undefined {
   const from = cells[at];
   if (!from) return undefined;
-  const along = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
-  const across = key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0;
+  const { along, across } = arrowOf(key);
   if (along === 0 && across === 0) return undefined;
   const line = once(cells.map((c) => (along !== 0 ? c.x : c.y)));
   const by = along !== 0 ? along : across;

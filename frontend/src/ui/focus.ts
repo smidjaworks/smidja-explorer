@@ -22,7 +22,7 @@ export function mayTakeFocus(): boolean {
 }
 
 /** Moves the focus to `el` (without scrolling when asked), unless the page may not now; reports whether it did. */
-export function takeFocus(el: HTMLElement | null | undefined, options?: FocusOptions): boolean {
+export function takeFocus(el: HTMLOrSVGElement | null | undefined, options?: FocusOptions): boolean {
   if (!el || !mayTakeFocus()) return false;
   el.focus(options);
   return true;

@@ -24,6 +24,15 @@ function testCanvas(more: Partial<CanvasHost> = {}): CanvasHost {
   };
 }
 
+/** A frame's window: the test DOM loads no page into a frame and gives it none, so a stand-in is put there, one per frame. */
+function windowOf(frame: HTMLIFrameElement): Window {
+  if (frame.contentWindow) return frame.contentWindow;
+  const standIn: unknown = Object.create(window);
+  Object.defineProperty(frame, "contentWindow", { value: standIn, configurable: true });
+  if (!frame.contentWindow) throw new Error("the frame takes no window");
+  return frame.contentWindow;
+}
+
 /** A canvas block drawn in a place, with its iframe and what the app posted into it. */
 function drawCanvas(
   block: Partial<CanvasBlock> = {},
@@ -33,9 +42,9 @@ function drawCanvas(
   const whole: CanvasBlock = { type: "canvas", component: "compare", src: SRC, height: 420, ...block };
   const { container, unmount } = drawBlocks([whole], testHost(place, { canvas }));
   const frame = container.querySelector("iframe");
-  if (!frame?.contentWindow) throw new Error("no frame is drawn");
+  if (!frame) throw new Error("no frame is drawn");
   const posted = vi.fn();
-  frame.contentWindow.postMessage = posted;
+  windowOf(frame).postMessage = posted;
   return { container, frame, posted, unmount };
 }
 
@@ -137,7 +146,7 @@ describe("the canvas's messages", () => {
     const other = document.createElement("iframe");
     document.body.append(other);
     hear({ type: "toast", text: "from the page itself" }, window);
-    hear({ type: "toast", text: "from another frame" }, other.contentWindow);
+    hear({ type: "toast", text: "from another frame" }, windowOf(other));
     hear({ type: "toast", text: "from no window" }, null);
     hear({ type: "toast", text: "from a real origin" }, frame.contentWindow, "https://example.org");
     expect(canvas.toast).not.toHaveBeenCalled();

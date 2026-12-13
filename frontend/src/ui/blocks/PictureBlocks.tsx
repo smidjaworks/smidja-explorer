@@ -104,6 +104,13 @@ const chartWords = (): {
   },
 });
 
+/** The chart's title and its axes' labels, each only when the block gives one. */
+const chartTitles = (block: ChartBlock): { title?: string; xLabel?: string; yLabel?: string } => ({
+  ...(block.title ? { title: block.title } : {}),
+  ...(block.x?.label ? { xLabel: block.x.label } : {}),
+  ...(block.y?.label ? { yLabel: block.y.label } : {}),
+});
+
 /**
  * Numbers drawn by the system's Chart in its own colours: a point with an action sends it with {"series", "x", "y"},
  * one naming a file opens it; every point is read as "<series>, <x>: <y>", and Show as table gives the same numbers.
@@ -126,9 +133,7 @@ export function ChartBlockView({ block, env }: BlockProps<ChartBlock>): JSX.Elem
     <Chart
       kind={block.kind}
       {...(heat ? { cells } : { series })}
-      {...(block.title ? { title: block.title } : {})}
-      {...(block.x?.label ? { xLabel: block.x.label } : {})}
-      {...(block.y?.label ? { yLabel: block.y.label } : {})}
+      {...chartTitles(block)}
       stacked={block.stacked === true}
       formatX={heat ? String : writeX}
       formatY={writer(block.y?.type === "time" ? "time" : "number")}

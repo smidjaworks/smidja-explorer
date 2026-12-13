@@ -32,7 +32,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Field" label="Like this picture" control="{{fieldFileEmpty}}" hint="Optional. Tags pictures that look like it." style="display: block"></x-import>
 </div>
 </x-import>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Choose a folder" confirm="Choose" cancel="Cancel" from="For Rule engine" width="{{w560}}" style="display: block; flex: none; margin-top: 64px">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Choose a folder" confirm="Choose" cancel="Cancel" from="For Rule engine" width="{{w620}}" style="display: block; flex: none; margin-top: 64px">
 <x-import component-from-global-scope="AtelierPaper.Chooser" pick="folder" aria-label="Folder" crumbs="{{crumbsAnatomy}}" badge="6 folders" find-label="Find in anatomy" items="{{anatomyFolders}}" value="hands" note="Only the folders Rule engine may see. Files your never-send rules hold back are not shown." style="display: block; margin-top: 4px"></x-import>
 </x-import>
 </div>
@@ -312,7 +312,7 @@ const questions = [
   { n: 'Q3', text: 'Clearing an optional field: a Clear button in the chooser\'s foot, at the start where From is. Recommended: yes, only when the field is not required and has a value. Decided: yes. Not built yet: the Dialog has no button at the start of its foot, which goes into the design system first.' },
   { n: 'Q4', text: 'Does the chooser say that the never-send rules held something back? Recommended: one line under the rows, without a count, only while the rules apply to that extension; the owner should not wonder why a file is missing. Decided: as recommended; built. The same line says when only the extension\'s folders are shown.' },
   { n: 'Q5', text: 'Which files a file field lists: every file the library holds, or only pictures? Recommended: every library file the browser shows; an extension narrows it later with a schema field (accept), not now. Decided: every library file the browser shows; built.' },
-  { n: 'Q6', text: 'Thumbnails at 24 px in the rows, or a grid of GridTiles for a file field? Recommended: rows. The same keys as a folder field, and a 560 px dialog shows nine names at once; the grid is for browsing, the chooser for finding one. Decided: rows; built. As built the dialog takes the dialog-wide token, 620 px, where these frames draw 560.' },
+  { n: 'Q6', text: 'Thumbnails at 24 px in the rows, or a grid of GridTiles for a file field? Recommended: rows. The same keys as a folder field, and a 620 px dialog shows nine names at once; the grid is for browsing, the chooser for finding one. Decided: rows; built. The dialog takes the dialog-wide token, 620 px, as this frame draws it.' },
 ];
 const why = [
   { n: '1', text: 'It must reach anywhere: Downloads, another drive, a share, a USB stick. The app\'s chooser is the library, held to a scope; the system\'s dialog is the whole computer.' },
@@ -330,7 +330,7 @@ const fieldFolderOutside = picker('Photos 2024/holiday');
 const fieldFileOff = picker('', { placeholder: 'Choose a file', disabled: true });
 const fieldFolderLong = picker('Refs/anatomy/hands/grip studies/2024 summer');
 const fieldFolderSettings = picker('Studies/reports');
-return { yes: true, five: 5, w620: 620, w560: 560, none: [], crumbsTop, crumbsLibrary, crumbsAnatomy, crumbsHands, crumbsEmpty, anatomyFolders, topFolders, libraryFolders, handFiles, found, wordsNone, wordsEmpty, wordsFailed, keys, goCalls, rules, questions, why, fieldFolderEmpty, fieldFileEmpty, fieldFolder, fieldFolderFocus, fieldFile, fieldFolderOutside, fieldFileOff, fieldFolderLong, fieldFolderSettings };
+return { yes: true, five: 5, w620: 620, none: [], crumbsTop, crumbsLibrary, crumbsAnatomy, crumbsHands, crumbsEmpty, anatomyFolders, topFolders, libraryFolders, handFiles, found, wordsNone, wordsEmpty, wordsFailed, keys, goCalls, rules, questions, why, fieldFolderEmpty, fieldFileEmpty, fieldFolder, fieldFolderFocus, fieldFile, fieldFolderOutside, fieldFileOff, fieldFolderLong, fieldFolderSettings };
 }
 }
 </script>

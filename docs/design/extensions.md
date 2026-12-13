@@ -449,7 +449,7 @@ The escape hatch for interactive visuals (a timer, drawing, a comparison, live z
 | Field | Meaning |
 |---|---|
 | `component` | The ID of one of the manifest's `components`: an HTML entry and its files in the extension's folder |
-| `html` | Or one document with its scripts and styles inline, at most 1 MiB, for an extension added by address |
+| `html` | Or one document with its scripts and styles inline, at most 1 MiB, for an extension added by address. It names no component, so it calls no tool (`tool` is answered `invalid`) |
 | `height` | Starting height in CSS pixels, at most 2,000 |
 | `data` | Any JSON, handed to the component when it loads |
 
@@ -461,7 +461,7 @@ The escape hatch for interactive visuals (a timer, drawing, a comparison, live z
 | From the component | Effect | Permission |
 |---|---|---|
 | `{"type": "call", "id", "op", "args"}` | The app's API: `file.thumbnail` and `file.preview` (a Blob), `file.detail`, `search`, `similar`, `tags.list`, `tags.add`, `tags.remove`, `sources.claim`; the operations of `internal/capabilities` under a new surface `extension` | The operation's |
-| `{"type": "tool", "id", "name", "payload"}` | The tool's `canvas.call` ([hooks §10](extensions/hooks.md#10-canvascall)); the reply comes back | — |
+| `{"type": "tool", "id", "name", "payload"}` | The tool's `canvas.call` ([hooks §10](extensions/hooks.md#10-canvascall)), for a component of the manifest, `name` at most 60 characters; the reply comes back | — |
 | `{"type": "action", "id", "values"?}` | Sent as an action of the place; its reply applies, and its `data` comes back | — |
 | `{"type": "open", "ref": ref}` | Opens the viewer on a library file | — |
 | `{"type": "resize", "height"}` | Within the place's limit | — |

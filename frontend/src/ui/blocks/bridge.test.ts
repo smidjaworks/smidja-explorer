@@ -88,11 +88,12 @@ describe("a message read", () => {
       { type: "tool", id: 1 },
       { type: "tool", id: 1, name: "" },
       { type: "tool", id: 1, name: 5 },
-      { type: "tool", id: 1, name: "x".repeat(121) },
+      { type: "tool", id: 1, name: "x".repeat(61) },
       { type: "tool", id: 1, name: "x", component: "other" },
       { type: "tool", id: 1, name: "x", payload: 10n },
       { type: "action", id: "use", values: [] },
       { type: "action", id: "use", values: {}, dialog: "d" },
+      { type: "action", id: 4 }, // no action's id, but an ask's: answered
     ];
     for (const data of invalid) expect(read(data)).toMatchObject({ ok: false, error: "invalid" });
     const dropped: unknown[] = [
@@ -102,7 +103,7 @@ describe("a message read", () => {
       { type: "call", id: "x".repeat(65), op: "search" },
       { type: "call", id: {}, op: "search" },
       { type: "tool", id: null, name: "x" },
-      { type: "action", id: 4 },
+      { type: "action", id: {} },
     ];
     for (const data of dropped) expect(read(data)).toEqual({ ok: false });
     expect(read({ type: "action", id: "Not An Id" })).toEqual({ ok: false, id: "Not An Id", error: "invalid" });

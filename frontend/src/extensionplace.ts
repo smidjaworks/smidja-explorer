@@ -216,6 +216,18 @@ interface Turn {
   current: () => boolean;
 }
 
+/** Reads the files the view shown names, kept if the place still shows that view when they come. */
+function readFilesOf(
+  shown: { readonly value: PlaceShown | null },
+  files: { value: ReadonlyMap<number, FileInfo> },
+): void {
+  const now = shown.value;
+  if (now)
+    void filesOf(refsOf(now.view))
+      .then((got) => shown.value === now && (files.value = got))
+      .catch(() => undefined);
+}
+
 /** A place: its view and its presses, each sent once while it waits; a reply to a view shown or cleared since is dropped. */
 export function place(ways: PlaceWays): Place {
   const shown = signal<PlaceShown | null>(null);
@@ -223,13 +235,7 @@ export function place(ways: PlaceWays): Place {
   const files = signal<ReadonlyMap<number, FileInfo>>(new Map());
   const handed = signal<{ count: number; data: unknown } | undefined>(undefined);
   let turn = 0; // bumped by show and clear: a press of an earlier turn is dropped
-  const readFiles = (): void => {
-    const now = shown.value;
-    if (now)
-      void filesOf(refsOf(now.view))
-        .then((got) => shown.value === now && (files.value = got))
-        .catch(() => undefined);
-  };
+  const readFiles = (): void => readFilesOf(shown, files);
   const settle = (key: string): void => {
     const next = new Set(busy.value);
     next.delete(key);

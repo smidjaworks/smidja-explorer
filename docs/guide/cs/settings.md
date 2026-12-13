@@ -6,7 +6,7 @@ lead: Co obsahuje každá část nastavení, v pořadí, v jakém je ukazuje sez
 version: 0.1.0
 minutes: 6
 screens: [boards 7, 70, 98, 162, 184]
-translatedFrom: a5cfbd7ebf96d1a6419cadd283941e2b08171893279644077f431f62e7cad7e0
+translatedFrom: 4a95c5784d7119310835ff2ee2d8420087cf8c602f475edfb4e71bd9d71abdb7
 ---
 
 # Prohlídka nastavení
@@ -43,13 +43,17 @@ Tato část zahrnuje grafickou kartu, balíček GPU, složku modelů a modelový
 
 Tady zvolíte, kdy práce na pozadí ustoupí: **Pozastavit, když je v popředí program na celou obrazovku** a **Pozastavit při napájení z baterie**. **Grafická karta** obsahuje přepínač pro případ, kdy kartu používá jiný program, seznam programů, kvůli kterým se má práce pozastavit, a **Kdy pracovat na grafické kartě**: **Automaticky**, **Jen v nastavených hodinách** nebo **Jen když řeknu**. **Limity** jsou čísla, která rozhodují, kdy práce ustoupí. Viz [Práce na pozadí a fronta](queue.md).
 
-## Data a náhledy
+## Zálohy a přenos
 
-**Datová složka** je místo, kde se uchovávají vaše štítky, poznámky a náhledy, s tlačítky **Otevřít** a **Přesunout**. Dále nastavíte **Velikost náhledů** a **Kvalita náhledů**, zapnete nebo vypnete **Přehrávat animace v mřížce** a zvolíte, kdy **Vyčistit náhledy**. **Kopie knihovny** nastavují kopie vytvářené na pozadí. Viz [Kopie knihovny](library-copies.md).
+**Kopie knihovny** nastavují kopie vytvářené na pozadí a umí z některé knihovnu obnovit. **Export knihovny** zapíše vaše štítky, poznámky a kolekce do jednoho souboru, abyste mohli knihovnu přenést do jiného počítače, a **Přidat z exportu** přidá obsah takového souboru. **Importovat složku se štítky** zkopíruje složku obrázků do knihovny se štítky, které vyberete. **Kontrola knihovny** spustí úplnou kontrolu souboru knihovny. Viz [Kopie knihovny](library-copies.md), [Export a import](export.md) a [Import složky se štítky](import-folder.md).
+
+## Náhledy
+
+Tady nastavíte **Velikost náhledů** a **Kvalita náhledů**, zapnete nebo vypnete **Přehrávat animace v mřížce** a zvolíte, kdy **Vyčistit náhledy**. Změna velikosti nebo kvality vytvoří náhledy na pozadí znovu.
 
 ## Úložiště
 
-Tato část ukazuje na jednom místě, kolik místa knihovna zabírá: **Volné místo** na každé jednotce, **Vlastní soubory aplikace**, **Vaše obrázky** podle složky a podle formátu a **Co lze získat zpět**. Měří se na pozadí a **Změřit znovu** změří vše nanovo.
+**Datová složka** je místo, kde se uchovávají vaše štítky, poznámky a náhledy, s tlačítky **Otevřít** a **Přesunout**. Zbytek části ukazuje na jednom místě, kolik místa knihovna zabírá: **Volné místo** na každé jednotce, **Vlastní soubory aplikace**, **Vaše obrázky** podle složky a podle formátu a **Co lze získat zpět**. Měří se na pozadí a **Změřit znovu** změří vše nanovo.
 
 ## Okno a oznamovací oblast
 

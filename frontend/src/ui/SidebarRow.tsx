@@ -108,7 +108,7 @@ interface PressHandlers extends TreeItemAttributes {
   onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
   onMouseDown?: ((event: MouseEvent) => void) | undefined;
   onAuxClick?: ((event: MouseEvent) => void) | undefined;
-  onDoubleClick?: ((event: MouseEvent) => void) | undefined;
+  onDblClick?: ((event: MouseEvent) => void) | undefined;
   "data-key"?: string | undefined;
 }
 
@@ -142,7 +142,7 @@ function pressHandlers(press: SidebarRowPress | undefined, current: boolean): Pr
     onKeyDown: press.onKeyDown,
     onMouseDown: press.onMouseDown,
     onAuxClick: press.onAuxClick,
-    onDoubleClick: press.onDoubleClick,
+    onDblClick: press.onDoubleClick, // the DOM's event is dblclick: Preact listens for no "doubleclick"
     "data-key": press.key,
   };
 }

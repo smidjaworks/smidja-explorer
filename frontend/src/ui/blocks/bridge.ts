@@ -19,7 +19,7 @@ export const MAX_ARGS = 64 << 10;
 
 /** The most characters of a component's toast (the schema's text), of a tool call's name and of an ask's id. */
 export const MAX_TOAST = 500;
-export const MAX_NAME = 120;
+export const MAX_NAME = 60;
 export const MAX_ID = 64;
 
 /** The heights a component may be (the block's own limits); the place's limit comes on top. */

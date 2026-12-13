@@ -90,13 +90,6 @@ func (d *dialog) current() blocks.View {
 	return d.view
 }
 
-// show makes v the dialog's view.
-func (d *dialog) show(v blocks.View) {
-	d.mu.Lock()
-	d.view = v
-	d.mu.Unlock()
-}
-
 // takePress waits for the dialog's press slot: an error when ctx, the
 // caller's, ends first, or the dialog is no longer kept.
 func (d *dialog) takePress(ctx context.Context) error {

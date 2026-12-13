@@ -37,15 +37,10 @@ func srcOf(t *testing.T, raw json.RawMessage) string {
 	return src
 }
 
-// fetched asks the picture route for path.
-func fetched(r *rig, path string, header ...string) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodGet, path, nil)
-	for i := 0; i+1 < len(header); i += 2 {
-		req.Header.Set(header[i], header[i+1])
-	}
-	w := httptest.NewRecorder()
-	r.x.ServePicture(w, req)
-	return w
+// fetched asks the picture route for path; etag is the request's
+// If-None-Match, if any.
+func fetched(r *rig, path string, etag ...string) *httptest.ResponseRecorder {
+	return written(r.x.Picture(path, strings.Join(etag, "")))
 }
 
 // An image's bytes stay in Go: the UI is handed an address of the app's,
@@ -66,7 +61,7 @@ func TestAnImageIsServedFromTheViewKept(t *testing.T) {
 		got.Header().Get("X-Content-Type-Options") != "nosniff" || !strings.HasPrefix(got.Header().Get("Content-Security-Policy"), "sandbox") {
 		t.Fatalf("served %d %q %v", got.Code, got.Body.String(), got.Header())
 	}
-	if again := fetched(r, src, "If-None-Match", got.Header().Get("ETag")); again.Code != http.StatusNotModified || again.Body.Len() != 0 {
+	if again := fetched(r, src, got.Header().Get("ETag")); again.Code != http.StatusNotModified || again.Body.Len() != 0 {
 		t.Errorf("asked again: %d", again.Code)
 	}
 	other := strings.Replace(src, "/"+d.Extension+"/", "/another/", 1)

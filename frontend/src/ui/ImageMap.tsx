@@ -79,7 +79,7 @@ function Spot({ spot, on, ring, onOver, onFocus, onPress }: SpotProps): JSX.Elem
   const c = spot.coords;
   const common = {
     class: cx("ap-imap__spot", on && "is-on", ring && "is-focus"),
-    tabIndex: 0,
+    tabindex: 0, // lower case: an SVG element takes the attribute as it is spelled
     role: "button" as const,
     "aria-label": spot.label,
     onMouseEnter: (): void => onOver(true),

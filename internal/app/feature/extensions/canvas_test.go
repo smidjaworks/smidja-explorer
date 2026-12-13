@@ -20,10 +20,22 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// inlineView is a view with an inline canvas that also names a src of its
-// own, which the app never takes.
+// inlineView is a view with an inline canvas.
 const inlineView = `{"id":"cmp","blocks":[{"type":"canvas","id":"k","html":"<head></head><p>hi there</p>",` +
-	`"src":"https://evil.example/x.html","data":{"item":"m1"}}]}`
+	`"data":{"item":"m1"}}]}`
+
+// A canvas that names a src of its own is no view of the protocol: the
+// schema refuses the reply, and nothing is shown.
+func TestACanvasNamingItsOwnSrcIsRefused(t *testing.T) {
+	t.Parallel()
+	r := newFindRig(t, extensions.PermCommand, "ui.viewer")
+	scriptView(r.fake, strings.Replace(inlineView, `"data":`, `"src":"https://evil.example/x.html","data":`, 1))
+	shown, err := r.x.ShowPlace(tctx, api.ExtensionShowPlace{Extension: r.id, Place: manifest().Places[0].ID, File: int64(r.files[0])})
+	must(t, err)
+	if shown.Shown != "" || shown.View != nil || shown.Failure != "invalid" {
+		t.Fatalf("shown %+v", shown)
+	}
+}
 
 // canvasPart is the find rig's viewer part shown for its first file with
 // view, and the src of its first canvas.
@@ -53,11 +65,20 @@ func canvasPart(t *testing.T, r *findRig, view string) (shown api.ExtensionShown
 	return shown, ""
 }
 
+// written is an answer as internal/app writes it to the webview.
+func written(a Answer) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	for _, h := range a.Headers {
+		w.Header().Set(h.Name, h.Value)
+	}
+	w.WriteHeader(a.Status)
+	_, _ = w.Write(a.Body)
+	return w
+}
+
 // get asks the canvas's route for path as the webview would.
 func get(r *findRig, path string) *httptest.ResponseRecorder {
-	w := httptest.NewRecorder()
-	r.x.ServeCanvas(w, httptest.NewRequest(http.MethodGet, "http://wails.localhost"+path, nil))
-	return w
+	return written(r.x.Canvas(tctx, http.MethodGet, path, "http://wails.localhost"))
 }
 
 // An inline canvas is served from a token the app made, never from where
@@ -88,8 +109,7 @@ func TestAnInlineCanvasIsServedFromItsToken(t *testing.T) {
 			t.Errorf("%s: %d, policy %q", path, w.Code, w.Header().Get("Content-Security-Policy"))
 		}
 	}
-	post := httptest.NewRecorder()
-	r.x.ServeCanvas(post, httptest.NewRequest(http.MethodPost, "http://wails.localhost"+src, nil))
+	post := written(r.x.Canvas(tctx, http.MethodPost, src, "http://wails.localhost"))
 	if post.Code != http.StatusMethodNotAllowed {
 		t.Errorf("a POST: %d", post.Code)
 	}
@@ -135,27 +155,26 @@ func TestAComponentsFilesStayInItsFolder(t *testing.T) {
 	m, err := json.Marshal(extensions.Manifest{ID: "timer", Components: []extensions.Component{{ID: "timer", Entry: "ui/timer/index.html"}}})
 	must(t, err)
 	e := c.Extension{ID: "timer", Path: dir, Manifest: m}
-	req := httptest.NewRequest(http.MethodGet, "http://wails.localhost/", nil)
 	served := map[string]string{"": "timer</body>", "app.js": "run()", "img/a.png": "png", "index.html": `data-smidja="app"`}
 	for file, want := range served {
-		body, kind, err := r.x.componentFile(req, e, canvas.Target{Extension: "timer", Component: "timer", File: file})
+		body, kind, err := r.x.componentFile(tctx, e, canvas.Target{Extension: "timer", Component: "timer", File: file})
 		if err != nil || !bytes.Contains(body, []byte(want)) || kind == "" {
 			t.Errorf("%q: %q %q %v", file, body, kind, err)
 		}
 	}
-	if body, _, _ := r.x.componentFile(req, e, canvas.Target{Extension: "timer", Component: "timer"}); !bytes.Contains(body, []byte(`data-smidja="app"`)) {
+	if body, _, _ := r.x.componentFile(tctx, e, canvas.Target{Extension: "timer", Component: "timer"}); !bytes.Contains(body, []byte(`data-smidja="app"`)) {
 		t.Errorf("the entry without the app's lines: %s", body)
 	}
 	for _, file := range []string{"../secret.js", "../../extension.json", "notes.exe", "missing.js", "img"} {
-		if body, _, err := r.x.componentFile(req, e, canvas.Target{Extension: "timer", Component: "timer", File: file}); err == nil {
+		if body, _, err := r.x.componentFile(tctx, e, canvas.Target{Extension: "timer", Component: "timer", File: file}); err == nil {
 			t.Errorf("%q is served: %q", file, body)
 		}
 	}
-	if _, _, err := r.x.componentFile(req, e, canvas.Target{Extension: "timer", Component: "other"}); err == nil {
+	if _, _, err := r.x.componentFile(tctx, e, canvas.Target{Extension: "timer", Component: "other"}); err == nil {
 		t.Error("a component the manifest lacks is served")
 	}
 	e.Path = ""
-	if _, _, err := r.x.componentFile(req, e, canvas.Target{Extension: "timer", Component: "timer"}); err == nil {
+	if _, _, err := r.x.componentFile(tctx, e, canvas.Target{Extension: "timer", Component: "timer"}); err == nil {
 		t.Error("a component is served for an extension with no folder")
 	}
 }

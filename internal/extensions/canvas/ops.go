@@ -10,6 +10,9 @@ const (
 	// MaxInFlight are the calls of one place under way at once; one more
 	// is answered with CodeLimit.
 	MaxInFlight = 8
+	// MaxName is the most characters of a tool call's name (the schema's
+	// canvasCallRequest).
+	MaxName = 60
 	// MaxPayload is the most a tool call's payload may be, as JSON.
 	MaxPayload = 1 << 20
 	// MaxArgs is the most a call's arguments may be, as JSON.

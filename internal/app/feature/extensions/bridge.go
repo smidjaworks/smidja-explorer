@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"unicode/utf8"
 
 	"reflib/internal/api"
 	"reflib/internal/extensions"
@@ -337,6 +338,7 @@ func (x *Extensions) CanvasCall(ctx context.Context, req api.ExtensionCanvasCall
 	}
 	if err := x.canvasCallable(d, e, req); err != nil {
 		bridgeFailed(&out, err)
+		x.logCall(Call{At: x.now(), Extension: e.ID, Hook: extensions.HookCanvasCall, ID: call.NewID(), Result: bridgeResult(out), Sent: int64(len(req.Payload))})
 		return out, nil
 	}
 	land, ok := d.fly()
@@ -363,18 +365,23 @@ func (x *Extensions) CanvasCall(ctx context.Context, req api.ExtensionCanvasCall
 }
 
 // canvasCallable checks a tool call before it leaves: the extension
-// serves canvas.call, the component is one the place's view shows, the
-// name is a name and the payload within its limit.
+// serves canvas.call, the component is one of the manifest's that the
+// place's view shows (an inline canvas, of an extension added by address,
+// has none and calls no tool: canvas.call's request names a component),
+// the name is a name of at most canvas.MaxName characters and the payload
+// within its limit. A call refused here is in the call log with its code.
 func (x *Extensions) canvasCallable(d *dialog, e c.Extension, req api.ExtensionCanvasCall) error {
 	if !slices.Contains(x.manifestOf(e).Hooks, extensions.HookCanvasCall) {
 		return &BridgeFailure{canvas.CodeInvalid, "the extension does not serve canvas.call"}
 	}
 	shows := slices.ContainsFunc(blocks.Canvases(d.current().Blocks), func(b *blocks.Canvas) bool { return b.Component == req.Component })
 	switch {
+	case req.Component == "":
+		return &BridgeFailure{canvas.CodeInvalid, "an inline canvas calls no tool: canvas.call is a manifest component's"}
 	case !shows:
 		return &BridgeFailure{canvas.CodeInvalid, "no such component in this view"}
-	case req.Name == "" || len(req.Name) > 120:
-		return &BridgeFailure{canvas.CodeInvalid, "a call has a name of at most 120 characters"}
+	case req.Name == "" || utf8.RuneCountInString(req.Name) > canvas.MaxName:
+		return &BridgeFailure{canvas.CodeInvalid, "a call has a name of at most 60 characters"}
 	case len(req.Payload) > canvas.MaxPayload:
 		return &BridgeFailure{canvas.CodeLimit, "the payload is past 1 MiB"}
 	}

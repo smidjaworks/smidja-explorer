@@ -12,6 +12,9 @@ process.env["TZ"] = "Europe/Prague";
 
 export default defineConfig({
   plugins: [preact()],
+  // i18n/guidewords.test.ts reads the guide's articles as text (?raw) from docs/guide, above this folder:
+  // a file read so must lie inside what the server may serve.
+  server: { fs: { allow: [".."] } },
   test: {
     environment: "happy-dom",
     include: ["src/**/*.test.{ts,tsx}"],

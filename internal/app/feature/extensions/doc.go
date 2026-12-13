@@ -84,12 +84,13 @@
 //     under the caller's context and the dialog's; its reply's writes
 //     made as a command's are, then its run, view, patch or close taken.
 //   - pictures.go: an image block's bytes (step 5.1): the view handed to
-//     the UI names /ext/<id>/image/<token> in place of them, ServePicture
-//     answers it from the view kept; and the point of a press on a
+//     the UI names /ext/<id>/image/<token> in place of them, Picture
+//     answers it from the view kept (an Answer, plain data that
+//     internal/app writes); and the point of a press on a
 //     clickable image, sent only for that image and inside it.
 //   - canvas.go: an extension's own component (step 6.1): where each
 //     canvas of a kept view is served from (placeCanvases; an inline
-//     one's html kept by a token, gone with the view), and ServeCanvas,
+//     one's html kept by a token, gone with the view), and Canvas,
 //     the route's answers: a component's entry and files from the
 //     extension's folder, only while a kept view shows it, every answer
 //     with the policy of internal/extensions/canvas.

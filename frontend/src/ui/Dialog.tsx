@@ -115,17 +115,35 @@ export function Dialog({
         ) : null}
         {cancel ? <Button onClick={() => onCancel?.()}>{cancel}</Button> : null}
         {confirm ? (
-          <Button
-            variant="primary"
-            disabled={confirmDisabled}
-            {...(confirmReason === undefined ? {} : { reason: confirmReason })}
-            busy={confirmBusy}
-            onClick={() => onConfirm?.()}
-          >
+          <ConfirmButton disabled={confirmDisabled} reason={confirmReason} busy={confirmBusy} onConfirm={onConfirm}>
             {confirm}
-          </Button>
+          </ConfirmButton>
         ) : null}
       </div>
     </dialog>
+  );
+}
+
+/** What the dialog's confirming button takes. */
+interface ConfirmButtonProps {
+  disabled: boolean;
+  reason: string | undefined;
+  busy: boolean;
+  onConfirm: (() => void) | undefined;
+  children: string;
+}
+
+/** The dialog's confirming button: primary, with why it is off when it says so. */
+function ConfirmButton({ disabled, reason, busy, onConfirm, children }: ConfirmButtonProps): JSX.Element {
+  return (
+    <Button
+      variant="primary"
+      disabled={disabled}
+      {...(reason === undefined ? {} : { reason })}
+      busy={busy}
+      onClick={() => onConfirm?.()}
+    >
+      {children}
+    </Button>
   );
 }

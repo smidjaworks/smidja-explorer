@@ -19,6 +19,7 @@ import {
 } from "./chartLayout";
 import { useControlled } from "./controlled";
 import { cx } from "./cx";
+import { takeFocus } from "./focus";
 import { Table, type TableColumn, type TableRow } from "./Table";
 
 export type { ChartCell, ChartFocus, ChartKind, ChartPoint, ChartSeries } from "./chartLayout";
@@ -131,7 +132,7 @@ const markAt = (svg: Element | null, at: ChartFocus): SVGElement | null =>
 /** What every mark takes. */
 interface MarkProps {
   class: string;
-  tabIndex: number;
+  tabindex: number;
   role: "button" | "img";
   "aria-label": string;
   "data-at": string;
@@ -144,7 +145,8 @@ interface MarkProps {
 }
 
 /** What every mark takes: its name, the one Tab stop, the pointer, the focus and the keys. */
-function markProps(m: Marks, at: ChartFocus, name: string): MarkProps {
+function markProps(m: Marks, mark: ChartFocus, name: string): MarkProps {
+  const at: ChartFocus = { series: mark.series, point: mark.point }; // a mark may carry its shape too: only where it is goes on
   const onKeyDown = (e: KeyboardEvent): void => {
     if (e.key === "Enter" || e.key === " ") {
       if (!m.onPoint) return;
@@ -156,11 +158,11 @@ function markProps(m: Marks, at: ChartFocus, name: string): MarkProps {
     if (!next) return;
     e.preventDefault();
     const svg = e.currentTarget instanceof Element ? e.currentTarget.closest("svg") : null;
-    markAt(svg, next)?.focus();
+    takeFocus(markAt(svg, next));
   };
   return {
     class: cx("ap-chart__mark", same(m.ring, at) && "is-focus"),
-    tabIndex: same(m.stop, at) ? 0 : -1,
+    tabindex: same(m.stop, at) ? 0 : -1, // lower case: an SVG element takes the attribute as it is spelled
     role: m.onPoint ? "button" : "img",
     "aria-label": name,
     "data-at": `${at.series}-${at.point}`,
