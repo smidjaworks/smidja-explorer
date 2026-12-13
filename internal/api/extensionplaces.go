@@ -125,6 +125,12 @@ type ExtensionShown struct {
 	Code    string          `json:"code"`
 	Message string          `json:"message"`
 	Misfit  bool            `json:"misfit"`
+	// MissingComponent and MissingEntry say why with Misfit, when the
+	// view names a canvas component whose entry is not in the
+	// extension's folder (board 199): the component's ID and its entry's
+	// path there; "" otherwise.
+	MissingComponent string `json:"missingComponent"`
+	MissingEntry     string `json:"missingEntry"`
 }
 
 // ExtensionPlaceAPI is the places' part of ExtensionService (steps 4.6

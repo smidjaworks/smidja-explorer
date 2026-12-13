@@ -277,6 +277,22 @@ function movedSentence(moved: Sentence, place: NsfwPlace | undefined): Sentence 
   return ceased > 0 ? two(say("nsfw.toast.ceased", { count: ceased })) : moved;
 }
 
+/** The toasts of an extension's own component (board 199). */
+type CanvasTold = Extract<Told, { kind: "canvasSaid" | "canvasDenied" }>;
+const isCanvas = kindIn(["canvasSaid", "canvasDenied"] as const);
+
+/** What a component's toast says: its own words with the extension named, or the app's words for a call refused. */
+function canvasSentence(told: CanvasTold): Sentence {
+  if (told.kind === "canvasSaid") return say("ext.ran.from", { text: told.text, extension: told.extension });
+  return say("ext.canvas.denied", { name: told.name, permission: { write: "permission", name: told.permission } });
+}
+
+/** A call refused offers the way to the extension's permissions; a component's own toast has no button. */
+function canvasOffers(told: CanvasTold): Offered[] {
+  if (told.kind === "canvasSaid") return [];
+  return [{ label: say("ext.canvas.openPermissions"), act: { id: "openExtension", extension: told.id } }];
+}
+
 /** What an extension's toast says. */
 function extensionSentence(told: ExtensionTold): Sentence {
   if (told.kind === "extensionOff") return say("ext.toast.off", { name: told.name });
@@ -327,6 +343,7 @@ type OtherTold = Exclude<
   | BulkKept
   | ExtensionRanTold
   | PlaceReplied
+  | CanvasTold
   | ExtensionTold
   | NsfwTold
 >;
@@ -619,6 +636,7 @@ export function sentenceOf(told: Told): Said {
   if (told.kind === "placeReplied") return repliedSentence(told.reply, told.extension, told.command);
   if (told.kind === "defaultsBack") return say(`toast.defaultsBack.${told.what}`);
   if (told.kind === "bulkKept") return bulkKeptSentence(told);
+  if (isCanvas(told)) return canvasSentence(told);
   if (isExtension(told)) return extensionSentence(told);
   if (isNsfw(told)) return nsfwSentence(told);
   if (isUpdate(told)) return updateSentence(told);
@@ -656,6 +674,7 @@ function groupOffers(told: Told): Offered[] | null {
   if (told.kind === "bulkKept") return told.recycled > 0 ? [undoOffer()] : [];
   if (isSuggest(told)) return suggestOffers(told);
   if (isUpdate(told)) return updateOffers(told);
+  if (isCanvas(told)) return canvasOffers(told);
   if (isExtension(told)) return extensionOffers(told);
   if (isNsfw(told)) return nsfwOffers(told);
   return null;

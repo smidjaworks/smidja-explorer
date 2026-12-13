@@ -3,6 +3,7 @@ package extensions
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 
 	"reflib/internal/api"
@@ -120,6 +121,10 @@ func (x *Extensions) ShowPlace(ctx context.Context, ask api.ExtensionShowPlace) 
 	if err != nil {
 		logger.Warn("an extension's view is not drawn", "extension", e.ID, "place", p.ID, "err", err)
 		out.Misfit = true
+		var missing *MissingComponent
+		if errors.As(err, &missing) {
+			out.MissingComponent, out.MissingEntry = missing.Component, missing.Entry
+		}
 		return out, nil
 	}
 	d.ctx, d.cancel = context.WithCancel(context.Background())

@@ -279,13 +279,16 @@ func (x *Extensions) newView(ctx context.Context, d *dialog, scope []c.DirID, ra
 // folders, scope, and keeps it there: the view as JSON, or why it is not
 // drawn.
 func (x *Extensions) checkedView(ctx context.Context, d *dialog, scope []c.DirID, raw json.RawMessage) (json.RawMessage, error) {
-	env, m := x.placeEnv(ctx, d, scope)
-	v, problems, err := blocks.Check(raw, env)
+	p := x.placeEnv(ctx, d, scope)
+	v, problems, err := blocks.Check(raw, p.env)
 	logProblems(d.ext, problems)
+	if err == nil {
+		err = x.componentsThere(ctx, p, v.Blocks)
+	}
 	if err != nil {
 		return nil, err
 	}
-	inline := placeCanvases(d.ext, m, v.Blocks)
+	inline := placeCanvases(d.ext, p.m, v.Blocks)
 	b, err := fitting(v)
 	if err != nil {
 		return nil, err
@@ -298,12 +301,15 @@ func (x *Extensions) checkedView(ctx context.Context, d *dialog, scope []c.DirID
 // take leaves the view as it was.
 func (x *Extensions) patchView(ctx context.Context, d *dialog, scope []c.DirID, view blocks.View, patches []extensions.Patch, out *api.ExtensionActReply) {
 	in := conv.Map(patches, func(p extensions.Patch) blocks.PatchBlock { return blocks.PatchBlock{ID: p.ID, Block: p.Block} })
-	env, m := x.placeEnv(ctx, d, scope)
-	got, err := blocks.Patch(view, in, env)
+	p := x.placeEnv(ctx, d, scope)
+	got, err := blocks.Patch(view, in, p.env)
 	logProblems(d.ext, got.Problems)
+	if err == nil {
+		err = x.componentsThere(ctx, p, got.Blocks)
+	}
 	var inline map[string]string
 	if err == nil {
-		inline = placeCanvases(d.ext, m, got.Blocks)
+		inline = placeCanvases(d.ext, p.m, got.Blocks)
 		_, err = fitting(got.View)
 	}
 	if err != nil {

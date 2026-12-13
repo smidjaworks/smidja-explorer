@@ -16,6 +16,7 @@ export * from "./duplicates";
 export * from "./exchange";
 export * from "./extensioncommands";
 export * from "./extensionmarket";
+export * from "./extensioncanvas";
 export * from "./extensionplaces";
 export * from "./extensions";
 export * from "./faces";

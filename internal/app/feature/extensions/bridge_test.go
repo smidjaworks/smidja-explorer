@@ -9,6 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/blocks"
 	"reflib/internal/extensions/canvas"
 	"reflib/internal/extensions/exttest"
 
@@ -259,5 +260,19 @@ func TestACanvasCallsItsTool(t *testing.T) {
 	must(t, err)
 	if failed.Error != canvas.CodeFailed || !strings.Contains(failed.Message, "That match is gone") || failed.Value != nil {
 		t.Fatalf("the tool's error: %+v", failed)
+	}
+}
+
+// A component grown past its place's limit is logged once for a view; a
+// view shown whole starts anew.
+func TestACanvasGrownIsLoggedOnce(t *testing.T) {
+	t.Parallel()
+	d := &dialog{}
+	if !d.grown() || d.grown() {
+		t.Fatal("not once")
+	}
+	d.showWhole(blocks.View{}, nil)
+	if !d.grown() {
+		t.Fatal("a view shown whole does not start anew")
 	}
 }

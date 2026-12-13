@@ -40,22 +40,68 @@ type Tokens string
 // component says one (the design system's CanvasFrame).
 const defaultCanvasHeight = 320
 
+// placed is what a view of a place is checked and placed with: the env of
+// its check, and the extension's row and manifest as they are now.
+type placed struct {
+	env blocks.Env
+	e   c.Extension
+	m   extensions.Manifest
+}
+
 // placeEnv is what a view of d's place is checked against, viewEnv with
 // what a canvas needs: the components of the manifest the app goes by, for
 // an extension with a folder to serve them from, and inline html only for
-// a tool added by address. The manifest is given too, for placeCanvases.
-func (x *Extensions) placeEnv(ctx context.Context, d *dialog, scope []c.DirID) (blocks.Env, extensions.Manifest) {
-	env := x.viewEnv(ctx, d.in, scope)
+// a tool added by address. The row and the manifest are given too, for
+// placeCanvases and componentsThere.
+func (x *Extensions) placeEnv(ctx context.Context, d *dialog, scope []c.DirID) placed {
+	p := placed{env: x.viewEnv(ctx, d.in, scope)}
 	e, err := x.store.Extension(ctx, d.ext)
 	if err != nil {
-		return env, extensions.Manifest{}
+		return p
 	}
-	m := x.manifestOf(e)
+	p.e, p.m = e, x.manifestOf(e)
 	if e.Path != "" {
-		env.Components = conv.Map(m.Components, func(k extensions.Component) string { return k.ID })
+		p.env.Components = conv.Map(p.m.Components, func(k extensions.Component) string { return k.ID })
 	}
-	env.InlineHTML = e.Form == c.ExtensionAddress
-	return env, m
+	p.env.InlineHTML = e.Form == c.ExtensionAddress
+	return p
+}
+
+// MissingComponent is a view not drawn because the entry of a component
+// one of its canvases names cannot be read from the extension's folder
+// (board 199, "The component cannot be served").
+type MissingComponent struct{ Component, Entry string }
+
+func (m *MissingComponent) Error() string {
+	return "the component " + m.Component + " is missing: " + m.Entry
+}
+
+// componentsThere checks that the entry of every component the canvases
+// among bs name can be read from the extension's folder; the first that
+// cannot is a *MissingComponent, and the view is not drawn.
+func (x *Extensions) componentsThere(ctx context.Context, p placed, bs []blocks.Block) error {
+	seen := map[string]bool{}
+	for _, b := range blocks.Canvases(bs) {
+		if b.Component == "" || seen[b.Component] {
+			continue
+		}
+		seen[b.Component] = true
+		i := slices.IndexFunc(p.m.Components, func(k extensions.Component) bool { return k.ID == b.Component })
+		if i < 0 {
+			return &MissingComponent{Component: b.Component}
+		}
+		entry := p.m.Components[i].Entry
+		name, ok := canvas.InFolder(entry, "")
+		_, served := canvas.TypeOf(name)
+		if !ok || !served {
+			return &MissingComponent{Component: b.Component, Entry: entry}
+		}
+		ff := folderFiles{ctx: ctx, files: x.b.Files, dir: p.e.Path}
+		if err := ff.read(name, func(in io.Reader) error { return nil }); err != nil {
+			return &MissingComponent{Component: b.Component, Entry: entry}
+		}
+	}
+	return nil
 }
 
 // placeCanvases says where each canvas among checked blocks is served
@@ -103,7 +149,7 @@ func newToken() string {
 // of the view before are gone with it.
 func (d *dialog) showWhole(v blocks.View, inline map[string]string) {
 	d.mu.Lock()
-	d.view, d.inline = v, inline
+	d.view, d.inline, d.grew = v, inline, false
 	d.mu.Unlock()
 }
 

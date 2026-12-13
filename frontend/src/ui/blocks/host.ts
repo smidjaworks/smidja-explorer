@@ -1,8 +1,8 @@
 // What a place hands the blocks of an extension's view (step 4.6 fills it
 // from the service): where they are drawn, the one way a press goes back to
 // the tool, the presses still waiting, and the app's own doings the blocks
-// call on (copy, open a link or a file, the library's tags and choosers).
-// Blocks never call Go themselves.
+// call on (copy, open a link or a file, the library's tags and choosers),
+// and the bridge of its canvases (stage 6). Blocks never call Go themselves.
 
 import type { ComponentChildren, JSX } from "preact";
 import type { HeadingLevel } from "../Heading";
@@ -41,6 +41,37 @@ export interface TagInputProps {
   chips: ComponentChildren;
 }
 
+/** How a component's ask ended: a value, or one of the bridge's codes (denied, not_found, limit, invalid, failed, cancelled). */
+export type CanvasAnswer = { value: unknown } | { error: string };
+
+/**
+ * What a place hands the canvases of its view (board 199): the bridge's way
+ * to Go and to the app. The place checks nothing here that Go does not check
+ * again; a canvas block draws only with it.
+ */
+export interface CanvasHost {
+  /** The extension's name, for the frame's corner. */
+  from: string;
+  /** The theme shown, told to the component on load and when it changes. */
+  theme: "light" | "dark";
+  /** The place's file (the viewer's part), told when it changes; 0 for none. */
+  item: number;
+  /** The data of the place's last action reply that gave some, counted so the same data twice is told twice. */
+  handed?: { count: number; data: unknown } | undefined;
+  /** One of the bridge's operations, checked against the extension's permissions in Go. */
+  call: (op: string, args: Readonly<Record<string, unknown>>) => Promise<CanvasAnswer>;
+  /** The extension's own tool (canvas.call), for the component of that ID ("" for an inline one). */
+  tool: (component: string, name: string, payload: unknown) => Promise<CanvasAnswer>;
+  /** An action of the place, as a button's press: the reply applies, and its data is the value. */
+  action: (id: string, values: Values) => Promise<CanvasAnswer>;
+  /** Opens a file in the viewer, if the app shows it and the extension may see it. */
+  open: (ref: number) => void;
+  /** The app's toast with the component's words, the extension named. */
+  toast: (text: string) => void;
+  /** The component asked for more height than the place gives. */
+  overgrown: (height: number) => void;
+}
+
 /** What a place hands its blocks. */
 export interface BlockHost {
   place: Place;
@@ -68,6 +99,8 @@ export interface BlockHost {
   chooseFile?: (current: number | undefined) => Promise<number | null>;
   /** The app's tag field, for a form's tag field. */
   tagInput?: (props: TagInputProps) => JSX.Element;
+  /** The bridge of the view's canvases; without it a canvas block is not drawn. */
+  canvas?: CanvasHost | undefined;
 }
 
 /** The key of a press: its action, and the row or the thing it was pressed on. */

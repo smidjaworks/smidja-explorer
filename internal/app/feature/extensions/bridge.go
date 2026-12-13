@@ -417,3 +417,27 @@ func (x *Extensions) CanvasOpens(ctx context.Context, shown string, ref int64) (
 	}
 	return seen[c.FileID(ref)] && in[c.FileID(ref)], nil
 }
+
+// CanvasGrew logs, once for a place's view, that one of its components
+// asked for more height than the place gives; the window kept it at the
+// limit, and the component scrolls in itself.
+func (x *Extensions) CanvasGrew(ctx context.Context, shown string, height int) error {
+	d, _, err := x.canvasPlace(ctx, shown)
+	if err != nil {
+		return err
+	}
+	if d.grown() {
+		logger.Warn("an extension's component asked for more height than its place gives", "extension", d.ext, "place", d.in, "height", height)
+	}
+	return nil
+}
+
+// grown says whether this is the first time the view's component grew
+// past its place's limit; a view shown whole starts anew.
+func (d *dialog) grown() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	first := !d.grew
+	d.grew = true
+	return first
+}

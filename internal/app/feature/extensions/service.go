@@ -378,3 +378,9 @@ func (s *ExtensionService) CanvasCall(ctx context.Context, call api.ExtensionCan
 func (s *ExtensionService) CanvasOpens(ctx context.Context, shown string, ref int64) (bool, error) {
 	return s.x.CanvasOpens(ctx, shown, ref)
 }
+
+// CanvasGrew is told that a canvas component of a place's view asked for
+// more height than its place gives; logged once for the view.
+func (s *ExtensionService) CanvasGrew(ctx context.Context, shown string, height int) error {
+	return s.x.CanvasGrew(ctx, shown, height)
+}

@@ -7749,6 +7749,14 @@ export const en = defineMessages({
   "ext.notice.newer": "This extension needs a newer smidja explorer.",
   "ext.notice.place": "This part of the extension is not shown here.",
   "ext.notice.image": "A picture was left out: {alt}",
+  // An extension's own component in its frame, the canvas (board 199): the hint while the focus is inside, the frame's name for a screen reader,
+  // the line in place of a component that went to another page, the toast of a call refused with its button, and the reason of a view not drawn
+  "ext.canvas.escape": "Esc gives the focus back",
+  "ext.canvas.title": "{name}'s component",
+  "ext.canvas.left": "{name}'s component left its page and was closed. Refresh to load it again.",
+  "ext.canvas.denied": "{name} asked for a permission it does not have: {permission}",
+  "ext.canvas.openPermissions": "Open its permissions",
+  "ext.canvas.missing": "Its component {component} is missing: {entry}",
   // A notice of an extension's, when the view had more than three: its words, then how many more
   "ext.block.noticeMore": {
     one: "{text} And {count} more notice.",

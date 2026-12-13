@@ -3,6 +3,7 @@ package extensions
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -169,7 +170,7 @@ func TestPlaceCanvases(t *testing.T) {
 	m := r.x.manifestOf(e)
 	m.Components = []extensions.Component{{ID: "dial", Entry: "dial/index.html", Height: 420}}
 	d := &dialog{ext: r.id, in: "viewer"}
-	env, _ := r.x.placeEnv(tctx, d, nil)
+	env := r.x.placeEnv(tctx, d, nil).env
 	if len(env.Components) != 0 || !env.InlineHTML {
 		t.Fatalf("a tool added by address has no folder to serve components from: %+v", env)
 	}
@@ -211,4 +212,35 @@ func loggedHooks(r *findRig) []string {
 	}
 	slices.Reverse(out)
 	return out
+}
+
+// A view naming a component whose entry is not in the extension's folder
+// is not drawn, and says which; one whose entry is there is.
+func TestAMissingComponentIsNamed(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	dir := t.TempDir()
+	must(t, os.MkdirAll(filepath.Join(dir, "ui", "timer"), 0o755))
+	must(t, os.WriteFile(filepath.Join(dir, "ui", "timer", "index.html"), []byte("<p>timer</p>"), 0o644))
+	p := placed{
+		e: c.Extension{ID: "timer", Path: dir},
+		m: extensions.Manifest{Components: []extensions.Component{
+			{ID: "timer", Entry: "ui/timer/index.html"}, {ID: "gone", Entry: "ui/gone/index.html"}, {ID: "tool", Entry: "ui/timer/run.exe"},
+		}},
+	}
+	check := func(component string) error {
+		raw := `{"id":"v","blocks":[{"type":"canvas","component":"` + component + `"}]}`
+		v, _, err := blocks.Check([]byte(raw), blocks.Env{Place: blocks.PlaceTab, Components: []string{"timer", "gone", "tool"}})
+		must(t, err)
+		return r.x.componentsThere(tctx, p, v.Blocks)
+	}
+	if err := check("timer"); err != nil {
+		t.Fatalf("a component that is there: %v", err)
+	}
+	for _, id := range []string{"gone", "tool"} {
+		var missing *MissingComponent
+		if err := check(id); !errors.As(err, &missing) || missing.Component != id || missing.Entry == "" {
+			t.Errorf("%s: %v", id, err)
+		}
+	}
 }

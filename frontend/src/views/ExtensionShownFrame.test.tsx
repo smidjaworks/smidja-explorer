@@ -42,6 +42,8 @@ const answer = (over: Partial<ExtensionShown>): { done: Promise<ExtensionShown>;
     code: "",
     message: "",
     misfit: false,
+    missingComponent: "",
+    missingEntry: "",
     ...over,
   }),
   cancel: vi.fn(),

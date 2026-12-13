@@ -12,6 +12,7 @@
 // a tag or a colour that leads elsewhere in the window closes it first.
 // The only markup written here is layout.
 
+import { canvasHost } from "../extensioncanvas";
 import type { JSX } from "preact";
 import { close, dialogPlace, openDialog, type OpenDialog } from "../extensiondialog";
 import { isGoneRefusal, type PlaceShown } from "../extensionplace";
@@ -58,11 +59,20 @@ function DialogView({ open, shown }: DialogViewProps): JSX.Element {
   const frame: FootFrame = (body, foot, env) => (
     <DialogFrame open={open} shown={shown} off={off} stopped={off || gone} body={body} foot={foot} env={env} />
   );
-  const host = placeHost(dialogPlace, "dialog", close);
+  const canvas = canvasHost({
+    shown: () => open.dialog,
+    extension: open.extension,
+    name: open.name,
+    title: open.label,
+    place: dialogPlace,
+    item: 0,
+    leave: close,
+  });
+  const host = placeHost(dialogPlace, "dialog", close, canvas);
   return (
     <ViewBlocks
       blocks={shown.view.blocks}
-      host={withViewTags(off || gone ? { ...host, press: () => undefined } : host, shown.view)}
+      host={withViewTags(off || gone ? { ...host, press: () => undefined, canvas: undefined } : host, shown.view)}
       errors={shown.errors}
       viewCount={shown.viewCount}
       viewId={shown.view.id}

@@ -43,6 +43,7 @@ const reply = (over: Partial<ExtensionActReply>): ExtensionActReply => ({
   errors: {},
   toast: "",
   openSearch: "",
+  data: null,
   openFile: 0,
   knownTags: [],
   written: { added: 0, removed: 0, files: 0, made: [], claims: 0, step: 0 },

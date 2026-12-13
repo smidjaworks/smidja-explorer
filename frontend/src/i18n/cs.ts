@@ -9772,6 +9772,12 @@ export const cs = defineLanguage({
   "ext.notice.newer": "Toto rozšíření potřebuje novější smidja explorer.",
   "ext.notice.place": "Tato část rozšíření se tady nezobrazuje.",
   "ext.notice.image": "Obrázek byl vynechán: {alt}",
+  "ext.canvas.escape": "Esc vrátí fokus zpět",
+  "ext.canvas.title": "Komponenta rozšíření {name}",
+  "ext.canvas.left": "Komponenta rozšíření {name} opustila svou stránku a byla zavřena. Obnovením se načte znovu.",
+  "ext.canvas.denied": "{name} chtělo oprávnění, které nemá: {permission}",
+  "ext.canvas.openPermissions": "Otevřít jeho oprávnění",
+  "ext.canvas.missing": "Chybí jeho komponenta {component}: {entry}",
   "ext.block.noticeMore": {
     one: "{text} A ještě {count} oznámení.",
     few: "{text} A ještě {count} oznámení.",

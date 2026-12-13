@@ -67,4 +67,8 @@ type ExtensionCanvasAPI interface {
 	// the file ref in the viewer: one the library shows the owner, inside
 	// the extension's folders.
 	CanvasOpens(ctx context.Context, shown string, ref int64) (bool, error)
+	// CanvasGrew is told that a component of the place's view asked for
+	// more height than its place gives (board 199, "Grown past the
+	// limit"): logged once for the view.
+	CanvasGrew(ctx context.Context, shown string, height int) error
 }

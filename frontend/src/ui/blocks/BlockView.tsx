@@ -1,4 +1,5 @@
 import type { JSX } from "preact";
+import { CanvasBlockView } from "./CanvasBlock";
 import type { BlockProps } from "./env";
 import { FormBlockView } from "./FormBlock";
 import { ActionsBlockView, CardBlockView, SectionBlockView } from "./GroupBlocks";
@@ -68,6 +69,8 @@ function StructureBlockView({ block, env }: BlockProps<Block>): JSX.Element {
       return <TagsBlockView block={block} env={env} />;
     case "swatches":
       return <SwatchesBlockView block={block} env={env} />;
+    case "canvas":
+      return <CanvasBlockView block={block} env={env} />;
     default:
       return <NewerBlockView env={env} />;
   }

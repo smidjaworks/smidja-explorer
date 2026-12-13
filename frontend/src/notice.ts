@@ -406,6 +406,21 @@ export interface PlaceReplied {
   command: string;
 }
 
+/** A toast an extension's own component asked for (board 199, smidja.toast): its words, the extension named after them. */
+export interface CanvasSaid {
+  kind: "canvasSaid";
+  text: string;
+  extension: string;
+}
+
+/** A call of an extension's component the app refused for a permission it lacks (board 199, "A call refused"): the app's words, and Open its permissions. At most one a minute per extension (extensioncanvas.ts). */
+export interface CanvasDenied {
+  kind: "canvasDenied";
+  id: string;
+  name: string;
+  permission: string;
+}
+
 /** An extension switched off after three failures in a minute (board 193): Switch on, or open its page. */
 export interface ExtensionOff {
   kind: "extensionOff";
@@ -467,6 +482,8 @@ export type Notice =
   | ImportTagged
   | ExtensionRanTold
   | PlaceReplied
+  | CanvasSaid
+  | CanvasDenied
   | ExtensionsCrashed
   | ExtensionOff
   | ExtensionRevoked
