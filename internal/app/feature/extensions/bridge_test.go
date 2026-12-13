@@ -224,27 +224,45 @@ func canvasCalls(t *testing.T, f *exttest.Fake) []extensions.CanvasCallRequest {
 	return out
 }
 
-// A component's tool call goes to canvas.call with its name, its payload
-// and the place's file, and the reply comes back; a component the view
-// does not show, no name or a payload past the limit never leaves.
+// A manifest component's tool call goes to canvas.call with its
+// component, its name, its payload and the place's file, and the reply
+// comes back; an inline canvas's call (it has no component to name), a
+// component the view does not show, no name, a name past 60 characters or
+// a payload past the limit never leaves, and is in the call log.
 func TestACanvasCallsItsTool(t *testing.T) {
 	t.Parallel()
 	r := newFindRig(t, extensions.PermCommand, "ui.viewer")
 	shown, _ := canvasPart(t, r, inlineView)
-	got, err := r.x.CanvasCall(tctx, api.ExtensionCanvasCall{Shown: shown.Shown, Name: "match-preview", Payload: json.RawMessage(`{"item":"m1"}`)})
+	inline, err := r.x.CanvasCall(tctx, api.ExtensionCanvasCall{Shown: shown.Shown, Name: "match-preview"})
+	must(t, err)
+	if inline.Error != canvas.CodeInvalid || inline.Value != nil || len(canvasCalls(t, r.fake)) != 0 {
+		t.Fatalf("an inline canvas's call: %+v, %d sent", inline, len(canvasCalls(t, r.fake)))
+	}
+	refused := func(l Call) bool { return l.Hook == extensions.HookCanvasCall && l.Result == canvas.CodeInvalid }
+	if log := r.x.Calls(r.id); !slices.ContainsFunc(log, refused) {
+		t.Fatalf("the refusal is not in the call log: %+v", log)
+	}
+	// The place's view with a component of the manifest, as an extension with a folder shows it.
+	d, kept := r.x.dialogs.get(shown.Shown)
+	if !kept {
+		t.Fatal("the place's view is not kept")
+	}
+	d.showWhole(blocks.View{ID: "cmp", Blocks: []blocks.Block{&blocks.Canvas{Component: "compare", Src: canvas.URL(r.id, "compare")}}}, nil)
+	got, err := r.x.CanvasCall(tctx, api.ExtensionCanvasCall{Shown: shown.Shown, Component: "compare", Name: "match-preview", Payload: json.RawMessage(`{"item":"m1"}`)})
 	must(t, err)
 	calls := canvasCalls(t, r.fake)
 	if got.Error != "" || !strings.Contains(string(got.Value), `"echo"`) || len(calls) != 1 {
 		t.Fatalf("the call: %+v, %d sent", got, len(calls))
 	}
-	if k := calls[0]; k.Name != "match-preview" || string(k.Payload) != `{"item":"m1"}` || k.Component != "" || !slices.Equal(k.Refs, []int64{int64(r.files[0])}) {
+	if k := calls[0]; k.Name != "match-preview" || string(k.Payload) != `{"item":"m1"}` || k.Component != "compare" || !slices.Equal(k.Refs, []int64{int64(r.files[0])}) {
 		t.Fatalf("the request: %+v", k)
 	}
 	big := json.RawMessage(`"` + strings.Repeat("a", canvas.MaxPayload) + `"`)
 	bad := map[string]api.ExtensionCanvasCall{
 		canvas.CodeInvalid + " component": {Shown: shown.Shown, Component: "dial", Name: "x"},
-		canvas.CodeInvalid + " name":      {Shown: shown.Shown},
-		canvas.CodeLimit + " payload":     {Shown: shown.Shown, Name: "x", Payload: big},
+		canvas.CodeInvalid + " name":      {Shown: shown.Shown, Component: "compare"},
+		canvas.CodeInvalid + " long name": {Shown: shown.Shown, Component: "compare", Name: strings.Repeat("n", canvas.MaxName+1)},
+		canvas.CodeLimit + " payload":     {Shown: shown.Shown, Component: "compare", Name: "x", Payload: big},
 	}
 	for want, ask := range bad {
 		got, err := r.x.CanvasCall(tctx, ask)
@@ -256,7 +274,7 @@ func TestACanvasCallsItsTool(t *testing.T) {
 		t.Errorf("%d calls left, want 1", n)
 	}
 	r.fake.Script(extensions.HookCanvasCall, exttest.Script{Reply: []byte(`{"protocol":1,"error":{"code":"unavailable","message":"That match is gone"}}`)})
-	failed, err := r.x.CanvasCall(tctx, api.ExtensionCanvasCall{Shown: shown.Shown, Name: "match-preview"})
+	failed, err := r.x.CanvasCall(tctx, api.ExtensionCanvasCall{Shown: shown.Shown, Component: "compare", Name: "match-preview"})
 	must(t, err)
 	if failed.Error != canvas.CodeFailed || !strings.Contains(failed.Message, "That match is gone") || failed.Value != nil {
 		t.Fatalf("the tool's error: %+v", failed)

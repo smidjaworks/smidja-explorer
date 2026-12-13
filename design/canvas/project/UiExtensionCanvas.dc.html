@@ -209,7 +209,7 @@ const askRows = [
   ask("a9", "open", "The viewer on a file of the library, by ref", "none"),
   ask("a10", "resize", "Another height, within the place's limit", "none"),
   ask("a11", "toast", "The app's toast, From the extension", "none"),
-  ask("a12", "tool", "Its own tool's canvas.call; the reply comes back (the tool may reach any service)", "none"),
+  ask("a12", "tool", "Its own tool's canvas.call, for a component of the manifest, the name at most 60 characters; the reply comes back (the tool may reach any service). An inline canvas has no component and calls no tool: invalid", "none"),
   ask("a13", "action", "An action of the place; its reply applies, its data comes back", "none"),
 ];
 const never = [
@@ -227,7 +227,7 @@ const told = [
 const goCalls = [
   { label: "Serve", value: "/ext/<id>/component/<component>/ from the extension's version folder (extensions\\gesture-timer\\0.2.0\\ui\\timer\\), with the CSP and the token stylesheet; an inline html from /ext/<id>/canvas/<token>/, gone with the view" },
   { label: "Call", value: "ExtensionsAPI.Bridge(ctx, extension, place, op, args): checks the grant at the call, runs the operation of capabilities.json's surface extension, returns {value} or {error: denied | not_found | limit | invalid}" },
-  { label: "Tool", value: "ExtensionsAPI.CanvasCall(ctx, extension, name, payload): POST /hooks/canvas.call to the tool, its reply handed back" },
+  { label: "Tool", value: "ExtensionsAPI.CanvasCall(ctx, extension, name, payload): POST /hooks/canvas.call to the tool, its reply handed back; an inline canvas's call is answered invalid before any request, and logged" },
   { label: "Record", value: "Each call a line in logs\\extensions.jsonl (hook point bridge.<op>); each file given into Privacy › Sent as given to the extension; a write one step of undo named <extension>: <op>" },
   { label: "Limits", value: "8 calls in flight, about 20 a second, a Blob at most 2,048 px; past them {error: limit}" },
 ];

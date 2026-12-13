@@ -88,7 +88,7 @@ describe("a message read", () => {
       { type: "tool", id: 1 },
       { type: "tool", id: 1, name: "" },
       { type: "tool", id: 1, name: 5 },
-      { type: "tool", id: 1, name: "x".repeat(121) },
+      { type: "tool", id: 1, name: "x".repeat(61) },
       { type: "tool", id: 1, name: "x", component: "other" },
       { type: "tool", id: 1, name: "x", payload: 10n },
       { type: "action", id: "use", values: [] },
