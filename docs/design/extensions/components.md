@@ -390,8 +390,8 @@ Fields and one submit.
 | `switch` | boolean | `sends` (boolean): the switch sends the form's submit at once | `Switch` |
 | `slider` | number | `min`, `max`, `step`, `unit` (text, 10) | `Slider` with its value and unit |
 | `tag` | string[] | `max` (≤ 50), `create` (boolean, default false) | The app's tag field: names the library has; new ones only with `create`, made only when the action's reply `tags` adds them |
-| `folder` | string | — | `Picker` opening the app's folder chooser, limited to the extension's folders; the value is the path inside its library folder (the chooser is not built: the field shows its value and does not open) |
-| `file` | ref | — | `Picker` opening the app's file chooser of the library (never the system's dialog); the value is a ref (the chooser is not built, as for `folder`) |
+| `folder` | string | — | `Picker` opening the app's folder chooser, limited to the extension's folders; the value is the path from its library folder's name down; the chooser is board 205's |
+| `file` | ref | — | `Picker` opening the app's file chooser of the library (never the system's dialog); the value is a ref; the chooser is board 205's |
 
 **Checks**: Go checks every value before the action is sent (required, kinds, `min`, `max`, `step`, `maxLength`, `pattern`, an option's membership, a tag's and a folder's existence); a field that fails shows `Field`'s error ("Enter a number from 50 to 100") and nothing is sent. The tool may answer an action with `errors` ([§11](#11-changing-a-view)): `{"<field>": "<text>"}`, shown the same way.
 

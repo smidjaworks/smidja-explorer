@@ -46,7 +46,7 @@ export interface SidebarRowTreeItem {
   readonly tabStop: boolean;
 }
 
-/** What a list adds to a row's press: its own classes, a description, its keys, the middle button, and its place in a tree. */
+/** What a list adds to a row's press: its own classes, a description, its keys, the middle button, and its place in a tree. The Chooser's rows also take the list's one tab stop, a double click and their key (as data-key) through it (board 205). */
 export interface SidebarRowPress {
   readonly class: string;
   readonly tree?: SidebarRowTreeItem | undefined;
@@ -54,6 +54,11 @@ export interface SidebarRowPress {
   readonly onKeyDown?: (event: KeyboardEvent) => void;
   readonly onMouseDown?: ((event: MouseEvent) => void) | undefined;
   readonly onAuxClick?: ((event: MouseEvent) => void) | undefined;
+  readonly onDoubleClick?: ((event: MouseEvent) => void) | undefined;
+  /** Whether the list's one tab stop is on the row; a tree's row says so in `tree`. */
+  readonly tabStop?: boolean | undefined;
+  /** Names the row among the list's, as data-key. */
+  readonly key?: string | undefined;
 }
 
 const SIDE = 10; // the row's own side padding in components.css
@@ -103,6 +108,8 @@ interface PressHandlers extends TreeItemAttributes {
   onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
   onMouseDown?: ((event: MouseEvent) => void) | undefined;
   onAuxClick?: ((event: MouseEvent) => void) | undefined;
+  onDoubleClick?: ((event: MouseEvent) => void) | undefined;
+  "data-key"?: string | undefined;
 }
 
 /** What a tree's row says of itself: a treeitem, its level, unfolded or not, selected while current, and one tab stop for the tree. */
@@ -129,11 +136,14 @@ function treeItem(tree: SidebarRowTreeItem | undefined, current: boolean): TreeI
 function pressHandlers(press: SidebarRowPress | undefined, current: boolean): PressHandlers {
   if (!press) return {};
   return {
+    ...(press.tabStop === undefined ? {} : { tabIndex: press.tabStop ? 0 : -1 }),
     ...treeItem(press.tree, current),
     "aria-describedby": press.describedBy,
     onKeyDown: press.onKeyDown,
     onMouseDown: press.onMouseDown,
     onAuxClick: press.onAuxClick,
+    onDoubleClick: press.onDoubleClick,
+    "data-key": press.key,
   };
 }
 

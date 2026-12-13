@@ -70,6 +70,10 @@
 //     it is removed, switched off or given other folders, none kept once
 //     the app quits; Dialog and CloseDialog; RefsIn and FolderIn, handed
 //     in by the assembly.
+//   - chooser.go: the chooser of a view's folder and file fields (board
+//     205): ChooseIn and ChooserList check the field against the view kept
+//     and ask the rows of ChooserRows, handed in by the assembly, with the
+//     extension's folders now.
 //   - places.go: a place shown (step 4.7): ShowPlace asks view for a part
 //     of the viewer (its file given as the grant allows; a file held back
 //     or outside the scope not), a tool tab or the settings, keeps the

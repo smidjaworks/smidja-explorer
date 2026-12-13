@@ -79,6 +79,9 @@ type Extensions struct {
 	// and takes no folder.
 	RefsIn   RefsIn
 	FolderIn FolderIn
+	// ChooserRows are the rows of a folder or file field's chooser (board
+	// 205): set by the assembly; nil opens none.
+	ChooserRows ChooserRows
 
 	look job.Periodic
 	revs event.Sequence
