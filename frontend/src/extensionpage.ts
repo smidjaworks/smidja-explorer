@@ -1,4 +1,4 @@
-// An extension's page in Settings › Extensions (board 191): which one is
+// An extension's page in the Extensions tab (board 226; its states board 191's): which one is
 // shown, its latest calls, the checks of its last Test, and the changes of
 // its permissions and its scope, each sent as the latest list wanted and
 // shown as wanted until the list read back replaces it.

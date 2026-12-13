@@ -123,6 +123,25 @@ describe("the Extensions tab's Installed and Settings › Extensions", () => {
     await vi.waitFor(() => expect(api.removeExtension).toHaveBeenCalledWith("dead-links", true));
   });
 
+  it("offers Open on the page only for a tab of its own, and opens it in a tab (board 226)", async () => {
+    const tab = { id: "board", in: "tab", title: { en: "Link board" }, kinds: [] };
+    await opened([
+      extensionFixture(),
+      extensionFixture({ id: "wayback", name: { en: "Wayback" }, places: [tab], granted: ["ui.tab"] }),
+    ]);
+    fireEvent.click(await screen.findByText("Dead links"));
+    await screen.findByRole("heading", { level: 1, name: /Dead links/ });
+    expect(screen.queryByRole("button", { name: "Open" })).toBeNull();
+    const x = await import("../extensions");
+    await x.back();
+    fireEvent.click(await screen.findByText("Wayback"));
+    await screen.findByRole("heading", { level: 1, name: /Wayback/ });
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    const tabs = await import("../tabs");
+    await vi.waitFor(() => expect(tabs.activeTab()?.kind).toBe("extension"));
+    expect(tabs.activeTab()?.name).toBe("Link board");
+  });
+
   it("sends ticks made at once as one Grant, each from the last one wanted", async () => {
     const { api } = await opened();
     await rows();
