@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 199 An extension's own component: the gesture timer in a tool tab, Source lookup's Compare in the viewer -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Board 199, Extensions at work: an extension's own component in the canvas frame, its states, and what the bridge lets it ask. ADR 0072. Not built: the owner postponed the canvas block (CanvasFrame) to later; the app shows it as needing a newer app" style="display: flex">Postponed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Board 199, Extensions at work: an extension's own component in the canvas frame, its states, and what the bridge lets it ask. ADR 0072. Built 2026-12-13 (stage 6): the canvas block, CanvasFrame and the bridge; a look at it in the built app and the live check of the frame's isolation wait" style="display: flex">Built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings,Gesture timer" value="Gesture timer"></x-import>
 </div>
@@ -113,7 +113,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A call refused</span>
-<x-import component-from-global-scope="AtelierPaper.Toast" action="Open its permissions" style="display: block">Gesture timer may not add tags.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Open its permissions" style="display: block">Gesture timer asked for a permission it does not have: Add tags</x-import>
 <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">call tags.add → reply {"error": "denied"}</span>
 <span style="color: var(--mute)">The app's words, so no From line. tags.add is not among Gesture timer's permissions; the component gets denied and goes on. At most one such toast per extension a minute; each refusal logged.</span>
 </div>
@@ -128,13 +128,13 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The component cannot be served</span>
 <x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Gesture timer" icon="brush" icon-src="{{pics.gestureTimer}}" state="failed" state-title="Gesture timer could not answer" reason="Its component timer is missing: ui/timer/index.html" action="Try again" style="display: block"></x-import>
-<span style="color: var(--mute)">An entry not in the folder, an inline html over 1 MiB, a component the manifest does not list. Counted as a failure.</span>
+<span style="color: var(--mute)">An entry not in the folder, an inline html over 1 MiB, a component the manifest does not list. Counted as a failure. A component that loads another page is taken away: a warn Banner in its place, Gesture timer's component left its page and was closed. Refresh to load it again.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The component's own toast</span>
-<x-import component-from-global-scope="AtelierPaper.Toast" action="Show the pictures" from="From Gesture timer" style="display: block">Session done: 20 pictures, 10 minutes.</x-import>
-<span style="color: var(--mute)">smidja.toast: the app's toast with the extension's words and From Gesture timer after them.</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" style="display: block">Session done: 20 pictures, 10 minutes. (from Gesture timer)</x-import>
+<span style="color: var(--mute)">smidja.toast: the app's toast with the extension's words and (from Gesture timer) after them, as a reply's toast has them; a component's toast has no button.</span>
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
