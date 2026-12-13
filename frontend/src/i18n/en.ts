@@ -3709,6 +3709,7 @@ export const en = defineMessages({
   "error.not_built": "Not built yet",
   "error.no_embedder": "No model for finding similar images is in use",
   "error.no_description_model": "No description model is in use",
+  "error.no_text_model": "No text model is in use, so descriptions can't be grouped",
   "error.not_loopback": "The model server must be on this computer: {address} is not",
   "error.server_address": "{address} is not the address of a model server",
   "error.no_picture": "The clipboard holds no picture",

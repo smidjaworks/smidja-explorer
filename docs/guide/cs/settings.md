@@ -6,7 +6,7 @@ lead: Co obsahuje každá část nastavení, v pořadí, v jakém je ukazuje sez
 version: 0.1.0
 minutes: 6
 screens: [boards 7, 70, 98, 162, 184]
-translatedFrom: a2c3182ceb8cf26c0eadbd1fcf83e38d62783ff512672f43fc4ceec1820a181f
+translatedFrom: a5cfbd7ebf96d1a6419cadd283941e2b08171893279644077f431f62e7cad7e0
 ---
 
 # Prohlídka nastavení
