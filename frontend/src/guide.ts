@@ -10,6 +10,7 @@ import { toApiError, type ApiError } from "./apiError";
 import { GUIDE_START } from "./guidelinks";
 import { language } from "./i18n";
 import { latest } from "./latest";
+import * as problem from "./problem";
 import { guideShown, screen, type GuidePlace } from "./tabs";
 
 /** The guide's chapters, in the language on screen; null until read. */
@@ -237,3 +238,13 @@ effect(() => {
     void readArticle();
   });
 });
+
+/** Copies a snippet of an article; a refusal is said as any other. */
+export function copySnippet(text: string): void {
+  api.copyText(text).catch(problem.complain);
+}
+
+/** Opens an article's link to the web; a refusal is said as any other. */
+export function openLink(url: string): void {
+  api.openURL(url).catch(problem.complain);
+}

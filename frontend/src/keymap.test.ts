@@ -449,9 +449,8 @@ describe("the digits on a Czech keyboard, read by the key's place", () => {
 });
 
 describe("the keyboard help's keys", () => {
-  it("opens with ? and with F1, Windows' key for help", () => {
+  it("opens with ?; F1, Windows' key for help, opens the guide (board 138)", () => {
     expect(commandFor("keysHelp", press("?", { shiftKey: true }))).toBe("toggle");
-    expect(commandFor("keysHelp", press("F1"))).toBe("toggle");
-    expect(commandFor("keysHelp", press("F1", ctrl))).toBeUndefined();
+    expect(commandFor("keysHelp", press("F1"))).toBeUndefined();
   });
 });
