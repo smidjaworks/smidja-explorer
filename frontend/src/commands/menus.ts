@@ -11,7 +11,7 @@ export const tree = table({
   reveal: { label: "action.reveal" },
   copyPath: { label: "action.copyPath" },
   pin: { label: "pins.menu.pin" },
-  nsfw: { label: "nsfw.dir", keys: ["shift+n"] }, // on the row that has the focus (board 232)
+  nsfw: { label: "nsfw.markDir", keys: ["shift+n"] }, // on the row that has the focus (board 232)
   exclude: { label: "tree.exclude" },
   remove: { label: "tree.remove" },
   lookAgain: { label: "tree.lookAgain" },

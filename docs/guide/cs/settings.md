@@ -57,7 +57,7 @@ Tato část ukazuje na jednom místě, kolik místa knihovna zabírá: **Volné 
 
 ## Vzhled
 
-**Motiv** může být **Papír**, **Grafit** nebo **Podle Windows**. **Rozestupy v mřížkách** mohou být **Volné** nebo **Těsné**.
+**Motiv** může být **Papír**, **Grafit** nebo **Podle Windows**. **Rozestupy v mřížkách** mohou být **Volné** nebo **Těsné**: Těsné dá obrázky blíž k sobě, pod každým jen jeden řádek, a nic jiného nemění.
 
 ## Jazyk
 

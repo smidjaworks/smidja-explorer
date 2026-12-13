@@ -16,11 +16,11 @@ Některé obrázky se nehodí do každé chvíle. Označte je jednou a jediný p
 ## Označte soubory a složky
 
 1. Vyberte soubory, nebo jeden otevřete v prohlížeči.
-2. Stiskněte <kbd>Shift</kbd>+<kbd>N</kbd>, nebo klikněte pravým tlačítkem a zvolte **NSFW**.
+2. Stiskněte <kbd>Shift</kbd>+<kbd>N</kbd>, nebo klikněte pravým tlačítkem a zvolte **Označit jako NSFW**.
 
-Stejně označení i zrušíte. Označené soubory mají štítek **NSFW**, který je součástí aplikace. Hledat ho můžete jako každý jiný, ale nelze ho přejmenovat, sloučit ani odstranit.
+Stejně označení i zrušíte, položka pak zní **Zrušit označení NSFW**. Označené soubory mají štítek **NSFW**, který je součástí aplikace. Hledat ho můžete jako každý jiný, ale nelze ho přejmenovat, sloučit ani odstranit.
 
-Složku označíte tak, že na ni kliknete pravým tlačítkem ve stromu složek, na její dlaždici nebo na jejím připnutí a zvolíte **NSFW, se vším, co je uvnitř**. Počítají se i složky uvnitř a každý soubor, který přidáte později. Soubor, který z ní přesunete, se už nepočítá, pokud nemá vlastní označení.
+Složku označíte tak, že na ni kliknete pravým tlačítkem ve stromu složek, na její dlaždici nebo na jejím připnutí a zvolíte **Označit jako NSFW, se vším, co je uvnitř**. Počítají se i složky uvnitř a každý soubor, který přidáte později. Soubor, který z ní přesunete, se už nepočítá, pokud nemá vlastní označení.
 
 ## Skryjte, co jste označili
 

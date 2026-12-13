@@ -15,10 +15,10 @@ import {
   type TableLayout,
 } from "./tableWindow";
 import { takeFocus } from "./focus";
-import { densityOf } from "./density";
+import { ROW } from "./gridTokens";
 
-/** The `row` token in the density shown (board 154): a row's height unless the table says another. */
-export const rowHeightNow = (): number => densityOf("row");
+/** The `row` token: a row's height unless the table says another; the grids' spacing leaves it alone. */
+export const rowHeightNow = (): number => ROW;
 
 /** A group's level 4 heading until one is measured. */
 const HEADING_HEIGHT = 36;

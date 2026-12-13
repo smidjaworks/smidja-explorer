@@ -1,7 +1,7 @@
-// How the NSFW line of a menu is drawn on what it is on (board 232): pressed
-// in when every file or folder is marked, greyed with its reason when the
-// mark is a folder's above and so not theirs to take off; and the badge of
-// a marked file's tile.
+// How the NSFW line of a menu is drawn on what it is on (board 232): it
+// says what it does, Mark as NSFW or, when every file or folder is marked,
+// Unmark NSFW; greyed with its reason when the mark is a folder's above and
+// so not theirs to take off; and the badge of a marked file's tile.
 
 import type { FileRow } from "../api";
 import { t } from "../i18n";
@@ -13,22 +13,21 @@ import type { LineLook } from "./commandLines";
 export const becauseOf = (folder: string | undefined): string =>
   folder === undefined ? t("nsfw.because.folder") : t("nsfw.because", { folder });
 
-/** The line on files: pressed in when every one is marked, greyed when every one is so by its folder alone. */
+/** The line on files: Unmark NSFW when every one is marked, greyed when every one is so by its folder alone; else Mark as NSFW. */
 export function filesLook(rows: readonly (Pick<FileRow, "nsfw"> | undefined)[]): LineLook {
-  if (!nsfw.allByFolder(rows)) return { checked: nsfw.allMarked(rows) };
-  return { checked: true, disabled: true, reason: becauseOf(s.location.value?.dir.nsfwBy?.name) };
+  if (!nsfw.allByFolder(rows)) return { label: t(nsfw.allMarked(rows) ? "nsfw.unmark" : "nsfw.mark") };
+  return { label: t("nsfw.unmark"), disabled: true, reason: becauseOf(s.location.value?.dir.nsfwBy?.name) };
 }
 
-/** The line on folders: with its words for everything in them, or just NSFW on one inside a marked folder, greyed with its reason. */
+/** The line on folders: Mark as NSFW with its words for everything in them, Unmark NSFW when every one is marked, greyed with its reason on one inside a marked folder. */
 export function dirsLook(dirs: readonly (nsfw.Markable & { parent?: number })[]): LineLook {
   const by = dirs.map(nsfw.above);
   const inside = by.find((f) => f !== null);
   if (inside && by.every((f) => f !== null))
-    return { label: t("nsfw.files"), checked: true, disabled: true, reason: becauseOf(inside.name) };
+    return { label: t("nsfw.unmark"), disabled: true, reason: becauseOf(inside.name) };
   const drive = dirs.every((d) => d.parent === 0);
   return {
-    label: t("nsfw.dir"),
-    checked: dirs.length > 0 && dirs.every((d) => d.nsfw),
+    label: t(dirs.length > 0 && dirs.every((d) => d.nsfw) ? "nsfw.unmark" : "nsfw.markDir"),
     ...(drive ? { disabled: true, reason: t("nsfw.drive") } : {}),
   };
 }

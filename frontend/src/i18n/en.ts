@@ -564,7 +564,9 @@ export const en = defineMessages({
   "folders.count": { one: "{count} folder", other: "{count} folders" },
   // Files and folders marked NSFW (ADR 0079, boards 232 to 234)
   "nsfw.files": "NSFW",
-  "nsfw.dir": "NSFW, with everything in it",
+  "nsfw.mark": "Mark as NSFW",
+  "nsfw.markDir": "Mark as NSFW, with everything in it",
+  "nsfw.unmark": "Unmark NSFW",
   "nsfw.because": "Because of the folder {folder}",
   "nsfw.because.folder": "Because of its folder",
   "nsfw.drive": "A drive cannot be marked",
@@ -2567,10 +2569,10 @@ export const en = defineMessages({
   "settings.theme.paper": "Paper",
   "settings.theme.graphite": "Graphite",
   "settings.theme.system": "Same as Windows",
-  // Settings › Appearance: the app's density, Compact clearly denser (board 154)
+  // Settings › Appearance: the picture grids' spacing, Compact clearly denser, nothing else changes (board 154)
   "settings.spacing": "Spacing in the grids",
   "settings.spacing.hint":
-    "Compact fits more on the screen: less space between pictures, one line under each, and lower rows in lists, the sidebar and the panels.",
+    "Compact fits more pictures on the screen: less space between them and one line under each. Only the grids of pictures change; lists, panels and Settings stay as they are.",
   "settings.spacing.comfortable": "Comfortable",
   "settings.spacing.compact": "Compact",
   "settings.section.language": "Language",

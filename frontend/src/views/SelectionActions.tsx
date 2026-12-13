@@ -106,19 +106,19 @@ function SequenceButtons({ files, onMakeSequence }: SequenceButtonsProps): JSX.E
   );
 }
 
-/** NSFW (board 232): pressed in when every file picked is marked, greyed with its reason when only their folder is. */
+/** Mark as NSFW, or Unmark NSFW when every file picked is marked (board 232); greyed with its reason when only their folder is. */
 function NsfwButton({ files, rows }: Pick<FileButtonsProps, "files" | "rows">): JSX.Element {
   const look = filesLook(rows);
+  const label = look.label ?? t("nsfw.mark");
   return (
     <Button
       size="sm"
-      pressed={look.checked ?? false}
       {...(look.reason === undefined
-        ? { title: titleWith(t("nsfw.files"), "browser", "nsfw") }
+        ? { title: titleWith(label, "browser", "nsfw") }
         : { disabled: true, reason: look.reason })}
       onClick={() => picked.toggleNsfw(files)}
     >
-      {t("nsfw.files")}
+      {label}
     </Button>
   );
 }

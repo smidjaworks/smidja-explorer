@@ -1,35 +1,37 @@
-// The app's spacing (design board 154): Comfortable, the default, or Compact,
-// clearly denser. One setting, kept between starts. The page's data-spacing
-// sets the design system's density tokens (tokens.css): the stylesheets read
-// them as variables, and the grids that lay their rows out in pixels (the
-// browser's grid, Find similar and the other found tiles) read the same
-// tokens here through ui/density.ts. Nothing else checks the setting.
+// The spacing of the picture grids (design board 154): Comfortable, the
+// default, or Compact, clearly denser. One setting, kept between starts. It
+// spaces only the grids of image tiles (the browser's grid, Find similar and
+// the other found tiles, Duplicates' copies, Sequences' steps); rows, panels
+// and Settings look the same in both. The page's data-spacing sets the design
+// system's grid spacing tokens (tokens.css): the stylesheets read them as
+// variables, and the grids that lay their rows out in pixels read the same
+// tokens here through ui/gridSpacing.ts. Nothing else checks the setting.
 
 import * as api from "./api";
 import { live } from "./live";
 import * as problem from "./problem";
-import { densities, density, densityOf, type Density } from "./ui/density";
+import { gridOf, gridSpacing, gridSpacings, type GridSpacing } from "./ui/gridSpacing";
 
-export const spacings = densities;
-export type Spacing = Density;
+export const spacings = gridSpacings;
+export type Spacing = GridSpacing;
 
 /** The spacing until the owner changes it. */
 export const DEFAULT_SPACING: Spacing = "comfortable";
 
-/** The spacing of the app: the design system's density. */
-export const spacing = density;
+/** The spacing of the picture grids: the design system's grid spacing. */
+export const spacing = gridSpacing;
 
 /** The space under a tile's last line, before the next row: the under-name token. */
-export const underName = (): number => densityOf("under-name");
+export const underName = (): number => gridOf("under-name");
 
 /** The space between the tiles of a grid with names: the grid-gap token. */
-export const gridGap = (): number => densityOf("grid-gap");
+export const gridGap = (): number => gridOf("grid-gap");
 
 /** One line under a picture, the gap above it and its line height: tile-gap and name-leading. */
-export const nameLine = (): number => densityOf("tile-gap") + densityOf("name-leading");
+export const nameLine = (): number => gridOf("tile-gap") + gridOf("name-leading");
 
 /** Whether a tile writes its name alone, its second line in the tooltip (tile-lines). */
-export const nameAlone = (): boolean => densityOf("tile-lines") === 1;
+export const nameAlone = (): boolean => gridOf("tile-lines") === 1;
 
 /** The spacing a value is, if the settings offer it. */
 export const spacingOf = (value: string): Spacing | undefined => spacings.find((s) => s === value);

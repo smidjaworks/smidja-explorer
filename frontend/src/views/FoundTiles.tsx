@@ -27,7 +27,7 @@ import { tileAction } from "./TileFind";
 
 /** The row a tile sits in at a picture height (the one size, board 66), with the gap under it. */
 const rowOf = (tile: number): number => tile + 8;
-/** With captions: two lines taller (the name, then the likeness and reason), each with the tile's gap, then the space under the last line: the density tokens (board 154). */
+/** With captions: two lines taller (the name, then the likeness and reason), each with the tile's gap, then the space under the last line: the grid spacing tokens (board 154). */
 const captionedRowOf = (tile: number): number => tile + nameLine() * 2 + underName();
 /** With palettes: the name, then the 8px strip with the space above it (board 80), then the space under it. */
 const stripRowOf = (tile: number): number => tile + nameLine() + 4 + 8 + underName();
