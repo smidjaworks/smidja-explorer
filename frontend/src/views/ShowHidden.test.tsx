@@ -3,14 +3,13 @@
 
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { openSettingsAt, startedApp } from "../test/app";
+import { settingsAt } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 describe("Settings, hidden files", () => {
   it("stores the switch and reads the open folder, the tree and the library counts again", async () => {
-    const { api, s } = await startedApp();
-    const set = await openSettingsAt();
+    const { api, s, set } = await settingsAt();
     const box = await screen.findByRole("switch", { name: "Show hidden and system files" });
     expect(box.getAttribute("aria-checked")).toBe("false");
     api.openDir.mockClear();
@@ -37,8 +36,7 @@ describe("Settings, hidden files", () => {
   });
 
   it("stores the switch for this app's metadata files and reads the open folder again (board 118)", async () => {
-    const { api, s } = await startedApp();
-    const set = await openSettingsAt();
+    const { api, s, set } = await settingsAt();
     const box = await screen.findByRole("switch", { name: "Show this app's metadata files (.reflib.json)" });
     api.filesIn.mockClear();
     fireEvent.click(box);

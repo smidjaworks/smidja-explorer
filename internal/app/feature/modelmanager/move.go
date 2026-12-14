@@ -257,7 +257,8 @@ func existingSubfolders(dir string) []string {
 }
 
 // sameVolume says whether two folders are on one drive, where a rename
-// moves a folder in one step.
+// moves a folder in one step. A volume name is Windows' notion (C:, a
+// share), compared without case as Windows does; not a file name.
 func sameVolume(a, b string) bool {
 	return strings.EqualFold(filepath.VolumeName(a), filepath.VolumeName(b))
 }

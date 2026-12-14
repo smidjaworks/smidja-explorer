@@ -3,10 +3,11 @@
 // the folder tree that follows the open folder. The filter, the order, the
 // view and the rows have their tests beside their modules.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
 import { canGoBack, canGoForward } from "./history";
 import { only } from "./selection";
+import { flush } from "./test/flush";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -31,8 +32,6 @@ async function started() {
   await vi.waitFor(() => expect(all.s.location.value?.dir.id).toBe(4));
   return all;
 }
-
-afterEach(() => vi.useRealTimers());
 
 describe("starting", () => {
   it("opens the first standard folder and lists its files", async () => {
@@ -320,7 +319,7 @@ describe("changes on disk", () => {
     const { api, s } = await started();
     const before = api.openDir.mock.calls.length;
     s.changedOnDisk([7]);
-    await new Promise((r) => setTimeout(r, 20));
+    await flush();
     expect(api.openDir.mock.calls.length).toBe(before);
   });
 
@@ -339,7 +338,7 @@ describe("changes on disk", () => {
     s.changedOnDisk([4]);
     release();
     await going;
-    await new Promise((r) => setTimeout(r, 20));
+    await flush();
     expect(s.location.value?.dir.id).toBe(5);
   });
 });

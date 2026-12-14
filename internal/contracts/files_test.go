@@ -76,3 +76,38 @@ func TestLibraryPathIsFromTheLibraryFolderDown(t *testing.T) {
 		}
 	}
 }
+
+func TestSameNameIsWithoutRegardToCase(t *testing.T) {
+	cases := []struct {
+		a, b string
+		want bool
+	}{
+		{"a.png", "a.png", true},
+		{"Photo.PNG", "photo.png", true},
+		{"Čaj.jpg", "čAJ.JPG", true},
+		{"a.png", "b.png", false},
+		{"a.png", "a.png ", false},
+		{"", "", true},
+	}
+	for _, tc := range cases {
+		if got := c.SameName(tc.a, tc.b); got != tc.want {
+			t.Errorf("SameName(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
+		}
+		if tc.want != (c.NameKey(tc.a) == c.NameKey(tc.b)) {
+			t.Errorf("SameName and NameKey disagree on %q and %q", tc.a, tc.b)
+		}
+	}
+}
+
+func TestSamePathComparesAsWritten(t *testing.T) {
+	p := filepath.FromSlash
+	if !c.SamePath(p("/Lib/Art/a.png"), p("/lib/art/A.PNG")) {
+		t.Error("one path in two cases should be the same")
+	}
+	if c.SamePath(p("/lib/art/a.png"), p("/lib/other/a.png")) {
+		t.Error("two folders should differ")
+	}
+	if c.SamePath(p("/lib/art/"), p("/lib/art")) {
+		t.Error("SamePath should not clean the paths")
+	}
+}

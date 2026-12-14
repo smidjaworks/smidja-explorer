@@ -2,7 +2,7 @@
 // fake API: the card's reading, the program list with "Add a program", the
 // modes with the set hours, and "Run now".
 
-import { fireEvent, screen, within } from "@testing-library/preact";
+import { act, fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { openSettingsAt, startedApp } from "../test/app";
 
@@ -18,16 +18,17 @@ async function opened() {
 
 describe("Settings, the graphics card", () => {
   it("shows the card's reading live, or that it cannot be read", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const { fake } = await opened();
     expect(await screen.findByText("Other programs: 34% of the graphics card now · video encoder 0%")).toBeTruthy();
     expect(screen.getByText("Memory in use: 9.9 GB of 12 GB · 2.1 GB free")).toBeTruthy();
     fake.models.gpu = { ...fake.models.gpu, readable: false };
+    const { READ_EVERY_MS } = await import("../bgrules");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(READ_EVERY_MS);
+    });
     expect(
-      await screen.findByText(
-        "The graphics card can't be read. Only the program list and the hours apply.",
-        {},
-        { timeout: 3000 },
-      ),
+      await screen.findByText("The graphics card can't be read. Only the program list and the hours apply."),
     ).toBeTruthy();
   });
 

@@ -4,7 +4,7 @@
 // library color: is an error; the palettes of the rows on screen come
 // while a colour is searched; the picker's grid moves with the arrows.
 
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "./test/app";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -19,7 +19,6 @@ async function opened(library: boolean) {
   const field = await import("./searchfield");
   const palettes = await import("./palettes");
   vi.useFakeTimers();
-  onTestFinished(() => void vi.useRealTimers());
   return { ...all, colours, field, palettes };
 }
 

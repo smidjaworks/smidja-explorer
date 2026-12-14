@@ -2,7 +2,7 @@
 // 201, so position 0 is file 260 and position 59 is file 201. Art has one
 // subfolder, Poses, which comes before the files among the entries.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -27,8 +27,6 @@ const key = (name: string, held: Partial<KeyboardEventInit> = {}) => ({
   shiftKey: false,
   ...held,
 });
-
-afterEach(() => vi.useRealTimers());
 
 describe("opening and walking", () => {
   it("opens on a file of the folder and asks for the rows around it", async () => {

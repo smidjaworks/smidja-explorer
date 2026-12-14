@@ -3,6 +3,7 @@
 // pure readings of the last check (board 44).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "./api";
 import type { LibraryCheck, LibraryHealth } from "./api";
 
 const healthy: LibraryHealth = {
@@ -20,20 +21,11 @@ const healthy: LibraryHealth = {
   vectorsRemade: false,
 };
 
-const calls = vi.hoisted(() => ({
-  health: vi.fn(async (): Promise<LibraryHealth> => {
-    throw new Error("set in each test");
-  }),
-  check: vi.fn(async (): Promise<void> => undefined),
-}));
+vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
-vi.mock("./api", async () => ({
-  libraryHealth: calls.health,
-  checkLibrary: calls.check,
-  toApiError: (err: unknown) => ({ code: "internal", message: String(err) }),
-  failInto: (await import("./apiError")).failInto,
-}));
+const calls = { health: vi.mocked(api.libraryHealth), check: vi.mocked(api.checkLibrary) };
 
+// Each test starts from the fake's own answers.
 beforeEach(() => Object.values(calls).forEach((spy) => spy.mockReset()));
 
 describe("the health of the library", () => {
@@ -67,7 +59,6 @@ describe("the health of the library", () => {
     const asked = calls.health.mock.calls.length;
     await vi.advanceTimersByTimeAsync(integrity.CHECK_POLL_MS * 3);
     expect(calls.health.mock.calls.length).toBe(asked);
-    vi.useRealTimers();
   });
 
   it("says why the check could not start", async () => {

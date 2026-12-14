@@ -6,7 +6,14 @@
 //! Files, locks, the clock, the environment, the streams and the loading of
 //! ONNX Runtime are taken straight from the system: on Windows through
 //! kernel32, with wide paths that may be longer than 260 characters,
-//! elsewhere through the C library.
+//! elsewhere through the C library. A path for ONNX Runtime is an `OrtPath`,
+//! built by `ortPath`, so no other file knows how the system spells one.
+//!
+//! On POSIX everything works through the C library but is not run yet:
+//! `sleepMs` with nanosleep, `Condition.timedWait` with a CLOCK_REALTIME
+//! deadline, `getEnv` with getenv, `fullPath` against getcwd, and on Linux
+//! `stamp` with statx and `loadOrt` with dlopen of libonnxruntime.so. On a
+//! POSIX system other than Linux these two return error.Unsupported.
 
 const std = @import("std");
 const builtin = @import("builtin");
@@ -90,6 +97,18 @@ const win = struct {
         return std.unicode.wtf8ToWtf16LeAllocZ(alloc, long);
     }
 
+    /// A path as UTF-16 with no prefix, for the calls that load libraries and
+    /// models, which take a path as it is written.
+    fn plainWide(alloc: std.mem.Allocator, path: []const u8) error{ OutOfMemory, InvalidPath }![:0]u16 {
+        const copy = try alloc.dupe(u8, path);
+        defer alloc.free(copy);
+        std.mem.replaceScalar(u8, copy, '/', '\\');
+        return std.unicode.wtf8ToWtf16LeAllocZ(alloc, copy) catch |err| switch (err) {
+            error.OutOfMemory => error.OutOfMemory,
+            error.InvalidWtf8 => error.InvalidPath,
+        };
+    }
+
     fn readFile(alloc: std.mem.Allocator, path: []const u8, max_bytes: u64) FileError![]u8 {
         const wide = widePath(alloc, path) catch |err| return switch (err) {
             error.OutOfMemory => error.OutOfMemory,
@@ -166,7 +185,7 @@ const win = struct {
 };
 
 /// The same through the C library. Not built on Windows, and not run yet
-/// anywhere: Linux is a later phase.
+/// anywhere: Linux is a later phase. `stamp` and `loadOrt` are Linux's.
 const unix = struct {
     const pthread_mutex_t = std.c.pthread_mutex_t;
     const pthread_cond_t = std.c.pthread_cond_t;
@@ -186,7 +205,7 @@ const unix = struct {
     extern "c" fn write(fd: c_int, buf: [*]const u8, len: usize) isize;
 
     fn readFile(alloc: std.mem.Allocator, path: []const u8, max_bytes: u64) FileError![]u8 {
-        const name = try alloc.dupeZ(u8, path);
+        const name = try alloc.dupeSentinel(u8, path, 0);
         defer alloc.free(name);
         const f = fopen(name.ptr, "rb") orelse return error.NotFound;
         defer _ = fclose(f);
@@ -197,6 +216,67 @@ const unix = struct {
         const buf = try alloc.alloc(u8, @intCast(size));
         errdefer alloc.free(buf);
         return buf[0..fread(buf.ptr, 1, buf.len, f)];
+    }
+
+    /// The size and modified time through statx; Linux only.
+    fn stamp(alloc: std.mem.Allocator, path: []const u8) FileError!Stamp {
+        if (builtin.os.tag != .linux) return error.Unsupported;
+        const name = try alloc.dupeSentinel(u8, path, 0);
+        defer alloc.free(name);
+        var info: std.os.linux.Statx = undefined;
+        const rc = std.c.statx(std.c.AT.FDCWD, name.ptr, 0, .{ .SIZE = true, .MTIME = true }, &info);
+        if (rc != 0) return switch (std.c.errno(rc)) {
+            .NOENT, .NOTDIR, .NAMETOOLONG => error.NotFound,
+            else => error.ReadFailed,
+        };
+        const ns = @as(i128, info.mtime.sec) * std.time.ns_per_s + info.mtime.nsec;
+        return .{ .size = info.size, .modified = @bitCast(@as(i64, @truncate(ns))) };
+    }
+
+    /// libonnxruntime.so from the folder `dir` by full path; Linux only.
+    /// What it loads by name is found through its own RUNPATH.
+    fn loadOrt(alloc: std.mem.Allocator, dir: []const u8) LoadError!*anyopaque {
+        if (builtin.os.tag != .linux) return error.Unsupported;
+        const lib_path = try std.mem.concatWithSentinel(alloc, u8, &.{ std.mem.trimEnd(u8, dir, "/"), "/", ort_library }, 0);
+        defer alloc.free(lib_path);
+        const f = fopen(lib_path.ptr, "rb") orelse return error.NotFound;
+        _ = fclose(f);
+        const lib = std.c.dlopen(lib_path.ptr, .{ .NOW = true }) orelse return error.LoadFailed;
+        return std.c.dlsym(lib, "OrtGetApiBase") orelse error.NoEntryPoint;
+    }
+
+    /// Sleeps `ms` milliseconds, going on after a signal.
+    fn sleepMs(ms: u32) void {
+        var ts: std.c.timespec = .{ .sec = @intCast(ms / 1000), .nsec = @intCast(@as(u64, ms % 1000) * std.time.ns_per_ms) };
+        while (std.c.nanosleep(&ts, &ts) != 0 and std.c.errno(@as(c_int, -1)) == .INTR) {}
+    }
+
+    /// The CLOCK_REALTIME time `ms` milliseconds from now, the deadline
+    /// pthread_cond_timedwait takes.
+    fn deadline(ms: u32) std.c.timespec {
+        var ts: std.c.timespec = undefined;
+        _ = std.c.clock_gettime(.REALTIME, &ts);
+        const ns = @as(i64, ts.nsec) + @as(i64, ms % 1000) * std.time.ns_per_ms;
+        ts.sec += @intCast(ms / 1000 + @as(u32, @intCast(@divTrunc(ns, std.time.ns_per_s))));
+        ts.nsec = @intCast(@mod(ns, std.time.ns_per_s));
+        return ts;
+    }
+
+    /// The absolute form of `path` against the current folder, with `.` and
+    /// `..` taken out as GetFullPathNameW does; the file need not exist.
+    fn fullPath(alloc: std.mem.Allocator, path: []const u8) error{ OutOfMemory, InvalidPath }![]u8 {
+        if (std.fs.path.isAbsolute(path)) return std.fs.path.resolveAllocPosix(alloc, &.{path});
+        var buf: [4096]u8 = undefined;
+        const cwd = std.c.getcwd(&buf, buf.len) orelse return error.InvalidPath;
+        return std.fs.path.resolveAllocPosix(alloc, &.{ std.mem.sliceTo(cwd, 0), path });
+    }
+
+    fn getEnv(alloc: std.mem.Allocator, name: []const u8) error{OutOfMemory}!?[]u8 {
+        if (std.mem.indexOfScalar(u8, name, 0) != null) return null;
+        const z = try alloc.dupeSentinel(u8, name, 0);
+        defer alloc.free(z);
+        const value = std.c.getenv(z.ptr) orelse return null;
+        return try alloc.dupe(u8, std.mem.span(value));
     }
 };
 
@@ -211,42 +291,51 @@ pub fn setup() void {
     // no carriage returns are added and no byte ends the input early.
 }
 
-pub const FileError = error{ NotAbsolute, NotFound, TooBig, ReadFailed, OutOfMemory };
+/// `Unsupported`: the call is not built for this system yet.
+pub const FileError = error{ NotAbsolute, NotFound, TooBig, ReadFailed, Unsupported, OutOfMemory };
 
 /// What tells one version of a file from another without reading it.
+/// `modified` is in the system's own units (FILETIME on Windows, nanoseconds
+/// since 1970 elsewhere) and is only compared.
 pub const Stamp = struct { size: u64, modified: u64 };
 
 /// The size and modified time of a file, by absolute UTF-8 path.
 pub fn stamp(alloc: std.mem.Allocator, path: []const u8) FileError!Stamp {
     if (!std.fs.path.isAbsolute(path)) return error.NotAbsolute;
-    if (!is_windows) return error.ReadFailed; // Linux is a later phase
-    return win.stamp(alloc, path);
+    return if (is_windows) win.stamp(alloc, path) else unix.stamp(alloc, path);
 }
 
-/// A path as UTF-16 with no prefix, for the calls that load libraries and
-/// models, which take a path as it is written.
-pub fn plainWide(alloc: std.mem.Allocator, path: []const u8) error{ OutOfMemory, InvalidPath }![:0]u16 {
-    const copy = try alloc.dupe(u8, path);
-    defer alloc.free(copy);
-    std.mem.replaceScalar(u8, copy, '/', '\\');
-    return std.unicode.wtf8ToWtf16LeAllocZ(alloc, copy) catch |err| switch (err) {
-        error.OutOfMemory => error.OutOfMemory,
-        error.InvalidWtf8 => error.InvalidPath,
-    };
+/// One character of a path for ONNX Runtime, its ORTCHAR_T: UTF-16 on
+/// Windows, UTF-8 elsewhere.
+pub const OrtChar = if (is_windows) u16 else u8;
+
+/// A path for ONNX Runtime, as `ortPath` builds it; freed with the
+/// allocator it was built with.
+pub const OrtPath = [:0]OrtChar;
+
+/// `path` (UTF-8) in the form ONNX Runtime opens a model by.
+pub fn ortPath(alloc: std.mem.Allocator, path: []const u8) error{ OutOfMemory, InvalidPath }!OrtPath {
+    if (is_windows) return win.plainWide(alloc, path);
+    if (std.mem.indexOfScalar(u8, path, 0) != null) return error.InvalidPath;
+    return alloc.dupeSentinel(u8, path, 0);
 }
 
-pub const LoadError = error{ NotFound, LoadFailed, NoEntryPoint, InvalidPath, OutOfMemory };
+/// `Unsupported`: ONNX Runtime is not loaded on this system yet.
+pub const LoadError = error{ NotFound, LoadFailed, NoEntryPoint, InvalidPath, Unsupported, OutOfMemory };
+
+/// The file name of ONNX Runtime's library in its folder.
+pub const ort_library = if (is_windows) "onnxruntime.dll" else "libonnxruntime.so";
 
 /// Loads ONNX Runtime from the folder `dir` and returns its OrtGetApiBase.
 /// Once per process.
 pub fn loadOrt(alloc: std.mem.Allocator, dir: []const u8) LoadError!*anyopaque {
-    if (!is_windows) return error.LoadFailed; // Linux is a later phase: dlopen
-    return win.loadOrt(alloc, dir);
+    return if (is_windows) win.loadOrt(alloc, dir) else unix.loadOrt(alloc, dir);
 }
 
-/// The system's last error code, for a log line after a failed call.
+/// The system's last error code, for a log line after a failed call: errno
+/// outside Windows.
 pub fn lastError() u32 {
-    return if (is_windows) win.GetLastError() else 0;
+    return if (is_windows) win.GetLastError() else @intCast(std.c._errno().*);
 }
 
 /// Milliseconds on a clock that only goes forward.
@@ -258,14 +347,14 @@ pub fn nowMs() u64 {
 }
 
 pub fn sleepMs(ms: u32) void {
-    if (is_windows) win.Sleep(ms);
+    if (is_windows) win.Sleep(ms) else unix.sleepMs(ms);
 }
 
-/// The absolute form of `path`, read from the current folder. The tests
-/// find their files with it.
+/// The absolute form of `path`, read from the current folder; the file need
+/// not exist. The tests find their files with it.
 pub fn fullPath(alloc: std.mem.Allocator, path: []const u8) error{ OutOfMemory, InvalidPath }![]u8 {
-    if (!is_windows) return alloc.dupe(u8, path);
-    const wide = try plainWide(alloc, path);
+    if (!is_windows) return unix.fullPath(alloc, path);
+    const wide = try win.plainWide(alloc, path);
     defer alloc.free(wide);
     var buf: [4096]u16 = undefined;
     const n = win.GetFullPathNameW(wide.ptr, buf.len, &buf, null);
@@ -274,8 +363,9 @@ pub fn fullPath(alloc: std.mem.Allocator, path: []const u8) error{ OutOfMemory, 
 }
 
 /// The value of an environment variable in UTF-8, or null when it is not set.
+/// The caller frees it with `alloc`.
 pub fn getEnv(alloc: std.mem.Allocator, name: []const u8) error{OutOfMemory}!?[]u8 {
-    if (!is_windows) return null;
+    if (!is_windows) return unix.getEnv(alloc, name);
     const wide = std.unicode.wtf8ToWtf16LeAllocZ(alloc, name) catch return null;
     defer alloc.free(wide);
     const need = win.GetEnvironmentVariableW(wide.ptr, null, 0);
@@ -327,8 +417,8 @@ pub const Condition = struct {
         if (is_windows) {
             _ = win.SleepConditionVariableSRW(&self.impl, &mutex.impl, ms, 0);
         } else {
-            // A later phase: until then a wait ends only at a signal.
-            _ = unix.pthread_cond_wait(&self.impl, &mutex.impl);
+            const until = unix.deadline(ms);
+            _ = std.c.pthread_cond_timedwait(&self.impl, &mutex.impl, &until);
         }
     }
 

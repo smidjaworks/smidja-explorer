@@ -6,14 +6,13 @@
 
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { openSettingsAt, startedApp } from "../test/app";
+import { openSettingsAt, settingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 describe("Settings, background work", () => {
   it("has both switches, each a SettingRow whose title is its label (board 215), on until one is turned off, and stores each with the other", async () => {
-    const { api } = await startedApp();
-    await openSettingsAt("Background work");
+    const { api } = await settingsAt("Background work");
     const fullScreen = await screen.findByRole("switch", { name: "Pause while a full-screen program is in front" });
     const battery = screen.getByRole("switch", { name: "Pause on battery" });
     expect([fullScreen, battery].map((box) => box.getAttribute("aria-checked"))).toEqual(["true", "true"]);

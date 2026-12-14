@@ -217,7 +217,7 @@ func (p *Pass) Sidecars(ctx context.Context, path string) []NamedSidecar {
 			real, ok := names[c.NameKey(name)]
 			// The app's own metadata files are never read back as
 			// sidecars (ADR 0061 §5.2).
-			if !ok || strings.EqualFold(name, base) || c.IsAppMetaFile(name) {
+			if !ok || c.SameName(name, base) || c.IsAppMetaFile(name) {
 				continue
 			}
 			text, err := p.readLimited(ctx, filepath.Join(dir, real))

@@ -2,7 +2,7 @@
 // jobs.progress and jobs.activity; grouped in the order the work flows;
 // Upkeep folded while idle; the choices of the failures' list.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { activityOf, controlsOf } from "./test/fakeApi";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -26,8 +26,6 @@ const upkeep = [
 ];
 
 describe("the Queue's lines", () => {
-  beforeEach(() => vi.useRealTimers());
-
   it("groups the lines in the order the work flows, models by role", async () => {
     const { fake, lines } = await started();
     fake.lines(1, [

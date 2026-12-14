@@ -200,13 +200,9 @@ describe("Chooser", () => {
 
   it("says nothing of the first read until it has taken a while", () => {
     vi.useFakeTimers();
-    try {
-      const { container } = render(<Chooser crumbs={CRUMBS} items={[]} state="loading" words={WORDS} />);
-      expect(container.querySelector(".ap-chooser__list")?.getAttribute("aria-busy")).toBe("true");
-      expect(screen.queryByText("Loading")).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    const { container } = render(<Chooser crumbs={CRUMBS} items={[]} state="loading" words={WORDS} />);
+    expect(container.querySelector(".ap-chooser__list")?.getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByText("Loading")).toBeNull();
   });
 
   it("takes the keys on the box itself when it has no row: Left still goes up", () => {

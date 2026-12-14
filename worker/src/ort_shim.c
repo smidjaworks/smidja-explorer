@@ -10,6 +10,7 @@
 #include "onnxruntime_c_api.h"
 
 _Static_assert(ORT_API_VERSION == 32, "SHIM_ORT_VERSION names another release than the header");
+_Static_assert(sizeof(shim_ort_char) == sizeof(ORTCHAR_T), "shim_ort_char is not ORTCHAR_T");
 
 struct shim_ort_session {
     OrtSession *session;
@@ -100,12 +101,12 @@ static int append_cuda(OrtSessionOptions *so, const shim_ort_options *opts, char
     return rc;
 }
 
-int shim_ort_open(const uint16_t *path, const shim_ort_options *opts, shim_ort_session **out, char *err, size_t err_len) {
+int shim_ort_open(const shim_ort_char *path, const shim_ort_options *opts, shim_ort_session **out, char *err, size_t err_len) {
     OrtSessionOptions *so = NULL;
     TRY(ort->CreateSessionOptions(&so));
     OrtSession *session = NULL;
     int rc = opts->cuda && append_cuda(so, opts, err, err_len) != SHIM_ORT_OK ? SHIM_ORT_NO_PROVIDER : SHIM_ORT_OK;
-    if (rc == SHIM_ORT_OK) rc = failed(ort->CreateSession(env, (const ORTCHAR_T *)path, so, &session), err, err_len);
+    if (rc == SHIM_ORT_OK) rc = failed(ort->CreateSession(env, path, so, &session), err, err_len);
     ort->ReleaseSessionOptions(so);
     if (rc != SHIM_ORT_OK) return rc;
     *out = calloc(1, sizeof **out);
