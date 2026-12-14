@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/testkit"
 	"reflib/internal/vectors"
 )
 
@@ -54,11 +55,11 @@ func wantModels(t *testing.T, s c.VectorStore, want ...string) {
 func testModelsListsWhatHasData(t *testing.T, s c.VectorStore) {
 	wantModels(t, s)
 	put(t, s, modelB, 1, whole, 1)
-	must(t, s.PutCells(ctx, "cells-only", [][]float32{{1, 0}}))
+	testkit.Must(t, s.PutCells(ctx, "cells-only", [][]float32{{1, 0}}))
 	put(t, s, modelA, 2, whole, 1)
 	wantModels(t, s, "cells-only", modelA, modelB)
-	must(t, s.DeleteModelData(ctx, modelA))
-	must(t, s.DeleteModelData(ctx, "cells-only"))
+	testkit.Must(t, s.DeleteModelData(ctx, modelA))
+	testkit.Must(t, s.DeleteModelData(ctx, "cells-only"))
 	wantModels(t, s, modelB)
 }
 
@@ -93,7 +94,7 @@ func testASwitchKeepsTheOldModelUntilEnd(t *testing.T, s c.VectorStore) {
 	for f := c.FileID(1); f <= 4; f++ {
 		put(t, s, modelA, f, whole, float32(f))
 	}
-	must(t, s.PutCells(ctx, modelA, [][]float32{{1}}))
+	testkit.Must(t, s.PutCells(ctx, modelA, [][]float32{{1}}))
 	put(t, s, modelB, 1, whole, 0, 1) // the re-embed under way
 	put(t, s, modelB, 2, whole, 0, 2)
 	wantAll(t, s, modelA,
@@ -104,7 +105,7 @@ func testASwitchKeepsTheOldModelUntilEnd(t *testing.T, s c.VectorStore) {
 	}
 	put(t, s, modelB, 3, whole, 0, 3)
 	put(t, s, modelB, 4, whole, 0, 4)
-	must(t, s.DeleteModelData(ctx, modelA)) // the new one is promoted
+	testkit.Must(t, s.DeleteModelData(ctx, modelA)) // the new one is promoted
 	wantAll(t, s, modelA)
 	wantAll(t, s, modelB,
 		stored{1, whole, []float32{0, 1}}, stored{2, whole, []float32{0, 2}},
@@ -116,18 +117,18 @@ func testASwitchKeepsTheOldModelUntilEnd(t *testing.T, s c.VectorStore) {
 // 2 for model.
 func fillLookalike(t *testing.T, s c.VectorStore, model string) {
 	t.Helper()
-	must(t, s.PutCells(ctx, model, [][]float32{{1, 0}}))
-	must(t, s.PutNeighbours(ctx, model, []c.Neighbours{
+	testkit.Must(t, s.PutCells(ctx, model, [][]float32{{1, 0}}))
+	testkit.Must(t, s.PutNeighbours(ctx, model, []c.Neighbours{
 		{File: 1, List: []c.Neighbour{{File: 2, Similarity: 0.9}}},
 		{File: 2, List: []c.Neighbour{{File: 1, Similarity: 0.9}}},
 	}))
-	must(t, s.ReplaceGroups(ctx, model, []c.LookalikeGroup{{Medoid: 1, Members: []c.FileID{1, 2}}}))
+	testkit.Must(t, s.ReplaceGroups(ctx, model, []c.LookalikeGroup{{Medoid: 1, Members: []c.FileID{1, 2}}}))
 }
 
 func testDeleteModelDataTakesEveryTable(t *testing.T, s c.VectorStore) {
 	fillLookalike(t, s, modelA)
 	fillLookalike(t, s, modelB)
-	must(t, s.DeleteModelData(ctx, modelA))
+	testkit.Must(t, s.DeleteModelData(ctx, modelA))
 	if cells, _ := s.Cells(ctx, modelA); len(cells) != 0 {
 		t.Errorf("cells left: %v", cells)
 	}
@@ -148,7 +149,7 @@ func testDeleteModelDataTakesEveryTable(t *testing.T, s c.VectorStore) {
 func testDeleteFileVectorsTakesEveryRow(t *testing.T, s c.VectorStore) {
 	fillLookalike(t, s, modelA)
 	put(t, s, modelA, 2, whole, 1)
-	must(t, s.DeleteFileVectors(ctx, []c.FileID{2}))
+	testkit.Must(t, s.DeleteFileVectors(ctx, []c.FileID{2}))
 	wantAll(t, s, modelA)
 	lists := neighboursOf(t, s, modelA)
 	if len(lists) != 1 || lists[0].File != 1 {
@@ -175,8 +176,8 @@ func testFileIDsCoverEveryTable(t *testing.T, s c.VectorStore) {
 	wantFileIDs(t, s, 0, 10)
 	put(t, s, modelA, 4, whole, 1)
 	put(t, s, modelB, 4, whole, 1)
-	must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{{File: 6}}))
-	must(t, s.ReplaceGroups(ctx, modelB, []c.LookalikeGroup{{Medoid: 8, Members: []c.FileID{8, 3}}}))
+	testkit.Must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{{File: 6}}))
+	testkit.Must(t, s.ReplaceGroups(ctx, modelB, []c.LookalikeGroup{{Medoid: 8, Members: []c.FileID{8, 3}}}))
 	wantFileIDs(t, s, 0, -1, 3, 4, 6, 8)
 	wantFileIDs(t, s, 0, 2, 3, 4)
 	wantFileIDs(t, s, 4, 2, 6, 8)
@@ -189,7 +190,7 @@ func testSpaceAndCompact(t *testing.T, s c.VectorStore) {
 	if err != nil || space.Bytes < 128 || space.Free < 0 || space.Free > space.Bytes {
 		t.Errorf("space: %+v, %v", space, err)
 	}
-	must(t, s.DeleteModelData(ctx, modelA))
+	testkit.Must(t, s.DeleteModelData(ctx, modelA))
 	free, err := s.Compact(ctx, 1<<20)
 	if err != nil || free < 0 {
 		t.Errorf("compact: %d free, %v", free, err)

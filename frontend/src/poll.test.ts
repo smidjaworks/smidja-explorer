@@ -1,12 +1,10 @@
 // poll: asks at once and then every so often, stops after the last answer
 // or when stopped, and skips or hands on a failed ask.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { poll } from "./poll";
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
-
 describe("poll", () => {
   it("asks at once and every so often until an answer is the last", async () => {
     let n = 0;

@@ -16,6 +16,7 @@ import (
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
 	"reflib/internal/models/serve"
+	"reflib/internal/testkit"
 )
 
 // A model llama-server runs is checked through the server, never the
@@ -25,7 +26,7 @@ func TestAModelTheServerRunsIsCheckedThroughTheServer(t *testing.T) {
 	t.Parallel()
 	_, own := fakeServer(t)
 	dir := t.TempDir()
-	detail, err := checkServed(ctxFor(t), own, serverTestEntry(t, "test-captioner-v1"), dir, modeltest.FileImager{})
+	detail, err := checkServed(testkit.CtxWithin(t, 30*time.Second), own, serverTestEntry(t, "test-captioner-v1"), dir, modeltest.FileImager{})
 	if err != nil || detail != models.DetailUnreferenced {
 		t.Fatalf("the captioner: %q, %v", detail, err)
 	}
@@ -33,11 +34,11 @@ func TestAModelTheServerRunsIsCheckedThroughTheServer(t *testing.T) {
 		t.Error("the known images are not in the model's check folder")
 	}
 	emb := serverTestEntry(t, "test-text-embedder-v1")
-	if detail, err := checkServed(ctxFor(t), own, emb, dir, nil); err != nil || detail != models.DetailUnreferenced {
+	if detail, err := checkServed(testkit.CtxWithin(t, 30*time.Second), own, emb, dir, nil); err != nil || detail != models.DetailUnreferenced {
 		t.Fatalf("the text embedder: %q, %v", detail, err)
 	}
 	emb.Dim = 3
-	if detail, err := checkServed(ctxFor(t), own, emb, dir, nil); err != nil || detail == "" || detail == models.DetailUnreferenced {
+	if detail, err := checkServed(testkit.CtxWithin(t, 30*time.Second), own, emb, dir, nil); err != nil || detail == "" || detail == models.DetailUnreferenced {
 		t.Errorf("vectors of another size passed: %q, %v", detail, err)
 	}
 }
@@ -49,7 +50,7 @@ func servedRow(t *testing.T, lib *memlib.Library, e models.CatalogueEntry) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	must(t, lib.PutModel(context.Background(), c.InstalledModel{ID: e.ID, Role: e.Roles[0], Manifest: manifest, State: c.ModelChecking}))
+	testkit.Must(t, lib.PutModel(context.Background(), c.InstalledModel{ID: e.ID, Role: e.Roles[0], Manifest: manifest, State: c.ModelChecking}))
 }
 
 // The check waits for llama-server, then runs on the server the app gives
@@ -60,19 +61,19 @@ func TestTheManagerChecksAServedModelOnItsServer(t *testing.T) {
 	ctx := context.Background()
 	e := serverTestEntry(t, "test-text-embedder-v1")
 	servedRow(t, lib, e)
-	must(t, m.check(ctx, e.ID))
+	testkit.Must(t, m.check(ctx, e.ID))
 	if row, _ := lib.Model(ctx, e.ID); row.State != c.ModelChecking || row.StateDetail != models.DetailWaitingServer {
 		t.Fatalf("without a server: %s %s", row.State, row.StateDetail)
 	}
 	_, own := fakeServer(t)
 	stops := &stopCount{}
 	m.ServerFor = func(models.CatalogueEntry, string) (c.ModelServer, string) { return stoppedAfter{own, stops}, "" }
-	must(t, m.check(ctx, e.ID))
+	testkit.Must(t, m.check(ctx, e.ID))
 	if row, _ := lib.Model(ctx, e.ID); row.State != c.ModelReady || row.StateDetail != models.DetailUnreferenced || stops.count() != 1 {
 		t.Fatalf("on its server: %s %s, stopped %d times", row.State, row.StateDetail, stops.count())
 	}
 	down, err := serve.NewOwnServer("http://127.0.0.1:1/v1", "")
-	must(t, err)
+	testkit.Must(t, err)
 	m.ServerFor = func(models.CatalogueEntry, string) (c.ModelServer, string) { return down, "" }
 	if err := m.check(ctx, e.ID); err == nil {
 		t.Error("a server that does not answer passed")
@@ -189,11 +190,4 @@ func (s *stopCount) count() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.stops
-}
-
-func ctxFor(t *testing.T) context.Context {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	t.Cleanup(cancel)
-	return ctx
 }

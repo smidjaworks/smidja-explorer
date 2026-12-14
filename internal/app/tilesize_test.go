@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"testing"
 
 	"reflib/internal/api"
@@ -23,8 +22,7 @@ func TestTheTileSizeIsKeptAndChecked(t *testing.T) {
 	if back, err := NewSettingsService(core).get(); err != nil || back.TileSize != 640 {
 		t.Errorf("read back: %d, %v", back.TileSize, err)
 	}
-	var apiErr *api.APIError
-	if err := set.SaveTileSize(200); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonTileSize {
+	if err := set.SaveTileSize(200); reason(err) != api.ReasonTileSize {
 		t.Errorf("a size not offered: %v", err)
 	}
 	if back, _ := set.get(); back.TileSize != 640 {

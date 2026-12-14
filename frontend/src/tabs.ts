@@ -17,6 +17,7 @@
 // which lies over the tab it was opened in, registers how it closes (`over`).
 // tabscreens.ts loads every screen, so each is registered before a tab opens.
 
+import { baseName, lastPart } from "./folderpath";
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import type { Filter } from "./filter";
@@ -653,7 +654,7 @@ export function openFace(asked: Asked, face: Omit<FaceLook, "boxes">): void {
 
 /** Opens a new tab in a folder and searches the whole library from it (board 79): a colour picked in the viewer, best match first. */
 export async function openSearchIn(dir: string, search: (f: Filter) => Filter): Promise<void> {
-  await openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
+  await openFolder(dir, baseName(dir));
   filtering.changeFilter(search(filtering.filter.value));
 }
 
@@ -828,15 +829,12 @@ export function step(by: -1 | 1): void {
 
 // ---- out of the folders marked NSFW, and back (board 233) ----
 
-/** The last part of a path, or the path of a drive: the name of the folder a tab is taken to. */
-const nameAt = (path: string): string => path.replace(/\\+$/, "").split("\\").pop() || path;
-
 /** A tab taken to the nearest folder above that is shown; what it leaves is kept, to go back to. */
 function takenTo(t: Tab, at: string): Tab {
   const { viewing: _viewing, wasState: _wasState, was, ...rest } = t;
   const left: LeftFolder = was && was.at === t.path ? { ...was, at } : { path: t.path, name: t.name, at };
   const kept = was && was.at === t.path ? t.wasState : (t.state ?? undefined);
-  return { ...rest, path: at, name: nameAt(at), state: null, was: left, ...(kept ? { wasState: kept } : {}) };
+  return { ...rest, path: at, name: lastPart(at), state: null, was: left, ...(kept ? { wasState: kept } : {}) };
 }
 
 /** A tab back in the folder it was taken out of, where it was in it. */

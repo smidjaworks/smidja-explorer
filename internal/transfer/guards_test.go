@@ -8,6 +8,8 @@ import (
 	"slices"
 	"testing"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -30,7 +32,7 @@ func TestAnAnswerAppliesOnlyToItsClash(t *testing.T) {
 	r.put(filepath.Join(r.dest, "b.png"), "old b")
 	id := r.e.Start(Request{Op: Copy, Sources: []string{a, b}, Dest: r.dest})
 	first := r.wait(id, asking).Clash.Seq
-	must(t, r.e.Answer(context.Background(), id, first, Skip, false))
+	testkit.Must(t, r.e.Answer(context.Background(), id, first, Skip, false))
 	if err := r.e.Answer(context.Background(), id, first, Replace, false); !errors.Is(err, ErrNotAsking) {
 		t.Fatalf("the same answer again: %v", err)
 	}
@@ -38,7 +40,7 @@ func TestAnAnswerAppliesOnlyToItsClash(t *testing.T) {
 	if err := r.e.Answer(context.Background(), id, first, Replace, false); !errors.Is(err, ErrNotAsking) {
 		t.Fatalf("the first clash's answer, given to the second: %v", err)
 	}
-	must(t, r.e.Answer(context.Background(), id, s.Clash.Seq, Skip, false))
+	testkit.Must(t, r.e.Answer(context.Background(), id, s.Clash.Seq, Skip, false))
 	s = r.wait(id, ended)
 	if s.Skipped != 2 || len(r.lib.replaced) != 0 || r.read(filepath.Join(r.dest, "b.png")) != "old b" {
 		t.Fatalf("after two skips: %+v, replaced %v", s, r.lib.replaced)
@@ -60,7 +62,7 @@ func TestRetryKeepsTheFolderTree(t *testing.T) {
 	}
 	r.disk.FailCopy = nil
 	again, err := r.e.Retry(id)
-	must(t, err)
+	testkit.Must(t, err)
 	if s := r.wait(again, ended); s.Done != 1 || len(s.Failed) != 0 {
 		t.Fatalf("after trying again: %+v", s)
 	}
@@ -96,7 +98,7 @@ func TestReplaceKeepsTheOldFileWhenTheCopyFails(t *testing.T) {
 	r.disk.FailCopy = map[string]error{"a.png": c.ErrDiskFull}
 	id := r.e.Start(Request{Op: Copy, Sources: []string{a}, Dest: r.dest})
 	r.wait(id, asking)
-	must(t, r.e.Answer(context.Background(), id, r.seq(id), Replace, false))
+	testkit.Must(t, r.e.Answer(context.Background(), id, r.seq(id), Replace, false))
 	s := r.wait(id, ended)
 	if len(s.Failed) != 1 || s.Failed[0].Code != CodeDiskFull || r.read(filepath.Join(r.dest, "a.png")) != "old" {
 		t.Fatalf("after a failed replace: %+v", s)
@@ -119,7 +121,7 @@ func TestReplaceTheBinRefusesUndoesTheArrival(t *testing.T) {
 			r.put(filepath.Join(r.dest, "a.png"), "old")
 			id := r.e.Start(Request{Op: op, Sources: []string{a}, Dest: r.dest})
 			r.wait(id, asking)
-			must(t, r.e.Answer(context.Background(), id, r.seq(id), Replace, false))
+			testkit.Must(t, r.e.Answer(context.Background(), id, r.seq(id), Replace, false))
 			s := r.wait(id, ended)
 			if len(s.Failed) != 1 || s.Failed[0].Code != CodeNotRecycled || s.Done != 0 {
 				t.Fatalf("after the refusal: %+v", s)
@@ -141,7 +143,7 @@ func TestAMoveKeepsAFolderItCouldNotMake(t *testing.T) {
 	r := newRig(t)
 	set := filepath.Join(r.src, "set")
 	r.put(filepath.Join(set, "b.png"), "b")
-	must(t, os.MkdirAll(filepath.Join(set, "empty"), 0o755))
+	testkit.Must(t, os.MkdirAll(filepath.Join(set, "empty"), 0o755))
 	r.put(filepath.Join(r.dest, "set", "empty"), "a file where the folder goes")
 	id := r.e.Start(Request{Op: Move, Sources: []string{set}, Dest: r.dest})
 	s := r.wait(id, ended)
@@ -160,12 +162,12 @@ func TestACancelledWaitingTransferDoesNothing(t *testing.T) {
 	a := r.put(filepath.Join(r.src, "a.png"), "new")
 	r.put(filepath.Join(r.dest, "a.png"), "old")
 	other := filepath.Join(r.root, "other")
-	must(t, os.MkdirAll(other, 0o755))
+	testkit.Must(t, os.MkdirAll(other, 0o755))
 	first := r.e.Start(Request{Op: Copy, Sources: []string{a}, Dest: r.dest})
 	r.wait(first, asking)
 	second := r.e.Start(Request{Op: Copy, Sources: []string{a}, Dest: other})
-	must(t, r.e.Cancel(second))
-	must(t, r.e.Answer(context.Background(), first, r.seq(first), Skip, false))
+	testkit.Must(t, r.e.Cancel(second))
+	testkit.Must(t, r.e.Answer(context.Background(), first, r.seq(first), Skip, false))
 	s := r.wait(second, ended)
 	r.wait(first, ended)
 	if s.Phase != Cancelled || s.Files != 0 || exists(filepath.Join(other, "a.png")) {

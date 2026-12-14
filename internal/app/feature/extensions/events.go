@@ -2,7 +2,7 @@ package extensions
 
 import (
 	"context"
-	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -198,14 +198,7 @@ func (l *listener) sees(path string) bool {
 	if path == "" {
 		return false
 	}
-	p := strings.ToLower(filepath.Clean(path))
-	for _, dir := range l.scope {
-		d := strings.ToLower(filepath.Clean(dir))
-		if p == d || strings.HasPrefix(p, strings.TrimSuffix(d, string(filepath.Separator))+string(filepath.Separator)) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(l.scope, func(dir string) bool { return c.Within(path, dir) })
 }
 
 // payload is ch as the event's changes name it, a file by what shown

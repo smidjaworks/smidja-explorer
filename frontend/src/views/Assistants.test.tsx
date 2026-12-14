@@ -7,13 +7,12 @@ import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
 import { extensionFixture, PROFILE } from "../test/fakeExtensions";
-import { openSettingsAt, startedApp } from "../test/app";
+import { openSettingsAt, settingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 async function opened() {
-  const { api } = await startedApp();
-  await openSettingsAt("Assistants (MCP)");
+  const { api } = await settingsAt("Assistants (MCP)");
   await screen.findByRole("radiogroup", { name: "What assistants may do" });
   return { api, fake: controlsOf(api) };
 }

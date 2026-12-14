@@ -68,6 +68,9 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 		Worker:     s.worker.State(),
 		Jobs:       jobs,
 		Requests:   s.core.TakeRequests(),
+
+		PathSep:       string(filepath.Separator),
+		NamesFoldCase: c.NamesFoldCase,
 	}, nil
 }
 

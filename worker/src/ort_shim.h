@@ -29,6 +29,15 @@
 /* The most outputs one run reads. */
 #define SHIM_ORT_MAX_OUTPUTS 32
 
+/* A path's character: ONNX Runtime's ORTCHAR_T, wchar_t (UTF-16) on Windows
+   and char (UTF-8) elsewhere; os.OrtChar in Zig. */
+#ifdef _WIN32
+#include <wchar.h>
+typedef wchar_t shim_ort_char;
+#else
+typedef char shim_ort_char;
+#endif
+
 /* Receives one log line of ONNX Runtime with the worker's level (error 0,
    warn 1, info 2, debug 3). Called on any thread. */
 typedef void (*shim_ort_log_fn)(int level, const char *text);
@@ -56,9 +65,9 @@ typedef struct {
 int shim_ort_init(void *get_api_base, shim_ort_log_fn log, int verbose, char version[32], int *has_cuda,
                   char *err, size_t err_len);
 
-/* Opens a session on the model at path (UTF-16). With cuda, the CUDA
+/* Opens a session on the model at path. With cuda, the CUDA
    provider must be appended or this fails: no fallback to the CPU. */
-int shim_ort_open(const uint16_t *path, const shim_ort_options *opts, shim_ort_session **out, char *err, size_t err_len);
+int shim_ort_open(const shim_ort_char *path, const shim_ort_options *opts, shim_ort_session **out, char *err, size_t err_len);
 
 void shim_ort_close(shim_ort_session *s);
 

@@ -85,11 +85,13 @@ pub fn load(dir: []const u8, why: *protocol.Failure) error{ Failed, OutOfMemory 
 
 fn loadFailure(err: os.LoadError, dir: []const u8, why: *protocol.Failure) error{ Failed, OutOfMemory } {
     const trimmed = std.mem.trimEnd(u8, dir, "\\/");
+    const lib = "{s}" ++ std.fs.path.sep_str ++ os.ort_library;
     return switch (err) {
-        error.NotFound => why.fail(.runtime_missing, "{s}\\onnxruntime.dll: not found", .{trimmed}),
-        error.LoadFailed => why.fail(.runtime_missing, "{s}\\onnxruntime.dll could not be loaded (error {d})", .{ trimmed, os.lastError() }),
-        error.NoEntryPoint => why.fail(.runtime_missing, "{s}\\onnxruntime.dll has no OrtGetApiBase", .{trimmed}),
+        error.NotFound => why.fail(.runtime_missing, lib ++ ": not found", .{trimmed}),
+        error.LoadFailed => why.fail(.runtime_missing, lib ++ " could not be loaded (error {d})", .{ trimmed, os.lastError() }),
+        error.NoEntryPoint => why.fail(.runtime_missing, lib ++ " has no OrtGetApiBase", .{trimmed}),
         error.InvalidPath => why.fail(.bad_request, "dir is not a valid path", .{}),
+        error.Unsupported => why.fail(.runtime_missing, "ONNX Runtime cannot be loaded on this system yet", .{}),
         error.OutOfMemory => error.OutOfMemory,
     };
 }
@@ -255,15 +257,15 @@ pub const Head = struct {
             error.OutOfMemory => error.OutOfMemory,
             else => why.fail(.not_found, "{s}: not found", .{path}),
         };
-        const wide = os.plainWide(alloc, path) catch |err| return switch (err) {
+        const model = os.ortPath(alloc, path) catch |err| return switch (err) {
             error.OutOfMemory => error.OutOfMemory,
             error.InvalidPath => why.fail(.bad_request, "{s}: not a valid path", .{path}),
         };
-        defer alloc.free(wide);
+        defer alloc.free(model);
         var err_buf: [1024]u8 = @splat(0);
         const o = api.Options{ .cuda = @intFromBool(opts.cuda), .device_id = 0, .gpu_mem_limit = opts.mem_limit };
         var session: ?*api.Session = null;
-        const rc = api.shim_ort_open(wide.ptr, &o, &session, &err_buf, err_buf.len);
+        const rc = api.shim_ort_open(model.ptr, &o, &session, &err_buf, err_buf.len);
         if (rc != api.ok) return openFailure(rc, file, std.mem.sliceTo(&err_buf, 0), why);
         var head = Head{ .session = session.?, .file = file, .input = undefined, .output = @splat(0), .width = null };
         errdefer head.close();

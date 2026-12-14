@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -18,20 +20,20 @@ func testOnlyAVisitKeepsAFolder(t *testing.T, l Store) {
 	now := t0
 	l.SetClock(func() time.Time { return now })
 	_, err := l.EnsureDir(ctx, p("/walked"))
-	must(t, err)
+	testkit.Must(t, err)
 	opened, err := l.EnsureDir(ctx, p("/opened"))
-	must(t, err)
+	testkit.Must(t, err)
 	now = t0.Add(48 * time.Hour)
 	_, err = l.EnsureDir(ctx, p("/walked")) // a listing passes it again
-	must(t, err)
+	testkit.Must(t, err)
 	_, err = l.EnsureDir(ctx, p("/new"))
-	must(t, err)
-	must(t, l.VisitDir(ctx, opened.ID, false))
+	testkit.Must(t, err)
+	testkit.Must(t, l.VisitDir(ctx, opened.ID, false))
 	if err := l.VisitDir(ctx, 9999, false); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("VisitDir of an unknown folder: %v, want ErrNoRow", err)
 	}
 	_, err = l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
-	must(t, err)
+	testkit.Must(t, err)
 	if hasDir(t, l, "walked") {
 		t.Errorf("a folder only listed again was kept")
 	}
@@ -48,11 +50,11 @@ func testVisitingBelow(t *testing.T, l Store) {
 	top, _ := l.EnsureDir(ctx, p("/was/lib"))
 	hidden, _ := l.EnsureDir(ctx, p("/was/lib/hidden/deep"))
 	_, _ = l.EnsureDir(ctx, p("/other/lib"))
-	must(t, l.SetDirHidden(ctx, hidden.ID, true))
+	testkit.Must(t, l.SetDirHidden(ctx, hidden.ID, true))
 	now = t0.Add(48 * time.Hour)
-	must(t, l.VisitDir(ctx, top.ID, true))
+	testkit.Must(t, l.VisitDir(ctx, top.ID, true))
 	_, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
-	must(t, err)
+	testkit.Must(t, err)
 	if !hasDir(t, l, "was", "lib", "hidden", "deep") {
 		t.Errorf("a folder below the one visited with below was pruned")
 	}
@@ -70,17 +72,17 @@ func testHasChildrenShownOnly(t *testing.T, l Store) {
 	away, _ := l.EnsureDir(ctx, p("/lib/gone/away"))
 	secret, _ := l.EnsureDir(ctx, p("/lib/secret"))
 	inner, _ := l.EnsureDir(ctx, p("/lib/secret/inner"))
-	must(t, l.MarkDirsMissing(ctx, []c.DirID{away.ID}))
-	must(t, l.SetDirHidden(ctx, inner.ID, true))
+	testkit.Must(t, l.MarkDirsMissing(ctx, []c.DirID{away.ID}))
+	testkit.Must(t, l.SetDirHidden(ctx, inner.ID, true))
 	all := []c.DirID{parent.ID, kid.ID, gone.ID, secret.ID, 9999}
 
 	got, err := l.HasChildren(ctx, all, false, c.NsfwAll)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.DirID]bool{parent.ID: true}; !maps.Equal(got, want) {
 		t.Errorf("hidden left out: %v, want %v", got, want)
 	}
 	got, err = l.HasChildren(ctx, all, true, c.NsfwAll)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.DirID]bool{parent.ID: true, secret.ID: true}; !maps.Equal(got, want) {
 		t.Errorf("hidden shown: %v, want %v", got, want)
 	}
@@ -97,7 +99,7 @@ func testPruneGoesInPartsAndStops(t *testing.T, l Store) {
 	l.SetClock(func() time.Time { return now })
 	const n = 450
 	for i := range n {
-		must(t, l.UpsertScan(ctx, p(fmt.Sprintf("/old/%d/deep", i)), []c.ScanEntry{entry("f.png", 1, t0)}))
+		testkit.Must(t, l.UpsertScan(ctx, p(fmt.Sprintf("/old/%d/deep", i)), []c.ScanEntry{entry("f.png", 1, t0)}))
 	}
 	now = t0.Add(48 * time.Hour)
 	stopped, cancel := context.WithCancel(ctx)
@@ -106,7 +108,7 @@ func testPruneGoesInPartsAndStops(t *testing.T, l Store) {
 		t.Errorf("a prune that was stopped: %d removed, %v", len(removed), err)
 	}
 	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(removed) != n {
 		t.Errorf("%d files removed, want %d", len(removed), n)
 	}
@@ -114,7 +116,7 @@ func testPruneGoesInPartsAndStops(t *testing.T, l Store) {
 		t.Errorf("a pruned folder is still stored")
 	}
 	left, err := l.QueryIDs(ctx, c.Query{})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(left) != 0 {
 		t.Errorf("%d files left", len(left))
 	}
@@ -124,10 +126,10 @@ func testPruneGoesInPartsAndStops(t *testing.T, l Store) {
 // as it is, missing mark and all, and makes no row for an unknown one.
 func testDirByPathChangesNothing(t *testing.T, l Store) {
 	gone, err := l.EnsureDir(ctx, p("/drive/gone"))
-	must(t, err)
-	must(t, l.MarkDirsMissing(ctx, []c.DirID{gone.ID}))
+	testkit.Must(t, err)
+	testkit.Must(t, l.MarkDirsMissing(ctx, []c.DirID{gone.ID}))
 	got, err := l.DirByPath(ctx, p("/drive/gone"))
-	must(t, err)
+	testkit.Must(t, err)
 	if got.ID != gone.ID || !got.Missing {
 		t.Errorf("DirByPath: %+v, want folder %d still missing", got, gone.ID)
 	}

@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -18,9 +20,9 @@ func filesIn(t *testing.T, l Store, dir, site string, n int) ([]c.FileID, c.DirI
 	for i := range n {
 		entries = append(entries, entry(string(rune('a'+i))+".png", 1, t0))
 	}
-	must(t, l.UpsertScan(ctx, p(dir), entries))
+	testkit.Must(t, l.UpsertScan(ctx, p(dir), entries))
 	d, err := l.DirByPath(ctx, p(dir))
-	must(t, err)
+	testkit.Must(t, err)
 	ids := query(t, l, c.Query{Dirs: []c.DirID{d.ID}, Order: oldestFirst})
 	for _, id := range ids {
 		read(t, l, id, "v1", site, "")
@@ -38,20 +40,20 @@ func fourBatches(t *testing.T, l Store) []c.BatchID {
 	armor, ad := filesIn(t, l, "/lib/armor", "pixiv", 5)
 	faces, fd := filesIn(t, l, "/lib/faces", "", 2)
 	at := func(h int) time.Time { return t0.Add(time.Duration(h) * time.Hour) }
-	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{
+	testkit.Must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{
 		{Site: "pixiv", Dir: ad, StartedAt: at(1), Files: armor[0:2]},
 		{Dir: fd, StartedAt: at(2), Files: faces[0:1]},
 		{Site: "twitter", Dir: ad, StartedAt: at(3), Files: armor[2:5]},
 		{Site: "pixiv", Dir: fd, StartedAt: at(4), Files: faces[1:2]},
 	}))
 	all, err := l.BatchList(ctx, c.BatchQuery{Ascending: true})
-	must(t, err)
+	testkit.Must(t, err)
 	ids := mapIDs(all)
 	if len(ids) != 4 {
 		t.Fatalf("batches %+v", all)
 	}
-	must(t, l.LabelBatch(ctx, 0, ids[0], "Ärmor refs"))
-	must(t, l.LabelBatch(ctx, 0, ids[3], "Hands"))
+	testkit.Must(t, l.LabelBatch(ctx, 0, ids[0], "Ärmor refs"))
+	testkit.Must(t, l.LabelBatch(ctx, 0, ids[3], "Hands"))
 	return ids
 }
 
@@ -86,7 +88,7 @@ func testBatchListsFindFilterAndSort(t *testing.T, l Store) {
 	}
 	for _, tc := range cases {
 		got, err := l.BatchList(ctx, tc.q)
-		must(t, err)
+		testkit.Must(t, err)
 		if ids := mapIDs(got); !slices.Equal(ids, tc.want) {
 			t.Errorf("%s: %v, want %v", tc.name, ids, tc.want)
 		}
@@ -98,7 +100,7 @@ func testBatchListsFindFilterAndSort(t *testing.T, l Store) {
 func checkBriefs(t *testing.T, l Store) {
 	t.Helper()
 	briefs, err := l.BatchBriefs(ctx, c.BatchQuery{Site: "pixiv", Limit: 1})
-	must(t, err)
+	testkit.Must(t, err)
 	slices.SortFunc(briefs, func(a, b c.BatchBrief) int { return a.StartedAt.Compare(b.StartedAt) })
 	want := []c.BatchBrief{{Site: "pixiv", StartedAt: t0.Add(time.Hour)}, {Site: "pixiv", StartedAt: t0.Add(4 * time.Hour)}}
 	if len(briefs) != 2 || briefs[0].Site != want[0].Site || !briefs[0].StartedAt.Equal(want[0].StartedAt) ||
@@ -106,7 +108,7 @@ func checkBriefs(t *testing.T, l Store) {
 		t.Errorf("briefs %+v, want %+v", briefs, want)
 	}
 	all, err := l.BatchBriefs(ctx, c.BatchQuery{})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(all) != 4 {
 		t.Errorf("every brief: %+v", all)
 	}
@@ -123,23 +125,23 @@ func testBatchPicturesAreTheFirstFour(t *testing.T, l Store) {
 	}
 	clip := entry("clip.mp4", 1, t0.Add(-time.Hour))
 	clip.Kind = c.KindVideo
-	must(t, l.UpsertScan(ctx, p("/lib/pics"), append(entries, clip)))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/pics"), append(entries, clip)))
 	d, err := l.DirByPath(ctx, p("/lib/pics"))
-	must(t, err)
+	testkit.Must(t, err)
 	ids := query(t, l, c.Query{Dirs: []c.DirID{d.ID}, Order: oldestFirst}) // clip, f, e, d, c, b, a
-	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{
+	testkit.Must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{
 		{Dir: d.ID, StartedAt: t0, Files: ids[0:6]},
 		{Dir: d.ID, StartedAt: t0.Add(time.Hour), Files: ids[6:7]},
 	}))
 	all, err := l.BatchList(ctx, c.BatchQuery{Ascending: true})
-	must(t, err)
+	testkit.Must(t, err)
 	b := mapIDs(all)
 	if len(b) != 2 {
 		t.Fatalf("batches %+v", all)
 	}
-	must(t, l.MarkDeleted(ctx, []c.FileID{ids[2]}, t0))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{ids[2]}, t0))
 	got, err := l.BatchPictures(ctx, []c.BatchID{b[0], b[1], 999}, 4, c.NsfwAll)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []c.FileID{ids[1], ids[3], ids[4], ids[5]}; !slices.Equal(got[b[0]], want) || len(got[b[1]]) != 1 {
 		t.Errorf("pictures %v, want %v first and one of the second", got, want)
 	}

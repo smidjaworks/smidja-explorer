@@ -315,25 +315,21 @@ describe("the count for the sidebar", () => {
   it("is read at the start, after the walks end and once a minute while thumbnails come", async () => {
     const { api, dupes, fake } = await started([exact(1)]);
     vi.useFakeTimers();
-    try {
-      dupes.listen(() => true);
-      (await import("./liveevents")).listenToTopics();
-      await vi.waitFor(() => expect(dupes.count.value).toBe(1));
-      api.duplicateCount.mockClear();
-      fake.duplicates.groups = [];
-      fake.scan({ rev: 1, path: "C:\\lib", state: "watching", folders: 1, files: 2 });
-      fake.scan({ rev: 2, path: "C:\\lib2", state: "watching", folders: 1, files: 2 });
-      expect(api.duplicateCount).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(dupes.SCAN_WAIT_MS);
-      expect(api.duplicateCount).toHaveBeenCalledTimes(1);
-      expect(dupes.count.value).toBe(0);
-      fake.thumbsReady([5]);
-      fake.thumbsReady([6]);
-      await vi.advanceTimersByTimeAsync(dupes.THUMBS_EVERY_MS);
-      expect(api.duplicateCount).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.useRealTimers();
-    }
+    dupes.listen(() => true);
+    (await import("./liveevents")).listenToTopics();
+    await vi.waitFor(() => expect(dupes.count.value).toBe(1));
+    api.duplicateCount.mockClear();
+    fake.duplicates.groups = [];
+    fake.scan({ rev: 1, path: "C:\\lib", state: "watching", folders: 1, files: 2 });
+    fake.scan({ rev: 2, path: "C:\\lib2", state: "watching", folders: 1, files: 2 });
+    expect(api.duplicateCount).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(dupes.SCAN_WAIT_MS);
+    expect(api.duplicateCount).toHaveBeenCalledTimes(1);
+    expect(dupes.count.value).toBe(0);
+    fake.thumbsReady([5]);
+    fake.thumbsReady([6]);
+    await vi.advanceTimersByTimeAsync(dupes.THUMBS_EVERY_MS);
+    expect(api.duplicateCount).toHaveBeenCalledTimes(2);
   });
 });
 

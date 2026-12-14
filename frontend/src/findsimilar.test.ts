@@ -7,6 +7,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
 import { dupRow } from "./test/fakeDuplicates";
+import { flush } from "./test/flush";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -20,19 +21,16 @@ async function started() {
   return { api, fake, fs, tabs, similar, notice };
 }
 
-/** Lets the asking of the turn go out and come back. */
-const settle = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
-
 describe("whether it can run", () => {
   it("asks Go once for the files drawn together, and only for those not known", async () => {
     const { api, fs } = await started();
     expect(fs.blockOf([1])).toBeUndefined();
     expect(fs.blockOf([2, 3])).toBeUndefined();
-    await settle();
+    await flush();
     expect(api.similarReady).toHaveBeenCalledTimes(1);
     expect(api.similarReady).toHaveBeenCalledWith([1, 2, 3]);
     fs.blockOf([1, 2]);
-    await settle();
+    await flush();
     expect(api.similarReady).toHaveBeenCalledTimes(1);
   });
 
@@ -40,7 +38,7 @@ describe("whether it can run", () => {
     const { fake, fs } = await started();
     fake.lookalikes.inUse = false;
     fs.blockOf([1]);
-    await settle();
+    await flush();
     expect(fs.blockOf([1])).toBe("noModel");
   });
 
@@ -48,7 +46,7 @@ describe("whether it can run", () => {
     const { fake, fs } = await started();
     fake.lookalikes.unread = new Set([1, 2]);
     fs.blockOf([1, 2, 3]);
-    await settle();
+    await flush();
     expect(fs.blockOf([1])).toBe("notRead");
     expect(fs.blockOf([1, 2])).toBe("notRead");
     expect(fs.blockOf([1, 3])).toBeUndefined();
@@ -58,11 +56,11 @@ describe("whether it can run", () => {
     const { api, fake, fs } = await started();
     fake.lookalikes.unread = new Set([1]);
     fs.blockOf([1, 2]);
-    await settle();
+    await flush();
     fake.lookalikes.unread = new Set();
     fs.readMore(10_000);
     expect(fs.blockOf([1])).toBeUndefined();
-    await settle();
+    await flush();
     expect(api.similarReady).toHaveBeenLastCalledWith([1]);
     fake.lookalikes.unread = new Set([1]);
     fs.readMore(12_000);
@@ -105,7 +103,7 @@ describe("the one command", () => {
     const { fake, fs, tabs, similar, api } = await started();
     fake.lookalikes.inUse = false;
     fs.blockOf([7]);
-    await settle();
+    await flush();
     await fs.findSimilarOf([dupRow(7, "a.png")]);
     const search = similar.searchOf(tabs.similarShown() ?? 0);
     expect(search?.by).toBe("layout");

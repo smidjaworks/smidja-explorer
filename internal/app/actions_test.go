@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/feature/browse"
 
 	c "reflib/internal/contracts"
@@ -56,8 +57,7 @@ func TestOpenExternal(t *testing.T) {
 
 	plat.Err = errors.New("no program")
 	err := o.lib.OpenExternal(o.rows[0].ID)
-	var e *api.APIError
-	if !errors.As(err, &e) || e.Code != api.APIFileSystem || e.Reason != api.ReasonOpenFailed || e.Values["detail"] != "no program" {
+	if code(err) != api.APIFileSystem || reason(err) != api.ReasonOpenFailed || apptest.Value(err, "detail") != "no program" {
 		t.Errorf("a refusal of the system: %+v", err)
 	}
 	plat.Err = fmt.Errorf("open: %w", c.ErrTooLong)

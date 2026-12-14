@@ -2,8 +2,9 @@ package libtest
 
 import (
 	"errors"
-	"reflect"
 	"testing"
+
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -22,31 +23,26 @@ func spot(f c.FileID, box c.FaceBox) c.FaceSpot { return c.FaceSpot{File: f, Box
 func apartOf(t *testing.T, l Store) []c.FaceApart {
 	t.Helper()
 	got, err := l.FacesApart(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	return got
 }
 
 func sameApart(t *testing.T, what string, got []c.FaceApart, want ...c.FaceApart) {
 	t.Helper()
-	if len(got) == 0 && len(want) == 0 {
-		return
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("%s:\n got %+v\nwant %+v", what, got, want)
-	}
+	testkit.Same(t, what, got, want)
 }
 
 func testFacesApartAreKeptOnceEitherWayRound(t *testing.T, l Store) {
 	files := libFiles(t, l, 2)
 	a, b := files[0], files[1]
 	odd := c.FaceBox{X: 0.1234567891, Y: 0.2, W: 0.2, H: 0.3}
-	must(t, l.SetFacesApart(ctx, 0, []c.FaceApart{
+	testkit.Must(t, l.SetFacesApart(ctx, 0, []c.FaceApart{
 		{A: spot(b, faceRight), B: spot(a, odd)},
 		{A: spot(a, faceLeft), B: spot(a, faceRight)},
 	}))
 	// The same two faces again, the other way round and as another
 	// detector boxes them: kept once.
-	must(t, l.SetFacesApart(ctx, 0, []c.FaceApart{{A: spot(a, faceLeftAgain), B: spot(b, faceRight)}}))
+	testkit.Must(t, l.SetFacesApart(ctx, 0, []c.FaceApart{{A: spot(a, faceLeftAgain), B: spot(b, faceRight)}}))
 	sameApart(t, "the answers", apartOf(t, l),
 		c.FaceApart{A: spot(a, faceLeft), B: spot(a, faceRight)},
 		c.FaceApart{A: spot(a, odd.Rounded()), B: spot(b, faceRight)},
@@ -75,8 +71,8 @@ func testFacesApartRefuseWhatIsNotTwoFaces(t *testing.T, l Store) {
 func testFacesApartFollowTheirFiles(t *testing.T, l Store) {
 	files := libFiles(t, l, 3)
 	a, b, cc := files[0], files[1], files[2]
-	must(t, l.SetFacesApart(ctx, 0, []c.FaceApart{{A: spot(a, faceLeft), B: spot(cc, faceRight)}}))
-	must(t, l.MergeDuplicate(ctx, 0, a, b)) // a's copy goes; its answers go to b
+	testkit.Must(t, l.SetFacesApart(ctx, 0, []c.FaceApart{{A: spot(a, faceLeft), B: spot(cc, faceRight)}}))
+	testkit.Must(t, l.MergeDuplicate(ctx, 0, a, b)) // a's copy goes; its answers go to b
 	sameApart(t, "after a's copy is removed", apartOf(t, l), c.FaceApart{A: spot(b, faceLeft), B: spot(cc, faceRight)})
 }
 

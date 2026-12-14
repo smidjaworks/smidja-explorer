@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -25,22 +26,22 @@ func nsfwTree(t *testing.T, lib c.Library, library bool) (s *Scanner, root strin
 	s = &Scanner{Store: lib, Files: platformtest.NewFake()}
 	scanTree(t, s, root)
 	d, err := lib.DirByPath(bg, filepath.Join(root, "Studies"))
-	must(t, err)
-	must(t, lib.SetDirsNsfw(bg, 0, []c.DirID{d.ID}, true))
+	testkit.Must(t, err)
+	testkit.Must(t, lib.SetDirsNsfw(bg, 0, []c.DirID{d.ID}, true))
 	return s, root
 }
 
 func scanTree(t *testing.T, s *Scanner, root string) {
 	t.Helper()
 	_, err := s.ScanTree(bg, root, nil)
-	must(t, err)
+	testkit.Must(t, err)
 }
 
 // counts says the paths all count as NSFW, or none does.
 func counts(t *testing.T, lib c.Library, want bool, paths ...string) {
 	t.Helper()
 	got, err := lib.NsfwAt(bg, paths)
-	must(t, err)
+	testkit.Must(t, err)
 	for _, p := range paths {
 		if got[p] != want {
 			t.Errorf("%s counts as NSFW: %v, want %v", p, got[p], want)
@@ -50,8 +51,8 @@ func counts(t *testing.T, lib c.Library, want bool, paths ...string) {
 
 func rename(t *testing.T, from, to string) {
 	t.Helper()
-	must(t, os.MkdirAll(filepath.Dir(to), 0o755))
-	must(t, os.Rename(from, to))
+	testkit.Must(t, os.MkdirAll(filepath.Dir(to), 0o755))
+	testkit.Must(t, os.Rename(from, to))
 }
 
 // A marked folder renamed outside the app keeps its mark from the first
@@ -66,13 +67,13 @@ func TestAMarkedFolderRenamedOutsideKeepsItsMark(t *testing.T) {
 			now := filepath.Join(root, "Sketches")
 			rename(t, filepath.Join(root, "Studies"), now)
 			_, err := s.ScanDir(bg, root)
-			must(t, err)
+			testkit.Must(t, err)
 			counts(t, lib, true, now)
 			scanTree(t, s, root)
 			counts(t, lib, true, filepath.Join(now, "one.png"), filepath.Join(now, "deep", "three.png"))
 			counts(t, lib, false, filepath.Join(root, "a.png"))
 			marked, err := lib.NsfwDirs(bg)
-			must(t, err)
+			testkit.Must(t, err)
 			if told != 1 || len(marked) != 2 {
 				t.Errorf("told %d times, marked %+v; want the old place and the new one", told, marked)
 			}
@@ -90,7 +91,7 @@ func TestAMarkedFolderMovedOutsideKeepsItsMark(t *testing.T) {
 		now := filepath.Join(root, "Old", "Studies")
 		rename(t, filepath.Join(root, "Studies"), now)
 		_, err := s.ScanDir(bg, filepath.Join(now, "deep"))
-		must(t, err)
+		testkit.Must(t, err)
 		counts(t, lib, true, now, filepath.Join(now, "deep", "three.png"))
 		counts(t, lib, false, filepath.Join(root, "Old"))
 		scanTree(t, s, root)
@@ -107,8 +108,8 @@ func TestACopyOfAMarkedFolderTakesNoMark(t *testing.T) {
 		from, to := filepath.Join(root, "Studies", "one.png"), filepath.Join(root, "Copy", "one.png")
 		write(t, to, "the first one")
 		info, err := os.Stat(from)
-		must(t, err)
-		must(t, os.Chtimes(to, info.ModTime(), info.ModTime()))
+		testkit.Must(t, err)
+		testkit.Must(t, os.Chtimes(to, info.ModTime(), info.ModTime()))
 		scanTree(t, s, root)
 		counts(t, lib, false, filepath.Join(root, "Copy"), to)
 	})

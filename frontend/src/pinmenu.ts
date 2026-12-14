@@ -2,6 +2,7 @@
 // whose folder or file is gone, and the icon picker the menu opens under
 // the pin.
 
+import { isTop } from "./folderpath";
 import { signal } from "@preact/signals";
 import type * as api from "./api";
 import { handle, type CommandId } from "./commands";
@@ -47,7 +48,7 @@ export function commandsFor(pin: api.Pin): readonly (PinCommand | "-")[] {
 
 /** Whether a pin can be marked NSFW: a folder that is there, not a drive. */
 export const canMark = (pin: api.Pin): boolean =>
-  pin.kind === "dir" && pin.dir !== 0 && !isAway(pin) && !/^[A-Za-z]:\\?$/.test(pin.path);
+  pin.kind === "dir" && pin.dir !== 0 && !isAway(pin) && !isTop(pin.path);
 
 /** A pinned folder as its NSFW mark is drawn and changed. */
 export const markable = (pin: api.Pin): nsfw.Markable & { parent?: number } => ({

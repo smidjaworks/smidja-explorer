@@ -3,6 +3,7 @@
 // and the time at today's pace; the boxes change the ask and the count and
 // the time follow them. Its button says how many will be described.
 
+import { baseName } from "../folderpath";
 import type { JSX } from "preact";
 import type * as api from "../api";
 import * as ask from "../describeask";
@@ -30,7 +31,7 @@ function bodyOf(scope: api.DescribeScope, plan: api.DescribePlan): string {
 /** The question's title. */
 function titleOf(scope: api.DescribeScope, plan: api.DescribePlan | null): string {
   const name = plan?.name ?? "";
-  const leaf = name.slice(name.lastIndexOf("\\") + 1) || name;
+  const leaf = baseName(name);
   if (scope.kind === "dir") return t("describeAsk.dir.title", { name: leaf });
   if (scope.kind === "tag") return t("describeAsk.tag.title", { name });
   return t("describeAsk.files.title", { count: scope.files?.length ?? 0 });

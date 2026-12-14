@@ -43,11 +43,14 @@ describe("confirm and reject", () => {
     expect(notice.notice.value).toEqual({ kind: "confirmedTag", name: "portrait", count: 4 });
   });
 
-  it("rejects the ticked files in one call", async () => {
-    const { answers, api } = await started(5);
+  it("rejects the ticked files in one call, leaves the unticked suggested, and says so", async () => {
+    const { review, answers, api, notice } = await started(5);
+    review.toggleTick(1003);
     await answers.onTicked("reject");
     expect(api.rejectTag).toHaveBeenCalledTimes(1);
-    expect(api.rejectTag).toHaveBeenCalledWith(ids(1000, 5), 30);
+    expect(api.rejectTag).toHaveBeenCalledWith([1000, 1001, 1002, 1004], 30);
+    expect(review.fileIds()).toEqual([1003]);
+    expect(notice.notice.value).toEqual({ kind: "rejectedTag", name: "portrait", count: 4 });
   });
 
   it("says to tick first when A or R is pressed with nothing ticked, and answers nothing", async () => {

@@ -212,6 +212,7 @@ linters:
             - "!**/internal/suite/**"
             - "!**/internal/metadata/metatest/**"
             - "!**/internal/app/apptest/**"
+            - "!**/internal/testkit/**"
             - "!**/internal/extensions/exttest/**"
             - "!**/internal/extensions/market/markettest/**"
             - "!**/cmd/extfake/**"
@@ -244,6 +245,8 @@ linters:
               desc: "Test support, the runner of the shared test suites: only a _test file imports it."
             - pkg: reflib/internal/app/apptest
               desc: "Test support, the helpers the tests of internal/app share: only a _test file imports it."
+            - pkg: reflib/internal/testkit
+              desc: "Test support, the helpers the tests of every package share, and golden files: only a _test file or test support imports it."
             - pkg: reflib/internal/extensions/exttest
               desc: "Test support, the fake extension: only a _test file and cmd/extfake import it."
             - pkg: reflib/internal/extensions/market/markettest
@@ -400,7 +403,7 @@ linters:
             - pkg: reflib/internal/app/feature
               desc: "The base names no feature (ADR 0069): what it needs of one is handed to it as a func."
             - pkg: reflib/internal/app/apptest
-              desc: "apptest may import the base; the base's tests keep small helpers of their own (ADR 0069 §3)."
+              desc: "apptest may import the base; the base's tests take internal/testkit instead (ADR 0069 §3)."
         # The features of internal/app (ADR 0069 §1, §4): each imports the
         # leaves, the jobs, the scans, the counts and the base, never the
         # assembly and never another feature. What a feature needs of another
@@ -436,7 +439,7 @@ linters:
             - pkg: reflib/internal/app/counts
               desc: "job and scans do not import the counts (ADR 0069)."
             - pkg: reflib/internal/app/apptest
-              desc: "apptest may import job, scans and counts; their tests keep small helpers of their own (ADR 0069 §3)."
+              desc: "apptest may import job, scans and counts; their tests take internal/testkit instead (ADR 0069 §3)."
     errcheck:
       exclude-functions:
         - (io.Closer).Close
@@ -478,7 +481,7 @@ linters:
       # the app.
       - path: _test\.go
         linters: [forbidigo]
-      - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest|platform/filestest|models/modeltest|worker/workertest|classify/classtest|app/apptest)/
+      - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest|platform/filestest|models/modeltest|worker/workertest|classify/classtest|app/apptest|testkit/golden)/
         linters: [forbidigo]
       - path: ^cmd/
         linters: [forbidigo]

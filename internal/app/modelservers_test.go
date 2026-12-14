@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
@@ -190,11 +191,10 @@ func TestTheServerServiceRefusesARemoteAddressWithACode(t *testing.T) {
 	core.Servers = NewModelServers(core.Lib)
 	svc := NewServerService(core)
 	_, err := svc.SetServer("http://10.0.0.2:8080/v1")
-	var e *api.APIError
-	if !errors.As(err, &e) || e.Reason != api.ReasonNotLoopback || e.Values["address"] == "" {
+	if reason(err) != api.ReasonNotLoopback || apptest.Value(err, "address") == "" {
 		t.Errorf("remote: %v", err)
 	}
-	if _, err := svc.SetServer("not an address"); !errors.As(err, &e) || e.Reason != api.ReasonServerAddress {
+	if _, err := svc.SetServer("not an address"); reason(err) != api.ReasonServerAddress {
 		t.Errorf("not an address: %v", err)
 	}
 }

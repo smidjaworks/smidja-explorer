@@ -1,16 +1,13 @@
 package winsandbox
 
 import (
-	"flag"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"reflib/internal/livecheck"
+	"reflib/internal/testkit/golden"
 )
-
-var update = flag.Bool("update", false, "write the golden files")
 
 func setup(recorder, network bool) livecheck.Setup {
 	s := livecheck.Setup{
@@ -36,20 +33,7 @@ func TestWSBMatchesTheGoldenFiles(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		golden := filepath.Join("testdata", name)
-		if *update {
-			if err := os.WriteFile(golden, got, 0o644); err != nil {
-				t.Fatal(err)
-			}
-			continue
-		}
-		want, err := os.ReadFile(golden)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if string(got) != string(want) {
-			t.Errorf("%s differs; got:\n%s", name, got)
-		}
+		golden.Compare(t, filepath.Join("testdata", name), got)
 	}
 }
 

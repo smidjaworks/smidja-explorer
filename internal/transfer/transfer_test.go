@@ -14,6 +14,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 )
 
 // fakeLib records what the library was told.
@@ -134,7 +135,7 @@ func newRig(t *testing.T) *rig {
 		disk: platformtest.NewFake(), lib: &fakeLib{bin: filepath.Join(root, "bin")},
 	}
 	for _, d := range []string{r.src, r.dest, r.lib.bin} {
-		must(t, os.MkdirAll(d, 0o755))
+		testkit.Must(t, os.MkdirAll(d, 0o755))
 	}
 	r.e = New(r.disk, c.NewRun(time.Now()), r.lib, func(s State) {
 		r.mu.Lock()
@@ -145,17 +146,10 @@ func newRig(t *testing.T) *rig {
 	return r
 }
 
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 func (r *rig) put(path, text string) string {
 	r.t.Helper()
-	must(r.t, os.MkdirAll(filepath.Dir(path), 0o755))
-	must(r.t, os.WriteFile(path, []byte(text), 0o600))
+	testkit.Must(r.t, os.MkdirAll(filepath.Dir(path), 0o755))
+	testkit.Must(r.t, os.WriteFile(path, []byte(text), 0o600))
 	return path
 }
 
@@ -220,7 +214,7 @@ func asking(s State) bool { return s.Phase == Asking }
 func names(t *testing.T, dir string) string {
 	t.Helper()
 	var out []string
-	must(t, filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+	testkit.Must(t, filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
 		if err == nil && p != dir {
 			rel, _ := filepath.Rel(dir, p)
 			out = append(out, filepath.ToSlash(rel))
@@ -295,7 +289,7 @@ func TestAClashAsksAndKeepBothForAll(t *testing.T) {
 		s.Clash.Here.Size != 5 || s.Clash.Arriving.Size != 5 {
 		t.Fatalf("the question: %+v %+v", s, s.Clash)
 	}
-	must(t, r.e.Answer(context.Background(), id, r.seq(id), KeepBoth, true))
+	testkit.Must(t, r.e.Answer(context.Background(), id, r.seq(id), KeepBoth, true))
 	s = r.wait(id, ended)
 	if s.Done != 2 || r.read(filepath.Join(r.dest, "a.png")) != "old a" || r.read(filepath.Join(r.dest, "b (2).png")) != "new b" {
 		t.Fatalf("after keep both: %+v, %s", s, names(t, r.dest))
@@ -315,7 +309,7 @@ func TestReplaceNeedsTheSwitchAndGoesThroughTheLibrary(t *testing.T) {
 	r.lib.mu.Lock()
 	r.lib.replace = true
 	r.lib.mu.Unlock()
-	must(t, r.e.Answer(context.Background(), id, r.seq(id), Replace, false))
+	testkit.Must(t, r.e.Answer(context.Background(), id, r.seq(id), Replace, false))
 	s := r.wait(id, ended)
 	if s.Done != 1 || r.read(filepath.Join(r.dest, "a.png")) != "new" {
 		t.Fatalf("after replace: %+v", s)
@@ -340,7 +334,7 @@ func TestReplaceRefusesTheFileItself(t *testing.T) {
 	r.lib.mu.Unlock()
 	id := r.e.Start(Request{Op: Move, Sources: []string{a}, Dest: r.dest})
 	r.wait(id, asking)
-	must(t, r.e.Answer(context.Background(), id, r.seq(id), Replace, false))
+	testkit.Must(t, r.e.Answer(context.Background(), id, r.seq(id), Replace, false))
 	s := r.wait(id, ended)
 	if s.Done != 0 || len(s.Failed) != 1 || s.Failed[0].Code != CodeSameFile || r.read(a) != "mine" {
 		t.Fatalf("after replace onto itself: %+v", s)
@@ -357,7 +351,7 @@ func TestSkipLeavesTheFileThere(t *testing.T) {
 	r.put(filepath.Join(r.dest, "a.png"), "old")
 	id := r.e.Start(Request{Op: Move, Sources: []string{a}, Dest: r.dest})
 	r.wait(id, asking)
-	must(t, r.e.Answer(context.Background(), id, r.seq(id), Skip, false))
+	testkit.Must(t, r.e.Answer(context.Background(), id, r.seq(id), Skip, false))
 	s := r.wait(id, ended)
 	if s.Skipped != 1 || s.Done != 0 || r.read(filepath.Join(r.dest, "a.png")) != "old" || r.read(a) != "new" {
 		t.Fatalf("after skip: %+v", s)
@@ -455,7 +449,7 @@ func TestFailuresAreListedAndTriedAgain(t *testing.T) {
 	}
 	r.disk.FailCopy = nil
 	again, err := r.e.Retry(id)
-	must(t, err)
+	testkit.Must(t, err)
 	s = r.wait(again, ended)
 	if s.Done != 1 || len(s.Sources) != 1 || r.read(filepath.Join(r.dest, "held.png")) != "h" {
 		t.Fatalf("after trying again: %+v", s)
@@ -470,7 +464,7 @@ func TestCancelWhileAskingStops(t *testing.T) {
 	r.put(filepath.Join(r.dest, "a.png"), "old")
 	id := r.e.Start(Request{Op: Copy, Sources: []string{a, b}, Dest: r.dest})
 	r.wait(id, asking)
-	must(t, r.e.Cancel(id))
+	testkit.Must(t, r.e.Cancel(id))
 	s := r.wait(id, ended)
 	if s.Phase != Cancelled || exists(filepath.Join(r.dest, "b.png")) {
 		t.Fatalf("after cancel: %+v, %s", s, names(t, r.dest))

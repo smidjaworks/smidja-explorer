@@ -3,6 +3,7 @@
 // checked by Go while it is typed; Enter saves, Escape cancels. A rename
 // never replaces another file: Go refuses a taken name.
 
+import { sameName } from "./folderpath";
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { NameCheck } from "./api";
@@ -107,7 +108,7 @@ function checkNow(now: Target, text: string): Promise<void> {
 function endingChange(now: Target, name: string): EndingQuestion | null {
   const from = endingOf(now.name);
   const to = endingOf(name);
-  return now.kind === "file" && from.toLowerCase() !== to.toLowerCase() ? { from, to } : null;
+  return now.kind === "file" && !sameName(from, to) ? { from, to } : null;
 }
 
 /**

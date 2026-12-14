@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -23,7 +25,7 @@ func testSearchingAPersonByFace(t *testing.T, l Store) {
 			Candidates: []c.TagAssignment{{Tag: mira, Confidence: 0.4, Producers: []string{producer}}},
 		}
 	}
-	must(t, l.SetState(ctx, 0, ids[:1], mira, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, ids[:1], mira, c.TagConfirmed))
 	_, err := l.SaveMerges(ctx, []c.MergeOutput{
 		{File: ids[1], Result: c.MergeResult{Assignments: []c.TagAssignment{byFace(0.7)}, Review: []c.ReviewItem{}}},
 		{File: ids[2], Result: c.MergeResult{Assignments: []c.TagAssignment{byFace(0.9)}, Review: []c.ReviewItem{}}},
@@ -31,7 +33,7 @@ func testSearchingAPersonByFace(t *testing.T, l Store) {
 		{File: ids[4], Result: c.MergeResult{Assignments: []c.TagAssignment{}, Review: []c.ReviewItem{unsure(c.ProducerFaceMatch)}}},
 		{File: ids[5], Result: c.MergeResult{Assignments: []c.TagAssignment{}, Review: []c.ReviewItem{unsure(c.ProducerSidecar)}}},
 	})
-	must(t, err)
+	testkit.Must(t, err)
 	set := []c.TagID{mira}
 	sameSet(t, "the person", query(t, l, c.Query{People: [][]c.TagID{set}}), ids[0], ids[1], ids[2])
 	sameSet(t, "not the person", query(t, l, c.Query{NoPeople: set}), ids[3], ids[4], ids[5])

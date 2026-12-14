@@ -6,7 +6,7 @@
 // after Review; Ctrl+Shift+D opens the tab from the strip's keys.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { commandFor } from "../keymap";
 import { startedApp } from "../test/app";
 import { modelOf, modelsStateOf } from "../test/fakeModels";
@@ -15,10 +15,6 @@ import { layoutEachTest } from "../test/layout";
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 layoutEachTest();
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 interface Setup {
   described: number;

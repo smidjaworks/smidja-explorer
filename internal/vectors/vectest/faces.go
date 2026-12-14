@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/testkit"
 	"reflib/internal/vectors"
 )
 
@@ -105,8 +106,8 @@ func testFaceViewsAreKeptAsAnyView(t *testing.T, s c.VectorStore) {
 	if has, err := s.HasVectors(ctx, recA, []c.FileID{1, 2, 3}); err != nil || !has[1] || !has[2] || has[3] {
 		t.Errorf("has: %v, %v", has, err)
 	}
-	must(t, s.DeleteFileVectors(ctx, []c.FileID{2}))
-	must(t, s.DeleteModelData(ctx, recB))
+	testkit.Must(t, s.DeleteFileVectors(ctx, []c.FileID{2}))
+	testkit.Must(t, s.DeleteModelData(ctx, recB))
 	wantAll(t, s, recA, stored{1, face1, vectors.Rounded([]float32{0.1, 1})}, stored{1, face2, []float32{5, 5}})
 	wantAll(t, s, recB)
 	wantAll(t, s, modelA, stored{1, whole, []float32{1, 0}})
@@ -215,9 +216,9 @@ func testBadFacesAreRefusedWhole(t *testing.T, s c.VectorStore) {
 
 // The size is each look's own, and a later look's replaces it.
 func testThePicturesSizeComesBackWithItsFaces(t *testing.T, s c.VectorStore) {
-	must(t, s.PutFaces(ctx, detector, 1, c.FileFaces{Width: 4000, Height: 3000, Faces: []c.Face{aFace(1)}}))
-	must(t, s.PutFaces(ctx, detector, 2, c.FileFaces{Width: 1, Height: 7}))
-	must(t, s.PutFaces(ctx, detector2, 1, c.FileFaces{Width: 640, Height: 480}))
+	testkit.Must(t, s.PutFaces(ctx, detector, 1, c.FileFaces{Width: 4000, Height: 3000, Faces: []c.Face{aFace(1)}}))
+	testkit.Must(t, s.PutFaces(ctx, detector, 2, c.FileFaces{Width: 1, Height: 7}))
+	testkit.Must(t, s.PutFaces(ctx, detector2, 1, c.FileFaces{Width: 640, Height: 480}))
 	got := facesOf(t, s, detector, 1, 2)
 	if got[1].Width != 4000 || got[1].Height != 3000 || len(got[1].Faces) != 1 {
 		t.Errorf("file 1: %+v; want 4000 by 3000 with a face", got[1])
@@ -228,7 +229,7 @@ func testThePicturesSizeComesBackWithItsFaces(t *testing.T, s c.VectorStore) {
 	if other := facesOf(t, s, detector2, 1)[1]; other.Width != 640 || other.Height != 480 {
 		t.Errorf("the other detector's look at file 1: %+v; want 640 by 480", other)
 	}
-	must(t, s.PutFaces(ctx, detector, 1, c.FileFaces{Width: 800, Height: 600, Faces: []c.Face{aFace(1)}}))
+	testkit.Must(t, s.PutFaces(ctx, detector, 1, c.FileFaces{Width: 800, Height: 600, Faces: []c.Face{aFace(1)}}))
 	if again := facesOf(t, s, detector, 1)[1]; again.Width != 800 || again.Height != 600 {
 		t.Errorf("file 1 looked at again: %+v; want 800 by 600", again)
 	}
@@ -271,7 +272,7 @@ func testFacesGoWithTheirFile(t *testing.T, s c.VectorStore) {
 	put(t, s, recA, 1, face1, 1)
 	put(t, s, recA, 3, face1, 3)
 	wantFileIDs(t, s, 0, -1, 1, 2, 3)
-	must(t, s.DeleteFileVectors(ctx, []c.FileID{1, 2}))
+	testkit.Must(t, s.DeleteFileVectors(ctx, []c.FileID{1, 2}))
 	wantFaces(t, s, detector, 1, nil)
 	wantFaces(t, s, detector, 2, nil)
 	wantFaces(t, s, detector2, 2, nil)
@@ -295,7 +296,7 @@ func testFacesGoWithTheirDetector(t *testing.T, s c.VectorStore) {
 	put(t, s, recA, 2, face1, 2)
 	put(t, s, modelA, 1, whole, 7)
 	wantModels(t, s, recA, detector, modelA, detector2)
-	must(t, s.DeleteModelData(ctx, detector))
+	testkit.Must(t, s.DeleteModelData(ctx, detector))
 	for file := c.FileID(1); file <= 3; file++ {
 		wantFaces(t, s, detector, file, nil)
 	}
@@ -309,7 +310,7 @@ func testFacesGoWithTheirDetector(t *testing.T, s c.VectorStore) {
 	wantFileIDs(t, s, 0, -1, 1, 2)
 
 	// A recogniser's data going leaves the faces.
-	must(t, s.DeleteModelData(ctx, recA))
+	testkit.Must(t, s.DeleteModelData(ctx, recA))
 	wantFaces(t, s, detector2, 2, []c.Face{aFace(4)})
 }
 

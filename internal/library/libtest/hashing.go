@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -22,7 +24,7 @@ func fileIDs(files []c.File) []c.FileID {
 func unhashedIDs(t *testing.T, l Store) []c.FileID {
 	t.Helper()
 	files, err := l.Unhashed(ctx, []string{"png"}, 0, c.HashCursor{}, -1)
-	must(t, err)
+	testkit.Must(t, err)
 	return fileIDs(files)
 }
 
@@ -30,7 +32,7 @@ func unhashedIDs(t *testing.T, l Store) []c.FileID {
 func twinIDs(t *testing.T, l Store, skip ...string) []c.FileID {
 	t.Helper()
 	files, err := l.UnhashedTwins(ctx, skip)
-	must(t, err)
+	testkit.Must(t, err)
 	return fileIDs(files)
 }
 
@@ -44,24 +46,24 @@ func testUnhashedListsWhatGoReads(t *testing.T, l Store) {
 	scanOne(t, l, "/lib", "a.png", 100, "")    // the probe reads it
 	scanOne(t, l, "/lib", "done.mp4", 50, "m") // has its MD5
 	gone(t, l, scanOne(t, l, "/lib", "lost.mp4", 60, ""))
-	must(t, l.MarkDeleted(ctx, []c.FileID{scanOne(t, l, "/lib", "bin.mp4", 70, "")}, t0))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{scanOne(t, l, "/lib", "bin.mp4", 70, "")}, t0))
 	away := scanOne(t, l, "/visited", "x.mp4", 7, "")
-	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{ // the metadata files beside the pictures (ADR 0061 §5, D29): never hashed
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{ // the metadata files beside the pictures (ADR 0061 §5, D29): never hashed
 		entry("v.mp4.reflib.json", 80, t0), entry("V.MP4.XMP", 90, t0), entry("knight.sequence.reflib.json", 85, t0),
 	}))
-	same(t, "the library's", unhashedIDs(t, l), []c.FileID{psd, video})
-	same(t, "no twins", twinIDs(t, l, "png"), []c.FileID{})
+	testkit.Same(t, "the library's", unhashedIDs(t, l), []c.FileID{psd, video})
+	testkit.Same(t, "no twins", twinIDs(t, l, "png"), []c.FileID{})
 
 	deleted := scanOne(t, l, "/lib", "old.png", 7, "m7")
-	must(t, l.MarkDeleted(ctx, []c.FileID{deleted}, t0))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{deleted}, t0))
 	gone(t, l, deleted)
-	same(t, "a deleted twin", twinIDs(t, l, "png"), []c.FileID{})
+	testkit.Same(t, "a deleted twin", twinIDs(t, l, "png"), []c.FileID{})
 	gone(t, l, scanOne(t, l, "/lib", "was.png", 7, "m7"))
-	must(t, l.UpsertScan(ctx, p("/visited"), []c.ScanEntry{entry("x.mp4.xmp", 7, t0)})) // fresh, of the size: still no twin
-	same(t, "a new file with a missing twin's size", twinIDs(t, l, "png"), []c.FileID{away})
-	same(t, "the library's beside it", unhashedIDs(t, l), []c.FileID{psd, video})
+	testkit.Must(t, l.UpsertScan(ctx, p("/visited"), []c.ScanEntry{entry("x.mp4.xmp", 7, t0)})) // fresh, of the size: still no twin
+	testkit.Same(t, "a new file with a missing twin's size", twinIDs(t, l, "png"), []c.FileID{away})
+	testkit.Same(t, "the library's beside it", unhashedIDs(t, l), []c.FileID{psd, video})
 	claim(t, l, away)
-	same(t, "a claim before its MD5 leaves it new", twinIDs(t, l, "png"), []c.FileID{away})
+	testkit.Same(t, "a claim before its MD5 leaves it new", twinIDs(t, l, "png"), []c.FileID{away})
 }
 
 // A library file over the size limit is left to the twins, listed once it
@@ -73,13 +75,13 @@ func testUnhashedKeepsTheSizeLimit(t *testing.T, l Store) {
 	over := scanOne(t, l, "/lib", "over.mp4", 201, "")
 	limited := func() []c.FileID {
 		files, err := l.Unhashed(ctx, nil, 200, c.HashCursor{}, -1)
-		must(t, err)
+		testkit.Must(t, err)
 		return fileIDs(files)
 	}
-	same(t, "under the limit", limited(), []c.FileID{at})
+	testkit.Same(t, "under the limit", limited(), []c.FileID{at})
 	gone(t, l, scanOne(t, l, "/lib/old", "was.mp4", 201, "m1"))
-	same(t, "with a missing twin", limited(), []c.FileID{at})
-	same(t, "the twin", twinIDs(t, l), []c.FileID{over})
+	testkit.Same(t, "with a missing twin", limited(), []c.FileID{at})
+	testkit.Same(t, "the twin", twinIDs(t, l), []c.FileID{over})
 }
 
 // A sweep goes on from its cursor a page at a time, by size and then by
@@ -92,16 +94,16 @@ func testUnhashedPagesFromTheCursor(t *testing.T, l Store) {
 	d := scanOne(t, l, "/lib", "d.mp4", 30, "")
 	page := func(after c.HashCursor) []c.File {
 		files, err := l.Unhashed(ctx, nil, 0, after, 2)
-		must(t, err)
+		testkit.Must(t, err)
 		return files
 	}
 	first := page(c.HashCursor{})
-	same(t, "the first page", fileIDs(first), []c.FileID{a, b})
+	testkit.Same(t, "the first page", fileIDs(first), []c.FileID{a, b})
 	behind := scanOne(t, l, "/lib", "e.mp4", 5, "")
 	second := page(first[1].HashAfter())
-	same(t, "the next page", fileIDs(second), []c.FileID{c2, d})
-	same(t, "past the end", fileIDs(page(second[1].HashAfter())), []c.FileID{})
-	same(t, "the next sweep", fileIDs(page(c.HashCursor{})), []c.FileID{behind, a})
+	testkit.Same(t, "the next page", fileIDs(second), []c.FileID{c2, d})
+	testkit.Same(t, "past the end", fileIDs(page(second[1].HashAfter())), []c.FileID{})
+	testkit.Same(t, "the next sweep", fileIDs(page(c.HashCursor{})), []c.FileID{behind, a})
 }
 
 // CountUnhashed counts what Unhashed lists from the first: the limit and
@@ -111,7 +113,7 @@ func testCountUnhashedCountsTheSweep(t *testing.T, l Store) {
 	libraryDir(t, l, "/lib")
 	count := func() int {
 		n, err := l.CountUnhashed(ctx, []string{"png"}, 200)
-		must(t, err)
+		testkit.Must(t, err)
 		return n
 	}
 	if n := count(); n != 0 {
@@ -128,7 +130,7 @@ func testCountUnhashedCountsTheSweep(t *testing.T, l Store) {
 		t.Errorf("counted %d, want 2", n)
 	}
 	files, err := l.Unhashed(ctx, []string{"png"}, 200, c.HashCursor{}, -1)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(files) != count() {
 		t.Errorf("listed %d, counted %d", len(files), count())
 	}
@@ -155,7 +157,7 @@ func testSetMD5StoresUnderTheListing(t *testing.T, l Store) {
 	if got.MD5 != "m1" || got.Probed {
 		t.Errorf("the row: MD5 %q, probed %v", got.MD5, got.Probed)
 	}
-	same(t, "the duplicates' files", hashIDs(t, l), []c.FileID{id})
+	testkit.Same(t, "the duplicates' files", hashIDs(t, l), []c.FileID{id})
 	if _, err := l.SetMD5(ctx, c.File{ID: 9999}, "m1"); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown file: %v", err)
 	}
@@ -165,15 +167,15 @@ func testSetMD5StoresUnderTheListing(t *testing.T, l Store) {
 // folder went missing too.
 func testDeletedRowsAreNotTaken(t *testing.T, l Store) {
 	deleted := scanOne(t, l, "/lib/old", "a.png", 10, "m1")
-	must(t, l.MarkDeleted(ctx, []c.FileID{deleted}, t0))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{deleted}, t0))
 	d, err := l.DirByPath(ctx, p("/lib/old"))
-	must(t, err)
-	must(t, l.MarkDirsMissing(ctx, []c.DirID{d.ID}))
+	testkit.Must(t, err)
+	testkit.Must(t, l.MarkDirsMissing(ctx, []c.DirID{d.ID}))
 	moved := scanOne(t, l, "/lib/new", "a.png", 10, "m1")
-	same(t, "the twins", claim(t, l, moved), nil)
+	testkit.Same(t, "the twins", claim(t, l, moved), nil)
 	if err := l.AttachFile(ctx, moved, deleted); !errors.Is(err, c.ErrNotMissing) {
 		t.Errorf("an attach onto a deleted row: %v", err)
 	}
-	must(t, l.AddIdentityChoice(ctx, moved, []c.FileID{deleted}))
+	testkit.Must(t, l.AddIdentityChoice(ctx, moved, []c.FileID{deleted}))
 	checkChoices(t, l, []c.IdentityChoice{})
 }

@@ -112,17 +112,13 @@ describe("the answers", () => {
 describe("the count", () => {
   it("is read on listening, and again a moment after sequences.changed", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const { fake, sl } = await started();
-      sl.listen(() => false);
-      await vi.waitFor(() => expect(sl.count.value).toBe(3));
-      fake.sequences.sequences = fake.sequences.sequences.filter((s) => s.id !== 1);
-      fake.sequencesChanged([250]);
-      await vi.advanceTimersByTimeAsync(sl.CHANGED_WAIT_MS);
-      await vi.waitFor(() => expect(sl.count.value).toBe(2));
-    } finally {
-      vi.useRealTimers();
-    }
+    const { fake, sl } = await started();
+    sl.listen(() => false);
+    await vi.waitFor(() => expect(sl.count.value).toBe(3));
+    fake.sequences.sequences = fake.sequences.sequences.filter((s) => s.id !== 1);
+    fake.sequencesChanged([250]);
+    await vi.advanceTimersByTimeAsync(sl.CHANGED_WAIT_MS);
+    await vi.waitFor(() => expect(sl.count.value).toBe(2));
   });
 });
 

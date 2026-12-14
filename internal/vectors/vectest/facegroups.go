@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/testkit"
 	"reflib/internal/vectors"
 )
 
@@ -30,7 +31,7 @@ func listOf(face c.FaceRef, near ...c.FaceRef) c.FaceNeighbours {
 func faceLists(t *testing.T, s c.VectorStore, model string) []c.FaceNeighbours {
 	t.Helper()
 	out := []c.FaceNeighbours{}
-	must(t, s.EachFaceNeighbours(ctx, model, func(n c.FaceNeighbours) error {
+	testkit.Must(t, s.EachFaceNeighbours(ctx, model, func(n c.FaceNeighbours) error {
 		out = append(out, n)
 		return nil
 	}))
@@ -51,31 +52,31 @@ func wantLists(t *testing.T, s c.VectorStore, model string, want ...c.FaceNeighb
 func faceGroups(t *testing.T, s c.VectorStore, model string) []c.FaceGroup {
 	t.Helper()
 	got, err := s.FaceGroups(ctx, model)
-	must(t, err)
+	testkit.Must(t, err)
 	return got
 }
 
 func testFaceListsComeBackAtHalfPrecision(t *testing.T, s c.VectorStore) {
 	b := listOf(ref(2, 1), ref(1, 3), ref(9, 64))
 	a := listOf(ref(1, 3), ref(2, 1))
-	must(t, s.PutFaceNeighbours(ctx, recA, []c.FaceNeighbours{b, a}, nil))
+	testkit.Must(t, s.PutFaceNeighbours(ctx, recA, []c.FaceNeighbours{b, a}, nil))
 	wantLists(t, s, recA, a, b)
 	wantLists(t, s, recB)
 }
 
 func testFaceListsAreReplacedAndDropped(t *testing.T, s c.VectorStore) {
 	a, b := listOf(ref(1, 1), ref(2, 1)), listOf(ref(2, 1), ref(1, 1))
-	must(t, s.PutFaceNeighbours(ctx, recA, []c.FaceNeighbours{a, b}, nil))
+	testkit.Must(t, s.PutFaceNeighbours(ctx, recA, []c.FaceNeighbours{a, b}, nil))
 	a2, d := listOf(ref(1, 1), ref(3, 2)), listOf(ref(3, 2), ref(1, 1))
-	must(t, s.PutFaceNeighbours(ctx, recA, []c.FaceNeighbours{a2, d}, []c.FaceRef{ref(2, 1), ref(7, 7)}))
+	testkit.Must(t, s.PutFaceNeighbours(ctx, recA, []c.FaceNeighbours{a2, d}, []c.FaceRef{ref(2, 1), ref(7, 7)}))
 	wantLists(t, s, recA, a2, d)
 }
 
 func testFaceGroupsAreReplacedWhole(t *testing.T, s c.VectorStore) {
 	small := c.FaceGroup{Face: ref(5, 1), Size: 3, Members: []c.FaceRef{ref(5, 1), ref(4, 2), ref(6, 1)}, Alike: 0.7123}
 	large := c.FaceGroup{Face: ref(2, 1), Size: 4, Members: []c.FaceRef{ref(1, 1), ref(2, 1), ref(3, 1), ref(3, 2)}, Alike: 0.81}
-	must(t, s.ReplaceFaceGroups(ctx, recA, []c.FaceGroup{{Face: ref(9, 1), Size: 3, Members: []c.FaceRef{ref(9, 1), ref(9, 2), ref(9, 3)}}}))
-	must(t, s.ReplaceFaceGroups(ctx, recA, []c.FaceGroup{small, large}))
+	testkit.Must(t, s.ReplaceFaceGroups(ctx, recA, []c.FaceGroup{{Face: ref(9, 1), Size: 3, Members: []c.FaceRef{ref(9, 1), ref(9, 2), ref(9, 3)}}}))
+	testkit.Must(t, s.ReplaceFaceGroups(ctx, recA, []c.FaceGroup{small, large}))
 	small.Members = []c.FaceRef{ref(4, 2), ref(5, 1), ref(6, 1)}
 	small.Alike, large.Alike = vectors.FromHalf(vectors.ToHalf(small.Alike)), vectors.FromHalf(vectors.ToHalf(large.Alike))
 	if got := faceGroups(t, s, recA); !reflect.DeepEqual(got, []c.FaceGroup{large, small}) {
@@ -90,14 +91,14 @@ func testFaceGroupsAreReplacedWhole(t *testing.T, s c.VectorStore) {
 // put again, whose numbers named them; a group whose representative goes
 // goes whole.
 func testFaceGroupsGoWithTheirPictures(t *testing.T, s c.VectorStore) {
-	must(t, s.PutFaceNeighbours(ctx, recA, []c.FaceNeighbours{
+	testkit.Must(t, s.PutFaceNeighbours(ctx, recA, []c.FaceNeighbours{
 		listOf(ref(1, 1), ref(2, 1)), listOf(ref(2, 1), ref(1, 1)), listOf(ref(3, 1), ref(1, 1)), listOf(ref(4, 1), ref(3, 1)),
 	}, nil))
 	keep := c.FaceGroup{Face: ref(3, 1), Size: 3, Members: []c.FaceRef{ref(1, 1), ref(3, 1), ref(4, 1)}}
 	lose := c.FaceGroup{Face: ref(2, 1), Size: 3, Members: []c.FaceRef{ref(2, 1), ref(5, 1), ref(6, 1)}}
-	must(t, s.ReplaceFaceGroups(ctx, recA, []c.FaceGroup{keep, lose}))
+	testkit.Must(t, s.ReplaceFaceGroups(ctx, recA, []c.FaceGroup{keep, lose}))
 	wantFileIDs(t, s, 0, -1, 1, 2, 3, 4, 5, 6)
-	must(t, s.DeleteFileVectors(ctx, []c.FileID{2}))
+	testkit.Must(t, s.DeleteFileVectors(ctx, []c.FileID{2}))
 	putFaces(t, s, detector, 1, aFace(1))
 	wantLists(t, s, recA, listOf(ref(3, 1), ref(1, 1)), listOf(ref(4, 1), ref(3, 1)))
 	keep.Members, keep.Size = []c.FaceRef{ref(3, 1), ref(4, 1)}, 2
@@ -109,15 +110,15 @@ func testFaceGroupsGoWithTheirPictures(t *testing.T, s c.VectorStore) {
 func testFaceGroupsGoWithTheirRecogniser(t *testing.T, s c.VectorStore) {
 	g := c.FaceGroup{Face: ref(1, 1), Size: 3, Members: []c.FaceRef{ref(1, 1), ref(2, 1), ref(3, 1)}}
 	for _, model := range []string{recA, recB} {
-		must(t, s.PutFaceNeighbours(ctx, model, []c.FaceNeighbours{listOf(ref(1, 1), ref(2, 1))}, nil))
-		must(t, s.ReplaceFaceGroups(ctx, model, []c.FaceGroup{g}))
+		testkit.Must(t, s.PutFaceNeighbours(ctx, model, []c.FaceNeighbours{listOf(ref(1, 1), ref(2, 1))}, nil))
+		testkit.Must(t, s.ReplaceFaceGroups(ctx, model, []c.FaceGroup{g}))
 	}
 	models, err := s.Models(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if !reflect.DeepEqual(models, []string{recB, recA}) && !reflect.DeepEqual(models, []string{recA, recB}) {
 		t.Errorf("the models: %v", models)
 	}
-	must(t, s.DeleteModelData(ctx, recA))
+	testkit.Must(t, s.DeleteModelData(ctx, recA))
 	wantLists(t, s, recA)
 	if len(faceGroups(t, s, recA)) != 0 || len(faceGroups(t, s, recB)) != 1 {
 		t.Errorf("after recA's data went: %+v and %+v", faceGroups(t, s, recA), faceGroups(t, s, recB))

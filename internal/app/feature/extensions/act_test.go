@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/exttest"
 )
@@ -89,7 +90,7 @@ func TestADialogsRoundTrip(t *testing.T) {
 	if len(steps) != 1 || steps[0].Args["command"] != "Save rule" {
 		t.Fatalf("steps %+v", steps)
 	}
-	if _, err := r.x.Dialog(run); apiValue(err, "dialog") != run {
+	if _, err := r.x.Dialog(run); apptest.Value(err, "dialog") != run {
 		t.Errorf("a dialog closed is still kept: %v", err)
 	}
 }

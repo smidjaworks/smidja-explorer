@@ -1,6 +1,10 @@
 package sqlitelib
 
-import "testing"
+import (
+	"testing"
+
+	"reflib/internal/testkit"
+)
 
 // nsfwMarks is the migration of the marks NSFW (ADR 0079).
 const nsfwMarks = "20261231000150"
@@ -34,7 +38,7 @@ func TestNsfwMarksMigrateUpAndDown(t *testing.T) {
 func TestNsfwTagIsMadeWhenThereIsNone(t *testing.T) {
 	l := open(t)
 	id, err := l.NsfwTag(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if tag := l.mustTag(t, int64(id)); tag.Type != "meta" || tag.Name != "NSFW" || tag.Builtin != "nsfw" {
 		t.Errorf("the tag is %+v", tag)
 	}
@@ -44,6 +48,6 @@ func TestNsfwTagIsMadeWhenThereIsNone(t *testing.T) {
 func (l *Library) mustTag(t *testing.T, id int64) tagRow {
 	t.Helper()
 	var row tagRow
-	must(t, l.db.NewSelect().Model(&row).Where("id = ?", id).Scan(ctx))
+	testkit.Must(t, l.db.NewSelect().Model(&row).Where("id = ?", id).Scan(ctx))
 	return row
 }

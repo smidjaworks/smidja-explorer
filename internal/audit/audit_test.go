@@ -18,6 +18,7 @@ import (
 	c "reflib/internal/contracts"
 	"reflib/internal/platform"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 )
 
 // ctx names an actor: the fake refuses a call without one.
@@ -148,18 +149,18 @@ func ofOp(all []line, op string) []line {
 func TestEveryChangeWritesBeginThenEnd(t *testing.T) {
 	r := newRig(t)
 	r.put(t, "a.png", "aaaa")
-	must(t, r.files.MakeDir(ctx, r.at("cats")))
-	must(t, r.files.Rename(ctx, r.at("a.png"), r.at("b.png")))
-	must(t, r.files.CopyFile(ctx, r.at("b.png"), r.at(`cats\c.png`), nil))
-	must(t, r.files.MoveFile(ctx, r.at("b.png"), r.at(`cats\b.png`), nil))
-	must(t, r.files.MakeDir(ctx, r.at("empty")))
-	must(t, r.files.RemoveEmptyDir(ctx, r.at("empty")))
-	must(t, r.files.Trash(ctx, []string{r.at(`cats\c.png`)}))
-	must(t, r.files.Restore(ctx, r.at(`cats\c.png`), time.Time{}))
-	must(t, r.files.OpenWithSystem(ctx, r.at(`cats\c.png`)))
-	must(t, r.files.Reveal(ctx, r.at("cats")))
+	testkit.Must(t, r.files.MakeDir(ctx, r.at("cats")))
+	testkit.Must(t, r.files.Rename(ctx, r.at("a.png"), r.at("b.png")))
+	testkit.Must(t, r.files.CopyFile(ctx, r.at("b.png"), r.at(`cats\c.png`), nil))
+	testkit.Must(t, r.files.MoveFile(ctx, r.at("b.png"), r.at(`cats\b.png`), nil))
+	testkit.Must(t, r.files.MakeDir(ctx, r.at("empty")))
+	testkit.Must(t, r.files.RemoveEmptyDir(ctx, r.at("empty")))
+	testkit.Must(t, r.files.Trash(ctx, []string{r.at(`cats\c.png`)}))
+	testkit.Must(t, r.files.Restore(ctx, r.at(`cats\c.png`), time.Time{}))
+	testkit.Must(t, r.files.OpenWithSystem(ctx, r.at(`cats\c.png`)))
+	testkit.Must(t, r.files.Reveal(ctx, r.at("cats")))
 	n, err := r.files.CreateNew(ctx, r.at("dropped.png"))
-	must(t, err)
+	testkit.Must(t, err)
 	n.Abandon()
 
 	all := lines(t, r.dir)
@@ -201,13 +202,6 @@ func checkPairs(t *testing.T, op string, ls []line) {
 	}
 }
 
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestARefusedChangeHasItsCode(t *testing.T) {
 	r := newRig(t)
 	r.put(t, "a.png", "a")
@@ -224,9 +218,9 @@ func TestARefusedChangeHasItsCode(t *testing.T) {
 func TestARenameIntoAnotherFolderIsAMove(t *testing.T) {
 	r := newRig(t)
 	r.put(t, "a.png", "a")
-	must(t, r.files.MakeDir(ctx, r.at("cats")))
-	must(t, r.files.Rename(ctx, r.at("a.png"), r.at("b.png")))
-	must(t, r.files.Rename(ctx, r.at("b.png"), r.at(`cats\b.png`)))
+	testkit.Must(t, r.files.MakeDir(ctx, r.at("cats")))
+	testkit.Must(t, r.files.Rename(ctx, r.at("a.png"), r.at("b.png")))
+	testkit.Must(t, r.files.Rename(ctx, r.at("b.png"), r.at(`cats\b.png`)))
 	all := lines(t, r.dir)
 	if rn := ofOp(all, "rename"); len(rn) != 2 || rn[1].From != "a.png" || rn[1].To != "b.png" {
 		t.Errorf("the rename in its folder: %+v", rn)
@@ -239,7 +233,7 @@ func TestARenameIntoAnotherFolderIsAMove(t *testing.T) {
 func TestTheActorIsWritten(t *testing.T) {
 	r := newRig(t)
 	ac := c.WithActor(ctx, c.Actor{By: "ui.rename", Action: "a1-7", Job: "transfer"})
-	must(t, r.files.MakeDir(ac, r.at("x")))
+	testkit.Must(t, r.files.MakeDir(ac, r.at("x")))
 	for _, l := range ofOp(lines(t, r.dir), "mkdir") {
 		if l.By != "ui.rename" || l.Action != "a1-7" {
 			t.Errorf("the actor: %+v", l)
@@ -250,8 +244,8 @@ func TestTheActorIsWritten(t *testing.T) {
 func TestTheAppsOwnFoldersAreNotRecorded(t *testing.T) {
 	r := newRig(t)
 	r.fake.AddRoot(r.at("app-data"))
-	must(t, r.files.MakeDir(ctx, r.at(`app-data\models`)))
-	must(t, r.files.MakeDir(ctx, r.at("owners")))
+	testkit.Must(t, r.files.MakeDir(ctx, r.at(`app-data\models`)))
+	testkit.Must(t, r.files.MakeDir(ctx, r.at("owners")))
 	if got := ofOp(lines(t, r.dir), "mkdir"); len(got) != 2 || got[0].Path != "owners" {
 		t.Errorf("only the owner's folder is recorded: %+v", got)
 	}
@@ -265,9 +259,9 @@ func TestALibraryFolderInsideTheDataFolderIsRecorded(t *testing.T) {
 		Own:   func() []string { return []string{r.at("app-data")} },
 	})
 	r.fake.AddRoot(r.at("app-data"))
-	must(t, r.files.MakeDir(ctx, r.at(`app-data\models`)))
-	must(t, r.files.MakeDir(ctx, inner))
-	must(t, r.files.MakeDir(ctx, filepath.Join(inner, "sketches")))
+	testkit.Must(t, r.files.MakeDir(ctx, r.at(`app-data\models`)))
+	testkit.Must(t, r.files.MakeDir(ctx, inner))
+	testkit.Must(t, r.files.MakeDir(ctx, filepath.Join(inner, "sketches")))
 	got := ofOp(lines(t, r.dir), "mkdir")
 	if len(got) != 4 || got[0].Root != 4 || got[0].Path != "." || got[2].Path != "sketches" { // models: the app's own
 		t.Errorf("only the owner's folder inside the data folder is recorded: %+v", got)
@@ -278,7 +272,7 @@ func TestAPathOutsideEveryRootIsFull(t *testing.T) {
 	r := newRig(t)
 	other := filepath.Join(filepath.Dir(r.root), "Other")
 	r.fake.AddRoot(other)
-	must(t, r.files.MakeDir(ctx, filepath.Join(other, "x")))
+	testkit.Must(t, r.files.MakeDir(ctx, filepath.Join(other, "x")))
 	l := ofOp(lines(t, r.dir), "mkdir")[0]
 	if l.Root != 0 || l.Path != filepath.Join(other, "x") {
 		t.Errorf("a path outside the library: %+v", l)
@@ -289,7 +283,7 @@ func TestAPathOutsideEveryRootIsFull(t *testing.T) {
 func unwritable(t *testing.T, r *rig) {
 	t.Helper()
 	blocker := filepath.Join(t.TempDir(), "a-file")
-	must(t, os.WriteFile(blocker, []byte("x"), 0o644))
+	testkit.Must(t, os.WriteFile(blocker, []byte("x"), 0o644))
 	r.log.mu.Lock()
 	defer r.log.mu.Unlock()
 	r.log.drop()
@@ -300,7 +294,7 @@ func TestAnUnwritableLogRefusesEveryChange(t *testing.T) {
 	r := newRig(t)
 	r.put(t, "a.png", "a")
 	n, err := r.files.CreateNew(ctx, r.at("late.png"))
-	must(t, err)
+	testkit.Must(t, err)
 	unwritable(t, r)
 	before := len(r.fake.Calls())
 	for name, err := range map[string]error{
@@ -336,10 +330,10 @@ func TestAnUnwritableLogRefusesEveryChange(t *testing.T) {
 func TestAnUnwritableLogLeavesTheDiskAlone(t *testing.T) {
 	dir := t.TempDir()
 	blocker := filepath.Join(dir, "a-file")
-	must(t, os.WriteFile(blocker, []byte("x"), 0o644))
+	testkit.Must(t, os.WriteFile(blocker, []byte("x"), 0o644))
 	files := Wrap(platform.NewFiles(), NewLog(filepath.Join(blocker, "logs")), Options{})
 	a := filepath.Join(dir, "a.png")
-	must(t, os.WriteFile(a, []byte("a"), 0o644))
+	testkit.Must(t, os.WriteFile(a, []byte("a"), 0o644))
 	if err := files.Rename(ctx, a, filepath.Join(dir, "b.png")); !errors.Is(err, c.ErrAuditUnwritten) {
 		t.Fatalf("rename: %v", err)
 	}
@@ -373,7 +367,7 @@ func TestEveryReadWritesALine(t *testing.T) {
 	r.put(t, "a.png", "abc")
 	_, _ = r.files.List(ctx, r.root)
 	f, err := r.files.Open(ctx, r.at("a.png"))
-	must(t, err)
+	testkit.Must(t, err)
 	f.Close()
 	_, _ = r.files.Stat(ctx, r.at("gone.png"))
 	all := lines(t, r.dir)
@@ -397,7 +391,7 @@ func TestCountedReadsWriteALineAMinutePerActor(t *testing.T) {
 		_, _ = r.files.List(scan, r.root)
 	}
 	f, err := r.files.Open(scan, r.at("a.png"))
-	must(t, err)
+	testkit.Must(t, err)
 	f.Close()
 	_, _ = r.files.Stat(context.Background(), r.at("a.png")) // no actor: counted as unknown
 	if got := ofOp(lines(t, r.dir), "reads"); len(got) != 0 {
@@ -428,7 +422,7 @@ func TestCountedReadsAreWrittenAtClose(t *testing.T) {
 	r.levels = Levels{Reads: ReadsCounted}
 	r.fake.AddRoot(r.at("x"))
 	_, _ = r.files.List(ctx, r.root)
-	must(t, r.log.Close())
+	testkit.Must(t, r.log.Close())
 	if got := ofOp(lines(t, r.dir), "reads"); len(got) != 1 || got[0].Counts["list"] != 1 {
 		t.Errorf("at close: %+v", got)
 	}
@@ -440,7 +434,7 @@ func TestTheLogRotatesKeepingTen(t *testing.T) {
 	// Each line passes the limit, so 15 folders turn the files over about
 	// thirty times: more than Keep, without hundreds of renames on the disk.
 	for i := range 15 {
-		must(t, r.files.MakeDir(ctx, r.at("d"+strings.Repeat("x", i%7)+string(rune('a'+i%26))+string(rune('a'+i/26)))))
+		testkit.Must(t, r.files.MakeDir(ctx, r.at("d"+strings.Repeat("x", i%7)+string(rune('a'+i%26))+string(rune('a'+i/26)))))
 	}
 	if r.log.rotations <= 2*Keep {
 		t.Fatalf("%d rotations, want more than %d", r.log.rotations, 2*Keep)
@@ -472,12 +466,12 @@ func TestTheLogRotatesKeepingTen(t *testing.T) {
 
 func TestSeqCarriesOverARestart(t *testing.T) {
 	r := newRig(t)
-	must(t, r.files.MakeDir(ctx, r.at("a")))
-	must(t, r.log.Close())
+	testkit.Must(t, r.files.MakeDir(ctx, r.at("a")))
+	testkit.Must(t, r.log.Close())
 	again := NewLog(r.dir)
 	files := Wrap(r.fake, again, Options{})
-	must(t, files.MakeDir(ctx, r.at("b")))
-	must(t, again.Close())
+	testkit.Must(t, files.MakeDir(ctx, r.at("b")))
+	testkit.Must(t, again.Close())
 	all := lines(t, r.dir)
 	last := all[len(all)-1]
 	if last.Seq != all[len(all)-2].Seq+1 || last.Seq != 5 {
@@ -547,8 +541,8 @@ func argsFor(t *testing.T, fn reflect.Type, path string) []reflect.Value {
 func TestTheStepLineAndTheUnknownActor(t *testing.T) {
 	r := newRig(t)
 	ac := c.WithActor(context.Background(), c.Actor{By: "ui.rename", Action: "a1-9"})
-	must(t, r.files.MakeDir(ac, r.at("x")))
-	must(t, r.log.Step(ac, 42))
+	testkit.Must(t, r.files.MakeDir(ac, r.at("x")))
+	testkit.Must(t, r.log.Step(ac, 42))
 	_ = r.files.MakeDir(context.Background(), r.at("y"))
 	all := lines(t, r.dir)
 	st := ofOp(all, "step")
@@ -568,7 +562,7 @@ func TestCountedReadsAreByCaller(t *testing.T) {
 	for i := range 3 {
 		_, _ = r.files.List(c.WithActor(context.Background(), c.Actor{By: "ui.browse", Action: fmt.Sprint("a1-", i)}), r.root)
 	}
-	must(t, r.log.Close())
+	testkit.Must(t, r.log.Close())
 	if got := ofOp(lines(t, r.dir), "reads"); len(got) != 1 || got[0].Counts["list"] != 3 || got[0].By != "ui.browse" {
 		t.Errorf("one tally for the caller: %+v", got)
 	}
@@ -592,7 +586,7 @@ func TestTheLogSaysWhenItCannotBeWrittenAndWhenItCanAgain(t *testing.T) {
 	r.log.mu.Lock()
 	r.log.dir = dir
 	r.log.mu.Unlock()
-	must(t, r.files.MakeDir(ctx, r.at("z")))
+	testkit.Must(t, r.files.MakeDir(ctx, r.at("z")))
 	if fmt.Sprint(told) != "[false true]" {
 		t.Errorf("told %v, want once unwritable and once writable", told)
 	}
@@ -604,8 +598,8 @@ func TestInfoSaysThePathTheSizeAndTheOlderFiles(t *testing.T) {
 		t.Errorf("before the first line: %+v", got)
 	}
 	r.put(t, "a.png", "a")
-	must(t, os.WriteFile(filepath.Join(r.dir, nameOf(1)), []byte("{}\n"), 0o644))
-	must(t, os.WriteFile(filepath.Join(r.dir, nameOf(2)), []byte("{}\n"), 0o644))
+	testkit.Must(t, os.WriteFile(filepath.Join(r.dir, nameOf(1)), []byte("{}\n"), 0o644))
+	testkit.Must(t, os.WriteFile(filepath.Join(r.dir, nameOf(2)), []byte("{}\n"), 0o644))
 	got := r.log.Info()
 	if !got.Exists || got.Size == 0 || got.Older != 2 || got.Dir != r.dir {
 		t.Errorf("info: %+v", got)

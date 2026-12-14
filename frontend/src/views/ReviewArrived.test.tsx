@@ -5,7 +5,7 @@
 // the button that clears what is to blame.
 
 import { act, fireEvent, render, screen, within } from "@testing-library/preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
 import { reviewFiles, reviewGroup } from "../test/fakeReview";
 import { layoutEachTest } from "../test/layout";
@@ -13,10 +13,6 @@ import { layoutEachTest } from "../test/layout";
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 layoutEachTest();
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 const ids = (from: number, count: number): number[] => Array.from({ length: count }, (_, i) => from + i);
 

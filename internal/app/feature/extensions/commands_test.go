@@ -113,7 +113,7 @@ func TestACommandOnASelectionIsOneCall(t *testing.T) {
 	t.Parallel()
 	r, f, id := commandRig(t)
 	_, err := r.x.RunCommand(tctx, api.ExtensionCommandRun{Extension: id, Command: "count", Files: []int64{1, 2, 3, 4}})
-	if reason(err) != api.ReasonExtensionTooMany || apiValue(err, "max") != "3" {
+	if reason(err) != api.ReasonExtensionTooMany || apptest.Value(err, "max") != "3" {
 		t.Errorf("four files to a command of three: %v", err)
 	}
 	if _, err := r.x.RunCommand(tctx, api.ExtensionCommandRun{Extension: id, Command: "ask", Files: []int64{1}}); reason(err) != api.ReasonExtensionNeedsNewer {

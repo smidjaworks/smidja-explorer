@@ -13,6 +13,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbtest"
+	"reflib/internal/testkit"
 )
 
 // libraryIn writes a whole, closed library.db in dir, which last opened
@@ -82,15 +83,10 @@ func newCheckWindow(t *testing.T, dir, path string, update bool) checkWindow {
 // waitCheck waits until the check is in a state it stays in.
 func waitCheck(t *testing.T, s *StartupService, state string) api.LibraryCheck {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		if p := s.CheckProgress(); p.State == state {
-			return p
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	t.Fatalf("the check did not reach %q: %+v", state, s.CheckProgress())
-	return api.LibraryCheck{}
+	return testkit.WaitFor(t, 10*time.Second, "the check to be "+state, func() (api.LibraryCheck, bool) {
+		p := s.CheckProgress()
+		return p, p.State == state
+	})
 }
 
 func TestAWholeLibraryIsCheckedUpdatedAndTheAppStartsAgain(t *testing.T) {

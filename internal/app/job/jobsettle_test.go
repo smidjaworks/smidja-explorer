@@ -6,6 +6,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
+	"reflib/internal/testkit"
 )
 
 // settledBoard is a board that settles its lines as the app's do, on a
@@ -92,8 +93,8 @@ func TestALineKeepsItsStateUntilAPassLasts(t *testing.T) {
 // apart into one row; another line's pass, a stop, keep rows of their own.
 func TestRecentActivityJoinsPassesOfOneLine(t *testing.T) {
 	b := NewJobBoard(memlib.New())
-	ev := &events{}
-	b.UseEmit(ev.add)
+	ev := &testkit.Events{}
+	b.UseEmit(ev.Add)
 	search := b.Line(api.JobSearch, "")
 	for range 3 {
 		search.Start(0)

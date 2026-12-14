@@ -6,7 +6,6 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
@@ -84,7 +83,7 @@ func (k *Core) LibraryFiles(ctx context.Context, paths []string) []int64 {
 			names = k.libraryNames(ctx, dir)
 			listed[dir] = names
 		}
-		if id, ok := names[strings.ToLower(filepath.Base(p))]; ok {
+		if id, ok := names[c.NameKey(filepath.Base(p))]; ok {
 			out = append(out, int64(id))
 		}
 	}
@@ -113,7 +112,7 @@ func (k *Core) libraryNames(ctx context.Context, dir string) map[string]c.FileID
 		if hidden[f.ID] {
 			continue
 		}
-		names[strings.ToLower(f.Name)] = f.ID
+		names[c.NameKey(f.Name)] = f.ID
 	}
 	return names
 }

@@ -4,6 +4,7 @@
 // nearest folder's; the folder that holds a rule shows a note in the
 // sidebar. A change is one step of undo, with Undo in the toast.
 
+import { pathKey, within } from "./folderpath";
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { say } from "./notice";
@@ -34,15 +35,8 @@ export function listen(): void {
   api.onUndoChanged(() => void load());
 }
 
-/** A path compared: back slashes, no slash at the end, any case. */
-const key = (path: string): string => path.replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase();
-
-/** Whether `inner` is `outer` or a folder below it. */
-export function within(inner: string, outer: string): boolean {
-  const a = key(inner);
-  const b = key(outer);
-  return a === b || a.startsWith(`${b}\\`);
-}
+/** A path compared: one separator, none at the end, case by the system's rule. */
+const key = pathKey;
 
 /** The rule a folder holds itself, or undefined. */
 export const ownRule = (dir: number, list: readonly api.RoleRule[] = rules.value): api.RoleRule | undefined =>

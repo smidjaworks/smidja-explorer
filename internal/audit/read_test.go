@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -25,8 +27,8 @@ func history(t *testing.T, r *rig, n int) {
 			a = c.Actor{By: "job.transfer", Action: fmt.Sprintf("a%d", i), Job: "transfer"}
 		}
 		ac := c.WithActor(context.Background(), a)
-		must(t, r.files.MakeDir(ac, r.at(fmt.Sprintf("d%03d", i))))
-		must(t, r.log.Step(ac, int64(100+i)))
+		testkit.Must(t, r.files.MakeDir(ac, r.at(fmt.Sprintf("d%03d", i))))
+		testkit.Must(t, r.log.Step(ac, int64(100+i)))
 		r.clock.add(time.Minute)
 	}
 }
@@ -37,7 +39,7 @@ func all(t *testing.T, lg *Log, q Query) []Entry {
 	var out []Entry
 	for {
 		page, err := lg.Entries(q)
-		must(t, err)
+		testkit.Must(t, err)
 		out = append(out, page.Entries...)
 		if page.Next == 0 {
 			return out
@@ -108,12 +110,12 @@ func TestEntriesFilter(t *testing.T) {
 
 func TestAPartialLastLineAndAnUnfinishedChange(t *testing.T) {
 	r := newRig(t)
-	must(t, r.files.MakeDir(ctx, r.at("x")))
+	testkit.Must(t, r.files.MakeDir(ctx, r.at("x")))
 	f, err := os.OpenFile(filepath.Join(r.dir, FileName), os.O_WRONLY|os.O_APPEND, 0)
-	must(t, err)
+	testkit.Must(t, err)
 	_, err = f.WriteString(`{"t":1764583399000,"seq":4,"phase":"begin","op":"trash","root":3,"path":"x"}` + "\n" + `{"t":1764583399001,"seq":5,"pha`)
-	must(t, err)
-	must(t, f.Close())
+	testkit.Must(t, err)
+	testkit.Must(t, f.Close())
 	got := all(t, r.log, Query{})
 	if len(got) != 2 || got[0].Op != "trash" || got[0].Result != Unfinished || got[0].Path != r.at("x") {
 		t.Fatalf("entries: %+v", got)
@@ -133,7 +135,7 @@ func TestEndsWithoutTheirBeginsSeqAreJoined(t *testing.T) {
 		`{"t":3,"seq":3,"phase":"end","op":"mkdir","path":"C:\\a","by":"x","result":"ok"}`,
 		`{"t":4,"seq":4,"phase":"end","op":"mkdir","path":"C:\\b","by":"x","result":"failed","err":"exists"}`,
 	}, "\n") + "\n"
-	must(t, os.WriteFile(filepath.Join(dir, FileName), []byte(text), 0o644))
+	testkit.Must(t, os.WriteFile(filepath.Join(dir, FileName), []byte(text), 0o644))
 	got := all(t, NewLog(dir), Query{})
 	if len(got) != 2 || got[0].Seq != 2 || got[0].EndT != 4 || got[0].Err != "exists" || got[1].EndT != 3 || got[1].Result != "ok" {
 		t.Errorf("entries: %+v", got)
@@ -149,9 +151,9 @@ func TestSummaryCountsADay(t *testing.T) {
 	r.put(t, "a.png", "a")
 	r.put(t, "b.png", "b")
 	_ = r.files.Rename(ctx, r.at("a.png"), r.at("b.png"))
-	must(t, r.log.Close())
+	testkit.Must(t, r.log.Close())
 	s, err := r.log.Summary(start, start.Add(24*time.Hour), nil)
-	must(t, err)
+	testkit.Must(t, err)
 	if s.Ops["mkdir"] != 12 || s.Ops["create"] != 2 || s.Ops["commit"] != 2 || s.Ops["rename"] != 1 || s.Ops["list"] != 1 {
 		t.Errorf("ops: %v", s.Ops)
 	}
@@ -170,16 +172,16 @@ func TestSummaryCountsARangeOfDaysAcrossRotations(t *testing.T) {
 	r.log.limit = 2000
 	start := r.clock.now()
 	for i := range 40 {
-		must(t, r.files.MakeDir(ctx, r.at(fmt.Sprintf("d%03d", i))))
+		testkit.Must(t, r.files.MakeDir(ctx, r.at(fmt.Sprintf("d%03d", i))))
 		r.clock.add(3 * time.Hour) // 8 a day, 5 days
 	}
-	must(t, r.log.Close())
+	testkit.Must(t, r.log.Close())
 	if _, err := os.Stat(filepath.Join(r.dir, nameOf(3))); err != nil {
 		t.Fatalf("the log did not rotate enough: %v", err)
 	}
 	from, to := start.Add(24*time.Hour), start.Add(4*24*time.Hour)
 	s, err := r.log.Summary(from, to, nil)
-	must(t, err)
+	testkit.Must(t, err)
 	if s.Ops["mkdir"] != 24 || s.Results["ok"] != 24 {
 		t.Errorf("three days: %v %v, want 24 of each", s.Ops, s.Results)
 	}
@@ -228,9 +230,9 @@ func TestReadingWhileTheLogRotates(t *testing.T) {
 		}
 	})
 	for i := range 100 {
-		must(t, r.files.MakeDir(ctx, r.at(fmt.Sprintf("d%03d", i))))
+		testkit.Must(t, r.files.MakeDir(ctx, r.at(fmt.Sprintf("d%03d", i))))
 	}
 	close(stop)
 	wg.Wait()
-	must(t, readErr)
+	testkit.Must(t, readErr)
 }

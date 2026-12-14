@@ -39,6 +39,7 @@ desktop.ini
 /bin/
 *.syso
 frontend/bindings/
+frontend/coverage/
 frontend/dist/*
 !frontend/dist/.gitkeep
 

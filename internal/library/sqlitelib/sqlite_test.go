@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/search"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/sqlitedb"
@@ -16,34 +17,27 @@ import (
 
 var ctx = context.Background()
 
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "data", FileName)
 	lib, err := Open(ctx, path)
-	must(t, err)
+	testkit.Must(t, err)
 	when := time.Date(2026, 1, 2, 3, 4, 5, 678901234, time.UTC)
 	dir := filepath.Join(t.TempDir(), "pics")
-	must(t, lib.UpsertScan(ctx, dir, []c.ScanEntry{{Name: "A.png", Kind: c.KindImage, Size: 7, CreatedAt: when, ModifiedAt: when}}))
+	testkit.Must(t, lib.UpsertScan(ctx, dir, []c.ScanEntry{{Name: "A.png", Kind: c.KindImage, Size: 7, CreatedAt: when, ModifiedAt: when}}))
 	ids, err := lib.QueryIDs(ctx, c.Query{})
-	must(t, err)
-	must(t, lib.SetProbe(ctx, ids[0], c.ProbeInfo{Width: 3, Height: 4, PHash: 1<<63 | 5, MD5: "abc"}))
-	must(t, lib.SetNote(ctx, 0, ids[0], "kept"))
-	must(t, lib.Ensure(ctx, []c.Job{{File: ids[0], Kind: c.JobThumbnail}}, false))
+	testkit.Must(t, err)
+	testkit.Must(t, lib.SetProbe(ctx, ids[0], c.ProbeInfo{Width: 3, Height: 4, PHash: 1<<63 | 5, MD5: "abc"}))
+	testkit.Must(t, lib.SetNote(ctx, 0, ids[0], "kept"))
+	testkit.Must(t, lib.Ensure(ctx, []c.Job{{File: ids[0], Kind: c.JobThumbnail}}, false))
 	_, err = lib.Take(ctx, []c.JobKind{c.JobThumbnail}, 1)
-	must(t, err)
-	must(t, lib.Close())
+	testkit.Must(t, err)
+	testkit.Must(t, lib.Close())
 
 	lib, err = Open(ctx, path)
-	must(t, err)
+	testkit.Must(t, err)
 	defer lib.Close()
 	files, err := lib.Files(ctx, ids)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(files) != 1 {
 		t.Fatalf("files after reopening: %+v", files)
 	}
@@ -58,7 +52,7 @@ func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
 		t.Errorf("path: %s", got)
 	}
 	jobs, err := lib.Jobs(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(jobs) != 1 || jobs[0].State != c.JobRunning {
 		t.Errorf("the job did not survive as it was: %+v", jobs)
 	}
@@ -75,20 +69,20 @@ func TestDeletingAFolderTakesItsRowsAlong(t *testing.T) {
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	lib.SetClock(func() time.Time { return now })
 	dir := filepath.Join(t.TempDir(), "gone")
-	must(t, lib.UpsertScan(ctx, dir, []c.ScanEntry{{Name: "x.png", Kind: c.KindImage, CreatedAt: now, ModifiedAt: now}}))
+	testkit.Must(t, lib.UpsertScan(ctx, dir, []c.ScanEntry{{Name: "x.png", Kind: c.KindImage, CreatedAt: now, ModifiedAt: now}}))
 	ids, _ := lib.QueryIDs(ctx, c.Query{})
-	must(t, lib.SaveSourceRead(ctx, c.SourceRead{File: ids[0], Origin: c.Origin{HostURL: "https://example.test/x.png"}, HasOrigin: true}))
-	must(t, lib.PutEvidence(ctx, []c.Evidence{{File: ids[0], Producer: c.ProducerMetadata, Kind: c.EvidenceMetadata, Payload: []byte(`{}`)}}))
-	must(t, lib.Ensure(ctx, []c.Job{{File: ids[0], Kind: c.JobThumbnail}}, false))
+	testkit.Must(t, lib.SaveSourceRead(ctx, c.SourceRead{File: ids[0], Origin: c.Origin{HostURL: "https://example.test/x.png"}, HasOrigin: true}))
+	testkit.Must(t, lib.PutEvidence(ctx, []c.Evidence{{File: ids[0], Producer: c.ProducerMetadata, Kind: c.EvidenceMetadata, Payload: []byte(`{}`)}}))
+	testkit.Must(t, lib.Ensure(ctx, []c.Job{{File: ids[0], Kind: c.JobThumbnail}}, false))
 
 	removed, err := lib.PruneVisited(ctx, now.Add(time.Hour), nil)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(removed) != 1 {
 		t.Fatalf("removed: %v", removed)
 	}
 	for _, table := range []string{"dirs", "files", "origins", "evidence", "jobs"} {
 		var n int
-		must(t, lib.db.NewSelect().TableExpr(table).ColumnExpr("COUNT(*)").Scan(ctx, &n))
+		testkit.Must(t, lib.db.NewSelect().TableExpr(table).ColumnExpr("COUNT(*)").Scan(ctx, &n))
 		if n != 0 {
 			t.Errorf("%s still holds %d rows", table, n)
 		}
@@ -107,32 +101,32 @@ func TestALargeFolder(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "big")
 
 	timed := func(what string, fn func()) { dbtest.Timed(t, what, 0, fn) }
-	timed("first listing", func() { must(t, lib.UpsertScan(ctx, dir, entries)) })
-	timed("listing again, unchanged", func() { must(t, lib.UpsertScan(ctx, dir, entries)) })
+	timed("first listing", func() { testkit.Must(t, lib.UpsertScan(ctx, dir, entries)) })
+	timed("listing again, unchanged", func() { testkit.Must(t, lib.UpsertScan(ctx, dir, entries)) })
 	d, err := lib.EnsureDir(ctx, dir)
-	must(t, err)
+	testkit.Must(t, err)
 	var ids []c.FileID
 	timed("every ID, newest first", func() {
 		ids, err = lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}})
-		must(t, err)
+		testkit.Must(t, err)
 	})
 	if len(ids) != n {
 		t.Fatalf("got %d IDs, want %d", len(ids), n)
 	}
 	timed("every ID, by name", func() {
 		_, err = lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, Order: []c.SortBy{{Key: c.SortName, Ascending: true}}})
-		must(t, err)
+		testkit.Must(t, err)
 	})
 	timed("text search", func() {
 		got, err := lib.QueryIDs(ctx, c.Query{Words: search.Parse("pic-14999").Words})
-		must(t, err)
+		testkit.Must(t, err)
 		if len(got) != 10 {
 			t.Errorf("text search found %d, want 10", len(got))
 		}
 	})
 	timed("100 rows for the screen", func() {
 		rows, err := lib.Files(ctx, ids[:100])
-		must(t, err)
+		testkit.Must(t, err)
 		if len(rows) != 100 || rows[0].Name != "pic-149999.png" {
 			t.Errorf("rows: %d, first %q", len(rows), rows[0].Name)
 		}
@@ -156,16 +150,16 @@ func manyImages(n int) []c.ScanEntry {
 func TestAScheduledCopyHoldsTheLibrary(t *testing.T) {
 	path := filepath.Join(t.TempDir(), FileName)
 	lib, err := Open(ctx, path)
-	must(t, err)
+	testkit.Must(t, err)
 	defer lib.Close()
-	must(t, lib.UpsertScan(ctx, t.TempDir(), []c.ScanEntry{{Name: "A.png", Kind: c.KindImage, Size: 7}}))
+	testkit.Must(t, lib.UpsertScan(ctx, t.TempDir(), []c.ScanEntry{{Name: "A.png", Kind: c.KindImage, Size: 7}}))
 	name, err := lib.ScheduledCopy(ctx, 7)
-	must(t, err)
+	testkit.Must(t, err)
 	if all, err := sqlitedb.ScheduledCopies(path); err != nil || len(all) != 1 || all[0] != name {
 		t.Fatalf("copies %v, %v; want %s", all, err, name)
 	}
 	copied, err := Open(ctx, name)
-	must(t, err)
+	testkit.Must(t, err)
 	defer copied.Close()
 	if ids, err := copied.QueryIDs(ctx, c.Query{}); err != nil || len(ids) != 1 {
 		t.Errorf("the copy holds %v, %v", ids, err)

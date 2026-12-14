@@ -135,6 +135,7 @@ describe("answers", () => {
     const { api, sugg } = await shown([newName]);
     await sugg.notATag(newName);
     expect(api.notATag).toHaveBeenCalledWith(["x"]);
+    expect(sugg.shown.value?.entries).toEqual([]);
   });
 });
 

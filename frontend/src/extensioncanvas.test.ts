@@ -75,10 +75,7 @@ function tabOf(reply: ExtensionActReply = acted({}), shown = "s1"): CanvasOf & {
   };
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  resetDenied();
-});
+beforeEach(() => resetDenied());
 
 describe("a canvas's calls", () => {
   it("asks Go for the view kept now and hands the value on", async () => {

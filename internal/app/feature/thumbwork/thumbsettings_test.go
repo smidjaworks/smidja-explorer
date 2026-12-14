@@ -1,10 +1,10 @@
 package thumbwork
 
 import (
-	"errors"
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/base"
 	"reflib/internal/app/setting"
 	"reflib/internal/library/memlib"
@@ -33,8 +33,7 @@ func TestTheThumbnailSettingsAreChecked(t *testing.T) {
 	}
 	for _, tc := range cases {
 		got, err := thumbSettingsIn(api.Settings{ThumbSize: tc.size, ThumbQuality: tc.quality}, now)
-		var apiErr *api.APIError
-		refused := errors.As(err, &apiErr) && apiErr.Reason == api.ReasonThumbSetting
+		refused := apptest.Reason(err) == api.ReasonThumbSetting
 		if got != tc.want || refused == tc.ok || (err != nil && !refused) {
 			t.Errorf("%d px, quality %d: %+v, %v; want %+v, ok %v", tc.size, tc.quality, got, err, tc.want, tc.ok)
 		}

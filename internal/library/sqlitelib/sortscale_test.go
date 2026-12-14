@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -32,10 +34,10 @@ func TestAnExpandedViewOfAWholeLibraryInSeveralKeys(t *testing.T) {
 			}
 			entries[i] = c.ScanEntry{Name: fmt.Sprintf("f-%06d.%s", k, exts[k%5]), Kind: kind, Size: int64(k % 977), CreatedAt: at, ModifiedAt: at}
 		}
-		must(t, lib.UpsertScan(ctx, filepath.Join(root, fmt.Sprintf("d%03d", d)), entries))
+		testkit.Must(t, lib.UpsertScan(ctx, filepath.Join(root, fmt.Sprintf("d%03d", d)), entries))
 	}
 	top, err := lib.EnsureDir(ctx, root)
-	must(t, err)
+	testkit.Must(t, err)
 	for _, run := range []struct {
 		what  string
 		order []c.SortBy
@@ -46,7 +48,7 @@ func TestAnExpandedViewOfAWholeLibraryInSeveralKeys(t *testing.T) {
 	} {
 		start := time.Now()
 		ids, err := lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{top.ID}, Recursive: true, Order: run.order})
-		must(t, err)
+		testkit.Must(t, err)
 		t.Logf("%-24s %d files in %v", run.what, len(ids), time.Since(start).Round(time.Millisecond))
 		if len(ids) != n {
 			t.Fatalf("%s: %d files, want %d", run.what, len(ids), n)

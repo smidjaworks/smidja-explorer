@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +11,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/extensions/canvas"
 	"reflib/internal/library/memlib"
@@ -211,8 +211,8 @@ func TestAnErrorCarriesItsReasonAndValues(t *testing.T) {
 	missing := filepath.Join(root, "nope")
 
 	_, err := nav.Open(tctx, missing)
-	var e *api.APIError
-	if !errors.As(err, &e) {
+	e := apptest.APIError(err)
+	if e == nil {
 		t.Fatalf("got %v, want an APIError", err)
 	}
 	if e.Code != api.APINotFound || e.Reason != api.ReasonFolderMissing || e.Values["path"] != missing {

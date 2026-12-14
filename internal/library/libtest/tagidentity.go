@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -28,23 +30,23 @@ var tagIdentityTests = map[string]func(*testing.T, Store){
 func typedTag(t *testing.T, l Store, kind c.TagType, name string) c.TagID {
 	t.Helper()
 	id, err := l.PutTag(ctx, 0, c.Tag{Type: kind, Name: name})
-	must(t, err)
+	testkit.Must(t, err)
 	return id
 }
 
 func testAnAliasIsRefusedNeverMoved(t *testing.T, l Store) {
 	shenhe := typedTag(t, l, c.TagCharacter, "Shenhe")
 	xyz := typedTag(t, l, c.TagArtist, "xyz")
-	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "申鶴", Tag: shenhe, Origin: c.AliasManual}))
+	testkit.Must(t, l.PutAlias(ctx, 0, c.Alias{Text: "申鶴", Tag: shenhe, Origin: c.AliasManual}))
 
 	err := l.PutAlias(ctx, 0, c.Alias{Text: "申鶴", Tag: xyz, Origin: c.AliasReview})
 	var taken *c.AliasTakenError
 	if !errors.Is(err, c.ErrAliasTaken) || !errors.As(err, &taken) || taken.Tag != shenhe {
 		t.Errorf("an alias of another tag: %v, want ErrAliasTaken naming %d", err, shenhe)
 	}
-	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "申鶴", Tag: shenhe, Origin: c.AliasImport}))
+	testkit.Must(t, l.PutAlias(ctx, 0, c.Alias{Text: "申鶴", Tag: shenhe, Origin: c.AliasImport}))
 	got, err := l.Aliases(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 1 || got[0].Tag != shenhe || got[0].Origin != c.AliasManual {
 		t.Errorf("aliases %+v: the alias stays with its tag, as it was made", got)
 	}
@@ -57,15 +59,15 @@ func testAnAliasKeepsItsOriginAndCheck(t *testing.T, l Store) {
 	l.SetClock(func() time.Time { return t0 })
 	shenhe := typedTag(t, l, c.TagCharacter, "Shenhe")
 	old := typedTag(t, l, c.TagCharacter, "shenhe (genshin impact)")
-	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "shenhe genshin", Tag: shenhe, Origin: c.AliasReview, Site: "danbooru"}))
-	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "シェンヘ", Tag: shenhe}))
-	must(t, l.CheckAlias(ctx, 0, "シェンヘ"))
+	testkit.Must(t, l.PutAlias(ctx, 0, c.Alias{Text: "shenhe genshin", Tag: shenhe, Origin: c.AliasReview, Site: "danbooru"}))
+	testkit.Must(t, l.PutAlias(ctx, 0, c.Alias{Text: "シェンヘ", Tag: shenhe}))
+	testkit.Must(t, l.CheckAlias(ctx, 0, "シェンヘ"))
 	if err := l.CheckAlias(ctx, 0, "nobody"); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("checking an unknown alias: %v", err)
 	}
-	must(t, l.MergeTags(ctx, 0, old, shenhe))
+	testkit.Must(t, l.MergeTags(ctx, 0, old, shenhe))
 	got, err := l.Aliases(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	want := []c.Alias{
 		{Text: "shenhe (genshin impact)", Tag: shenhe, Origin: c.AliasMerge},
 		{Text: "shenhe genshin", Tag: shenhe, Origin: c.AliasReview, Site: "danbooru"},
@@ -86,20 +88,20 @@ func testACharacterHasAnyNumberOfSeries(t *testing.T, l Store) {
 	stay, fgo := typedTag(t, l, c.TagSeries, "Fate/stay night"), typedTag(t, l, c.TagSeries, "Fate/Grand Order")
 	saber, rin := typedTag(t, l, c.TagCharacter, "Saber"), typedTag(t, l, c.TagCharacter, "Rin")
 	coat := typedTag(t, l, c.TagGeneral, "coat")
-	must(t, l.SetSeries(ctx, 0, saber, []c.TagID{fgo, stay, fgo}))
-	must(t, l.SetSeries(ctx, 0, rin, []c.TagID{stay}))
+	testkit.Must(t, l.SetSeries(ctx, 0, saber, []c.TagID{fgo, stay, fgo}))
+	testkit.Must(t, l.SetSeries(ctx, 0, rin, []c.TagID{stay}))
 
 	both := []c.TagID{min(stay, fgo), max(stay, fgo)}
 	if got := tagByID(t, l)[saber].Series; !slices.Equal(got, both) {
 		t.Errorf("Saber's series %v, want %v", got, both)
 	}
 	series, err := l.Series(ctx, []c.TagID{saber, rin, coat})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagID][]c.TagID{saber: both, rin: {stay}}; !reflect.DeepEqual(series, want) {
 		t.Errorf("series %v, want %v", series, want)
 	}
 	chars, err := l.Characters(ctx, stay)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []c.TagID{min(saber, rin), max(saber, rin)}; !slices.Equal(chars, want) {
 		t.Errorf("characters of stay night %v, want %v", chars, want)
 	}
@@ -112,7 +114,7 @@ func testACharacterHasAnyNumberOfSeries(t *testing.T, l Store) {
 			t.Errorf("%s: %v, want ErrNoRow", name, err)
 		}
 	}
-	must(t, l.SetSeries(ctx, 0, saber, nil))
+	testkit.Must(t, l.SetSeries(ctx, 0, saber, nil))
 	if got := tagByID(t, l)[saber].Series; got != nil {
 		t.Errorf("cleared, Saber has %v", got)
 	}
@@ -122,23 +124,23 @@ func testSeriesFollowTheKindsAndTheMerge(t *testing.T, l Store) {
 	stay, fate := typedTag(t, l, c.TagSeries, "stay night"), typedTag(t, l, c.TagSeries, "Fate")
 	fgo := typedTag(t, l, c.TagSeries, "FGO")
 	saber, rin := typedTag(t, l, c.TagCharacter, "Saber"), typedTag(t, l, c.TagCharacter, "Rin")
-	must(t, l.SetSeries(ctx, 0, saber, []c.TagID{stay, fgo}))
-	must(t, l.SetSeries(ctx, 0, rin, []c.TagID{stay, fate}))
+	testkit.Must(t, l.SetSeries(ctx, 0, saber, []c.TagID{stay, fgo}))
+	testkit.Must(t, l.SetSeries(ctx, 0, rin, []c.TagID{stay, fate}))
 
-	must(t, l.MergeTags(ctx, 0, stay, fate)) // stay night's characters go to Fate
-	must(t, l.DeleteTag(ctx, 0, fgo))
+	testkit.Must(t, l.MergeTags(ctx, 0, stay, fate)) // stay night's characters go to Fate
+	testkit.Must(t, l.DeleteTag(ctx, 0, fgo))
 	series, err := l.Series(ctx, []c.TagID{saber, rin})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagID][]c.TagID{saber: {fate}, rin: {fate}}; !reflect.DeepEqual(series, want) {
 		t.Errorf("after the merge and the delete: %v, want %v", series, want)
 	}
 	_, err = l.PutTag(ctx, 0, c.Tag{ID: rin, Type: c.TagPerson, Name: "Rin"})
-	must(t, err)
+	testkit.Must(t, err)
 	if chars, _ := l.Characters(ctx, fate); !slices.Equal(chars, []c.TagID{saber}) {
 		t.Errorf("a character that became a person kept its series: %v", chars)
 	}
 	_, err = l.PutTag(ctx, 0, c.Tag{ID: fate, Type: c.TagMeta, Name: "Fate", Series: []c.TagID{fgo}})
-	must(t, err)
+	testkit.Must(t, err)
 	if series, _ := l.Series(ctx, []c.TagID{saber}); len(series) != 0 {
 		t.Errorf("a series that became meta kept its characters: %v", series)
 	}
@@ -153,15 +155,15 @@ func testRelatedCountsConfirmedLibraryTags(t *testing.T, l Store) {
 	shenhe := typedTag(t, l, c.TagCharacter, "Shenhe")
 	xyz, abc := typedTag(t, l, c.TagArtist, "xyz"), typedTag(t, l, c.TagArtist, "abc")
 	ganyu := typedTag(t, l, c.TagCharacter, "Ganyu")
-	must(t, l.SetState(ctx, 0, append([]c.FileID{outside}, ids[:3]...), shenhe, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{ids[0], ids[1], outside}, xyz, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{ids[2]}, abc, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{ids[2]}, ganyu, c.TagRejected))
-	must(t, l.SetState(ctx, 0, []c.FileID{ids[3]}, ganyu, c.TagConfirmed)) // not with Shenhe
-	must(t, saveMerge(l, ids[1], c.MergeResult{Assignments: []c.TagAssignment{suggestion(abc, 0.9)}}))
+	testkit.Must(t, l.SetState(ctx, 0, append([]c.FileID{outside}, ids[:3]...), shenhe, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{ids[0], ids[1], outside}, xyz, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{ids[2]}, abc, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{ids[2]}, ganyu, c.TagRejected))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{ids[3]}, ganyu, c.TagConfirmed)) // not with Shenhe
+	testkit.Must(t, saveMerge(l, ids[1], c.MergeResult{Assignments: []c.TagAssignment{suggestion(abc, 0.9)}}))
 
 	got, err := l.Related(ctx, shenhe, c.NsfwAll)
-	must(t, err)
+	testkit.Must(t, err)
 	want := []c.TagCooccurrence{{Tag: xyz, Files: 2}, {Tag: abc, Files: 1}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("related to Shenhe %+v, want %+v: confirmed on both, library files only", got, want)
@@ -172,7 +174,7 @@ func testRelatedCountsConfirmedLibraryTags(t *testing.T, l Store) {
 }
 
 func testNameKindsAreReplacedWhole(t *testing.T, l Store) {
-	must(t, l.PutNameKinds(ctx, []c.NameKind{
+	testkit.Must(t, l.PutNameKinds(ctx, []c.NameKind{
 		{Key: "xyz", Kind: c.TagArtist, Files: 34},
 		{Key: "xyz", Kind: c.TagCharacter, Files: 2},
 		{Key: "xyz", Kind: c.TagGeneral, Files: 2},
@@ -180,7 +182,7 @@ func testNameKindsAreReplacedWhole(t *testing.T, l Store) {
 		{Key: "none", Kind: c.TagArtist},
 	}))
 	got, err := l.NameKinds(ctx, []string{"xyz", "none", "other"})
-	must(t, err)
+	testkit.Must(t, err)
 	want := map[string][]c.NameKind{"xyz": {
 		{Key: "xyz", Kind: c.TagArtist, Files: 34},
 		{Key: "xyz", Kind: c.TagCharacter, Files: 2},
@@ -189,9 +191,9 @@ func testNameKindsAreReplacedWhole(t *testing.T, l Store) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("name kinds %+v, want %+v", got, want)
 	}
-	must(t, l.PutNameKinds(ctx, []c.NameKind{{Key: "new", Kind: c.TagPerson, Files: 3}}))
+	testkit.Must(t, l.PutNameKinds(ctx, []c.NameKind{{Key: "new", Kind: c.TagPerson, Files: 3}}))
 	got, err = l.NameKinds(ctx, []string{"xyz", "old", "new"})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[string][]c.NameKind{"new": {{Key: "new", Kind: c.TagPerson, Files: 3}}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("after a new census %+v, want %+v", got, want)
 	}
@@ -203,9 +205,9 @@ func testANewNameKeepsItsKindSource(t *testing.T, l Store) {
 		Kind: c.ReviewUnresolved, Type: c.TagArtist, Key: "xyz", Score: 0.8, KindSource: c.KindStated,
 		Proposed: &c.Tag{Type: c.TagCharacter, Name: "Saber", Series: []c.TagID{4, 9}},
 	}
-	must(t, saveMerge(l, ids[0], c.MergeResult{Review: []c.ReviewItem{item}}))
+	testkit.Must(t, saveMerge(l, ids[0], c.MergeResult{Review: []c.ReviewItem{item}}))
 	got, err := l.ReviewItems(ctx, c.ReviewUnresolved, -1)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 1 || got[0].KindSource != c.KindStated || !slices.Equal(got[0].Proposed.Series, []c.TagID{4, 9}) {
 		t.Errorf("review items %+v", got)
 	}
@@ -224,22 +226,22 @@ func recheckItem(file c.FileID, tag c.TagID, alias string) c.ReviewItem {
 func testCheckAgainOutlivesTheMerge(t *testing.T, l Store) {
 	ids := libFiles(t, l, 3)
 	shenhe := typedTag(t, l, c.TagCharacter, "Shenhe")
-	must(t, l.SetState(ctx, 0, ids, shenhe, c.TagConfirmed))
-	must(t, l.PutRecheck(ctx, []c.ReviewItem{
+	testkit.Must(t, l.SetState(ctx, 0, ids, shenhe, c.TagConfirmed))
+	testkit.Must(t, l.PutRecheck(ctx, []c.ReviewItem{
 		recheckItem(ids[0], shenhe, "xyz"), recheckItem(ids[1], shenhe, "xyz"), recheckItem(999, shenhe, "xyz"),
 	}))
-	must(t, l.PutRecheck(ctx, []c.ReviewItem{recheckItem(ids[1], shenhe, "xyz")})) // replaces its own
-	must(t, saveMerge(l, ids[0], c.MergeResult{}))
+	testkit.Must(t, l.PutRecheck(ctx, []c.ReviewItem{recheckItem(ids[1], shenhe, "xyz")})) // replaces its own
+	testkit.Must(t, saveMerge(l, ids[0], c.MergeResult{}))
 	_, err := l.SaveMerges(ctx, []c.MergeOutput{{File: ids[1]}})
-	must(t, err)
+	testkit.Must(t, err)
 
 	counts, err := l.ReviewCounts(ctx, c.NsfwAll)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := (c.ReviewCounts{Recheck: 2, Files: 2}); counts != want {
 		t.Errorf("counts %+v, want %+v: the merge keeps Check again", counts, want)
 	}
 	groups, total, err := l.ReviewGroups(ctx, c.ReviewRecheck, c.ReviewFilter{}, 0, 10)
-	must(t, err)
+	testkit.Must(t, err)
 	want := []c.ReviewGroup{{
 		Kind: c.ReviewRecheck, Key: c.ReviewKey([]c.TagID{shenhe}), Type: c.TagCharacter, Name: "xyz",
 		Files: 2, Score: 1, Sample: ids[0],
@@ -247,9 +249,9 @@ func testCheckAgainOutlivesTheMerge(t *testing.T, l Store) {
 	if total != 1 || !reflect.DeepEqual(groups, want) {
 		t.Errorf("groups %+v (%d), want %+v", groups, total, want)
 	}
-	must(t, l.ResolveRecheck(ctx, ids[:1], shenhe))
+	testkit.Must(t, l.ResolveRecheck(ctx, ids[:1], shenhe))
 	files, err := l.ReviewGroupFiles(ctx, c.ReviewRecheck, c.ReviewKey([]c.TagID{shenhe}))
-	must(t, err)
+	testkit.Must(t, err)
 	if len(files) != 1 || files[0].File != ids[1] {
 		t.Errorf("after the answer on one file: %+v", files)
 	}
@@ -263,10 +265,10 @@ func testSourceAuthorsAreListedOnce(t *testing.T, l Store) {
 		{Site: "x", PostURL: "https://x/2"},
 	} {
 		_, err := l.PutSource(ctx, s)
-		must(t, err)
+		testkit.Must(t, err)
 	}
 	got, err := l.SourceAuthors(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []string{"abc", "xyz", "xyz_art"}; !slices.Equal(got, want) {
 		t.Errorf("authors %v, want %v", got, want)
 	}

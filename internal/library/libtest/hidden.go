@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -14,7 +16,7 @@ import (
 func testHiddenFilesAreLeftOutUnlessShown(t *testing.T, l Store) {
 	hidden := entry("h.png", 5, t0.Add(3*time.Hour))
 	hidden.Hidden = true
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0), hidden}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0), hidden}))
 	dir, _ := l.EnsureDir(ctx, p("/lib/a"))
 	at := c.Query{Dirs: []c.DirID{dir.ID}, Order: oldestFirst}
 
@@ -30,7 +32,7 @@ func testHiddenFilesAreLeftOutUnlessShown(t *testing.T, l Store) {
 	}
 
 	hidden.Hidden = false
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0), hidden}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0), hidden}))
 	if got := query(t, l, at); !slices.Equal(got, shown) {
 		t.Errorf("after the mark went: %v, want %v", got, shown)
 	}
@@ -43,9 +45,9 @@ func testHiddenFolderIsLeftOutUnlessShown(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
 	root, _ := l.EnsureDir(ctx, p("/lib/a"))
 	deep, _ := l.EnsureDir(ctx, p("/lib/a/deep"))
-	must(t, l.UpsertScan(ctx, p("/lib/a/deep/below"), []c.ScanEntry{entry("d.png", 1, t0.Add(4*time.Hour))}))
-	must(t, l.SetLibrary(ctx, root.ID, true))
-	must(t, l.SetDirHidden(ctx, deep.ID, true))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a/deep/below"), []c.ScanEntry{entry("d.png", 1, t0.Add(4*time.Hour))}))
+	testkit.Must(t, l.SetLibrary(ctx, root.ID, true))
+	testkit.Must(t, l.SetDirHidden(ctx, deep.ID, true))
 
 	if kids, _ := l.ChildDirs(ctx, root.ID); len(kids) != 1 || !kids[0].Hidden {
 		t.Errorf("the hidden child in the tree: %+v", kids)
@@ -64,7 +66,7 @@ func testHiddenFolderIsLeftOutUnlessShown(t *testing.T, l Store) {
 		t.Errorf("the hidden folder asked for itself: %v", got)
 	}
 
-	must(t, l.SetDirHidden(ctx, deep.ID, false))
+	testkit.Must(t, l.SetDirHidden(ctx, deep.ID, false))
 	if got, _ := l.Dir(ctx, deep.ID); got.Hidden {
 		t.Errorf("the mark did not come off")
 	}

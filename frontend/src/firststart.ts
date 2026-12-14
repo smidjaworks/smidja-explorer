@@ -4,6 +4,7 @@
 // library folder; while NSFW files are hidden the only one may be, so it
 // does not come back for that.
 
+import { samePath } from "./folderpath";
 import * as boot from "./boot";
 import * as nsfw from "./nsfwshown";
 import * as s from "./state";
@@ -16,5 +17,5 @@ export const shown = (): boolean =>
 export function startName(): string | undefined {
   const here = s.location.value?.dir;
   const start = boot.startDir();
-  return here && start && here.path.toLowerCase() === start.path.toLowerCase() ? here.name : undefined;
+  return here && start && samePath(here.path, start.path) ? here.name : undefined;
 }

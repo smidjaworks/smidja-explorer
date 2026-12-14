@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -223,33 +224,26 @@ func TestPassSplitsByTheLibrarysArtists(t *testing.T) {
 		t.Fatal(err)
 	}
 	d, err := lib.EnsureDir(ctx, root)
-	must(t, err)
-	must(t, lib.SetLibrary(ctx, d.ID, true))
+	testkit.Must(t, err)
+	testkit.Must(t, lib.SetLibrary(ctx, d.ID, true))
 	at := time.Unix(1, 0)
-	must(t, lib.UpsertScan(ctx, root, []c.ScanEntry{{Name: name, Kind: c.KindImage, Size: 1, CreatedAt: at, ModifiedAt: at}}))
+	testkit.Must(t, lib.UpsertScan(ctx, root, []c.ScanEntry{{Name: name, Kind: c.KindImage, Size: 1, CreatedAt: at, ModifiedAt: at}}))
 	ids, err := lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}})
-	must(t, err)
+	testkit.Must(t, err)
 	_, err = lib.PutTag(ctx, 0, c.Tag{Type: c.TagArtist, Name: "painter"})
-	must(t, err)
+	testkit.Must(t, err)
 	other, err := lib.PutTag(ctx, 0, c.Tag{Type: c.TagArtist, Name: "o. artist"})
-	must(t, err)
-	must(t, lib.PutAlias(ctx, 0, c.Alias{Text: "other artist", Tag: other, Origin: c.AliasManual}))
+	testkit.Must(t, err)
+	testkit.Must(t, lib.PutAlias(ctx, 0, c.Alias{Text: "other artist", Tag: other, Origin: c.AliasManual}))
 	tally, err := Reader{Lib: lib, Files: platformtest.NewFake()}.NewPass().Read(ctx, ids)
-	must(t, err)
+	testkit.Must(t, err)
 	if tally.Read != 1 {
 		t.Fatalf("tally %+v", tally)
 	}
 	ev, err := lib.EvidenceFor(ctx, ids[0])
-	must(t, err)
+	testkit.Must(t, err)
 	cl, _ := claimOf(t, c.SourceRead{Evidence: ev}, c.ProducerFilename)
 	if len(cl.Names) != 2 || cl.Names[0].Text != "painter" || cl.Names[1].Text != "other_artist" {
 		t.Errorf("names %+v", cl.Names)
-	}
-}
-
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
 	}
 }

@@ -3,6 +3,7 @@
 // before the first one found; why there is none, with the button that asks
 // for one; who wrote it, the folder's name and how alike it is.
 
+import { lastPart } from "../folderpath";
 import type { JSX } from "preact";
 import type { DescriptionRow } from "../api";
 import * as describing from "../describing";
@@ -78,7 +79,7 @@ export function writerOf(row: DescriptionRow): string {
 }
 
 /** The name of the folder a path ends in. */
-export const folderOf = (path: string): string => path.split("\\").findLast((part) => part !== "") ?? path;
+export const folderOf = (path: string): string => lastPart(path);
 
 /** A sentence is searched by its meaning: each row has how alike it is. */
 export const byMeaning = (): boolean => dv.query.value.by === "meaning" && dv.query.value.text.trim() !== "";

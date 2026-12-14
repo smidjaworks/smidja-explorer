@@ -3,6 +3,7 @@
 // removes them. They are a filter over the open folder's tab: opening another
 // folder leaves it.
 
+import { comparePaths, driveOf as driveOfPath } from "./folderpath";
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
 import * as identity from "./identity";
@@ -132,13 +133,11 @@ const choosable = (): ReadonlySet<number> => new Set((list.value ?? []).filter((
 
 /** The list by folder, as the table groups it: the folders away first, then by path; last seen first within a folder. */
 export function byFolder(files: readonly api.MissingFile[]): api.MissingFile[] {
-  return [...files].sort(
-    (a, b) => Number(isAway(b)) - Number(isAway(a)) || a.dirPath.toLowerCase().localeCompare(b.dirPath.toLowerCase()),
-  );
+  return [...files].sort((a, b) => Number(isAway(b)) - Number(isAway(a)) || comparePaths(a.dirPath, b.dirPath));
 }
 
 /** The drive of a path, as E:, or the path itself when it has none. */
-export const driveOf = (path: string): string => /^[A-Za-z]:/.exec(path)?.[0] ?? path;
+export const driveOf = (path: string): string => driveOfPath(path) || path;
 
 /** The places away, each with how many of its files the list holds: a drive not connected by its drive, a library folder not found by the file's folder. */
 export function awayPlaces(files: readonly api.MissingFile[]): { why: string; where: string; count: number }[] {

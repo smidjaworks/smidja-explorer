@@ -311,7 +311,7 @@ func TestAToolWithoutItsRuntimeStaysOff(t *testing.T) {
 	must(t, r.x.Switch(tctx, id, false))
 	r.plat.Found = nil
 	err := r.x.Switch(tctx, id, true)
-	if reason(err) != api.ReasonExtensionRuntime || apiValue(err, "status") != "no_entry" {
+	if reason(err) != api.ReasonExtensionRuntime || apptest.Value(err, "status") != "no_entry" {
 		t.Errorf("switched on without its program: %v", err)
 	}
 }
@@ -356,7 +356,7 @@ func TestADockerImageIsPulledBeforeTheFirstStart(t *testing.T) {
 	r, id := newToolRig(t, dockerRun())
 	pull := []string{`C:\docker\docker.exe`, "pull", dockerRun().Image}
 	err := r.action(id)
-	if reason(err) != api.ReasonExtensionStart || apiValue(err, "why") != whyPull || len(r.plat.started()) != 0 {
+	if reason(err) != api.ReasonExtensionStart || apptest.Value(err, "why") != whyPull || len(r.plat.started()) != 0 {
 		t.Fatalf("started with a pull that failed: %v", err)
 	}
 	r.plat.Outputs[strings.Join(pull, " ")] = "pulled"

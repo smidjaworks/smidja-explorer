@@ -2,7 +2,6 @@ package exchanges
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,6 +11,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/exchange"
 
 	c "reflib/internal/contracts"
@@ -280,13 +280,12 @@ func TestImportRefusesANewerOrForeignFile(t *testing.T) {
 	newer := filepath.Join(dir, "newer.jsonl")
 	must(t, os.WriteFile(newer, []byte(`{"format":"reflib-export","version":3,"roots":[]}`+"\n"), 0o644))
 	err := r.core.startImport(newer, nil)
-	var e *api.APIError
-	if !errors.As(err, &e) || e.Reason != api.ReasonExportNewer || e.Values["version"] != "3" || e.Values["supported"] != "2" {
+	if apptest.Reason(err) != api.ReasonExportNewer || apptest.Value(err, "version") != "3" || apptest.Value(err, "supported") != "2" {
 		t.Errorf("newer: %v", err)
 	}
 	other := filepath.Join(dir, "notes.txt")
 	must(t, os.WriteFile(other, []byte("hello\n"), 0o644))
-	if err := r.core.startImport(other, nil); !errors.As(err, &e) || e.Reason != api.ReasonNotExport {
+	if err := r.core.startImport(other, nil); apptest.Reason(err) != api.ReasonNotExport {
 		t.Errorf("not an export: %v", err)
 	}
 	if r.core.Now().ID != 0 {

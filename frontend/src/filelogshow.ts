@@ -6,12 +6,12 @@ import * as api from "./api";
 import * as missing from "./missing";
 import { say } from "./notice";
 import * as problem from "./problem";
-import { lastPart } from "./folderpath";
+import { folderPath, lastPart } from "./folderpath";
 import { showInFolder } from "./queuefiles";
 import * as tabs from "./tabs";
 
 /** The folder a path is in. */
-const folderOf = (p: string): string => p.slice(0, Math.max(0, Math.max(p.lastIndexOf("\\"), p.lastIndexOf("/"))));
+const folderOf = folderPath;
 
 /** Where an entry's file is now: where a move put it, else its path. */
 const pathOf = (e: api.FileLogEntry): string => (e.to !== "" ? e.to : e.path);

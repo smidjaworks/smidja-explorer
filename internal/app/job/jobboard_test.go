@@ -10,6 +10,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -27,7 +28,7 @@ func lineIn(lines []api.JobStatus, kind string) (api.JobStatus, bool) {
 // boardStatus is every line of the board, or the test fails.
 func boardStatus(t *testing.T, b *JobBoard) []api.JobStatus {
 	t.Helper()
-	lines, err := b.Status(tctx)
+	lines, err := b.Status(testkit.Ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,21 +106,21 @@ func checkLine(t *testing.T, lines []api.JobStatus, kind, state, reason string) 
 
 func TestJobsProgressIsSentAtMostOnceASecondAndEndsWithTheLast(t *testing.T) {
 	b := NewJobBoard(memlib.New())
-	ev := &events{}
+	ev := &testkit.Events{}
 	b.Every = 200 * time.Millisecond
-	b.UseEmit(ev.add)
+	b.UseEmit(ev.Add)
 	l := b.Line(api.JobSearch, "")
 	l.Start(100)
 	start := time.Now()
 	for range 50 {
 		l.Add(1)
 	}
-	eventually(t, "the last count is sent", func() bool {
-		last, _ := ev.last(api.EvJobsProgress).(api.JobsProgress)
+	testkit.Eventually(t, "the last count is sent", func() bool {
+		last, _ := ev.Last(api.EvJobsProgress).(api.JobsProgress)
 		st, _ := lineIn(last.Jobs, api.JobSearch)
 		return st.Done == 50
 	})
-	if n, most := ev.count(api.EvJobsProgress), int(time.Since(start)/b.Every)+1; n > most {
+	if n, most := ev.Count(api.EvJobsProgress), int(time.Since(start)/b.Every)+1; n > most {
 		t.Errorf("%d events in %s, at most %d", n, time.Since(start), most)
 	}
 }
@@ -127,8 +128,8 @@ func TestJobsProgressIsSentAtMostOnceASecondAndEndsWithTheLast(t *testing.T) {
 func TestRecentActivityKeepsTheLastTwentyPassesNewestFirst(t *testing.T) {
 	b := NewJobBoard(memlib.New())
 	b.Join = 0 // every pass a row of its own
-	ev := &events{}
-	b.UseEmit(ev.add)
+	ev := &testkit.Events{}
+	b.UseEmit(ev.Add)
 	l := b.Line(api.JobHash, "")
 	for i := range 25 {
 		l.Begin(i + 1)
@@ -151,7 +152,7 @@ func TestRecentActivityKeepsTheLastTwentyPassesNewestFirst(t *testing.T) {
 	if n := len(b.Activity(3)); n != 3 {
 		t.Errorf("Activity(3) gave %d", n)
 	}
-	if n := ev.count(api.EvJobsActivity); n != 26 {
+	if n := ev.Count(api.EvJobsActivity); n != 26 {
 		t.Errorf("%d jobs.activity events, want one per pass", n)
 	}
 }
@@ -185,7 +186,7 @@ func TestTheLastFinishOutlivesARestart(t *testing.T) {
 	b.Line(api.JobPrune, "").End(nil)
 
 	again := NewJobBoard(lib)
-	if err := again.Load(tctx); err != nil {
+	if err := again.Load(testkit.Ctx); err != nil {
 		t.Fatal(err)
 	}
 	again.Models = func(context.Context) ([]api.JobStatus, error) {
@@ -214,7 +215,7 @@ func TestTheJobsWithoutABoardReportToNoOne(t *testing.T) {
 	l.Wait(api.JobWaitQuiet)
 	l.End(nil)
 	var b *JobBoard
-	if st, err := b.Status(tctx); err != nil || len(st) != 0 || b.Line(api.JobScan, "") != nil {
+	if st, err := b.Status(testkit.Ctx); err != nil || len(st) != 0 || b.Line(api.JobScan, "") != nil {
 		t.Errorf("a nil board: %v %v", st, err)
 	}
 }

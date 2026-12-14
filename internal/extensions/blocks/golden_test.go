@@ -1,18 +1,15 @@
 package blocks
 
 import (
-	"bytes"
 	"encoding/json"
-	"flag"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"reflib/internal/extensions"
+	"reflib/internal/testkit/golden"
 )
-
-var update = flag.Bool("update", false, "write testdata/golden from the checked views")
 
 // vocabulary is the fake library's tags.
 var vocabulary = map[string]bool{"cat": true, "bamboo": true, "ink wash": true, "sleeping": true}
@@ -69,8 +66,8 @@ func useCaseEnv(t *testing.T, manifest string) Env {
 	return env
 }
 
-// golden is what a golden file holds.
-type golden struct {
+// goldenView is what a golden file holds.
+type goldenView struct {
 	Place    string   `json:"place"`
 	View     View     `json:"view"`
 	Problems []string `json:"problems"`
@@ -94,7 +91,7 @@ func TestEveryUseCaseViewAgainstItsGolden(t *testing.T) {
 			if err != nil {
 				t.Fatalf("refused: %v", err)
 			}
-			compareGolden(t, name, golden{Place: env.Place, View: v, Problems: lines(ps)})
+			compareGolden(t, name, goldenView{Place: env.Place, View: v, Problems: lines(ps)})
 		})
 	}
 }
@@ -109,7 +106,7 @@ func lines(ps []extensions.Problem) []string {
 }
 
 // compareGolden writes or compares testdata/golden/<name>.json.
-func compareGolden(t *testing.T, name string, g golden) {
+func compareGolden(t *testing.T, name string, g goldenView) {
 	t.Helper()
 	got, err := json.MarshalIndent(g, "", "  ")
 	if err != nil {
@@ -117,20 +114,5 @@ func compareGolden(t *testing.T, name string, g golden) {
 	}
 	got = append(got, '\n')
 	file := filepath.Join("testdata", "golden", name+".json")
-	if *update {
-		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(file, got, 0o600); err != nil {
-			t.Fatal(err)
-		}
-		return
-	}
-	want, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatalf("%v (go test -update writes it)", err)
-	}
-	if !bytes.Equal(got, want) {
-		t.Errorf("%s differs from the checked view (go test -update writes it):\n%s", file, got)
-	}
+	golden.Compare(t, file, got)
 }

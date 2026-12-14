@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
 import { rejection } from "../test/fakeApi";
 import { modelOf, modelsStateOf } from "../test/fakeModels";
+import { flush } from "../test/flush";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -266,7 +267,7 @@ describe("the tag manager's counts (ADR 0051)", () => {
     (await import("../app")).listenToChanges();
     api.managedTags.mockClear();
     fake.tagsChanged([101]);
-    await new Promise((r) => setTimeout(r, 10));
+    await flush();
     expect(api.managedTags).not.toHaveBeenCalled();
     fake.countsChanged({ suggested: true });
     await vi.waitFor(() => expect(api.managedTags).toHaveBeenCalledTimes(1));

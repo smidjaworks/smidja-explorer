@@ -4,6 +4,7 @@
 // not be written. The toast is Notice.tsx's, the pill Exchange.tsx's. The
 // only markup written here is layout.
 
+import { baseName } from "../folderpath";
 import type { JSX } from "preact";
 import * as api from "../api";
 import * as ex from "../exchange";
@@ -27,14 +28,11 @@ import {
 /** The width of the dialog, as board 118 draws it. */
 const WIDTH = 560;
 
-/** The last part of a path. */
-const leafOf = (path: string): string => path.slice(path.lastIndexOf("\\") + 1) || path;
-
 /** The dialog's title: beside how many pictures, and in which folder for a folder. */
 function titleOf(scope: api.MetadataScope, plan: api.MetadataPlan | null): string {
   if (!plan) return t("metafiles.title");
   if (scope.dir !== 0 && plan.folder) {
-    return t("metafiles.title.dir", { count: plan.pictures, name: leafOf(plan.folder) });
+    return t("metafiles.title.dir", { count: plan.pictures, name: baseName(plan.folder) });
   }
   return t("metafiles.title.files", { count: plan.pictures });
 }

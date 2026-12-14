@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -35,22 +37,22 @@ var nsfwTests = map[string]func(*testing.T, Store){
 func nsfwTag(t *testing.T, l Store) c.TagID {
 	t.Helper()
 	id, err := l.NsfwTag(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	return id
 }
 
 // markFiles marks files NSFW themselves.
 func markFiles(t *testing.T, l Store, files ...c.FileID) {
 	t.Helper()
-	must(t, l.SetState(ctx, 0, files, nsfwTag(t, l), c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, files, nsfwTag(t, l), c.TagConfirmed))
 }
 
 // markDir marks a folder NSFW and returns its ID.
 func markDir(t *testing.T, l Store, path string) c.DirID {
 	t.Helper()
 	d, err := l.EnsureDir(ctx, p(path))
-	must(t, err)
-	must(t, l.SetDirsNsfw(ctx, 0, []c.DirID{d.ID}, true))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetDirsNsfw(ctx, 0, []c.DirID{d.ID}, true))
 	return d.ID
 }
 
@@ -58,7 +60,7 @@ func markDir(t *testing.T, l Store, path string) c.DirID {
 func counting(t *testing.T, l Store, files ...c.FileID) map[c.FileID]c.FileNsfw {
 	t.Helper()
 	got, err := l.NsfwOf(ctx, files)
-	must(t, err)
+	testkit.Must(t, err)
 	return got
 }
 
@@ -85,7 +87,7 @@ func testTheTagNsfwComesWithTheApp(t *testing.T, l Store) {
 	if _, err := l.DeleteEmptyTags(ctx, 0); err != nil || tagByID(t, l)[id].Name != c.NsfwName {
 		t.Errorf("the tag went with the empty ones: %v", err)
 	}
-	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "adult", Tag: id}))
+	testkit.Must(t, l.PutAlias(ctx, 0, c.Alias{Text: "adult", Tag: id}))
 	if got := aliasesOf(t, l); got["adult"] != id {
 		t.Errorf("its other names: %v", got)
 	}
@@ -118,18 +120,18 @@ func testOnlyAConfirmedTagCounts(t *testing.T, l Store) {
 	ids := libFiles(t, l, 3)
 	tag := nsfwTag(t, l)
 	_, err := l.SaveMerges(ctx, []c.MergeOutput{{File: ids[0], Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(tag, 0.9)}}}})
-	must(t, err)
-	must(t, l.SetState(ctx, 0, ids[1:2], tag, c.TagRejected))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetState(ctx, 0, ids[1:2], tag, c.TagRejected))
 	markFiles(t, l, ids[2])
 	if got, want := counting(t, l, ids...), (map[c.FileID]c.FileNsfw{ids[2]: {Own: true}}); !maps.Equal(got, want) {
 		t.Errorf("counting: %v, want %v", got, want)
 	}
-	same(t, "shown", query(t, l, c.Query{Nsfw: c.NsfwHide, Order: oldestFirst}), ids[:2])
-	same(t, "alone", query(t, l, c.Query{Nsfw: c.NsfwOnly}), ids[2:])
+	testkit.Same(t, "shown", query(t, l, c.Query{Nsfw: c.NsfwHide, Order: oldestFirst}), ids[:2])
+	testkit.Same(t, "alone", query(t, l, c.Query{Nsfw: c.NsfwOnly}), ids[2:])
 	if got := query(t, l, c.Query{}); len(got) != 3 {
 		t.Errorf("a query that does not ask leaves some out: %v", got)
 	}
-	must(t, l.TakeOff(ctx, 0, ids[2:], tag))
+	testkit.Must(t, l.TakeOff(ctx, 0, ids[2:], tag))
 	if got := counting(t, l, ids...); len(got) != 0 {
 		t.Errorf("after the tag is off: %v", got)
 	}
@@ -142,32 +144,32 @@ func testAMarkedFolderCountsAtAnyDepth(t *testing.T, l Store) {
 	if got := counting(t, l, a, b, cc); got[a] != (c.FileNsfw{By: lib}) || got[cc] != (c.FileNsfw{By: lib}) {
 		t.Errorf("by the folder: %v", got)
 	}
-	must(t, l.SetDirsNsfw(ctx, 0, []c.DirID{deep.ID}, true))
+	testkit.Must(t, l.SetDirsNsfw(ctx, 0, []c.DirID{deep.ID}, true))
 	if got := counting(t, l, cc)[cc]; got.By != deep.ID {
 		t.Errorf("by the nearest folder: %v, want %d", got, deep.ID)
 	}
 	d, err := l.Dir(ctx, deep.ID)
-	must(t, err)
+	testkit.Must(t, err)
 	if !d.Nsfw || d.NsfwBy != deep.ID {
 		t.Errorf("the marked folder: %+v", d)
 	}
-	must(t, l.SetDirsNsfw(ctx, 0, []c.DirID{deep.ID}, false))
+	testkit.Must(t, l.SetDirsNsfw(ctx, 0, []c.DirID{deep.ID}, false))
 	kids, err := l.ChildDirs(ctx, lib)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(kids) != 1 || kids[0].Nsfw || kids[0].NsfwBy != lib {
 		t.Errorf("a folder below a marked one: %+v", kids)
 	}
 	ensured, err := l.EnsureDirs(ctx, []string{p("/lib/a/new"), p("/lib/out")})
-	must(t, err)
+	testkit.Must(t, err)
 	if ensured[0].NsfwBy != lib || ensured[1].NsfwBy != 0 {
 		t.Errorf("new folders: %+v", ensured)
 	}
-	same(t, "shown", query(t, l, c.Query{Nsfw: c.NsfwHide}), nil)
+	testkit.Same(t, "shown", query(t, l, c.Query{Nsfw: c.NsfwHide}), nil)
 	if got := query(t, l, c.Query{Nsfw: c.NsfwOnly, Dirs: []c.DirID{deep.ID}}); len(got) != 1 {
 		t.Errorf("alone, in the folder: %v", got)
 	}
 	marked, err := l.NsfwDirs(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(marked) != 1 || marked[0].ID != lib {
 		t.Errorf("marked folders: %+v", marked)
 	}
@@ -183,14 +185,14 @@ func testMarkedFoldersAreUndone(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	d, _ := l.DirByPath(ctx, p("/lib/a"))
 	step := newStep(t, l, "nsfw.mark")
-	must(t, l.SetDirsNsfw(ctx, step, []c.DirID{d.ID}, true))
+	testkit.Must(t, l.SetDirsNsfw(ctx, step, []c.DirID{d.ID}, true))
 	_, err := l.UndoStep(ctx, step)
-	must(t, err)
+	testkit.Must(t, err)
 	if got := counting(t, l, a); len(got) != 0 {
 		t.Errorf("after the undo: %v", got)
 	}
 	_, err = l.RedoStep(ctx, step)
-	must(t, err)
+	testkit.Must(t, err)
 	if got := counting(t, l, a); got[a].By != d.ID {
 		t.Errorf("after the redo: %v", got)
 	}
@@ -201,12 +203,12 @@ func testNsfwLeavesEveryCount(t *testing.T, l Store) {
 	lib := markLibrary(t, l, "/lib")
 	a, b, cc := fill(t, l)
 	tags := makeTags(t, l, "x", "y")
-	must(t, l.SetState(ctx, 0, []c.FileID{a, b, cc}, tags[0], c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{a, cc}, tags[1], c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a, b, cc}, tags[0], c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a, cc}, tags[1], c.TagConfirmed))
 	col, err := l.CreateCollection(ctx, 0, "poses")
-	must(t, err)
+	testkit.Must(t, err)
 	_, err = l.AddToCollection(ctx, 0, col.ID, []c.FileID{a, b, cc})
-	must(t, err)
+	testkit.Must(t, err)
 	makeSeq(t, l, "knight", []c.SequenceStep{{File: a}, {File: b}})
 	markFiles(t, l, a)
 	markDir(t, l, "/lib/a/deep")
@@ -217,23 +219,23 @@ func testNsfwLeavesEveryCount(t *testing.T, l Store) {
 		"one folder":  {Nsfw: c.NsfwHide, Dirs: []c.DirID{lib}, Recursive: true},
 	} {
 		got, err := l.CountTagsIn(ctx, q)
-		must(t, err)
+		testkit.Must(t, err)
 		if want := map[c.TagID]int{tags[0]: 1}; !maps.Equal(got, want) {
 			t.Errorf("%s: tags %v, want %v", name, got, want)
 		}
 		uses, err := l.CountTagUsesIn(ctx, q)
-		must(t, err)
+		testkit.Must(t, err)
 		if want := map[c.TagID]c.TagUse{tags[0]: {Confirmed: 1}}; !maps.Equal(uses, want) {
 			t.Errorf("%s: uses %v, want %v", name, uses, want)
 		}
 	}
 	only, err := l.CountTagsIn(ctx, c.Query{Nsfw: c.NsfwOnly})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagID]int{tags[0]: 2, tags[1]: 2, nsfwTag(t, l): 1}; !maps.Equal(only, want) {
 		t.Errorf("alone: %v, want %v", only, want)
 	}
 	cols, err := l.Collections(ctx, c.NsfwHide)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(cols) != 2 || cols[1].Files != 1 {
 		t.Errorf("collections: %+v", cols)
 	}
@@ -241,7 +243,7 @@ func testNsfwLeavesEveryCount(t *testing.T, l Store) {
 		t.Errorf("sequences of one shown step: %+v, %v", n, err)
 	}
 	related, err := l.Related(ctx, tags[0], c.NsfwHide)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(related) != 0 {
 		t.Errorf("related: %v", related)
 	}
@@ -256,16 +258,16 @@ func testNsfwLeavesTheReview(t *testing.T, l Store) {
 		{File: ids[1], Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(tags[0], 0.5), suggestion(tags[1], 0.5)}, Review: []c.ReviewItem{item}}},
 	}
 	_, err := l.SaveMerges(ctx, out)
-	must(t, err)
+	testkit.Must(t, err)
 	markFiles(t, l, ids[1])
 
 	counts, err := l.ReviewCounts(ctx, c.NsfwHide)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := (c.ReviewCounts{Suggested: 1, Files: 1}); counts != want {
 		t.Errorf("counts: %+v, want %+v", counts, want)
 	}
 	groups, total, err := l.ReviewGroups(ctx, c.ReviewSuggested, c.ReviewFilter{Nsfw: c.NsfwHide}, 0, 10)
-	must(t, err)
+	testkit.Must(t, err)
 	if total != 1 || len(groups) != 1 || groups[0].Files != 1 || groups[0].Sample != ids[0] {
 		t.Errorf("suggestions: %d of %+v", total, groups)
 	}
@@ -273,7 +275,7 @@ func testNsfwLeavesTheReview(t *testing.T, l Store) {
 		t.Errorf("new names: %d of %+v, %v", total, groups, err)
 	}
 	suggested, err := l.SuggestedCounts(ctx, c.NsfwHide)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagID]int{tags[0]: 1}; !maps.Equal(suggested, want) {
 		t.Errorf("suggested: %v, want %v", suggested, want)
 	}
@@ -286,21 +288,21 @@ func testNsfwLeavesTheBatchesAndSites(t *testing.T, l Store) {
 		read(t, l, id, "v1", "pixiv", "")
 	}
 	mixed, err := l.CreateBatch(ctx, c.Batch{Dir: lib, StartedAt: t0}, []c.FileID{a, b})
-	must(t, err)
+	testkit.Must(t, err)
 	alone, err := l.CreateBatch(ctx, c.Batch{Dir: lib, StartedAt: t0.Add(time.Hour)}, []c.FileID{cc})
-	must(t, err)
+	testkit.Must(t, err)
 	markFiles(t, l, a)
 	markDir(t, l, "/lib/a/deep")
 
 	page, total, err := l.BatchPage(ctx, 0, 10, c.NsfwHide)
-	must(t, err)
+	testkit.Must(t, err)
 	if total != 1 || len(page) != 1 || page[0].ID != mixed || page[0].FileCount != 1 {
 		t.Errorf("page: %d of %+v", total, page)
 	}
 	list, err := l.BatchList(ctx, c.BatchQuery{Nsfw: c.NsfwHide})
-	must(t, err)
+	testkit.Must(t, err)
 	briefs, err := l.BatchBriefs(ctx, c.BatchQuery{Nsfw: c.NsfwHide})
-	must(t, err)
+	testkit.Must(t, err)
 	if !reflect.DeepEqual(list, page) || len(briefs) != 1 {
 		t.Errorf("list %+v, briefs %+v", list, briefs)
 	}
@@ -311,17 +313,17 @@ func testNsfwLeavesTheBatchesAndSites(t *testing.T, l Store) {
 		t.Errorf("its file says so: %v", err)
 	}
 	pictures, err := l.BatchPictures(ctx, []c.BatchID{mixed, alone}, 4, c.NsfwHide)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.BatchID][]c.FileID{mixed: {b}}; !reflect.DeepEqual(pictures, want) {
 		t.Errorf("pictures: %v, want %v", pictures, want)
 	}
 	sites, err := l.SiteCounts(ctx, c.NsfwHide)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []c.SiteCount{{Site: "pixiv", Files: 1}}; !reflect.DeepEqual(sites, want) {
 		t.Errorf("sites: %v, want %v", sites, want)
 	}
 	described, err := l.CountDescriptions(ctx, "m", []string{"png"}, c.NsfwHide)
-	must(t, err)
+	testkit.Must(t, err)
 	if described.Images != 1 || described.None != 1 {
 		t.Errorf("descriptions: %+v", described)
 	}
@@ -336,7 +338,7 @@ func testNsfwLeavesTheFolders(t *testing.T, l Store) {
 	deep := markDir(t, l, "/lib/a/deep")
 	ids := []c.DirID{dirA.ID, deep}
 	kids, err := l.HasChildren(ctx, ids, true, c.NsfwHide)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(kids) != 0 {
 		t.Errorf("a folder with only a marked one below it can be opened: %v", kids)
 	}
@@ -344,7 +346,7 @@ func testNsfwLeavesTheFolders(t *testing.T, l Store) {
 		t.Error("while they are shown it can")
 	}
 	counts, err := l.FileCounts(ctx, ids, true, c.NsfwHide)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.DirID]int{dirA.ID: 2}; !maps.Equal(counts, want) {
 		t.Errorf("files: %v, want %v", counts, want)
 	}
@@ -354,7 +356,7 @@ func testAMarkGoesWithAMoveInTheApp(t *testing.T, l Store) {
 	_, _, cc := fill(t, l)
 	deep := markDir(t, l, "/lib/a/deep")
 	out, _ := l.EnsureDir(ctx, p("/lib/other"))
-	must(t, l.MoveDir(ctx, deep, out.ID, "renamed"))
+	testkit.Must(t, l.MoveDir(ctx, deep, out.ID, "renamed"))
 	if got := counting(t, l, cc)[cc]; got.By != deep {
 		t.Errorf("after the move: %v", got)
 	}
@@ -369,13 +371,13 @@ func testAMarkGoesWithAMoveInTheApp(t *testing.T, l Store) {
 func testAMarkedFileRenamedOutsideStays(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
 	markFiles(t, l, a, b)
-	must(t, l.MarkGone(ctx, nil, []c.FileID{a}))
-	must(t, l.UpsertScan(ctx, p("/lib/new"), []c.ScanEntry{entry("a2.png", 30, t0), entry("b2.png", 10, t0.Add(time.Hour)), entry("z.png", 99, t0)}))
+	testkit.Must(t, l.MarkGone(ctx, nil, []c.FileID{a}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/new"), []c.ScanEntry{entry("a2.png", 30, t0), entry("b2.png", 10, t0.Add(time.Hour)), entry("z.png", 99, t0)}))
 	got := shownNames(t, l)
 	if want := map[string]bool{"b2.png": true, "c.png": true, "z.png": true}; !maps.Equal(got, want) {
 		t.Errorf("gone, then found: shown %v, want %v", got, want)
 	}
-	must(t, l.MarkGone(ctx, nil, []c.FileID{b}))
+	testkit.Must(t, l.MarkGone(ctx, nil, []c.FileID{b}))
 	got = shownNames(t, l)
 	if want := map[string]bool{"c.png": true, "z.png": true}; !maps.Equal(got, want) {
 		t.Errorf("found, then gone: shown %v, want %v", got, want)
@@ -395,8 +397,8 @@ func shownNames(t *testing.T, l Store) map[string]bool {
 func testAMarkedFolderRenamedOutsideStays(t *testing.T, l Store) {
 	fill(t, l)
 	deep := markDir(t, l, "/lib/a/deep")
-	must(t, l.MarkGone(ctx, []c.DirID{deep}, nil))
-	must(t, l.UpsertScan(ctx, p("/lib/a/renamed"), []c.ScanEntry{entry("c.png", 20, t0.Add(2*time.Hour))}))
+	testkit.Must(t, l.MarkGone(ctx, []c.DirID{deep}, nil))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a/renamed"), []c.ScanEntry{entry("c.png", 20, t0.Add(2*time.Hour))}))
 	if got := shownNames(t, l); got["c.png"] {
 		t.Errorf("a file of a renamed folder shows: %v", got)
 	}
@@ -406,8 +408,8 @@ func testAMarkedFolderRenamedOutsideStays(t *testing.T, l Store) {
 func testAFileTakenFromAMarkedFolderLeaves(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	markDir(t, l, "/lib/a")
-	must(t, l.MarkGone(ctx, nil, []c.FileID{a}))
-	must(t, l.UpsertScan(ctx, p("/lib/out"), []c.ScanEntry{entry("a.png", 30, t0)}))
+	testkit.Must(t, l.MarkGone(ctx, nil, []c.FileID{a}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/out"), []c.ScanEntry{entry("a.png", 30, t0)}))
 	if got := shownNames(t, l); !got["a.png"] {
 		t.Errorf("the file taken out is hidden: %v", got)
 	}
@@ -416,9 +418,9 @@ func testAFileTakenFromAMarkedFolderLeaves(t *testing.T, l Store) {
 func testAttachingKeepsAFoldersMark(t *testing.T, l Store) {
 	old := scanOne(t, l, "/lib/marked", "a.png", 10, "m1")
 	dir := markDir(t, l, "/lib/marked")
-	must(t, l.MarkGone(ctx, []c.DirID{dir}, nil))
+	testkit.Must(t, l.MarkGone(ctx, []c.DirID{dir}, nil))
 	found := scanOne(t, l, "/lib/elsewhere", "a.png", 11, "m1") // another size: not marked from the start
-	must(t, l.AttachFile(ctx, found, old))
+	testkit.Must(t, l.AttachFile(ctx, found, old))
 	if got := counting(t, l, old)[old]; !got.Own {
 		t.Errorf("a file of a marked folder that went, found again: %v", got)
 	}
@@ -432,7 +434,7 @@ func testNsfwTwinsFindARenamedFolder(t *testing.T, l Store) {
 	}
 	lib := markDir(t, l, "/lib")
 	got, err := l.NsfwTwins(ctx, entries)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 1 || got[0].Files != 2 || got[0].Dir.Name != "a" || got[0].Dir.NsfwBy != lib {
 		t.Errorf("twins: %+v", got)
 	}
@@ -442,7 +444,7 @@ func testPruneKeepsAMarkedFolder(t *testing.T, l Store) {
 	fill(t, l)
 	deep := markDir(t, l, "/lib/a/deep")
 	_, err := l.PruneVisited(ctx, time.Now().Add(time.Hour), nil)
-	must(t, err)
+	testkit.Must(t, err)
 	if _, err := l.Dir(ctx, deep); err != nil {
 		t.Errorf("a marked folder was pruned: %v", err)
 	}
@@ -454,16 +456,16 @@ func testNsfwAtKnowsThePaths(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
 	path := func(id c.FileID) string {
 		at, err := l.Path(ctx, id)
-		must(t, err)
+		testkit.Must(t, err)
 		return at
 	}
 	own, plain := path(a), path(b)
 	markFiles(t, l, a)
 	markDir(t, l, "/lib/a/deep")
-	must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0))
 	in := p("/lib/a/deep/Nudes/a.png")
 	got, err := l.NsfwAt(ctx, []string{plain, own, p("/lib/a/deep"), in, p("/lib/a/deep 2/a.png")})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := (map[string]bool{own: true, p("/lib/a/deep"): true, in: true}); !maps.Equal(got, want) {
 		t.Fatalf("counts at %v, want %v", got, want)
 	}

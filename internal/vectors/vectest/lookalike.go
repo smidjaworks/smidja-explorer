@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/testkit"
 	"reflib/internal/vectors"
 )
 
@@ -22,19 +23,12 @@ var lookalikeTests = map[string]func(*testing.T, c.VectorStore){
 	"ReplaceGroupsDropsTheOldOnes":    testReplaceGroupsDropsTheOldOnes,
 }
 
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 // neighboursOf is every neighbour list of a model, as EachNeighbours gives
 // them.
 func neighboursOf(t *testing.T, s c.VectorStore, model string) []c.Neighbours {
 	t.Helper()
 	var out []c.Neighbours
-	must(t, s.EachNeighbours(ctx, model, func(n c.Neighbours) error {
+	testkit.Must(t, s.EachNeighbours(ctx, model, func(n c.Neighbours) error {
 		out = append(out, n)
 		return nil
 	}))
@@ -56,8 +50,8 @@ func wantCells(t *testing.T, s c.VectorStore, model string, want ...[]float32) {
 func testCellsComeBackAtHalfPrecision(t *testing.T, s c.VectorStore) {
 	wantCells(t, s, modelA)
 	centres := [][]float32{{1, 0}, {0.1, 0.7071068}, {0, -1}}
-	must(t, s.PutCells(ctx, modelA, centres))
-	must(t, s.PutCells(ctx, modelB, [][]float32{{0, 0, 1}}))
+	testkit.Must(t, s.PutCells(ctx, modelA, centres))
+	testkit.Must(t, s.PutCells(ctx, modelB, [][]float32{{0, 0, 1}}))
 	wantCells(t, s, modelA, []float32{1, 0}, vectors.Rounded(centres[1]), []float32{0, -1})
 	wantCells(t, s, modelB, []float32{0, 0, 1})
 	centres[0][0] = 9 // the caller's buffer is not the store's
@@ -65,10 +59,10 @@ func testCellsComeBackAtHalfPrecision(t *testing.T, s c.VectorStore) {
 }
 
 func testPutCellsReplacesAModelsCells(t *testing.T, s c.VectorStore) {
-	must(t, s.PutCells(ctx, modelA, [][]float32{{1}, {2}, {3}}))
-	must(t, s.PutCells(ctx, modelA, [][]float32{{4}}))
+	testkit.Must(t, s.PutCells(ctx, modelA, [][]float32{{1}, {2}, {3}}))
+	testkit.Must(t, s.PutCells(ctx, modelA, [][]float32{{4}}))
 	wantCells(t, s, modelA, []float32{4})
-	must(t, s.PutCells(ctx, modelA, nil))
+	testkit.Must(t, s.PutCells(ctx, modelA, nil))
 	wantCells(t, s, modelA)
 }
 
@@ -78,8 +72,8 @@ func testNeighboursComeBackByFile(t *testing.T, s c.VectorStore) {
 	}
 	three := c.Neighbours{File: 3, Cell: 7, List: []c.Neighbour{{File: 1, Similarity: 0.95}, {File: 2, Similarity: 0.1}}}
 	one := c.Neighbours{File: 1, Cell: 0, List: []c.Neighbour{{File: 1 << 40, Similarity: 1}}}
-	must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{three, one}))
-	must(t, s.PutNeighbours(ctx, modelB, []c.Neighbours{{File: 2}}))
+	testkit.Must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{three, one}))
+	testkit.Must(t, s.PutNeighbours(ctx, modelB, []c.Neighbours{{File: 2}}))
 	got := neighboursOf(t, s, modelA)
 	want := []c.Neighbours{one, vectors.RoundedNeighbours(three)}
 	if !slices.EqualFunc(got, want, sameNeighbours) {
@@ -91,11 +85,11 @@ func testNeighboursComeBackByFile(t *testing.T, s c.VectorStore) {
 }
 
 func testPutNeighboursReplacesAFilesList(t *testing.T, s c.VectorStore) {
-	must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{
+	testkit.Must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{
 		{File: 1, Cell: 1, List: []c.Neighbour{{File: 2, Similarity: 0.5}}},
 		{File: 2, Cell: 1, List: []c.Neighbour{{File: 1, Similarity: 0.5}}},
 	}))
-	must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{{File: 1, Cell: 2, List: []c.Neighbour{{File: 3, Similarity: 0.25}}}}))
+	testkit.Must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{{File: 1, Cell: 2, List: []c.Neighbour{{File: 3, Similarity: 0.25}}}}))
 	got := neighboursOf(t, s, modelA)
 	want := []c.Neighbours{
 		{File: 1, Cell: 2, List: []c.Neighbour{{File: 3, Similarity: 0.25}}},
@@ -107,7 +101,7 @@ func testPutNeighboursReplacesAFilesList(t *testing.T, s c.VectorStore) {
 }
 
 func testEachNeighboursStopsAtAnError(t *testing.T, s c.VectorStore) {
-	must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{{File: 1}, {File: 2}, {File: 3}}))
+	testkit.Must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{{File: 1}, {File: 2}, {File: 3}}))
 	stop := errors.New("stop")
 	calls := 0
 	err := s.EachNeighbours(ctx, modelA, func(c.Neighbours) error {
@@ -122,8 +116,8 @@ func testEachNeighboursStopsAtAnError(t *testing.T, s c.VectorStore) {
 func testNeighboursOfTheFilesGiven(t *testing.T, s c.VectorStore) {
 	one := c.Neighbours{File: 1, Cell: 2, List: []c.Neighbour{{File: 3, Similarity: 0.25}}}
 	three := c.Neighbours{File: 3, Cell: 2, List: []c.Neighbour{{File: 1, Similarity: 0.25}}}
-	must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{three, one, {File: 2}}))
-	must(t, s.PutNeighbours(ctx, modelB, []c.Neighbours{{File: 4}}))
+	testkit.Must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{three, one, {File: 2}}))
+	testkit.Must(t, s.PutNeighbours(ctx, modelB, []c.Neighbours{{File: 4}}))
 	got, err := s.NeighboursOf(ctx, modelA, []c.FileID{3, 4, 1})
 	if want := []c.Neighbours{one, three}; err != nil || !slices.EqualFunc(got, want, sameNeighbours) {
 		t.Errorf("the lists of 3, 4 and 1:\n got %+v, %v\nwant %+v", got, err, want)
@@ -146,12 +140,12 @@ func wantGroups(t *testing.T, s c.VectorStore, offset, limit int, want ...c.Look
 
 func testGroupsLargestFirstAndPaged(t *testing.T, s c.VectorStore) {
 	wantGroups(t, s, 0, 10)
-	must(t, s.ReplaceGroups(ctx, modelA, []c.LookalikeGroup{
+	testkit.Must(t, s.ReplaceGroups(ctx, modelA, []c.LookalikeGroup{
 		{Medoid: 20, Members: []c.FileID{20, 21, 22}, Alike: 0.875, Tau: 0.85},
 		{Medoid: 11, Members: []c.FileID{10, 11, 12, 13}, Alike: 0.9, Tau: 0.87},
 		{Medoid: 5, Members: []c.FileID{5, 6, 7}, Alike: 0.8125, Tau: 0.85},
 	}))
-	must(t, s.ReplaceGroups(ctx, modelB, []c.LookalikeGroup{{Medoid: 1, Members: []c.FileID{1, 2, 3, 4, 5}}}))
+	testkit.Must(t, s.ReplaceGroups(ctx, modelB, []c.LookalikeGroup{{Medoid: 1, Members: []c.FileID{1, 2, 3, 4, 5}}}))
 	wantGroups(t, s, 0, 10,
 		c.LookalikeGroup{Medoid: 11, Size: 4, Alike: 0.9, Tau: 0.87},
 		c.LookalikeGroup{Medoid: 5, Size: 3, Alike: 0.8125, Tau: 0.85},
@@ -167,7 +161,7 @@ func testGroupsLargestFirstAndPaged(t *testing.T, s c.VectorStore) {
 }
 
 func testGroupOfGivesTheMembers(t *testing.T, s c.VectorStore) {
-	must(t, s.ReplaceGroups(ctx, modelA, []c.LookalikeGroup{
+	testkit.Must(t, s.ReplaceGroups(ctx, modelA, []c.LookalikeGroup{
 		{Medoid: 11, Members: []c.FileID{13, 11, 10}, Alike: 0.875, Tau: 0.89},
 		{Medoid: 5, Members: []c.FileID{5, 6, 7}},
 	}))
@@ -191,12 +185,12 @@ func testGroupOfGivesTheMembers(t *testing.T, s c.VectorStore) {
 }
 
 func testReplaceGroupsDropsTheOldOnes(t *testing.T, s c.VectorStore) {
-	must(t, s.ReplaceGroups(ctx, modelA, []c.LookalikeGroup{{Medoid: 1, Members: []c.FileID{1, 2, 3}}}))
-	must(t, s.ReplaceGroups(ctx, modelA, []c.LookalikeGroup{{Medoid: 3, Members: []c.FileID{3, 4, 5}}}))
+	testkit.Must(t, s.ReplaceGroups(ctx, modelA, []c.LookalikeGroup{{Medoid: 1, Members: []c.FileID{1, 2, 3}}}))
+	testkit.Must(t, s.ReplaceGroups(ctx, modelA, []c.LookalikeGroup{{Medoid: 3, Members: []c.FileID{3, 4, 5}}}))
 	wantGroups(t, s, 0, 10, c.LookalikeGroup{Medoid: 3, Size: 3})
 	if _, ok, _ := s.GroupOf(ctx, modelA, 1); ok {
 		t.Errorf("file 1 kept its old group")
 	}
-	must(t, s.ReplaceGroups(ctx, modelA, nil))
+	testkit.Must(t, s.ReplaceGroups(ctx, modelA, nil))
 	wantGroups(t, s, 0, 10)
 }

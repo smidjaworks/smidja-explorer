@@ -3,6 +3,7 @@
 // the end, and the banner when some files failed. Go does the work; this
 // keeps the last state of each transfer it reported.
 
+import { joinPath } from "./folderpath";
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
 import { subfoldersOf } from "./copyup";
@@ -222,7 +223,7 @@ export function closeBanner(): void {
 /** The failures as lines of text: the path, then why. */
 export function failureText(tr: api.Transfer): string {
   const line = (f: api.TransferFailure): string =>
-    t("transfer.failureLine", { path: `${f.dirPath}\\${f.name}`, why: t(`transfer.code.${codeOf(f.code)}`) });
+    t("transfer.failureLine", { path: joinPath(f.dirPath, f.name), why: t(`transfer.code.${codeOf(f.code)}`) });
   return (tr.failed ?? []).map(line).join("\n");
 }
 
