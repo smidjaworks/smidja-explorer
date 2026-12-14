@@ -502,9 +502,6 @@ func TestTheOwnersAnswersSurviveTheExport(t *testing.T) {
 	if pics, _ := b.core.Lib.TagPictures(ctx); len(pics) != 0 {
 		t.Errorf("pictures after the undo: %+v", pics)
 	}
-	if faces, _ := b.core.Lib.FileTagFaces(ctx, idsB[rels[1]]); len(faces) != 0 {
-		t.Errorf("answers after the undo: %+v", faces)
-	}
 }
 
 var (
@@ -513,10 +510,11 @@ var (
 	drawn     = [c.FacePoints]c.FacePoint{{X: 0.65, Y: 0.3}, {X: 0.75, Y: 0.3}, {X: 0.7, Y: 0.35}, {X: 0.66, Y: 0.45}, {X: 0.74, Y: 0.45}}
 )
 
-// putAnswers gives the library the owner's answers the export carries: a
-// person's faces answered Yes and No, a face marked not a face and one
-// drawn, a pair said not to be a sequence, and two tags' pictures, one
-// cut from a file that will not be on the other machine.
+// putAnswers gives the library the owner's answers: a person's faces
+// answered Yes and No and a face marked not a face and one drawn, which
+// stay on this computer (ADR 0081), and those the export carries: a pair
+// said not to be a sequence, and two tags' pictures, one cut from a file
+// that will not be on the other machine.
 func putAnswers(t *testing.T, lib c.Library, ids map[string]c.FileID, rels []string) {
 	t.Helper()
 	ctx := tctx
@@ -533,8 +531,8 @@ func putAnswers(t *testing.T, lib c.Library, ids map[string]c.FileID, rels []str
 	must(t, lib.SetTagPicture(ctx, 0, c.TagPicture{Tag: mira, From: c.TagPictureLibrary, File: ids[rels[7]], Box: rightFace, Cut: []byte("mira")}))
 }
 
-// checkAnswers checks the imported answers, with the library's own answer
-// for the first face kept.
+// checkAnswers checks the imported answers: the library's own answer for
+// the first face kept, and no answer about a face brought in.
 func checkAnswers(t *testing.T, b *exportRig, root string, rels []string, mira c.TagID) {
 	t.Helper()
 	ctx := tctx
@@ -542,15 +540,13 @@ func checkAnswers(t *testing.T, b *exportRig, root string, rels []string, mira c
 	if faces, _ := b.core.Lib.FileTagFaces(ctx, ids[rels[0]]); len(faces) != 1 || faces[0].Answer != c.FaceNo {
 		t.Errorf("the first face: %+v; want this library's No kept", faces)
 	}
-	want := []c.TagFace{{File: ids[rels[1]], Tag: mira, Box: rightFace.Rounded(), Answer: c.FaceNo}}
-	if faces, _ := b.core.Lib.FileTagFaces(ctx, ids[rels[1]]); !reflect.DeepEqual(faces, want) {
-		t.Errorf("the second face: %+v; want %+v", faces, want)
+	if faces, _ := b.core.Lib.FileTagFaces(ctx, ids[rels[1]]); len(faces) != 0 {
+		t.Errorf("the second face: %+v; want no answer brought in", faces)
 	}
 	marks, err := b.core.Lib.FaceMarks(ctx, []c.FileID{ids[rels[2]]})
 	must(t, err)
-	got := marks[ids[rels[2]]]
-	if len(got) != 2 || !got[0].Marks(c.FaceNotFace, leftFace) || !got[1].Marks(c.FaceDrawn, rightFace) || got[1].Points == nil || *got[1].Points != drawn {
-		t.Errorf("marks: %+v", got)
+	if got := marks[ids[rels[2]]]; len(got) != 0 {
+		t.Errorf("marks: %+v; want none brought in", got)
 	}
 	if nots, _ := b.core.Lib.SequenceNotPairs(ctx); !reflect.DeepEqual(nots, []c.DuplicatePair{c.PairOf(ids[rels[3]], ids[rels[4]])}) {
 		t.Errorf("pairs not a sequence: %v", nots)

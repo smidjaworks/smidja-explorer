@@ -12,10 +12,9 @@ import (
 
 // The owner's answers the export writes besides the tags and the
 // duplicates (ADR 0046 §4): the pictures given to tags (ADR 0078), on
-// their tag's line; the pairs said not to be a sequence (ADR 0061 §3), on
-// the line of each pair's first file; the answers for a file's faces and
-// the faces marked (ADR 0065 §6, §8), on the file's line. The faces'
-// vectors and the groups of unnamed faces stay on this computer (ADR 0070).
+// their tag's line; and the pairs said not to be a sequence (ADR 0061 §3),
+// on the line of each pair's first file. Nothing of faces goes out (ADR
+// 0065 §1, 0081).
 
 // readTagPictures reads the tags' pictures with their copies, and where
 // the file of each one cut from the library is.
@@ -97,37 +96,5 @@ func (k *Exchanges) anchors(ctx context.Context, v *exportVocab, files []c.FileI
 	return out, nil
 }
 
-// faceAnswers are the owner's answers about the faces of a chunk of files.
-type faceAnswers struct {
-	faces map[c.FileID][]c.TagFace
-	marks map[c.FileID][]c.FaceMark
-}
-
-// readFaceAnswers reads the answers about the faces of the files.
-func (k *Exchanges) readFaceAnswers(ctx context.Context, files []c.FileID) (faceAnswers, error) {
-	faces, err := k.Lib.TagFacesOf(ctx, files)
-	if err != nil {
-		return faceAnswers{}, err
-	}
-	marks, err := k.Lib.FaceMarks(ctx, files)
-	return faceAnswers{faces: faces, marks: marks}, err
-}
-
-// putFaces writes a file's answers about its faces on its line, and notes
-// the tags they name.
-func (w *exportWriter) putFaces(line *exchange.File, id c.FileID) {
-	for _, f := range w.answers.faces[id] {
-		line.Faces = append(line.Faces, exchange.FaceAnswer{Tag: int(f.Tag), Box: boxLine(f.Box), Answer: string(f.Answer)})
-		w.tags[f.Tag] = true
-	}
-	for _, m := range w.answers.marks[id] {
-		mark := exchange.FaceMark{Kind: string(m.Kind), Box: boxLine(m.Box), At: base.Ms(m.At)}
-		if m.Points != nil {
-			mark.Points = conv.Map(m.Points[:], func(p c.FacePoint) exchange.Point { return exchange.Point{X: p.X, Y: p.Y} })
-		}
-		line.FaceMarks = append(line.FaceMarks, mark)
-	}
-}
-
-// boxLine is a box as the export writes it.
+// boxLine is the part cut for a tag's picture as the export writes it.
 func boxLine(b c.FaceBox) exchange.Box { return exchange.Box{X: b.X, Y: b.Y, W: b.W, H: b.H} }

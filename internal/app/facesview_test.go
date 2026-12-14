@@ -1,8 +1,6 @@
 package app
 
 import (
-	"context"
-	"reflect"
 	"slices"
 	"testing"
 
@@ -13,9 +11,8 @@ import (
 )
 
 // The Faces view (ADR 0070, board 151) through the scheduler's fakes: the
-// gate, the sets, Name… (its faces out of their group at once, the groups
-// made again in the background) and Not the same person (the groups made
-// again at once).
+// gate, the sets, Name… and Not the same person, and the groups made
+// again at once.
 
 // facesOf gives the files' first faces vectors of one person, the
 // direction dir: alike among themselves and unlike another direction's.
@@ -131,17 +128,8 @@ func TestTheFacesViewListsEachFaceInOneSet(t *testing.T) {
 func TestNamingAGroupMakesAPersonAndTheGroupLeaves(t *testing.T) {
 	t.Parallel()
 	v := newFaceView(t)
-	reads := 0
-	read := v.r.core.FaceGroups.census
-	v.r.core.FaceGroups.census = func(ctx context.Context) (*faceCensus, error) {
-		reads++
-		return read(ctx)
-	}
 	bea, err := v.svc.Name(refsOf(v.ring[0]), 0, "Bea")
 	must(t, err)
-	if reads != 0 {
-		t.Errorf("the name read the census %d times; the groups are made again in the background", reads)
-	}
 	tag, err := v.r.core.knownTag(tctx, bea)
 	must(t, err)
 	if tag.Type != c.TagPerson || !tag.ByFace {
@@ -150,13 +138,6 @@ func TestNamingAGroupMakesAPersonAndTheGroupLeaves(t *testing.T) {
 	got := v.overview(t)
 	if len(got.Groups) != 1 || len(got.People) != 2 || got.People[1].Name != "Bea" || got.People[1].Faces != 3 {
 		t.Errorf("after Name…: %+v and %+v", got.People, got.Groups)
-	}
-	if rows, err := v.svc.People([]int64{bea}); err != nil || len(rows) != 1 || !reflect.DeepEqual(rows[0], got.People[1]) {
-		t.Errorf("Bea's row read alone: %+v, %v; the overview's %+v", rows, err, got.People[1])
-	}
-	must(t, v.r.core.FaceGroups.Refresh(tctx)) // the job, in the background
-	if again := v.overview(t); len(again.Groups) != 1 || again.People[1].Faces != 3 {
-		t.Errorf("after the groups were made again: %+v and %+v", again.People, again.Groups)
 	}
 	for _, f := range v.ring[0] {
 		said, err := v.r.lib.FileTagFaces(tctx, f)
@@ -171,41 +152,6 @@ func TestNamingAGroupMakesAPersonAndTheGroupLeaves(t *testing.T) {
 	must(t, v.r.core.FaceGroups.Refresh(tctx))
 	if got := v.overview(t); len(got.Groups) != 2 || len(got.People) != 1 {
 		t.Errorf("after the undo: %+v and %+v", got.People, got.Groups)
-	}
-}
-
-// Name… on part of a group: the face named leaves it at once; a group
-// named down to fewer faces than a group holds is no longer listed, its
-// other faces in no group until the groups are made again.
-func TestNamingPartOfAGroupLeavesTheRest(t *testing.T) {
-	t.Parallel()
-	v := newFaceView(t)
-	before := v.overview(t)
-	rep := before.Groups[0].Group
-	_, err := v.svc.Name([]api.FaceRef{rep}, int64(v.anna), "")
-	must(t, err)
-	got := v.overview(t)
-	if len(got.Groups) != 1 || got.Groups[0].Group != before.Groups[1].Group || got.People[0].Faces != 4 || got.Loose != before.Loose+2 {
-		t.Errorf("a group of three less one named: %+v, anna %+v, loose %d", got.Groups, got.People[0], got.Loose)
-	}
-}
-
-// A group without faces taken is named by the first face left, and is no
-// group with fewer than a group holds; a group none was taken from is
-// the same.
-func TestAGroupWithoutTheFacesTaken(t *testing.T) {
-	t.Parallel()
-	ref := func(f int) c.FaceRef { return c.FaceRef{File: c.FileID(f), Face: 1} }
-	g := c.FaceGroup{Face: ref(1), Members: []c.FaceRef{ref(1), ref(2), ref(3), ref(4)}, Size: 4}
-	got, ok := groupWithout(g, map[c.FaceRef]bool{ref(1): true})
-	if !ok || got.Face != ref(2) || got.Size != 3 || len(g.Members) != 4 {
-		t.Errorf("less its first face: %+v, %v; the group held %+v", got, ok, g)
-	}
-	if _, ok := groupWithout(g, map[c.FaceRef]bool{ref(2): true, ref(3): true}); ok {
-		t.Error("two faces left are a group")
-	}
-	if same, ok := groupWithout(g, map[c.FaceRef]bool{ref(9): true}); !ok || same.Face != g.Face || same.Size != 4 {
-		t.Errorf("none taken: %+v", same)
 	}
 }
 

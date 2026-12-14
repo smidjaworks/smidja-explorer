@@ -33,11 +33,10 @@ import (
 // match says so (FaceMatch.Fitted) and the job runs soon (Soon), reads
 // the census of the new fit and swaps it in whole, and faces.changed says
 // whether new suggestions wait. Until then the person is among those
-// whose suggestions are being made again (Changing, Awaited). A name for
-// faces is put in the same way, its faces taken out of their groups. The
-// answers whose faces go where only the stores say (Not the same person,
-// an answer taken back, a tag's switch, an undo) still regroup at once
-// (Regroup).
+// whose suggestions are being made again (Changing, Awaited). The
+// answers that need the groups themselves made again (a name for faces,
+// Not the same person, an answer taken back, a tag's switch, an undo)
+// still regroup at once (Regroup).
 
 // faceGroupSettle is how long the job waits after the last kick.
 const faceGroupSettle = time.Minute

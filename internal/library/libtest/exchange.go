@@ -62,19 +62,16 @@ func testExportListsTheFilesWithTheOwnersWork(t *testing.T, l Store) {
 }
 
 // ownersAnswers gives new files the owner's answers that make a file
-// exported: a face answered for a person, a face marked not a face, a
-// pair said not to be a sequence, and a tag's picture cut from one.
+// exported: a pair said not to be a sequence, and a tag's picture cut
+// from one.
 func ownersAnswers(t *testing.T, l Store, tag c.TagID) []c.FileID {
 	t.Helper()
 	var files []c.FileID
-	for i, name := range []string{"face.jpg", "notface.jpg", "notseq1.jpg", "notseq2.jpg", "cut.jpg"} {
+	for i, name := range []string{"notseq1.jpg", "notseq2.jpg", "cut.jpg"} {
 		files = append(files, scanOne(t, l, "D:/Refs", name, int64(20+i), ""))
 	}
-	who := person(t, l, "Mira")
-	must(t, l.SetTagFace(ctx, 0, c.TagFace{File: files[0], Tag: who, Box: faceLeft, Answer: c.FaceNo}))
-	must(t, l.SetFaceMark(ctx, 0, c.FaceMark{File: files[1], Kind: c.FaceNotFace, Box: faceLeft}))
-	must(t, l.AddSequenceNots(ctx, 0, []c.DuplicatePair{{A: files[2], B: files[3]}}))
-	must(t, l.SetTagPicture(ctx, 0, cutFrom(tag, files[4], "webp")))
+	must(t, l.AddSequenceNots(ctx, 0, []c.DuplicatePair{{A: files[0], B: files[1]}}))
+	must(t, l.SetTagPicture(ctx, 0, cutFrom(tag, files[2], "webp")))
 	return files
 }
 

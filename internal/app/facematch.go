@@ -170,14 +170,12 @@ func (k *Core) useFaceMatch(cl *Classifier) {
 }
 
 // faceChanged has a tag fitted again by face soon, and its examples
-// looked at: its switch or an answer for a face changed. The count of the
-// pictures left to look at is the caller's to forget: an answer for a
-// face found changes none of them (the face's picture was looked at), a
-// switch or a name may.
+// looked at: its switch or an answer for a face changed.
 func (k *Core) faceChanged(ctx context.Context, tag c.TagID) {
 	if err := k.Lib.MarkClassifierDue(ctx, []c.TagID{tag}); err != nil {
 		facesLog.Error("marking a tag due for the match by face", "err", err)
 	}
+	k.faceLeft.forget()
 	if k.Classifier != nil {
 		k.Classifier.Kick()
 	}

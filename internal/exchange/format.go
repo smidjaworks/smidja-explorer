@@ -148,20 +148,14 @@ type TagPicture struct {
 	SetAt int64  `json:"setAt,omitempty"` // Unix milliseconds
 }
 
-// Box is a part of a picture as fractions of its width and height, after
-// its orientation tag and before the owner's turn: a face's box, or the
-// part cut for a tag's picture.
+// Box is the part of a picture cut for a tag's picture, as fractions of
+// its width and height, after its orientation tag and before the owner's
+// turn.
 type Box struct {
 	X float64 `json:"x"`
 	Y float64 `json:"y"`
 	W float64 `json:"w"`
 	H float64 `json:"h"`
-}
-
-// Point is a place in a picture, as a Box's fractions.
-type Point struct {
-	X float64 `json:"x"`
-	Y float64 `json:"y"`
 }
 
 // Link is a tag's link: an http or https address and the owner's title.
@@ -328,12 +322,6 @@ type File struct {
 	// §3), each pair on the line of its first file. A reader before it
 	// ignores it.
 	NotSequence []Anchor `json:"notSequence,omitempty"`
-	// Faces are the owner's answers for the file's faces and a person tag
-	// (ADR 0065 §6); FaceMarks the faces marked not a face or drawn (ADR
-	// 0065 §8). Each face is named by its box. A reader before them
-	// ignores them.
-	Faces     []FaceAnswer `json:"faces,omitempty"`
-	FaceMarks []FaceMark   `json:"faceMarks,omitempty"`
 	// Unmatched is why an import did not match the file, in a file of the
 	// rest (Header.Rest): an api.Unmatched code.
 	Unmatched string `json:"unmatched,omitempty"`
@@ -386,24 +374,6 @@ type Answer struct {
 	Path   string `json:"path"`
 	MD5    string `json:"md5,omitempty"`
 	Answer string `json:"answer"`
-}
-
-// FaceAnswer is the owner's answer for a face of the file and a tag, by
-// the tag's ID in the file: "yes", the face is the tag's person, or "no".
-type FaceAnswer struct {
-	Tag    int    `json:"tag"`
-	Box    Box    `json:"box"`
-	Answer string `json:"answer"`
-}
-
-// FaceMark is the owner's mark on a face of the file: "not_face" or
-// "drawn", with the five points found in a face drawn when any were, and
-// when it was made (Unix milliseconds, 0 when not known).
-type FaceMark struct {
-	Kind   string  `json:"kind"`
-	Box    Box     `json:"box"`
-	Points []Point `json:"points,omitempty"`
-	At     int64   `json:"at,omitempty"`
 }
 
 // Anchor is another file, named by its root, path and MD5, as an Answer

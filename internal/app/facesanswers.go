@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
@@ -12,9 +13,7 @@ import (
 
 // The owner's answers in the Faces view (ADR 0070 §4): Name… and This
 // is…, which say who faces are, and Not the same person. Each is one step
-// of undo. A name is put into what the view reads before it returns
-// (faceSaid, named) and the groups follow in the background; Not the same
-// person makes the groups again at once.
+// of undo, and the groups are made again at once.
 
 func errFaceGone() error {
 	return fail(api.APINotFound, api.ReasonFaceGone, "This face is no longer among those found", nil)
@@ -97,7 +96,8 @@ func (k *Core) nameFaces(ctx context.Context, step c.StepID, cen *faceCensus, sp
 		return 0, err
 	}
 	confirm := []c.TagDecision{{Tag: t.ID, State: c.TagConfirmed}}
-	if err := faceError(k.Lib.SettleTags(ctx, step, filesOf(spots), confirm), t); err != nil {
+	files := slices.Compact(slices.Sorted(slices.Values(conv.Map(spots, func(s c.FaceSpot) c.FileID { return s.File }))))
+	if err := faceError(k.Lib.SettleTags(ctx, step, files, confirm), t); err != nil {
 		return 0, err
 	}
 	for _, sp := range spots {
@@ -157,19 +157,17 @@ func (k *Core) takeBackOthers(ctx context.Context, step c.StepID, cen *faceCensu
 }
 
 // named tells what Name… changed: the tag made, the files' tags, the
-// faces put into what the view reads, out of their groups, the count of
-// the pictures left forgotten (the switch may have come on), and the
-// person's fit due; the groups are made again in the background, after
-// the fit (faceSaid).
+// person's fit, and the groups made again.
 func (k *Core) named(ctx context.Context, tag c.TagID, made c.Tag, spots []c.FaceSpot) {
 	if made.Name != "" {
 		logError("faces: a new person's name", k.tagVocab().vocabularyChanged(nil, tag, tagkey.Alias(made.Name)))
 	}
-	k.TagsChanged.Add(conv.Plain(filesOf(spots))...)
+	for _, sp := range spots {
+		k.TagsChanged.Add(int64(sp.File))
+	}
 	k.MergeDue()
-	k.FaceGroups.Said(faceSaid{tag: tag, spots: spots, yes: true, named: true})
-	k.faceLeft.forget()
 	k.faceChanged(ctx, tag)
+	logError("faces: the groups after an answer", k.FaceGroups.Regroup(ctx))
 }
 
 // Apart says the faces are not the same person as the face from

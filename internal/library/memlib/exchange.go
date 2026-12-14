@@ -77,9 +77,9 @@ func (l *Library) holdsWork(f *c.File) bool {
 	return len(l.anchorsOf(f.ID)) > 0 || l.holdsAnswers(f.ID)
 }
 
-// holdsAnswers says whether the owner answered about a face of the file,
-// said it is not together with another in a sequence, or cut a tag's
-// picture from it. The caller holds mu.
+// holdsAnswers says whether the owner said the file is not together with
+// another in a sequence, or cut a tag's picture from it. The caller holds
+// mu.
 func (l *Library) holdsAnswers(id c.FileID) bool {
 	for p := range l.seqNot {
 		if p.A == id || p.B == id {
@@ -91,7 +91,7 @@ func (l *Library) holdsAnswers(id c.FileID) bool {
 			return true
 		}
 	}
-	return l.hasFaceAnswers(id)
+	return false
 }
 
 // ownTags says whether a file has a tag confirmed or rejected. The caller

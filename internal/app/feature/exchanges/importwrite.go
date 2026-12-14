@@ -33,7 +33,6 @@ type importWriter struct {
 	answers []pendingAnswer     // answers whose two files may both be matched
 	anchors []pendingAnchor     // look-alike answers whose two files may both be matched
 	nots    []pendingNot        // pairs said not to be a sequence, whose two files may both be matched
-	faceIn  faceLines           // the answers about the matched files' faces
 	keyHere map[string]c.FileID // root/path of a matched line -> its file here
 	rest    *exchange.Writer    // the lines not matched
 	restOut *os.File
@@ -74,7 +73,6 @@ func (k *Exchanges) writeImport(ctx context.Context, run *importRun) error {
 	}
 	defer k.Undo.Send()
 	w := &importWriter{run: run, step: step, places: map[int][]placed{}, keyHere: map[string]c.FileID{}}
-	w.faceIn = faceLines{faces: map[c.FileID][]c.TagFace{}, marks: map[c.FileID][]c.FaceMark{}}
 	w.result = api.ImportResult{
 		Matched: len(run.matches), LeftOut: run.leftOut, Step: int64(step), SkippedAliases: []api.SkippedAlias{},
 	}
@@ -103,7 +101,7 @@ func (k *Exchanges) writeImport(ctx context.Context, run *importRun) error {
 		return err
 	}
 	for _, settle := range []func(context.Context, *importWriter) error{
-		k.settleSequences, k.settleSequenceNots, k.settleFaces, k.settleTagPictures,
+		k.settleSequences, k.settleSequenceNots, k.settleTagPictures,
 	} {
 		if err := settle(ctx, w); err != nil {
 			return err
