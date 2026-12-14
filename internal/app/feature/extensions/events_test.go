@@ -380,8 +380,12 @@ func TestARefusedEventCallDropsWhatWaits(t *testing.T) {
 		return reach == api.ExtensionNeedsRuntime
 	}
 	apptest.EventuallyWithin(t, slow, "the runtime refused", needs)
+	looked := r.plat.looks()
 	// Nothing waits and no flush is due: none will look for the runtime.
 	apptest.EventuallyWithin(t, slow, "the hubs quiet", func() bool { return hubsQuiet(r.x) })
+	if again := r.plat.looks(); again != looked {
+		t.Errorf("the runtime looked for %d times more after the refusal", again-looked)
+	}
 }
 
 // hubsQuiet says whether no hub of x has a change waiting or a flush due

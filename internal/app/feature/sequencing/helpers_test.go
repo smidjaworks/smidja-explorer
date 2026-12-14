@@ -14,7 +14,6 @@ import (
 var (
 	tctx   = apptest.Ctx
 	must   = apptest.Must
-	aRun   = apptest.ARun
 	reason = apptest.Reason
 )
 
