@@ -205,12 +205,6 @@ var notRun = map[string][]string{
 		"RemoveExtension", "DropExtensionResults",
 	},
 	"the folders the sequence finders looked at, and the owner's labelled pairs": {"LookedAtSequences", "RecordSequenceLabels"},
-	// Not run, a finding for the owner (test review 2026-12-14): with a
-	// candidate chosen it is AttachFile, which marks the files, but it
-	// tells nothing, in both stores; called after a candidate went
-	// missing, it moves the tag uses, the review, sites, suggested and
-	// "in view" counts unmarked. Its row is 0 until that is decided.
-	"the row of a file, as AttachFile": {"ResolveIdentityChoice"},
 }
 
 // notRunNames are the names in notRun.
