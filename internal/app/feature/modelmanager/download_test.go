@@ -232,6 +232,48 @@ func TestAFullDriveStopsADownloadBeforeItStarts(t *testing.T) {
 	}
 }
 
+// A drive that fills while a download runs pauses it as a full drive
+// when the rest cannot be written, with its part kept; once there is room
+// again it goes on from the part.
+func TestADriveThatFillsMidDownloadPausesItWithThePartKept(t *testing.T) {
+	t.Parallel()
+	d := downloadTest(t)
+	d.srv.hold = make(chan struct{})
+	d.download(t)
+	half := int64(len(testBody) / 2)
+	waitFor(t, d.m, func() bool { return partSize(d.file()) == half })
+	d.plat.SetFreeBytes(1) // the drive filled meanwhile
+	close(d.srv.hold)      // and the rest never reaches the part
+	settle(t, d.m)
+	d.pausedFull(t, "after the drive filled", half)
+	if err := d.m.Resume(context.Background(), d.e.ID); err != nil {
+		t.Fatal(err)
+	}
+	settle(t, d.m)
+	d.pausedFull(t, "resumed with the drive still full", half)
+	d.plat.SetFreeBytes(0) // room again
+	if err := d.m.Resume(context.Background(), d.e.ID); err != nil {
+		t.Fatal(err)
+	}
+	settle(t, d.m)
+	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelChecking {
+		t.Fatalf("resumed: %s", row.State)
+	}
+	if got := d.srv.asked(); got[len(got)-1] != "bytes="+strconv.Itoa(int(half))+"-" {
+		t.Fatalf("requests %q; want the last from the part's end", got)
+	}
+}
+
+// pausedFull fails the test unless the download is paused for a full
+// drive with a part of the bytes.
+func (d dl) pausedFull(t *testing.T, when string, bytes int64) {
+	t.Helper()
+	row := rowOf(t, d.lib, d.e.ID)
+	if row.State != c.ModelPaused || row.StateDetail != models.DetailDiskFull || partSize(d.file()) != bytes {
+		t.Fatalf("%s: %s %q, part of %d bytes", when, row.State, row.StateDetail, partSize(d.file()))
+	}
+}
+
 func TestADownloadGoesThroughTheSystemsProxy(t *testing.T) {
 	t.Parallel()
 	d := downloadTest(t)

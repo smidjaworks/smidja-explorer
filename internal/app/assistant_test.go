@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -21,6 +22,7 @@ import (
 	"reflib/internal/mcp"
 	"reflib/internal/models/modeltest"
 	"reflib/internal/platform"
+	"reflib/internal/testkit"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -298,5 +300,75 @@ func TestToolsSwitchedOffAtOnceAllStayOff(t *testing.T) {
 	must(t, err)
 	if len(a.Off) != len(mcp.Tools) {
 		t.Errorf("%d of %d tools off: %v", len(a.Off), len(mcp.Tools), a.Off)
+	}
+}
+
+// A program refused while access was off shows in the banner of Settings ›
+// Assistants, sent at once, until the owner dismisses it.
+func TestARefusedProgramShowsUntilDismissed(t *testing.T) {
+	t.Parallel()
+	core := newBareCore(t)
+	var ev testkit.Events
+	core.Emit = ev.Add
+	at := time.UnixMilli(1_765_000_000_000)
+	core.AssistantRefused("other-client", at)
+	want := api.AssistantAttempt{Client: "other-client", AtMs: at.UnixMilli()}
+	sent, ok := ev.Last(api.EvAssistantChanged).(api.AssistantState)
+	if !ok || sent.Refused != want {
+		t.Fatalf("sent %+v, want the refused attempt %+v", ev.Last(api.EvAssistantChanged), want)
+	}
+	svc := NewAssistantService(core)
+	if st, err := svc.State(); err != nil || st.Refused != want || st.Rev != sent.Rev {
+		t.Errorf("state %+v, %v; want the attempt at the revision sent %v", st, err, sent.Rev)
+	}
+	must(t, svc.DismissRefused())
+	if st, err := svc.State(); err != nil || st.Refused != (api.AssistantAttempt{}) {
+		t.Errorf("after the dismissal: %+v, %v", st.Refused, err)
+	}
+	if n := ev.Count(api.EvAssistantChanged); n != 2 {
+		t.Errorf("%d events, want one for the refusal and one for the dismissal", n)
+	}
+}
+
+// A write never reaches a file the assistant cannot see: adding or taking
+// off a tag, or asking for a description, of a file under a never-send
+// tag or folder is not found, and the file's tags stay as they were.
+func TestAnAssistantsWriteNeverReachesAHiddenFile(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	cat, dog := r.tag(t, "cat"), r.tag(t, "dog")
+	before, err := r.k.Lib.TagsOf(tctx, []c.FileID{r.ids["b.png"], r.ids["c.png"]})
+	must(t, err)
+	for _, hidden := range []string{"Refs/b.png", "Refs/private/c.png"} {
+		for tool, tag := range map[string]string{"add_tags": "cat", "remove_tags": "dog"} {
+			if _, code := r.call(t, tool, map[string]any{"files": []string{hidden}, "tags": []string{tag}}); code != mcp.CodeNotFound {
+				t.Errorf("%s %s: %q, want not_found", tool, hidden, code)
+			}
+		}
+		if _, code := r.call(t, "request_description", map[string]any{"files": []string{hidden}}); code != mcp.CodeNotFound {
+			t.Errorf("request_description %s: %q, want not_found", hidden, code)
+		}
+	}
+	after, err := r.k.Lib.TagsOf(tctx, []c.FileID{r.ids["b.png"], r.ids["c.png"]})
+	must(t, err)
+	if fmt.Sprint(after) != fmt.Sprint(before) || slices.Contains(after[r.ids["b.png"]], cat) || !slices.Contains(after[r.ids["c.png"]], dog) {
+		t.Errorf("the hidden files' tags %v, were %v", after, before)
+	}
+}
+
+// A description asked of a file the assistant sees waits for a model in
+// use, and more files than one write takes are refused.
+func TestAnAssistantsDescriptionNeedsAModelAndAFewFiles(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	if _, code := r.call(t, "request_description", map[string]any{"files": []string{"Refs/a.png"}}); code != mcp.CodeUnavailable {
+		t.Errorf("no description model: %q, want unavailable", code)
+	}
+	many := make([]string, writeMax+1)
+	for i := range many {
+		many[i] = "Refs/a.png"
+	}
+	if _, code := r.call(t, "request_description", map[string]any{"files": many}); code != mcp.CodeInvalid {
+		t.Errorf("%d files: %q, want invalid", len(many), code)
 	}
 }

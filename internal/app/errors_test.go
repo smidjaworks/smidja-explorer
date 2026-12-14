@@ -17,7 +17,8 @@ import (
 var errDisk = errors.New("disk I/O error at page 7")
 
 // brokenLib is a library whose calls named in broken fail with errDisk;
-// every other call is the library's own.
+// every other call is the library's own. "Setting" fails every setting's
+// read, "Setting <key>" that one's.
 type brokenLib struct {
 	c.Library
 	broken map[string]bool
@@ -61,10 +62,14 @@ func (l *brokenLib) Dir(ctx context.Context, id c.DirID) (c.Dir, error) {
 }
 
 func (l *brokenLib) Setting(ctx context.Context, key string) (string, bool, error) {
-	if l.broken["Setting"] {
+	if l.broken["Setting"] || l.broken["Setting "+key] {
 		return "", false, errDisk
 	}
 	return l.Library.Setting(ctx, key)
+}
+
+func (l *brokenLib) LibraryDirs(ctx context.Context) ([]c.Dir, error) {
+	return orFail(l, "LibraryDirs", func() ([]c.Dir, error) { return l.Library.LibraryDirs(ctx) })
 }
 
 func (l *brokenLib) PutSetting(ctx context.Context, key, value string) error {
@@ -129,4 +134,24 @@ func TestAFailingStoreReachesTheUIAsAnInternalError(t *testing.T) {
 			t.Errorf("%s with %s failing: %v (code %q), want an internal error", tc.name, tc.broken, err, code(err))
 		}
 	}
+}
+
+// A walk of the library not queued says so, whichever read failed: the
+// exclusions, the switches, or the library folders.
+func TestScanLibraryFailsOnWhatItCannotRead(t *testing.T) {
+	t.Parallel()
+	lib := newBrokenLib(memlib.New())
+	plat := platformtest.NewFake()
+	core := NewCore(lib, plat, plat, aRun())
+	for _, broken := range []string{
+		"Setting excludedDirs", "Setting excludePatterns", "Setting " + keyShowHidden,
+		"Setting " + keyShowAppFiles, "Setting " + keyFoldSeq, "LibraryDirs",
+	} {
+		lib.broken = map[string]bool{broken: true}
+		if err := core.ScanLibrary(tctx); !errors.Is(err, errDisk) {
+			t.Errorf("%s failing: %v", broken, err)
+		}
+	}
+	lib.broken = map[string]bool{}
+	must(t, core.ScanLibrary(tctx))
 }
