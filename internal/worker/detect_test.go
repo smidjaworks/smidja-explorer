@@ -167,7 +167,7 @@ func TestDetectAndWarpRefuseWhatDoesNotFit(t *testing.T) {
 			_, err := w.Tag(ctx, c.TagParams{Model: "d", Input: c.InputParams{Kind: c.InputImage, Path: pic}})
 			return err
 		}, c.ErrUnsupported},
-		"detect of tokens": {func() error { _, err := w.Detect(ctx, c.DetectParams{Model: "d", Input: tokens}); return err }, c.ErrUnsupported},
+		"detect of tokens":            {func() error { _, err := w.Detect(ctx, c.DetectParams{Model: "d", Input: tokens}); return err }, c.ErrUnsupported},
 		"detect of a missing file":    {func() error { _, err := w.Detect(ctx, detectOf("d", gone, "")); return err }, c.ErrNotFound},
 		"detect on an unloaded model": {func() error { _, err := w.Detect(ctx, detectOf("nope", pic, "")); return err }, c.ErrModelNotReady},
 		"a matrix with no inverse":    {func() error { _, err := w.Embed(ctx, warpOf("r", pic, 1, 2, 2, 4, 0, 0)); return err }, c.ErrBadRequest},

@@ -387,7 +387,8 @@ func TestTheSchemaCheckFindsProblems(t *testing.T) {
 		"bad result":      {`{"id":1,"method":"hello","params":{"protocol":1}}` + "\n" + `{"id":1,"result":{}}` + "\n", valid, "result:"},
 		"raw but valid": {
 			`{"id":1,"method":"hello","params":{"protocol":1}}` + "\n" + `{"id":0,"error":{"code":"bad_request","message":"m"}}` + "\n",
-			schemaTranscript{File: "t.jsonl", Raw: true}, "valid request in a raw",
+			schemaTranscript{File: "t.jsonl", Raw: true},
+			"valid request in a raw",
 		},
 	} {
 		got := strings.Join(checkTranscript(s, c.text, c.tr), "\n")
