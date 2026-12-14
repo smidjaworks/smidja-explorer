@@ -9,6 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
+	"reflib/internal/testkit"
 )
 
 // heldFill fills a line with one job still pending on its first call, and
@@ -38,8 +39,8 @@ func TestAProgressReadEarlierNeverCarriesALaterRevision(t *testing.T) {
 	f := &heldFill{held: make(chan struct{}), release: make(chan struct{})}
 	board := NewJobBoard(memlib.New())
 	board.Line(api.JobThumbnail, "").Fill(f.fill)
-	ev := &events{}
-	board.UseEmit(ev.add)
+	ev := &testkit.Events{}
+	board.UseEmit(ev.Add)
 
 	var wg sync.WaitGroup
 	wg.Go(board.send) // reads one job pending, and waits
@@ -50,7 +51,7 @@ func TestAProgressReadEarlierNeverCarriesALaterRevision(t *testing.T) {
 	wg.Wait()
 
 	var newest api.JobsProgress
-	for _, e := range ev.all(api.EvJobsProgress) {
+	for _, e := range ev.All(api.EvJobsProgress) {
 		if p, ok := e.(api.JobsProgress); ok && p.Rev.Rev > newest.Rev.Rev {
 			newest = p
 		}

@@ -11,6 +11,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
+	"reflib/internal/testkit"
 )
 
 // The runtime pack: archives fetched, their files taken out and checked,
@@ -183,7 +184,7 @@ func TestLlamasDownloadIsARuntimeOfItsOwn(t *testing.T) {
 	zw := zip.NewWriter(&b)
 	w, _ := zw.Create("llama-server.exe")
 	_, _ = w.Write(program)
-	must(t, zw.Close())
+	testkit.Must(t, zw.Close())
 	_, zipURL := serveFile(t, b.Bytes())
 	_, textURL := serveFile(t, testLicence)
 	e := models.CatalogueEntry{
@@ -198,7 +199,7 @@ func TestLlamasDownloadIsARuntimeOfItsOwn(t *testing.T) {
 		Verified: "downloaded",
 	}
 	offer(d.m, e)
-	must(t, d.m.Download(ctx, e.ID, e.LicenceKey()))
+	testkit.Must(t, d.m.Download(ctx, e.ID, e.LicenceKey()))
 	settle(t, d.m)
 	dir := filepath.Join(d.m.rootPath(ctx), "llama-server", "b1")
 	exe, libs := d.m.LlamaProgram(ctx)
@@ -213,7 +214,7 @@ func TestLlamasDownloadIsARuntimeOfItsOwn(t *testing.T) {
 	if p, _ := d.m.RuntimeParams(ctx); p.Dir != gpu.Dir {
 		t.Errorf("the GPU pack is now %s", p.Dir)
 	}
-	must(t, os.WriteFile(exe, []byte("changed program"), 0o644))
+	testkit.Must(t, os.WriteFile(exe, []byte("changed program"), 0o644))
 	if again, _ := d.m.LlamaProgram(ctx); again != "" || rowOf(t, d.lib, e.ID).State != c.ModelFailed {
 		t.Errorf("a changed program is used: %q", again)
 	}

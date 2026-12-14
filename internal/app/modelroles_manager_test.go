@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"errors"
 	"math"
 	"slices"
 	"strings"
@@ -62,8 +61,7 @@ func TestOnlyAReadyModelIsPromoted(t *testing.T) {
 	must(t, lib.SetPending(ctx, c.RoleEmbedderImage, "new"))
 	must(t, lib.SetModelState(ctx, "new", c.ModelChecking, ""))
 	roles := NewModelRoles(lib, func(c.InstalledModel) (models.Installed, error) { return models.Installed{}, nil }, models.Runners{})
-	var apiErr *api.APIError
-	if err := roles.Promote(ctx, c.RoleEmbedderImage); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonModelState {
+	if err := roles.Promote(ctx, c.RoleEmbedderImage); reason(err) != api.ReasonModelState {
 		t.Fatalf("a model still checking was promoted: %v", err)
 	}
 	must(t, lib.SetModelState(ctx, "new", c.ModelReady, ""))

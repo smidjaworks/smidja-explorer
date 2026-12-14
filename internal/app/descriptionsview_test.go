@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"testing"
 
 	"reflib/internal/api"
@@ -23,8 +22,7 @@ func TestTheDescriptionsViewIsKeptAndChecked(t *testing.T) {
 	if back, err := NewSettingsService(core).get(); err != nil || back.DescriptionsView != api.DescriptionsLines {
 		t.Errorf("read back: %q, %v", back.DescriptionsView, err)
 	}
-	var apiErr *api.APIError
-	if err := set.SaveDescriptionsView("reading"); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonDescriptionsView {
+	if err := set.SaveDescriptionsView("reading"); reason(err) != api.ReasonDescriptionsView {
 		t.Errorf("a view not offered: %v", err)
 	}
 	must(t, core.Lib.PutSetting(tctx, keyDescriptionsView, "\"rows\""))

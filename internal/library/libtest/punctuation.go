@@ -3,6 +3,8 @@ package libtest
 import (
 	"testing"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -19,7 +21,7 @@ func testPunctuationIsSearchedAsText(t *testing.T, l Store) {
 	indexAll(t, l)
 	best := []c.SortBy{{Key: c.SortMatch}}
 	medium, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagMedium, Name: "photo"})
-	must(t, err)
+	testkit.Must(t, err)
 	for _, text := range punctuation {
 		for _, q := range []c.Query{
 			{Words: words(text), WholeLibrary: true, Order: best},

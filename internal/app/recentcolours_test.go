@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"testing"
@@ -28,8 +27,7 @@ func TestTheRecentColoursAreKeptNewestFirst(t *testing.T) {
 	if back, _ := s.get(); !slices.Equal(back.RecentColours, got) {
 		t.Errorf("read back %v, want %v", back.RecentColours, got)
 	}
-	var apiErr *api.APIError
-	if _, err := s.SaveRecentColour("teal"); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonNotColour {
+	if _, err := s.SaveRecentColour("teal"); reason(err) != api.ReasonNotColour {
 		t.Errorf("not a colour: %v", err)
 	}
 }

@@ -7,6 +7,8 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -32,7 +34,7 @@ func TestAPostIsFoundByItsIndexNotByReadingEverySource(t *testing.T) {
 func TestTheFilesOfASiteAreReadOnceForTheQuery(t *testing.T) {
 	l := open(t)
 	sel, err := l.matching(c.Query{Site: "pixiv"})
-	must(t, err)
+	testkit.Must(t, err)
 	plan := planOf(t, l, sel)
 	if strings.Contains(plan, "CORRELATED") {
 		t.Errorf("the site's files are read for each file:\n%s", plan)
@@ -43,7 +45,7 @@ func TestTheFilesOfASiteAreReadOnceForTheQuery(t *testing.T) {
 func TestTheFilesWithNoSiteKnownAreReadOnceForTheQuery(t *testing.T) {
 	l := open(t)
 	sel, err := l.matching(c.Query{Site: c.SiteUnknown})
-	must(t, err)
+	testkit.Must(t, err)
 	plan := planOf(t, l, sel)
 	if strings.Contains(plan, "CORRELATED") {
 		t.Errorf("the files with no site are read for each file:\n%s", plan)
@@ -178,7 +180,7 @@ func TestACollectionIsListedFromItsRows(t *testing.T) {
 	l := open(t)
 	for _, q := range []c.Query{{Collection: 2}, {Collection: 2, WholeLibrary: true}} {
 		sel, err := l.matching(q)
-		must(t, err)
+		testkit.Must(t, err)
 		plan := planOf(t, l, sel)
 		wantPlan(t, plan, "SEARCH f USING INTEGER PRIMARY KEY (rowid=?)", "SEARCH cf USING COVERING INDEX collection_files_order (collection_id=?)")
 		wantNoPlan(t, plan, "SCAN f")

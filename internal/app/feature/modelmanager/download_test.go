@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
@@ -58,7 +59,7 @@ func TestNothingIsFetchedBeforeTheLicenceIsAccepted(t *testing.T) {
 	t.Parallel()
 	d := downloadTest(t)
 	for _, key := range []string{"", "0000", d.e.Licences[0].SHA256 + "x"} {
-		if err := d.m.Download(context.Background(), d.e.ID, key); reasonOf(err) != api.ReasonLicenceNotAccepted {
+		if err := d.m.Download(context.Background(), d.e.ID, key); apptest.Reason(err) != api.ReasonLicenceNotAccepted {
 			t.Fatalf("key %q: %v", key, err)
 		}
 	}
@@ -212,7 +213,7 @@ func TestAResumeAsksAgainForAChangedLicence(t *testing.T) {
 	if err := d.lib.AcceptLicence(context.Background(), d.e.ID, "another text", d.m.clock()); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.m.Resume(context.Background(), d.e.ID); reasonOf(err) != api.ReasonLicenceNotAccepted {
+	if err := d.m.Resume(context.Background(), d.e.ID); apptest.Reason(err) != api.ReasonLicenceNotAccepted {
 		t.Fatalf("resumed under other terms: %v", err)
 	}
 	close(d.srv.hold)
@@ -223,7 +224,7 @@ func TestAFullDriveStopsADownloadBeforeItStarts(t *testing.T) {
 	d := downloadTest(t)
 	d.plat.FreeBytes = int64(len(testBody))
 	err := d.m.Download(context.Background(), d.e.ID, d.e.LicenceKey())
-	if reasonOf(err) != api.ReasonModelsDiskFull {
+	if apptest.Reason(err) != api.ReasonModelsDiskFull {
 		t.Fatalf("%v", err)
 	}
 	if _, err := d.lib.Model(context.Background(), d.e.ID); err == nil || len(d.srv.asked()) != 0 {

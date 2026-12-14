@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -13,7 +15,7 @@ import (
 func pinPaths(t *testing.T, l Store) []string {
 	t.Helper()
 	pins, err := l.Pins(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	out := []string{}
 	for i, pin := range pins {
 		if pin.Position != i {
@@ -28,7 +30,7 @@ func pinPaths(t *testing.T, l Store) []string {
 func addPin(t *testing.T, l Store, kind c.PinKind, path string, at int) c.Pin {
 	t.Helper()
 	pin, err := l.AddPin(ctx, c.Pin{Kind: kind, Path: path, Icon: "folder", Tint: "ink"}, at)
-	must(t, err)
+	testkit.Must(t, err)
 	return pin
 }
 
@@ -42,18 +44,18 @@ func testPinsKeepTheOwnersOrder(t *testing.T, l Store) {
 	if got, want := pinPaths(t, l), []string{p("/a"), p("/c"), p("/b")}; !slices.Equal(got, want) {
 		t.Fatalf("added: %v, want %v", got, want)
 	}
-	must(t, l.MovePin(ctx, b.ID, -5))
+	testkit.Must(t, l.MovePin(ctx, b.ID, -5))
 	if got, want := pinPaths(t, l), []string{p("/b"), p("/a"), p("/c")}; !slices.Equal(got, want) {
 		t.Errorf("moved to the top: %v, want %v", got, want)
 	}
-	must(t, l.RemovePin(ctx, a.ID))
+	testkit.Must(t, l.RemovePin(ctx, a.ID))
 	if got, want := pinPaths(t, l), []string{p("/b"), p("/c")}; !slices.Equal(got, want) {
 		t.Errorf("one removed: %v, want %v", got, want)
 	}
 	b.Label, b.Icon, b.Tint = "Poses", "star", "warm"
-	must(t, l.UpdatePin(ctx, b))
+	testkit.Must(t, l.UpdatePin(ctx, b))
 	pins, err := l.Pins(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if got := pins[0]; got.Label != "Poses" || got.Icon != "star" || got.Tint != "warm" || got.Kind != c.PinDir {
 		t.Errorf("changed: %+v", got)
 	}
@@ -74,20 +76,20 @@ func testPinsKeepTheOwnersOrder(t *testing.T, l Store) {
 func testPinFollowsItsTarget(t *testing.T, l Store) {
 	_, _, deep := fill(t, l)
 	top, err := l.EnsureDir(ctx, p("/lib/a"))
-	must(t, err)
+	testkit.Must(t, err)
 	folder := addPin(t, l, c.PinDir, p("/LIB/A"), 0)
 	file := addPin(t, l, c.PinFile, p("/lib/a/deep/C.png"), 1)
 	none := addPin(t, l, c.PinDir, p("/nowhere"), 2)
 	if folder.Dir != top.ID || file.File != deep || none.Dir != 0 || none.File != 0 {
 		t.Fatalf("linked: folder %d (want %d), file %d (want %d), none %+v", folder.Dir, top.ID, file.File, deep, none)
 	}
-	must(t, l.MoveDir(ctx, top.ID, top.Parent, "album"))
+	testkit.Must(t, l.MoveDir(ctx, top.ID, top.Parent, "album"))
 	if got, want := pinPaths(t, l), []string{p("/lib/album"), p("/lib/album/deep/c.png"), p("/nowhere")}; !slices.Equal(got, want) {
 		t.Errorf("after the folder's rename: %v, want %v", got, want)
 	}
 	other, err := l.EnsureDir(ctx, p("/lib/other"))
-	must(t, err)
-	must(t, l.MoveFile(ctx, deep, other.ID, "moved.png", c.KindImage))
+	testkit.Must(t, err)
+	testkit.Must(t, l.MoveFile(ctx, deep, other.ID, "moved.png", c.KindImage))
 	if got := pinPaths(t, l)[1]; got != p("/lib/other/moved.png") {
 		t.Errorf("after the file's move: %s", got)
 	}
@@ -98,22 +100,22 @@ func testPinFollowsItsTarget(t *testing.T, l Store) {
 func testPinOutlivesItsRow(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	dir, err := l.EnsureDir(ctx, p("/lib/a"))
-	must(t, err)
+	testkit.Must(t, err)
 	pin := addPin(t, l, c.PinFile, p("/lib/a/a.png"), 0)
-	must(t, l.MoveFile(ctx, a, dir.ID, "renamed.png", c.KindImage))
-	must(t, l.MarkMissing(ctx, []c.FileID{a}))
+	testkit.Must(t, l.MoveFile(ctx, a, dir.ID, "renamed.png", c.KindImage))
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{a}))
 	_, err = l.RemoveMissing(ctx, []c.FileID{a})
-	must(t, err)
+	testkit.Must(t, err)
 	pins, err := l.Pins(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if got := pins[0]; got.File != 0 || got.Path != p("/lib/a/renamed.png") {
 		t.Fatalf("after the row went: %+v", got)
 	}
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("renamed.png", 30, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("renamed.png", 30, t0)}))
 	pin.Path = pins[0].Path
-	must(t, l.UpdatePin(ctx, pin))
+	testkit.Must(t, l.UpdatePin(ctx, pin))
 	pins, err = l.Pins(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if pins[0].File == 0 || pins[0].File == a {
 		t.Errorf("looked again: linked to %d, want the new row", pins[0].File)
 	}
@@ -125,15 +127,15 @@ func testPruneKeepsPinnedFolders(t *testing.T, l Store) {
 	now := t0
 	l.SetClock(func() time.Time { return now })
 	_, err := l.EnsureDir(ctx, p("/old/pinned/below"))
-	must(t, err)
-	must(t, l.UpsertScan(ctx, p("/old/holder"), []c.ScanEntry{entry("kept.png", 1, t0)}))
+	testkit.Must(t, err)
+	testkit.Must(t, l.UpsertScan(ctx, p("/old/holder"), []c.ScanEntry{entry("kept.png", 1, t0)}))
 	_, err = l.EnsureDir(ctx, p("/old/other"))
-	must(t, err)
+	testkit.Must(t, err)
 	addPin(t, l, c.PinDir, p("/old/pinned"), 0)
 	addPin(t, l, c.PinFile, p("/old/holder/kept.png"), 1)
 	now = t0.Add(48 * time.Hour)
 	_, err = l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
-	must(t, err)
+	testkit.Must(t, err)
 	if !hasDir(t, l, "old", "pinned") || !hasDir(t, l, "old", "holder") {
 		t.Errorf("a pinned folder, or the folder of a pinned file, was pruned")
 	}
@@ -141,7 +143,7 @@ func testPruneKeepsPinnedFolders(t *testing.T, l Store) {
 		t.Errorf("a folder without a pin was kept")
 	}
 	pins, err := l.Pins(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if pins[0].Dir == 0 || pins[1].File == 0 {
 		t.Errorf("a pin lost its row: %+v", pins)
 	}

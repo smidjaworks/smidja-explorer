@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 
 	c "reflib/internal/contracts"
 )
@@ -133,9 +134,8 @@ func TestMergeManyIsRefusedBeforeAnythingChanges(t *testing.T) {
 			t.Errorf("%s: %v, want %s", tc.name, err, tc.want)
 		}
 	}
-	var e *api.APIError
 	err := r.tags.MergeMany([]int64{int64(baal)}, int64(shogun), "raiden mei")
-	if !errorAs(err, &e) || e.Values["tag"] != itoa(mei) {
+	if apptest.Value(err, "tag") != itoa(mei) {
 		t.Errorf("the refusal names the tag that has the name: %v", err)
 	}
 	if r.count(t) != before {

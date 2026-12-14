@@ -257,19 +257,7 @@ func (r *opsRig) transfer(t *testing.T, move bool, files, dirs []int64, dest int
 
 func (r *opsRig) waitFor(t *testing.T, id int64, phase string) api.Transfer {
 	t.Helper()
-	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(2 * time.Millisecond) {
-		all, err := r.ops.Transfers()
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, tr := range all {
-			if tr.ID == id && tr.Phase == phase {
-				return tr
-			}
-		}
-	}
-	t.Fatalf("transfer %d never was %s", id, phase)
-	return api.Transfer{}
+	return waitTransfer(t, r.ops, id, phase)
 }
 
 // on fails when a path the operation should have made is not on disk.

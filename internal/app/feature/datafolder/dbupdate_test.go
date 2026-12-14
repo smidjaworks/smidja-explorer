@@ -10,20 +10,16 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/sqlitedb"
+	"reflib/internal/testkit"
 )
 
 // waitFor waits until the update has stopped: done or failed.
 func waitFor(t *testing.T, s *StartupService, stopped func(api.UpdateProgress) bool) api.UpdateProgress {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if p := s.UpdateProgress(); stopped(p) {
-			return p
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	t.Fatal("the update did not stop")
-	return api.UpdateProgress{}
+	return testkit.WaitFor(t, 5*time.Second, "the update to stop", func() (api.UpdateProgress, bool) {
+		p := s.UpdateProgress()
+		return p, stopped(p)
+	})
 }
 
 func TestAnUpdateRunsEachFileAndStartsTheAppAgain(t *testing.T) {

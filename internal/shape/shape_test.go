@@ -1,21 +1,14 @@
 package shape
 
 import (
-	"bytes"
 	"encoding/json"
-	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
-)
 
-// The golden files hold the shape byte for byte. A test that fails here
-// means the public JSON changed: a new optional field keeps the version
-// (run with -update); a field renamed, removed or meaning otherwise is a
-// new Version, its goldens in a new testdata/v<Version> folder, and a
-// line in ADR 0062.
-var update = flag.Bool("update", false, "write the golden files of this version")
+	"reflib/internal/testkit/golden"
+)
 
 var file = File{
 	Ref: 42, Path: "Refs/cats/a.png", Name: "a.png", Folder: "Refs/cats", FullPath: `C:\Pictures\Refs\cats\a.png`,
@@ -96,7 +89,13 @@ var samples = map[string]any{
 	},
 }
 
-func golden(name string) string {
+// The golden files hold the shape byte for byte. A test that fails here
+// means the public JSON changed: a new optional field keeps the version
+// (run with -update); a field renamed, removed or meaning otherwise is a
+// new Version, its goldens in a new testdata/v<Version> folder, and a
+// line in ADR 0062. goldenFile is the golden file of name in this
+// version's folder.
+func goldenFile(name string) string {
 	return filepath.Join("testdata", fmt.Sprintf("v%d", Version), name+".json")
 }
 
@@ -113,19 +112,7 @@ func TestTheShapeIsItsGoldenFiles(t *testing.T) {
 			t.Fatal(err)
 		}
 		got = append(got, '\n')
-		if *update {
-			if err := os.MkdirAll(filepath.Dir(golden(name)), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(golden(name), got, 0o644); err != nil {
-				t.Fatal(err)
-			}
-			continue
-		}
-		want, err := os.ReadFile(golden(name))
-		if err != nil || !bytes.Equal(got, want) {
-			t.Errorf("%s differs from %s (%v): a change to the public shape; see the comment above\n%s", name, golden(name), err, got)
-		}
+		golden.Compare(t, goldenFile(name), got)
 	}
 }
 
@@ -140,7 +127,7 @@ func TestEveryGoldenFileIsOfThisVersion(t *testing.T) {
 			t.Errorf("testdata/%s: golden files of a version this package is not", d.Name())
 		}
 	}
-	files, err := os.ReadDir(filepath.Dir(golden("x")))
+	files, err := os.ReadDir(filepath.Dir(goldenFile("x")))
 	if err != nil || len(files) != len(samples)+1 {
 		t.Errorf("testdata/v%d holds %d files, want one for each sample and the error: %v", Version, len(files), err)
 	}

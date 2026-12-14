@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"testing"
 
 	"reflib/internal/api"
@@ -23,8 +22,7 @@ func TestTheGridSpacingIsKeptAndChecked(t *testing.T) {
 	if back, err := NewSettingsService(core).get(); err != nil || back.GridSpacing != api.SpacingCompact {
 		t.Errorf("read back: %q, %v", back.GridSpacing, err)
 	}
-	var apiErr *api.APIError
-	if err := set.SaveGridSpacing("roomy"); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonGridSpacing {
+	if err := set.SaveGridSpacing("roomy"); reason(err) != api.ReasonGridSpacing {
 		t.Errorf("a spacing not offered: %v", err)
 	}
 	for _, stored := range []string{"\"roomy\"", "12"} {

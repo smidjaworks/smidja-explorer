@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -25,7 +27,7 @@ var exchangeTests = map[string]func(*testing.T, Store){
 func stateOfTag(t *testing.T, l Store, file c.FileID, tag c.TagID) c.TagState {
 	t.Helper()
 	got, err := l.Assignments(ctx, file)
-	must(t, err)
+	testkit.Must(t, err)
 	for _, a := range got {
 		if a.Tag == tag {
 			return a.State
@@ -43,22 +45,22 @@ func testExportListsTheFilesWithTheOwnersWork(t *testing.T, l Store) {
 	deleted := scanOne(t, l, "D:/Refs", "deleted.jpg", 14, "")
 	scanOne(t, l, "D:/Refs", "plain.jpg", 15, "")
 	tags := makeTags(t, l, "coat", "hand")
-	must(t, l.SetNote(ctx, 0, noted, "folds"))
-	must(t, l.SetState(ctx, 0, []c.FileID{tagged}, tags[0], c.TagRejected))
-	must(t, saveMerge(l, suggested, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tags[1], Confidence: 0.5}}}))
+	testkit.Must(t, l.SetNote(ctx, 0, noted, "folds"))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{tagged}, tags[0], c.TagRejected))
+	testkit.Must(t, saveMerge(l, suggested, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tags[1], Confidence: 0.5}}}))
 	col := newCollection(t, l, "Armor")
 	_, err := l.AddToCollection(ctx, 0, col.ID, []c.FileID{kept})
-	must(t, err)
-	must(t, l.SetNote(ctx, 0, deleted, "gone"))
-	must(t, l.MarkDeleted(ctx, []c.FileID{deleted}, t0))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetNote(ctx, 0, deleted, "gone"))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{deleted}, t0))
 	answers := ownersAnswers(t, l, tags[0])
 
 	all, err := l.ExportIDs(ctx, 0)
-	must(t, err)
-	same(t, "exported", all, append([]c.FileID{noted, tagged, kept}, answers...))
+	testkit.Must(t, err)
+	testkit.Same(t, "exported", all, append([]c.FileID{noted, tagged, kept}, answers...))
 	in, err := l.ExportIDs(ctx, col.ID)
-	must(t, err)
-	same(t, "exported of the collection", in, []c.FileID{kept})
+	testkit.Must(t, err)
+	testkit.Same(t, "exported of the collection", in, []c.FileID{kept})
 }
 
 // ownersAnswers gives new files the owner's answers that make a file
@@ -70,8 +72,8 @@ func ownersAnswers(t *testing.T, l Store, tag c.TagID) []c.FileID {
 	for i, name := range []string{"notseq1.jpg", "notseq2.jpg", "cut.jpg"} {
 		files = append(files, scanOne(t, l, "D:/Refs", name, int64(20+i), ""))
 	}
-	must(t, l.AddSequenceNots(ctx, 0, []c.DuplicatePair{{A: files[0], B: files[1]}}))
-	must(t, l.SetTagPicture(ctx, 0, cutFrom(tag, files[2], "webp")))
+	testkit.Must(t, l.AddSequenceNots(ctx, 0, []c.DuplicatePair{{A: files[0], B: files[1]}}))
+	testkit.Must(t, l.SetTagPicture(ctx, 0, cutFrom(tag, files[2], "webp")))
 	return files
 }
 
@@ -79,20 +81,20 @@ func testExportReadsEverythingOfAFile(t *testing.T, l Store) {
 	libraryDir(t, l, "D:/Refs")
 	id := scanOne(t, l, "D:/Refs/Coats", "coat.jpg", 1884210, "9b2fc41e")
 	tags := makeTags(t, l, "coat", "hand", "sleeve")
-	must(t, l.SetNote(ctx, 0, id, "Fold direction"))
-	must(t, l.SetTurn(ctx, id, 1))
-	must(t, l.SetState(ctx, 0, []c.FileID{id}, tags[0], c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{id}, tags[2], c.TagRejected))
-	must(t, saveMerge(l, id, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tags[1], Confidence: 0.5}}}))
+	testkit.Must(t, l.SetNote(ctx, 0, id, "Fold direction"))
+	testkit.Must(t, l.SetTurn(ctx, id, 1))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{id}, tags[0], c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{id}, tags[2], c.TagRejected))
+	testkit.Must(t, saveMerge(l, id, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tags[1], Confidence: 0.5}}}))
 	batch, err := l.CreateBatch(ctx, c.Batch{Site: "pixiv.net", StartedAt: t0}, []c.FileID{id})
-	must(t, err)
+	testkit.Must(t, err)
 	src, err := l.PutSource(ctx, c.Source{Site: "pixiv.net", PostURL: "https://pixiv.net/1", Author: "A", Hashtags: []string{"coat"}})
-	must(t, err)
-	must(t, setOrigin(l, id, c.Origin{Zone: 3, HostURL: "https://i.pximg.net/1.jpg"}))
-	must(t, l.LinkSource(ctx, id, src))
+	testkit.Must(t, err)
+	testkit.Must(t, setOrigin(l, id, c.Origin{Zone: 3, HostURL: "https://i.pximg.net/1.jpg"}))
+	testkit.Must(t, l.LinkSource(ctx, id, src))
 
 	got, err := l.ExportFiles(ctx, []c.FileID{id, 999})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 1 {
 		t.Fatalf("read %d files, want 1", len(got))
 	}
@@ -122,7 +124,7 @@ func testFilesAreFoundByContentAndByPath(t *testing.T, l Store) {
 	gone(t, l, away)
 
 	got, err := l.FilesByContent(ctx, []c.ContentKey{{Size: 100, MD5: "aaaa"}, {Size: 300, MD5: "cccc"}})
-	must(t, err)
+	testkit.Must(t, err)
 	if ids := atIDs(got); !reflect.DeepEqual(ids, []c.FileID{a, b}) {
 		t.Errorf("by content %v, want %v", ids, []c.FileID{a, b})
 	}
@@ -130,7 +132,7 @@ func testFilesAreFoundByContentAndByPath(t *testing.T, l Store) {
 		t.Errorf("first %+v", got[0])
 	}
 	at, err := l.FilesAt(ctx, []string{p("e:/refs/B.JPG"), p("E:/Refs/c.jpg"), p("E:/Refs/none.jpg")})
-	must(t, err)
+	testkit.Must(t, err)
 	if ids := atIDs(at); !reflect.DeepEqual(ids, []c.FileID{other}) {
 		t.Errorf("at the paths %v, want %v", ids, []c.FileID{other})
 	}
@@ -151,12 +153,12 @@ func testHashCountsBelowFolders(t *testing.T, l Store) {
 	scanOne(t, l, "E:/Refs/Deep", "big.mp4", 5000, "")
 	scanOne(t, l, "E:/Other", "c.jpg", 10, "")
 	n, err := l.HashCounts(ctx, []c.DirID{root.ID}, 1000)
-	must(t, err)
+	testkit.Must(t, err)
 	if n != (c.HashCount{Files: 3, Hashed: 2}) {
 		t.Errorf("counts %+v, want 3 files, 2 read", n)
 	}
 	n, err = l.HashCounts(ctx, []c.DirID{root.ID}, 0)
-	must(t, err)
+	testkit.Must(t, err)
 	if n != (c.HashCount{Files: 3, Hashed: 1}) {
 		t.Errorf("counts with no limit %+v, want 3 files, 1 read", n)
 	}
@@ -167,16 +169,16 @@ func testImportNeverOverrides(t *testing.T, l Store) {
 	here := scanOne(t, l, "E:/Refs", "a.jpg", 10, "aaaa")
 	empty := scanOne(t, l, "E:/Refs", "b.jpg", 10, "bbbb")
 	tags := makeTags(t, l, "coat", "hand", "sleeve")
-	must(t, l.SetNote(ctx, 0, here, "mine"))
-	must(t, l.SetTurn(ctx, here, 2))
-	must(t, l.SetState(ctx, 0, []c.FileID{here}, tags[0], c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{here}, tags[1], c.TagRejected))
-	must(t, saveMerge(l, empty, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tags[2], Confidence: 0.5}}}))
+	testkit.Must(t, l.SetNote(ctx, 0, here, "mine"))
+	testkit.Must(t, l.SetTurn(ctx, here, 2))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{here}, tags[0], c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{here}, tags[1], c.TagRejected))
+	testkit.Must(t, saveMerge(l, empty, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tags[2], Confidence: 0.5}}}))
 	mine, err := l.CreateBatch(ctx, c.Batch{Site: "x.com", StartedAt: t0}, []c.FileID{here})
-	must(t, err)
+	testkit.Must(t, err)
 	theirs, err := l.CreateBatch(ctx, c.Batch{Site: "pixiv.net", StartedAt: t0.Add(time.Hour)}, nil)
-	must(t, err)
-	must(t, setOrigin(l, here, c.Origin{HostURL: "mine"}))
+	testkit.Must(t, err)
+	testkit.Must(t, setOrigin(l, here, c.Origin{HostURL: "mine"}))
 
 	src := c.Source{Site: "pixiv.net", PostURL: "https://pixiv.net/1"}
 	theirTags := []c.FileTag{{Tag: tags[0], State: c.TagRejected}, {Tag: tags[1], State: c.TagConfirmed}, {Tag: tags[2], State: c.TagConfirmed}, {Tag: 999, State: c.TagConfirmed}}
@@ -185,7 +187,7 @@ func testImportNeverOverrides(t *testing.T, l Store) {
 		{File: empty, Note: "theirs", Turn: 3, Tags: theirTags, Batch: theirs, Origin: &c.Origin{HostURL: "theirs"}, Sources: []c.Source{src}},
 		{File: 999, Note: "nobody"},
 	})
-	must(t, err)
+	testkit.Must(t, err)
 	if n != (c.ImportCounts{Files: 2, NotesKept: 1}) {
 		t.Errorf("counts %+v, want 2 files, 1 note kept", n)
 	}
@@ -224,7 +226,7 @@ func checkKeptHere(t *testing.T, l Store, id c.FileID, tags []c.TagID, batch c.B
 		t.Errorf("a tag it did not have: %q, want confirmed", s)
 	}
 	exp, err := l.ExportFiles(ctx, []c.FileID{id})
-	must(t, err)
+	testkit.Must(t, err)
 	if exp[0].Batch != batch || exp[0].Origin == nil || exp[0].Origin.HostURL != "mine" || len(exp[0].Sources) != 1 {
 		t.Errorf("batch %d, origin %+v, sources %+v: want its own batch and origin, and the source", exp[0].Batch, exp[0].Origin, exp[0].Sources)
 	}
@@ -244,12 +246,12 @@ func checkTakenThere(t *testing.T, l Store, id c.FileID, tags []c.TagID, batch c
 		}
 	}
 	exp, err := l.ExportFiles(ctx, []c.FileID{id})
-	must(t, err)
+	testkit.Must(t, err)
 	if exp[0].Batch != batch || exp[0].Origin == nil || exp[0].Origin.HostURL != "theirs" || len(exp[0].Sources) != 1 {
 		t.Errorf("batch %d, origin %+v, sources %+v: want the export's", exp[0].Batch, exp[0].Origin, exp[0].Sources)
 	}
 	batches, err := l.Batches(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	for _, b := range batches {
 		if b.ID == batch && b.FileCount != 1 {
 			t.Errorf("the batch counts %d files, want 1", b.FileCount)
@@ -287,13 +289,13 @@ func testOwnDescriptionsGoOutAndComeIn(t *testing.T, l Store) {
 	empty := scanOne(t, l, "E:/Refs", "b.jpg", 10, "bbbb")
 	same := scanOne(t, l, "E:/Refs", "c.jpg", 10, "cccc")
 	own := func(text string, at time.Time) c.OwnCaption { return c.OwnCaption{Text: text, At: at} }
-	must(t, l.PutEvidence(ctx, []c.Evidence{
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{
 		c.OwnCaptionEvidence(mine, own("my words", t0)),
 		c.OwnCaptionEvidence(same, own("a knight", t0)),
 		{File: empty, Producer: c.ProducerCaptioner, Model: "qwen", Kind: c.EvidenceCaption, Payload: []byte(`{"text":"a model's"}`)},
 	}))
 	ids, err := l.ExportIDs(ctx, 0)
-	must(t, err)
+	testkit.Must(t, err)
 	want2 := []c.FileID{mine, same}
 	if !reflect.DeepEqual(ids, want2) {
 		t.Errorf("exported %v, want %v: a model's description is not the owner's work", ids, want2)
@@ -305,7 +307,7 @@ func testOwnDescriptionsGoOutAndComeIn(t *testing.T, l Store) {
 		{File: empty, Own: own("their words", later)},
 		{File: same, Own: own("a knight", later)},
 	})
-	must(t, err)
+	testkit.Must(t, err)
 	if n != (c.ImportCounts{Files: 3, DescriptionsKept: 1}) {
 		t.Errorf("counts %+v, want 3 files, 1 description kept", n)
 	}
@@ -314,7 +316,7 @@ func testOwnDescriptionsGoOutAndComeIn(t *testing.T, l Store) {
 	wantOwn(t, l, "imported", files, want)
 	turn := func(what string, res c.UndoResult, err error, state c.StepState) {
 		t.Helper()
-		must(t, err)
+		testkit.Must(t, err)
 		if res.State != state {
 			t.Fatalf("%s: %+v", what, res)
 		}
@@ -331,7 +333,7 @@ func testOwnDescriptionsGoOutAndComeIn(t *testing.T, l Store) {
 func wantOwn(t *testing.T, l Store, what string, files []c.FileID, want []c.OwnCaption) {
 	t.Helper()
 	got, err := l.ExportFiles(ctx, files)
-	must(t, err)
+	testkit.Must(t, err)
 	for i, f := range got {
 		if f.Own.Text != want[i].Text || !f.Own.At.Equal(want[i].At) {
 			t.Errorf("%s: file %d has %+v, want %+v", what, f.ID, f.Own, want[i])

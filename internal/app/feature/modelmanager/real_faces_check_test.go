@@ -7,9 +7,11 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
+	"reflib/internal/testkit"
 	"reflib/internal/worker"
 )
 
@@ -31,7 +33,7 @@ func TestTheRealFaceModelsGiveTheKnownAnswers(t *testing.T) {
 			t.Logf("%s: not there, left out", id)
 			continue
 		}
-		detail, err := runCheck(ctxFor(t), s, e, run, run.Load.Dir, t.TempDir())
+		detail, err := runCheck(testkit.CtxWithin(t, 30*time.Second), s, e, run, run.Load.Dir, t.TempDir())
 		if err != nil || detail != "" {
 			t.Errorf("%s: %q %v", id, detail, err)
 		}
@@ -61,7 +63,7 @@ func TestWriteTheFaceReferences(t *testing.T) {
 		t.Fatal(err)
 	}
 	e, run, _ := gateEntry(t, dir, faceModels[0], device)
-	res, err := models.NewWorkerFaceDetector(run, s).Detect(ctxFor(t), imageInputs([]knownImage{fc.portrait, fc.empty}))
+	res, err := models.NewWorkerFaceDetector(run, s).Detect(testkit.CtxWithin(t, 30*time.Second), imageInputs([]knownImage{fc.portrait, fc.empty}))
 	if err != nil || res[0].Err != nil || len(res[0].Faces) != 1 || len(res[1].Faces) != 0 {
 		t.Fatalf("the detector: %v, %+v", err, res)
 	}
@@ -80,7 +82,7 @@ func TestWriteTheFaceReferences(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s is not there", id)
 		}
-		got, err := models.NewWorkerFaceRecogniser(run, s).Embed(ctxFor(t), []c.FaceInput{{
+		got, err := models.NewWorkerFaceRecogniser(run, s).Embed(testkit.CtxWithin(t, 30*time.Second), []c.FaceInput{{
 			ImagePath: fc.portrait.path, Width: pic.Width, Height: pic.Height, Face: face.Face(),
 		}})
 		if err != nil || got[0].Err != nil {
@@ -140,7 +142,7 @@ func gateSupervisor(t *testing.T) (*worker.Supervisor, string) {
 	s := worker.NewSupervisor(exe, io.Discard, nil)
 	go s.Run()
 	t.Cleanup(s.Stop)
-	got, err := s.LoadRuntime(ctxFor(t), c.LoadRuntimeParams{Dir: runtime})
+	got, err := s.LoadRuntime(testkit.CtxWithin(t, 30*time.Second), c.LoadRuntimeParams{Dir: runtime})
 	if err != nil {
 		t.Fatal(err)
 	}

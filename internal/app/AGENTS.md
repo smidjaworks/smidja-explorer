@@ -9,7 +9,7 @@ The services registered with Wails, the background jobs and the features (ADR 00
 - **Below the features** (depguard `app-job`): `job` (`Job`, the loops, the one `JobRunner` and its plan, the Queue's board, the work log), `scans` (walks and watches), `counts` (the held counts).
 - **`base`**: what every feature is given (depguard `app-base`): the stores and the machine, the events, the jobs, and what more than three features use. It names no feature's type; what it needs of one is handed as a func.
 - **`feature/<name>`**, one package each (depguard `app-features`): `browse`, `datafolder`, `duplicates`, `exchanges`, `extensions`, `folderimport`, `governor`, `guidetab` (the user guide in its tab, with no base), `layouts`, `lookalikes`, `metafiles`, `modelmanager` (the one without the base), `origins`, `outside`, `palettes`, `sequencing`, `thumbwork`, `undo`, `updates`, `window`.
-- **`apptest`**: what the tests share (depguard `test-support`); a test inside `job`, `scans` or `counts` keeps helpers of its own.
+- **`apptest`**: what the tests share (depguard `test-support`). A test inside `job`, `scans`, `counts`, the leaves or the base cannot import it, as depguard holds them below it (`app-job`, `app-leaves`, `app-base`): it takes `internal/testkit`, the helpers every package's tests share, which `apptest` names too.
 
 ## Rules
 

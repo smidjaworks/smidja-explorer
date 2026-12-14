@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/exchanges"
@@ -169,8 +169,8 @@ func (r *leakRig) said(v any, err error) string {
 
 // errValues are the values an error hands the window.
 func errValues(err error) map[string]string {
-	var e *api.APIError
-	if !errorAs(err, &e) {
+	e := apptest.APIError(err)
+	if e == nil {
 		return nil
 	}
 	out := map[string]string{}

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/base"
 	"reflib/internal/app/job"
 	"reflib/internal/index"
@@ -165,8 +166,7 @@ func TestThePaletteServiceSaysAFilesPaletteAndThoseLikeIt(t *testing.T) {
 	if got, err := s.Palette(int64(none)); err != nil || got.Made || len(got.Swatches) != 0 {
 		t.Errorf("no palette yet: %+v, %v", got, err)
 	}
-	var apiErr *api.APIError
-	if _, err := s.Palette(9999); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonFileUnknown {
+	if _, err := s.Palette(9999); apptest.Reason(err) != api.ReasonFileUnknown {
 		t.Errorf("an unknown file: %v", err)
 	}
 	found, err := s.PaletteLike(tctx, api.PaletteQuery{File: int64(asked)})

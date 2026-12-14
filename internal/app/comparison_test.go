@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"reflect"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 
@@ -77,15 +77,8 @@ func (r *compareRig) answer(t *testing.T, typ c.TagType, name string, from, to i
 // finished waits for the comparison to end and returns its last state.
 func (r *compareRig) finished(t *testing.T) api.ComparisonProgress {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		if !r.cmp.state.Run.Running() {
-			return r.cmp.State()
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	t.Fatal("the comparison never ended")
-	return api.ComparisonProgress{}
+	apptest.EventuallyWithin(t, 10*time.Second, "the comparison ended", func() bool { return !r.cmp.state.Run.Running() })
+	return r.cmp.State()
 }
 
 // scripted is a tagger whose tags are set per file number (img012.png
@@ -165,8 +158,7 @@ func TestTheComparisonWaitsFor200AnsweredFiles(t *testing.T) {
 	r.answer(t, c.TagGeneral, "1girl", 0, 199, c.TagConfirmed)
 	r.answer(t, c.TagCharacter, "hatsune miku", 0, 37, c.TagRejected)
 	err := r.cmp.Start(tctx, wdID)
-	var apiErr *api.APIError
-	if !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonCompareFew || apiErr.Values["count"] != "199" || apiErr.Values["needed"] != "200" {
+	if reason(err) != api.ReasonCompareFew || apptest.Value(err, "count") != "199" || apptest.Value(err, "needed") != "200" {
 		t.Fatalf("199 answered: got %v, want %s with 199 of 200", err, api.ReasonCompareFew)
 	}
 	r.answer(t, c.TagGeneral, "1girl", 199, 200, c.TagConfirmed)
@@ -180,26 +172,21 @@ func TestTheComparisonRefusesAWrongCandidate(t *testing.T) {
 	t.Parallel()
 	r := newCompareRig(t, 4, models.Runners{})
 	ctx := tctx
-	if err := r.cmp.Start(ctx, wdID); !hasReason(err, api.ReasonCompareNoTagger) {
+	if err := r.cmp.Start(ctx, wdID); reason(err) != api.ReasonCompareNoTagger {
 		t.Errorf("no active tagger: got %v", err)
 	}
 	r.installed(t, taggerInfo(pixaiID, 0.9), testLabels, true)
-	if err := r.cmp.Start(ctx, pixaiID); !hasReason(err, api.ReasonCompareSame) {
+	if err := r.cmp.Start(ctx, pixaiID); reason(err) != api.ReasonCompareSame {
 		t.Errorf("the active one: got %v", err)
 	}
-	if err := r.cmp.Start(ctx, wdID); !hasReason(err, api.ReasonModelState) {
+	if err := r.cmp.Start(ctx, wdID); reason(err) != api.ReasonModelState {
 		t.Errorf("not installed: got %v", err)
 	}
 	r.installed(t, taggerInfo(wdID, 0.9), testLabels, false)
 	must(t, r.lib.SetModelState(ctx, wdID, c.ModelDownloading, ""))
-	if err := r.cmp.Start(ctx, wdID); !hasReason(err, api.ReasonModelState) {
+	if err := r.cmp.Start(ctx, wdID); reason(err) != api.ReasonModelState {
 		t.Errorf("downloading: got %v", err)
 	}
-}
-
-func hasReason(err error, reason string) bool {
-	var apiErr *api.APIError
-	return errors.As(err, &apiErr) && apiErr.Reason == reason
 }
 
 func TestTheReportScoresEachTaggerPerKind(t *testing.T) {
@@ -321,10 +308,7 @@ func TestTheComparisonIsHeldLikeAnyGPUWork(t *testing.T) {
 	r := scriptedRigWithFakes(t)
 	r.gov.hold()
 	must(t, r.cmp.Start(tctx, wdID))
-	deadline := time.Now().Add(5 * time.Second)
-	for r.cmp.State().State != api.ComparisonHeld && time.Now().Before(deadline) {
-		time.Sleep(5 * time.Millisecond)
-	}
+	apptest.EventuallyWithin(t, 5*time.Second, "the comparison held", func() bool { return r.cmp.State().State == api.ComparisonHeld })
 	if st := r.cmp.State(); st.State != api.ComparisonHeld || st.Reason != reasonGPU {
 		t.Fatalf("state %+v, want held for the card", st)
 	}
@@ -348,10 +332,7 @@ func TestTheOwnersPauseHoldsTheComparison(t *testing.T) {
 	paused := true
 	r.cmp.Held = func() bool { return paused }
 	must(t, r.cmp.Start(tctx, wdID))
-	deadline := time.Now().Add(5 * time.Second)
-	for r.cmp.State().State != api.ComparisonHeld && time.Now().Before(deadline) {
-		time.Sleep(5 * time.Millisecond)
-	}
+	apptest.EventuallyWithin(t, 5*time.Second, "the comparison held", func() bool { return r.cmp.State().State == api.ComparisonHeld })
 	if st := r.cmp.State(); st.Reason != api.ReasonUserPause {
 		t.Errorf("state %+v, want held by the pause", st)
 	}
@@ -377,7 +358,7 @@ func TestACancelledComparisonKeepsTheLastReport(t *testing.T) {
 		}
 	})
 	must(t, r.cmp.Start(tctx, wdID))
-	if err := r.cmp.Start(tctx, wdID); !hasReason(err, api.ReasonCompareRunning) {
+	if err := r.cmp.Start(tctx, wdID); reason(err) != api.ReasonCompareRunning {
 		t.Errorf("a second start: got %v", err)
 	}
 	deadline := time.Now().Add(5 * time.Second)

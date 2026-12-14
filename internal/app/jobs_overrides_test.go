@@ -1,12 +1,12 @@
 package app
 
 import (
-	"errors"
 	"slices"
 	"testing"
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 
@@ -119,14 +119,13 @@ func TestOverridesWithoutAGovernor(t *testing.T) {
 	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewJobService(core)
-	var apiErr *api.APIError
-	if err := s.RunNow(10); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonNotBuilt {
+	if err := s.RunNow(10); reason(err) != api.ReasonNotBuilt {
 		t.Errorf("run now: %v", err)
 	}
-	if err := s.PauseFor(10); !errors.As(err, &apiErr) {
+	if err := s.PauseFor(10); apptest.APIError(err) == nil {
 		t.Errorf("pause: %v", err)
 	}
-	if err := s.RunNowPastHolds(); !errors.As(err, &apiErr) {
+	if err := s.RunNowPastHolds(); apptest.APIError(err) == nil {
 		t.Errorf("run now past the holds: %v", err)
 	}
 	if d, err := s.Describe(); err != nil || d.Models == nil {

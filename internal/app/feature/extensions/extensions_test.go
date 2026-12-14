@@ -2,13 +2,13 @@ package extensions
 
 import (
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/datafiles"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
@@ -131,7 +131,7 @@ func TestAPackageIsUnpackedAndRemoved(t *testing.T) {
 		t.Errorf("the unpacked folder stays: %v", err)
 	}
 	_, err = r.x.AddPackage(tctx, filepath.Join(vectors, "path-dotdot.smidja-extension"))
-	if reason(err) != api.ReasonExtensionRefused || apiValue(err, "code") != string(pack.ReasonPath) {
+	if reason(err) != api.ReasonExtensionRefused || apptest.Value(err, "code") != string(pack.ReasonPath) {
 		t.Errorf("a bad package: %v", err)
 	}
 }
@@ -145,7 +145,7 @@ func TestAHandshakeAsAnotherExtensionIsRefused(t *testing.T) {
 	m := manifest()
 	m.ID = "other"
 	f.SetManifest(m)
-	if err := r.x.Reach(tctx, id); reason(err) != api.ReasonExtensionRefused || apiValue(err, "code") != extensions.CodeServedDiffers {
+	if err := r.x.Reach(tctx, id); reason(err) != api.ReasonExtensionRefused || apptest.Value(err, "code") != extensions.CodeServedDiffers {
 		t.Fatalf("reached: %v", err)
 	}
 	e, _ := r.lib.Extension(tctx, id)
@@ -256,15 +256,6 @@ func writeJSON(t *testing.T, path string, v any) {
 	must(t, err)
 	must(t, os.MkdirAll(filepath.Dir(path), 0o755))
 	must(t, os.WriteFile(path, b, 0o644))
-}
-
-// apiValue is a value of the UI's error err.
-func apiValue(err error, key string) string {
-	var e *api.APIError
-	if !errors.As(err, &e) {
-		return ""
-	}
-	return e.Values[key]
 }
 
 // A failing extension that answers again is told to the UI as recovered;
