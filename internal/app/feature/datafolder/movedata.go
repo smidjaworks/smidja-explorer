@@ -277,7 +277,7 @@ func carryRestore(from, to string, files []DBFile, places dbcopy.Places) error {
 		return dbcopy.WritePending(to, p)
 	}
 	name := filepath.Base(p.Path)
-	if c.PathKey(filepath.Dir(p.Path)) != c.PathKey(from) || !slices.ContainsFunc(files, func(f DBFile) bool { return strings.EqualFold(f.Name, name) }) {
+	if c.PathKey(filepath.Dir(p.Path)) != c.PathKey(from) || !slices.ContainsFunc(files, func(f DBFile) bool { return c.SameName(f.Name, name) }) {
 		logger.Warn("restore does not move with the data folder", "path", p.Path)
 		return nil
 	}

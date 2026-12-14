@@ -4,9 +4,9 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
-	"strings"
 	"time"
 
+	"reflib/internal/contracts"
 	"reflib/internal/shape"
 )
 
@@ -73,7 +73,7 @@ func Find(lib, named string) (Copy, error) {
 
 // matches says whether named names the copy.
 func matches(c Copy, named string) bool {
-	if strings.EqualFold(c.Path, named) || strings.EqualFold(filepath.Base(c.Path), named) {
+	if contracts.SamePath(c.Path, named) || contracts.SameName(filepath.Base(c.Path), named) {
 		return true
 	}
 	local := c.Made.Local()

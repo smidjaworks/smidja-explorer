@@ -8,11 +8,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/contracts"
 	"reflib/internal/sqlitedb/dbcopy"
 )
 
@@ -69,7 +69,7 @@ func pruneWritten(path, folder string, keep int) error {
 		if extra <= 0 {
 			break
 		}
-		if strings.EqualFold(name, pending) {
+		if contracts.SamePath(name, pending) {
 			continue
 		}
 		if err := removeIfThere(name); err != nil {
@@ -87,7 +87,7 @@ func pruneWritten(path, folder string, keep int) error {
 func writtenIn(path, folder string, wrote []string) (there, gone []string, err error) {
 	for _, name := range wrote {
 		kind, _, ok := dbcopy.Parse(path, name)
-		if !ok || kind != dbcopy.Scheduled || !strings.EqualFold(filepath.Clean(filepath.Dir(name)), filepath.Clean(folder)) {
+		if !ok || kind != dbcopy.Scheduled || !contracts.SamePath(filepath.Clean(filepath.Dir(name)), filepath.Clean(folder)) {
 			continue
 		}
 		info, err := os.Lstat(name)

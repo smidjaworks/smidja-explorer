@@ -4,8 +4,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 
+	"reflib/internal/contracts"
 	"reflib/internal/datafiles"
 	"reflib/internal/instance"
 )
@@ -79,7 +79,7 @@ func (c collector) named(dir, folder string) {
 
 func containsFold(list []string, name string) bool {
 	for _, s := range list {
-		if strings.EqualFold(s, name) {
+		if contracts.SameName(s, name) {
 			return true
 		}
 	}

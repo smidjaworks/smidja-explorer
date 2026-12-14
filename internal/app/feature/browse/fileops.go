@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"reflib/internal/api"
@@ -42,7 +41,7 @@ func (s *FileOpsService) CheckName(dir int64, name, current string) (api.NameChe
 	if check := s.core.Plat.CheckName(name); check.Problem != "" {
 		return api.NameCheck{Problem: nameReason(check.Problem), Chars: check.Chars}, nil
 	}
-	if !strings.EqualFold(name, current) && s.core.Exists(ctx, filepath.Join(d.Path, name)) {
+	if !c.SameName(name, current) && s.core.Exists(ctx, filepath.Join(d.Path, name)) {
 		if s.core.HidesPath(ctx, filepath.Join(d.Path, name)) {
 			return api.NameCheck{Problem: api.ReasonNameHidden}, nil
 		}

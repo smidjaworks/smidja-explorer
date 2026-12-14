@@ -3,7 +3,6 @@ package exchanges
 import (
 	"context"
 	"path/filepath"
-	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/exchange"
@@ -161,7 +160,7 @@ func (run *importRun) pick(r fileRef, copies []c.FileAt) (c.FileID, string) {
 	}
 	var named []c.FileAt
 	for _, f := range free {
-		if strings.EqualFold(filepath.Base(f.Path), filepath.Base(r.path)) {
+		if c.SameName(filepath.Base(f.Path), filepath.Base(r.path)) {
 			named = append(named, f)
 		}
 	}
