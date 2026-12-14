@@ -63,10 +63,6 @@ export const facesOverview = (): Promise<FacesOverview> =>
     hidden: o.hidden ?? [],
   }));
 
-/** The rows of the persons of the tags, as the list has them, and nothing else: what an answer changed. A tag that is no person of the list is left out. */
-export const facesPeople = (tags: readonly number[]): Promise<FacePerson[]> =>
-  FacesService.People([...tags]).then((rows) => rows ?? []);
-
 /** A page of a set's faces; limit 0 is 200. */
 export const facesPage = (set: FaceSet, offset: number, limit: number): Promise<FacesPage> =>
   FacesService.Faces(set, offset, limit).then((p) => ({ total: p.total, faces: p.faces ?? [] }));

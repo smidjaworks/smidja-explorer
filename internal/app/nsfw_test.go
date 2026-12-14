@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"testing"
 
@@ -307,9 +306,6 @@ func TestHiddenFilesLeaveTheFaces(t *testing.T) {
 	}
 	if f := got.People[0].Face; f != nil && gone[c.FileID(f.File.ID)] {
 		t.Error("the person's face is a hidden one")
-	}
-	if rows, err := v.svc.People([]int64{int64(v.anna)}); err != nil || !reflect.DeepEqual(rows, got.People) {
-		t.Errorf("the person's row read alone: %+v, %v; the overview's %+v", rows, err, got.People)
 	}
 	for what, set := range map[string]api.FaceSet{
 		"anna": {Kind: api.FaceSetPerson, Tag: int64(v.anna)}, "the group": {Kind: api.FaceSetGroup, Group: got.Groups[0].Group},

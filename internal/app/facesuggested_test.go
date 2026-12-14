@@ -6,7 +6,7 @@ import (
 	"reflib/internal/api"
 )
 
-// A person named in the Faces view is fitted after the name;
+// A person named in the Faces view is fitted after the answer's regroup;
 // the faces the fit suggests wait only once the groups are made again.
 // The match kicks the groups when it wrote, and faces.changed then says
 // new suggestions wait, though the count of faces held.
@@ -26,9 +26,8 @@ func TestAPersonsNewSuggestionsReachTheFacesView(t *testing.T) {
 
 	_, err := svc.Name(refsOf(one[3:8]), 0, "Bea")
 	must(t, err)
-	must(t, r.core.FaceGroups.Refresh(tctx)) // the groups made again in the background, before the fit
 	if last := lastFacesChange(t, ev); last.Suggested {
-		t.Errorf("the regroup after the name said new suggestions: %+v", last)
+		t.Errorf("the answer's regroup said new suggestions: %+v", last)
 	}
 	before, err := svc.Overview()
 	must(t, err)

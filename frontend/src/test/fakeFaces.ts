@@ -6,7 +6,6 @@ import { vi } from "vitest";
 import type {
   FaceBox,
   FaceMatches,
-  FacePerson,
   FaceQuery,
   FaceRef,
   FaceSaid,
@@ -189,9 +188,6 @@ export function fakeFaces(act: () => Promise<void>) {
       if (had) data.files.set(file, { ...had, faces: had.faces.filter((f) => !(f.drawn && sameFace(f.box, box))) });
     }),
     facesOverview: vi.fn(async (): Promise<FacesOverview> => data.overview),
-    facesPeople: vi.fn(async (tags: readonly number[]): Promise<FacePerson[]> =>
-      data.overview.people.filter((p) => tags.includes(p.tag)),
-    ),
     facesPage: vi.fn(async (set: FaceSet, offset: number, limit: number): Promise<FacesPage> => {
       const all = data.sets.get(setKey(set)) ?? [];
       return { total: all.length, faces: all.slice(offset, offset + (limit > 0 ? limit : 200)) };
