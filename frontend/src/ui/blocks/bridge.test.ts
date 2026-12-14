@@ -6,8 +6,10 @@ import {
   MAX_ARGS,
   MAX_IN_FLIGHT,
   MAX_PAYLOAD,
+  MAX_TOASTS_A_MINUTE,
   OPS,
   read,
+  TOAST_GAP_MS,
   weighed,
   type BridgeWays,
   type ToComponent,
@@ -181,10 +183,17 @@ interface Waiting {
 }
 
 /** The ways of a test: every doing a mock, the asks held until settled, the clock the test's. */
-function testWays(): { ways: BridgeWays; posted: ToComponent[]; waiting: Waiting[]; clock: { now: number } } {
+function testWays(): {
+  ways: BridgeWays;
+  posted: ToComponent[];
+  waiting: Waiting[];
+  clock: { now: number };
+  active: { now: boolean };
+} {
   const posted: ToComponent[] = [];
   const waiting: Waiting[] = [];
   const clock = { now: 0 };
+  const active = { now: true };
   const held = (): Promise<CanvasAnswer> =>
     new Promise<CanvasAnswer>((settle, reject) => waiting.push({ settle, fail: () => reject(new Error("gone")) }));
   const ways: BridgeWays = {
@@ -197,8 +206,9 @@ function testWays(): { ways: BridgeWays; posted: ToComponent[]; waiting: Waiting
     escape: vi.fn(),
     post: (m) => void posted.push(m),
     now: () => clock.now,
+    activated: () => active.now,
   };
-  return { ways, posted, waiting, clock };
+  return { ways, posted, waiting, clock, active };
 }
 
 /** Lets the settled promises run their thens. */
@@ -292,6 +302,36 @@ describe("a bridge", () => {
     clock.now = 1001;
     b.take({ type: "toast", text: "later" });
     expect(ways.toast).toHaveBeenCalledWith("later");
+  });
+
+  it("drops an open without the owner's activation in the frame", () => {
+    const { ways, active } = testWays();
+    const b = bridge(ways);
+    active.now = false;
+    b.take({ type: "open", ref: 7 });
+    expect(ways.open).not.toHaveBeenCalled();
+    active.now = true;
+    b.take({ type: "open", ref: 8 });
+    expect(ways.open).toHaveBeenCalledExactlyOnceWith(8);
+  });
+
+  it("takes a toast at most every two seconds and five a minute, and drops the rest", () => {
+    const { ways, clock } = testWays();
+    const b = bridge(ways);
+    b.take({ type: "toast", text: "one" });
+    clock.now = TOAST_GAP_MS - 1;
+    b.take({ type: "toast", text: "too soon" });
+    expect(ways.toast).toHaveBeenCalledTimes(1);
+    for (let i = 1; i <= MAX_TOASTS_A_MINUTE; i++) {
+      clock.now = i * TOAST_GAP_MS;
+      b.take({ type: "toast", text: `toast ${i}` });
+    }
+    expect(ways.toast).toHaveBeenCalledTimes(MAX_TOASTS_A_MINUTE);
+    expect(ways.toast).not.toHaveBeenCalledWith("too soon");
+    expect(ways.toast).not.toHaveBeenCalledWith(`toast ${MAX_TOASTS_A_MINUTE}`);
+    clock.now = 60_000;
+    b.take({ type: "toast", text: "a minute on" });
+    expect(ways.toast).toHaveBeenLastCalledWith("a minute on");
   });
 
   it("counts the messages that fit no shape too, and never holds Escape back", () => {

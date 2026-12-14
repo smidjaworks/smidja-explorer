@@ -1758,12 +1758,12 @@
     "canvasCallRequest": {
       "type": "object",
       "required": [
-        "component",
         "name"
       ],
       "properties": {
         "component": {
-          "$ref": "#/$defs/id"
+          "$ref": "#/$defs/id",
+          "description": "The manifest's component that asks; absent for an inline canvas (html), of an extension added by address"
         },
         "name": {
           "type": "string",
