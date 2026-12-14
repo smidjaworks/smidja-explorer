@@ -1,6 +1,7 @@
 // The chosen tag in the tag manager (design boards 32, 38 and 243), in one
-// column at most two columns wide, and in a wide panel in two, what follows
-// the links beside the form (frame 5): its picture (board 230) and name, its
+// column, from the wide breakpoint in two, what follows the links beside the
+// form (frame 5), and from the broad one in three, the description and the
+// links between them (frame 7): its picture (board 230) and name, its
 // files and suggested files, kind and which files it applies to (board 59),
 // its other names (TagManagerIdentity.tsx), its description with the hint of
 // why to write one, its links (board 111) and relations; then the rarely used
@@ -42,8 +43,9 @@ export interface TagPanelProps {
 }
 
 /**
- * Everything about one tag (board 243): the form, what it is, is called and means; then what it goes with, the
- * rarely used sections folded, and the actions, under the form or, in a wide panel, beside it (frame 5).
+ * Everything about one tag (board 243): the form, what it is and is called; its words, what it means; then what it
+ * goes with, the rarely used sections folded, and the actions: one column, two in a wide panel (frame 5), three in
+ * a broad one (frame 7).
  */
 export function TagPanel({ tag }: TagPanelProps): JSX.Element {
   return (
@@ -56,6 +58,8 @@ export function TagPanel({ tag }: TagPanelProps): JSX.Element {
           <MediaChoice tag={tag} />
         </div>
         <OtherNames tag={tag} />
+      </div>
+      <div class="tagman__words">
         <Description key={tag.description} tag={tag} />
         <TagLinks key={tag.id} tag={tag} />
       </div>

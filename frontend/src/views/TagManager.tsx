@@ -3,7 +3,7 @@
 // tags (or the pairs, or the ignored names) beside them, the chosen tag
 // (or the pair, or what the line is) large at the right; Back and Escape close it.
 // In a wide window the list grows a little and the chosen tag is in two
-// columns (board 243, frames 5 and 6; style.css).
+// columns, in a very wide one three (board 243, frames 5 to 7; style.css).
 // Files dragged in from Explorer onto a tag's row get the tag (board 104).
 // The only markup written here is layout.
 
