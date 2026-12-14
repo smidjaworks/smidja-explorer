@@ -24,5 +24,5 @@
   "docs": {
     "sections": []
   },
-  "lastChange": {"by": "Claude", "at": "2026-12-13T15:30:00Z", "via": "Claude Code", "note": "The Guide tab's leftovers: a key Badge takes `marked` (a stroke-strong accent ring where the guide's search found the key, board 141); Figure takes `src`, `width` and `height`, an image of the app that fills the frame; Dialog takes `help` and `onHelp`, Learn more at the start of its foot (board 138)."}
+  "lastChange": {"by": "Claude", "at": "2026-12-14T09:00:00Z", "via": "Claude Code", "note": "Lightbox, new: a picture seen whole over the window, Fit or 100% and dragged, opened by an ImageMap's zoom button (zoomLabel, onZoom, zoomOnPicture; an image block's zoom, board 197). Dialog takes secondary and onSecondary, a quiet button at the very start of its foot (Clear in the chooser, board 205). Chart: series 7 to 10 take the six colours again, dashed (the new size token chart-dash) and hollow."}
 }

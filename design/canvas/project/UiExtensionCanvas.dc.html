@@ -167,7 +167,7 @@ body{margin:0}
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; the canvas and the bridge; components §9)</span>
-<sc-for list="{{rules}}" as="r" hint-placeholder-count="11"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -243,6 +243,7 @@ const rules = [
   { n: "9", text: "A toast it asks for carries From <extension>; a toast about it in the app's words does not." },
   { n: "10", text: "Loading: the frame's three bars while the view comes, then the frame at the block's height, empty until the component draws." },
   { n: "11", text: "The canvas sits inside the BlockFrame of its place; the frame's states (failed, not reachable, off) replace it whole." },
+  { n: "12", text: "A picture that only needs to be seen larger is not a canvas: an image block with zoom opens the system's Lightbox, fitted or at 100% and dragged (board 197, frames 13 and 14). A canvas is for what must move or be drawn live, such as Compare's zoom of two pictures at once." },
 ];
 const questions = [
   { n: "D1", text: "The place's limits: a tool tab 2,000 px, the viewer's part 720 px. Recommended: yes; the part shares the panel with Details, Tags and Sources, and 720 keeps one of them in view on a 1080 screen." },

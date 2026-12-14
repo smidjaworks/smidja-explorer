@@ -1050,8 +1050,10 @@
       h('span', { className: 'ap-dialog__title' }, p.title),
       p.children ? h('div', { className: 'ap-dialog__body' }, p.children) : null,
       h('div', { className: 'ap-dialog__actions' },
-        has(p.from) ? h('span', { className: 'ap-dialog__from' }, p.from) : null,
-        has(p.help) ? h(Button, { variant: 'plain', size: 'xs', icon: 'help', className: 'ap-dialog__help', onClick: p.onHelp }, p.help) : null,
+        has(p.secondary) || has(p.from) || has(p.help) ? h('div', { className: 'ap-dialog__start' },
+          has(p.secondary) ? h(Button, { onClick: p.onSecondary }, p.secondary) : null,
+          has(p.from) ? h('span', { className: 'ap-dialog__from' }, p.from) : null,
+          has(p.help) ? h(Button, { variant: 'plain', size: 'xs', icon: 'help', className: 'ap-dialog__help', onClick: p.onHelp }, p.help) : null) : null,
         p.cancel === false || p.cancel === 'none' ? null : h(Button, { onClick: p.onCancel }, p.cancel || 'Cancel'),
         p.confirm ? h(Button, { variant: 'primary', disabled: p.confirmDisabled, reason: p.confirmReason, busy: p.confirmBusy, onClick: p.onConfirm }, p.confirm) : null));
   }
@@ -2105,17 +2107,24 @@
         s.preview ? h('div', { className: 'ap-imap__preview', style: { background: s.preview } }) : null,
         h('span', null, s.label));
     }
-    return h('figure', { className: cx('ap-imap', p.className) },
-      h('div', { className: 'ap-imap__stage', style: { aspectRatio: w + ' / ' + ht } },
+    var zoom = has(p.zoomLabel) && !!p.onZoom;
+    return h('figure', { className: cx('ap-imap', zoom && 'is-zoom', p.className) },
+      h('div', { className: 'ap-imap__stage', style: { aspectRatio: w + ' / ' + ht }, onClick: zoom && p.zoomOnPicture !== false ? function () { p.onZoom(); } : undefined },
         p.src ? h('img', { src: p.src, alt: p.alt || '', className: 'ap-imap__img' }) : h('div', { className: 'ap-imap__img', role: 'img', 'aria-label': p.alt, style: { background: p.tone || 'var(--raised, #f2f2f2)' } }, p.children),
         h('svg', { className: 'ap-imap__layer', viewBox: '0 0 ' + w + ' ' + ht, preserveAspectRatio: 'none' }, spots.map(shape)),
-        tip),
+        tip,
+        zoom ? h('span', { className: 'ap-imap__zoom' }, h(Button, { size: 'xs', icon: 'zoom-in', iconOnly: true, 'aria-label': p.zoomLabel, title: p.zoomLabel, onClick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); p.onZoom(); } })) : null),
       has(p.caption) ? h('figcaption', { className: 'ap-imap__caption' }, p.caption) : null);
   }
 
   // A chart from an extension's numbers, in the system's colours: bar, line, scatter or heatmap. The first series is
   // in `accent`, the others in the chart palette; Show as table gives the same numbers as a Table.
-  var CHART_COLOURS = ['var(--chart-1, #151515)', 'var(--chart-2, #3f6fb5)', 'var(--chart-3, #c07a1e)', 'var(--chart-4, #2f8a5b)', 'var(--chart-5, #9b4f96)', 'var(--chart-6, #6b7f93)'];
+  // Past six series the colours start again in a second pass: a dashed line and a hollow mark, never more hues.
+  var CHART_COLOURS = ['var(--chart-1, #151515)', 'var(--chart-2, #3f6fb5)', 'var(--chart-3, #b06a12)', 'var(--chart-4, #2f8a5b)', 'var(--chart-5, #8f4a8a)', 'var(--chart-6, #6b7f93)'];
+  function chartColour(si) { return CHART_COLOURS[si % CHART_COLOURS.length]; }
+  function chartSecond(si) { return si >= CHART_COLOURS.length; }
+  // A mark's look: filled in its colour, or in the second pass hollow, its edge in the colour on panel.
+  function chartPaint(si) { return chartSecond(si) ? { style: { stroke: chartColour(si) } } : { fill: chartColour(si) }; }
   function useWidth(ref, fallback) {
     var s = useState(fallback);
     React.useEffect(function () {
@@ -2222,23 +2231,24 @@
       });
     }
     series.forEach(function (s, si) {
-      var col = CHART_COLOURS[si % CHART_COLOURS.length];
+      var col = chartColour(si), second = chartSecond(si);
       var pts = s.points || [];
       if (kind === 'line') {
-        out.push(h('polyline', { key: 'l' + si, points: pts.map(function (pt) { return X(pt, si) + ',' + Y(pt.y); }).join(' '), fill: 'none', stroke: col, strokeWidth: 2, strokeLinejoin: 'round' }));
+        out.push(h('polyline', { key: 'l' + si, className: second ? 'ap-chart__line--second' : undefined, points: pts.map(function (pt) { return X(pt, si) + ',' + Y(pt.y); }).join(' '), fill: 'none', stroke: col, strokeWidth: 2, strokeLinejoin: 'round' }));
       }
       pts.forEach(function (pt, pi) {
         var on = o.shown && o.shown.series === si && o.shown.point === pi;
         var value = pt.label || o.formatY(pt.y);
         var props = chartMarkProps(o, si, pi, o.pointName(s.name, o.formatX(pt.x), value));
+        if (second) props.className = cx(props.className, 'ap-chart__mark--hollow');
         var my;
         if (kind === 'bar') {
           var ya = Y(feet[si][pi]), yb = Y(feet[si][pi] + pt.y);
           my = Math.min(ya, yb);
-          out.push(h('rect', Object.assign({ key: 'b' + si + '-' + pi, x: X(pt, si), y: my, width: Math.max(bw - 1, 1), height: Math.abs(ya - yb), fill: col }, props)));
+          out.push(h('rect', Object.assign({ key: 'b' + si + '-' + pi, x: X(pt, si), y: my, width: Math.max(bw - 1, 1), height: Math.abs(ya - yb) }, chartPaint(si), props)));
         } else {
           my = Y(pt.y);
-          out.push(h('circle', Object.assign({ key: 'p' + si + '-' + pi, cx: X(pt, si), cy: my, r: on ? 5 : kind === 'line' ? 3 : 4, fill: col }, props)));
+          out.push(h('circle', Object.assign({ key: 'p' + si + '-' + pi, cx: X(pt, si), cy: my, r: on ? 5 : kind === 'line' ? 3 : 4 }, chartPaint(si), props)));
         }
         if (on) out.push(h('text', { key: 'v', x: X(pt, si) + (kind === 'bar' ? 0 : 8), y: my - 8, className: 'ap-chart__value' }, value));
       });
@@ -2287,7 +2297,7 @@
       } };
     var pad = { l: 44, r: 16, t: 12, b: 28 };
     var legend = series.length > 1 && !heat ? h('div', { className: 'ap-chart__legend' }, series.map(function (s, i) {
-      return h('span', { key: i, className: 'ap-chart__key' }, h('i', { style: { background: CHART_COLOURS[i % CHART_COLOURS.length] } }), s.name);
+      return h('span', { key: i, className: 'ap-chart__key' }, h('i', chartSecond(i) ? { className: 'is-second', style: { color: chartColour(i) } } : { style: { background: chartColour(i) } }), s.name);
     })) : null;
     var body;
     if (table[0]) {
@@ -2597,6 +2607,48 @@
     return h('figure', { className: cx('ap-layoutmap', p.className) }, grid, h('figcaption', { className: 'ap-layoutmap__caption' }, p.caption));
   }
 
+  // A picture seen whole over the window, as the site's screenshots are: fitted, or at its own size (100%), the stage
+  // scrolling and a drag moving it; a press on the picture turns between the two. F is Fit, 1 is 100%; Escape closes.
+  function Lightbox(p) {
+    var w = parseFloat(p.width) || 0, ht = parseFloat(p.height) || 0;
+    var actual = useValue(p.actual, false, p.onActual);
+    var stage = React.useRef(null), drag = React.useRef(null), moved = React.useRef(false);
+    var panning = useState(false);
+    var fit = p.fitLabel || 'Fit', full = p.actualLabel || '100%';
+    function down(e) {
+      if (!actual[0] || e.button !== 0 || !stage.current) return;
+      drag.current = { x: e.clientX, y: e.clientY, l: stage.current.scrollLeft, t: stage.current.scrollTop };
+      moved.current = false;
+    }
+    function move(e) {
+      var d = drag.current;
+      if (!d || !stage.current) return;
+      var dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) { moved.current = true; panning[1](true); }
+      stage.current.scrollLeft = d.l - dx;
+      stage.current.scrollTop = d.t - dy;
+    }
+    function up() { drag.current = null; panning[1](false); }
+    function press() { if (moved.current) { moved.current = false; return; } actual[1](!actual[0]); }
+    function key(e) {
+      if (e.key === 'Escape' && p.onClose) { e.preventDefault(); p.onClose(); }
+      else if (e.key === 'f' || e.key === 'F') actual[1](false);
+      else if (e.key === '1') actual[1](true);
+    }
+    var size = actual[0] && w && ht ? { width: w, height: ht } : {};
+    return h('div', { className: cx('ap-lightbox', p.className), role: 'dialog', 'aria-modal': true, 'aria-label': p.title || p.alt, onKeyDown: key, style: p.style },
+      h('div', { className: 'ap-lightbox__head' },
+        h('span', { className: 'ap-lightbox__title' }, p.title || p.alt),
+        h(SegmentedControl, { options: [{ value: 'fit', label: fit }, { value: 'actual', label: full }], value: actual[0] ? 'actual' : 'fit', onChange: function (v) { actual[1](v === 'actual'); }, 'aria-label': p.sizeLabel }),
+        h(Button, { variant: 'plain', icon: 'close', iconOnly: true, 'aria-label': p.closeLabel || 'Close', title: p.closeLabel || 'Close', onClick: p.onClose })),
+      h('div', { ref: stage, className: cx('ap-lightbox__stage', actual[0] && 'is-actual', panning[0] && 'is-panning'), tabIndex: 0, 'aria-label': p.alt,
+        onMouseDown: down, onMouseMove: move, onMouseUp: up, onMouseLeave: up, onClick: press,
+        onKeyDown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); actual[1](!actual[0]); } } },
+        p.src ? h('img', Object.assign({ src: p.src, alt: p.alt || '', className: 'ap-lightbox__img', draggable: false }, size))
+          : h('div', { className: 'ap-lightbox__img', role: 'img', 'aria-label': p.alt, style: Object.assign({ background: p.tone || 'var(--raised, #f2f2f2)', aspectRatio: (w || 16) + ' / ' + (ht || 9) }, actual[0] && w && ht ? { width: w, height: ht } : { width: '100%' }) })),
+      has(p.caption) ? h('span', { className: 'ap-lightbox__caption' }, p.caption) : null);
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -2609,6 +2661,6 @@
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
     FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar,
     Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, FeatureTiles: FeatureTiles, PlayButton: PlayButton, ScrollStory: ScrollStory, TryDemo: TryDemo,
-    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon, Chooser: Chooser, ExtensionCard: ExtensionCard, SettingRow: SettingRow, Sparkline: Sparkline, LayoutMap: LayoutMap
+    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon, Chooser: Chooser, ExtensionCard: ExtensionCard, SettingRow: SettingRow, Sparkline: Sparkline, LayoutMap: LayoutMap, Lightbox: Lightbox
   };
 })();

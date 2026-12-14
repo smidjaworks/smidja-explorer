@@ -100,6 +100,39 @@ describe("image", () => {
     expect(host.press).toHaveBeenCalledTimes(2);
   });
 
+  it("with zoom opens the picture whole from its button or a press on it, and closes it", () => {
+    const host = testHost("tab");
+    drawBlocks([{ ...MAP, zoom: true }], host);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "View larger" }));
+    const whole = screen.getByRole("dialog", { name: "Pictures laid out by likeness" });
+    expect(whole.querySelector("img")?.getAttribute("src")).toBe("/ext/similarity-map/image/s1.abc");
+    expect(screen.getByRole("radio", { name: "Fit" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("img", { name: "Pictures laid out by likeness" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(host.press).not.toHaveBeenCalled();
+  });
+
+  it("with zoom and clickable keeps the press on the picture for the point; only the button opens it whole", () => {
+    const host = testHost("tab");
+    stageAt();
+    drawBlocks([{ ...MAP, zoom: true, clickable: "here" }], host);
+    fireEvent.click(screen.getByRole("img", { name: "Pictures laid out by likeness" }), { clientX: 130, clientY: 95 });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(host.press).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "View larger" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    fireEvent.click(screen.getByRole("dialog"));
+    expect(host.press).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no zoom button without zoom", () => {
+    drawBlocks([MAP], testHost("tab"));
+    expect(screen.queryByRole("button", { name: "View larger" })).toBeNull();
+  });
+
   it("does not send a point while that press waits", () => {
     const host = testHost("tab", { busy: new Set(["here"]) });
     stageAt();

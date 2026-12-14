@@ -161,6 +161,26 @@ describe("Chart", () => {
     expect(mark(plain.container, "0-0").getAttribute("role")).toBe("img");
   });
 
+  it("draws series past six in the six colours again, dashed and hollow, their legend keys hollow", () => {
+    const many: ChartSeries[] = Array.from({ length: 8 }, (_, i) => ({
+      name: `S${i + 1}`,
+      points: [{ x: 1, y: i + 1 }],
+    }));
+    const { container } = draw({ kind: "line", series: many });
+    const lines = container.querySelectorAll("polyline");
+    expect(lines[5]?.getAttribute("class")).toBeNull();
+    expect(lines[6]?.getAttribute("class")).toBe("ap-chart__line--second");
+    expect(lines[6]?.getAttribute("stroke")).toBe("var(--chart-1)");
+    expect(mark(container, "5-0").getAttribute("fill")).toBe("var(--chart-6)");
+    const hollow = mark(container, "7-0");
+    expect(hollow.classList.contains("ap-chart__mark--hollow")).toBe(true);
+    expect(hollow.getAttribute("fill")).toBeNull();
+    expect(hollow.getAttribute("style")).toContain("var(--chart-2)");
+    const keys = container.querySelectorAll(".ap-chart__key i");
+    expect(keys[5]?.classList.contains("is-second")).toBe(false);
+    expect(keys[7]?.classList.contains("is-second")).toBe(true);
+  });
+
   it("draws a line with a dot a point, and a scatter without the line", () => {
     const line = draw({ kind: "line" });
     expect(line.container.querySelectorAll("polyline")).toHaveLength(2);

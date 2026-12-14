@@ -63,6 +63,27 @@ describe("ImageMap", () => {
     expect(outside).toHaveBeenCalledTimes(1);
   });
 
+  it("opens the picture larger from its zoom button, last in the Tab order, or a press on it outside the hotspots", () => {
+    const onZoom = vi.fn<() => void>();
+    const onHotspot = vi.fn<(index: number) => void>();
+    const { container } = draw({ zoomLabel: "View larger", onZoom, onHotspot });
+    expect(container.querySelector(".ap-imap")?.classList.contains("is-zoom")).toBe(true);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.at(-1)?.getAttribute("aria-label")).toBe("View larger");
+    fireEvent.click(screen.getByRole("button", { name: "View larger" }));
+    expect(onZoom).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("img", { name: "A map" }));
+    expect(onZoom).toHaveBeenCalledTimes(2);
+    fireEvent.click(buttons[0] ?? document.body);
+    expect(onHotspot).toHaveBeenCalledWith(0);
+    expect(onZoom).toHaveBeenCalledTimes(2);
+  });
+
+  it("has no zoom button without a label", () => {
+    draw({ onZoom: () => undefined });
+    expect(screen.queryByRole("button", { name: "View larger" })).toBeNull();
+  });
+
   it("names the hotspot under the pointer in a tooltip under it, with its preview", () => {
     const { container } = draw();
     expect(container.querySelector(".ap-imap__tip")).toBeNull();

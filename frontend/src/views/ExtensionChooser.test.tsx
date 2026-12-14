@@ -57,6 +57,7 @@ const FIELD: ChooserFor = {
   field: "like",
   name: "Rule engine",
   label: "Like this picture",
+  clearable: false,
 };
 
 /** Lets the answers Go has given in. */
@@ -118,6 +119,20 @@ describe("ExtensionChooser", () => {
     expect(confirm().disabled).toBe(false);
     fireEvent.click(confirm());
     expect(await answer).toBe(2);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("has Clear at the start of its foot only for a field that may be cleared, and empties the field with it", async () => {
+    render(<ExtensionChooser />);
+    const plain = await opened(() => chooser.chooseFile(FIELD, 2));
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    act(() => chooser.cancel());
+    expect(await plain.answer).toBeNull();
+    const { answer } = await opened(() => chooser.chooseFile({ ...FIELD, clearable: true }, 2));
+    const names = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(names.indexOf("Clear")).toBeLessThan(names.indexOf("Cancel"));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(await answer).toBeUndefined();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

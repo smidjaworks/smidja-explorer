@@ -2,9 +2,11 @@
 // places on it to press, and chart, numbers drawn by the system's Chart.
 
 import type { JSX } from "preact";
+import { useState } from "preact/hooks";
 import { formatDate, formatNumber, t } from "../../i18n";
 import { Chart, type ChartCell, type ChartFocus, type ChartSeries } from "../Chart";
 import { ImageMap, type ImageMapHotspot } from "../ImageMap";
+import { Lightbox } from "../Lightbox";
 import type { BlockEnv, BlockProps } from "./env";
 import { pressKey } from "./host";
 import { sendAction } from "./parts/ActionButton";
@@ -27,17 +29,36 @@ function hotspotsOf(block: ImageBlock, env: BlockEnv): ImageMapHotspot[] {
 /** A coordinate in the picture's pixels, to a tenth. */
 const tenth = (n: number): number => Math.round(n * 10) / 10;
 
+export interface ImageWholeProps {
+  block: ImageBlock;
+  onClose: () => void;
+}
+
+/** With zoom, the picture whole over the window: fitted or at 100%, in the viewer's words. */
+function ImageWhole({ block, onClose }: ImageWholeProps): JSX.Element {
+  return (
+    <Lightbox
+      src={srcOf(block)}
+      alt={block.alt}
+      width={block.width}
+      height={block.height}
+      {...(block.caption ? { caption: block.caption } : {})}
+      fitLabel={t("viewer.zoom.fit")}
+      actualLabel={t("viewer.zoom.full")}
+      sizeLabel={t("viewer.zoom.label")}
+      closeLabel={t("ext.image.close")}
+      onClose={onClose}
+    />
+  );
+}
+
 /**
  * A picture the tool made, scaled to its place: a hotspot sends its action with {"spot"}, or opens the file it names;
- * with clickable, a press outside the hotspots sends that action with the point in the picture's own pixels.
+ * with clickable, a press outside the hotspots sends that action with the point in the picture's own pixels. With
+ * zoom, a button at its top right opens it whole (a Lightbox), and so does a press on it when it is not clickable.
  */
 export function ImageBlockView({ block, env }: BlockProps<ImageBlock>): JSX.Element {
-  const spots = block.hotspots ?? [];
-  const onHotspot = (i: number): void => {
-    const h = spots[i];
-    if (h?.action) sendAction(env, h.action, { spot: h.spot ?? i }, `spot${i}`);
-    else if (h?.ref !== undefined) env.openFile(h.ref);
-  };
+  const [whole, setWhole] = useState(false);
   const clickable = block.clickable;
   const onPoint = (e: MouseEvent): void => {
     const stage = e.currentTarget instanceof Element ? e.currentTarget.querySelector(".ap-imap__stage") : null;
@@ -49,7 +70,29 @@ export function ImageBlockView({ block, env }: BlockProps<ImageBlock>): JSX.Elem
     env.press({ action: clickable, values: {}, key: pressKey(clickable), point: { x: tenth(x), y: tenth(y) } });
   };
   return (
-    <div class="xb-view" {...(clickable ? { onClick: onPoint } : {})}>
+    <>
+      {whole ? <ImageWhole block={block} onClose={() => setWhole(false)} /> : null}
+      <ImageInPlace block={block} env={env} onPoint={clickable ? onPoint : undefined} onZoom={() => setWhole(true)} />
+    </>
+  );
+}
+
+export interface ImageInPlaceProps extends BlockProps<ImageBlock> {
+  /** With clickable, a press on the picture: the point is sent. */
+  onPoint: ((e: MouseEvent) => void) | undefined;
+  onZoom: () => void;
+}
+
+/** The picture in its place, an ImageMap; with zoom its button opens it whole, and a press on it too unless it is clickable. */
+function ImageInPlace({ block, env, onPoint, onZoom }: ImageInPlaceProps): JSX.Element {
+  const spots = block.hotspots ?? [];
+  const onHotspot = (i: number): void => {
+    const h = spots[i];
+    if (h?.action) sendAction(env, h.action, { spot: h.spot ?? i }, `spot${i}`);
+    else if (h?.ref !== undefined) env.openFile(h.ref);
+  };
+  return (
+    <div class="xb-view" {...(onPoint ? { onClick: onPoint } : {})}>
       <ImageMap
         src={srcOf(block)}
         alt={block.alt}
@@ -58,6 +101,7 @@ export function ImageBlockView({ block, env }: BlockProps<ImageBlock>): JSX.Elem
         hotspots={hotspotsOf(block, env)}
         onHotspot={onHotspot}
         {...(block.caption ? { caption: block.caption } : {})}
+        {...(block.zoom === true ? { zoomLabel: t("ext.image.zoom"), onZoom, zoomOnPicture: !onPoint } : {})}
       />
     </div>
   );

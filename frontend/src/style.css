@@ -3897,7 +3897,7 @@ textarea {
   margin-block: var(--space-3) var(--space-2);
 }
 
-/* ---- an extension's tool tab (board 197): its view in the frame, at most measure wide ---- */
+/* ---- an extension's tool tab (board 197): its view in the frame, at most measure wide; as wide as the tab when its first block is an image or a table (D3) ---- */
 
 .exttab__panel {
   flex: 1 1 auto;
@@ -3909,6 +3909,10 @@ textarea {
 
 .exttab__panel > .ap-bframe {
   max-width: var(--measure);
+}
+
+.exttab__panel--wide > .ap-bframe {
+  max-width: none;
 }
 
 /* ---- the file log (board 62): laid out as the tag manager, the chosen entry at the right ---- */

@@ -30,6 +30,9 @@ export interface DialogProps {
   /** The way into the guide, Learn more: a plain button with the help icon at the start of the foot (board 138). */
   help?: string;
   onHelp?: () => void;
+  /** A quiet button at the very start of the foot, before from and help, for a choice beside the question's own: Clear in the chooser of an optional field that holds a value (board 205). */
+  secondary?: string;
+  onSecondary?: () => void;
   /** Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in text; and for a form of several groups at FORM_WIDTH (board 116). Never past the window. */
   width?: number;
 }
@@ -77,6 +80,8 @@ export function Dialog({
   from,
   help,
   onHelp,
+  secondary,
+  onSecondary,
   width,
 }: DialogProps): JSX.Element {
   const dialog = useModal();
@@ -105,14 +110,7 @@ export function Dialog({
         </div>
       ) : null}
       <div class="ap-dialog__actions">
-        {has(from) ? <span class="ap-dialog__from">{from}</span> : null}
-        {has(help) ? (
-          <span class="ap-dialog__help">
-            <Button variant="plain" size="xs" icon="help" onClick={() => onHelp?.()}>
-              {help}
-            </Button>
-          </span>
-        ) : null}
+        <FootStart from={from} help={help} onHelp={onHelp} secondary={secondary} onSecondary={onSecondary} />
         {cancel ? <Button onClick={() => onCancel?.()}>{cancel}</Button> : null}
         {confirm ? (
           <ConfirmButton disabled={confirmDisabled} reason={confirmReason} busy={confirmBusy} onConfirm={onConfirm}>
@@ -121,6 +119,33 @@ export function Dialog({
         ) : null}
       </div>
     </dialog>
+  );
+}
+
+/** What the start of the dialog's foot takes. */
+interface FootStartProps {
+  from: string | undefined;
+  help: string | undefined;
+  onHelp: (() => void) | undefined;
+  secondary: string | undefined;
+  onSecondary: (() => void) | undefined;
+}
+
+/** The start of the dialog's foot: the secondary button, From <extension> and Learn more, each when given; nothing when none is. */
+function FootStart({ from, help, onHelp, secondary, onSecondary }: FootStartProps): JSX.Element | null {
+  if (!has(secondary) && !has(from) && !has(help)) return null;
+  return (
+    <div class="ap-dialog__start">
+      {has(secondary) ? <Button onClick={() => onSecondary?.()}>{secondary}</Button> : null}
+      {has(from) ? <span class="ap-dialog__from">{from}</span> : null}
+      {has(help) ? (
+        <span class="ap-dialog__help">
+          <Button variant="plain" size="xs" icon="help" onClick={() => onHelp?.()}>
+            {help}
+          </Button>
+        </span>
+      ) : null}
+    </div>
   );
 }
 

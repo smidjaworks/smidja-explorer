@@ -1,7 +1,8 @@
 // An extension's tool tab (board 197): a tab of kind extension holding the
 // view of one of its tab places, asked of its tool when the tab is shown
 // and forgotten when it is left, in its frame at level 2 with its own edge,
-// at most measure wide. Escape closes it, as any tool tab. Its extension
+// at most measure wide, or as wide as the tab when its first block is an
+// image or a table (board 197, D3). Escape closes it, as any tool tab. Its extension
 // switched off, the tab stays in the Off state; removed, its tab closes, pinned too.
 // The only markup written here is layout.
 
@@ -9,8 +10,9 @@ import { useEffect } from "preact/hooks";
 import type { JSX } from "preact";
 import type { Extension, ExtensionPlace } from "../api";
 import * as x from "../extensions";
-import { placeTitle, shownFor, tabPlace } from "../extensionshown";
+import { placeTitle, shownFor, tabPlace, widensTab } from "../extensionshown";
 import * as tabs from "../tabs";
+import { cx } from "../ui/cx";
 import { ExtensionShownFrame } from "./ExtensionShownFrame";
 import { toolKeys } from "./takesKeys";
 import { ToolTab } from "./ToolTab";
@@ -56,7 +58,7 @@ function ExtensionTabPlace({ e, place, aim, tab }: ExtensionTabPlaceProps): JSX.
   }, [shown]);
   return (
     <ToolTab name="exttab" onKey={toolKeys({ close: () => tabs.close(tab) })}>
-      <section class="panel exttab__panel">
+      <section class={cx("panel", "exttab__panel", widensTab(shown.place.shown.value?.view) && "exttab__panel--wide")}>
         <ExtensionShownFrame shown={shown} e={e} title={placeTitle(place)} />
       </section>
     </ToolTab>

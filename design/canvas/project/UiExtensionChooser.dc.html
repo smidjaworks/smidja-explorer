@@ -15,11 +15,11 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
 
 <!-- 205 The chooser of an extension's folder and file fields, at work -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Board 205, Extensions at work: the app's chooser of a library folder or file for an extension's fields (Chooser, new in the design system), and Add's way to a file anywhere on disk. ADR 0072. Add&#x27;s system dialog is built (2026-12-10); the Chooser for an extension&#x27;s folder and file fields is built (2026-12-13), with what was decided and where it differs under Decided by recommendation" style="display: flex">Built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Board 205, Extensions at work: the app's chooser of a library folder or file for an extension's fields (Chooser, new in the design system), and Add's way to a file anywhere on disk. ADR 0072. Add&#x27;s system dialog is built (2026-12-10); the Chooser for an extension&#x27;s folder and file fields is built (2026-12-13), with what was decided and where it differs under Decided by recommendation; Clear for an optional field (Q3, frame 10) built 2026-12-14 with the Dialog's secondary button" style="display: flex">Built</x-import></div>
 
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--mark); display: flex; flex-direction: column; gap: 12px">
 <span style="color: var(--mute)">Refs › anatomy. Extensions › Rule engine › New rule… answered with a view holding a folder field and a file field (board 198). Choose a folder… opens the chooser over the dialog, on the field's folder.</span>
@@ -96,6 +96,16 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. The folder could not be read</span>
 <x-import component-from-global-scope="AtelierPaper.Chooser" aria-label="Folder" crumbs="{{crumbsAnatomy}}" find-label="Find in anatomy" state="failed" words="{{wordsFailed}}" rows="{{five}}" style="display: block"></x-import>
 <span style="color: var(--mute)">LoadFailed in place of the rows, the reason from Go's code in the app's words; Try again reads it again. The path stays usable to go elsewhere.</span>
+</div>
+
+<div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; align-items: flex-start; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Choose a file" confirm="Choose" cancel="Cancel" secondary="Clear" from="For Rule engine" width="{{w620}}" style="display: block; flex: none">
+<x-import component-from-global-scope="AtelierPaper.Chooser" pick="file" aria-label="Like this picture" crumbs="{{crumbsHands}}" badge="1,284 files" find-label="Find in hands" items="{{handFiles}}" value="h3" rows="{{five}}" style="display: block; margin-top: 4px"></x-import>
+</x-import>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. Clear: an optional field that holds a value</span>
+<span style="color: var(--mute)">Like this picture is optional and holds hand-study-03.jpg, so its chooser has Clear, a quiet button at the very start of the foot, before For Rule engine (the Dialog's secondary). Clear empties the field (a folder field's path is empty, a file field holds no file) and the chooser closes; the focus goes back to the field's Picker, which shows its placeholder. A required field, or one with nothing in it, has no Clear: Cancel and Choose only. Escape still cancels.</span>
+</div>
 </div>
 
 </div>
@@ -243,7 +253,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3200}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
@@ -303,13 +313,13 @@ const rules = [
   { n: '6', text: 'A find field wherever the library is large: names below the open folder, within the scope.' },
   { n: '7', text: 'States as a tab\'s: loading only for the first read past wait-slow, empty, nothing found, failed with Try again.' },
   { n: '8', text: 'The field is a Field with a fill Picker as its control: the value in mono, the placeholder in mute; an error is Field\'s own.' },
-  { n: '9', text: 'Choose takes the picked row; with folders, the open folder when none is picked. Cancel and Escape change nothing. The focus goes back to the Picker.' },
+  { n: '9', text: 'Choose takes the picked row; with folders, the open folder when none is picked. Cancel and Escape change nothing. Clear, only for a field not required that holds a value, empties it. The focus goes back to the Picker.' },
   { n: '10', text: 'Interface text in sentence case; folder and file names as the owner wrote them.' },
 ];
 const questions = [
   { n: 'Q1', text: 'Add from a file and from a folder: Windows\' own dialog beside the path field, or the app\'s chooser made to browse the whole disk? Recommended: Windows\' dialog. The rest of the app already picks outside the library with it (Add folder, export, search by an image), it reaches every drive and share, and a disk browser would be a second copy of Windows in the app. Decided: Windows\' dialog; built.' },
   { n: 'Q2', text: 'Several folders or files at once, if a schema adds it: a Checkbox before each row and the count in the dialog\'s foot, the field a list of Chips. Recommended: not now; explorer-1 has one value per field. Decided: not now; nothing is built for it.' },
-  { n: 'Q3', text: 'Clearing an optional field: a Clear button in the chooser\'s foot, at the start where From is. Recommended: yes, only when the field is not required and has a value. Decided: yes. Not built yet: the Dialog has no button at the start of its foot, which goes into the design system first.' },
+  { n: 'Q3', text: 'Clearing an optional field: a Clear button in the chooser\'s foot, at the start where From is. Recommended: yes, only when the field is not required and has a value. Decided: yes; built 2026-12-14 (frame 10). The Dialog took a secondary button at the very start of its foot, before From, in the design system first.' },
   { n: 'Q4', text: 'Does the chooser say that the never-send rules held something back? Recommended: one line under the rows, without a count, only while the rules apply to that extension; the owner should not wonder why a file is missing. Decided: as recommended; built. The same line says when only the extension\'s folders are shown.' },
   { n: 'Q5', text: 'Which files a file field lists: every file the library holds, or only pictures? Recommended: every library file the browser shows; an extension narrows it later with a schema field (accept), not now. Decided: every library file the browser shows; built.' },
   { n: 'Q6', text: 'Thumbnails at 24 px in the rows, or a grid of GridTiles for a file field? Recommended: rows. The same keys as a folder field, and a 620 px dialog shows nine names at once; the grid is for browsing, the chooser for finding one. Decided: rows; built. The dialog takes the dialog-wide token, 620 px, as this frame draws it.' },

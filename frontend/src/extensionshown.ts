@@ -397,3 +397,9 @@ export function shownFor(kind: ShownKind, e: Extension, place: ExtensionPlace, a
     }),
   }));
 }
+
+/** Whether a tab's view asks for the tab's width rather than measure: its first block is an image or a table (board 197, D3). */
+export const widensTab = (view: View | undefined): boolean => {
+  const first = view?.blocks[0]?.type;
+  return first === "image" || first === "table";
+};
