@@ -4088,7 +4088,7 @@ textarea {
   gap: var(--space-1);
 }
 
-/* Tags under a tile (board 59): small chips, two lines at most; the rest is named in the tooltip. */
+/* Tags under a tile (board 59): small chips, tag-lines of them at most (two, one in Compact); the rest is named in the tooltip. */
 .tile-tagged {
   display: flex;
   flex-direction: column;
@@ -4101,9 +4101,14 @@ textarea {
   flex-wrap: wrap;
   align-content: flex-start;
   gap: var(--space-1);
-  max-height: calc(var(--control-xs) * 2 + var(--space-1));
+  max-height: calc(var(--control-xs) * var(--tag-lines) + var(--space-1) * (var(--tag-lines) - 1));
   margin-top: var(--space-1);
   overflow: hidden;
+}
+
+/* A card keeps two lines of chips in both spacings: its inside is its own (board 154, D4). */
+.file-card .tile-tags {
+  max-height: calc(var(--control-xs) * 2 + var(--space-1));
 }
 
 /* ---- a tag's context (board 111) ---- */
