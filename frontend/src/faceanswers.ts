@@ -4,9 +4,11 @@
 // Reject (R). Confirmed: Not <name> (R), This is someone else… (T) and Take
 // back your answer. A group or the faces in no group: Name N ticked… (T),
 // and of a group Not the same person (R), which never takes out the
-// group's first face; two groups picked in the list are kept apart. After
-// an answer the list and the set are read again: the faces answered leave
-// their part, the ticks of the others stay. Not a face (X, board 212) acts
+// group's first face; two groups picked in the list are kept apart. A Yes,
+// a No and a name show at once (faceoptimistic.ts): the faces answered
+// leave their part, the ticks of the others stay, and only the rows of the
+// people touched are read again; after the other answers the list and the
+// set are read again. Not a face (X, board 212) acts
 // on the faces ticked in the part under the cursor, else on the face under
 // it, never on a face drawn by hand; a face's own menu acts on that face.
 // It is a face brings one of the row Marked not a face back. Turn it on
@@ -16,6 +18,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as parts from "./faceparts";
 import * as fv from "./faceview";
+import { answerShown } from "./faceoptimistic";
 import { attempt } from "./problem";
 import * as tagging from "./tagging";
 import { openGroupView } from "./tabs";
@@ -43,12 +46,14 @@ async function answered(call: () => Promise<unknown>): Promise<boolean> {
   return done;
 }
 
-/** Yes or no for the faces ticked in a part, for the person shown. */
+/** Yes or no for the faces ticked in a part, for the person shown: shown at once. */
 function say(key: parts.PartKey, answer: "yes" | "no"): Promise<boolean> {
-  const refs = tickedRefs(key);
+  const part = partOf(key);
+  const faces = parts.tickedIn(part);
   const tag = personShown();
-  if (refs.length === 0 || tag === 0) return Promise.resolve(false);
-  return answered(() => api.answerFaces(refs, tag, answer));
+  if (faces.length === 0 || tag === 0) return Promise.resolve(false);
+  const call = (): Promise<number> => api.answerFaces(faces.map(parts.refOf), tag, answer).then(() => tag);
+  return answerShown({ faces, said: answer, tag }, part, call);
 }
 
 /** Confirm N ticked, of the suggested faces. */
@@ -84,15 +89,20 @@ export function startNaming(): void {
   if (nameable(part) && part && parts.tickedIn(part).length > 0) naming.value = part.key;
 }
 
-/** Name N ticked… or This is someone else…, answered in the field: a person chosen, or a new person of the name typed. */
+/** Name N ticked… or This is someone else…, answered in the field: a person chosen, or a new person of the name typed; shown at once. */
 export function name(who: api.Tag | string): Promise<boolean> {
   const key = naming.value;
-  const refs = key ? tickedRefs(key) : [];
-  if (refs.length === 0) return Promise.resolve(false);
-  return answered(async () => {
-    await (typeof who === "string" ? api.nameFaces(refs, 0, who) : api.nameFaces(refs, who.id, ""));
+  const part = key ? partOf(key) : undefined;
+  const faces = parts.tickedIn(part);
+  if (faces.length === 0) return Promise.resolve(false);
+  naming.value = null;
+  const tag = typeof who === "string" ? 0 : who.id;
+  const call = async (): Promise<number> => {
+    const named = await api.nameFaces(faces.map(parts.refOf), tag, typeof who === "string" ? who : "");
     await tagging.readVocabulary();
-  });
+    return named;
+  };
+  return answerShown({ faces, said: "name", tag }, part, call);
 }
 
 /** The faces of the group shown a Not the same person takes out: those ticked, never the group's first face. */
@@ -161,10 +171,14 @@ export function showGroup(): Promise<boolean> {
   return answered(() => api.showFaces(set.group));
 }
 
-/** Yes or Not {name} on a suggested face of the photo in the face's pane (board 213): the owner's answer for it, as in the viewer; the list is read again. */
+/** Yes or Not {name} on a suggested face of the photo in the face's pane (board 213): the owner's answer for it, as in the viewer; shown at once. */
 export async function sayInPhoto(file: number, face: api.FileFace, said: "yes" | "no"): Promise<boolean> {
-  if (face.suggested === 0) return false;
-  return answered(() => api.setFace(file, face.suggested, face.box, said));
+  const tag = face.suggested;
+  if (tag === 0) return false;
+  const part = parts.parts.value?.find((p) => p.faces.some((f) => f.file.id === file && f.number === face.number));
+  const faces = part?.faces.filter((f) => f.file.id === file && f.number === face.number) ?? [];
+  const call = (): Promise<number> => api.setFace(file, tag, face.box, said).then(() => tag);
+  return answerShown({ faces, said, tag }, part, call);
 }
 
 // ---- Not a face (board 212) ----

@@ -6,7 +6,7 @@
 // at the left, a Table sorted by its headers; the set chosen in the middle
 // (faceparts.ts) with its answers (faceanswers.ts); the face under the
 // cursor at the right. The list holds still while the owner works: an
-// answer (the page's own, one given in the viewer over it, or one an undo
+// answer (one of the page's own it does not show at once, one given in the viewer over it, or one an undo
 // took back), another kind or person, or the find reads it again; when
 // faces.changed brought new faces, or said new suggestions wait (a person's
 // fit landed after the answer), and the count held still for 5 seconds, a
@@ -213,6 +213,41 @@ export function load(): Promise<void> {
   );
 }
 
+// ---- after an answer shown at once (faceoptimistic.ts) ----
+
+/** The rows of the people read again, put in place of theirs; a tag read and not returned is no person of the list now. */
+export function patchPeople(
+  o: api.FacesOverview,
+  tags: readonly number[],
+  rows: readonly api.FacePerson[],
+): api.FacesOverview {
+  const read = new Set(tags);
+  const kept = o.people.filter((p) => !read.has(p.tag));
+  return { ...o, people: [...kept, ...rows] };
+}
+
+/**
+ * Go stored an answer shown at once: only the rows of the people it touched are read again, with whose faces
+ * are being matched; a set the answer took out of the list gives way to the next, and the photo in the pane is
+ * read again. A failure leaves the list as the answer showed it; the next read puts it right.
+ */
+export async function afterAnswer(tags: readonly number[]): Promise<void> {
+  void readMatching();
+  const rows = tags.length > 0 ? await api.facesPeople(tags).catch(() => null) : [];
+  const o = overview.value;
+  if (rows !== null && o !== null) {
+    overview.value = patchPeople(o, tags, rows);
+    tally(overview.value);
+  }
+  const now = overview.value;
+  const set = parts.chosen.value;
+  if (now && set && !stillThere(now, set.kind === "waiting" ? parts.setOf("person", set.tag) : set)) {
+    await parts.show(listSets(now)[0] ?? null);
+    return;
+  }
+  parts.readPhoto(true);
+}
+
 // ---- naming a person from the empty tab (board 172, G1) ----
 
 /** Whether Name a person… is open under the empty state. */
@@ -389,7 +424,7 @@ export function changed(news = false): void {
 
 /**
  * An answer for a face was given outside the page: in the viewer opened over it (board 213), or taken back or
- * given again by an undo or a redo. The tab shown reads its list and its set again, as after its own answers,
+ * given again by an undo or a redo. The tab shown reads its list and its set again, as after the answers it does not show at once,
  * so the face answered leaves the part it was in; else the sidebar's count follows.
  */
 export function answeredOutside(): void {

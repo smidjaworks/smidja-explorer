@@ -146,7 +146,7 @@ func (s *FacesService) Overview() (api.FacesOverview, error) {
 	if out.NotFaces, err = k.notFaceCount(ctx, m); err != nil {
 		return out, err
 	}
-	if out.People, err = k.facePeople(ctx, sets, people); err != nil {
+	if out.People, err = k.facePeople(ctx, sets, people, func(c.TagID) bool { return true }); err != nil {
 		return out, err
 	}
 	if out.Groups, err = k.faceGroupRows(ctx, sets, sets.groups); err != nil {
@@ -198,21 +198,22 @@ func countFor(people map[int64]*api.FacePerson, set api.FaceSet) {
 }
 
 // facePeople are the tags with the switch on and those with it off that
-// the owner named faces for, by name, each with its counts and a face of
-// its own to show: one the owner said is the person first.
-func (k *Core) facePeople(ctx context.Context, sets *faceSets, counted map[int64]*api.FacePerson) ([]api.FacePerson, error) {
+// the owner named faces for, those want keeps, by name, each with its
+// counts and a face of its own to show: one the owner said is the person
+// first, else the first by picture and number.
+func (k *Core) facePeople(ctx context.Context, sets *faceSets, counted map[int64]*api.FacePerson, want func(c.TagID) bool) ([]api.FacePerson, error) {
 	vocab, err := k.Vocabulary(ctx)
 	if err != nil {
 		return nil, tagError(err)
 	}
+	cen := sets.census
 	first := map[c.TagID]c.FaceRef{}
 	photos := map[c.TagID]map[c.FileID]bool{}
-	for _, ref := range sets.census.every() {
-		p, ok := sets.census.person[ref]
-		if !ok {
+	for ref, p := range cen.person {
+		if !want(p.Tag) || !cen.listed(ref) {
 			continue
 		}
-		if had, has := first[p.Tag]; !has || p.Said && !sets.census.person[had].Said {
+		if had, has := first[p.Tag]; !has || firstOwn(cen, ref, had) {
 			first[p.Tag] = ref
 		}
 		if photos[p.Tag] == nil {
@@ -225,8 +226,10 @@ func (k *Core) facePeople(ctx context.Context, sets *faceSets, counted map[int64
 		return nil, err
 	}
 	out := []api.FacePerson{}
-	cen := sets.census
 	for _, tag := range slices.Concat(cen.tags, cen.off) {
+		if !want(tag) {
+			continue
+		}
 		p := api.FacePerson{Tag: int64(tag), Name: vocab[tag].Name, ByFace: byFace(vocab[tag]), Photos: len(photos[tag])}
 		if n, ok := counted[int64(tag)]; ok {
 			p.Faces, p.Waiting = n.Faces, n.Waiting
@@ -240,6 +243,59 @@ func (k *Core) facePeople(ctx context.Context, sets *faceSets, counted map[int64
 		return cmp.Or(cmp.Compare(tagkey.Fold(a.Name), tagkey.Fold(b.Name)), cmp.Compare(a.Tag, b.Tag))
 	})
 	return out, nil
+}
+
+// firstOwn says whether a person's face comes before the one held as the
+// face to show: one the owner said first, then by picture and number.
+func firstOwn(cen *faceCensus, ref, had c.FaceRef) bool {
+	said, hadSaid := cen.person[ref].Said, cen.person[had].Said
+	if said != hadSaid {
+		return said
+	}
+	return ref.Compare(had) < 0
+}
+
+// listed says whether the face is among those the census found: its
+// picture is listed and the face not declined.
+func (fc *faceCensus) listed(ref c.FaceRef) bool {
+	ff, ok := fc.found[ref.File]
+	return ok && ref.Face >= 1 && ref.Face <= len(ff.Faces) && !ff.Faces[ref.Face-1].Declined
+}
+
+// People are the rows of the persons of the tags, as Overview lists
+// them, and nothing else of the list (FacesAPI.People): what an answer
+// changed, read without the heading, the groups and the counts of every
+// face. A tag that is no person of the list is left out.
+func (s *FacesService) People(tags []int64) ([]api.FacePerson, error) {
+	ctx := context.Background()
+	sets, _, err := s.core.faceSets(ctx)
+	if err != nil || sets == nil {
+		return []api.FacePerson{}, err
+	}
+	want := map[c.TagID]bool{}
+	for _, t := range tags {
+		want[c.TagID(t)] = true
+	}
+	keep := func(t c.TagID) bool { return want[t] }
+	return s.core.facePeople(ctx, sets, sets.census.countedFor(keep), keep)
+}
+
+// countedFor counts the faces of the persons keep keeps, and those that
+// wait under each, as Overview counts them: a person's face counts as
+// the person's, not as waiting.
+func (fc *faceCensus) countedFor(keep func(c.TagID) bool) map[int64]*api.FacePerson {
+	out := map[int64]*api.FacePerson{}
+	for ref, p := range fc.person {
+		if keep(p.Tag) && fc.listed(ref) {
+			countFor(out, api.FaceSet{Kind: api.FaceSetPerson, Tag: int64(p.Tag)})
+		}
+	}
+	for ref, w := range fc.waiting {
+		if _, named := fc.person[ref]; !named && keep(w.Tag) && fc.listed(ref) {
+			countFor(out, api.FaceSet{Kind: api.FaceSetWaiting, Tag: int64(w.Tag)})
+		}
+	}
+	return out
 }
 
 // faceGroupRows are the groups, in their order, each with its

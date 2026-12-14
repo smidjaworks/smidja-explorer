@@ -120,9 +120,11 @@ func (k *Core) faceSaid(ctx context.Context, tag c.TagID, spots []c.FaceSpot, ye
 }
 
 // faceAnswered tells what a tag's switch or an answer taken back
-// changed: the person's fit, and the groups made again at once, since
-// where the faces go then is read from the stores.
+// changed: the count of the pictures left, the person's fit, and the
+// groups made again at once, since where the faces go then is read from
+// the stores.
 func (k *Core) faceAnswered(ctx context.Context, tag c.TagID) {
+	k.faceLeft.forget()
 	k.faceChanged(ctx, tag)
 	logError("faces: the groups after an answer", k.FaceGroups.Regroup(ctx))
 }

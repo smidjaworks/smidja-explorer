@@ -200,15 +200,15 @@ export function trim(): void {
   if (runAt) anchor -= before(runAt);
 }
 
-/** Reads the faces of the photo of the face under the cursor, for the pane at the right. */
-export function readPhoto(): void {
+/** Reads the faces of the photo of the face under the cursor, for the pane at the right; `again` reads it even when it is the photo shown. */
+export function readPhoto(again = false): void {
   const face = faceAt(cursor.value);
   if (!face) {
     photos.drop();
     photo.value = null;
     return;
   }
-  if (photo.value?.file === face.file.id) return;
+  if (!again && photo.value?.file === face.file.id) return;
   const file = face.file.id;
   void photos.read(
     () => api.fileFaces(file),
