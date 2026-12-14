@@ -159,6 +159,14 @@ func (l *Library) SequenceNots(ctx context.Context, files []c.FileID) ([]c.Dupli
 	}), err
 }
 
+func (l *Library) SequenceNotPairs(ctx context.Context) ([]c.DuplicatePair, error) {
+	var rows []sequenceNotRow
+	err := l.db.NewSelect().Model(&rows).Order("sn.file_a", "sn.file_b").Scan(ctx)
+	return conv.Map(rows, func(r sequenceNotRow) c.DuplicatePair {
+		return c.DuplicatePair{A: c.FileID(r.FileA), B: c.FileID(r.FileB)}
+	}), err
+}
+
 // sequenceInputRow is one image the finding reads.
 type sequenceInputRow struct {
 	ID        int64  `bun:"id"`
@@ -336,6 +344,27 @@ func (l *Library) RejectSequence(ctx context.Context, step c.StepID, id c.Sequen
 			return err
 		}
 		return changed(tx.NewDelete().Model((*sequenceRow)(nil)).Where("id = ?", int64(id)).Exec(ctx))
+	})
+}
+
+func (l *Library) AddSequenceNots(ctx context.Context, step c.StepID, pairs []c.DuplicatePair) (err error) {
+	defer l.changes.Told(c.AreaSequences, &err)
+	keep := map[c.DuplicatePair]bool{}
+	var files []c.FileID
+	for _, p := range pairs {
+		if p.A != p.B {
+			keep[c.PairOf(p.A, p.B)] = true
+			files = append(files, p.A, p.B)
+		}
+	}
+	if len(keep) == 0 {
+		return nil
+	}
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+		if err := allExist(ctx, tx, files); err != nil {
+			return err
+		}
+		return keepNots(ctx, tx, keep)
 	})
 }
 
@@ -572,6 +601,12 @@ func notTogether(ctx context.Context, tx bun.Tx, some, all []int64) error {
 			}
 		}
 	}
+	return keepNots(ctx, tx, pairs)
+}
+
+// keepNots inserts the pairs, each one way round already, keeping a pair
+// stored once.
+func keepNots(ctx context.Context, tx bun.Tx, pairs map[c.DuplicatePair]bool) error {
 	rows := make([]sequenceNotRow, 0, len(pairs))
 	for p := range pairs {
 		rows = append(rows, sequenceNotRow{FileA: int64(p.A), FileB: int64(p.B)})
