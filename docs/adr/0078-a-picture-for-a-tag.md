@@ -17,10 +17,9 @@ A person's tag shows one of the faces it is recognised by (ADR [0065](0065-recog
 - **Every change is one step of undo**: `tag.picture` (given or replaced) and `tag.pictureOff` (taken away). Choosing a picture neither tags the file nor changes it.
 - **Merging two tags** keeps the kept tag's picture; without one it takes the other's. **Deleting a tag** takes its picture with it. Undo gives both back.
 - **The picture is served by its version** (`/tagpicture/<tag>?v=<version>`): a new picture is a new address, so the webview may keep the answer for good. The lists refresh by the event `tags.changed`, as for any change of a tag.
-- **A picture is not in the export**, nor in the metadata files, the MCP tools or `smidja`, for now. The copies of the library and their restore carry it.
+- **The export carries a picture** on its tag's line ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4): the copy, the box, the turn and where it was cut (a file of the library by its root, path and MD5; a file on disk by its path). An import gives it to a tag here that has none: cut from the file matched here, or, that file not matched, from where it would be below the folder chosen for its root. The metadata files, the MCP tools and `smidja` do not carry it. The copies of the library and their restore carry it.
 
 ## Consequences
 
 - Tags fetched for the lists say only the picture's version, file and box; the copy is read by its route alone.
 - A library restored on another computer shows its tags' pictures before any of its files is there.
-- The export stays without the pictures until its contents are settled as a whole ([plan](../plan.md), decision C18).

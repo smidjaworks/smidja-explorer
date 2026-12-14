@@ -10,7 +10,7 @@ screens: [board 43]
 
 # Export and import
 
-The work you put into your library is kept in the data folder: the tags you added and answered, your notes, the descriptions you wrote, your collections, saved views and pins. An export writes all of that to one file, so you can take it to another computer or keep it somewhere safe. The pictures themselves aren't included; copy them the way you normally would.
+The work you put into your library is kept in the data folder: the tags you added and answered, your notes, the descriptions you wrote, your collections, saved views and pins, the pictures you gave tags, and what you said about faces and sequences. An export writes all of that to one file, so you can take it to another computer or keep it somewhere safe. The pictures themselves aren't included; copy them the way you normally would.
 
 ## Export the library
 

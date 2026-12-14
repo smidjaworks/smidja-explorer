@@ -266,7 +266,7 @@ export interface TileTag {
 const chipsOf = (d: Display, kind: api.TagKind, suggested: boolean): boolean =>
   kind !== "medium" && (suggested ? d[kind].tiles === "suggested" : d[kind].tiles !== "none");
 
-/** Whether any tile draws chips: the tiles are then taller by two lines of them. */
+/** Whether any tile draws chips: the tiles are then taller by their lines (tag-lines: two, one in Compact). */
 export const tilesHaveChips = (d: Display): boolean => KINDS.some((k) => chipsOf(d, k, false));
 
 /** The chips of a file's tile: its confirmed tags, then its suggested ones, of the kinds set to show them, each in the kind order. */

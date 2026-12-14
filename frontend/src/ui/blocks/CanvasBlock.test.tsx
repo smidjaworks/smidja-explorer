@@ -1,4 +1,4 @@
-import { act, fireEvent, waitFor } from "@testing-library/preact";
+import { act, fireEvent, screen, waitFor } from "@testing-library/preact";
 import { describe, expect, it, vi, type Mock } from "vitest";
 import { drawBlocks, testHost } from "../../test/blockhost";
 import { servedSrc } from "./CanvasBlock";
@@ -46,6 +46,13 @@ function drawCanvas(
   const posted = vi.fn();
   windowOf(frame).postMessage = posted;
   return { container, frame, posted, unmount };
+}
+
+/** The page's user activation as the test says it (the test DOM has none), from a click or key in the frame. */
+function activate(frame: HTMLIFrameElement, isActive = true): void {
+  Object.defineProperty(navigator, "userActivation", { value: { isActive }, configurable: true });
+  frame.tabIndex = 0;
+  frame.focus();
 }
 
 /** A message as the page hears it, from a window and an origin. */
@@ -158,6 +165,7 @@ describe("the canvas's messages", () => {
   it("hands a call, a tool call of its component, an action and an open to the place, and answers by id", async () => {
     const canvas = testCanvas();
     const { frame, posted } = drawCanvas({}, canvas);
+    activate(frame);
     hear({ type: "call", id: 1, op: "file.detail", args: { ref: 7 } }, frame.contentWindow);
     hear({ type: "tool", id: 2, name: "match-preview", payload: { item: "m1" } }, frame.contentWindow);
     hear({ type: "action", id: "use", values: { item: "m1" } }, frame.contentWindow);
@@ -169,6 +177,49 @@ describe("the canvas's messages", () => {
     await waitFor(() => expect(posted).toHaveBeenCalledTimes(3));
     expect(posted.mock.calls).toContainEqual([{ type: "reply", id: 1, value: { name: "a.png" } }, "*"]);
     expect(posted.mock.calls).toContainEqual([{ type: "reply", id: "use", value: null }, "*"]);
+  });
+
+  it("opens a file only right after the owner's click or key in the frame", () => {
+    const canvas = testCanvas();
+    const { frame } = drawCanvas({}, canvas);
+    hear({ type: "open", ref: 7 }, frame.contentWindow);
+    activate(frame, false);
+    hear({ type: "open", ref: 7 }, frame.contentWindow);
+    expect(canvas.open).not.toHaveBeenCalled();
+    activate(frame);
+    frame.blur();
+    hear({ type: "open", ref: 7 }, frame.contentWindow);
+    expect(canvas.open).not.toHaveBeenCalled();
+    activate(frame);
+    hear({ type: "open", ref: 8 }, frame.contentWindow);
+    expect(canvas.open).toHaveBeenCalledWith(8);
+    Reflect.deleteProperty(navigator, "userActivation");
+  });
+
+  it("sends an action with the view's ticked files and rows, as a button's press", () => {
+    const canvas = testCanvas();
+    const whole: CanvasBlock = { type: "canvas", component: "compare", src: SRC };
+    const { container } = drawBlocks(
+      [
+        { type: "files", refs: [101, 102], select: "many", open: false },
+        {
+          type: "table",
+          id: "found",
+          select: "many",
+          columns: [{ id: "name", label: "Name" }],
+          rows: [{ id: "r1", cells: { name: "One" } }],
+        },
+        whole,
+      ],
+      testHost("tab", { canvas }),
+    );
+    const frame = container.querySelector("iframe")!;
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pick knight_02.jpg" }));
+    fireEvent.click(screen.getAllByRole("row")[1]!);
+    hear({ type: "action", id: "use", values: { item: "m1" } }, windowOf(frame));
+    expect(canvas.action).toHaveBeenLastCalledWith("use", { item: "m1", files: [102], items: ["r1"] });
+    hear({ type: "action", id: "keep", values: { files: [5] } }, windowOf(frame));
+    expect(canvas.action).toHaveBeenLastCalledWith("keep", { files: [5], items: ["r1"] });
   });
 
   it("passes a refusal on as its code", async () => {

@@ -276,6 +276,22 @@ tasks:
       - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 4 -prefix s
       - go run ./cmd/livecheck -check m3 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 20m {{.CLI_ARGS}}
 
+  livecheck:frame:
+    summary: "Runs the canvas frame's isolation check (ADR 0072, milestone M5) inside Windows Sandbox: Frame check, cmd/extlive's own extension (cmd/extlive frame), whose canvas component, a document, script, style sheet and picture of its own, reaches its tool through the bridge, then tries every way out of its frame towards a trap its tool opens on loopback and on the sandbox's own address (hence -net); Ask the trap's toast says whether anything arrived; then livecheck -check frame; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
+    deps:
+      - task: portable
+    env:
+      GOARCH: amd64
+      CGO_ENABLED: "0"
+      GOWORK: "off"
+    vars:
+      OUT: bin/livecheck/frame
+    cmds:
+      - go build -o {{.OUT}}/frame/extlive.exe ./cmd/extlive
+      - go run ./cmd/extlive frame -program windows-amd64={{.OUT}}/frame/extlive.exe -out {{.OUT}} -at 'C:\fixture'
+      - go run ./cmd/extlive pictures -out {{.OUT}}/library -n 2 -prefix f
+      - go run ./cmd/livecheck -check frame -library {{.OUT}}/library -fixture {{.OUT}}/fixture -net -timeout 15m {{.CLI_ARGS}}
+
   measure:
     summary: "Measures the phase 0 targets headless, through the real worker: wails3 task measure CLI_ARGS=\"-lib <folder> -data <folder>\" (docs/measured-targets.md); not part of test"
     deps:

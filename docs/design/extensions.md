@@ -461,11 +461,11 @@ The escape hatch for interactive visuals (a timer, drawing, a comparison, live z
 | From the component | Effect | Permission |
 |---|---|---|
 | `{"type": "call", "id", "op", "args"}` | The app's API: `file.thumbnail` and `file.preview` (a Blob), `file.detail`, `search`, `similar`, `tags.list`, `tags.add`, `tags.remove`, `sources.claim`; the operations of `internal/capabilities` under a new surface `extension` | The operation's |
-| `{"type": "tool", "id", "name", "payload"}` | The tool's `canvas.call` ([hooks §10](extensions/hooks.md#10-canvascall)), for a component of the manifest, `name` at most 60 characters; the reply comes back | — |
-| `{"type": "action", "id", "values"?}` | Sent as an action of the place; its reply applies, and its `data` comes back | — |
-| `{"type": "open", "ref": ref}` | Opens the viewer on a library file | — |
+| `{"type": "tool", "id", "name", "payload"}` | The tool's `canvas.call` ([hooks §10](extensions/hooks.md#10-canvascall)), for a component of the manifest or an inline canvas (no `component` in the request), always the extension's own tool, `name` at most 60 characters; the reply comes back | — |
+| `{"type": "action", "id", "values"?}` | Sent as an action of the place, with the view's ticked files and rows as a button's press sends them (`files`, `items`, unless the values name them); its reply applies, and its `data` comes back | — |
+| `{"type": "open", "ref": ref}` | Opens the viewer on a library file, only right after the owner's own click or key in the frame; any other is dropped | — |
 | `{"type": "resize", "height"}` | Within the place's limit | — |
-| `{"type": "toast", "text"}` | A toast, the extension named | — |
+| `{"type": "toast", "text"}` | A toast, the extension named; at most one every 2 seconds and 5 a minute, the rest dropped | — |
 
 | To the component | When |
 |---|---|
@@ -476,7 +476,7 @@ The escape hatch for interactive visuals (a timer, drawing, a comparison, live z
 
 A component never calls the internet itself: its requests would leave no record, and most services refuse an opaque origin anyway. It asks its tool (`tool`), which may call any service.
 
-As built (stage 6): a reply's `error` is one code, `denied`, `not_found`, `limit`, `invalid`, `failed` or `cancelled`; a message with a key its shape does not name does nothing; `'self'` in the policy is written out as the component's own folder address; a canvas's `src` is always the app's (a tool's own is dropped); a component is served only while a view the app keeps shows it and its extension may be called; a write through the bridge names only the files the place was given; a file is handed only if the app shows it to the owner now, inside the extension's folders and past the never-send rules, and is recorded in Sent; a component that loads another page is taken away. The places' limits are 2,000 px in a tab and 720 elsewhere (board 199). What is open is in [the plan](extensions-implementation.md#stage-6-as-built-2026-12-13).
+As built (stage 6): a reply's `error` is one code, `denied`, `not_found`, `limit`, `invalid`, `failed` or `cancelled`; a message with a key its shape does not name does nothing; `'self'` in the policy is written out as the component's own folder address; a canvas's `src` is always the app's (a tool's own is dropped); a component is served only while a view the app keeps shows it and its extension may be called; a write through the bridge names only the files the place was given; a file is handed only if the app shows it to the owner now, inside the extension's folders and past the never-send rules, and is recorded in Sent; a component that loads another page is taken away; a component's action carries the view's ticks as a button's press does; an inline canvas (of an extension added by address) calls its own tool with no `component` in the request; a component's toast comes at most every 2 seconds and 5 a minute, the rest dropped, never queued; `open` needs the owner's activation: the page's transient user activation (a click or key in the frame activates the page above it too) while the frame holds the focus. The places' limits are 2,000 px in a tab and 720 elsewhere (board 199). What is open is in [the plan](extensions-implementation.md#stage-6-as-built-2026-12-13).
 
 ## 11. Results and the pipeline
 

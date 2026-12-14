@@ -48,7 +48,7 @@ func ask[T any](t *testing.T, url, key, hook string, data T) (status int, body [
 
 func serveTool(t *testing.T) string {
 	t.Helper()
-	tl, err := newTool("key")
+	tl, err := newTool(kitPlaces, "key")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestTheToolSaysWhatItRefuses(t *testing.T) {
 // The manifest the tool serves has no run; the one packed starts the tool
 // with serve, and every place has a view the app draws whole.
 func TestPlacesFilesHoldTheToolAndItsRun(t *testing.T) {
-	tl, err := newTool("")
+	tl, err := newTool(kitPlaces, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestPlacesFilesHoldTheToolAndItsRun(t *testing.T) {
 	if _, has := served["run"]; has || served["$schema"] != nil || served["id"] == nil {
 		t.Fatalf("served %s", tl.manifest)
 	}
-	files, err := placesFiles(program{system: "windows-amd64", name: "extlive.exe", data: []byte("the tool")})
+	files, err := kitFiles(kitPlaces, program{system: "windows-amd64", name: "extlive.exe", data: []byte("the tool")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func TestPlacesFilesHoldTheToolAndItsRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	if packed.Run.Runtime != "exe" || packed.Run.Entry["windows-amd64"] != "bin/extlive.exe" ||
-		!slices.Equal(packed.Run.Args, []string{"serve", "--port", "{port}"}) {
+		!slices.Equal(packed.Run.Args, []string{"serve", "--port", "{port}", "--kit", "places"}) {
 		t.Fatalf("packed %s", files[manifestFile])
 	}
 	for _, want := range []string{"bin/extlive.exe", "views/board.json", "views/prefs.json"} {
