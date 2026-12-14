@@ -5,6 +5,7 @@
 // folder that cannot be reached (board 8), or a folder outside the library
 // (board 2).
 
+import { driveOf as driveOfPath } from "../folderpath";
 import type { JSX } from "preact";
 import { NSFW_HIDDEN, type ApiError, type DirNode } from "../api";
 import * as firstStart from "../firststart";
@@ -113,7 +114,7 @@ export interface AwayBannerProps {
 }
 
 /** The drive of a path, as "E:"; undefined for a path without a drive letter. */
-const driveOf = (path: string): string | undefined => /^[A-Za-z]:/.exec(path)?.[0].toUpperCase();
+const driveOf = (path: string): string | undefined => driveOfPath(path).toUpperCase() || undefined;
 
 /** Over a library folder that cannot be reached: what is kept, and the way to look again. */
 export function AwayBanner({ dir }: AwayBannerProps): JSX.Element {

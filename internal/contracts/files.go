@@ -174,6 +174,11 @@ func CleanDirPath(path string) string {
 // column of the library is made by it, and the SQL function fold is it.
 func NameKey(name string) string { return strings.ToLower(name) }
 
+// NamesFoldCase says that NameKey folds case: two names that differ only in
+// case are one name. The UI takes it at boot (api.BootInfo) and compares
+// names and paths by it; the Linux port will make it the platform's rule.
+const NamesFoldCase = true
+
 // PathKey is what two spellings of one folder path share: CleanDirPath,
 // without regard to case.
 func PathKey(path string) string { return NameKey(CleanDirPath(path)) }

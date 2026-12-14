@@ -7,6 +7,7 @@
 // closing, and the viewer is look-only: nothing there changes the file.
 // Views and the viewer's keys call the actions here.
 
+import { baseName, folderPath } from "./folderpath";
 import { batch, effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import * as coll from "./collections";
@@ -706,10 +707,9 @@ export async function untag(tagId: number): Promise<void> {
 export async function showFile(id: number): Promise<void> {
   let path = "";
   if (!(await problem.attempt(async () => (path = (await api.detail(id)).path)))) return;
-  const cut = path.lastIndexOf("\\");
-  if (cut < 0) return;
-  const dir = cut === 2 ? path.slice(0, 3) : path.slice(0, cut); // a file at the top of a drive: "D:\"
-  await tabs.openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
+  const dir = folderPath(path); // a file at the top of a drive: "D:\"
+  if (dir === "") return;
+  await tabs.openFolder(dir, baseName(dir));
   openInItsFolder(id);
 }
 

@@ -4,6 +4,7 @@
 // by hand; a waiting one leaves Go's queue, a ready one is asked to become
 // active, a failed one is fetched again, a file in the way is shown.
 
+import { joinPath } from "./folderpath";
 import * as api from "./api";
 import type { Model } from "./api";
 import { SERVER_ROLE } from "./gpupack";
@@ -48,8 +49,8 @@ export function run(action: RowAction, m: Model, role: string, pickTitle: string
 /** Where an entry's files are kept: its folder under the models folder. */
 export function folderOf(m: Model): string {
   const root = models.state.value?.folder.path ?? "";
-  if (m.kind !== "runtime") return `${root}\\models\\${m.id}`;
-  return m.roles.includes(SERVER_ROLE) ? `${root}\\llama-server` : `${root}\\runtime`;
+  if (m.kind !== "runtime") return joinPath(root, "models", m.id);
+  return joinPath(root, m.roles.includes(SERVER_ROLE) ? "llama-server" : "runtime");
 }
 
 /** Whether an address is one the model screens open: an https page (the catalogue holds no other). */

@@ -13,6 +13,7 @@
 // dragged makes the whole window a drop target besides (extensiondrop.ts,
 // board 189, 3).
 
+import { lastPart } from "./folderpath";
 import * as api from "./api";
 import * as drag from "./dragging";
 import { dragData, elementAt, fireDrag } from "./dragevents";
@@ -32,9 +33,7 @@ let now: Under | null = null;
 
 /** The files of a drag, by name and type: the page reads only these, never their bytes. */
 const filesOf = (paths: readonly string[], types: readonly string[]): File[] =>
-  paths.map(
-    (p, i) => new File([], p.slice(Math.max(p.lastIndexOf("\\"), p.lastIndexOf("/")) + 1), { type: types[i] ?? "" }),
-  );
+  paths.map((p, i) => new File([], lastPart(p), { type: types[i] ?? "" }));
 
 /** Where the pointer is in the page, in CSS pixels, from the window's pixels Go sends. */
 function pagePoint(d: api.FileDragStep): { x: number; y: number } {
