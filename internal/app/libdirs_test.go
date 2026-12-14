@@ -202,7 +202,7 @@ func TestALibraryFolderThatIsAwayKeepsItsFiles(t *testing.T) {
 
 func TestPickFolder(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	set := NewSettingsService(core)
 	if _, err := set.PickFolder("t"); reason(err) != api.ReasonNotBuilt {
 		t.Errorf("without a dialog: %v", err)

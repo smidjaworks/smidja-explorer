@@ -9,9 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/app/apptest"
-	"reflib/internal/app/base"
 	"reflib/internal/app/job"
-	"reflib/internal/index"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
 
@@ -45,11 +43,8 @@ func newExportRig(t *testing.T, root string) *exportRig {
 	must(t, err)
 	t.Cleanup(func() { _ = lib.Close() })
 	files := platformtest.NewFake()
-	b := &base.Base{
-		Lib: lib, Plat: platformtest.NewFake(), Files: files, Run: aRun(),
-		Scan: &index.Scanner{Store: lib, Files: files}, Jobs: job.NewJobBoard(lib),
-		DataDir: data, Version: "0.3.0", // no Scans: the folders are listed here, not in the background
-	}
+	b := apptest.NewBase(lib, platformtest.NewFake(), files)
+	b.Jobs, b.DataDir, b.Version = job.NewJobBoard(lib), data, "0.3.0" // no Scans: the folders are listed here, not in the background
 	x := NewExchanges(b)
 	x.HashLimit = hashLimit
 	x.AddLibrary = func(ctx context.Context, path string) error { return markLibrary(ctx, lib, path) }

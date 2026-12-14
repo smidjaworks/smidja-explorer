@@ -11,7 +11,7 @@ import (
 // default when what is stored is not offered or does not parse.
 func TestTheGridSpacingIsKeptAndChecked(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	set := NewSettingsService(core)
 	got, err := set.get()
 	if err != nil || got.GridSpacing != api.SpacingComfortable {

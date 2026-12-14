@@ -4,9 +4,7 @@ import (
 	"testing"
 
 	"reflib/internal/app/apptest"
-	"reflib/internal/app/base"
 	"reflib/internal/app/job"
-	"reflib/internal/index"
 	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
@@ -25,10 +23,8 @@ var (
 func newSequencing(lib c.Library) *Sequencing {
 	plat := platformtest.NewFake()
 	jobs := job.NewJobBoard(lib)
-	b := &base.Base{
-		Lib: lib, Plat: plat, Files: plat, Run: aRun(), Scan: &index.Scanner{Store: lib, Files: plat},
-		Jobs: jobs, Runner: job.NewJobRunner(jobs, func() (func(string) func() bool, c.Governor) { return nil, nil }),
-	}
+	b := apptest.NewBase(lib, plat, plat)
+	b.Jobs, b.Runner = jobs, job.NewJobRunner(jobs, func() (func(string) func() bool, c.Governor) { return nil, nil })
 	return NewSequencing(b)
 }
 

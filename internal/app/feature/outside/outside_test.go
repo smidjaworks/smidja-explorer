@@ -14,7 +14,6 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/base"
-	"reflib/internal/index"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/modeltest"
 	"reflib/internal/platform/platformtest"
@@ -63,10 +62,8 @@ func newOutsideRig(t *testing.T) *outsideRig {
 	r := &outsideRig{lib: filepath.Join(root, "lib"), out: filepath.Join(root, "out"), plat: platformtest.NewFake()}
 	r.writeFiles(t)
 	lib := memlib.New()
-	r.b = &base.Base{
-		Lib: lib, Plat: r.plat, Files: r.plat, Run: aRun(), Scan: &index.Scanner{Store: lib, Files: r.plat},
-		DataDir: filepath.Join(root, "data"),
-	}
+	r.b = apptest.NewBase(lib, r.plat, r.plat)
+	r.b.DataDir = filepath.Join(root, "data")
 	must(t, os.MkdirAll(r.b.DataDir, 0o755))
 	r.fillLibrary(t, lib)
 	r.useModel(t)

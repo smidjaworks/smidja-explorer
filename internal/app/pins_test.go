@@ -179,7 +179,7 @@ func TestDroppedFromExplorerOntoThePins(t *testing.T) {
 
 func TestTheFoldsAreRemembered(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	if got, err := s.get(); err != nil || got.Folded == nil || len(got.Folded) != 0 {
 		t.Fatalf("the default: %v, %v", got.Folded, err)
@@ -196,7 +196,7 @@ func TestTheFoldsAreRemembered(t *testing.T) {
 // (board 168), each once, left alone by Set, and given back when shown again.
 func TestTheClosedNotInLibraryBannersAreRemembered(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	if got, err := s.get(); err != nil || got.NotInLibraryHidden == nil || len(got.NotInLibraryHidden) != 0 {
 		t.Fatalf("the default: %v, %v", got.NotInLibraryHidden, err)

@@ -12,7 +12,6 @@ import (
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/base"
 	"reflib/internal/app/job"
-	"reflib/internal/index"
 	"reflib/internal/library/memlib"
 	"reflib/internal/palette"
 	"reflib/internal/platform/platformtest"
@@ -48,7 +47,7 @@ func newPaletteLib(t *testing.T) *paletteLib {
 	t.Helper()
 	lib, plat := memlib.New(), platformtest.NewFake()
 	p := &paletteLib{dir: filepath.Join(t.TempDir(), "lib"), store: thumbs.NewMemory(), thumbs: aWebP(t)}
-	p.b = &base.Base{Lib: lib, Plat: plat, Files: plat, Run: aRun(), Scan: &index.Scanner{Store: lib, Files: plat}}
+	p.b = apptest.NewBase(lib, plat, plat)
 	p.pals = NewPalettes(lib, p.store, paletteExts)
 	job.NewJobRunner(job.NewJobBoard(lib), func() (func(string) func() bool, c.Governor) { return nil, nil }).Add(p.pals)
 	p.pals.Held = func() bool { return p.held }

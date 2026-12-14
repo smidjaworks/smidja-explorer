@@ -7,8 +7,6 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
-	"reflib/internal/app/base"
-	"reflib/internal/index"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
 
@@ -38,7 +36,7 @@ func newSeqRig(t *testing.T) *seqRig {
 	must(t, err)
 	t.Cleanup(func() { _ = lib.Close() })
 	files := platformtest.NewFake()
-	b := &base.Base{Lib: lib, Plat: platformtest.NewFake(), Files: files, Run: apptest.ARun(), Scan: &index.Scanner{Store: lib, Files: files}}
+	b := apptest.NewBase(lib, platformtest.NewFake(), files)
 	d, err := lib.EnsureDir(tctx, root)
 	must(t, err)
 	must(t, lib.SetLibrary(tctx, d.ID, true))

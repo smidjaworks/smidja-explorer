@@ -11,7 +11,7 @@ import (
 // starts, left alone by Set, and refused when the grids do not offer it.
 func TestTheTileSizeIsKeptAndChecked(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	set := NewSettingsService(core)
 	got, err := set.get()
 	if err != nil || got.TileSize != thumbwork.DefaultTileSize {
@@ -34,7 +34,7 @@ func TestTheTileSizeIsKeptAndChecked(t *testing.T) {
 // the default.
 func TestAStoredTileSizeNotOfferedIsTheDefault(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	for _, stored := range []string{"999", "\"big\""} {
 		must(t, core.Lib.PutSetting(tctx, "tileSize", stored))
 		if got, err := NewSettingsService(core).get(); err != nil || got.TileSize != thumbwork.DefaultTileSize {

@@ -10,7 +10,7 @@ import (
 
 func TestTheRecentColoursAreKeptNewestFirst(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	if got, err := s.get(); err != nil || got.RecentColours == nil || len(got.RecentColours) != 0 {
 		t.Fatalf("the default: %v, %v", got.RecentColours, err)

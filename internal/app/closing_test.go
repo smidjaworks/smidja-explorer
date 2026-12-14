@@ -43,7 +43,7 @@ func requestsTo(core *Core) *[]string {
 func TestTheFirstCloseAsksAndKeepRunningWithDontAskHidesFromThenOn(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	var life lifeLog
 	life.use(core)
 	asked := requestsTo(core)
@@ -73,7 +73,7 @@ func TestTheFirstCloseAsksAndKeepRunningWithDontAskHidesFromThenOn(t *testing.T)
 func TestQuitInsteadEndsTheAppAndStoresQuitOnlyWithDontAskAgain(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	var life lifeLog
 	life.use(core)
 	asked := requestsTo(core)
@@ -107,7 +107,7 @@ func TestQuitInsteadEndsTheAppAndStoresQuitOnlyWithDontAskAgain(t *testing.T) {
 
 func TestACloseWithNoUIListeningHidesTheWindow(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	var life lifeLog
 	life.use(core)
 	core.WindowClosing(tctx)
@@ -158,7 +158,7 @@ func TestQuitAsksWhileACopyRunsAndNotOtherwise(t *testing.T) {
 
 func TestQuitAsksWhileAnExportOrAnAdditionFromOneRuns(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	var life lifeLog
 	life.use(core)
 	if core.Exchanging == nil || core.Exchanging() {
@@ -178,7 +178,7 @@ func TestQuitAsksWhileAnExportOrAnAdditionFromOneRuns(t *testing.T) {
 
 func TestEveryWayOutAsksForATextNotSaved(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	var life lifeLog
 	life.use(core)
 	asked := requestsTo(core)
@@ -212,7 +212,7 @@ func TestEveryWayOutAsksForATextNotSaved(t *testing.T) {
 
 func TestTheLastWayOutGoesOnAndRunningWorkIsAskedAboutAfterTheText(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	var life lifeLog
 	life.use(core)
 	asked := requestsTo(core)
@@ -232,7 +232,7 @@ func TestTheLastWayOutGoesOnAndRunningWorkIsAskedAboutAfterTheText(t *testing.T)
 
 func TestAPageThatIsGoneOrStartsAgainHoldsNoText(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	var life lifeLog
 	life.use(core)
 	core.SetUnsaved(true)
@@ -251,7 +251,7 @@ func TestAPageThatIsGoneOrStartsAgainHoldsNoText(t *testing.T) {
 
 func TestShowWhatFailedOpensTheWindowOnTheQueueOnceBooted(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	var life lifeLog
 	life.use(core)
 	core.ShowQueue()
@@ -277,7 +277,7 @@ func TestShowWhatFailedOpensTheWindowOnTheQueueOnceBooted(t *testing.T) {
 
 func TestStartWithWindowsIsReadFromWindowsAndChangedByItsOwnCall(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	set := NewSettingsService(core)
 	if err := set.SetStartWithWindows(true); err == nil {
 		t.Fatalf("with no autostart: %v", err)
@@ -314,7 +314,7 @@ func TestStartWithWindowsIsReadFromWindowsAndChangedByItsOwnCall(t *testing.T) {
 
 func TestAnUnknownCloseActionStoresTheDefault(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	set := NewSettingsService(core)
 	got, err := set.get()
 	if err != nil {

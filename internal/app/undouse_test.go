@@ -18,7 +18,7 @@ func newUndo(core *Core) *undo.UndoService { return undo.NewUndoService(core.Und
 
 func TestTheFileLogsLevelIsStoredAndToldAtOnce(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	var told []audit.ReadLevel
 	core.UseFileLog(audit.NewLog(t.TempDir()), func(l audit.ReadLevel) { told = append(told, l) }, nil)
 	s := NewSettingsService(core)

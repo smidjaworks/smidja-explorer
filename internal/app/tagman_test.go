@@ -203,7 +203,7 @@ func TestDeletingTagsLeavesTheFiles(t *testing.T) {
 
 func TestDuplicatesAndNotTheSame(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	tags := NewTagService(core)
 	miku, _ := tags.AddNew(nil, "ganyu")
 	spaced, _ := tags.AddNew(nil, "hatsune miku x")
@@ -283,7 +283,7 @@ func TestDeleteEmptySparesASuggestedTag(t *testing.T) {
 
 func TestIgnoredNamesSayWhichAreBuiltIn(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	review := NewReviewService(core)
 	if _, err := review.NotATag([]string{"オリジナル", "1girl", " "}); err != nil {
 		t.Fatal(err)

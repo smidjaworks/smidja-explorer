@@ -6,15 +6,13 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
-	"reflib/internal/library/memlib"
-	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
 )
 
 func TestSetLinksKeepsTheOrderAndRefusesAnAddressNotOfTheWeb(t *testing.T) {
 	t.Parallel()
-	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
+	k := newBareCore(t)
 	tags := NewTagService(k)
 	tag, err := tags.Create(string(c.TagGeneral), "rim light")
 	must(t, err)
@@ -34,7 +32,7 @@ func TestSetLinksKeepsTheOrderAndRefusesAnAddressNotOfTheWeb(t *testing.T) {
 
 func TestHowSuggestedNamesTheWordsOfADescribingTagOnly(t *testing.T) {
 	t.Parallel()
-	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
+	k := newBareCore(t)
 	tags := NewTagService(k)
 	rim, err := tags.Create(string(c.TagGeneral), "rim light")
 	must(t, err)

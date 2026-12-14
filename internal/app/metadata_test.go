@@ -82,7 +82,7 @@ func panelOf(p api.Panel) api.Panel {
 
 func TestThePanelIsRemembered(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
 	first := panelOf(api.Panel{File: true, Tags: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true})
@@ -109,7 +109,7 @@ func TestThePanelIsRemembered(t *testing.T) {
 // The extensions' parts open are kept once each, well formed, bounded.
 func TestThePanelKeepsExtensionsPartsNormalised(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	many := []string{"a/b", "a/b", "", "nothing", "/place", "ext/", strings.Repeat("x", 300) + "/p", "c/d"}
 	for i := range maxPartKeys + 10 {
@@ -132,7 +132,7 @@ func TestThePanelKeepsExtensionsPartsNormalised(t *testing.T) {
 // rest of the owner's folds as they were; after that a fold is the owner's.
 func TestThePanelFoldsSourceAndColoursOnce(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	if err := core.Lib.PutSetting(tctx, keyPanel, `{"file":true,"view":true,"tagsFolded":true}`); err != nil {
 		t.Fatal(err)
@@ -156,7 +156,7 @@ func TestThePanelFoldsSourceAndColoursOnce(t *testing.T) {
 
 func TestTheSidebarOrderAndHiddenAreRemembered(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
 	if err != nil || got.SidebarOrder == nil || len(got.SidebarOrder) != 0 || got.SidebarHidden == nil || len(got.SidebarHidden) != 0 {
@@ -189,7 +189,7 @@ func TestTheSidebarOrderAndHiddenAreRemembered(t *testing.T) {
 // navigator as hidden; a value stored before a part was kept reads as open.
 func TestThePanelKeepsItsStoredKeys(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	if err := s.SavePanel(api.Panel{File: true, View: true, Source: true, Colours: true, Description: true, Sequence: true, Location: true, Faces: true}); err != nil {
 		t.Fatal(err)
@@ -258,7 +258,7 @@ func TestAPlaceSaysWhetherTheFileIsAPhoto(t *testing.T) {
 // fold and Show on the picture are kept as the owner left them.
 func TestThePanelKeepsTheFacesPart(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	first, err := s.get()
 	if err != nil || !first.Panel.Faces || first.Panel.FaceBoxes {

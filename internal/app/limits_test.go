@@ -20,7 +20,7 @@ func TestTheLimitsDefaultToTheValuesTheGovernorWasBuiltWith(t *testing.T) {
 	if DefaultLimits != want {
 		t.Errorf("defaults %+v, want %+v", DefaultLimits, want)
 	}
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	got, err := NewSettingsService(core).BackgroundLimits()
 	must(t, err)
 	if got.Values != want || got.Defaults != want || got.Min != limitsMin || got.Max != limitsMax {
@@ -30,7 +30,7 @@ func TestTheLimitsDefaultToTheValuesTheGovernorWasBuiltWith(t *testing.T) {
 
 func TestALimitOutOfItsBoundsIsRefusedAndNothingStored(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	for _, v := range []int{limitsMin.QuietSeconds - 1, limitsMax.QuietSeconds + 1} {
 		l := DefaultLimits
@@ -47,7 +47,7 @@ func TestALimitOutOfItsBoundsIsRefusedAndNothingStored(t *testing.T) {
 
 func TestTheLimitsAreStoredLoadedAndReset(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
 	s := NewSettingsService(core)
 	l := api.BackgroundLimits{

@@ -17,7 +17,7 @@ import (
 
 func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	set := NewSettingsService(core)
 	got, err := set.get()
 	if err != nil || got.Theme != "system" {
@@ -90,7 +90,7 @@ func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
 func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
 	set := NewSettingsService(core)
 	got, err := set.get()
@@ -120,7 +120,7 @@ func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t 
 func TestStoredSwitchesThatDoNotParseAreTheDefaults(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	if err := core.Lib.PutSetting(ctx, keyPauses, "not json"); err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestSwitchesOnUntilTurnedOffAreKept(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			core, _, _ := newCore(t)
+			core := newBareCore(t)
 			set := NewSettingsService(core)
 			got, err := set.get()
 			if err != nil || !*on(&got) {
@@ -159,7 +159,7 @@ func TestSwitchesOnUntilTurnedOffAreKept(t *testing.T) {
 func TestSwitchesStoredBeforeTheCardsKeepItOn(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	must(t, core.Lib.PutSetting(ctx, keyPauses, `{"fullScreen":false,"battery":true}`))
 	p, err := storedPauses(ctx, core.Lib)
 	if err != nil || p != (Pauses{Battery: true, GPU: true}) {
@@ -173,7 +173,7 @@ func TestSwitchesStoredBeforeTheCardsKeepItOn(t *testing.T) {
 
 func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
 	set := NewSettingsService(core)
 	got, err := set.get()
@@ -208,7 +208,7 @@ func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
 // the others (board 50).
 func TestListsKeepTheirSortAndFilters(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	must(t, s.SaveList("tags", api.ListView{Sort: "files", Desc: true, Filters: map[string]string{"files": "none"}}))
 	must(t, s.SaveList("pairs", api.ListView{Sort: "name"}))
@@ -233,7 +233,7 @@ func (unreadSettings) Setting(context.Context, string) (string, bool, error) {
 // the one list then would drop all the others.
 func TestAListIsNotSavedOverListsThatCannotBeRead(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	lib, s := core.Lib, NewSettingsService(core)
 	must(t, s.SaveList("tags", api.ListView{Sort: "files"}))
 	core.Lib = unreadSettings{lib}
@@ -333,7 +333,7 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 // setting offers reads as the default.
 func TestStoredSidebarSwitchReadsAsAChoice(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	stored := `{"artist":{"sidebar":true,"tiles":"confirmed","viewer":"confirmed"},` +
 		`"general":{"sidebar":false,"tiles":"none","viewer":"confirmed"},` +
 		`"meta":{"sidebar":"all","tiles":"none","viewer":"suggested"},` +

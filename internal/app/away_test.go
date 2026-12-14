@@ -156,7 +156,7 @@ func TestARowSaysItsThumbnailFailed(t *testing.T) {
 
 func TestUseListingSendsTheCount(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	var got []api.ListingStatus
 	core.UseListing(func(name string, data any) {
 		if st, ok := data.(api.ListingStatus); ok && name == api.EvListingProgress {

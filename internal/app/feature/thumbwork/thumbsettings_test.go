@@ -5,7 +5,6 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
-	"reflib/internal/app/base"
 	"reflib/internal/app/setting"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
@@ -66,7 +65,7 @@ func TestStoredThumbnailSettingsAreLoadedAtStart(t *testing.T) {
 func newThumbwork(t *testing.T) *Thumbwork {
 	t.Helper()
 	lib, plat := memlib.New(), platformtest.NewFake()
-	k := NewThumbwork(&base.Base{Lib: lib, Plat: plat, Files: plat, Run: aRun()})
+	k := NewThumbwork(apptest.NewBase(lib, plat, plat))
 	k.Thumbs = NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, plat)
 	return k
 }
