@@ -6,14 +6,13 @@
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
-import { openSettingsAt, startedApp } from "../test/app";
+import { settingsAt } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The settings open on Storage, with the quick part drawn. */
 async function opened() {
-  const { api } = await startedApp();
-  await openSettingsAt("Storage");
+  const { api } = await settingsAt("Storage");
   await screen.findByRole("table", { name: "Data folder" });
   return { api, fake: controlsOf(api) };
 }

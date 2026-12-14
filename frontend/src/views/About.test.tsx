@@ -4,15 +4,14 @@
 
 import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { openSettingsAt, startedApp } from "../test/app";
+import { settingsAt, startedApp } from "../test/app";
 import { diagnosticsOf, metricRowOf, metricsOf } from "../test/fakeApi";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The settings open on "About and diagnostics". */
 async function opened() {
-  const { api } = await startedApp();
-  await openSettingsAt("About and diagnostics");
+  const { api } = await settingsAt("About and diagnostics");
   await screen.findByText("Database format");
   return { api };
 }
@@ -77,8 +76,7 @@ describe("Settings, about and diagnostics", () => {
   });
 
   it("checks the library on request in Backup and transfer, and shows how far, then the result", async () => {
-    const { api } = await startedApp();
-    await openSettingsAt("Backup and transfer");
+    const { api } = await settingsAt("Backup and transfer");
     await screen.findByText("No problems");
     expect(screen.getByText(/^Quick check /)).toBeTruthy();
     const base = await api.libraryHealth();

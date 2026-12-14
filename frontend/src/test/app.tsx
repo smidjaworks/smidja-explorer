@@ -46,6 +46,13 @@ async function stateModules() {
   return { boot, problem, rows, sorting, filtering, viewmode, shellcalls, tabstate };
 }
 
+/** The started app with the settings drawn on `section`, as openSettingsAt opens them; `before` as for startedApp. */
+export async function settingsAt(section?: string, before?: (api: Api) => Promise<unknown>) {
+  const app = await startedApp(before);
+  const set = await openSettingsAt(section);
+  return { ...app, set };
+}
+
 /** Opens the Extensions tab at a view (board 223), as Tools and the sidebar open it, and draws it. */
 export async function openExtensionsTab(view?: "discover" | "installed" | "updates") {
   await import("../extensionsview");

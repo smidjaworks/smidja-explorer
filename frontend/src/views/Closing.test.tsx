@@ -6,7 +6,7 @@ import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { transferOf } from "../test/fakeApi";
 import { exchangeOf } from "../test/fakeExchange";
-import { openSettingsAt, startedApp } from "../test/app";
+import { settingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -134,8 +134,7 @@ describe("Ctrl+Q", () => {
 
 describe("Settings, window and tray (board 162)", () => {
   it("keeps running in the tray until Quit is chosen", async () => {
-    const { api } = await startedApp();
-    await openSettingsAt("Window and tray");
+    const { api } = await settingsAt("Window and tray");
     const group = await screen.findByRole("radiogroup", { name: "When the window is closed" });
     const choice = (name: string): HTMLElement => within(group).getByRole("radio", { name });
     expect(choice("Keep running in the tray").getAttribute("aria-checked")).toBe("true");
@@ -147,8 +146,7 @@ describe("Settings, window and tray (board 162)", () => {
   });
 
   it("starts with Windows only once ticked, through its own call", async () => {
-    const { api } = await startedApp();
-    await openSettingsAt("Window and tray");
+    const { api } = await settingsAt("Window and tray");
     const toggle = await screen.findByRole("switch", { name: "Start with Windows, in the tray" });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(toggle);
