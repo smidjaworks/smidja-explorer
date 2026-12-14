@@ -56,7 +56,18 @@ type mergeRig struct {
 	path   string             // of library.db
 }
 
-const doneFiles = 500
+// doneFiles is how many files the rig lists: the 500 of the phase's done
+// when, and 200 under -short, still more than two of the merge's chunks.
+// File i is in group i % 10, of doneGroup files.
+func doneFiles() int {
+	if testing.Short() {
+		return 200
+	}
+	return 500
+}
+
+// doneGroup is how many files one of the rig's ten groups holds.
+func doneGroup() int { return doneFiles() / 10 }
 
 func newMergeRig(t *testing.T) *mergeRig {
 	t.Helper()
@@ -101,7 +112,7 @@ func (r *mergeRig) vocabulary(t *testing.T) {
 	}
 }
 
-// library lists the 500 files in a library folder and writes their
+// library lists the doneFiles files in a library folder and writes their
 // evidence.
 func (r *mergeRig) library(t *testing.T) {
 	t.Helper()
@@ -113,15 +124,15 @@ func (r *mergeRig) library(t *testing.T) {
 	if err := r.lib.SetLibrary(ctx, dir.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	entries := make([]c.ScanEntry, doneFiles)
-	for i := range doneFiles {
+	entries := make([]c.ScanEntry, doneFiles())
+	for i := range doneFiles() {
 		entries[i] = c.ScanEntry{Name: doneName(i), Kind: c.KindImage, Size: int64(i + 1), CreatedAt: time.Unix(int64(i), 0), ModifiedAt: time.Unix(int64(i), 0)}
 	}
 	if err := r.lib.UpsertScan(ctx, dir.Path, entries); err != nil {
 		t.Fatal(err)
 	}
 	ids, err := r.lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir.ID}, Order: []c.SortBy{{Key: c.SortCreated, Ascending: true}}})
-	if err != nil || len(ids) != doneFiles {
+	if err != nil || len(ids) != doneFiles() {
 		t.Fatalf("%d files listed, %v", len(ids), err)
 	}
 	for i, id := range ids {
@@ -265,7 +276,7 @@ func (r *mergeRig) key(names ...string) string {
 func TestMergeAndReviewDoneWhen(t *testing.T) {
 	t.Parallel()
 	r := newMergeRig(t)
-	if changed := r.run(t); len(changed) != doneFiles { // every group has something to review
+	if changed := r.run(t); len(changed) != doneFiles() { // every group has something to review
 		t.Errorf("%d files changed by the first run, want all", len(changed))
 	}
 	r.checkFirstRun(t)
@@ -289,25 +300,26 @@ func TestMergeAndReviewDoneWhen(t *testing.T) {
 // names of each group: group 3's two artists are both suggested.
 func (r *mergeRig) checkFirstRun(t *testing.T) {
 	t.Helper()
+	g := doneGroup()
 	want := map[string]int{
-		r.key("portrait"): 300, r.key("Hatsune Miku"): 50, r.key("alpha"): 100,
-		r.key("gamma"): 50, r.key("rim light"): 100, r.key("beta"): 100,
+		r.key("portrait"): 6 * g, r.key("Hatsune Miku"): g, r.key("alpha"): 2 * g,
+		r.key("gamma"): g, r.key("rim light"): 2 * g, r.key("beta"): 2 * g,
 	}
 	if got := r.groupFiles(t, "suggested"); !reflect.DeepEqual(got, want) {
 		t.Errorf("suggestions %v, want %v", got, want)
 	}
-	if got, want := r.groupFiles(t, "unsure"), map[string]int{r.key("Hatsune Miku"): 50, r.key("Vocaloid"): 50}; !reflect.DeepEqual(got, want) {
+	if got, want := r.groupFiles(t, "unsure"), map[string]int{r.key("Hatsune Miku"): g, r.key("Vocaloid"): g}; !reflect.DeepEqual(got, want) {
 		t.Errorf("unsure %v, want %v", got, want)
 	}
 	if got, want := r.groupFiles(t, "conflict"), map[string]int{}; !reflect.DeepEqual(got, want) {
 		t.Errorf("conflicts %v, want %v", got, want)
 	}
-	if got, want := r.groupFiles(t, "unresolved"), map[string]int{"neko mimi": 50, "初音ミク": 50}; !reflect.DeepEqual(got, want) {
+	if got, want := r.groupFiles(t, "unresolved"), map[string]int{"neko mimi": g, "初音ミク": g}; !reflect.DeepEqual(got, want) {
 		t.Errorf("new names %v, want %v", got, want)
 	}
 	counts := reviewNow(t, r.core)
-	if counts.Suggested != 700 || counts.Unsure != 100 || counts.Conflicts != 0 || counts.NewNames != 2 ||
-		counts.Files != doneFiles {
+	if counts.Suggested != 14*g || counts.Unsure != 2*g || counts.Conflicts != 0 || counts.NewNames != 2 ||
+		counts.Files != doneFiles() {
 		t.Errorf("counts %+v", counts)
 	}
 	r.checkGroupValues(t)
@@ -335,23 +347,23 @@ func (r *mergeRig) checkConfidence(t *testing.T, file c.FileID, tag string, want
 	t.Errorf("%s is not suggested on file %d: %+v", tag, file, fr.Entries)
 }
 
-// checkBulkConfirm confirms portrait on its 300 files in one call.
+// checkBulkConfirm confirms portrait on the files of its six groups in one call.
 func (r *mergeRig) checkBulkConfirm(t *testing.T) {
 	t.Helper()
 	files, err := r.review.GroupFiles("suggested", r.key("portrait"))
-	if err != nil || len(files) != 300 {
+	if err != nil || len(files) != 6*doneGroup() {
 		t.Fatalf("%d files of portrait, %v", len(files), err)
 	}
 	chosen := conv.Map(files, func(f api.ReviewFile) int64 { return f.File })
 	if _, err := r.review.Confirm(chosen, int64(r.tags["portrait"])); err != nil {
 		t.Fatal(err)
 	}
-	if r.lib.calls != 1 || r.lib.files != 300 {
-		t.Errorf("the bulk confirm took %d calls over %d files; want one over 300", r.lib.calls, r.lib.files)
+	if r.lib.calls != 1 || r.lib.files != 6*doneGroup() {
+		t.Errorf("the bulk confirm took %d calls over %d files; want one over %d", r.lib.calls, r.lib.files, 6*doneGroup())
 	}
 	r.run(t)
 	counts, err := r.lib.CountTags(tctx, conv.Typed[c.FileID](chosen))
-	if err != nil || counts[r.tags["portrait"]] != 300 {
+	if err != nil || counts[r.tags["portrait"]] != 6*doneGroup() {
 		t.Errorf("portrait confirmed on %d files, %v", counts[r.tags["portrait"]], err)
 	}
 	if _, ok := r.groupFiles(t, "suggested")[r.key("portrait")]; ok {
@@ -432,8 +444,8 @@ func (r *mergeRig) checkRejection(t *testing.T) {
 			}
 		}
 	}
-	if got := r.groupFiles(t, "suggested")[r.key("rim light")]; got != 50 {
-		t.Errorf("rim light suggested on %d files, want group 6's 50", got)
+	if got := r.groupFiles(t, "suggested")[r.key("rim light")]; got != doneGroup() {
+		t.Errorf("rim light suggested on %d files, want group 6's %d", got, doneGroup())
 	}
 }
 
@@ -445,11 +457,11 @@ func (r *mergeRig) checkMapping(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.run(t)
-	if got := r.groupFiles(t, "unresolved"); !reflect.DeepEqual(got, map[string]int{"neko mimi": 50}) {
+	if got := r.groupFiles(t, "unresolved"); !reflect.DeepEqual(got, map[string]int{"neko mimi": doneGroup()}) {
 		t.Errorf("new names after the mapping %v", got)
 	}
 	files, err := r.review.GroupFiles("suggested", r.key("Hatsune Miku"))
-	if err != nil || len(files) != 100 {
+	if err != nil || len(files) != 2*doneGroup() {
 		t.Fatalf("Hatsune Miku suggested on %d files, want groups 0 and 7, %v", len(files), err)
 	}
 	eventually(t, "counts.changed with one new name", func() bool {
@@ -467,7 +479,7 @@ func (r *mergeRig) checkGroupValues(t *testing.T) {
 		t.Errorf("the unsure groups %+v, %v", page, err)
 	}
 	files, err := r.review.GroupFiles("suggested", r.key("rim light"))
-	if err != nil || len(files) != 100 {
+	if err != nil || len(files) != 2*doneGroup() {
 		t.Fatalf("rim light: %d files, %v", len(files), err)
 	}
 	by := map[string]int{}
@@ -476,7 +488,7 @@ func (r *mergeRig) checkGroupValues(t *testing.T) {
 			by[p]++
 		}
 	}
-	if want := map[string]int{c.ProducerSidecar: 50, c.ProducerMetadata: 50}; !reflect.DeepEqual(by, want) {
+	if want := map[string]int{c.ProducerSidecar: doneGroup(), c.ProducerMetadata: doneGroup()}; !reflect.DeepEqual(by, want) {
 		t.Errorf("the producers of rim light %v, want %v", by, want)
 	}
 }

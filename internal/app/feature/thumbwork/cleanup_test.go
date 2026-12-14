@@ -99,7 +99,11 @@ func TestTheSweepCompactsThumbsDB(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = store.Close() })
 	putThumbs(t, store, 20_000, ids...)
-	orphans := make([]c.FileID, 60)
+	n := 60
+	if testing.Short() {
+		n = 15
+	}
+	orphans := make([]c.FileID, n)
 	for i := range orphans {
 		orphans[i] = c.FileID(1000 + i)
 	}
@@ -107,11 +111,11 @@ func TestTheSweepCompactsThumbsDB(t *testing.T) {
 	full, _ := store.Space(ctx)
 
 	run, err := newSweeper(lib, store).run(ctx)
-	if err != nil || run.Files != 60 || run.Bytes < 60*20_000 {
-		t.Fatalf("run: %+v, %v; want 60 files and at least 1,200,000 bytes", run, err)
+	if err != nil || run.Files != n || run.Bytes < int64(n)*20_000 {
+		t.Fatalf("run: %+v, %v; want %d files and at least %d bytes", run, err, n, n*20_000)
 	}
 	got, _ := store.Space(ctx)
-	if got.Free != 0 || got.Bytes > full.Bytes-60*20_000 {
+	if got.Free != 0 || got.Bytes > full.Bytes-int64(n)*20_000 {
 		t.Errorf("thumbs.db after: %d bytes, %d free; was %d", got.Bytes, got.Free, full.Bytes)
 	}
 }

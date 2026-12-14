@@ -77,7 +77,11 @@ func TestTheSweepCompactsVectorsDB(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = store.Close() })
 	big := make([]float32, 8_000) // 16 KB a vector
-	for f := c.FileID(1); f <= 400; f++ {
+	old := c.FileID(400)
+	if testing.Short() {
+		old = 100
+	}
+	for f := c.FileID(1); f <= old; f++ {
 		if err := store.PutVector(ctx, "old", f, c.ViewRef{Kind: c.ViewImage}, big); err != nil {
 			t.Fatal(err)
 		}
@@ -86,7 +90,7 @@ func TestTheSweepCompactsVectorsDB(t *testing.T) {
 	full, _ := store.Space(ctx)
 	vectorCleanup(lib, store, func(context.Context) ([]string, error) { return []string{"new"}, nil }).sweepVectors(ctx)
 	got, _ := store.Space(ctx)
-	if got.Free != 0 || got.Bytes > full.Bytes-400*16_000 {
+	if got.Free != 0 || got.Bytes > full.Bytes-int64(old)*16_000 {
 		t.Errorf("vectors.db after: %d bytes, %d free; was %d", got.Bytes, got.Free, full.Bytes)
 	}
 	if n, _ := store.CountVectors(ctx, "new"); n != 3 {
