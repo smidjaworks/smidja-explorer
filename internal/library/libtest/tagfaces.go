@@ -20,6 +20,7 @@ var tagFaceTests = map[string]func(*testing.T, Store){
 	"TheSwitchAndFaceAnswersAreStepsOfUndo": testTheSwitchAndFaceAnswersAreStepsOfUndo,
 	"UndoOfTheSwitchOrAFaceAnswerMarksDue":  testUndoOfTheSwitchOrAFaceAnswerMarksDue,
 	"TagsSaidByFaceAreThoseWithAYes":        testTagsSaidByFaceAreThoseWithAYes,
+	"FaceAnswersAreListedByFile":            testFaceAnswersAreListedByFile,
 }
 
 // Two faces of one picture, and the first one as another detector would
@@ -304,4 +305,27 @@ func testTagsSaidByFaceAreThoseWithAYes(t *testing.T, l Store) {
 	got, err = l.TagsSaidByFace(ctx)
 	must(t, err)
 	sameTags(t, "after the yes is taken back", got, []c.TagID{sora})
+}
+
+func testFaceAnswersAreListedByFile(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	mira, kai := person(t, l, "Mira"), person(t, l, "Kai")
+	right := c.TagFace{File: a, Tag: mira, Box: faceRight, Answer: c.FaceYes}
+	left := c.TagFace{File: a, Tag: mira, Box: faceLeft, Answer: c.FaceNo}
+	other := c.TagFace{File: a, Tag: kai, Box: faceRight, Answer: c.FaceNo}
+	onB := c.TagFace{File: b, Tag: kai, Box: faceLeft, Answer: c.FaceYes}
+	for _, f := range []c.TagFace{right, left, other, onB} {
+		must(t, l.SetTagFace(ctx, 0, f))
+	}
+	got, err := l.TagFacesOf(ctx, []c.FileID{a, cc, 999})
+	must(t, err)
+	if len(got) != 1 {
+		t.Errorf("files with answers: %v; want only the first", got)
+	}
+	sameFaces(t, "the first file's", got[a], left, right, other)
+	got, err = l.TagFacesOf(ctx, nil)
+	must(t, err)
+	if len(got) != 0 {
+		t.Errorf("no files asked: %v", got)
+	}
 }
