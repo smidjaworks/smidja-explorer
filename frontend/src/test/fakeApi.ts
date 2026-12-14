@@ -885,6 +885,8 @@ function fakeTags({ act }: Refusals) {
     idsOn: store.idsOn,
     on: store.on,
     carriesAll: store.carriesAll,
+    /** The files a tag is on. */
+    filesOf: (tag: number): number[] => [...(store.carried.get(tag) ?? [])],
     /** A tag of the vocabulary has this name, as tag: looks it up. */
     knows: (name: string): boolean => [...vocabulary.values()].some((t) => normalAlias(t.name) === normalAlias(name)),
     reset: (): void => {
@@ -1855,6 +1857,10 @@ function fakeFiles(
       return { ids, times: datesOf(ids, first), search, fit, fitBy };
     }),
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
+    /** The files a tag is on, newest (the highest ID) first; the fake has no suggestions. */
+    tagFiles: vi.fn(async (tag: number, suggested: boolean): Promise<number[]> =>
+      suggested ? [] : tags.filesOf(tag).sort((a, b) => b - a),
+    ),
     folderFiles: vi.fn(async (dir: number): Promise<number[]> => subtree(dir).flatMap(filesOf)),
     detail: vi.fn(async (id: number): Promise<FileDetail> => ({
       row: rowWithTags(id),

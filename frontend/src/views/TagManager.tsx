@@ -1,40 +1,41 @@
-// The tag manager (design boards 32, 38 and 243): a tab of its own, like the
+// The tag manager (design boards 32, 38, 243 and 248): a tab of its own, like the
 // settings. The kinds and what needs attention at the left, the list of
 // tags (or the pairs, or the ignored names) beside them, the chosen tag
-// (or the pair, or what the line is) large at the right; Back and Escape close it.
-// In a wide window the list grows a little and the chosen tag is in two
-// columns, in a very wide one three (board 243, frames 5 to 7; style.css).
+// (or the pair, or what the line is) at the right; Back and Escape close it.
+// The chosen tag is one column at most the measure and the list takes the
+// rest, gaining columns by its own width (TagManagerColumns.tsx); from the
+// broad breakpoint of the window the list is a compact column and the
+// chosen tag's files take what is left (TagManagerFiles.tsx, board 248).
 // Files dragged in from Explorer onto a tag's row get the tag (board 104).
 // The only markup written here is layout.
 
 import type { JSX, RefObject } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 import type { Tag } from "../api";
 import { handle, run } from "../commands";
 import { formatList, formatNumber, t } from "../i18n";
 import { wantFind } from "../listfind";
 import { commandFor } from "../keymap";
 import * as review from "../review";
-import { closeTags, reviewSiteNames, reviewTag, tagsShown } from "../tabs";
+import { closeTags, reviewSiteNames, tagsShown } from "../tabs";
 import * as ignoring from "../tagignored";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
 import * as picks from "../tagpicks";
 import * as scoring from "../tagscoring";
-import * as tagdrop from "../tagdrop";
 import { shownTagName } from "../shipped";
-import { PicturedName } from "./TagPicture";
 import { useKeepChosen } from "../listview";
 import {
+  BREAK_BROAD,
   Button,
   EmptyState,
   Heading,
   SidebarRow,
   Table,
-  type ListCell,
-  type TableColumn,
+  type SortDir,
   type TableEmpty,
-  type TableRow,
+  useWidth,
+  useWindowFrom,
 } from "../ui";
 import { ListFind, type FilterOption, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
@@ -49,6 +50,8 @@ import { RailSection } from "./TagManagerRail";
 import { TagPanel } from "./TagManagerPanel";
 import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManagerPicked";
 import { TagManagerTaggers } from "./TagManagerTaggers";
+import { columnSet, tagColumns, tagRow, type TagColumn } from "./TagManagerColumns";
+import { TagFiles } from "./TagManagerFiles";
 import { toolKeys } from "./takesKeys";
 import { takeFocus } from "../ui/focus";
 
@@ -81,15 +84,28 @@ function OpenManager(): JSX.Element {
       <Bar />
       <Problem />
       <LoadFailed />
-      <div class="tool__body">
-        <Kinds />
-        <Middle />
-        <Chosen />
-      </div>
+      <Body />
       <SplitDialog />
       <NewTagDialog />
       <PickedMenu />
     </ToolTab>
+  );
+}
+
+/** Whether the line shown lists tags: the table, the chosen tag and, from broad, its files. */
+const listsTags = (): boolean => tm.isTagLine(tm.shown.value);
+
+/** The rail, the list and the chosen thing; from the broad breakpoint of the window, beside a line of tags, the chosen tag's files (board 248). */
+function Body(): JSX.Element {
+  const broad = useWindowFrom(BREAK_BROAD);
+  const three = broad && listsTags();
+  return (
+    <div class={three ? "tool__body tagman__body--files" : "tool__body"}>
+      <Kinds />
+      <Middle compact={three} />
+      <Chosen />
+      {three ? <TagFiles tag={showsPicked() ? undefined : tm.current()} /> : null}
+    </div>
   );
 }
 
@@ -236,14 +252,19 @@ function Attention({ sites, counts }: AttentionProps): JSX.Element {
   );
 }
 
+export interface MiddleProps {
+  /** Beside the chosen tag's files: the list is a compact column (board 248). */
+  compact: boolean;
+}
+
 /** The middle: the pairs, the names from sites, the ignored names, or a table of tags. */
-function Middle(): JSX.Element {
+function Middle({ compact }: MiddleProps): JSX.Element {
   const which = tm.shown.value;
   if (which === "dupes") return <PairList />;
   if (which === "checks") return <CheckList />;
   if (which === "ignored") return <IgnoredList />;
   if (which === "sites") return <SitesNone />;
-  return <TagTable />;
+  return <TagTable compact={compact} />;
 }
 
 /** "Names from sites" with none waiting. */
@@ -263,47 +284,6 @@ function SitesNone(): JSX.Element {
   );
 }
 
-/** A suggested count: a press of the cell that opens the review tab on the tag's group (board 101), or 0. */
-function suggestedCell(tag: Tag): ListCell {
-  if (tag.suggested === 0) return { text: formatNumber(0), mono: true };
-  return {
-    text: formatNumber(tag.suggested),
-    mono: true,
-    onClick: () => reviewTag(tag.id),
-    pressLabel: t("tagman.reviewTag", { count: tag.suggested, name: shownTagName(tag) }),
-  };
-}
-
-/** A column of the tag list (board 243): the tag, its files and its suggested files, each sorting. */
-type TagColumn = tm.TagSort;
-
-/** A tag's name with its picture, its face or its kind's icon before it (board 230). */
-const nameCell = (tag: Tag): ListCell => ({ text: <PicturedName tag={tag} name={shownTagName(tag)} /> });
-
-/** A tag as a row of the list: picked with others, drawn so; on no file, muted. */
-const tagRow = (tag: Tag): TableRow => ({
-  ...(picks.picked.value.has(tag.id) ? { selected: true } : {}),
-  key: tag.id,
-  cells: [nameCell(tag), formatNumber(tag.count), suggestedCell(tag)],
-  ...(tag.count === 0 ? { muted: true } : {}),
-  drop: tagdrop.tagDrop({ key: `manager:${tag.id}`, tag: tag.id, name: tag.name, medium: tag.type === "medium" }),
-});
-
-/**
- * The list's columns (board 243): the tag, then files and suggested at the
- * right; the kind, what it applies to, its other names and how it is scored
- * are the panel's. Suggested is sized in the type's units, so its header and
- * its sort arrow fit.
- */
-function tagColumns(): TableColumn<TagColumn>[] {
-  const count = { align: "end", mono: true, sortable: true, first: "descending" } as const;
-  return [
-    { key: "name", label: t("tagman.head.tag"), width: "minmax(0, 1fr)", sortable: true },
-    { key: "files", label: t("tagman.head.files"), width: "8ch", ...count },
-    { key: "suggested", label: t("tagman.head.suggested"), width: "12ch", ...count },
-  ];
-}
-
 /** A click, Space or the arrows choose a tag; Ctrl and a click or Ctrl+Space picks it beside the others (board 74). */
 function chooseTag(tag: Tag, extend: boolean): void {
   if (extend) return picks.pick(tag.id);
@@ -317,13 +297,11 @@ function focusPanel(): void {
 }
 
 /** Keeps the chosen tag's row in sight: a tag just made, or one chosen with the arrows. */
-function useChosenInView(): RefObject<HTMLElement | null> {
-  const box = useRef<HTMLElement>(null);
+function useChosenInView(box: RefObject<HTMLElement | null>): void {
   const chosen = tm.chosen.value;
   useEffect(() => {
     box.current?.querySelector(".ap-lrow.is-selected")?.scrollIntoView({ block: "nearest" });
   }, [chosen]);
-  return box;
 }
 
 /**
@@ -339,8 +317,10 @@ function useChosenListed(list: readonly Tag[]): void {
 }
 
 /** The tags of the line chosen at the left that the find and the filters keep, in the sort's order; a click or the arrow keys choose one, Enter goes to its panel. */
-function TagTable(): JSX.Element {
-  const box = useChosenInView();
+function TagTable({ compact }: MiddleProps): JSX.Element {
+  const [box, width] = useWidth<HTMLElement>();
+  useChosenInView(box);
+  const set = columnSet(width, compact);
   const list = tm.listed(tm.tags.value, tm.shown.value, tm.query.value, tm.filesFilter(), tm.list.sort.value);
   useChosenListed(list);
   useKeepChosen(
@@ -354,11 +334,11 @@ function TagTable(): JSX.Element {
       {tm.shown.value === "empty" ? <EmptyActions count={list.length} /> : null}
       <Table
         aria-label={t("tagman.table")}
-        columns={tagColumns()}
+        columns={tagColumns(set)}
         rows={list}
-        draw={tagRow}
+        draw={tagRow(set)}
         sort={tm.list.sort.value}
-        onSort={(key, dir) => tm.list.press(key, dir)}
+        onSort={sortBy}
         chosen={tm.chosen.value}
         onChoose={chooseTag}
         onPick={(tags) => picks.pickRun(tags.map((tag) => tag.id))}
@@ -370,6 +350,11 @@ function TagTable(): JSX.Element {
       />
     </section>
   );
+}
+
+/** A press of a column's header sorts by it; the words of a tag (its other names, its description) do not sort. */
+function sortBy(key: TagColumn, dir: SortDir): void {
+  if (key !== "aliases" && key !== "description") tm.list.press(key, dir);
 }
 
 /** What the table says with no row: no tag at all yet, none the find matches (and the filters on), or none in the line. */

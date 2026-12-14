@@ -21,7 +21,9 @@ Otevřete **Nástroje** a zvolte **Správce štítků**, nebo stiskněte <kbd>Ct
 2. V tabulce vyberte štítek. Vpravo se otevře jeho panel.
 3. Změňte jeho **Název** a stiskněte <kbd>Enter</kbd>.
 
-Tabulka u každého štítku uvádí **Druh**, pro jaké soubory platí (**Platí pro**), jeho **Jiné názvy**, kolik souborů ho má (**Soubory**) a na kolika je jen **Navrženo**. Kliknutím na záhlaví sloupce podle něj seřadíte. Druh štítku změníte v panelu v poli **Druh**.
+Tabulka u každého štítku uvádí, kolik souborů ho má (**Soubory**) a na kolika je jen **Navrženo**. Čím je tabulka širší, tím víc ukáže: jeho **Druh** a **Jiné názvy**, pak pro jaké soubory platí (**Platí pro**) a jeho **Popis**. Kliknutím na záhlaví sloupce podle něj seřadíte. Druh štítku změníte v panelu v poli **Druh**.
+
+Na velmi široké obrazovce se vedle panelu ukážou soubory vybraného štítku, nejnovější první, a jedním kliknutím i soubory, na kterých je jen navržen. Dvojklikem soubor otevřete v prohlížeči, tlačítkem **Zobrazit vše** je uvidíte všechny jako pohled na složku filtrovaný podle štítku.
 
 ![Správce štítků: druhy vlevo, štítky v tabulce a panel vybraného štítku knight.](../img/cs/tag-manager.png)
 

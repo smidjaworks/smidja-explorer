@@ -18,6 +18,7 @@ import * as review from "./review";
 import * as sel from "./selection";
 import * as similar from "./similar";
 import * as problem from "./problem";
+import * as tf from "./tagfiles";
 import * as tm from "./tagmatch";
 import * as v from "./viewer";
 import * as vr from "./viewerreview";
@@ -193,6 +194,22 @@ export function lookInDescriptions(id: number): void {
   };
   v.openOver(
     { ids: dv.fileOrder, mode: "look", from: "descriptions", rows: [...dv.pictures.value.values()], shown, closed },
+    id,
+  );
+}
+
+/** The tag manager's files of the chosen tag (board 248): its files as the region lists them; the cursor is on the file ended on. */
+export function lookInTagFiles(id: number, name: string): void {
+  const ids = (): readonly number[] => tf.ids.value ?? [];
+  v.openOver(
+    {
+      ids,
+      mode: "look",
+      from: "tagmanager",
+      name,
+      rows: tf.heldRows(),
+      closed: (file) => void (tf.cursor.value = Math.max(0, ids().indexOf(file))),
+    },
     id,
   );
 }

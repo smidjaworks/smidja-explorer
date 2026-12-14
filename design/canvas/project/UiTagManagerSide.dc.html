@@ -15,12 +15,15 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 5800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 5920px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: "we should rework the tag management page, the line with tags can be too long, and its details/form too small" / folds: the rarely used sections folded, empty ones short / wide: totally broken on a larger screen / 2026-12-14: some 890 px empty at the right on a 3,826 px screen -->
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-13: layout A of board 242; the rarely used sections folded, one column, two in a wide window; agreed by recommendation. 2026-12-14: three columns from the broad breakpoint (frame 7), by recommendation" style="display: flex">Agreed by recommendation</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-13: layout A of board 242; the rarely used sections folded, one column, two in a wide window; agreed by recommendation. 2026-12-14: three columns from the broad breakpoint (frame 7), by recommendation; the same day the widths superseded by board 248 (D): the panel one column at the measure" style="display: flex">Sections agreed; widths superseded by 248</x-import>
 </div>
 
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px solid var(--warn)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The widths superseded by board 248 (2026-12-14)</span>
+<span style="">The owner chose direction D on the page Tag manager widths: under 2,400 px of window the chosen tag is one column at the measure and the list takes the rest, gaining columns by its own width; from 2,400 px the list is a compact column, the tag the measure, and the tag's files the rest. The list growing to a quarter (frame 5) and the panel's two and three columns (frames 5 and 7) are gone. The panel's sections, its folds and its actions stay as drawn here.</span>
+</div>
 <div style="display: grid; grid-template-columns: 1464px minmax(0, 1fr); gap: 16px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. At 1,440 px" style="display: block">The list at the side, the chosen tag large: horse is chosen. The rarely used sections are folded, each with its line; the form is one column.</x-import>
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><div style="position: relative; width: 1440px; height: 900px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v14}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v13}}" style="display: flex"></x-import>
 </x-import>
@@ -434,7 +437,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3200,"height":5800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3200,"height":5920}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
