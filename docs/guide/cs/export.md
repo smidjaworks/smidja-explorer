@@ -6,12 +6,12 @@ lead: Uložte své štítky, poznámky, popisy, kolekce, zobrazení a připnutí
 version: 0.1.0
 minutes: 4
 screens: [board 43]
-translatedFrom: 401f051996eb3d62e81f70be15b0f0e4867f0687b30528850a4f9768e7acead2
+translatedFrom: 4f20cc88b66bdad9864f6bf323de49278ea1750ec878aac4fdd75cc1f8b57d88
 ---
 
 # Export a import
 
-Práce, kterou jste do knihovny vložili, je uložená v datové složce: štítky, které jste přidali a na které jste odpověděli, poznámky, popisy, které jste napsali, kolekce, uložená zobrazení a připnutí, obrázky, které jste dali štítkům, a co jste řekli o obličejích a sekvencích. Export to vše zapíše do jednoho souboru, abyste to mohli přenést do jiného počítače nebo uschovat na bezpečném místě. Samotné obrázky v něm nejsou; zkopírujte je tak, jak jste zvyklí.
+Práce, kterou jste do knihovny vložili, je uložená v datové složce: štítky, které jste přidali a na které jste odpověděli, poznámky, popisy, které jste napsali, kolekce, uložená zobrazení a připnutí, obrázky, které jste dali štítkům, a co jste řekli o sekvencích. Export to vše zapíše do jednoho souboru, abyste to mohli přenést do jiného počítače nebo uschovat na bezpečném místě. Samotné obrázky v něm nejsou; zkopírujte je tak, jak jste zvyklí.
 
 ## Exportujte knihovnu
 

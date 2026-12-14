@@ -16,7 +16,7 @@ Naming the others one face at a time does not scale: a convention's photos hold 
 
 - **The app names no one.** A group says only that its faces look like one person. It has no name, no number that stands for a person and no guess at who it is, until the owner names it.
 - **Nothing is looked for until a tag asks.** Faces are found only in photos, and only while a person tag has Recognise by face on (0065 §3). There is no switch to look in the whole library (the owner, 2026-12-06): the gate is one function, `facesLookedFor` in `internal/app/facecensus.go`, which the scheduler asks, and the empty Faces view says how to start. The view shows what was found; it starts no looking of its own.
-- **Nothing leaves the computer.** The faces, their vectors, the groups and the owner's answers about the groups are not in the export, the metadata files, the MCP tools or `smidja` (section 6).
+- **Nothing leaves the computer.** The faces, their vectors, the groups and the owner's answers about them are not in the export, the metadata files, the MCP tools or `smidja` (section 6).
 
 ### 2. The Faces view, named People
 
@@ -118,7 +118,7 @@ Named faces leave the grouping at once (section 5), so a group named is gone fro
 
 ### 6. Privacy
 
-- **On this computer only.** No face, vector, neighbour list, group, `face_apart` or `face_hidden` answer is in the export ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4), the metadata files ([0061](0061-sequences-and-metadata-files.md) §5), the MCP tools ([0028](0028-command-line-and-mcp-server.md)) or `smidja`; `internal/capabilities` gains no operation. The person tags and the files they are on are exported as tags are, with the switch (0065 §6), and the owner's Yes and No for a face and the faces marked not a face or drawn, each by its box (0065 §1, [0046](0046-phase-3b-views-undo-export-and-update-path.md) §4); no more.
+- **On this computer only.** No face, vector, neighbour list, group, `face_apart` or `face_hidden` answer is in the export ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4), the metadata files ([0061](0061-sequences-and-metadata-files.md) §5), the MCP tools ([0028](0028-command-line-and-mcp-server.md)) or `smidja`; `internal/capabilities` gains no operation. The person tags and the files they are on are exported as tags are, with the switch (0065 §6), and no more.
 - **The app never says who someone is.** No name is offered for a group. A group whose faces are like a person the owner named shows under that person as suggested faces, by the match the owner switched on, each to be answered.
 - **Only what the owner asked to be looked at.** Photos only, only while a tag has the switch on; a drawing is never looked at (0065 §3).
 - **No picture of a face is kept**: the view draws from the pictures' thumbnails (0065 §8).

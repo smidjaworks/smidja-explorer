@@ -163,26 +163,6 @@ func (l *Library) FileTagFaces(ctx context.Context, file c.FileID) ([]c.TagFace,
 	return l.tagFaces(ctx, "file_id", int64(file))
 }
 
-// TagFacesOf lists the answers of the files given, by file.
-func (l *Library) TagFacesOf(ctx context.Context, files []c.FileID) (map[c.FileID][]c.TagFace, error) {
-	out := map[c.FileID][]c.TagFace{}
-	err := eachChunk(files, func(part []int64) error {
-		var rows []tagFaceRow
-		if err := l.db.NewSelect().Model(&rows).Where("file_id IN (?)", bun.List(part)).
-			Order("file_id", "tag_id", "y", "x", "id").Scan(ctx); err != nil {
-			return err
-		}
-		for _, r := range rows {
-			out[c.FileID(r.FileID)] = append(out[c.FileID(r.FileID)], r.face())
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // tagFaces reads the answers whose column, a name of this file, is the ID.
 func (l *Library) tagFaces(ctx context.Context, column string, id int64) ([]c.TagFace, error) {
 	var rows []tagFaceRow

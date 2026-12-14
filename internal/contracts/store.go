@@ -614,10 +614,6 @@ type TagStore interface {
 	TagFaces(ctx context.Context, tag TagID) ([]TagFace, error)
 	// FileTagFaces lists the answers of a file, by tag and then by box.
 	FileTagFaces(ctx context.Context, file FileID) ([]TagFace, error)
-	// TagFacesOf lists the answers of the files given, by file, each
-	// file's by tag and then by box (y, x); a file without one is left
-	// out: what the export writes.
-	TagFacesOf(ctx context.Context, files []FileID) (map[FileID][]TagFace, error)
 	// SetFacesApart stores the owner's answers that two faces are not the
 	// same person (ADR 0070 §4), the boxes rounded as FaceBox.Rounded and
 	// each pair kept one way round (FaceApart.Ordered); a pair stored

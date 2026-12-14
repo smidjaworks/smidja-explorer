@@ -6,8 +6,7 @@
 // the hasher's limit).
 //
 // The export and ExportService (export.go, exportapi.go, exportvocab.go,
-// exportanswers.go: the tags' pictures, the pairs not a sequence, the
-// answers for faces),
+// exportanswers.go: the tags' pictures and the pairs not a sequence),
 // written through Files.CreateNew (ADR 0050); the last export's record
 // (lastexport.go); the import, its matching, vocabulary and writing
 // (import.go, importmatch.go, importvocab.go, importwrite.go, importpins.go,
