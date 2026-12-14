@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tag manager widths: the problem, four directions, the recommendation</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: "still total shit": on a large display the tag list is too narrow and the form beside it looks out of place (2026-12-14, a 3,826 px screen at 125 %) -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-14: drawn for the owner to choose; A recommended" style="display: flex">Proposed</x-import>
+</div>
+
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tag manager widths: four directions for a large display" style="display: block">On a large display the tag list keeps to 400 to 560 px while the window is about 3,072 px, so the list cuts names and shows two counts, and the chosen tag&#x27;s form spreads into wide sparse columns beside it.</x-import>
+<span style="color: var(--mute); max-width: 980px">Each direction is drawn at the same four widths on its own board, one under the other, so a width can be compared down the page. Pick by recommendation, or name another.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Table" aria-label="The four directions" columns="{{v1}}" rows="{{v2}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The widths at each window, an eighth of their size (the tag shaded)</span>
+<div style="display: flex; align-items: center; gap: 16px; min-width: 0; align-items: flex-end"><span style="font-weight: 600; width: 220px; flex: none">Today (board 243)</span>
+<div style="display: flex; align-items: center; gap: 24px; min-width: 0; align-items: flex-end"><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,280</span>
+<div style="display: flex; gap: 1px; width: 160px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 50px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>400</span>
+</div>
+<div style="flex: 0 0 78px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>620</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,920</span>
+<div style="display: flex; gap: 1px; width: 240px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 60px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>476</span>
+</div>
+<div style="flex: 0 0 148px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>1,184</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">2,560</span>
+<div style="display: flex; gap: 1px; width: 320px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 70px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>560</span>
+</div>
+<div style="flex: 0 0 218px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>1,740</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">3,072</span>
+<div style="display: flex; gap: 1px; width: 384px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 70px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>560</span>
+</div>
+<div style="flex: 0 0 282px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>2,252</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; min-width: 0; align-items: flex-end"><span style="font-weight: 600; width: 220px; flex: none">A. The list grows</span>
+<div style="display: flex; align-items: center; gap: 24px; min-width: 0; align-items: flex-end"><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,280</span>
+<div style="display: flex; gap: 1px; width: 160px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 50px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>400</span>
+</div>
+<div style="flex: 0 0 78px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>620</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,920</span>
+<div style="display: flex; gap: 1px; width: 240px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 105px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>840</span>
+</div>
+<div style="flex: 0 0 102px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>820</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">2,560</span>
+<div style="display: flex; gap: 1px; width: 320px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 185px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>1,480</span>
+</div>
+<div style="flex: 0 0 102px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>820</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">3,072</span>
+<div style="display: flex; gap: 1px; width: 384px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 249px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>1,992</span>
+</div>
+<div style="flex: 0 0 102px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>820</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; min-width: 0; align-items: flex-end"><span style="font-weight: 600; width: 220px; flex: none">B. Shared 2 : 3, then 1 : 1</span>
+<div style="display: flex; align-items: center; gap: 24px; min-width: 0; align-items: flex-end"><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,280</span>
+<div style="display: flex; gap: 1px; width: 160px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 51px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>408</span>
+</div>
+<div style="flex: 0 0 76px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>612</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,920</span>
+<div style="display: flex; gap: 1px; width: 240px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 104px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>830</span>
+</div>
+<div style="flex: 0 0 104px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>830</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">2,560</span>
+<div style="display: flex; gap: 1px; width: 320px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 144px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>1,150</span>
+</div>
+<div style="flex: 0 0 144px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>1,150</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">3,072</span>
+<div style="display: flex; gap: 1px; width: 384px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 176px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>1,406</span>
+</div>
+<div style="flex: 0 0 176px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>1,406</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; min-width: 0; align-items: flex-end"><span style="font-weight: 600; width: 220px; flex: none">C. Table first, tag docked</span>
+<div style="display: flex; align-items: center; gap: 24px; min-width: 0; align-items: flex-end"><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,280</span>
+<div style="display: flex; gap: 1px; width: 160px"><div style="flex: 0 0 78px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>628</span>
+</div>
+<div style="flex: 0 0 78px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag, docked<br>628</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,920</span>
+<div style="display: flex; gap: 1px; width: 240px"><div style="flex: 0 0 134px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>1,076</span>
+</div>
+<div style="flex: 0 0 102px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag, docked<br>820</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">2,560</span>
+<div style="display: flex; gap: 1px; width: 320px"><div style="flex: 0 0 214px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>1,716</span>
+</div>
+<div style="flex: 0 0 102px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag, docked<br>820</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">3,072</span>
+<div style="display: flex; gap: 1px; width: 384px"><div style="flex: 0 0 278px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>2,228</span>
+</div>
+<div style="flex: 0 0 102px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag, docked<br>820</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; min-width: 0; align-items: flex-end"><span style="font-weight: 600; width: 220px; flex: none">D. List, tag, its files</span>
+<div style="display: flex; align-items: center; gap: 24px; min-width: 0; align-items: flex-end"><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,280</span>
+<div style="display: flex; gap: 1px; width: 160px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 50px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>400</span>
+</div>
+<div style="flex: 0 0 78px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>620</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,920</span>
+<div style="display: flex; gap: 1px; width: 240px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 105px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>840</span>
+</div>
+<div style="flex: 0 0 102px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>820</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">2,560</span>
+<div style="display: flex; gap: 1px; width: 320px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 72px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>577</span>
+</div>
+<div style="flex: 0 0 102px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>820</span>
+</div>
+<div style="flex: 0 0 112px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Its files<br>895</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: none"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">3,072</span>
+<div style="display: flex; gap: 1px; width: 384px"><div style="flex: 0 0 28px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Rail<br>228</span>
+</div>
+<div style="flex: 0 0 88px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">List<br>705</span>
+</div>
+<div style="flex: 0 0 102px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Tag<br>820</span>
+</div>
+<div style="flex: 0 0 160px; height: 44px; box-sizing: border-box; border-radius: 3px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px; overflow: hidden; min-width: 0"><span style="font-size: 12px; line-height: 18px; color: var(--mute); font-size: 11px; line-height: 14px">Its files<br>1,279</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Recommended: A, the list grows and the tag stays at a reading width</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> A. It answers the owner's words directly: the list is what grows, so on a 3,072 px window the tags read with their kind, other names, where they apply and what they mean, and many can be compared without choosing each one.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> The form stays one column at the measure everywhere, as in Review and the file log; it never looks stretched or out of place, and the panel's two and three column layouts (and their breakpoints) are removed.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> It needs no new component: the same Table with columns by its own width (a container query on the breakpoint tokens), the same panel. Kind, Applies to, Other names and Description are in the tag list's data already; Last added is the only new field and can come later.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> D can be added on top of A later if a third region is wanted; C changes the page's habits more than the problem asks.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The same in every direction</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> Windows are drawn at their true widths: 1,280, 1,920, 2,560 and 3,072 px (the owner's 3,826 px screen at 125 %); heights cut to 960 px to save room.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> The data is a cosplay and game library like the owner's: photo, Yae Miko, Ganyu, hsin-cosplay; Yae Miko is chosen.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Breakpoint tokens: narrow 640, medium 900, wide 1,100, broad 1,800; sizes: rail 228, column-lg 400, column-xl 560, measure 820.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> The list's columns follow the list's own width in every direction: under 640 px Tag, Files, Suggested; from 640 Kind and Other names; from 1,100 Applies to and Description; from 1,800 Last added.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Only existing components: Table, SidebarRow, Disclosure, Field, MenuButton, SegmentedControl, Chip, RelationList, Button, Heading, GridTile.</span>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: [{"key": "c0", "label": "Direction", "width": "260px"}, {"key": "c1", "label": "What changes", "width": "minmax(0, 1.4fr)"}, {"key": "c2", "label": "For", "width": "minmax(0, 1fr)"}, {"key": "c3", "label": "Against", "width": "minmax(0, 1fr)"}],
+v2: [{"key": "r0", "cells": ["A. The list grows, the tag stays at a reading width (Board 245)", "The panel stops at the measure (820 px), one column; every pixel past that goes to the list, which gains columns by its own width: Kind and Other names from 640 px, Applies to and Description from 1,100, Last added from 1,800.", "The list is the part that gets better with room: more names whole, more to read without choosing a tag. The form never stretches. The panel's two and three column layouts go away: less code.", "At 3,072 px the list is very wide (about 2,000 px); the Description column is an excerpt. Last added needs a new field in the tag list."]}, {"key": "r1", "cells": ["B. List and tag share the width (Board 246)", "A fixed share per window breakpoint: 2 : 3 under 1,600 px, 1 : 1 from 1,600 px. Both grow; the panel's form goes into two columns from 1,100 px of panel, as today.", "Simple to say and to build; looks balanced; the panel keeps its two-column layout.", "Neither side is at its best: the list never reaches the width for all its columns, and the two-column form is the wide, sparse panel the owner disliked."]}, {"key": "r2", "cells": ["C. The table first, the tag docked beside it (Board 247)", "No rail: the kinds go into the Kind menu, Needs attention becomes a menu in the bar. The table takes the window; the chosen tag opens docked at the right, the measure wide, with a cross; Esc closes it and the table takes all the width.", "The widest table; reads like Explorer's details with its preview pane; the tag is out of the way while sorting and comparing.", "The kinds' counts and the Needs attention lines are a click away instead of always in view; a new habit (open, close) for a page used every day; at 1,280 px the table is half the window."]}, {"key": "r3", "cells": ["D. List, tag, and the tag's files (Board 248)", "As A under 2,400 px of window. From 2,400 px a third region: the chosen tag's files and its suggested files as tiles, newest first. The list a quarter (at least 560 px), the panel the measure, the files the rest.", "Uses a very wide window for what a reference library is about, the pictures: you see what the tag means while editing it.", "The list stays narrow-ish (560 to 700 px), so the owner's complaint is only half met; loading thumbnails for every tag chosen costs; the files are already one click away (Show its files)."]}],
+};
+}
+}
+</script>
+</body>
+</html>
