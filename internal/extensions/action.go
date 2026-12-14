@@ -59,10 +59,11 @@ type Patch struct {
 }
 
 // CanvasCallRequest is canvas.call's data (core hooks §4): the component
-// that asks, the name and the payload as it gave them, and the place's
+// that asks (none for an inline canvas, of an extension added by
+// address), the name and the payload as it gave them, and the place's
 // items.
 type CanvasCallRequest struct {
-	Component string          `json:"component"`
+	Component string          `json:"component,omitempty"`
 	Name      string          `json:"name"`
 	Payload   json.RawMessage `json:"payload,omitempty"`
 	Refs      []int64         `json:"refs,omitempty"`

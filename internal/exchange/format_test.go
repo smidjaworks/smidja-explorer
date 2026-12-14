@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -18,9 +19,18 @@ func TestLinesComeBackAsWritten(t *testing.T) {
 		Tags: []TagMark{{Tag: 12, State: "confirmed"}, {Tag: 77, State: "rejected"}}, Collections: [][2]int{{1, 0}}, Batch: 214,
 		NotAlike:    []Anchor{{Root: 1, Path: "Clothing/Coats/medoid.jpg", MD5: "4c1d"}},
 		Description: &Description{Text: "A coat on a stand.", By: "owner", At: 7},
+		NotSequence: []Anchor{{Root: 1, Path: "Clothing/Coats/other.jpg", MD5: "77aa"}},
+		Faces:       []FaceAnswer{{Tag: 12, Box: Box{X: 0.1, Y: 0.2, W: 0.3, H: 0.4}, Answer: "no"}},
+		FaceMarks: []FaceMark{
+			{Kind: "not_face", Box: Box{X: 0.5, Y: 0.5, W: 0.1, H: 0.1}, At: 9},
+			{Kind: "drawn", Box: Box{X: 0.2, Y: 0.1, W: 0.2, H: 0.2}, Points: []Point{{0.25, 0.15}, {0.35, 0.15}, {0.3, 0.2}, {0.26, 0.25}, {0.34, 0.25}}},
+		},
 	}
 	pin := Pin{Type: TypePin, Kind: "dir", Root: 1, Path: "Clothing", Label: "Coats", Icon: "star", Tint: "warm"}
-	tag := Tag{Type: TypeTag, ID: 12, Kind: "general", Name: "coat", Aliases: []string{"coats"}}
+	tag := Tag{Type: TypeTag, ID: 12, Kind: "general", Name: "coat", Aliases: []string{"coats"}, Picture: &TagPicture{
+		From: PictureLibrary, Root: 1, Path: "Clothing/Coats/coat_folds.jpg", MD5: "9b2f", Box: Box{X: 0.25, Y: 0.1, W: 0.5, H: 0.4},
+		Turn: 1, Cut: []byte("RIFF\x00WEBP"), SetAt: 5,
+	}}
 	rule := RoleRule{Type: TypeRoleRule, Role: "tagger:image:photo", Mode: "always", Root: 1, Path: "Cosplay"}
 	seq := Sequence{Type: TypeSequence, UID: "5f0c", Name: "knight", State: "confirmed", Steps: []SequenceLineStep{
 		{Root: 1, Path: "Armor/knight_01.png", MD5: "1a7c", Role: "sketch"}, {Root: 1, Path: "Armor/knight_02.png", MD5: "9b2f"},
@@ -130,8 +140,10 @@ func TestSeriesAreAListAndTheOldSingleIsRead(t *testing.T) {
 	}
 }
 
-// TestNoFaceIsInTheExport holds the export to what ADR 0065 lets out: a
-// tag's switch, and no face's box, answer or vector.
+// TestNoFaceIsInTheExport holds the export to what ADR 0065 and 0070 let
+// out: a tag's switch and the owner's own answers for faces, by box, and
+// no face's vector or score, nor the groups of unnamed faces and the
+// answers about them.
 func TestNoFaceIsInTheExport(t *testing.T) {
 	seen := map[reflect.Type]bool{}
 	var walk func(typ reflect.Type, path string)
@@ -146,7 +158,7 @@ func TestNoFaceIsInTheExport(t *testing.T) {
 		for i := range typ.NumField() {
 			f := typ.Field(i)
 			name := strings.ToLower(f.Name)
-			if name != "byface" && (strings.Contains(name, "face") || strings.Contains(name, "box") || strings.Contains(name, "vector")) {
+			if slices.ContainsFunc([]string{"vector", "score", "group", "apart", "hidden", "neighbour"}, func(w string) bool { return strings.Contains(name, w) }) {
 				t.Errorf("%s.%s would carry a face out", path, f.Name)
 			}
 			walk(f.Type, path+"."+f.Name)

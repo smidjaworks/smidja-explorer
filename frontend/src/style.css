@@ -5,7 +5,8 @@
    Breakpoints, written here once (tokens.json, breakpoint; a media query cannot read a variable):
      narrow  640px   below it a tool page stacks its columns into one
      medium  900px   below it a page's side column goes under the main one
-     wide   1100px   below it the Queue and Models put their two columns one under the other */
+     wide   1100px   below it the Queue and Models put their two columns one under the other
+     broad  1800px   from it a panel that measures itself (container) takes a third column */
 html,
 body,
 #app {
@@ -2313,40 +2314,72 @@ textarea {
 
 .tagman__tag,
 .tagman__name,
-.tagman__form,
-.tagman__more,
 .tagman__tag-actions {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-/* The chosen tag (board 243): one column, at most two columns' width: the
-   form, then what the tag goes with, the rarely used sections folded, and
-   the actions. Several tags picked and a pair are laid out the same. */
+/* The chosen tag (board 243): one column at most the measure wide: the
+   form, its words (the description and the links), then what the tag goes
+   with, the rarely used sections folded, and the actions. Several tags
+   picked and a pair are laid out the same. */
 .tagman__tag {
-  --tagman-column: calc(var(--column-md) * 2 + var(--space-6));
-
   gap: var(--space-4);
-  max-width: var(--tagman-column);
+  max-width: var(--measure);
 }
 
 .tagman__form,
+.tagman__words,
 .tagman__more {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
 }
 
-/* In a wide panel (board 243, frame 5) what comes after the form stands
-   beside it, each column at most as wide as the one column was; no field
-   grows past it, and what is left of the window stays empty at the right. */
-@container tagman-panel (min-width: 1040px) {
+/* From the wide breakpoint (board 243, frame 5) what comes after the form
+   stands beside it: the form and its words at the left, the rest at the
+   right, each column at most the measure. The last row takes what the right
+   column is taller by, so the words follow the form with no gap. */
+@container tagman-panel (min-width: 1100px) {
   .tagman__tag--columns {
     display: grid;
+    grid-template-rows: auto 1fr;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     column-gap: var(--space-6);
-    max-width: calc(var(--tagman-column) * 2 + var(--space-6));
+    max-width: calc(var(--measure) * 2 + var(--space-6));
+  }
+
+  .tagman__tag--columns > .tagman__words {
+    grid-column: 1;
+  }
+
+  .tagman__tag--columns > .tagman__more {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
+
+/* From the broad breakpoint (board 243, frame 7) the words take a column of
+   their own between the form and the rest: three columns, each at most the
+   measure, so a very wide window has no empty band at the right. */
+@container tagman-panel (min-width: 1800px) {
+  .tagman__tag--columns {
+    grid-template-rows: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: calc(var(--measure) * 3 + var(--space-6) * 2);
+  }
+
+  .tagman__tag--columns > .tagman__words {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .tagman__tag--columns > .tagman__more {
+    grid-row: 1;
+    grid-column: 3;
   }
 }
 
@@ -4088,7 +4121,7 @@ textarea {
   gap: var(--space-1);
 }
 
-/* Tags under a tile (board 59): small chips, two lines at most; the rest is named in the tooltip. */
+/* Tags under a tile (board 59): small chips, tag-lines of them at most (two, one in Compact); the rest is named in the tooltip. */
 .tile-tagged {
   display: flex;
   flex-direction: column;
@@ -4101,9 +4134,14 @@ textarea {
   flex-wrap: wrap;
   align-content: flex-start;
   gap: var(--space-1);
-  max-height: calc(var(--control-xs) * 2 + var(--space-1));
+  max-height: calc(var(--control-xs) * var(--tag-lines) + var(--space-1) * (var(--tag-lines) - 1));
   margin-top: var(--space-1);
   overflow: hidden;
+}
+
+/* A card keeps two lines of chips in both spacings: its inside is its own (board 154, D4). */
+.file-card .tile-tags {
+  max-height: calc(var(--control-xs) * 2 + var(--space-1));
 }
 
 /* ---- a tag's context (board 111) ---- */

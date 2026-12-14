@@ -45,6 +45,7 @@ type exportWriter struct {
 	batches map[c.BatchID]bool
 	written map[c.FileID]bool // the files of the file lines
 	nsfw    map[string]bool   // the marked folders they lie in
+	answers faceAnswers       // about the faces of the chunk written
 	files   int
 }
 
@@ -141,6 +142,9 @@ func (k *Exchanges) writeFiles(ctx context.Context, w *exportWriter, ids []c.Fil
 		if err != nil {
 			return err
 		}
+		if w.answers, err = k.readFaceAnswers(ctx, part); err != nil {
+			return err
+		}
 		for _, f := range files {
 			if err := w.body.Write(w.fileLine(f)); err != nil {
 				return err
@@ -167,6 +171,8 @@ func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 	line := exchange.FileLineOf(fact)
 	line.Root, line.Path = root, rel
 	line.Collections, line.Answers, line.NotAlike = w.vocab.places[f.ID], w.vocab.answers[f.ID], w.vocab.notAlike[f.ID]
+	line.NotSequence = w.vocab.notSequence[f.ID]
+	w.putFaces(&line, f.ID)
 	for _, t := range f.Tags {
 		w.tags[t.Tag] = true
 	}

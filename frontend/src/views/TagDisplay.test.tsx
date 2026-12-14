@@ -247,7 +247,7 @@ describe("tags on the tiles", () => {
     rows.need([101]); // the first screen: a file with no tag to show
     await vi.waitFor(() => expect(rows.row(101)).toBeDefined());
     const first = filesRow([101, 103]);
-    expect(first).toBe(168 + 2 + 16 + 4 + 56); // tile-gap, name-leading and under-name of Compact, and the chips' lines
+    expect(first).toBe(168 + 2 + 16 + 4 + 4 + 24); // tile-gap, name-leading and under-name of Compact, and one line of chips under space-1
     rows.need([103]); // a scroll reads a file that shows dusk: the rows stay as they were
     await vi.waitFor(() => expect(rows.row(103)?.tags?.length).toBe(2));
     expect(filesRow([101, 103])).toBe(first);

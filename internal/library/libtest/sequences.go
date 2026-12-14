@@ -27,6 +27,7 @@ var sequenceTests = map[string]func(*testing.T, Store){
 	"ConfirmedSequencesAreListed":          testConfirmedSequencesAreListed,
 	"ConfirmedSequencesFoldIntoTheirFirst": testConfirmedSequencesFoldIntoTheirFirst,
 	"AStepLeftAloneIsFoundAgain":           testAStepLeftAloneIsFoundAgain,
+	"SequenceNotsAreListedAndAdded":        testSequenceNotsAreListedAndAdded,
 }
 
 // steps are the files as steps without roles.
@@ -494,5 +495,46 @@ func testAStepLeftAloneIsFoundAgain(t *testing.T, l Store) {
 	s, ok := seqOf(t, l, a)
 	if !ok || !reflect.DeepEqual(seqFiles(s), []c.FileID{a, old, b}) {
 		t.Errorf("found again: %+v %v; want the steps %v", s, ok, []c.FileID{a, old, b})
+	}
+}
+
+func testSequenceNotsAreListedAndAdded(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	all := func() []c.DuplicatePair {
+		t.Helper()
+		got, err := l.SequenceNotPairs(ctx)
+		must(t, err)
+		return got
+	}
+	if got := all(); len(got) != 0 {
+		t.Fatalf("pairs at first: %v", got)
+	}
+	must(t, l.AddSequenceNots(ctx, 0, []c.DuplicatePair{{A: cc, B: a}, {A: a, B: a}, {A: b, B: cc}}))
+	want := []c.DuplicatePair{c.PairOf(a, cc), c.PairOf(b, cc)}
+	if got := all(); !reflect.DeepEqual(got, want) {
+		t.Errorf("after adding: %v; want %v", got, want)
+	}
+	must(t, l.AddSequenceNots(ctx, 0, []c.DuplicatePair{{A: a, B: cc}})) // kept already: once
+	if err := l.AddSequenceNots(ctx, 0, []c.DuplicatePair{{A: a, B: b}, {A: a, B: 999}}); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("a file not known: %v; want ErrNoRow", err)
+	}
+	if got := all(); !reflect.DeepEqual(got, want) {
+		t.Errorf("after a refused add: %v; want %v", got, want)
+	}
+	nots, err := l.SequenceNots(ctx, []c.FileID{a, cc})
+	must(t, err)
+	if !reflect.DeepEqual(nots, []c.DuplicatePair{c.PairOf(a, cc)}) {
+		t.Errorf("read as the finder reads them: %v", nots)
+	}
+	step, err := l.NewStep(ctx, c.StepInfo{Action: "import"})
+	must(t, err)
+	must(t, l.AddSequenceNots(ctx, step, []c.DuplicatePair{{A: a, B: b}}))
+	res, err := l.UndoStep(ctx, step)
+	must(t, err)
+	if res.State != c.StepUndone {
+		t.Fatalf("undo: %+v", res)
+	}
+	if got := all(); !reflect.DeepEqual(got, want) {
+		t.Errorf("after the undo: %v; want %v", got, want)
 	}
 }

@@ -366,18 +366,18 @@ func (x *Extensions) CanvasCall(ctx context.Context, req api.ExtensionCanvasCall
 
 // canvasCallable checks a tool call before it leaves: the extension
 // serves canvas.call, the component is one of the manifest's that the
-// place's view shows (an inline canvas, of an extension added by address,
-// has none and calls no tool: canvas.call's request names a component),
-// the name is a name of at most canvas.MaxName characters and the payload
-// within its limit. A call refused here is in the call log with its code.
+// place's view shows, or "" for an inline canvas the view shows (of an
+// extension added by address: canvas.call's request then names no
+// component, and the call goes to that extension's own tool, as every
+// canvas's does), the name is a name of at most canvas.MaxName characters
+// and the payload within its limit. A call refused here is in the call log
+// with its code.
 func (x *Extensions) canvasCallable(d *dialog, e c.Extension, req api.ExtensionCanvasCall) error {
 	if !slices.Contains(x.manifestOf(e).Hooks, extensions.HookCanvasCall) {
 		return &BridgeFailure{canvas.CodeInvalid, "the extension does not serve canvas.call"}
 	}
 	shows := slices.ContainsFunc(blocks.Canvases(d.current().Blocks), func(b *blocks.Canvas) bool { return b.Component == req.Component })
 	switch {
-	case req.Component == "":
-		return &BridgeFailure{canvas.CodeInvalid, "an inline canvas calls no tool: canvas.call is a manifest component's"}
 	case !shows:
 		return &BridgeFailure{canvas.CodeInvalid, "no such component in this view"}
 	case req.Name == "" || utf8.RuneCountInString(req.Name) > canvas.MaxName:

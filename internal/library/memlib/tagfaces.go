@@ -116,6 +116,21 @@ func (l *Library) FileTagFaces(_ context.Context, file c.FileID) ([]c.TagFace, e
 	return l.facesWhere(func(k faceKey) bool { return k.file == file }), nil
 }
 
+// TagFacesOf lists the answers of the files given, by file.
+func (l *Library) TagFacesOf(_ context.Context, files []c.FileID) (map[c.FileID][]c.TagFace, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	want := map[c.FileID]bool{}
+	for _, f := range files {
+		want[f] = true
+	}
+	out := map[c.FileID][]c.TagFace{}
+	for _, f := range l.facesWhere(func(k faceKey) bool { return want[k.file] }) {
+		out[f.File] = append(out[f.File], f)
+	}
+	return out, nil
+}
+
 // facesWhere are the answers the test holds for, by file, tag and box
 // (y, then x). The lock is held.
 func (l *Library) facesWhere(keep func(faceKey) bool) []c.TagFace {
