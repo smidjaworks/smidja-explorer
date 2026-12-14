@@ -2,6 +2,8 @@
 //! never sees a library header. A change to a shim header must be made here
 //! too; only the tests check that the two agree.
 
+const os = @import("os.zig");
+
 pub const ok: c_int = 0;
 pub const unsupported: c_int = 1;
 pub const decode_failed: c_int = 2;
@@ -142,7 +144,7 @@ pub const ort = struct {
     };
 
     pub extern fn shim_ort_init(get_api_base: *anyopaque, log: LogFn, verbose: c_int, version: *[32]u8, has_cuda: *c_int, err: [*]u8, err_len: usize) c_int;
-    pub extern fn shim_ort_open(path: [*:0]const u16, opts: *const Options, out: *?*Session, err: [*]u8, err_len: usize) c_int;
+    pub extern fn shim_ort_open(path: [*:0]const os.OrtChar, opts: *const Options, out: *?*Session, err: [*]u8, err_len: usize) c_int;
     pub extern fn shim_ort_close(s: *Session) void;
     pub extern fn shim_ort_inputs(s: *Session, out: [*]Io, max: c_int, n: *c_int, err: [*]u8, err_len: usize) c_int;
     pub extern fn shim_ort_outputs(s: *Session, out: [*]Io, max: c_int, n: *c_int, err: [*]u8, err_len: usize) c_int;
