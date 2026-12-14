@@ -67,6 +67,9 @@ func (x *Extensions) runFinder(ctx context.Context, p findPlan, wake <-chan stru
 			job.Sleep(ctx, x.find.times.retry)
 		case len(todo) == 0:
 			s.line.End(nil)
+			if x.find.seen.idle != nil {
+				x.find.seen.idle()
+			}
 			x.idle(ctx, wake)
 		default:
 			x.findPass(ctx, s, todo)

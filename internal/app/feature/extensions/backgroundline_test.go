@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -31,8 +32,53 @@ func newBackgroundRig(t *testing.T, held *atomic.Bool) *findRig {
 	}
 	r.x.FindFiles = func(_ context.Context, _ []c.DirID) ([]c.FileID, error) { return slices.Clone(r.files), nil }
 	r.x.UseFindHold(held.Load)
+	r.watch = &lineWatch{}
+	r.x.find.seen = findSeen{
+		looked: func(started int) { r.watch.looked(started, len(r.x.find.wake) == 0) },
+		idle:   r.watch.idle,
+	}
 	r.x.Job().Start()
 	return r
+}
+
+// lineWatch is what the background lines and their manager told the rig
+// (findSeen).
+type lineWatch struct {
+	mu      sync.Mutex
+	idles   int // looks of a line that found nothing due
+	settled int // looks of the manager after which no kick waited
+	started int // lines the manager started after a kick
+}
+
+func (w *lineWatch) idle() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.idles++
+}
+
+func (w *lineWatch) looked(started int, noKickWaits bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.started += started
+	if noKickWaits {
+		w.settled++
+	}
+}
+
+// now is what the watch counted so far.
+func (w *lineWatch) now() (idles, settled, started int) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.idles, w.settled, w.started
+}
+
+// idleOnce waits for a line to have found nothing due, and gives the
+// count of such looks.
+func (w *lineWatch) idleOnce(t *testing.T) int {
+	t.Helper()
+	apptest.EventuallyWithin(t, slow, "the line idle", func() bool { n, _, _ := w.now(); return n > 0 })
+	n, _, _ := w.now()
+	return n
 }
 
 // findRequests are the source.find requests the fake got.
@@ -86,8 +132,9 @@ func TestTheBackgroundLineAsksEachFileOnce(t *testing.T) {
 		defer r.mu.Unlock()
 		return len(r.reread) == 2
 	})
-	r.x.kickFinders()
-	time.Sleep(50 * time.Millisecond)
+	idles := r.watch.idleOnce(t)
+	r.x.WakeFinders()
+	apptest.EventuallyWithin(t, slow, "the line looked again", func() bool { n, _, _ := r.watch.now(); return n > idles })
 	if n := len(findRequests(r)); n != 2 {
 		t.Errorf("asked again: %d requests", n)
 	}
@@ -137,8 +184,18 @@ func TestTheBackgroundLineIsHeldByThePause(t *testing.T) {
 	held := &atomic.Bool{}
 	held.Store(true)
 	r := newBackgroundRig(t, held)
+	asked := make(chan struct{})
+	var once sync.Once
+	r.x.UseFindHold(func() bool { // only a line asks, before its first call
+		once.Do(func() { close(asked) })
+		return held.Load()
+	})
 	must(t, r.x.SetBackground(tctx, r.id, true))
-	time.Sleep(100 * time.Millisecond)
+	select {
+	case <-asked:
+	case <-time.After(slow):
+		t.Fatal("the line never looked at the pause")
+	}
 	if n := len(findRequests(r)); n != 0 {
 		t.Fatalf("asked %d files while paused", n)
 	}
@@ -234,16 +291,16 @@ func TestTheBackgroundLineWakesOnlyWhenFilesMayBeDue(t *testing.T) {
 	}
 	must(t, r.x.SetBackground(tctx, r.id, true))
 	apptest.EventuallyWithin(t, slow, "the answers kept", func() bool { return len(kept(t, r)) == 2 })
-	apptest.EventuallyWithin(t, slow, "the line idle", func() bool {
-		before := listed.Load()
-		time.Sleep(30 * time.Millisecond)
-		return listed.Load() == before
-	})
+	r.watch.idleOnce(t)
 	before := listed.Load()
+	_, settled, started := r.watch.now()
 	for range 3 {
 		r.x.changed(nil)
 	}
-	time.Sleep(50 * time.Millisecond)
+	apptest.EventuallyWithin(t, slow, "the manager looked at the changes", func() bool { _, s, _ := r.watch.now(); return s > settled })
+	if _, _, n := r.watch.now(); n != started {
+		t.Fatalf("the changes started %d lines again", n-started)
+	}
 	if n := listed.Load(); n != before {
 		t.Fatalf("listed %d more times after changes that kept its plan", n-before)
 	}

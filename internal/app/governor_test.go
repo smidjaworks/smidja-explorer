@@ -17,8 +17,7 @@ func TestAHoldPausesTheBacklogAndSaysWhy(t *testing.T) {
 	plat.Now.FullScreenBusy = true
 	g := NewGovernor(plat, func() []int { return nil }, bt.b.Hold)
 	g.Look(time.Now())
-	bt.start(t)
-	time.Sleep(50 * time.Millisecond)
+	bt.startHeld(t)
 	if bt.maker.Calls.Load() != 0 {
 		t.Fatalf("%d thumbnails were made while held", bt.maker.Calls.Load())
 	}

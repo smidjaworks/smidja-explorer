@@ -28,6 +28,7 @@ type findRig struct {
 	files  []c.FileID
 	mu     sync.Mutex
 	reread []c.FileID
+	watch  *lineWatch // what the background lines did (newBackgroundRig)
 }
 
 func newFindRig(t *testing.T, granted ...string) *findRig {

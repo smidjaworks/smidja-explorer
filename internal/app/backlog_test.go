@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -60,6 +61,21 @@ func (bt *backlogTest) addLibrary(t *testing.T) {
 func (bt *backlogTest) start(t *testing.T) {
 	bt.b.Start()
 	t.Cleanup(bt.b.Stop)
+}
+
+// startHeld starts the backlog, held, and returns once its loop has looked
+// at its turn and waits: what it did before that is all it will do.
+func (bt *backlogTest) startHeld(t *testing.T) {
+	t.Helper()
+	waits := make(chan struct{})
+	var once sync.Once
+	bt.b.Waits = func() { once.Do(func() { close(waits) }) }
+	bt.start(t)
+	select {
+	case <-waits:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the backlog never looked at its turn")
+	}
 }
 
 func (bt *backlogTest) counts(t *testing.T) c.JobCounts {
@@ -140,8 +156,7 @@ func TestThePauseHoldsTheBacklog(t *testing.T) {
 	if err := jobs.Pause(""); err != nil {
 		t.Fatal(err)
 	}
-	bt.start(t)
-	time.Sleep(50 * time.Millisecond)
+	bt.startHeld(t)
 	if bt.maker.Calls.Load() != 0 || bt.counts(t).Pending != 3 {
 		t.Fatalf("work was done while paused: %d calls, %+v", bt.maker.Calls.Load(), bt.counts(t))
 	}
