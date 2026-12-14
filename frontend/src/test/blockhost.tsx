@@ -65,10 +65,15 @@ export function drawnLook(blocks: readonly Block[]): { classes: string[]; colour
 }
 
 /** A block, the class of the system it must draw with (a pattern: one of a family), and the colour data gave it, if any. */
-export type LookCase = readonly [name: string, block: Block, want: string | RegExp, colour?: string];
+export interface LookCase {
+  name: string;
+  block: Block;
+  want: string | RegExp;
+  colour?: string;
+}
 
 /** Checks a block's look: the system's class, and no colour typed in a style but the one from data. */
-export function expectSystemLook([, block, want, colour]: LookCase): void {
+export function expectSystemLook({ block, want, colour }: LookCase): void {
   const look = drawnLook([block]);
   if (typeof want === "string") expect(look.classes).toContain(want);
   else expect(look.classes.some((c) => want.test(c))).toBe(true);

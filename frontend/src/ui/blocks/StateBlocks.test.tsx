@@ -183,13 +183,13 @@ describe("empty", () => {
 
 describe("the system's look", () => {
   it.each<LookCase>([
-    ["fields", { type: "fields", items: [{ label: "A", value: "b" }] }, /^ap-props/],
-    ["facts", { type: "facts", items: [{ label: "A", value: "1" }] }, "ap-facts"],
-    ["status, info as neutral", { type: "status", text: "Idle" }, "ap-status--idle"],
-    ["notice", { type: "notice", tone: "warning", text: "x" }, "ap-banner--warn"],
-    ["progress", { type: "progress", value: 0.5 }, "ap-progress"],
-    ["empty", { type: "empty", title: "Nothing" }, "ap-empty--plain"],
-  ])("%s draws with the system's classes and types no colour of its own", (...look) => {
+    { name: "fields", block: { type: "fields", items: [{ label: "A", value: "b" }] }, want: /^ap-props/ },
+    { name: "facts", block: { type: "facts", items: [{ label: "A", value: "1" }] }, want: "ap-facts" },
+    { name: "status, info as neutral", block: { type: "status", text: "Idle" }, want: "ap-status--idle" },
+    { name: "notice", block: { type: "notice", tone: "warning", text: "x" }, want: "ap-banner--warn" },
+    { name: "progress", block: { type: "progress", value: 0.5 }, want: "ap-progress" },
+    { name: "empty", block: { type: "empty", title: "Nothing" }, want: "ap-empty--plain" },
+  ])("$name draws with the system's classes and types no colour of its own", (look) => {
     expectSystemLook(look);
   });
 });

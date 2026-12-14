@@ -324,16 +324,20 @@ describe("actions", () => {
 
 describe("the system's look", () => {
   it.each<LookCase>([
-    ["list", LIST, "ap-lrow"],
-    ["table", TABLE, "ap-table"],
-    [
-      "section",
-      { type: "section", id: "s", title: "S", blocks: [{ type: "text", text: "x" }] },
-      /^ap-(disclosure|heading)/,
-    ],
-    ["card", card("a"), "ap-card"],
-    ["actions", { type: "actions", items: [{ id: "a", label: "A", variant: "danger" }] }, "ap-btn--danger"],
-  ])("%s draws with the system's classes and types no colour of its own", (...look) => {
+    { name: "list", block: LIST, want: "ap-lrow" },
+    { name: "table", block: TABLE, want: "ap-table" },
+    {
+      name: "section",
+      block: { type: "section", id: "s", title: "S", blocks: [{ type: "text", text: "x" }] },
+      want: /^ap-(disclosure|heading)/,
+    },
+    { name: "card", block: card("a"), want: "ap-card" },
+    {
+      name: "actions",
+      block: { type: "actions", items: [{ id: "a", label: "A", variant: "danger" }] },
+      want: "ap-btn--danger",
+    },
+  ])("$name draws with the system's classes and types no colour of its own", (look) => {
     expectSystemLook(look);
   });
 });

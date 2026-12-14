@@ -348,10 +348,15 @@ describe("library fields", () => {
 
 describe("the system's look", () => {
   it.each<LookCase>([
-    ["files", { type: "files", refs: [101] }, "ap-tile"],
-    ["tags", { type: "tags", names: ["cat"] }, "ap-chip"],
-    ["swatches", { type: "swatches", colours: [{ hex: "#6b7f93" }] }, "ap-swatch", "#6b7f93"],
-  ])("%s draws with the system's classes and types no colour of its own", (...look) => {
+    { name: "files", block: { type: "files", refs: [101] }, want: "ap-tile" },
+    { name: "tags", block: { type: "tags", names: ["cat"] }, want: "ap-chip" },
+    {
+      name: "swatches",
+      block: { type: "swatches", colours: [{ hex: "#6b7f93" }] },
+      want: "ap-swatch",
+      colour: "#6b7f93",
+    },
+  ])("$name draws with the system's classes and types no colour of its own", (look) => {
     expectSystemLook(look);
   });
 });

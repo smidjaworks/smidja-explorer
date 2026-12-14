@@ -108,10 +108,10 @@ describe("snippet", () => {
 
 describe("the system's look", () => {
   it.each<LookCase>([
-    ["heading", { type: "heading", text: "Sources" }, "ap-heading"],
-    ["text", { type: "text", text: "Hello" }, "ap-prose"],
-    ["snippet", { type: "snippet", text: "abc" }, "ap-snippet"],
-  ])("%s draws with the system's classes and types no colour of its own", (...look) => {
+    { name: "heading", block: { type: "heading", text: "Sources" }, want: "ap-heading" },
+    { name: "text", block: { type: "text", text: "Hello" }, want: "ap-prose" },
+    { name: "snippet", block: { type: "snippet", text: "abc" }, want: "ap-snippet" },
+  ])("$name draws with the system's classes and types no colour of its own", (look) => {
     expectSystemLook(look);
   });
 });

@@ -245,9 +245,9 @@ describe("form values", () => {
 });
 
 describe("the system's look", () => {
-  it.each<LookCase>([["form", RULE, "xb-form"]])(
-    "%s draws with the system's classes and types no colour of its own",
-    (...look) => {
+  it.each<LookCase>([{ name: "form", block: RULE, want: "xb-form" }])(
+    "$name draws with the system's classes and types no colour of its own",
+    (look) => {
       expectSystemLook(look);
     },
   );
