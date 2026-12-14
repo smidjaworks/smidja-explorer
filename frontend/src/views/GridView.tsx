@@ -25,7 +25,7 @@ import * as viewer from "../viewer";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { size, tileWidth, wantsLargeAt } from "../tilesize";
-import { gridGap, nameLine, underName } from "../gridspacing";
+import { gridGap, nameLine, tagLines, underName } from "../gridspacing";
 import {
   Button,
   Chip,
@@ -56,18 +56,16 @@ const rowOf = (picture: number): number => picture + nameLine() + underName();
 const lineHeight = (): number => gridOf("name-leading");
 const STRIP = 4 + 8; // the space above, and the palette's strip while a colour is searched (board 78)
 
-const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chips (board 59)
-
 /**
  * A tile's row in the grid: one line more while words are searched, for where each file matched, or a sentence, for
  * the sources that found it (board 86); the palette's strip while a colour is; a line for its size while a size is
- * (board 114); two lines of chips more while the tiles show a kind's tags (board 154). Every term follows a setting or
+ * (board 114); the chips' lines (tag-lines: two, one in Compact) more while the tiles show a kind's tags (board 154). Every term follows a setting or
  * the search, never the rows read: a row read on a scroll would make every row of its section taller.
  */
 const rowFor = (picture: number): number => {
   const { line, strip, size: sized, chips } = extraLines();
   const words = lineHeight();
-  return rowOf(picture) + (line ? words : 0) + (strip ? STRIP : 0) + (sized ? words : 0) + (chips ? TAG_LINES : 0);
+  return rowOf(picture) + (line ? words : 0) + (strip ? STRIP : 0) + (sized ? words : 0) + (chips ? tagLines() : 0);
 };
 
 /** Where a file matched the words searched; nothing while not known or not searched, nor for a sentence, whose sources show as chips (board 86). */
@@ -221,13 +219,13 @@ export interface TileTagsProps {
   tags: readonly show.TileTag[];
 }
 
-/** The chips of the tags hidden below the second line. */
+/** The chips of the tags hidden below the last line. */
 function cutChips(box: HTMLElement): number {
   const limit = box.clientHeight;
   return [...box.children].filter((c) => c instanceof HTMLElement && c.offsetTop + c.offsetHeight > limit).length;
 }
 
-/** A file's tags under its tile (board 59): filled when confirmed, dashed when suggested, two lines at most; the rest named in the tooltip. */
+/** A file's tags under its tile (board 59): filled when confirmed, dashed when suggested, as many lines as tag-lines; the rest named in the tooltip. */
 export function TileTags({ tags }: TileTagsProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [cut, setCut] = useState(0);

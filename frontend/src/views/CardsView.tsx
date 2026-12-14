@@ -18,7 +18,7 @@ import type { CellProps, Files, Item } from "./sections";
 
 const CAPTION = 20; // where a search matched, or the sources that found the file (board 86)
 const STRIP = 12; // the palette's strip while a colour is searched (board 78), with the space above it
-const CHIPS = 24 + 4 + 24; // two lines of tag chips (board 59)
+const CHIPS = 24 + 4 + 24; // two lines of tag chips (board 59), in both spacings: a card's inside is its own (board 154, D4)
 
 /** The lines a card has under its date while the grid's tiles have them under their names. */
 function extras(): number[] {
