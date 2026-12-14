@@ -132,7 +132,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
 <sc-for list="{{tileDemo}}" as="t" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="{{t.tone}}" medium="{{t.medium}}" medium-state="{{t.mstate}}" style="display: block"></x-import><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{t.tags}}" as="g" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.Chip" variant="{{g.v}}">{{g.name}}</x-import></sc-for></div></div></sc-for>
 </div>
-<span style="color: var(--mute)">Here: Character on tiles, confirmed; Artist, suggested too; the medium as its badge. At most two lines of chips; the rest is "+3" in the tooltip.</span>
+<span style="color: var(--mute)">Here: Character on tiles, confirmed; Artist, suggested too; the medium as its badge. At most two lines of chips, one in Compact (tag-lines, board 154); the rest is "+3" in the tooltip.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -211,7 +211,7 @@ const rules = [
   { n: '2', text: 'The sidebar is one flat list (board 89): the tags shown first, whatever their kind, then the most used here from the kinds ticked, 10 rows in all, or nothing (Only my tags). A kind is ticked only by its Settings choice (tagDisplay[kind].sidebar: all, off), from Settings or from Choose tags; there is no second, sidebar-only hide. The medium is never listed nor offered.' },
   { n: '3', text: '"Choose tags" is a Popover from the section\'s menu: find and tick tags to show first, untick them or put them in order (a drag with a drop line, or Ctrl Shift Up and Down), say what follows them, and tick the kinds among the most used. The same choices as Settings, nearer at hand.' },
   { n: '4', text: 'Applies to (any, images, videos) is a SegmentedControl in the tag manager and a submenu of the tag\'s menu; it is one undo step and stops suggestions on the other kind of file.' },
-  { n: '5', text: 'Tiles draw tags as small Chips under the picture (two lines at most) and the medium as its MediumBadge; the viewer\'s panel hides suggestions of a kind set to Confirmed.' },
+  { n: '5', text: 'Tiles draw tags as small Chips under the picture (two lines at most, one in Compact: tag-lines, board 154) and the medium as its MediumBadge; the viewer\'s panel hides suggestions of a kind set to Confirmed.' },
   { n: '6', text: 'Every switch and choice takes effect at once and is saved; none is an undo step.' },
 ];
 const agreed = [
