@@ -41,6 +41,9 @@ func TestThePipeCarriesBothWaysAtOnce(t *testing.T) {
 		line, _ := lines.ReadString('\n')
 		got <- line
 	}()
+	// The read must be pending before the write starts, or the test does
+	// not prove the two overlap on one handle; nothing says a read is
+	// pending, so the test gives it a moment.
 	time.Sleep(20 * time.Millisecond)
 	if _, err := io.WriteString(conn, "hello\n"); err != nil {
 		t.Fatal(err)
@@ -101,6 +104,9 @@ func TestThePipeIsOneServerAndCloses(t *testing.T) {
 		_, err := l.Accept()
 		accepted <- err
 	}()
+	// Accept must be blocked in the pipe's wait before Close, or the test
+	// proves only that Accept after Close fails, not that Close ends a
+	// waiting Accept; nothing says Accept is waiting, so it gets a moment.
 	time.Sleep(20 * time.Millisecond)
 	_ = l.Close()
 	select {

@@ -230,17 +230,34 @@ func (r *modelRig) install(t *testing.T, info c.ModelInfo, role c.ModelRole) {
 // drain fills the jobs and runs them until none is left.
 func (r *modelRig) drain(t *testing.T) {
 	t.Helper()
-	ctx := tctx
+	untilIdle(t, "the jobs", func() int { return r.turn(t, false) })
+}
+
+// turn is one round of the line as the loop runs it: the asks fed first
+// when asks says so, then the backlog, then a turn. It returns how many
+// files the turn took.
+func (r *modelRig) turn(t *testing.T, asks bool) int {
+	t.Helper()
+	running := r.describe.running()
+	if asks {
+		r.describe.feedAsks(tctx)
+	}
+	must(t, r.describe.fill(tctx, running))
+	n, err := r.describe.turn(tctx, running)
+	must(t, err)
+	return n
+}
+
+// untilIdle calls step until it does nothing, and fails the test when
+// what has not ended after a hundred rounds.
+func untilIdle(t *testing.T, what string, step func() int) {
+	t.Helper()
 	for range 100 {
-		running := r.describe.running()
-		must(t, r.describe.fill(ctx, running))
-		n, err := r.describe.turn(ctx, running)
-		must(t, err)
-		if n == 0 {
+		if step() == 0 {
 			return
 		}
 	}
-	t.Fatal("the jobs never ended")
+	t.Fatalf("%s never ended", what)
 }
 
 // evidenceOf is a file's evidence of one model.
@@ -525,15 +542,12 @@ func TestTheCensusGatesNewNamesEndToEnd(t *testing.T) {
 // mergeAll merges every file due.
 func (r *modelRig) mergeAll(t *testing.T) {
 	t.Helper()
-	ctx := tctx
-	must(t, r.merge.checkRules(ctx))
-	for range 100 {
-		n, _, err := r.merge.chunk(ctx)
+	must(t, r.merge.checkRules(tctx))
+	untilIdle(t, "the merge", func() int {
+		n, _, err := r.merge.chunk(tctx)
 		must(t, err)
-		if n == 0 {
-			return
-		}
-	}
+		return n
+	})
 }
 
 // hasNewName says whether any file has a review item for a new name.

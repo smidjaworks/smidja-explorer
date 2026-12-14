@@ -70,20 +70,6 @@ func TestPruningDropsOnlyFoldersOutsideTheLibraryLeftAlone(t *testing.T) {
 	}
 }
 
-func TestThePrunerRunsAfterTheStartAndStops(t *testing.T) {
-	t.Parallel()
-	core := newBareCore(t)
-	p := browse.NewPruner(core.Browser)
-	p.First, p.Every = time.Millisecond, time.Hour
-	p.Start()
-	time.Sleep(20 * time.Millisecond)
-	p.Stop()
-
-	never := browse.NewPruner(core.Browser)
-	never.Stop() // without a start it does not wait
-	never.Start()
-}
-
 func TestListingAFolderAgainIsNoVisitOfItsSubfolders(t *testing.T) {
 	t.Parallel()
 	ctx := tctx

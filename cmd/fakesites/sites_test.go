@@ -3,10 +3,13 @@ package main
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"reflib/internal/testkit"
 )
 
 // checkTimeout stands in for the checker's timeout per address.
@@ -113,8 +116,12 @@ func TestSlowAnswersAfterItsTime(t *testing.T) {
 func TestServeStopsWithTheContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- run(ctx, []string{"serve", "-addr", "127.0.0.1:0"}) }()
-	time.Sleep(50 * time.Millisecond)
+	addr := freeAddr(t)
+	go func() { done <- run(ctx, []string{"serve", "-addr", addr}) }()
+	testkit.Eventually(t, "serve answers", func() bool {
+		status, err := ask(ctx, http.DefaultClient, http.MethodHead, "http://"+addr+"/ok/a")
+		return err == nil && status == http.StatusOK
+	})
 	cancel()
 	select {
 	case err := <-done:
@@ -124,6 +131,20 @@ func TestServeStopsWithTheContext(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("serve did not stop")
 	}
+}
+
+// freeAddr is a loopback address no one listens on just now.
+func freeAddr(t *testing.T) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	if err := ln.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return addr
 }
 
 func TestUsage(t *testing.T) {
