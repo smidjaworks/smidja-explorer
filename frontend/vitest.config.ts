@@ -111,6 +111,15 @@ export default defineConfig({
     // style.css and the design system's components.css are read as text by tests (pagedrag.test.ts,
     // ui/Status.test.tsx), and so are its tokens (ui/tokens.test.ts); every other stylesheet stays out of the run.
     css: { include: [/style\.css/, /ui\/components\.css/, /ui\/tokens\.css/] },
+    // npm run test:coverage: which lines of the UI's code the tests ran, to coverage/ (not kept in git).
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/**/*.gen.ts"],
+      reporter: ["text-summary", "html", "json-summary"],
+      // A failing test still leaves the report of what the others ran.
+      reportOnFailure: true,
+    },
     projects: [
       // Each project names its own files: a project that extends this config adds its lists to these.
       { extends: true, test: { name: "dom", include: ["src/**/*.test.{ts,tsx}"], exclude: noDom } },
