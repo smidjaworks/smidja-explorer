@@ -161,6 +161,7 @@ describe("a tool over the browser", () => {
 describe("an extension's tab (board 197)", () => {
   it("is one tab a place and aim, titled with the place, and comes back in the next run", async () => {
     const { api, tabs } = await started();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const on = { extension: "source-lookup", place: "map", aim: "Ref/1" };
     tabs.openExtensionTab(on, "Map");
     tabs.openExtensionTab(on, "Map");
@@ -173,9 +174,8 @@ describe("an extension's tab (board 197)", () => {
       api.saveTabs.mock.calls.map(([text]) =>
         (tabs.parse(text)?.tabs ?? []).filter((t) => t.kind === "extension").map((t) => t.path),
       );
-    await vi.waitFor(() => expect(keptPaths()).toContainEqual(mine.map((t) => t.path)), {
-      timeout: tabs.SAVE_MS * 4,
-    });
+    await vi.advanceTimersByTimeAsync(tabs.SAVE_MS);
+    await vi.waitFor(() => expect(keptPaths()).toContainEqual(mine.map((t) => t.path)));
   });
 
   it("is closed when its extension is removed, pinned too", async () => {
@@ -194,6 +194,7 @@ describe("an extension's tab (board 197)", () => {
 describe("between runs", () => {
   it("stores every tab's folder a moment after a change", async () => {
     const { api, s, tabs } = await started();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     tabs.openFolder(pathOf(7), "Downloads");
     await at(s, 7);
     // An earlier test's tabs may still save meanwhile: look for this one's record.
@@ -203,7 +204,8 @@ describe("between runs", () => {
         const kept = tabs.parse(text);
         return JSON.stringify({ active: kept?.active, paths: kept?.tabs.map((t) => t.path) });
       });
-    await vi.waitFor(() => expect(saved()).toContain(mine), { timeout: tabs.SAVE_MS * 4 });
+    await vi.advanceTimersByTimeAsync(tabs.SAVE_MS);
+    await vi.waitFor(() => expect(saved()).toContain(mine));
   });
 
   it("opens the tabs of the last run, the shown one first and the others when shown", async () => {

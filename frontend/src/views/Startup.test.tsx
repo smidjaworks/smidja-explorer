@@ -2,7 +2,7 @@
 // start-up service: the folder is away, try again, choose another, and the
 // question before a new library.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { act, fireEvent, render, screen } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MoveProgress, StartupChoice, StartupProblem, UpdateProgress } from "../api";
 
@@ -137,6 +137,7 @@ describe("the start-up window", () => {
     calls.problem.mockResolvedValueOnce({ kind: "updating", path: "C:\\Data", to: "", version: "" });
     const up = await import("../startup");
     up.updating.value = null;
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const { Startup } = await import("./Startup");
     render(<Startup />);
     await screen.findByText("Updating the library");
@@ -151,7 +152,10 @@ describe("the start-up window", () => {
       reason: "copy_back",
       logFolder: "C:\\Data\\logs",
     });
-    await screen.findByText("The database could not be updated", undefined, { timeout: 2000 });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(up.MOVE_POLL_MS);
+    });
+    await screen.findByText("The database could not be updated");
     expect(screen.getByText(/so the copy saved before the update was put back/)).toBeTruthy();
     expect(screen.getByText("no such column: hidden")).toBeTruthy();
     expect(screen.getByText("C:\\Data\\logs")).toBeTruthy();

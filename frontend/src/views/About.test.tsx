@@ -2,7 +2,7 @@
 // four sections and the recent problems from what Go reports, Copy details
 // and Open the log folder.
 
-import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { openSettingsAt, startedApp } from "../test/app";
 import { diagnosticsOf, metricRowOf, metricsOf } from "../test/fakeApi";
@@ -84,10 +84,15 @@ describe("Settings, about and diagnostics", () => {
     const base = await api.libraryHealth();
     api.libraryHealth.mockResolvedValueOnce({ ...base, running: true, done: 1, total: 4 });
     api.libraryHealth.mockResolvedValue({ ...base, checkKind: "full" });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.click(screen.getByRole("button", { name: "Check now" }));
     await vi.waitFor(() => expect(api.checkLibrary).toHaveBeenCalled());
     await screen.findByText("Checking library.db · 25%");
-    await screen.findByText(/^Full check /, undefined, { timeout: 2000 });
+    const { CHECK_POLL_MS } = await import("../integrity");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CHECK_POLL_MS);
+    });
+    await screen.findByText(/^Full check /);
     expect(screen.queryByText(/^Checking library\.db/)).toBeNull();
   });
 

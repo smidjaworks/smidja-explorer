@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
 import { canGoBack, canGoForward } from "./history";
 import { only } from "./selection";
+import { flush } from "./test/flush";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -318,7 +319,7 @@ describe("changes on disk", () => {
     const { api, s } = await started();
     const before = api.openDir.mock.calls.length;
     s.changedOnDisk([7]);
-    await new Promise((r) => setTimeout(r, 20));
+    await flush();
     expect(api.openDir.mock.calls.length).toBe(before);
   });
 
@@ -337,7 +338,7 @@ describe("changes on disk", () => {
     s.changedOnDisk([4]);
     release();
     await going;
-    await new Promise((r) => setTimeout(r, 20));
+    await flush();
     expect(s.location.value?.dir.id).toBe(5);
   });
 });

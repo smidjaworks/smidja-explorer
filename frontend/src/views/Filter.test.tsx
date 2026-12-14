@@ -9,10 +9,17 @@ import { chooseIn, isChecked } from "../test/toolbar";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-/** The app's modules over a new fake disk, with the first folder open. */
+/** The app's modules over a new fake disk, with the first folder open, on a clock a test can move past the typing's wait. */
 async function started() {
   const { api, s } = await startedApp();
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   return { api, s };
+}
+
+/** Lets the wait for the typing to stop pass. */
+async function typingStopped(): Promise<void> {
+  const { FILTER_MS } = await import("../filtering");
+  await vi.advanceTimersByTimeAsync(FILTER_MS);
 }
 
 const field = (): Promise<HTMLElement> => screen.findByRole("textbox", { name: "Filter by name" });
@@ -23,6 +30,7 @@ describe("the filter in the toolbar", () => {
     const { Toolbar } = await import("./Toolbar");
     render(<Toolbar />);
     fireEvent.input(await field(), { target: { value: "103" } });
+    await typingStopped();
     await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
   });
 
@@ -35,6 +43,7 @@ describe("the filter in the toolbar", () => {
     filtering.focusFilter();
     await vi.waitFor(() => expect(document.activeElement).toBe(input));
     fireEvent.input(input, { target: { value: "103" } });
+    await typingStopped();
     await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
     fireEvent.keyDown(input, { key: "Escape" });
     await vi.waitFor(() => expect(s.ids.value.length).toBe(3));
@@ -76,6 +85,7 @@ describe("a folder with everything filtered out", () => {
     const { Folder } = await import("./Folder");
     render(<Folder />);
     filtering.setFilterText("no such name");
+    await typingStopped();
     fireEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
     await vi.waitFor(() => expect(s.ids.value.length).toBe(3));
     expect(screen.queryByText("Nothing matches these filters")).toBeNull();
