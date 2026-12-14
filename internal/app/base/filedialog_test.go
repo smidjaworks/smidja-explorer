@@ -39,6 +39,7 @@ func askedDialogs(core *Base, answers ...string) *[]string {
 }
 
 func TestAFileDialogStartsInDocumentsThenWhereItsKindLastEnded(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newBase(t)
 	docs, saved := t.TempDir(), filepath.Join(root, "sub")
 	plat.PlaceList = []c.Place{{Kind: "known", Name: "Pictures", Path: root}, {Kind: "known", Name: "Documents", Path: docs}}
@@ -63,6 +64,7 @@ func TestAFileDialogStartsInDocumentsThenWhereItsKindLastEnded(t *testing.T) {
 }
 
 func TestAFileDialogWhoseLastFolderIsGoneStartsInDocuments(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newBase(t)
 	docs, gone := t.TempDir(), filepath.Join(root, "gone")
 	plat.PlaceList = []c.Place{{Kind: "known", Name: "Documents", Path: docs}}

@@ -28,6 +28,7 @@ func searchLine(t *testing.T, b *JobBoard) api.JobStatus {
 
 // A pass of a moment never shows as Working (board 94, rule 5).
 func TestAShortPassNeverShowsAsWorking(t *testing.T) {
+	t.Parallel()
 	b, clock := settledBoard()
 	l := b.Line(api.JobSearch, "")
 	l.Start(0)
@@ -46,6 +47,7 @@ func TestAShortPassNeverShowsAsWorking(t *testing.T) {
 // Short passes 3 seconds apart are one steady Working that counts them
 // all, idle 5 seconds after the last.
 func TestPassesAMomentApartAreOneSteadyWorking(t *testing.T) {
+	t.Parallel()
 	b, clock := settledBoard()
 	l := b.Line(api.JobSearch, "")
 	from := clock.UnixMilli()
@@ -75,6 +77,7 @@ func TestPassesAMomentApartAreOneSteadyWorking(t *testing.T) {
 
 // A line waiting before a pass keeps saying so until the pass lasts.
 func TestALineKeepsItsStateUntilAPassLasts(t *testing.T) {
+	t.Parallel()
 	b, clock := settledBoard()
 	l := b.Line(api.JobCensus, "")
 	l.Wait(api.JobWaitMoreTags)
@@ -92,6 +95,7 @@ func TestALineKeepsItsStateUntilAPassLasts(t *testing.T) {
 // Recent activity joins the passes of a line that end less than a minute
 // apart into one row; another line's pass, a stop, keep rows of their own.
 func TestRecentActivityJoinsPassesOfOneLine(t *testing.T) {
+	t.Parallel()
 	b := NewJobBoard(memlib.New())
 	ev := &testkit.Events{}
 	b.UseEmit(ev.Add)

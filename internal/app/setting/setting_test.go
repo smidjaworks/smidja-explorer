@@ -33,6 +33,7 @@ type look struct {
 }
 
 func TestAWrittenSettingReadsBackAsItsType(t *testing.T) {
+	t.Parallel()
 	ctx, s := t.Context(), newStore()
 	if err := Write(ctx, s, "look", look{Size: 3, Name: "a"}); err != nil {
 		t.Fatal(err)
@@ -46,6 +47,7 @@ func TestAWrittenSettingReadsBackAsItsType(t *testing.T) {
 }
 
 func TestAKeyNeverWrittenOrUnreadableGivesTheFallback(t *testing.T) {
+	t.Parallel()
 	ctx, s := t.Context(), newStore()
 	if on, err := Read[bool](ctx, s, "switch"); err != nil || on {
 		t.Errorf("a switch never written: %v, %v", on, err)
@@ -60,6 +62,7 @@ func TestAKeyNeverWrittenOrUnreadableGivesTheFallback(t *testing.T) {
 }
 
 func TestAStoresFailureIsTheErrorWithTheFallback(t *testing.T) {
+	t.Parallel()
 	ctx, s := t.Context(), newStore()
 	s.err = errors.New("disk")
 	if n, err := ReadOr(ctx, s, "count", 7); !errors.Is(err, s.err) || n != 7 {
@@ -74,6 +77,7 @@ func TestAStoresFailureIsTheErrorWithTheFallback(t *testing.T) {
 }
 
 func TestOnlyAnOfferedValueIsRead(t *testing.T) {
+	t.Parallel()
 	ctx, s := t.Context(), newStore()
 	offered := func(v string) bool { return v == "day" || v == "week" }
 	for stored, want := range map[string]string{"week": "week", "year": "day"} {
@@ -87,6 +91,7 @@ func TestOnlyAnOfferedValueIsRead(t *testing.T) {
 }
 
 func TestAStoredVersionIsComparedAsText(t *testing.T) {
+	t.Parallel()
 	ctx, s := t.Context(), newStore()
 	if is, err := VersionIs(ctx, s, "done", "2"); err != nil || is {
 		t.Errorf("never stored: %v, %v", is, err)
@@ -103,6 +108,7 @@ func TestAStoredVersionIsComparedAsText(t *testing.T) {
 }
 
 func TestStoredNamesAreNeverNil(t *testing.T) {
+	t.Parallel()
 	ctx, s := t.Context(), newStore()
 	if names, err := Names(ctx, s, "folded"); err != nil || names == nil || len(names) != 0 {
 		t.Errorf("never stored: %#v, %v", names, err)

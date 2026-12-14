@@ -92,6 +92,7 @@ func within(t *testing.T, what string, f func()) {
 // Tighter, Looser, Not alike and its undo go on while a build holds its
 // lock, and each leaves the groups that grouping anew would make.
 func TestTheOwnerDoesNotWaitOnABuild(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	k := l
 	svc := NewLookalikeService(k.look)
@@ -121,6 +122,7 @@ func TestTheOwnerDoesNotWaitOnABuild(t *testing.T) {
 
 // While new groups are being made, the old ones are read as they were.
 func TestTheOldGroupsStayReadableWhileNewOnesAreMade(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	must(t, l.look.Refresh(tctx))
@@ -140,6 +142,7 @@ func TestTheOldGroupsStayReadableWhileNewOnesAreMade(t *testing.T) {
 
 // A build, the owner's moves and readers all at once; run with -race.
 func TestARegroupBesideABuildAndReaders(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	k := l
 	svc := NewLookalikeService(k.look)

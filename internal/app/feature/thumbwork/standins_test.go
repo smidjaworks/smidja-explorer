@@ -17,6 +17,7 @@ import (
 )
 
 func TestStandInsGoAfterTheirLastUse(t *testing.T) {
+	t.Parallel()
 	s, id, path := newStandIns(t)
 	s.keep = 10 * time.Millisecond
 	first, done, err := s.Take(tctx, id, path)
@@ -40,6 +41,7 @@ func TestStandInsGoAfterTheirLastUse(t *testing.T) {
 }
 
 func TestStandInsOverTheCapGoOldestFirst(t *testing.T) {
+	t.Parallel()
 	s, id, path := newStandIns(t)
 	s.cap = 1
 	in, done, err := s.Take(tctx, id, path)
@@ -52,6 +54,7 @@ func TestStandInsOverTheCapGoOldestFirst(t *testing.T) {
 }
 
 func TestTheAdaptersExtensionsAreImagesWithThumbnails(t *testing.T) {
+	t.Parallel()
 	for _, ext := range []string{"nef", "cr3", "raf", "dng"} {
 		if !slices.Contains(ProbedExts(), ext) || index.KindOf("x."+strings.ToUpper(ext)) != c.KindImage {
 			t.Errorf(".%s is not read as an image with a thumbnail", ext)

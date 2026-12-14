@@ -11,6 +11,7 @@ import (
 // Undo makes the folders a move back needs one at a time through the
 // gateway, keeping those there and refusing a file in the way.
 func TestMakeDirsMakesTheMissingChain(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	base := t.TempDir()
 	files := platformtest.NewFake()

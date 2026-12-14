@@ -22,6 +22,7 @@ func vectorCleanup(lib c.Library, store c.VectorStore, keep KeepModels) *Cleanup
 }
 
 func TestTheSweepDeletesTheVectorsOfFilesThatAreGone(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib, ids := sweepLib(t)
 	store := vectors.NewMemory()
@@ -39,6 +40,7 @@ func TestTheSweepDeletesTheVectorsOfFilesThatAreGone(t *testing.T) {
 // once the new one is promoted, the old one's go at the next clean-up
 // (ADR 0027, 0047 §6).
 func TestAModelLeavingItsRoleLosesItsDataAtTheNextCleanup(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib, ids := sweepLib(t)
 	store := vectors.NewMemory()
@@ -58,6 +60,7 @@ func TestAModelLeavingItsRoleLosesItsDataAtTheNextCleanup(t *testing.T) {
 }
 
 func TestWithoutRolesEveryModelIsKept(t *testing.T) {
+	t.Parallel()
 	lib, ids := sweepLib(t)
 	store := vectors.NewMemory()
 	putVectors(t, store, "a", ids...)
@@ -69,6 +72,7 @@ func TestWithoutRolesEveryModelIsKept(t *testing.T) {
 
 // After a model's rows go, vectors.db gives the room back.
 func TestTheSweepCompactsVectorsDB(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib, ids := sweepLib(t)
 	store := dbtest.Opened(t, sqlitevec.Open, dbtest.Template(t, sqlitevec.Open, sqlitevec.FileName))
@@ -97,6 +101,7 @@ func TestTheSweepCompactsVectorsDB(t *testing.T) {
 // textvectors.db is swept after vectors.db, and a text model that left its
 // role loses its vectors there (ADR 0027): the model changed.
 func TestTheDescriptionsVectorsAreSweptToo(t *testing.T) {
+	t.Parallel()
 	lib, ids := sweepLib(t)
 	images, texts := vectors.NewMemory(), vectors.NewMemory()
 	putVectors(t, texts, "old-text", ids...)

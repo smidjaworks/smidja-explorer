@@ -37,6 +37,7 @@ func inOrder(t *testing.T, revs []int64) {
 
 // What Queue says of the folders it queues takes the scans' sequence.
 func TestQueuedFoldersTakeTheScansSequence(t *testing.T) {
+	t.Parallel()
 	s := NewScans(nil, nil, c.NewRun(time.Now()))
 	ev := &testkit.Events{}
 	s.Emit = ev.Add

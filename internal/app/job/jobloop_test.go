@@ -10,6 +10,7 @@ import (
 // Kicks while the loop works are one: the wait after takes one, and the
 // one after that waits for the time.
 func TestALoopsKicksCoalesce(t *testing.T) {
+	t.Parallel()
 	l := NewLoop("", nil)
 	l.Kick()
 	l.Kick()
@@ -26,6 +27,7 @@ func TestALoopsKicksCoalesce(t *testing.T) {
 // A wait returns on a kick, on the time, and false once ctx ends; a wait
 // without a time waits for a kick alone.
 func TestALoopsWaitEnds(t *testing.T) {
+	t.Parallel()
 	l := NewLoop("", nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() {
@@ -53,6 +55,7 @@ func TestALoopsWaitEnds(t *testing.T) {
 
 // Stop ends the loop's context and waits for it; nothing starts after.
 func TestALoopsStopEndsIt(t *testing.T) {
+	t.Parallel()
 	l := NewLoop("", nil)
 	ended := make(chan struct{})
 	l.start(func(ctx context.Context) {
@@ -79,6 +82,7 @@ func TestALoopsStopEndsIt(t *testing.T) {
 // the slowest of them, not the sum (the quit that took long while a batch
 // ran).
 func TestHaltedLoopsWindDownTogether(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		const loops, unwind = 5, 200 * time.Millisecond
 		all := make([]Loop, loops)

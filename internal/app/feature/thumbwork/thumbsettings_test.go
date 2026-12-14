@@ -12,6 +12,7 @@ import (
 )
 
 func TestTheThumbnailSettingsAreChecked(t *testing.T) {
+	t.Parallel()
 	now := DefaultThumbSettings
 	cases := []struct {
 		size, quality int
@@ -40,6 +41,7 @@ func TestTheThumbnailSettingsAreChecked(t *testing.T) {
 }
 
 func TestStoredThumbnailSettingsAreLoadedAtStart(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core := newThumbwork(t)
 	if err := setting.Write(ctx, core.Lib, keyThumbSettings, ThumbSettings{Size: 256, Quality: 70}); err != nil {

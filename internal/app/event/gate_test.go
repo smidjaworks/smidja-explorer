@@ -9,6 +9,7 @@ import (
 )
 
 func TestTheGateDropsEventsUntilItOpens(t *testing.T) {
+	t.Parallel()
 	ev := &testkit.Events{}
 	g := NewGate(ev.Add)
 	g.Emit(api.EvWorkerState, 1)
@@ -23,6 +24,7 @@ func TestTheGateDropsEventsUntilItOpens(t *testing.T) {
 }
 
 func TestTheGateIsSafeForConcurrentUse(t *testing.T) {
+	t.Parallel()
 	ev := &testkit.Events{}
 	g := NewGate(ev.Add)
 	var wg sync.WaitGroup

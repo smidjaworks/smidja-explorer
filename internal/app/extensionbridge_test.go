@@ -53,6 +53,7 @@ func found(t *testing.T, r *assistantRig, scope []c.DirID, args string) []string
 // A bridge's search sees the extension's folders alone, less what the
 // never-send rules hold back; with no folders named, every library folder.
 func TestTheBridgeSearchesItsFoldersOnly(t *testing.T) {
+	t.Parallel()
 	r, refs, other := bridgeRig(t)
 	if got := found(t, r, []c.DirID{refs}, `{}`); !slices.Equal(got, []string{"a.png"}) {
 		t.Errorf("kept to Refs: %v", got)
@@ -74,6 +75,7 @@ func TestTheBridgeSearchesItsFoldersOnly(t *testing.T) {
 // A read's refusal comes in the bridge's codes: a file outside the
 // extension's folders is not found, as one that does not exist.
 func TestTheBridgesReadsRefuseInItsCodes(t *testing.T) {
+	t.Parallel()
 	r, refs, _ := bridgeRig(t)
 	cases := map[string]struct{ op, args string }{
 		canvas.CodeNotFound + " outside": {canvas.OpSimilar, `{"ref":` + refOf(r, "d.png") + `,"by":"palette"}`},
@@ -95,6 +97,7 @@ func TestTheBridgesReadsRefuseInItsCodes(t *testing.T) {
 // The tags a bridge lists are those of its folders' files, never a
 // never-send tag.
 func TestTheBridgeListsItsFoldersTags(t *testing.T) {
+	t.Parallel()
 	r, refs, _ := bridgeRig(t)
 	value, files, err := r.k.extensionBridgeRead(tctx, []c.DirID{refs}, canvas.OpTags, nil)
 	must(t, err)

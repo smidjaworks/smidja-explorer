@@ -37,6 +37,7 @@ func boardStatus(t *testing.T, b *JobBoard) []api.JobStatus {
 }
 
 func TestTheBoardHasALineForEveryKindInTheOrderOfTheQueue(t *testing.T) {
+	t.Parallel()
 	b := NewJobBoard(memlib.New(), Unsettled())
 	b.Models = func(context.Context) ([]api.JobStatus, error) {
 		return []api.JobStatus{{Kind: api.JobDescribe, Model: "siglip", State: api.JobIdle}}, nil
@@ -66,6 +67,7 @@ func TestTheBoardHasALineForEveryKindInTheOrderOfTheQueue(t *testing.T) {
 }
 
 func TestALineSaysItsState(t *testing.T) {
+	t.Parallel()
 	b := NewJobBoard(memlib.New(), Unsettled())
 	bg := api.BackgroundState{Light: "run", Heavy: "paused", HeavyReason: api.ReasonGPUBusy}
 	b.UseState(func() api.BackgroundState { return bg })
@@ -108,6 +110,7 @@ func checkLine(t *testing.T, lines []api.JobStatus, kind, state, reason string) 
 // On the clock of a bubble (testing/synctest): the board's timer and the
 // wait for the last count take no wall time.
 func TestJobsProgressIsSentAtMostOnceASecondAndEndsWithTheLast(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		b := NewJobBoard(memlib.New(), Unsettled())
 		ev := &testkit.Events{}
@@ -131,6 +134,7 @@ func TestJobsProgressIsSentAtMostOnceASecondAndEndsWithTheLast(t *testing.T) {
 }
 
 func TestRecentActivityKeepsTheLastTwentyPassesNewestFirst(t *testing.T) {
+	t.Parallel()
 	b := NewJobBoard(memlib.New(), Unsettled())
 	b.Join = 0 // every pass a row of its own
 	ev := &testkit.Events{}
@@ -163,6 +167,7 @@ func TestRecentActivityKeepsTheLastTwentyPassesNewestFirst(t *testing.T) {
 }
 
 func TestAFailedPassSaysSo(t *testing.T) {
+	t.Parallel()
 	b := NewJobBoard(memlib.New(), Unsettled())
 	l := b.Line(api.JobCheck, "")
 	l.Start(0)
@@ -182,6 +187,7 @@ func TestAFailedPassSaysSo(t *testing.T) {
 }
 
 func TestTheLastFinishOutlivesARestart(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	b := NewJobBoard(lib, Unsettled())
 	l := b.Line(api.JobDescribe, "pixai")
@@ -214,6 +220,7 @@ func TestTheLastFinishOutlivesARestart(t *testing.T) {
 }
 
 func TestTheJobsWithoutABoardReportToNoOne(t *testing.T) {
+	t.Parallel()
 	var l *JobLine
 	l.Start(3)
 	l.Add(1)

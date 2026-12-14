@@ -14,6 +14,7 @@ import (
 
 // A nil error stays nil: a call that worked is not turned into a failure.
 func TestStoreOfNoErrorIsNone(t *testing.T) {
+	t.Parallel()
 	if err := Store(nil, FileUnknown()); err != nil {
 		t.Errorf("Store(nil) = %v", err)
 	}
@@ -22,6 +23,7 @@ func TestStoreOfNoErrorIsNone(t *testing.T) {
 // An error already for the UI keeps its code and reason through Store,
 // wrapped or not: a refusal is not turned into an internal error.
 func TestStoreKeepsAnErrorForTheUI(t *testing.T) {
+	t.Parallel()
 	for _, in := range []error{FolderUnknown(), fmt.Errorf("put: %w", FolderUnknown())} {
 		var e *api.APIError
 		if err := Store(in, FileUnknown()); !errors.As(err, &e) || e.Reason != api.ReasonFolderUnknown {
@@ -33,6 +35,7 @@ func TestStoreKeepsAnErrorForTheUI(t *testing.T) {
 // The file itself is bad only by the worker's codes for the file; a
 // request Go made wrong, or anything else, is not the file's fault.
 func TestFileFaultIsTheWorkersAnswerAboutTheFile(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		err  error
 		want bool
@@ -55,6 +58,7 @@ func TestFileFaultIsTheWorkersAnswerAboutTheFile(t *testing.T) {
 // A folder the data or the models folder moves to is refused inside a
 // library folder and above one, with the library folder named (board 160).
 func TestAMoveMeetingALibraryFolderIsRefused(t *testing.T) {
+	t.Parallel()
 	p := filepath.FromSlash
 	libraries := []string{p("/art"), p("/refs")}
 	for path, want := range map[string]string{

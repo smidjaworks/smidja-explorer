@@ -90,6 +90,7 @@ func markedFiles(f *fakeMarkers, model string) []c.FileID {
 }
 
 func TestTheRepairMatchesMarkersAndVectors(t *testing.T) {
+	t.Parallel()
 	marks, store := newFakeMarkers(), vectors.NewMemory()
 	marks.mark("m", 1, 2, 3, 5)        // 2 and 5 have no vector
 	putVectors(t, store, "m", 1, 3, 4) // 4 has no marker
@@ -123,6 +124,7 @@ func TestTheRepairMatchesMarkersAndVectors(t *testing.T) {
 // IDs left after a restore, is deleted, never marked embedded (review
 // 2026-12-04, A5).
 func TestTheRepairDropsTheVectorsOfFilesTheLibraryLacks(t *testing.T) {
+	t.Parallel()
 	marks, store := newFakeMarkers(), vectors.NewMemory()
 	marks.gone = map[c.FileID]bool{9: true}
 	putVectors(t, store, "m", 4, 9)
@@ -138,6 +140,7 @@ func TestTheRepairDropsTheVectorsOfFilesTheLibraryLacks(t *testing.T) {
 }
 
 func TestTheRepairLeavesEqualCountsAlone(t *testing.T) {
+	t.Parallel()
 	marks, store := newFakeMarkers(), vectors.NewMemory()
 	marks.mark("m", 1, 2)
 	putVectors(t, store, "m", 1, 3) // differ, but the counts agree (ADR 0027)
@@ -151,6 +154,7 @@ func TestTheRepairLeavesEqualCountsAlone(t *testing.T) {
 
 // The walk crosses pages on both sides.
 func TestTheRepairWalksPageByPage(t *testing.T) {
+	t.Parallel()
 	marks, store := newFakeMarkers(), vectors.NewMemory()
 	var odd, all []c.FileID
 	for f := c.FileID(1); f <= repairPage+repairPage/2; f++ {
@@ -172,6 +176,7 @@ func TestTheRepairWalksPageByPage(t *testing.T) {
 // A second Start runs nothing more, and Stop ends the repair under way
 // however often it was started: held for good, it waits until then.
 func TestStopEndsTheRepairStartedTwice(t *testing.T) {
+	t.Parallel()
 	marks, store := newFakeMarkers(), vectors.NewMemory()
 	marks.mark("m", 1) // no vector: the repair walks, and waits while held
 	r := NewVectorRepair(marks, store, func() bool { return true })
@@ -195,6 +200,7 @@ func TestStopEndsTheRepairStartedTwice(t *testing.T) {
 // model's markers are not vectors.db's to delete, nor the image model's
 // textvectors.db's (ADR 0027).
 func TestEachFileOfVectorsRepairsItsOwnModels(t *testing.T) {
+	t.Parallel()
 	marks := newFakeMarkers()
 	marks.mark("image", 1, 2)
 	marks.mark("text", 1, 2)
@@ -214,6 +220,7 @@ func TestEachFileOfVectorsRepairsItsOwnModels(t *testing.T) {
 }
 
 func TestTheTextModelIsKnownByItsRole(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	must(t, lib.PutModel(tctx, c.InstalledModel{ID: "t", Role: c.RoleEmbedderText, State: c.ModelReady, Manifest: []byte(`{}`)}))
 	must(t, lib.PutModel(tctx, c.InstalledModel{ID: "i", Role: c.RoleEmbedderImage, State: c.ModelReady, Manifest: []byte(`{}`)}))

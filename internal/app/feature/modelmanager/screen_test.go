@@ -71,6 +71,7 @@ func TestTheFolderIsShownOnlyWhenItCanBeUsed(t *testing.T) {
 // Each part of the GPU pack names the download it comes in (board 217, 5):
 // ONNX Runtime its package, cuBLAS and cuDNN NVIDIA's archives.
 func TestEachPartOfThePackNamesItsDownload(t *testing.T) {
+	t.Parallel()
 	cat, err := models.BuiltIn()
 	if err != nil {
 		t.Fatal(err)

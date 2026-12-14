@@ -24,6 +24,7 @@ import (
 // root's the other two, and the rest vectors of their own.
 
 func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
+	t.Parallel()
 	svc := NewLookalikeService(NewLookalikes(newBase(memlib.New())))
 	if _, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{1}}); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("find similar without vectors: %v", err)
@@ -42,6 +43,7 @@ func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
 // folder a file is in (board 71).
 
 func TestSimilarReadyNamesTheFilesRead(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	in := idsIn(t, l.Lib, l.Sub)
@@ -62,6 +64,7 @@ func TestSimilarReadyNamesTheFilesRead(t *testing.T) {
 }
 
 func TestFindSimilarFindsTheMatesFirstInItsScope(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	asked := l.Clusters[1][0]
@@ -97,6 +100,7 @@ func TestFindSimilarFindsTheMatesFirstInItsScope(t *testing.T) {
 // A file the model has not read counts in the scope, not among those read.
 
 func TestFindSimilarCountsTheFilesNotRead(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	gone := idsIn(t, l.Lib, l.Root)[27]
@@ -113,6 +117,7 @@ func TestFindSimilarCountsTheFilesNotRead(t *testing.T) {
 // one step of undo bringing them all back.
 
 func TestTakeOutOfSeveralIsOneStep(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	must(t, l.look.Refresh(tctx))
@@ -142,6 +147,7 @@ func TestTakeOutOfSeveralIsOneStep(t *testing.T) {
 // similar, by its new vector.
 
 func TestAFileEmbeddedAfterTheLoadIsFound(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	asked := []int64{int64(l.Clusters[1][0])}
@@ -160,6 +166,7 @@ func TestAFileEmbeddedAfterTheLoadIsFound(t *testing.T) {
 }
 
 func TestImagesLikeTheseUseTheMeanOfTheSelection(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	two := []int64{int64(l.Clusters[2][0]), int64(l.Clusters[2][1])}
@@ -174,6 +181,7 @@ func TestImagesLikeTheseUseTheMeanOfTheSelection(t *testing.T) {
 }
 
 func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	if page := groupsOf(t, svc); page.Total != 0 || page.Tau != float64(lookalike.DefaultTau) {
@@ -218,6 +226,7 @@ func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
 }
 
 func TestTakeOutLeavesTheRestOfTheGroup(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	must(t, l.look.Refresh(tctx))
@@ -249,6 +258,7 @@ func TestTakeOutLeavesTheRestOfTheGroup(t *testing.T) {
 // its neighbours and joins its group; the cells stay.
 
 func TestANewFileIsAddedWithoutANewBuild(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	l := newLookalikeLib(t)
 	k := l

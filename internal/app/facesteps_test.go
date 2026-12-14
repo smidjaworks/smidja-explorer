@@ -43,6 +43,7 @@ func (r *faceMatchRig) marked(t *testing.T, m faceModel) int {
 }
 
 func TestWorkMadeBeforeTheStepsWereNamedIsMadeAgain(t *testing.T) {
+	t.Parallel()
 	r, s, dropped := newFaceStepsRig(t)
 	must(t, s.check(r.ctx, []faceModel{stepsDetector}, []faceModel{stepsRecogniser}))
 	if *dropped != 1 || r.marked(t, stepsDetector) != 0 || r.marked(t, stepsRecogniser) != 0 {
@@ -61,6 +62,7 @@ func TestWorkMadeBeforeTheStepsWereNamedIsMadeAgain(t *testing.T) {
 }
 
 func TestTheSameStepsKeepTheWork(t *testing.T) {
+	t.Parallel()
 	r, s, dropped := newFaceStepsRig(t)
 	must(t, setting.Write(r.ctx, r.lib, settingFaceSteps+faceDetector, stepsDetector.steps))
 	must(t, setting.Write(r.ctx, r.lib, settingFaceSteps+faceRecogniser, stepsRecogniser.steps))
@@ -71,6 +73,7 @@ func TestTheSameStepsKeepTheWork(t *testing.T) {
 }
 
 func TestARecognisersNewStepsMakeOnlyItsWorkAgain(t *testing.T) {
+	t.Parallel()
 	r, s, dropped := newFaceStepsRig(t)
 	must(t, setting.Write(r.ctx, r.lib, settingFaceSteps+faceDetector, stepsDetector.steps))
 	must(t, setting.Write(r.ctx, r.lib, settingFaceSteps+faceRecogniser, stepsRecogniser.steps))
@@ -88,6 +91,7 @@ func TestARecognisersNewStepsMakeOnlyItsWorkAgain(t *testing.T) {
 }
 
 func TestAModelWithNothingMadeOnlyNotesItsSteps(t *testing.T) {
+	t.Parallel()
 	r, s, dropped := newFaceStepsRig(t)
 	fresh := faceModel{"yunet-new", c.ProducerFaceDetector, "whole/1|score/1(0.8)"}
 	must(t, s.check(r.ctx, []faceModel{fresh}, nil))

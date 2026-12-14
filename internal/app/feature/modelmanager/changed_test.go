@@ -35,6 +35,7 @@ func (s *slowFirstRead) Model(ctx context.Context, id string) (c.InstalledModel,
 // The event with the highest revision carries the row as it is now: a
 // slow read of an older row is never numbered after a newer one.
 func TestTheNewestRevisionCarriesTheNewestRow(t *testing.T) {
+	t.Parallel()
 	m, _, lib := newTestManager(t)
 	ctx := context.Background()
 	if err := lib.PutModel(ctx, c.InstalledModel{ID: "a", Manifest: []byte("{}"), State: c.ModelDownloading}); err != nil {

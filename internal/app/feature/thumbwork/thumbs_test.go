@@ -24,6 +24,7 @@ func take(t *testing.T, q *turns) {
 }
 
 func TestTheNewestWaiterGetsTheNextTurn(t *testing.T) {
+	t.Parallel()
 	q := newTurns(1)
 	take(t, q)
 	got := make(chan int, 3)
@@ -53,6 +54,7 @@ func TestTheNewestWaiterGetsTheNextTurn(t *testing.T) {
 // A request that goes away while it waits for a turn, as a viewer that
 // moved on, stops waiting and leaves the queue; the place goes to no one.
 func TestAWaiterThatGoesAwayLeavesTheQueue(t *testing.T) {
+	t.Parallel()
 	q := newTurns(1)
 	take(t, q)
 	ctx, cancel := context.WithCancel(tctx)
@@ -81,6 +83,7 @@ func TestAWaiterThatGoesAwayLeavesTheQueue(t *testing.T) {
 // A preview is not kept waiting by thumbnails: with every thumbnail turn
 // taken, it still goes to the worker at once.
 func TestAPreviewHasItsOwnLane(t *testing.T) {
+	t.Parallel()
 	maker := &fakeMaker{}
 	th := NewThumbs(thumbs.NewMemory(), maker, nil, platformtest.NewFake())
 	for range worker.MaxInFlight - previewPlaces {
@@ -104,6 +107,7 @@ func TestAPreviewHasItsOwnLane(t *testing.T) {
 // Thumbnails and previews together never ask the worker for more than it
 // holds, so the newest-first order of the turns is the order it works in.
 func TestTheLanesFitTheWorker(t *testing.T) {
+	t.Parallel()
 	th := NewThumbs(thumbs.NewMemory(), &fakeMaker{}, nil, platformtest.NewFake())
 	if got := th.turns.free + th.previews.free; got != worker.MaxInFlight {
 		t.Errorf("%d places, the worker holds %d", got, worker.MaxInFlight)
@@ -114,6 +118,7 @@ func TestTheLanesFitTheWorker(t *testing.T) {
 }
 
 func TestOnlyTheLastPreviewsAreKept(t *testing.T) {
+	t.Parallel()
 	store := thumbs.NewMemory()
 	th := NewThumbs(store, &bigMaker{}, nil, platformtest.NewFake())
 	th.PreviewCap = 4 * bigPreview
@@ -142,6 +147,7 @@ type bigMaker struct{}
 // the backlog's Fill makes it, so none writes to the store after Close,
 // whatever order the shutdown stops things in. A Fill after Close makes none.
 func TestCloseWaitsForAFillOnTheCallersGoroutine(t *testing.T) {
+	t.Parallel()
 	maker := &fakeMaker{Hold: make(chan struct{})}
 	th := NewThumbs(thumbs.NewMemory(), maker, nil, platformtest.NewFake())
 	f := c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}
@@ -181,6 +187,7 @@ func (*keptProbes) PutEvidence(context.Context, []c.Evidence) error { return nil
 // with the probe its stale row asks for. It finds the thumbnail and the probe
 // kept with it, and asks the worker no more.
 func TestALateRequestAsksTheWorkerNoMore(t *testing.T) {
+	t.Parallel()
 	maker, probes := &fakeMaker{}, &keptProbes{}
 	th := NewThumbs(thumbs.NewMemory(), maker, probes, platformtest.NewFake())
 	f := c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}
@@ -200,6 +207,7 @@ func TestALateRequestAsksTheWorkerNoMore(t *testing.T) {
 // A file whose thumbnail is stored but whose probe was not kept is read
 // again for the probe.
 func TestAStoredThumbnailWithoutAKeptProbeIsProbed(t *testing.T) {
+	t.Parallel()
 	maker, probes := &fakeMaker{}, &keptProbes{}
 	store := thumbs.NewMemory()
 	th := NewThumbs(store, maker, probes, platformtest.NewFake())
@@ -219,6 +227,7 @@ func (bigMaker) Thumbnail(context.Context, c.ThumbnailParams) (c.ThumbnailResult
 }
 
 func TestClosingTheThumbnailsWaitsForARunAndStartsNoMore(t *testing.T) {
+	t.Parallel()
 	maker := &fakeMaker{Hold: make(chan struct{})}
 	th := NewThumbs(thumbs.NewMemory(), maker, &keptProbes{}, platformtest.NewFake())
 	files := []c.File{{ID: 1, Kind: c.KindImage, Name: "a.png"}}

@@ -10,6 +10,7 @@ import (
 // Events sent at once from many goroutines leave in the order of their
 // revisions, with no revision skipped.
 func TestASequenceSendsInTheOrderOfItsRevisions(t *testing.T) {
+	t.Parallel()
 	var s Sequence
 	var mu sync.Mutex
 	var got []int64

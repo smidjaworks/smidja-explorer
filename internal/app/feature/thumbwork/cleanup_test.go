@@ -23,6 +23,7 @@ func newSweeper(lib c.FileLookup, store c.ThumbStore) sweeper {
 }
 
 func TestTheSweepDeletesOrphansAndKeepsMissingFiles(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib, ids := sweepLib(t)
 	store := thumbs.NewMemory()
@@ -50,6 +51,7 @@ func TestTheSweepDeletesOrphansAndKeepsMissingFiles(t *testing.T) {
 }
 
 func TestTheSweepPagesThroughMoreThanOneChunk(t *testing.T) {
+	t.Parallel()
 	lib, ids := sweepLib(t)
 	store := thumbs.NewMemory()
 	orphans := make([]c.FileID, 2*sweepChunk+10)
@@ -68,6 +70,7 @@ func TestTheSweepPagesThroughMoreThanOneChunk(t *testing.T) {
 }
 
 func TestTheSweepWaitsWhileBackgroundWorkIsHeld(t *testing.T) {
+	t.Parallel()
 	lib, _ := sweepLib(t)
 	store := thumbs.NewMemory()
 	putThumbs(t, store, 1, 9001)
@@ -91,6 +94,7 @@ func TestTheSweepWaitsWhileBackgroundWorkIsHeld(t *testing.T) {
 }
 
 func TestTheSweepCompactsThumbsDB(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib, ids := sweepLib(t)
 	store := dbtest.Opened(t, sqlitethumbs.Open, dbtest.Template(t, sqlitethumbs.Open, sqlitethumbs.FileName))
@@ -117,6 +121,7 @@ func TestTheSweepCompactsThumbsDB(t *testing.T) {
 }
 
 func TestCompactionIsWorthItForMuchRoomOrAFifth(t *testing.T) {
+	t.Parallel()
 	const mb = 1 << 20
 	for _, tc := range []struct {
 		bytes, free int64
@@ -137,6 +142,7 @@ func TestCompactionIsWorthItForMuchRoomOrAFifth(t *testing.T) {
 }
 
 func TestACleanupIsDueOnceTheIntervalHasPassed(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC)
 	week := cleanupEvery[api.CleanupWeek]
 	for _, tc := range []struct {
@@ -179,6 +185,7 @@ func (s *stuckStore) Compact(context.Context, int64) (int64, error) {
 }
 
 func TestACompactionThatGivesNothingBackEnds(t *testing.T) {
+	t.Parallel()
 	store := &stuckStore{Memory: thumbs.NewMemory()}
 	s := newSweeper(memlib.New(), store)
 	s.turn = func(context.Context) error { return nil }

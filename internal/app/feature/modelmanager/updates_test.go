@@ -179,6 +179,7 @@ func TestUpdatesAreOffWithNoAddress(t *testing.T) {
 	}
 }
 
+// Not parallel: it sets models.CatalogueURL, which the parallel tests read.
 func TestTheAppsAddressIsUsedUnlessTheOwnerSetsOne(t *testing.T) {
 	srv := newCatalogueServer(t, withNew(t))
 	old := models.CatalogueURL

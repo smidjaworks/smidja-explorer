@@ -20,6 +20,7 @@ import (
 // sources and the hasher are not woken for the app's own sidecar
 // (review 2026-12-04, D29). A picture is told of.
 func TestASidecarWrittenIsNotFound(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	put(t, filepath.Join(root, "a.png"), "1")
 	lib := memlib.New()

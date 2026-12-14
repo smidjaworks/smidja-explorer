@@ -33,6 +33,7 @@ var tagTask = WorkTask{Lane: "pixai", Kind: api.JobDescribe, Role: string(c.Role
 // A model's batch is in hand whole; each file's time is the batch's
 // shared out, marked with its size, and the last is kept.
 func TestABatchIsInHandAndItsTimeSharedOut(t *testing.T) {
+	t.Parallel()
 	w, clock := clockedLog()
 	w.Took(tagTask, laneFiles(4))
 	*clock = clock.Add(800 * time.Millisecond)
@@ -50,6 +51,7 @@ func TestABatchIsInHandAndItsTimeSharedOut(t *testing.T) {
 
 // A file a server answered alone took its own time.
 func TestAnAnsweredFileTookItsOwnTime(t *testing.T) {
+	t.Parallel()
 	w, clock := clockedLog()
 	task := WorkTask{Lane: "qwen", Kind: api.JobDescribe, Model: "qwen"}
 	w.Took(task, laneFiles(2))
@@ -71,6 +73,7 @@ func TestAnAnsweredFileTookItsOwnTime(t *testing.T) {
 // The thumbnails show at most eight in hand, and are kept apart from the
 // models' work; each lane keeps its last api.WorkKept.
 func TestTheThumbnailsLaneKeepsItsLastFiles(t *testing.T) {
+	t.Parallel()
 	w, _ := clockedLog()
 	thumbs := WorkTask{Lane: api.LaneThumbnail, Kind: string(c.JobThumbnail)}
 	for _, f := range laneFiles(12) {
@@ -98,6 +101,7 @@ func TestTheThumbnailsLaneKeepsItsLastFiles(t *testing.T) {
 // Files back to the line leave no row; files the worker lost are the
 // lane's Lost until it takes work again.
 func TestDroppedAndLostFiles(t *testing.T) {
+	t.Parallel()
 	w, _ := clockedLog()
 	w.Took(tagTask, laneFiles(3))
 	w.Dropped("pixai", []c.FileID{1})

@@ -59,6 +59,7 @@ func newSeqRig(t *testing.T) *seqRig {
 
 // A write the system refuses is a read-only place.
 func TestARefusedWriteIsReadOnly(t *testing.T) {
+	t.Parallel()
 	if got := metaReason(fmt.Errorf("create: %w", c.ErrDenied)); got != api.MetaReadOnly {
 		t.Errorf("reason %q", got)
 	}
@@ -66,6 +67,7 @@ func TestARefusedWriteIsReadOnly(t *testing.T) {
 
 // The step keeps what went in the files.
 func TestMetadataChoicesReadBack(t *testing.T) {
+	t.Parallel()
 	for _, ch := range []api.MetadataChoices{{}, {Tags: true, Note: true}, {Sources: true, Description: true, ModelDescription: true, Sequence: true, MergeXMP: true}} {
 		if got := choicesOf(choicesArg(ch)); got != ch {
 			t.Errorf("%+v read back as %+v", ch, got)
@@ -76,6 +78,7 @@ func TestMetadataChoicesReadBack(t *testing.T) {
 // A sequence's file takes its name, with what a file name cannot hold
 // made "_".
 func TestSequenceFileName(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]string{
 		"knight": "knight.sequence.reflib.json", `a/b:c?`: "a_b_c_.sequence.reflib.json", " . ": "u-1.sequence.reflib.json",
 	} {
@@ -89,6 +92,7 @@ func TestSequenceFileName(t *testing.T) {
 // second its UID's start after the name, and each file leads back to its
 // own sequence.
 func TestTwoSequencesOfOneNameGetAFileEach(t *testing.T) {
+	t.Parallel()
 	r := newSeqRig(t)
 	other, err := r.m.Lib.MakeSequence(tctx, 0, c.Sequence{
 		Name: "knight", State: c.SequenceConfirmed, FoundBy: c.FoundByOwner,

@@ -150,6 +150,7 @@ func (r *outsideRig) pastedLeft(t *testing.T) []string {
 }
 
 func TestAPastedImageIsReadSearchedAndNothingOfItKept(t *testing.T) {
+	t.Parallel()
 	r := newOutsideRig(t)
 	r.plat.Clipboard = []byte("png of a screenshot")
 	before, err := r.b.Vectors.CountVectors(tctx, outsideModel)
@@ -185,6 +186,7 @@ func TestAPastedImageIsReadSearchedAndNothingOfItKept(t *testing.T) {
 }
 
 func TestADroppedImageFindsTheMostAlikeFirst(t *testing.T) {
+	t.Parallel()
 	r := newOutsideRig(t)
 	x := filepath.Join(r.out, "x.png")
 	d := r.drop(t, x)
@@ -202,6 +204,7 @@ func TestADroppedImageFindsTheMostAlikeFirst(t *testing.T) {
 }
 
 func TestADroppedLibraryFileIsSearchedByItsStoredVector(t *testing.T) {
+	t.Parallel()
 	r := newOutsideRig(t)
 	d := r.drop(t, filepath.Join(r.lib, "C.PNG"), filepath.Join(r.out, "x.png"))
 	if d.Image.Count != 2 || d.Image.Outside != 1 || len(d.Image.Files) != 1 || d.Image.Files[0] != int64(r.files[2]) || d.Image.Savable {
@@ -224,6 +227,7 @@ func TestADroppedLibraryFileIsSearchedByItsStoredVector(t *testing.T) {
 }
 
 func TestWhatADropOrAPasteRefuses(t *testing.T) {
+	t.Parallel()
 	r := newOutsideRig(t)
 	if d := r.drop(t, filepath.Join(r.out, "notes.txt")); d.Reason != api.ReasonNotImage {
 		t.Errorf("a text file: %q", d.Reason)
@@ -252,6 +256,7 @@ func TestWhatADropOrAPasteRefuses(t *testing.T) {
 }
 
 func TestAnImageThatCannotBeReadKeepsNothing(t *testing.T) {
+	t.Parallel()
 	r := newOutsideRig(t)
 	d := r.drop(t, filepath.Join(r.out, "bad.tif"))
 	if _, err := r.svc.ReadOutside(d.Image.ID); reason(err) != api.ReasonCannotRead {
@@ -273,6 +278,7 @@ func TestAnImageThatCannotBeReadKeepsNothing(t *testing.T) {
 }
 
 func TestSaveWritesANewFileAndNeverOverOne(t *testing.T) {
+	t.Parallel()
 	r := newOutsideRig(t)
 	r.picked = r.out
 	r.plat.Clipboard = []byte("png bytes")
@@ -318,6 +324,7 @@ func (r *outsideRig) savedHasItsRow(t *testing.T, saved api.OutsideSaved) {
 }
 
 func TestForgottenImagesAreGoneAndTheirPicturesToo(t *testing.T) {
+	t.Parallel()
 	r := newOutsideRig(t)
 	d := r.drop(t, filepath.Join(r.out, "x.png"))
 	_, err := r.svc.ReadOutside(d.Image.ID)
@@ -340,6 +347,7 @@ func TestForgottenImagesAreGoneAndTheirPicturesToo(t *testing.T) {
 }
 
 func TestPastedFilesLeftOverAreRemovedAtTheStart(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	left := filepath.Join(dir, "reflib-pasted-123.png")
 	must(t, os.WriteFile(left, []byte("x"), 0o644))

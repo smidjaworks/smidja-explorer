@@ -16,6 +16,7 @@ import (
 // holds of the app's work are tested in internal/app.
 
 func TestTheGovernorHoldsForAGameAndForTheBattery(t *testing.T) {
+	t.Parallel()
 	g := NewGovernor(platformtest.NewFake(), nil, nil)
 	t0 := time.Date(2026, 11, 24, 20, 0, 0, 0, time.UTC)
 	steps := []struct {
@@ -43,6 +44,7 @@ func TestTheGovernorHoldsForAGameAndForTheBattery(t *testing.T) {
 }
 
 func TestASwitchTurnedOffHoldsNothingAndEndsItsHoldAtOnce(t *testing.T) {
+	t.Parallel()
 	g := NewGovernor(platformtest.NewFake(), nil, nil)
 	t0 := time.Date(2026, 11, 25, 20, 0, 0, 0, time.UTC)
 	game, battery := c.Activity{FullScreenBusy: true}, c.Activity{OnBattery: true}
@@ -68,6 +70,7 @@ func TestASwitchTurnedOffHoldsNothingAndEndsItsHoldAtOnce(t *testing.T) {
 }
 
 func TestStoredLimitsMissingOrOutOfBoundsAreTheirDefaults(t *testing.T) {
+	t.Parallel()
 	got := limitsFrom(`{"gpuHoldPct": 50, "quietSeconds": 1, "modelHeadroomMb": 99999}`)
 	want := DefaultLimits
 	want.GPUHoldPct = 50
@@ -80,6 +83,7 @@ func TestStoredLimitsMissingOrOutOfBoundsAreTheirDefaults(t *testing.T) {
 }
 
 func TestTheDefaultLimitsAreInTheirBounds(t *testing.T) {
+	t.Parallel()
 	if outOfRange(DefaultLimits) != nil {
 		t.Error("a default is out of its bounds")
 	}
@@ -87,6 +91,7 @@ func TestTheDefaultLimitsAreInTheirBounds(t *testing.T) {
 
 // Every limit below its least or above its most is refused (ADR 0021).
 func TestEachLimitOutOfItsBoundsIsRefused(t *testing.T) {
+	t.Parallel()
 	for _, f := range limitFields {
 		lo, hi := LimitsMin, LimitsMax
 		for _, v := range []int{*f.of(&lo) - 1, *f.of(&hi) + 1} {
@@ -103,6 +108,7 @@ func TestEachLimitOutOfItsBoundsIsRefused(t *testing.T) {
 // owner's pause decided while a look still tells its release is told last,
 // and the work stays held.
 func TestChangesAreToldInTheOrderTheyWereDecided(t *testing.T) {
+	t.Parallel()
 	plat := platformtest.NewFake()
 	plat.Now.OnBattery = true
 	var mu sync.Mutex

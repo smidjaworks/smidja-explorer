@@ -18,6 +18,7 @@ func (s *seqLib) labelsNow(t *testing.T) []c.SequenceLabel {
 }
 
 func TestTheOwnersAnswersAreKeptAsLabelledPairs(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.images(t, map[string]int{"knight_rough.png": 0, "knight_lines.png": 1, "knight_final.png": 2, "fox 1.png": 500, "fox 2.png": 900})
 	s.pass(t)
@@ -52,6 +53,7 @@ func TestTheOwnersAnswersAreKeptAsLabelledPairs(t *testing.T) {
 }
 
 func TestAnAnswerStandsWhenItsPairsCannotBeKept(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.images(t, map[string]int{"elf_sketch.png": 0, "elf_final.png": 1})
 	s.pass(t)

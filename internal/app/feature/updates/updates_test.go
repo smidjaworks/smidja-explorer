@@ -29,7 +29,9 @@ import (
 )
 
 // releaseServer is a fake GitHub: the newest release, its SHA256SUMS
-// signed with a test key, and its installer. Nothing reaches GitHub.
+// signed with a test key, and its installer. Nothing reaches GitHub. The
+// tests that download from it run one at a time: a dozen downloads at once
+// over loopback stall behind a machine's web shield.
 type releaseServer struct {
 	srv       *httptest.Server
 	key       ed25519.PublicKey
@@ -152,6 +154,7 @@ func waitDownload(t *testing.T, u *Updates, state string) api.UpdateStatus {
 }
 
 func TestWithoutAnAddressUpdatesAreOffAndNothingIsAsked(t *testing.T) {
+	t.Parallel()
 	k, _ := updatesCore(t, nil, nil)
 	if st := k.Updates.Status(); st.On {
 		t.Fatal("on without an address")
@@ -401,6 +404,7 @@ func TestAPortableCopyOnlyOpensTheReleasePage(t *testing.T) {
 }
 
 func TestOnlyAnInstalledCopyHasItsUninstaller(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if InstalledCopy(dir) {
 		t.Fatal("installed without an uninstaller")
@@ -414,6 +418,7 @@ func TestOnlyAnInstalledCopyHasItsUninstaller(t *testing.T) {
 }
 
 func TestTheInstallersResultSaysWhyAnUpdateDidNotGoIn(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	write := func(name, body string) {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
@@ -450,6 +455,7 @@ func TestTheInstallersResultSaysWhyAnUpdateDidNotGoIn(t *testing.T) {
 }
 
 func TestAnInstallWaitsForACopyOfTheLibraryAndMetadataFiles(t *testing.T) {
+	t.Parallel()
 	k, _ := updatesCore(t, nil, nil)
 	for _, kind := range []string{api.JobCopy, api.JobMetadata} {
 		line := k.Jobs.Line(kind, "")

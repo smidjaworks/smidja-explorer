@@ -91,6 +91,7 @@ func (p *paletteLib) palette(t *testing.T, id c.FileID) (c.Palette, bool) {
 // While the work is held a thumbnail made only wakes the job, which makes
 // the palette once it may.
 func TestAThumbnailMadeWhileHeldWaitsForTheJob(t *testing.T) {
+	t.Parallel()
 	p := newPaletteLib(t)
 	id := p.image(t, "a.webp")
 	p.held = true
@@ -109,6 +110,7 @@ func TestAThumbnailMadeWhileHeldWaitsForTheJob(t *testing.T) {
 // first; one whose thumbnail cannot be read gets none, so it is not read
 // again; one with no thumbnail waits for it.
 func TestThePaletteJobFillsInTheLibrary(t *testing.T) {
+	t.Parallel()
 	p := newPaletteLib(t)
 	first := p.image(t, "first.webp")
 	broken := p.image(t, "broken.png")
@@ -134,6 +136,7 @@ func TestThePaletteJobFillsInTheLibrary(t *testing.T) {
 
 // A pass waits while the work is held and ends with its context.
 func TestThePaletteJobWaitsWhileHeld(t *testing.T) {
+	t.Parallel()
 	p := newPaletteLib(t)
 	id := p.image(t, "a.webp")
 	must(t, p.store.Put(tctx, id, c.ThumbNormal, "v1", p.thumbs))
@@ -149,6 +152,7 @@ func TestThePaletteJobWaitsWhileHeld(t *testing.T) {
 }
 
 func TestThePaletteServiceSaysAFilesPaletteAndThoseLikeIt(t *testing.T) {
+	t.Parallel()
 	p := newPaletteLib(t)
 	s := NewPaletteService(p.b, paletteExts)
 	red, _ := palette.FromHex("#ff0000")
@@ -179,6 +183,7 @@ func TestThePaletteServiceSaysAFilesPaletteAndThoseLikeIt(t *testing.T) {
 }
 
 func TestTheRowsOfAColourSearchComeWithTheirPalettes(t *testing.T) {
+	t.Parallel()
 	p := newPaletteLib(t)
 	s := NewPaletteService(p.b, paletteExts)
 	red, _ := palette.FromHex("#ff0000")
@@ -203,6 +208,7 @@ func TestTheRowsOfAColourSearchComeWithTheirPalettes(t *testing.T) {
 }
 
 func TestClosenessFollowsTheLimits(t *testing.T) {
+	t.Parallel()
 	for d, want := range map[int]string{
 		0: api.CloseVery, palette.VeryClose - 1: api.CloseVery, palette.VeryClose: api.CloseNear, palette.Close: api.CloseSomewhat,
 	} {

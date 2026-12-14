@@ -96,6 +96,7 @@ func stepNames(seq *api.Sequence) []string {
 }
 
 func TestTheJobSuggestsAndLeavesWhatTheOwnerSaid(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.images(t, map[string]int{
 		"knight_lines.png": 1, "knight_rough.png": 0, "knight_final.png": 3, "elf_sketch.png": 50, "elf_final.png": 52,
@@ -134,6 +135,7 @@ func TestTheJobSuggestsAndLeavesWhatTheOwnerSaid(t *testing.T) {
 }
 
 func TestAPassReplacesWhatItIsNoLongerSureOf(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.images(t, map[string]int{"photo_01.png": 0, "photo_02.png": 1, "mine_a.png": 5, "mine_b.png": 6, "stray.png": 7})
 	old := []c.FinderRef{{Name: "rules", Version: 1}}
@@ -153,6 +155,7 @@ func TestAPassReplacesWhatItIsNoLongerSureOf(t *testing.T) {
 }
 
 func TestAFolderDroppedMeanwhileDoesNotStopTheJob(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.job.stale = false
 	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1})
@@ -164,6 +167,7 @@ func TestAFolderDroppedMeanwhileDoesNotStopTheJob(t *testing.T) {
 }
 
 func TestAWalkOfAWholeFolderHasEveryFolderLookedAt(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.job.stale = false
 	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1})
@@ -175,6 +179,7 @@ func TestAWalkOfAWholeFolderHasEveryFolderLookedAt(t *testing.T) {
 }
 
 func TestAFolderIsLookedAtAgainWhenAFinderChanges(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1})
 	must(t, s.job.pass(tctx)) // at start: every folder, none looked at yet
@@ -194,6 +199,7 @@ func TestAFolderIsLookedAtAgainWhenAFinderChanges(t *testing.T) {
 }
 
 func TestTheFindersAreJoined(t *testing.T) {
+	t.Parallel()
 	s := newSeqLibWith(t)
 	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1, "other.png": 300, "more.png": 600})
 	fake := seqtest.Fake{Called: "fake", At: 3, Signals: "likeness", Sets: [][]c.FileID{
@@ -224,6 +230,7 @@ func TestTheFindersAreJoined(t *testing.T) {
 }
 
 func TestTheJobReadsTheImageVectors(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.core.Vectors = vectors.NewMemory()
 	must(t, s.core.Lib.PutModel(tctx, c.InstalledModel{ID: "siglip", Role: c.RoleEmbedderImage, Manifest: json.RawMessage(`{}`), State: c.ModelReady}))
@@ -240,6 +247,7 @@ func TestTheJobReadsTheImageVectors(t *testing.T) {
 }
 
 func TestMakingASequenceByHand(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.images(t, map[string]int{"knight_rough.png": 0, "knight_lines.png": 60, "knight_final.png": 120, "other.png": 300})
 	made, err := s.api.Make([]int64{int64(s.ids["knight_lines.png"]), int64(s.ids["knight_rough.png"]), int64(s.ids["knight_final.png"])})
@@ -276,6 +284,7 @@ func TestMakingASequenceByHand(t *testing.T) {
 }
 
 func TestMadeNames(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		names []string
 		want  string
@@ -291,6 +300,7 @@ func TestMadeNames(t *testing.T) {
 }
 
 func TestTheFilmPicksAndAnswers(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1, "Other.png": 2, "another.png": 3})
 	s.pass(t)
@@ -311,6 +321,7 @@ func TestTheFilmPicksAndAnswers(t *testing.T) {
 }
 
 func TestTheSequencesTabListsEverySuggestionTheSurestFirst(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.images(t, map[string]int{
 		"knight_rough.png": 0, "knight_lines.png": 1, "knight_final.png": 3, "elf_sketch.png": 50, "elf_final.png": 52, "photo.png": 0,
@@ -363,6 +374,7 @@ func (f failing) Find(context.Context, []c.SequencePicture, func(a, b c.FileID) 
 // ones after it are due again: the next pass, with a finder that works,
 // looks at them without being told (docs/failure-paths.md).
 func TestAFinderErrorPutsTheFoldersDueAgain(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.job.stale = false
 	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1})

@@ -16,6 +16,7 @@ import (
 )
 
 func TestTheFileLogsEntriesAndADaysSummary(t *testing.T) {
+	t.Parallel()
 	u, _, _ := newUndoing(t)
 	logs := t.TempDir()
 	lg := audit.NewLog(logs)
@@ -68,6 +69,7 @@ func mkdirLines(t time.Time, seq, n int) string {
 }
 
 func TestTheFileLogsSummaryOfARangeOfDaysReadsTheOlderFiles(t *testing.T) {
+	t.Parallel()
 	u, _, _ := newUndoing(t)
 	logs := t.TempDir()
 	u.UseFileLog(audit.NewLog(logs), nil, nil)
@@ -107,6 +109,7 @@ func TestTheFileLogsSummaryOfARangeOfDaysReadsTheOlderFiles(t *testing.T) {
 
 // The codes the file log's reader makes are the ones the API names.
 func TestTheFileLogsCodesMatch(t *testing.T) {
+	t.Parallel()
 	if audit.KindChange != api.FileLogChange || audit.KindRead != api.FileLogRead || audit.Unfinished != api.FileLogUnfinished {
 		t.Error("the kinds or results differ")
 	}
@@ -116,6 +119,7 @@ func TestTheFileLogsCodesMatch(t *testing.T) {
 // the source of one that failed, the folder of a file sent to the recycle
 // bin, the folder of a file gone since; an entry not in the log is not found.
 func TestShowTheFileOfAnEntry(t *testing.T) {
+	t.Parallel()
 	u, plat, root := newUndoing(t)
 	logs := t.TempDir()
 	u.UseFileLog(audit.NewLog(logs), nil, nil)
@@ -152,6 +156,7 @@ func TestShowTheFileOfAnEntry(t *testing.T) {
 // An unfinished change of this run still runs; one of a run before, the
 // app stopped during it. The reading is told file by file.
 func TestAnUnfinishedChangeOfThisRunStillRuns(t *testing.T) {
+	t.Parallel()
 	u, _, _ := newUndoing(t)
 	logs := t.TempDir()
 	var told []api.FileLogReading
@@ -180,6 +185,7 @@ func TestAnUnfinishedChangeOfThisRunStillRuns(t *testing.T) {
 // unfinished is one the app stopped during, the same change of this run
 // still runs. Each run knows only its own actions.
 func TestAnUnfinishedChangeOfAnEarlierRunIsNotRunning(t *testing.T) {
+	t.Parallel()
 	u, _, _ := newUndoing(t)
 	logs := t.TempDir()
 	u.UseFileLog(audit.NewLog(logs), nil, nil)
@@ -208,6 +214,7 @@ func TestAnUnfinishedChangeOfAnEarlierRunIsNotRunning(t *testing.T) {
 // seen and the size before, counted apart in the summary; FileOf finds
 // the library's file at its path.
 func TestTheFileLogsChangesSeenOutside(t *testing.T) {
+	t.Parallel()
 	u, _, root := newUndoing(t)
 	lg := audit.NewLog(t.TempDir())
 	t.Cleanup(func() { _ = lg.Close() })
@@ -260,6 +267,7 @@ func hideSub(t *testing.T, u *Undoing, root string) c.Dir {
 // The log keeps the line of what is hidden, so that something was done is
 // told, and leaves every path out of it; found by a path, it is not there.
 func TestTheLogNamesNothingHidden(t *testing.T) {
+	t.Parallel()
 	u, _, root := newUndoing(t)
 	logs := t.TempDir()
 	u.UseFileLog(audit.NewLog(logs), nil, nil)
@@ -286,6 +294,7 @@ func TestTheLogNamesNothingHidden(t *testing.T) {
 }
 
 func TestTheHistoryNamesNothingHidden(t *testing.T) {
+	t.Parallel()
 	u, _, root := newUndoing(t)
 	d := hideSub(t, u, root)
 	for _, st := range []c.Step{

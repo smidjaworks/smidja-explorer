@@ -9,6 +9,7 @@ import (
 )
 
 func TestAWalkAskedForWhileItStopsRunsOnceMore(t *testing.T) {
+	t.Parallel()
 	k, _ := newBrowser(t, memlib.New())
 	w := k.Walks
 	w.running[7] = walking{path: "x", cancel: func() {}}

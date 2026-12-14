@@ -215,6 +215,7 @@ func dbOK(t *testing.T, err error) {
 // the state the run left. The ticks run on the clock of a bubble
 // (testing/synctest).
 func TestEveryCallsNothingOnceStopped(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		var calls atomic.Int64
 		stop := every(time.Millisecond, func() {

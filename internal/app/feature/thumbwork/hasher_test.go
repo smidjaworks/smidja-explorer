@@ -91,6 +91,7 @@ func (h *hashLib) row(t *testing.T, path string) (c.File, bool) {
 // A library file over the pre-hash limit waits until a missing file with
 // an MD5 has its size; one at the limit is hashed ahead of a move.
 func TestALargeFileIsHashedOnlyOnDemand(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	h := newHashLib(t)
 	h.hash.limit = 1000
@@ -119,6 +120,7 @@ func TestALargeFileIsHashedOnlyOnDemand(t *testing.T) {
 // A new file outside the library folders is hashed only once a missing
 // file has its size; an image the probe reads is left to the probe.
 func TestAFreshFileIsHashedOnlyForAMissingTwin(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	h := newHashLib(t)
 	away := h.write(t, "visited/x.mp4", 100)
@@ -143,6 +145,7 @@ func TestAFreshFileIsHashedOnlyForAMissingTwin(t *testing.T) {
 
 // Hashing a file of many chunks stops within a chunk when told to.
 func TestHashingStopsWithinAChunk(t *testing.T) {
+	t.Parallel()
 	h := newHashLib(t)
 	path := h.write(t, "lib/big.mp4", 2*hashChunk+1)
 	ctx, cancel := context.WithCancel(tctx)
@@ -169,6 +172,7 @@ func always(context.Context) bool { return true }
 // While the work is held the file is closed: the owner can move it, and
 // the hashing goes on where it was once the file is back as it was.
 func TestHashingClosesTheFileWhileHeld(t *testing.T) {
+	t.Parallel()
 	h := newHashLib(t)
 	path := h.write(t, "lib/big.mp4", 2*hashChunk+1)
 	body, err := os.ReadFile(path)
@@ -191,6 +195,7 @@ func TestHashingClosesTheFileWhileHeld(t *testing.T) {
 
 // A file changed while the work was held is given up for now.
 func TestHashingGivesUpAFileChangedWhileHeld(t *testing.T) {
+	t.Parallel()
 	h := newHashLib(t)
 	path := h.write(t, "lib/big.mp4", 2*hashChunk+1)
 	chunks := 0
@@ -221,6 +226,7 @@ func (l *listedFrom) Unhashed(ctx context.Context, skip []string, maxSize int64,
 // there, not from the first file, and comes round once for a file found
 // behind it.
 func TestAKickedPassGoesOnFromItsCursor(t *testing.T) {
+	t.Parallel()
 	h := newHashLib(t)
 	listed := &listedFrom{Library: h.lib}
 	h.hash.lib = listed
@@ -265,6 +271,7 @@ func TestAKickedPassGoesOnFromItsCursor(t *testing.T) {
 // The hashing's line of the Queue knows its total from the start: the
 // twins and the library's files still to read.
 func TestTheHashingLineKnowsItsTotal(t *testing.T) {
+	t.Parallel()
 	h := newHashLib(t)
 	h.write(t, "lib/a.mp4", 100)
 	h.write(t, "lib/b.tga", 200)

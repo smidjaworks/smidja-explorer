@@ -133,6 +133,7 @@ func synthLibrary(t *testing.T, k *rig, root string, files []synthFile) map[stri
 // Done when (ADR 0043): files with recorded origins and known names come
 // out as the right sites and posts, and fall into the expected batches.
 func TestSourcesDoneWhen(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
 	writeSynth(t, root, files)
@@ -227,6 +228,7 @@ func checkBatches(t *testing.T, svc *SourceService, ids map[string]c.FileID, wan
 
 // New files are grouped around their time; a labelled batch takes none.
 func TestSourcesGroupNewFilesAroundThem(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
 	writeSynth(t, root, files)
@@ -276,6 +278,7 @@ func TestSourcesGroupNewFilesAroundThem(t *testing.T) {
 // A file's first read by the worker, when its name carries an MD5, has
 // its sources read again.
 func TestProbedNameWithMD5IsReadAgain(t *testing.T) {
+	t.Parallel()
 	k, _, root := newRigAt(t)
 	src := NewSources(k.Lib, k.Files, aRun())
 	k.UseSources(src)
@@ -320,6 +323,7 @@ func dirsOf(t *testing.T, k *rig, root string, names ...string) []c.DirID {
 // Only files in library folders are read: not those of a folder the owner
 // browses, even when the scans found it or a file there was probed.
 func TestSourcesReadLibraryFoldersOnly(t *testing.T) {
+	t.Parallel()
 	k, _, root := newRigAt(t)
 	src := NewSources(k.Lib, k.Files, aRun())
 	k.UseSources(src)
@@ -360,6 +364,7 @@ func TestSourcesReadLibraryFoldersOnly(t *testing.T) {
 // The panel says what named each file's site, and a pass that read files
 // sends sources.changed, as does a label.
 func TestSourcesSayWhatFoundTheSite(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
 	writeSynth(t, root, files)
@@ -398,6 +403,7 @@ func TestSourcesSayWhatFoundTheSite(t *testing.T) {
 // that answered, marked older when another is installed now; one removed
 // with what it found kept still shows.
 func TestFileSourceSaysWhichExtensionFoundIt(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
 	writeSynth(t, root, files)
@@ -438,6 +444,7 @@ func TestFileSourceSaysWhichExtensionFoundIt(t *testing.T) {
 // the panel, as the sites and batches leave it out; back in, it shows
 // them again.
 func TestFileSourceOfAFolderOutsideTheLibrary(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
 	writeSynth(t, root, files)
@@ -471,6 +478,7 @@ func TestFileSourceOfAFolderOutsideTheLibrary(t *testing.T) {
 // padded with NULs, a JSON sidecar with "\u0000", a UTF-16 text sidecar.
 // Folder names with characters SQL quotes are read as any other.
 func TestSourcesReadTextWithNulCharacters(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	root := filepath.Join(t.TempDir(), "not library", "lib! 'one' [x]")
 	host, post := "https://i.pximg.net/img-original/111_p0.png", "https://www.pixiv.net/artworks/111"
@@ -510,6 +518,7 @@ func TestSourcesReadTextWithNulCharacters(t *testing.T) {
 // beside "x.reflib.png", and is skipped, while "y.json" beside "y.png"
 // is read.
 func TestSourcesSkipTheAppsOwnMetadataFiles(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := []synthFile{{dir: "a", name: "x.reflib.png"}, {dir: "a", name: "y.png", minute: 1}}
 	for _, f := range files {
@@ -550,6 +559,7 @@ func (l failingSaves) SaveSourceRead(ctx context.Context, r c.SourceRead) error 
 // A file whose read cannot be saved fails alone: the pass reads the
 // others and goes on to group them.
 func TestSourcesOneFailedFileDoesNotStopThePass(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
 	writeSynth(t, root, files)
