@@ -8,9 +8,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
+	"reflib/internal/contracts"
 	"reflib/internal/ownfiles"
 	"reflib/internal/sqlitedb/dbcopy"
 )
@@ -233,7 +233,7 @@ func RemoveBeforeRestore(path string) (int, error) {
 	pending := pendingCopy(path)
 	n := 0
 	for _, c := range all {
-		if strings.EqualFold(c.Path, pending) {
+		if contracts.SamePath(c.Path, pending) {
 			continue
 		}
 		if err := removeSet(c.Path); err != nil {
@@ -258,7 +258,7 @@ func pruneBeforeRestore(path string) {
 		if extra == 0 {
 			return
 		}
-		if strings.EqualFold(c.Path, pending) {
+		if contracts.SamePath(c.Path, pending) {
 			continue
 		}
 		if err := removeSet(c.Path); err != nil {

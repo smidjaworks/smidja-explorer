@@ -102,7 +102,7 @@ func sureOf(s c.Sequence) string {
 func filterSequences(list []listedSequence, q api.SequenceQuery) []listedSequence {
 	find := tagkey.Fold(strings.TrimSpace(q.Find))
 	return slices.DeleteFunc(slices.Clone(list), func(l listedSequence) bool {
-		if q.Folder != "" && !strings.EqualFold(l.folder, q.Folder) {
+		if q.Folder != "" && !c.SamePath(l.folder, q.Folder) {
 			return true
 		}
 		return find != "" && !strings.Contains(tagkey.Fold(l.seq.Name), find) && !strings.Contains(tagkey.Fold(l.folder), find)

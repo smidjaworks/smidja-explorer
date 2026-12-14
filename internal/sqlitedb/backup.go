@@ -10,6 +10,7 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/contracts"
 	"reflib/internal/sqlitedb/dbcopy"
 )
 
@@ -147,7 +148,7 @@ func pruneCopies(path, kind string, keep int) error {
 		if extra <= 0 {
 			break
 		}
-		if strings.EqualFold(c.Path, pending) {
+		if contracts.SamePath(c.Path, pending) {
 			continue
 		}
 		if err := removeIfThere(c.Path); err != nil {

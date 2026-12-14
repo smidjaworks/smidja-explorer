@@ -180,7 +180,7 @@ func movePaths(ctx context.Context, tx bun.Tx, from, to string) error {
 		return err
 	}
 	for _, r := range rows {
-		if len(r.Path) < len(from) || !strings.EqualFold(r.Path[:len(from)], from) {
+		if len(r.Path) < len(from) || !c.SamePath(r.Path[:len(from)], from) {
 			return fmt.Errorf("rename %s: %s is not below it", from, r.Path)
 		}
 		path := to + r.Path[len(from):]

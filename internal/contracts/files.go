@@ -178,6 +178,19 @@ func NameKey(name string) string { return strings.ToLower(name) }
 // without regard to case.
 func PathKey(path string) string { return NameKey(CleanDirPath(path)) }
 
+// SameName says whether a and b spell one file or folder name: the rule of
+// NameKey, without regard to case. It compares by strings.EqualFold, whose
+// simple folding also matches the few letters lower-casing leaves apart
+// (long s and s, final and plain sigma); every other name it decides as
+// NameKey equality does. The rule that names compare without case lives
+// here, in NameKey, PathKey, Within and these two, and nowhere else.
+func SameName(a, b string) bool { return strings.EqualFold(a, b) }
+
+// SamePath says whether a and b spell one path as written, by the rule of
+// SameName. Neither is cleaned: clean them first where they may not be,
+// or compare PathKeys.
+func SamePath(a, b string) bool { return SameName(a, b) }
+
 // Within reports whether path is root or lies below it, compared by PathKey.
 func Within(path, root string) bool {
 	p, r := PathKey(path), PathKey(root)

@@ -7,7 +7,6 @@ import (
 	"maps"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -391,7 +390,7 @@ func (k *Browser) childRow(ctx context.Context, path string) c.DirID {
 		return 0
 	}
 	for _, d := range subs {
-		if !d.Missing && strings.EqualFold(d.Name, filepath.Base(path)) {
+		if !d.Missing && c.SameName(d.Name, filepath.Base(path)) {
 			return d.ID
 		}
 	}

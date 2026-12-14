@@ -136,6 +136,7 @@ pub fn fileFailure(err: os.FileError, path: []const u8, why: *protocol.Failure) 
         error.NotFound => why.fail(.not_found, "{s}: file not found", .{path}),
         error.TooBig => why.fail(.unsupported, "{s}: the file is larger than the limit", .{path}),
         error.ReadFailed => why.fail(.internal, "{s}: the file could not be read", .{path}),
+        error.Unsupported => why.fail(.unsupported, "{s}: files cannot be looked at on this system yet", .{path}),
         error.OutOfMemory => error.OutOfMemory,
     };
 }
