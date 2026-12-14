@@ -13,6 +13,7 @@ import (
 // the statement, from the partial index of the folders and the index of the
 // tag, and the files as it did before (ADR 0079).
 func TestHidingNsfwReadsWhatIsMarkedByIndex(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	for name, q := range map[string]c.Query{
 		"a folder":    {Dirs: []c.DirID{1}},
@@ -39,6 +40,7 @@ func TestHidingNsfwReadsWhatIsMarkedByIndex(t *testing.T) {
 // The marks of a move outside the app are carried from what is marked and
 // missing: with nothing marked no file is read for them.
 func TestCarryingNsfwReadsOnlyWhatIsMarked(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	onNew := planText(l, bound(l, keepOnNew, 1, 1, "a.png"))
 	wantPlan(t, onNew, "SEARCH n USING INDEX sqlite_autoindex_files_1 (dir_id=? AND name_key=?)",
@@ -52,6 +54,7 @@ func TestCarryingNsfwReadsOnlyWhatIsMarked(t *testing.T) {
 // Why a page of files counts is read by their keys, never from every
 // marked file.
 func TestWhyAFileIsNsfwIsReadByItsKey(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	plan := planText(l, bound(l, nsfwOwn, 1))
 	wantPlan(t, plan, "SEARCH f USING INTEGER PRIMARY KEY", "SEARCH nt USING PRIMARY KEY (file_id=? AND tag_id=?)")

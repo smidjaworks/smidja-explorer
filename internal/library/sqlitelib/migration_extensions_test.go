@@ -19,6 +19,7 @@ const extensionSource = "20261231000080"
 // A row from before keeps its columns and has no source; the down script
 // takes the column away and keeps the row; up again works.
 func TestExtensionSourceMigratesUpAndDown(t *testing.T) {
+	t.Parallel()
 	migratesUpAndDown(t, columnMigration{
 		version: extensionSource,
 		row:     `INSERT INTO extensions (id, form, manifest, signer, added_at) VALUES ('dead-links', 'archive', '{}', 'ed25519:k', 1);`,
@@ -95,6 +96,7 @@ const extensionLevel = "20261231000090"
 // A row from before has no level; down takes the column away; up again
 // works.
 func TestExtensionLevelMigratesUpAndDown(t *testing.T) {
+	t.Parallel()
 	migratesUpAndDown(t, columnMigration{
 		version: extensionLevel,
 		row:     `INSERT INTO extensions (id, form, manifest, market_source, added_at) VALUES ('dead-links', 'archive', '{}', 'static', 1);`,
@@ -112,6 +114,7 @@ const extensionTakenOver = "20261231000120"
 // A row from before was not taken over; down takes the column away; up
 // again works.
 func TestExtensionTakenOverMigratesUpAndDown(t *testing.T) {
+	t.Parallel()
 	migratesUpAndDown(t, columnMigration{
 		version: extensionTakenOver,
 		row:     `INSERT INTO extensions (id, form, manifest, market_source, added_at) VALUES ('dead-links', 'archive', '{}', 'static', 1);`,

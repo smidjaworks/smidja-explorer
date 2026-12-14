@@ -128,10 +128,7 @@ func testEveryMethodIsAWriteOrARead(t *testing.T, _ Store) {
 			t.Errorf("%s: in both lists or in neither; a write goes in writeAreas with its areas (ADR 0051 §6)", name)
 		}
 	}
-	called := map[string]bool{}
-	for _, w := range markedWrites {
-		called[w.name] = true
-	}
+	called := calledWrites()
 	for name, areas := range writeAreas {
 		if _, ok := lib.MethodByName(name); !ok {
 			t.Errorf("%s is listed but not a method of the Library", name)
@@ -140,6 +137,7 @@ func testEveryMethodIsAWriteOrARead(t *testing.T, _ Store) {
 			t.Errorf("%s marks %v but is not called in markedWrites", name, areas)
 		}
 	}
+	checkEveryQuietWriteIsRunOrSaidWhy(t)
 }
 
 // told gathers what the library tells.
@@ -691,6 +689,11 @@ func testEachWriteMarksItsAreas(t *testing.T, l Store) {
 			t.Errorf("%s marks nothing in the table but told %v", w.name, got)
 		}
 	}
+	runQuietGroups(t, l, s, func() { s.told.take() }, func(name string) {
+		if got := s.told.take(); got != 0 {
+			t.Errorf("%s marks nothing in the table but told %v", name, got)
+		}
+	})
 }
 
 // heldCounts are the counts the count service holds (ADR 0051 §5), read
@@ -772,6 +775,28 @@ func testNoCountChangesWithoutItsMark(t *testing.T, l Store) {
 	if len(moved) < len(before) {
 		t.Errorf("the writes moved only %d of the %d counts; the test proves little: %v", len(moved), len(before), moved)
 	}
+	checkQuietGroupsMoveNoCount(t, l, s)
+}
+
+// checkQuietGroupsMoveNoCount runs the quiet groups: no count moves by a
+// write that marks nothing. The counts read after a write are those
+// before the next.
+func checkQuietGroupsMoveNoCount(t *testing.T, l Store, s *marksSeed) {
+	t.Helper()
+	var before map[string]heldCount
+	made := func() {
+		before = heldCounts(t, l, s)
+		s.told.take()
+	}
+	runQuietGroups(t, l, s, made, func(name string) {
+		after := heldCounts(t, l, s)
+		for count, now := range after {
+			if !reflect.DeepEqual(before[count].value, now.value) {
+				t.Errorf("%s marks nothing but changed %s:\n before %v\n after  %v", name, count, before[count].value, now.value)
+			}
+		}
+		before = after
+	})
 }
 
 // A write that fails tells nothing and changes nothing.

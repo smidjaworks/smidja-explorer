@@ -2,6 +2,7 @@ package sqlitevec
 
 import (
 	"context"
+	"errors"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -26,17 +27,25 @@ func open(t *testing.T, path string) *Store {
 	return dbtest.Opened(t, Open, path)
 }
 
+// fresh opens a new file named name in the test's folder, a copy of the
+// template.
+func fresh(t *testing.T, name string) *Store {
+	t.Helper()
+	return open(t, dbtest.Template(t, Open, name))
+}
+
 func TestConformance(t *testing.T) {
-	vectest.Run(t, func(t *testing.T) c.VectorStore {
-		return open(t, filepath.Join(t.TempDir(), FileName))
-	})
+	t.Parallel()
+	vectest.Run(t, func(t *testing.T) c.VectorStore { return fresh(t, FileName) })
 }
 
 func TestSchema(t *testing.T) {
+	t.Parallel()
 	dbtest.Run(t, Schema, "vectors", "faces", "faces_seen")
 }
 
 func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "data", FileName)
 	s := open(t, path)
 	frame := c.ViewRef{Kind: c.ViewImage, Index: 3, TimeMs: 4500}
@@ -61,7 +70,8 @@ func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
 }
 
 func TestAVectorTakesTwoBytesPerNumber(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), FileName))
+	t.Parallel()
+	s := fresh(t, FileName)
 	must(t, s.PutVector(ctx, "m", 1, c.ViewRef{Kind: c.ViewImage}, make([]float32, 768)))
 	var size int
 	must(t, s.DB.NewSelect().Model((*vectorRow)(nil)).ColumnExpr("LENGTH(vec)").Scan(ctx, &size))
@@ -73,7 +83,8 @@ func TestAVectorTakesTwoBytesPerNumber(t *testing.T) {
 // A stored value that is not a whole number of halves is reported, not
 // passed on as a shorter vector.
 func TestADamagedVectorIsAnError(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), FileName))
+	t.Parallel()
+	s := fresh(t, FileName)
 	must(t, s.PutVector(ctx, "m", 1, c.ViewRef{Kind: c.ViewImage}, []float32{1, 2}))
 	_, err := s.DB.NewUpdate().Model((*vectorRow)(nil)).Set("vec = ?", []byte{1, 2, 3}).Where("file_id = 1").Exec(ctx)
 	must(t, err)
@@ -86,7 +97,8 @@ func TestADamagedVectorIsAnError(t *testing.T) {
 // Stored points that are not five pairs of numbers are reported, not read
 // as a face.
 func TestDamagedPointsAreAnError(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), FileName))
+	t.Parallel()
+	s := fresh(t, FileName)
 	must(t, s.PutFaces(ctx, "d", 1, c.FileFaces{Width: 8, Height: 8, Faces: []c.Face{{W: 0.5, H: 0.5, Score: 0.9}}}))
 	_, err := s.DB.NewUpdate().Model((*faceRow)(nil)).Set("points = ?", []byte{1, 2, 3}).Where("file_id = 1").Exec(ctx)
 	must(t, err)
@@ -98,7 +110,8 @@ func TestDamagedPointsAreAnError(t *testing.T) {
 // The text model's file has the same schema: its faces' tables are there
 // and stay empty.
 func TestTheTextVectorsFileHasTheFacesTablesEmpty(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), TextFileName))
+	t.Parallel()
+	s := fresh(t, TextFileName)
 	if n, err := s.CountFaces(ctx, "d"); err != nil || n != (c.FaceCounts{}) {
 		t.Errorf("counts in a new %s: %+v, %v", TextFileName, n, err)
 	}
@@ -193,19 +206,10 @@ func TestAWholeLibraryOfVectors(t *testing.T) {
 // A look-alike group's members are read from its index alone, in order,
 // never through every grouped file of the model.
 func TestAGroupsMembersAreReadFromItsIndex(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), FileName))
-	var plan []string
+	t.Parallel()
+	s := fresh(t, FileName)
 	q := groupMembers(s.DB, "m", 1).String()
-	rows, err := s.DB.QueryContext(context.Background(), "EXPLAIN QUERY PLAN "+q)
-	must(t, err)
-	for rows.Next() {
-		var id, parent, unused int
-		var detail string
-		must(t, rows.Scan(&id, &parent, &unused, &detail))
-		plan = append(plan, detail)
-	}
-	must(t, rows.Close())
-	if got := strings.Join(plan, "\n"); got != "SEARCH group_row USING COVERING INDEX lookalike_groups_group (model_id=? AND group_id=?)" {
+	if got := dbtest.Plan(t, s.DB, q); got != "SEARCH group_row USING COVERING INDEX lookalike_groups_group (model_id=? AND group_id=?)" {
 		t.Errorf("the members are read by:\n%s", got)
 	}
 }
@@ -213,6 +217,7 @@ func TestAGroupsMembersAreReadFromItsIndex(t *testing.T) {
 // A kind read is the constant of its name, one string for every vector of
 // that kind; a kind the app does not know comes back as it was stored.
 func TestAViewKindReadIsTheConstant(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []c.ViewKind{c.ViewImage, c.ViewText, c.ViewFace} {
 		read := strings.Clone(string(kind)) // as a scan makes it: a string of its own
 		got := viewKind(read)
@@ -222,5 +227,31 @@ func TestAViewKindReadIsTheConstant(t *testing.T) {
 	}
 	if got := viewKind("page"); got != "page" {
 		t.Errorf("an unknown kind came back as %q", got)
+	}
+}
+
+// A call whose context is cancelled, or a call on a closed store, is an
+// error: never an empty answer, nor a write that seems to have gone
+// through.
+func TestACancelledCallOrAClosedStoreIsAnError(t *testing.T) {
+	t.Parallel()
+	s := fresh(t, FileName)
+	view := c.ViewRef{Kind: c.ViewImage}
+	must(t, s.PutVector(ctx, "m", 1, view, []float32{1, 2}))
+	each := func(c.FileID, c.ViewRef, []float32) error { return nil }
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := s.PutVector(cancelled, "m", 2, view, []float32{1, 2}); !errors.Is(err, context.Canceled) {
+		t.Errorf("a put with its context cancelled: %v", err)
+	}
+	if err := s.EachVector(cancelled, "m", each); !errors.Is(err, context.Canceled) {
+		t.Errorf("a read with its context cancelled: %v", err)
+	}
+	must(t, s.Close())
+	if err := s.EachVector(ctx, "m", each); err == nil {
+		t.Error("a read from a closed store is no error")
+	}
+	if err := s.PutVector(ctx, "m", 2, view, []float32{1, 2}); err == nil {
+		t.Error("a put into a closed store is no error")
 	}
 }
