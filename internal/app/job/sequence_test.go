@@ -37,7 +37,7 @@ func (f *heldFill) fill(_ context.Context, st *api.JobStatus) error {
 // read after: the pill would say a job is left when none is.
 func TestAProgressReadEarlierNeverCarriesALaterRevision(t *testing.T) {
 	f := &heldFill{held: make(chan struct{}), release: make(chan struct{})}
-	board := NewJobBoard(memlib.New())
+	board := NewJobBoard(memlib.New(), Unsettled())
 	board.Line(api.JobThumbnail, "").Fill(f.fill)
 	ev := &testkit.Events{}
 	board.UseEmit(ev.Add)

@@ -13,6 +13,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
+	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 
@@ -398,7 +399,7 @@ var _ c.Tagger = scripted{}
 func TestTheComparisonHasALineInTheQueueWhileItRuns(t *testing.T) {
 	t.Parallel()
 	r := scriptedRigWithFakes(t)
-	b := NewJobBoard(memlib.New())
+	b := NewJobBoard(memlib.New(), job.Unsettled())
 	t.Cleanup(b.Close)
 	r.cmp.Line = b.Line(api.JobCompare, "")
 	lineOf := func() (api.JobStatus, bool) {

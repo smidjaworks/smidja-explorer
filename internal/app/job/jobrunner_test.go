@@ -31,7 +31,7 @@ func (j *haltJob) Halt() { *j.did = append(*j.did, "halt "+j.kind) }
 // of the plan, and what the runner did to them.
 func planRunner() (*JobRunner, *[]string) {
 	did := &[]string{}
-	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
+	r := NewJobRunner(NewJobBoard(memlib.New(), Unsettled()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	for _, p := range jobStarts {
 		r.Add(&haltJob{planJob{kind: p.kind, did: did}})
 	}
@@ -62,7 +62,7 @@ func TestThePlansOrdersHoldTheSameJobs(t *testing.T) {
 // those of the first screen apart.
 func TestTheRunnerStartsInThePlansOrder(t *testing.T) {
 	did := &[]string{}
-	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
+	r := NewJobRunner(NewJobBoard(memlib.New(), Unsettled()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	for _, p := range slices.Backward(jobStarts) {
 		r.Add(&planJob{kind: p.kind, did: did})
 	}
@@ -149,7 +149,7 @@ func TestTheRunnerStopsEveryJobOnce(t *testing.T) {
 // A kick reaches the job of the kind, and no one when none registered.
 func TestTheRunnerKicksByKind(t *testing.T) {
 	did := &[]string{}
-	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
+	r := NewJobRunner(NewJobBoard(memlib.New(), Unsettled()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	r.Add(&planJob{kind: api.JobMerge, did: did})
 	if !r.Kick(api.JobMerge) || r.Kick(api.JobSources) {
 		t.Error("a kick of a job registered said false, or one of none true")
@@ -165,7 +165,7 @@ func TestTheRunnerKicksByKind(t *testing.T) {
 // A job the plan does not know, and a second of a kind, are refused the
 // moment they register.
 func TestTheRunnerRefusesAJobOutsideThePlan(t *testing.T) {
-	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
+	r := NewJobRunner(NewJobBoard(memlib.New(), Unsettled()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	refused := func(j Job) (was bool) {
 		defer func() { was = recover() != nil }()
 		r.Add(j)

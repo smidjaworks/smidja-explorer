@@ -12,7 +12,7 @@ import (
 // sinceBoard is a board on a clock the test moves, with the background
 // state bg says.
 func sinceBoard(bg *api.BackgroundState) (*JobBoard, *time.Time) {
-	b := NewJobBoard(memlib.New())
+	b := NewJobBoard(memlib.New(), Unsettled())
 	clock := time.UnixMilli(1_000_000)
 	b.now = func() time.Time { return clock }
 	b.UseState(func() api.BackgroundState { return *bg })
