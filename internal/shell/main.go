@@ -11,7 +11,8 @@
 // Explorer (filedrop.go); the updates' address and key (updates.go); the
 // pipe of MCP and smidja (assistants.go); the snapshots of the metrics in
 // logs/metrics.jsonl, every five minutes and at quit (metrics.go); REFLIB_PLACES and REFLIB_BACKGROUND,
-// the windows out of sight for a check; the owner's files under the file log
+// the windows out of sight for a check; the web view kept off the network,
+// under the page's policy and the canvases' (offline.go); the owner's files under the file log
 // (gateway.go). The built UI and the tray's icons are embedded by frontend
 // and build/tray, as an embed cannot reach a parent folder.
 package shell
@@ -155,6 +156,7 @@ func fatal(what string, err error) {
 // runs until the app quits.
 func (sh *shell) run(plat contracts.Platform, placed string) error {
 	opts := sh.options()
+	offlineWebView(&opts)
 	backgroundApp(&opts, sh.dataDir)
 	sh.wails = application.New(opts)
 	defer keepBehind(sh.desk)()

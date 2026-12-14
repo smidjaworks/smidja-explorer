@@ -1,0 +1,18 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [1],
+  "app": "explorer",
+  "profile": [1],
+  "id": "frame-check",
+  "version": "1.0.0",
+  "publisher": { "id": "livecheck", "name": "Live check" },
+  "license": "MIT",
+  "name": { "en": "Frame check" },
+  "about": { "en": "A tool tab with a canvas component that tries to leave its closed frame, for the frame's isolation check: its tool counts every request that arrives." },
+  "icon": "archive",
+  "permissions": ["ui.tab"],
+  "hooks": ["view", "action", "canvas.call"],
+  "places": [{ "id": "frame", "in": "tab", "title": { "en": "Frame trap" } }],
+  "components": [{ "id": "isolation", "entry": "components/isolation/index.html", "height": 240 }],
+  "checksKey": true
+}

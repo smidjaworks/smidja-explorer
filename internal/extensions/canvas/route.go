@@ -146,7 +146,9 @@ type Header struct{ Name, Value string }
 // another component; with no origin known it loads nothing but what is
 // inline. The sandbox is said again here, so the document is closed
 // whatever frames it: scripts, and nothing else (no same origin, no forms,
-// no pop-ups, no top navigation).
+// no pop-ups, no top navigation). No policy of the frame stops it going
+// elsewhere itself; the page's (PagePolicy) does. Its names are not looked
+// up ahead either (X-DNS-Prefetch-Control).
 func Headers(origin, folder string) []Header {
 	self := ""
 	if origin != "" && strings.HasPrefix(folder, Prefix) && strings.HasSuffix(folder, "/") {
@@ -163,6 +165,7 @@ func Headers(origin, folder string) []Header {
 		{"Content-Security-Policy", csp},
 		{"X-Content-Type-Options", "nosniff"},
 		{"Referrer-Policy", "no-referrer"},
+		{"X-DNS-Prefetch-Control", "off"},
 		{"Cache-Control", "no-store"},
 	}
 }
