@@ -290,11 +290,15 @@ func walkSettings(r *leakRig, ctx context.Context, out map[string]leakCall) {
 	lib := NewLibraryService(r.core)
 	out["Library.PictureFailure"] = each(one, lib.PictureFailure)
 	store := datafolder.NewStorageService(r.core.Data)
-	out["Storage.MeasureStorage"] = func() (any, error) {
-		v, err := store.MeasureStorage()
-		v.Duplicates = api.StorageDuplicates{} // of the slow part, read above
-		v.Measuring = false
-		return v, err
-	}
-	out["Storage.Storage"] = func() (any, error) { v, err := store.Storage(); return v, err }
+	out["Storage.MeasureStorage"] = func() (any, error) { return quickPart(store.MeasureStorage()) }
+	out["Storage.Storage"] = func() (any, error) { return quickPart(store.Storage()) }
+}
+
+// quickPart is a measurement of the data folder without its slow part,
+// which a background pass fills in on its own time (the duplicates' sum):
+// both rigs' answers then hold what was measured at once, whenever asked.
+func quickPart(v api.Storage, err error) (any, error) {
+	v.Duplicates = api.StorageDuplicates{}
+	v.Measuring = false
+	return v, err
 }

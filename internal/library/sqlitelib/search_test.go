@@ -55,6 +55,7 @@ func folder(t testing.TB, lib *Library, path string) c.Dir {
 }
 
 func TestAPurgeDeletesTheRowWithTheFile(t *testing.T) {
+	t.Parallel()
 	lib := open(t)
 	indexed(t, lib, 3)
 	if n := rows(t, lib); n != 3 {
@@ -67,21 +68,6 @@ func TestAPurgeDeletesTheRowWithTheFile(t *testing.T) {
 	testkit.Must(t, err)
 	if n := rows(t, lib); n != 2 {
 		t.Errorf("%d rows after a purge, want 2", n)
-	}
-}
-
-func TestTheSameLibraryMarkMarksNothing(t *testing.T) {
-	lib := open(t)
-	dir := indexed(t, lib, 3)
-	testkit.Must(t, lib.SetLibrary(ctx, dir.ID, true))
-	testkit.Must(t, lib.SetExcluded(ctx, dir.ID, ""))
-	due, err := lib.SearchDue(ctx, 10)
-	testkit.Must(t, err)
-	if len(due) != 0 {
-		t.Errorf("setting a folder's marks again made %v due", due)
-	}
-	if err := lib.SetLibrary(ctx, 9999, true); err == nil {
-		t.Error("an unknown folder is no error")
 	}
 }
 

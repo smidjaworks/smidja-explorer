@@ -121,3 +121,17 @@ func TestDistinctKeepsTheFirstOfEach(t *testing.T) {
 		t.Error("nil for an empty slice")
 	}
 }
+
+func TestKeyedKeepsTheLaterOfAKey(t *testing.T) {
+	type row struct {
+		key  string
+		seen int
+	}
+	got := Keyed([]row{{"a", 1}, {"b", 2}, {"a", 3}}, func(r row) string { return r.key })
+	if len(got) != 2 || got["a"].seen != 3 || got["b"].seen != 2 {
+		t.Errorf("Keyed: %v", got)
+	}
+	if empty := Keyed([]row(nil), func(r row) string { return r.key }); empty == nil || len(empty) != 0 {
+		t.Errorf("Keyed of nothing: %v, want an empty map", empty)
+	}
+}

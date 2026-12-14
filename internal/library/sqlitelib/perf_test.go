@@ -15,6 +15,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"reflib/internal/search"
+	"reflib/internal/sqlitedb/dbtest"
 	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
@@ -142,19 +143,13 @@ func timeCase(t *testing.T, l *Library, pc perfCase) (time.Duration, int) {
 
 // planText is the plan of a statement, one step a line.
 func planText(l *Library, q string) string {
-	rows, err := l.db.QueryContext(ctx, "EXPLAIN QUERY PLAN "+q)
+	steps, err := dbtest.PlanSteps(ctx, l.db, q)
 	if err != nil {
 		return "      plan: " + err.Error()
 	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var id, parent, unused int
-		var detail string
-		if err := rows.Scan(&id, &parent, &unused, &detail); err != nil {
-			return "      plan: " + err.Error()
-		}
-		out = append(out, fmt.Sprintf("      %d/%d %s", id, parent, detail))
+	out := make([]string, len(steps))
+	for i, s := range steps {
+		out[i] = fmt.Sprintf("      %d/%d %s", s.ID, s.Parent, s.Detail)
 	}
 	return strings.Join(out, nl)
 }
@@ -271,6 +266,7 @@ func scanCases() []perfCase {
 // with its statistics: each reads its own index, not every file, and the
 // hasher's page is not sorted. A check of the plans only, no timing.
 func TestScanPlansOnTheSeededLibrary(t *testing.T) {
+	t.Parallel()
 	src := os.Getenv("REFLIB_PERF_DB")
 	if src == "" {
 		t.Skip("REFLIB_PERF_DB names no seeded library.db")
@@ -294,6 +290,7 @@ func TestScanPlansOnTheSeededLibrary(t *testing.T) {
 // the seeded library, with its statistics: each batch's members by its
 // index and each file by its key. A check of the plan only, no timing.
 func TestBatchPicturesPlanOnTheSeededLibrary(t *testing.T) {
+	t.Parallel()
 	src := os.Getenv("REFLIB_PERF_DB")
 	if src == "" {
 		t.Skip("REFLIB_PERF_DB names no seeded library.db")

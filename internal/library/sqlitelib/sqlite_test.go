@@ -2,6 +2,7 @@ package sqlitelib
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"testing"
@@ -18,6 +19,7 @@ import (
 var ctx = context.Background()
 
 func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "data", FileName)
 	lib, err := Open(ctx, path)
 	testkit.Must(t, err)
@@ -61,10 +63,12 @@ func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
 // The schema of library.db passes what every schema must, the copy before
 // a change included.
 func TestTheSchema(t *testing.T) {
-	dbtest.Run(t, Schema, "dirs", "files", "jobs", "tags")
+	t.Parallel()
+	dbtest.Run(t, Schema, plannedTables...)
 }
 
 func TestDeletingAFolderTakesItsRowsAlong(t *testing.T) {
+	t.Parallel()
 	lib := open(t)
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	lib.SetClock(func() time.Time { return now })
@@ -148,10 +152,9 @@ func manyImages(n int) []c.ScanEntry {
 // A scheduled copy holds what was written, even what is still in the
 // write-ahead log, and opens as a library of its own.
 func TestAScheduledCopyHoldsTheLibrary(t *testing.T) {
-	path := filepath.Join(t.TempDir(), FileName)
-	lib, err := Open(ctx, path)
-	testkit.Must(t, err)
-	defer lib.Close()
+	t.Parallel()
+	path := dbtest.Template(t, Open, FileName)
+	lib := dbtest.Opened(t, Open, path)
 	testkit.Must(t, lib.UpsertScan(ctx, t.TempDir(), []c.ScanEntry{{Name: "A.png", Kind: c.KindImage, Size: 7}}))
 	name, err := lib.ScheduledCopy(ctx, 7)
 	testkit.Must(t, err)
@@ -163,5 +166,38 @@ func TestAScheduledCopyHoldsTheLibrary(t *testing.T) {
 	defer copied.Close()
 	if ids, err := copied.QueryIDs(ctx, c.Query{}); err != nil || len(ids) != 1 {
 		t.Errorf("the copy holds %v, %v", ids, err)
+	}
+}
+
+// A call whose context is cancelled, or a call on a closed library, is an
+// error: never an empty answer, nor a write that seems to have gone
+// through, and it tells no change.
+func TestACancelledCallOrAClosedLibraryIsAnError(t *testing.T) {
+	t.Parallel()
+	lib := open(t)
+	var told c.Area
+	lib.OnChange(func(ch c.Change) { told |= ch.Areas })
+	dir := filepath.Join(t.TempDir(), "pics")
+	entries := []c.ScanEntry{{Name: "a.png", Kind: c.KindImage, Size: 1}}
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := lib.UpsertScan(cancelled, dir, entries); !errors.Is(err, context.Canceled) {
+		t.Errorf("a scan with its context cancelled: %v", err)
+	}
+	if ids, err := lib.QueryIDs(cancelled, c.Query{}); !errors.Is(err, context.Canceled) {
+		t.Errorf("a query with its context cancelled: %v, %v", ids, err)
+	}
+	if told != 0 {
+		t.Errorf("a cancelled write told %v", told)
+	}
+	testkit.Must(t, lib.Close())
+	if err := lib.UpsertScan(ctx, dir, entries); err == nil {
+		t.Error("a scan into a closed library is no error")
+	}
+	if ids, err := lib.QueryIDs(ctx, c.Query{}); err == nil {
+		t.Errorf("a query of a closed library: %v, no error", ids)
+	}
+	if told != 0 {
+		t.Errorf("a write into a closed library told %v", told)
 	}
 }
