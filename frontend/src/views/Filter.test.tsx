@@ -86,7 +86,8 @@ describe("a folder with everything filtered out", () => {
     render(<Folder />);
     filtering.setFilterText("no such name");
     await typingStopped();
-    fireEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
+    await screen.findByText("Nothing matches these filters");
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await vi.waitFor(() => expect(s.ids.value.length).toBe(3));
     expect(screen.queryByText("Nothing matches these filters")).toBeNull();
   });
@@ -100,6 +101,8 @@ describe("a folder with everything filtered out", () => {
     screen.getByText(
       "Files you add here appear by themselves. Drop files here from Explorer to copy them in; hold Shift to move them.",
     );
+    expect(screen.queryByText("Nothing matches these filters")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   });
 });
 
