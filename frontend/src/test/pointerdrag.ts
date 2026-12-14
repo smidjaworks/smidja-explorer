@@ -5,6 +5,7 @@
 
 import { act } from "@testing-library/preact";
 import { vi } from "vitest";
+import { actFlush } from "./flush";
 
 /** The items of a DataTransfer as Chromium lists them: a file by its type, a string by its format. */
 class Items extends Array<{ kind: string; type: string }> {
@@ -93,30 +94,23 @@ export function pointer(type: string, x: number, y: number, more: PointerEventIn
   });
 }
 
-/** Lets the page redraw and the drag take its first step. */
-export const settle = (): Promise<void> =>
-  act(async () => {
-    await Promise.resolve();
-    await new Promise((r) => setTimeout(r, 0));
-  });
-
 /** Presses on `from`, moves past the threshold, and lets the drag start. */
 export async function startDrag(from: Element, more: PointerEventInit = {}): Promise<void> {
   pointer("pointerdown", 10, 10, more, from);
   pointer("pointermove", 20, 20, more);
-  await settle();
+  await actFlush();
 }
 
 /** Moves the pointer of the drag to (x, y) over whatever is under it now, and lets the page redraw. */
 export async function moveTo(x: number, y: number, more: PointerEventInit = {}): Promise<void> {
   pointer("pointermove", x, y, more);
-  await settle();
+  await actFlush();
 }
 
 /** Lets go of the button, and lets the page redraw. */
 export async function release(x: number, y: number, more: PointerEventInit = {}): Promise<void> {
   pointer("pointerup", x, y, more);
-  await settle();
+  await actFlush();
 }
 
 /** Presses or lets go of a key in the window, as the system sends it. */

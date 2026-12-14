@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GuideArticle, GuideHit } from "./api";
+import { flush } from "./test/flush";
 
 const entry = (id: string): { id: string; title: string } => ({ id, title: id });
 
@@ -43,8 +44,6 @@ vi.mock("./api", async () => ({
 }));
 
 const g = await import("./guide");
-const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
-
 describe("the Guide tab's state (boards 139 and 141)", () => {
   beforeEach(async () => {
     g.at.value = { id: "guide.window" };
@@ -53,21 +52,21 @@ describe("the Guide tab's state (boards 139 and 141)", () => {
 
   it("goes to an article and back and forward through what was read", async () => {
     g.go({ id: "guide.views" });
-    await settle();
+    await flush();
     expect(g.article.value?.id).toBe("guide.views");
     g.step("back");
-    await settle();
+    await flush();
     expect(g.article.value?.id).toBe("guide.window");
     g.step("forward");
-    await settle();
+    await flush();
     expect(g.at.value.id).toBe("guide.views");
   });
 
   it("steps to the next article in the contents with Down", async () => {
     g.go({ id: "guide.window" });
-    await settle();
+    await flush();
     g.stepArticle(1);
-    await settle();
+    await flush();
     expect(g.at.value.id).toBe("guide.views");
   });
 
@@ -75,19 +74,19 @@ describe("the Guide tab's state (boards 139 and 141)", () => {
     await g.search("ctrl+z");
     expect(g.hits.value).toEqual(hits);
     g.openHit(0);
-    await settle();
+    await flush();
     expect(g.article.value?.matches).toBe(3);
     g.stepMatch(-1);
     expect(g.match.value).toBe(2);
     g.clearSearch();
-    await settle();
+    await flush();
     expect(g.hits.value).toBeNull();
     expect(g.article.value?.matches).toBe(0);
   });
 
   it("says an article is not in this version's guide", async () => {
     g.go({ id: "guide.nothing" });
-    await settle();
+    await flush();
     expect(g.missing.value).toBe(true);
     expect(g.article.value).toBeNull();
   });

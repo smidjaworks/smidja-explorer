@@ -15,6 +15,7 @@ import {
   type ToComponent,
 } from "./bridge";
 import type { CanvasAnswer } from "./host";
+import { flush } from "../../test/flush";
 
 describe("a message read", () => {
   it("takes each of the six messages of the design in its shape", () => {
@@ -211,9 +212,6 @@ function testWays(): {
   return { ways, posted, waiting, clock, active };
 }
 
-/** Lets the settled promises run their thens. */
-const settled = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
-
 describe("a bridge", () => {
   it("hands each message to its way and answers an ask by its id", async () => {
     const { ways, posted, waiting } = testWays();
@@ -234,7 +232,7 @@ describe("a bridge", () => {
     waiting[0]?.settle({ value: { name: "a.png" } });
     waiting[1]?.settle({ error: "denied" });
     waiting[2]?.fail();
-    await settled();
+    await flush();
     expect(posted).toEqual([
       { type: "reply", id: 1, value: { name: "a.png" } },
       { type: "reply", id: "t", error: "denied" },
@@ -259,7 +257,7 @@ describe("a bridge", () => {
     const b = bridge(ways);
     b.take({ type: "call", id: 1, op: "search" });
     waiting[0]?.settle({ error: "extension_dialog_gone" });
-    await settled();
+    await flush();
     expect(posted).toEqual([{ type: "reply", id: 1, error: "failed" }]);
   });
 
@@ -270,7 +268,7 @@ describe("a bridge", () => {
     expect(ways.call).toHaveBeenCalledTimes(MAX_IN_FLIGHT);
     expect(posted).toEqual([{ type: "reply", id: MAX_IN_FLIGHT + 1, error: "limit" }]);
     waiting[0]?.settle({ value: 1 });
-    await settled();
+    await flush();
     b.take({ type: "tool", id: 99, name: "x" });
     expect(ways.tool).toHaveBeenCalledTimes(1);
   });
@@ -350,7 +348,7 @@ describe("a bridge", () => {
     b.take({ type: "call", id: 1, op: "file.preview", args: { ref: 7 } });
     b.close();
     waiting[0]?.settle({ value: new Blob(["x"]) });
-    await settled();
+    await flush();
     b.take({ type: "toast", text: "after" });
     b.take({ type: "escape" });
     expect(posted).toEqual([]);
