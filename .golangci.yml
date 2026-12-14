@@ -514,10 +514,10 @@ linters:
       - path: ^internal/shell/(startup|shell)\.go$ # starting the app; the crash log
         linters: [forbidigo]
     paths:
-      - frontend
-      - worker
-      - design
-      - docs
+      - ^frontend/
+      - ^worker/
+      - ^design/
+      - ^docs/
 
 formatters:
   enable:
@@ -530,7 +530,7 @@ formatters:
       local-prefixes: [reflib]
   exclusions:
     paths:
-      - frontend
-      - worker
-      - design
-      - docs
+      - ^frontend/
+      - ^worker/
+      - ^design/
+      - ^docs/

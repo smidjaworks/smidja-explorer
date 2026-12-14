@@ -6,7 +6,7 @@ lead: Karta Lidé ukazuje každý obličej, který aplikace na vašich fotografi
 version: 0.1.0
 minutes: 4
 screens: [boards 163, 212, 213, 214]
-translatedFrom: acc7352d2d4e908c5c7047a785235e074afe67f31edd15999e4600861a0fdc09
+translatedFrom: 25fd6d9fae08742d5bed37bf61b501261d848aa6a3f333fe984c7e9c0d47ba80
 ---
 
 # Pojmenování lidí na vašich fotografiích
@@ -36,7 +36,7 @@ Pod **Navržené** jsou **Potvrzené**, vlastní obličeje osoby, ať jich naho�
 
 Když má osoba pod **Čekají** napsáno **Vyp.**, má její štítek vypnuté **Rozpoznávat podle obličeje**, a tak se pro ni žádné obličeje nenavrhují. Obličeje, které jste potvrdili, jí zůstanou. Vyberte ji a v poznámce nahoře stiskněte **Zapnout**, návrhy pak začnou znovu. Dokud se její obličeje neporovnají, je u **Navržené** napsáno **Porovnávají se obličeje: Mira Hoshi**; první návrhy přijdou asi za minutu.
 
-Když obličeje potvrdíte nebo odmítnete, aplikace na pozadí znovu spočítá návrhy pro danou osobu. Mezitím je nad seznamem napsáno **Návrhy se aktualizují…** a osoba má pod **Čekají** za číslem **…**. Návrhy, které vidíte, zůstanou, dokud nebudou připravené nové.
+Když obličeje potvrdíte nebo odmítnete, aplikace na pozadí znovu spočítá návrhy pro danou osobu. Mezitím je nad seznamem napsáno **Návrhy se aktualizují…** a osoba má pod **Čekají** za číslem nevýraznou trojtečku (…). Návrhy, které vidíte, zůstanou, dokud nebudou připravené nové.
 
 ## Pojmenujte skupinu
 
