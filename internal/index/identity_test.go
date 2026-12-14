@@ -12,6 +12,7 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -41,24 +42,17 @@ func probeAll(t *testing.T, lib c.Library) {
 	t.Helper()
 	ctx := bg
 	ids, err := lib.QueryIDs(ctx, c.Query{Unprobed: true, ShowHidden: true})
-	must(t, err)
+	testkit.Must(t, err)
 	for _, id := range ids {
 		path, err := lib.Path(ctx, id)
-		must(t, err)
+		testkit.Must(t, err)
 		body, err := os.ReadFile(path)
-		must(t, err)
+		testkit.Must(t, err)
 		sum := md5.Sum(body)
-		must(t, lib.SetProbe(ctx, id, c.ProbeInfo{Width: 1, Height: 1, MD5: hex.EncodeToString(sum[:])}))
+		testkit.Must(t, lib.SetProbe(ctx, id, c.ProbeInfo{Width: 1, Height: 1, MD5: hex.EncodeToString(sum[:])}))
 		if _, err := (Identity{Store: lib}).Match(ctx, id); err != nil {
 			t.Fatalf("match of %s: %v", path, err)
 		}
-	}
-}
-
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -71,9 +65,9 @@ func fileAt(t *testing.T, lib c.Library, path string) c.FileID {
 		return 0
 	}
 	ids, err := lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, ShowHidden: true})
-	must(t, err)
+	testkit.Must(t, err)
 	files, err := lib.Files(ctx, ids)
-	must(t, err)
+	testkit.Must(t, err)
 	for _, f := range files {
 		if f.Name == filepath.Base(path) {
 			return f.ID
@@ -106,18 +100,18 @@ func TestAMovedTaggedFolderLosesNothing(t *testing.T) {
 		scanAll(t, lib, root)
 
 		tag, err := lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "hands"})
-		must(t, err)
+		testkit.Must(t, err)
 		a, b, cc := fileAt(t, lib, filepath.Join(was, "a.png")), fileAt(t, lib, filepath.Join(was, "b.png")), fileAt(t, lib, filepath.Join(was, "sub", "c.jpg"))
-		must(t, lib.SetState(ctx, 0, []c.FileID{a, b}, tag, c.TagConfirmed))
-		must(t, lib.SetNote(ctx, 0, b, "pose study"))
+		testkit.Must(t, lib.SetState(ctx, 0, []c.FileID{a, b}, tag, c.TagConfirmed))
+		testkit.Must(t, lib.SetNote(ctx, 0, b, "pose study"))
 		src, err := lib.PutSource(ctx, c.Source{Site: "pixiv", PostURL: "https://www.pixiv.net/artworks/1"})
-		must(t, err)
-		must(t, lib.LinkSource(ctx, cc, src))
+		testkit.Must(t, err)
+		testkit.Must(t, lib.LinkSource(ctx, cc, src))
 
 		now := filepath.Join(root, "sorted", "poses")
-		must(t, os.MkdirAll(filepath.Dir(now), 0o755))
-		must(t, os.Rename(was, now)) // outside the app
-		must(t, os.Rename(filepath.Join(now, "a.png"), filepath.Join(now, "renamed.png")))
+		testkit.Must(t, os.MkdirAll(filepath.Dir(now), 0o755))
+		testkit.Must(t, os.Rename(was, now)) // outside the app
+		testkit.Must(t, os.Rename(filepath.Join(now, "a.png"), filepath.Join(now, "renamed.png")))
 		scanAll(t, lib, root)
 
 		checkMovedFolder(t, lib, now, tag, src, [3]c.FileID{a, b, cc})
@@ -138,27 +132,27 @@ func checkMovedFolder(t *testing.T, lib c.Library, now string, tag c.TagID, src 
 		t.Fatalf("the files at their new paths are rows %v, want %v", got, rows)
 	}
 	missing, err := lib.QueryIDs(ctx, c.Query{Missing: true, ShowHidden: true})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(missing) != 0 {
 		t.Errorf("missing rows left: %v", missing)
 	}
 	tagged, err := lib.CountTags(ctx, rows[:2])
-	must(t, err)
+	testkit.Must(t, err)
 	if tagged[tag] != 2 {
 		t.Errorf("the tag is on %d files, want 2", tagged[tag])
 	}
 	files, err := lib.Files(ctx, rows[1:2])
-	must(t, err)
+	testkit.Must(t, err)
 	if files[0].Note != "pose study" {
 		t.Errorf("the note: %q", files[0].Note)
 	}
 	srcs, err := lib.SourcesOf(ctx, rows[2])
-	must(t, err)
+	testkit.Must(t, err)
 	if len(srcs) != 1 || srcs[0].ID != src {
 		t.Errorf("the sources: %v", srcs)
 	}
 	all, err := lib.QueryIDs(ctx, c.Query{ShowHidden: true})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(all) != 3 {
 		t.Errorf("%d rows, want the 3 files", len(all))
 	}
@@ -179,9 +173,9 @@ func TestIdenticalMissingFilesGoByTheTieRules(t *testing.T) {
 		y := fileAt(t, lib, filepath.Join(root, "three", "y.png"))
 
 		// y.png and one/pics/x.png leave; x.png comes back elsewhere.
-		must(t, os.Rename(filepath.Join(root, "three"), filepath.Join(away, "three")))
-		must(t, os.MkdirAll(filepath.Join(root, "four"), 0o755))
-		must(t, os.Rename(filepath.Join(root, "one", "pics", "x.png"), filepath.Join(root, "four", "x.png")))
+		testkit.Must(t, os.Rename(filepath.Join(root, "three"), filepath.Join(away, "three")))
+		testkit.Must(t, os.MkdirAll(filepath.Join(root, "four"), 0o755))
+		testkit.Must(t, os.Rename(filepath.Join(root, "one", "pics", "x.png"), filepath.Join(root, "four", "x.png")))
 		scanAll(t, lib, root)
 		if got := fileAt(t, lib, filepath.Join(root, "four", "x.png")); got != one {
 			t.Errorf("the same name: row %d, want %d", got, one)
@@ -189,16 +183,16 @@ func TestIdenticalMissingFilesGoByTheTieRules(t *testing.T) {
 
 		// Both x.png in a folder named pics leave, at the same time; one
 		// comes back in another folder named pics.
-		must(t, os.Rename(filepath.Join(root, "four", "x.png"), filepath.Join(root, "one", "pics", "x.png")))
+		testkit.Must(t, os.Rename(filepath.Join(root, "four", "x.png"), filepath.Join(root, "one", "pics", "x.png")))
 		scanAll(t, lib, root)
-		must(t, os.Rename(filepath.Join(root, "one"), filepath.Join(away, "one")))
-		must(t, os.Rename(filepath.Join(root, "two"), filepath.Join(away, "two")))
+		testkit.Must(t, os.Rename(filepath.Join(root, "one"), filepath.Join(away, "one")))
+		testkit.Must(t, os.Rename(filepath.Join(root, "two"), filepath.Join(away, "two")))
 		write(t, filepath.Join(root, "five", "pics", "x.png"), "the same bytes")
 		scanAll(t, lib, root)
 
 		back := fileAt(t, lib, filepath.Join(root, "five", "pics", "x.png"))
 		choices, err := lib.IdentityChoices(ctx)
-		must(t, err)
+		testkit.Must(t, err)
 		want := []c.FileID{min(one, two), max(one, two)}
 		if back == one || back == two || len(choices) != 1 || choices[0].File != back || !slices.Equal(choices[0].Candidates, want) {
 			t.Errorf("a full tie: file %d (rows %d, %d, %d), choices %+v", back, one, two, y, choices)
@@ -227,11 +221,11 @@ func TestTheTieRulesInTurn(t *testing.T) {
 			for i, p := range tc.was {
 				lib.SetClock(func() time.Time { return day.Add(time.Duration(i) * time.Hour) })
 				rows = append(rows, readFile(t, lib, p))
-				must(t, lib.MarkMissing(ctx, rows[i:]))
+				testkit.Must(t, lib.MarkMissing(ctx, rows[i:]))
 			}
 			back := readFile(t, lib, tc.back)
 			got, err := Identity{Store: lib}.Match(ctx, back)
-			must(t, err)
+			testkit.Must(t, err)
 			if got.Kept != rows[tc.want] {
 				t.Errorf("took row %d, want %d", got.Kept, rows[tc.want])
 			}
@@ -245,8 +239,8 @@ func readFile(t *testing.T, lib *memlib.Library, path string) c.FileID {
 	t.Helper()
 	ctx := bg
 	path = filepath.FromSlash(path)
-	must(t, lib.UpsertScan(ctx, filepath.Dir(path), []c.ScanEntry{{Name: filepath.Base(path), Kind: c.KindImage, Size: 5}}))
+	testkit.Must(t, lib.UpsertScan(ctx, filepath.Dir(path), []c.ScanEntry{{Name: filepath.Base(path), Kind: c.KindImage, Size: 5}}))
 	id := fileAt(t, lib, path)
-	must(t, lib.SetProbe(ctx, id, c.ProbeInfo{MD5: "same"}))
+	testkit.Must(t, lib.SetProbe(ctx, id, c.ProbeInfo{MD5: "same"}))
 	return id
 }

@@ -3,6 +3,8 @@ package libtest
 import (
 	"testing"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -22,21 +24,21 @@ func testCountsWithinAQueryAreTheListsCounted(t *testing.T, l Store) {
 	a := coloured(t, l, "a.png", pal(t, "#ff0000", 1000))
 	b := hashed(t, l, "/lib", "b.png", 10, "", 0)
 	sub := hashed(t, l, "/lib/sub", "c.png", 10, "", 0)
-	must(t, l.SetPalette(ctx, sub, pal(t)))
+	testkit.Must(t, l.SetPalette(ctx, sub, pal(t)))
 	gone := coloured(t, l, "gone.png", pal(t, "#0000ff", 1000))
 	away := coloured(t, l, "away.png", pal(t, "#00ff00", 1000))
 	hidden := entry("h.png", 5, t0)
 	hidden.Hidden = true
-	must(t, l.UpsertScan(ctx, p("/lib/sub"), []c.ScanEntry{entry("c.png", 10, t0), hidden, entry("notes.txt", 3, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/sub"), []c.ScanEntry{entry("c.png", 10, t0), hidden, entry("notes.txt", 3, t0)}))
 	all := query(t, l, c.Query{WholeLibrary: true, ShowHidden: true})
 	for _, f := range all {
 		if f != b {
-			must(t, l.PutEvidence(ctx, []c.Evidence{caption(f, "florence"), caption(f, "florence")}))
+			testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{caption(f, "florence"), caption(f, "florence")}))
 		}
 	}
-	must(t, l.PutEvidence(ctx, []c.Evidence{caption(b, "other")}))
-	must(t, l.MarkDeleted(ctx, []c.FileID{gone}, t0))
-	must(t, l.MarkMissing(ctx, []c.FileID{away}))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{caption(b, "other")}))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{gone}, t0))
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{away}))
 	queries := []c.Query{
 		{WholeLibrary: true},
 		{WholeLibrary: true, ShowHidden: true},
@@ -67,13 +69,13 @@ func countsAreTheLists(t *testing.T, l Store, q c.Query) {
 		t.Errorf("%+v: CountQuery %d, %v; QueryIDs has %d", q, n, err, len(ids))
 	}
 	palettes, err := l.Palettes(ctx, ids)
-	must(t, err)
+	testkit.Must(t, err)
 	if n, err := l.CountPalettesIn(ctx, q); err != nil || n != len(palettes) {
 		t.Errorf("%+v: CountPalettesIn %d, %v; Palettes has %d", q, n, err, len(palettes))
 	}
 	for _, model := range []string{"florence", "other", "none"} {
 		with, err := l.FilesWithEvidence(ctx, c.ProducerCaptioner, model, ids)
-		must(t, err)
+		testkit.Must(t, err)
 		if n, err := l.CountFilesWithEvidenceIn(ctx, c.ProducerCaptioner, model, q); err != nil || n != len(with) {
 			t.Errorf("%+v, %s: CountFilesWithEvidenceIn %d, %v; FilesWithEvidence has %d", q, model, n, err, len(with))
 		}
@@ -90,12 +92,12 @@ func caption(file c.FileID, model string) c.Evidence {
 // gone from it is marked missing, but it is not the library's to list.
 func testMissingInTheLibraryLeavesBrowsedFilesOut(t *testing.T, l Store) {
 	libraryDir(t, l, "/lib")
-	must(t, l.UpsertScan(ctx, p("/lib/sub"), []c.ScanEntry{entry("in.png", 1, t0)}))
-	must(t, l.UpsertScan(ctx, p("/elsewhere"), []c.ScanEntry{entry("out.png", 2, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/sub"), []c.ScanEntry{entry("in.png", 1, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/elsewhere"), []c.ScanEntry{entry("out.png", 2, t0)}))
 	inside := query(t, l, c.Query{WholeLibrary: true})
 	all := query(t, l, c.Query{})
-	must(t, l.MarkMissing(ctx, all))
-	same(t, "missing in the library", query(t, l, c.Query{Missing: true, WholeLibrary: true}), inside)
+	testkit.Must(t, l.MarkMissing(ctx, all))
+	testkit.Same(t, "missing in the library", query(t, l, c.Query{Missing: true, WholeLibrary: true}), inside)
 	if got := query(t, l, c.Query{Missing: true}); len(got) != 2 {
 		t.Errorf("missing anywhere: %v, want both", got)
 	}

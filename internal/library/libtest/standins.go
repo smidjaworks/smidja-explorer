@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -17,8 +19,8 @@ func testRetryFailedByExtension(t *testing.T, l Store) {
 	png := scanOne(t, l, "/lib", "b.png", 2, "md5-b")
 	cr3 := scanOne(t, l, "/lib", "c.cr3", 3, "")
 	_, err := l.ClaimNew(ctx, raw) // a describe job waits for the claim
-	must(t, err)
-	must(t, l.Ensure(ctx, []c.Job{
+	testkit.Must(t, err)
+	testkit.Must(t, l.Ensure(ctx, []c.Job{
 		{File: raw, Kind: c.JobThumbnail},
 		{File: raw, Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: "m"},
 		{File: raw, Kind: c.JobOrigin},
@@ -26,11 +28,11 @@ func testRetryFailedByExtension(t *testing.T, l Store) {
 		{File: cr3, Kind: c.JobThumbnail},
 	}, false))
 	for _, j := range jobs(t, l) {
-		must(t, l.Fail(ctx, j.ID, c.ErrUnsupported))
+		testkit.Must(t, l.Fail(ctx, j.ID, c.ErrUnsupported))
 	}
 
 	n, err := l.RetryFailedByExtension(ctx, []string{"nef", "cr3"})
-	must(t, err)
+	testkit.Must(t, err)
 	if n != 3 {
 		t.Errorf("put back %d jobs, want the raw files' thumbnails and describe job", n)
 	}
@@ -58,7 +60,7 @@ func testDropDescribedByExtension(t *testing.T, l Store) {
 	row := func(f c.FileID, producer, model string) c.Evidence {
 		return c.Evidence{File: f, Producer: producer, Model: model, Kind: c.EvidenceRawTags, Payload: []byte(`[]`)}
 	}
-	must(t, l.PutEvidence(ctx, []c.Evidence{
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{
 		row(raw, c.ProducerTagger, "wd"), row(raw, c.ProducerClassifier, "centroid:siglip"),
 		row(raw, c.ProducerMetadata, ""), row(raw, c.ProducerManual, ""),
 		{File: raw, Producer: c.ProducerEmbedder, Model: "siglip", Kind: c.EvidenceEmbedding, Payload: []byte(`{}`)},
@@ -67,12 +69,12 @@ func testDropDescribedByExtension(t *testing.T, l Store) {
 	mergeAll(t, l)
 
 	n, err := l.DropDescribedByExtension(ctx, []string{"dng"})
-	must(t, err)
+	testkit.Must(t, err)
 	if n != 1 {
 		t.Errorf("%d files lost evidence, want the raw file", n)
 	}
 	left, err := l.EvidenceFor(ctx, raw)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(left) != 2 {
 		t.Errorf("the raw file kept %+v, want its metadata and the owner's", left)
 	}
@@ -84,7 +86,7 @@ func testDropDescribedByExtension(t *testing.T, l Store) {
 	if other, _ := l.EvidenceFor(ctx, png); len(other) != 1 {
 		t.Errorf("a file of another extension lost evidence: %+v", other)
 	}
-	same(t, "merge due", mergeDueFiles(t, l), []c.FileID{raw})
+	testkit.Same(t, "merge due", mergeDueFiles(t, l), []c.FileID{raw})
 	if n, err := l.DropDescribedByExtension(ctx, []string{"dng"}); err != nil || n != 0 {
 		t.Errorf("again: %d, %v; nothing is left to drop", n, err)
 	}
@@ -96,11 +98,11 @@ func testStandInIsKeptWithTheProbe(t *testing.T, l Store) {
 		Width: 6000, Height: 4000, MD5: "md5", Format: "raw",
 		StandIn: c.StandIn{Source: "embedded-jpeg", Width: 1616, Height: 1080},
 	}
-	must(t, l.SetProbe(ctx, id, probe))
+	testkit.Must(t, l.SetProbe(ctx, id, probe))
 	if got := fileOf(t, l, id); got.ProbeInfo != probe {
 		t.Errorf("read back %+v, want %+v", got.ProbeInfo, probe)
 	}
-	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("a.arw", 11, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("a.arw", 11, t0)}))
 	if got := fileOf(t, l, id); got.StandIn != (c.StandIn{}) {
 		t.Errorf("a file whose content changed kept its stand-in: %+v", got.StandIn)
 	}
@@ -112,11 +114,11 @@ func testStandInIsKeptWithTheProbe(t *testing.T, l Store) {
 func testSetDurationOfAFileThatWasRead(t *testing.T, l Store) {
 	read := scanOne(t, l, "/lib", "a.gif", 1, "md5-a")
 	unread := scanOne(t, l, "/lib", "b.gif", 2, "")
-	must(t, l.SetDuration(ctx, read, 700))
+	testkit.Must(t, l.SetDuration(ctx, read, 700))
 	if f := fileOf(t, l, read); f.DurationMs != 700 || !f.Animated() || f.MD5 != "md5-a" || f.Width != 4 {
 		t.Errorf("the length alone is set: %+v", f)
 	}
-	must(t, l.SetDuration(ctx, read, 0))
+	testkit.Must(t, l.SetDuration(ctx, read, 0))
 	if f := fileOf(t, l, read); f.Animated() {
 		t.Errorf("a length of 0 is no animation: %+v", f)
 	}
@@ -137,12 +139,12 @@ func testProbedByExtensionPagesInOrderOfID(t *testing.T, l Store) {
 	scanOne(t, l, "/lib", "d.gif", 4, "") // not read yet
 	binned := scanOne(t, l, "/lib", "e.gif", 5, "md5-e")
 	gif2 := scanOne(t, l, "/lib", "f.gif", 6, "md5-f")
-	must(t, l.MarkDeleted(ctx, []c.FileID{binned}, t0))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{binned}, t0))
 	exts := []string{"gif", "webp"}
 	page := func(after c.FileID, limit int) []c.FileID {
 		t.Helper()
 		ids, err := l.ProbedByExtension(ctx, exts, after, limit)
-		must(t, err)
+		testkit.Must(t, err)
 		return ids
 	}
 	want := []c.FileID{gif1, webp, gif2}

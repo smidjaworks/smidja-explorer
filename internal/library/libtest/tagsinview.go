@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -16,8 +18,8 @@ func inViewFixture(t *testing.T, l Store) (files [3]c.FileID, red, blue c.TagID)
 	a, b, cc := fill(t, l)
 	tags := makeTags(t, l, "red", "blue")
 	red, blue = tags[0], tags[1]
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, red, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, blue, c.TagRejected))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, red, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, blue, c.TagRejected))
 	unsure := func(tag c.TagID) c.ReviewItem {
 		return c.ReviewItem{
 			Kind: c.ReviewUnsure, Type: c.TagGeneral, Key: c.ReviewKey([]c.TagID{tag}), Score: 0.4,
@@ -29,21 +31,21 @@ func inViewFixture(t *testing.T, l Store) (files [3]c.FileID, red, blue c.TagID)
 		{File: b, Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(red, 0.9)}, Review: []c.ReviewItem{}}},
 		{File: cc, Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(blue, 0.8)}, Review: []c.ReviewItem{unsure(red)}}},
 	})
-	must(t, err)
+	testkit.Must(t, err)
 	return [3]c.FileID{a, b, cc}, red, blue
 }
 
 func testCountingTagUses(t *testing.T, l Store) {
 	_, red, blue := inViewFixture(t, l)
 	got, err := l.CountTagUsesIn(ctx, c.Query{})
-	must(t, err)
+	testkit.Must(t, err)
 	want := map[c.TagID]c.TagUse{red: {Confirmed: 1, Suggested: 2}, blue: {Suggested: 1}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("in the library: got %v, want %v", got, want)
 	}
 	top, _ := l.EnsureDir(ctx, p("/lib/a"))
 	got, err = l.CountTagUsesIn(ctx, c.Query{Dirs: []c.DirID{top.ID}})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagID]c.TagUse{red: {Confirmed: 1, Suggested: 1}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("in a folder, a rejected tag left out: got %v, want %v", got, want)
 	}
@@ -63,12 +65,12 @@ func testOnlyKeepsTheFilesNamed(t *testing.T, l Store) {
 		t.Errorf("the other filters still apply: %v", got)
 	}
 	uses, err := l.CountTagUsesIn(ctx, c.Query{Only: []c.FileID{b}})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagID]c.TagUse{red: {Suggested: 1}}; !reflect.DeepEqual(uses, want) {
 		t.Errorf("uses over one file: got %v, want %v", uses, want)
 	}
 	counts, err := l.CountTagsIn(ctx, c.Query{Only: []c.FileID{b, cc}})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(counts) != 0 {
 		t.Errorf("confirmed counts over files with none confirmed: %v", counts)
 	}
@@ -98,29 +100,29 @@ func testFilteringOnSuggestedTags(t *testing.T, l Store) {
 func testCountingTagsLeavesFilesOut(t *testing.T, l Store) {
 	files, red, blue := inViewFixture(t, l)
 	green := makeTags(t, l, "green")[0]
-	must(t, l.SetState(ctx, 0, files[:], green, c.TagConfirmed))
-	must(t, l.MarkMissing(ctx, files[:1]))
+	testkit.Must(t, l.SetState(ctx, 0, files[:], green, c.TagConfirmed))
+	testkit.Must(t, l.MarkMissing(ctx, files[:1]))
 	counts, err := l.CountTagsIn(ctx, c.Query{})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagID]int{green: 2}; !reflect.DeepEqual(counts, want) {
 		t.Errorf("confirmed, a missing file left out: got %v, want %v", counts, want)
 	}
 	uses, err := l.CountTagUsesIn(ctx, c.Query{})
-	must(t, err)
+	testkit.Must(t, err)
 	want := map[c.TagID]c.TagUse{red: {Suggested: 2}, blue: {Suggested: 1}, green: {Confirmed: 2}}
 	if !reflect.DeepEqual(uses, want) {
 		t.Errorf("uses, a missing file left out: got %v, want %v", uses, want)
 	}
 	deep, _ := l.EnsureDir(ctx, p("/lib/a/deep"))
-	must(t, l.SetLibrary(ctx, deep.ID, true))
+	testkit.Must(t, l.SetLibrary(ctx, deep.ID, true))
 	uses, err = l.CountTagUsesIn(ctx, c.Query{WholeLibrary: true})
-	must(t, err)
+	testkit.Must(t, err)
 	want = map[c.TagID]c.TagUse{red: {Suggested: 1}, blue: {Suggested: 1}, green: {Confirmed: 1}}
 	if !reflect.DeepEqual(uses, want) {
 		t.Errorf("uses in the library, the files outside it left out: got %v, want %v", uses, want)
 	}
 	counts, err = l.CountTagsIn(ctx, c.Query{WholeLibrary: true})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagID]int{green: 1}; !reflect.DeepEqual(counts, want) {
 		t.Errorf("confirmed in the library: got %v, want %v", counts, want)
 	}

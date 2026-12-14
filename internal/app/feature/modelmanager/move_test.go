@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
 )
@@ -109,7 +110,7 @@ func TestACopyThatFailsLeavesTheOldFolderInUse(t *testing.T) {
 	d.plat.FailCopy = map[string]error{"model.onnx": errors.New("the drive went away")}
 	before := d.m.rootPath(context.Background())
 	_, err := d.m.MoveFolder(context.Background(), filepath.Join(t.TempDir(), "other drive"))
-	if reasonOf(err) != api.ReasonModelsMoveFailed || d.m.rootPath(context.Background()) != before || !models.FileExists(d.file()) {
+	if apptest.Reason(err) != api.ReasonModelsMoveFailed || d.m.rootPath(context.Background()) != before || !models.FileExists(d.file()) {
 		t.Fatalf("%v; folder %s", err, d.m.rootPath(context.Background()))
 	}
 }
@@ -133,7 +134,7 @@ func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
 		filepath.Join(file, "below file"): api.ReasonModelsFolder,
 	}
 	for to, want := range cases {
-		if _, err := d.m.MoveFolder(ctx, to); reasonOf(err) != want {
+		if _, err := d.m.MoveFolder(ctx, to); apptest.Reason(err) != want {
 			t.Errorf("%s: %v, want %s", to, err, want)
 		}
 	}
@@ -153,10 +154,10 @@ func TestAMoveIntoOrAboveALibraryFolderIsRefused(t *testing.T) {
 		filepath.Join(library, "models"): api.ReasonMoveInLibrary,
 		filepath.Dir(library):            api.ReasonMoveHoldsLibrary,
 	} {
-		if err := d.m.CheckMove(ctx, to); reasonOf(err) != want {
+		if err := d.m.CheckMove(ctx, to); apptest.Reason(err) != want {
 			t.Errorf("check %s: %v, want %s", to, err, want)
 		}
-		if _, err := d.m.MoveFolder(ctx, to); reasonOf(err) != want {
+		if _, err := d.m.MoveFolder(ctx, to); apptest.Reason(err) != want {
 			t.Errorf("move %s: %v, want %s", to, err, want)
 		}
 	}
@@ -174,7 +175,7 @@ func TestAMoveWaitsForADownload(t *testing.T) {
 	d.srv.hold = make(chan struct{})
 	defer close(d.srv.hold)
 	d.download(t)
-	if _, err := d.m.MoveFolder(context.Background(), filepath.Join(t.TempDir(), "x")); reasonOf(err) != api.ReasonModelBusy {
+	if _, err := d.m.MoveFolder(context.Background(), filepath.Join(t.TempDir(), "x")); apptest.Reason(err) != api.ReasonModelBusy {
 		t.Fatalf("%v", err)
 	}
 }

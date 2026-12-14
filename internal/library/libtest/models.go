@@ -11,6 +11,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"
+	"reflib/internal/testkit"
 )
 
 // The models and their roles, the backlog's reads, and the evidence rules
@@ -51,7 +52,7 @@ func installed(id string, role c.ModelRole) c.InstalledModel {
 func modelOf(t *testing.T, l Store, id string) c.InstalledModel {
 	t.Helper()
 	m, err := l.Model(ctx, id)
-	must(t, err)
+	testkit.Must(t, err)
 	return m
 }
 
@@ -59,8 +60,8 @@ func testModelsKeepStateProgressAndLicence(t *testing.T, l Store) {
 	l.SetClock(func() time.Time { return t0 })
 	m := installed(pixai, c.RoleTaggerImage)
 	m.Labels = []c.Label{{Name: "1girl", NS: "general"}, {Name: "hatsune_miku", NS: "character", Series: []string{"vocaloid"}}}
-	must(t, l.PutModel(ctx, m))
-	must(t, l.PutModel(ctx, installed("runtime-1.32", c.RoleRuntime)))
+	testkit.Must(t, l.PutModel(ctx, m))
+	testkit.Must(t, l.PutModel(ctx, installed("runtime-1.32", c.RoleRuntime)))
 
 	got := modelOf(t, l, pixai)
 	want := c.InstalledModel{
@@ -74,22 +75,22 @@ func testModelsKeepStateProgressAndLicence(t *testing.T, l Store) {
 		t.Errorf("as written:\n got %+v\nwant %+v", got, want)
 	}
 
-	must(t, l.SetDownload(ctx, pixai, 512, 1024))
-	must(t, l.AcceptLicence(ctx, pixai, "abc", t0.Add(time.Minute)))
-	must(t, l.SetModelState(ctx, pixai, c.ModelFailedCheck, "cos:0.91"))
+	testkit.Must(t, l.SetDownload(ctx, pixai, 512, 1024))
+	testkit.Must(t, l.AcceptLicence(ctx, pixai, "abc", t0.Add(time.Minute)))
+	testkit.Must(t, l.SetModelState(ctx, pixai, c.ModelFailedCheck, "cos:0.91"))
 	got = modelOf(t, l, pixai)
 	if got.BytesDone != 512 || got.BytesTotal != 1024 || got.LicenceSHA256 != "abc" ||
 		!got.LicenceAccepted.Equal(t0.Add(time.Minute)) || got.State != c.ModelFailedCheck || got.StateDetail != "cos:0.91" {
 		t.Errorf("after the download, the licence and the check: %+v", got)
 	}
 
-	must(t, l.QueueModel(ctx, pixai, 1234))
+	testkit.Must(t, l.QueueModel(ctx, pixai, 1234))
 	if got = modelOf(t, l, pixai); got.State != c.ModelQueued || got.StateDetail != "" || got.QueuedAt != 1234 {
 		t.Errorf("queued: %+v", got)
 	}
 
 	all, err := l.Models(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(all) != 2 || all[0].ID != pixai || all[1].ID != "runtime-1.32" {
 		t.Errorf("models %+v", all)
 	}
@@ -115,33 +116,33 @@ func checkUnknownModel(t *testing.T, l Store) {
 func roles(t *testing.T, l Store) []c.RoleSlot {
 	t.Helper()
 	out, err := l.Roles(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	return out
 }
 
 func testRolesSwitchAndDropTheJobsLeft(t *testing.T, l Store) {
 	files := settledFiles(t, l, 2)
 	for _, id := range []string{pixai, "pixai-tagger-v1.0", siglip} {
-		must(t, l.PutModel(ctx, installed(id, c.RoleTaggerImage)))
+		testkit.Must(t, l.PutModel(ctx, installed(id, c.RoleTaggerImage)))
 	}
-	must(t, l.SetActive(ctx, c.RoleTaggerImage, pixai))
-	must(t, l.SetActive(ctx, c.RoleEmbedderImage, siglip))
-	must(t, l.Ensure(ctx, []c.Job{
+	testkit.Must(t, l.SetActive(ctx, c.RoleTaggerImage, pixai))
+	testkit.Must(t, l.SetActive(ctx, c.RoleEmbedderImage, siglip))
+	testkit.Must(t, l.Ensure(ctx, []c.Job{
 		{File: files[0], Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: pixai},
 		{File: files[1], Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: pixai},
 		{File: files[0], Kind: c.JobDescribe, Producer: c.ProducerEmbedder, Model: siglip},
 	}, false))
 	running, err := l.Take(ctx, []c.JobKind{c.JobDescribe}, 1)
-	must(t, err)
+	testkit.Must(t, err)
 
-	must(t, l.SetPending(ctx, c.RoleTaggerImage, "pixai-tagger-v1.0"))
+	testkit.Must(t, l.SetPending(ctx, c.RoleTaggerImage, "pixai-tagger-v1.0"))
 	if n := len(jobs(t, l)); n != 3 {
 		t.Errorf("a switch under way keeps the jobs: %d", n)
 	}
 	if err := l.PromotePending(ctx, c.RoleEmbedderImage); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("promote with none pending: %v", err)
 	}
-	must(t, l.PromotePending(ctx, c.RoleTaggerImage))
+	testkit.Must(t, l.PromotePending(ctx, c.RoleTaggerImage))
 	want := []c.RoleSlot{
 		{Role: c.RoleEmbedderImage, Active: siglip},
 		{Role: c.RoleTaggerImage, Active: "pixai-tagger-v1.0"},
@@ -158,7 +159,7 @@ func testRolesSwitchAndDropTheJobsLeft(t *testing.T, l Store) {
 			t.Errorf("a pending job of the model that left: %+v", j)
 		}
 	}
-	must(t, l.SetActive(ctx, c.RoleTaggerImage, ""))
+	testkit.Must(t, l.SetActive(ctx, c.RoleTaggerImage, ""))
 	if got := roles(t, l); got[1].Active != "" {
 		t.Errorf("an emptied role: %+v", got)
 	}
@@ -166,27 +167,27 @@ func testRolesSwitchAndDropTheJobsLeft(t *testing.T, l Store) {
 
 func testDeleteModelTakesItsEvidenceAndJobs(t *testing.T, l Store) {
 	files := settledFiles(t, l, 2)
-	must(t, l.PutModel(ctx, installed(pixai, c.RoleTaggerImage)))
-	must(t, l.SetActive(ctx, c.RoleTaggerImage, pixai))
-	must(t, l.PutEvidence(ctx, []c.Evidence{
+	testkit.Must(t, l.PutModel(ctx, installed(pixai, c.RoleTaggerImage)))
+	testkit.Must(t, l.SetActive(ctx, c.RoleTaggerImage, pixai))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{
 		labelRow(files[0], pixai), labelRow(files[1], joytag), rawRow(files[1], c.ProducerSidecar),
 	}))
-	must(t, l.Ensure(ctx, []c.Job{{File: files[1], Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: pixai}}, false))
+	testkit.Must(t, l.Ensure(ctx, []c.Job{{File: files[1], Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: pixai}}, false))
 	mergeAll(t, l)
 
-	must(t, l.DeleteModel(ctx, pixai))
+	testkit.Must(t, l.DeleteModel(ctx, pixai))
 	if _, err := l.Model(ctx, pixai); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("the row is still there: %v", err)
 	}
 	ev, err := l.EvidenceFor(ctx, files[0])
-	must(t, err)
+	testkit.Must(t, err)
 	if len(ev) != 0 {
 		t.Errorf("the model's evidence stays: %+v", ev)
 	}
 	if ev, err := l.EvidenceFor(ctx, files[1]); err != nil || len(ev) != 2 {
 		t.Errorf("another model's and a sidecar's evidence go: %+v %v", ev, err)
 	}
-	same(t, "the files that lost evidence are due", mergeDueFiles(t, l), files[:1])
+	testkit.Same(t, "the files that lost evidence are due", mergeDueFiles(t, l), files[:1])
 	if n := len(jobs(t, l)); n != 0 {
 		t.Errorf("the model's jobs stay: %d", n)
 	}
@@ -205,17 +206,17 @@ func testEmbeddingMarkersAreNotMergeDue(t *testing.T, l Store) {
 	files := settledFiles(t, l, 2)
 	mergeAll(t, l)
 	marker := c.Evidence{File: files[0], Producer: c.ProducerEmbedder, Model: siglip, Kind: c.EvidenceEmbedding, Payload: []byte(`{}`)}
-	must(t, l.PutEvidence(ctx, []c.Evidence{marker}))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{marker}))
 	read := c.Evidence{File: files[0], Producer: c.ProducerFaceRecogniser, Model: "sface", Kind: c.EvidenceFaces, Payload: []byte(`{"faces":0}`)}
-	must(t, l.PutEvidence(ctx, []c.Evidence{read}))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{read}))
 	if isDue(t, l, files[0]) {
 		t.Errorf("a marker marked its file for the merge")
 	}
-	must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai)}))
-	same(t, "a tagger's evidence marks its file", mergeDueFiles(t, l), files[1:])
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai)}))
+	testkit.Same(t, "a tagger's evidence marks its file", mergeDueFiles(t, l), files[1:])
 
 	ev, err := l.EvidenceFor(ctx, files[1])
-	must(t, err)
+	testkit.Must(t, err)
 	var got c.LabelScores
 	if len(ev) != 1 || json.Unmarshal(ev[0].Payload, &got) != nil ||
 		!reflect.DeepEqual(got, c.LabelScores{Labels: []int32{0, 7}, Scores: []uint16{912, 431}}) {
@@ -225,15 +226,15 @@ func testEmbeddingMarkersAreNotMergeDue(t *testing.T, l Store) {
 
 func testDeleteEvidenceMarksTheFile(t *testing.T, l Store) {
 	files := settledFiles(t, l, 1)
-	must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[0], joytag), labelRow(files[0], pixai), rawRow(files[0], c.ProducerSidecar)}))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[0], joytag), labelRow(files[0], pixai), rawRow(files[0], c.ProducerSidecar)}))
 	mergeAll(t, l)
-	must(t, l.DeleteEvidence(ctx, files[0], c.ProducerTagger, joytag))
+	testkit.Must(t, l.DeleteEvidence(ctx, files[0], c.ProducerTagger, joytag))
 	ev, err := l.EvidenceFor(ctx, files[0])
-	must(t, err)
+	testkit.Must(t, err)
 	if len(ev) != 2 || ev[0].Model == joytag || ev[1].Model == joytag {
 		t.Errorf("after deleting joytag's evidence: %+v", ev)
 	}
-	same(t, "the file is due", mergeDueFiles(t, l), files)
+	testkit.Same(t, "the file is due", mergeDueFiles(t, l), files)
 	if err := l.DeleteEvidence(ctx, 999, c.ProducerTagger, joytag); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown file: %v", err)
 	}
@@ -242,13 +243,13 @@ func testDeleteEvidenceMarksTheFile(t *testing.T, l Store) {
 func testDeleteEvidenceOfManyFiles(t *testing.T, l Store) {
 	files := settledFiles(t, l, 3)
 	for _, f := range files {
-		must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(f, joytag), labelRow(f, pixai)}))
+		testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(f, joytag), labelRow(f, pixai)}))
 	}
 	mergeAll(t, l)
-	must(t, l.DeleteEvidenceOf(ctx, []c.FileID{files[0], files[2], 999}, c.ProducerTagger, joytag))
+	testkit.Must(t, l.DeleteEvidenceOf(ctx, []c.FileID{files[0], files[2], 999}, c.ProducerTagger, joytag))
 	for i, f := range files {
 		ev, err := l.EvidenceFor(ctx, f)
-		must(t, err)
+		testkit.Must(t, err)
 		var models []string
 		for _, e := range ev {
 			models = append(models, e.Model)
@@ -263,8 +264,8 @@ func testDeleteEvidenceOfManyFiles(t *testing.T, l Store) {
 			t.Errorf("file %d after the delete: %v, want %v", i, models, want)
 		}
 	}
-	same(t, "the files are due", mergeDueFiles(t, l), []c.FileID{files[0], files[2]})
-	must(t, l.DeleteEvidenceOf(ctx, nil, c.ProducerTagger, joytag))
+	testkit.Same(t, "the files are due", mergeDueFiles(t, l), []c.FileID{files[0], files[2]})
+	testkit.Must(t, l.DeleteEvidenceOf(ctx, nil, c.ProducerTagger, joytag))
 }
 
 // settledFiles makes n files in the library folder /lib, each read with an
@@ -289,16 +290,16 @@ func testDescribeJobsWaitForTheClaim(t *testing.T, l Store) {
 	markLibrary(t, l, "/lib")
 	fresh := scanOne(t, l, "/lib", "new.png", 5, "") // no MD5 yet: new until claimed
 	scan := c.DescribeScan{Producer: c.ProducerTagger, Model: pixai, Kinds: []c.MediaKind{c.KindImage}, Exts: []string{"png"}, Limit: 10}
-	must(t, l.Ensure(ctx, []c.Job{describe(fresh, c.ProducerTagger, pixai, 0), {File: fresh, Kind: c.JobThumbnail}}, false))
+	testkit.Must(t, l.Ensure(ctx, []c.Job{describe(fresh, c.ProducerTagger, pixai, 0), {File: fresh, Kind: c.JobThumbnail}}, false))
 	if js := jobs(t, l); len(js) != 1 || js[0].Kind != c.JobThumbnail {
 		t.Errorf("a new file got a describe job before its claim: %+v", js)
 	}
-	same(t, "not due before its claim", dueFor(t, l, scan), nil)
+	testkit.Same(t, "not due before its claim", dueFor(t, l, scan), nil)
 
-	must(t, l.SetProbe(ctx, fresh, c.ProbeInfo{Width: 4, Height: 3, MD5: "m-new"}))
+	testkit.Must(t, l.SetProbe(ctx, fresh, c.ProbeInfo{Width: 4, Height: 3, MD5: "m-new"}))
 	claim(t, l, fresh)
-	same(t, "due once claimed", dueFor(t, l, scan), []c.FileID{fresh})
-	must(t, l.Ensure(ctx, []c.Job{describe(fresh, c.ProducerTagger, pixai, 0)}, false))
+	testkit.Same(t, "due once claimed", dueFor(t, l, scan), []c.FileID{fresh})
+	testkit.Must(t, l.Ensure(ctx, []c.Job{describe(fresh, c.ProducerTagger, pixai, 0)}, false))
 	if js := jobs(t, l); len(js) != 2 {
 		t.Errorf("the describe job once claimed: %+v", js)
 	}
@@ -309,36 +310,36 @@ func testDescribeJobsWaitForTheClaim(t *testing.T, l Store) {
 	gone(t, l, old)
 	moved := scanOne(t, l, "/lib/b", "old.png", 7, "twin")
 	claim(t, l, moved)
-	must(t, l.AddIdentityChoice(ctx, moved, []c.FileID{old}))
-	same(t, "a choice open", dueFor(t, l, scan), []c.FileID{fresh})
+	testkit.Must(t, l.AddIdentityChoice(ctx, moved, []c.FileID{old}))
+	testkit.Same(t, "a choice open", dueFor(t, l, scan), []c.FileID{fresh})
 }
 
 func dueFor(t *testing.T, l Store, s c.DescribeScan) []c.FileID {
 	t.Helper()
 	ids, err := l.DescribeDue(ctx, s)
-	must(t, err)
+	testkit.Must(t, err)
 	return ids
 }
 
 func testDescribeDueIsTheLazyBacklog(t *testing.T, l Store) {
 	files := settledFiles(t, l, 4)
-	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{{Name: "e.txt", Kind: c.KindText, Size: 9, CreatedAt: t0, ModifiedAt: t0}}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{{Name: "e.txt", Kind: c.KindText, Size: 9, CreatedAt: t0, ModifiedAt: t0}}))
 	outside := scanOne(t, l, "/elsewhere", "x.png", 3, "md5-x")
 	claim(t, l, outside)
-	must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai), labelRow(files[2], joytag)}))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai), labelRow(files[2], joytag)}))
 
 	scan := c.DescribeScan{Producer: c.ProducerTagger, Model: pixai, Kinds: []c.MediaKind{c.KindImage}, Exts: []string{"png"}, Limit: 2}
-	same(t, "the first page", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
+	testkit.Same(t, "the first page", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
 	scan.After = files[2]
-	same(t, "after the cursor", dueFor(t, l, scan), files[3:])
+	testkit.Same(t, "after the cursor", dueFor(t, l, scan), files[3:])
 	scan.After = files[3]
-	same(t, "the end", dueFor(t, l, scan), nil)
+	testkit.Same(t, "the end", dueFor(t, l, scan), nil)
 
-	must(t, l.Ensure(ctx, []c.Job{describe(files[0], c.ProducerTagger, pixai, 0), describe(files[2], c.ProducerTagger, pixai, 0)}, false))
+	testkit.Must(t, l.Ensure(ctx, []c.Job{describe(files[0], c.ProducerTagger, pixai, 0), describe(files[2], c.ProducerTagger, pixai, 0)}, false))
 	_, err := l.Take(ctx, []c.JobKind{c.JobDescribe}, 1)
-	must(t, err)
+	testkit.Must(t, err)
 	counts, err := l.CountModelJobs(ctx, c.ProducerTagger, pixai)
-	must(t, err)
+	testkit.Must(t, err)
 	if counts != (c.JobCounts{Pending: 1, Running: 1}) {
 		t.Errorf("the model's jobs: %+v", counts)
 	}
@@ -357,9 +358,9 @@ func testDescribeDueOnlyWhatTheWorkerDecodes(t *testing.T, l Store) {
 		claim(t, l, files[i])
 	}
 	scan := c.DescribeScan{Producer: c.ProducerTagger, Model: pixai, Kinds: []c.MediaKind{c.KindImage}, Exts: []string{"jpg", "png"}, Limit: 10}
-	same(t, "the decoded ones", dueFor(t, l, scan), []c.FileID{files[0], files[3]})
+	testkit.Same(t, "the decoded ones", dueFor(t, l, scan), []c.FileID{files[0], files[3]})
 	scan.Exts = nil
-	same(t, "no extensions", dueFor(t, l, scan), nil)
+	testkit.Same(t, "no extensions", dueFor(t, l, scan), nil)
 }
 
 // A scan with no producer is the walk over the whole library: every
@@ -368,11 +369,11 @@ func testDescribeDueOnlyWhatTheWorkerDecodes(t *testing.T, l Store) {
 // token: "!"").
 func testDescribeDueWithNoProducerWalksAll(t *testing.T, l Store) {
 	files := settledFiles(t, l, 3)
-	must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai)}))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai)}))
 	scan := c.DescribeScan{Kinds: []c.MediaKind{c.KindImage}, Exts: []string{"png"}, Limit: 2}
-	same(t, "the first chunk", dueFor(t, l, scan), files[:2])
+	testkit.Same(t, "the first chunk", dueFor(t, l, scan), files[:2])
 	scan.After = files[1]
-	same(t, "the rest", dueFor(t, l, scan), files[2:])
+	testkit.Same(t, "the rest", dueFor(t, l, scan), files[2:])
 }
 
 // The text embedder reads descriptions: only a file with a captioner's
@@ -383,20 +384,20 @@ func testDescribeDueNeedsADescription(t *testing.T, l Store) {
 		File: files[1], View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerCaptioner,
 		Model: "cap-v1", Kind: c.EvidenceCaption, Payload: []byte(`{"text":"A fox."}`),
 	}
-	must(t, l.PutEvidence(ctx, []c.Evidence{caption, labelRow(files[2], pixai)}))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{caption, labelRow(files[2], pixai)}))
 	scan := c.DescribeScan{
 		Producer: c.ProducerEmbedder, Model: "text-v1", Kinds: []c.MediaKind{c.KindImage},
 		Exts: []string{"png"}, Limit: 10, Needs: c.ProducerCaptioner,
 	}
-	same(t, "the described file", dueFor(t, l, scan), []c.FileID{files[1]})
+	testkit.Same(t, "the described file", dueFor(t, l, scan), []c.FileID{files[1]})
 	marker := c.Evidence{
 		File: files[1], View: c.ViewRef{Kind: c.ViewText}, Producer: c.ProducerEmbedder,
 		Model: "text-v1", Kind: c.EvidenceEmbedding, Payload: []byte(`{}`),
 	}
-	must(t, l.PutEvidence(ctx, []c.Evidence{marker}))
-	same(t, "once embedded", dueFor(t, l, scan), nil)
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{marker}))
+	testkit.Same(t, "once embedded", dueFor(t, l, scan), nil)
 	scan.Needs = ""
-	same(t, "without a need", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
+	testkit.Same(t, "without a need", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
 }
 
 // The leftover resolver's backlog: the files with a new name waiting that
@@ -410,24 +411,24 @@ func testDescribeDueWithNewNames(t *testing.T, l Store) {
 		{File: files[1], Result: c.MergeResult{Review: []c.ReviewItem{unsure}}},
 		{File: files[2], Result: c.MergeResult{Review: []c.ReviewItem{name}}},
 	})
-	must(t, err)
+	testkit.Must(t, err)
 	scan := c.DescribeScan{
 		Producer: c.ProducerResolver, Model: "cap-v1", Kinds: []c.MediaKind{c.KindImage},
 		Exts: []string{"png"}, Limit: 10, NewNames: true,
 	}
-	same(t, "the files with a new name", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
+	testkit.Same(t, "the files with a new name", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
 	answered := c.Evidence{
 		File: files[0], Producer: c.ProducerResolver, Model: "cap-v1", Kind: c.EvidenceResolved,
 		Payload: []byte(`{"k":["rim lighting"],"t":[0]}`),
 	}
-	must(t, l.PutEvidence(ctx, []c.Evidence{answered}))
-	same(t, "once answered", dueFor(t, l, scan), []c.FileID{files[2]})
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{answered}))
+	testkit.Same(t, "once answered", dueFor(t, l, scan), []c.FileID{files[2]})
 }
 
 // JobsFor lists a kind's jobs on the files, whatever their state.
 func testJobsForAFile(t *testing.T, l Store) {
 	files := settledFiles(t, l, 3)
-	must(t, l.Ensure(ctx, []c.Job{
+	testkit.Must(t, l.Ensure(ctx, []c.Job{
 		describe(files[0], c.ProducerCaptioner, "cap-v1", 0),
 		describe(files[1], c.ProducerCaptioner, "cap-v1", 0),
 		describe(files[1], c.ProducerTagger, pixai, 1),
@@ -436,11 +437,11 @@ func testJobsForAFile(t *testing.T, l Store) {
 	}, false))
 	for _, j := range jobs(t, l) {
 		if j.File == files[1] && j.Producer == c.ProducerCaptioner {
-			must(t, l.Fail(ctx, j.ID, c.ErrCut))
+			testkit.Must(t, l.Fail(ctx, j.ID, c.ErrCut))
 		}
 	}
 	got, err := l.JobsFor(ctx, c.JobDescribe, []c.FileID{files[1], files[2]})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 3 || got[0].ID > got[1].ID {
 		t.Fatalf("the describe jobs of two files: %+v", got)
 	}
@@ -470,17 +471,17 @@ func testJobsForManyFiles(t *testing.T, l Store) {
 	for i := range entries {
 		entries[i] = entry(fmt.Sprintf("f%04d.png", i), int64(i+1), t0)
 	}
-	must(t, l.UpsertScan(ctx, p("/lib"), entries))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib"), entries))
 	files := query(t, l, c.Query{WholeLibrary: true, Order: oldestFirst})
 	var want []c.Job
 	for _, f := range slices.Backward(files) { // the newest file's job first
 		want = append(want, c.Job{File: f, Kind: c.JobThumbnail})
 	}
-	must(t, l.Ensure(ctx, want, false))
+	testkit.Must(t, l.Ensure(ctx, want, false))
 	asked := append(slices.Clone(files[:1000]), files[:1000]...)
 	slices.Reverse(asked[:700])
 	got, err := l.JobsFor(ctx, c.JobThumbnail, asked)
-	must(t, err)
+	testkit.Must(t, err)
 	if !slices.IsSortedFunc(got, func(a, b c.Job) int { return int(a.ID - b.ID) }) {
 		t.Error("the jobs are not in the order of ID")
 	}
@@ -509,11 +510,11 @@ func testBacklogOrderKeepsAFilesJobsTogether(t *testing.T, l Store) {
 	l.SetClock(func() time.Time { return t0 })
 	markLibrary(t, l, "/lib")
 	older := scanOne(t, l, "/lib", "older.png", 1, "m-older")
-	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("newer.png", 2, t0.Add(time.Hour))}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("newer.png", 2, t0.Add(time.Hour))}))
 	newer := scanOne(t, l, "/lib", "newer.png", 2, "m-newer")
 	claim(t, l, older)
 	claim(t, l, newer)
-	must(t, l.Ensure(ctx, []c.Job{
+	testkit.Must(t, l.Ensure(ctx, []c.Job{
 		describe(older, c.ProducerTagger, joytag, 2),
 		describe(older, c.ProducerTagger, pixai, 1),
 		describe(newer, c.ProducerTagger, pixai, 1),
@@ -521,7 +522,7 @@ func testBacklogOrderKeepsAFilesJobsTogether(t *testing.T, l Store) {
 		describe(newer, c.ProducerEmbedder, siglip, 0),
 	}, false))
 	taken, err := l.Take(ctx, []c.JobKind{c.JobDescribe}, 10)
-	must(t, err)
+	testkit.Must(t, err)
 	type fileModel struct {
 		file  c.FileID
 		model string
@@ -541,21 +542,21 @@ func testBacklogOrderKeepsAFilesJobsTogether(t *testing.T, l Store) {
 
 func testEvidenceAfterStreamsByFile(t *testing.T, l Store) {
 	files := settledFiles(t, l, 3)
-	must(t, l.PutEvidence(ctx, []c.Evidence{
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{
 		labelRow(files[2], pixai), labelRow(files[0], pixai), labelRow(files[0], joytag), rawRow(files[1], c.ProducerSidecar),
 	}))
 	page := func(after c.FileID) []c.FileID {
 		ev, err := l.EvidenceAfter(ctx, c.ProducerTagger, after, 1)
-		must(t, err)
+		testkit.Must(t, err)
 		out := []c.FileID{}
 		for _, e := range ev {
 			out = append(out, e.File)
 		}
 		return out
 	}
-	same(t, "the first file's rows", page(0), []c.FileID{files[0], files[0]})
-	same(t, "the next file with any", page(files[0]), files[2:])
-	same(t, "the end", page(files[2]), nil)
+	testkit.Same(t, "the first file's rows", page(0), []c.FileID{files[0], files[0]})
+	testkit.Same(t, "the next file with any", page(files[0]), files[2:])
+	testkit.Same(t, "the end", page(files[2]), nil)
 }
 
 func testEmbeddingMarkersAreListed(t *testing.T, l Store) {
@@ -572,12 +573,12 @@ func testEmbeddingMarkersAreListed(t *testing.T, l Store) {
 	face.Producer, face.View.Kind = c.ProducerFaceRecogniser, c.ViewFace
 	read := marker(files[1], "sface", 0)
 	read.Producer, read.Kind = c.ProducerFaceRecogniser, c.EvidenceFaces
-	must(t, l.PutEvidence(ctx, []c.Evidence{
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{
 		marker(files[2], siglip, 0), marker(files[0], siglip, 0), marker(files[0], siglip, 1),
 		marker(files[1], "base-v1", 0), labelRow(files[1], pixai), face, read,
 	}))
 	models, err := l.MarkerModels(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if !reflect.DeepEqual(models, []string{"base-v1", "sface", siglip}) {
 		t.Errorf("the models with markers: %v", models)
 	}
@@ -586,26 +587,26 @@ func testEmbeddingMarkersAreListed(t *testing.T, l Store) {
 	}
 
 	n, err := l.CountMarkers(ctx, siglip)
-	must(t, err)
+	testkit.Must(t, err)
 	if n != 3 {
 		t.Errorf("siglip's markers: %d, want 3 (one per view)", n)
 	}
 	page, err := l.MarkedFiles(ctx, siglip, 0, 1)
-	must(t, err)
-	same(t, "the first page", page, files[:1])
+	testkit.Must(t, err)
+	testkit.Same(t, "the first page", page, files[:1])
 	page, err = l.MarkedFiles(ctx, siglip, files[0], 10)
-	must(t, err)
-	same(t, "after the first", page, files[2:])
+	testkit.Must(t, err)
+	testkit.Same(t, "after the first", page, files[2:])
 	none, err := l.MarkedFiles(ctx, pixai, 0, 10)
-	must(t, err)
-	same(t, "a tagger has no markers", none, []c.FileID{})
+	testkit.Must(t, err)
+	testkit.Same(t, "a tagger has no markers", none, []c.FileID{})
 }
 
 // The files of a set that hold a model's evidence: the photo tagger's
 // rows found on files whose condition turned to no (ADR 0047 §3).
 func testFilesWithEvidenceOfAModel(t *testing.T, l Store) {
 	files := settledFiles(t, l, 4)
-	must(t, l.PutEvidence(ctx, []c.Evidence{
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{
 		labelRow(files[2], joytag), labelRow(files[0], joytag), labelRow(files[1], pixai),
 		{
 			File: files[0], View: c.ViewRef{Kind: c.ViewImage, Index: 1}, Producer: c.ProducerTagger, Model: joytag,
@@ -613,19 +614,19 @@ func testFilesWithEvidenceOfAModel(t *testing.T, l Store) {
 		},
 	}))
 	got, err := l.FilesWithEvidence(ctx, c.ProducerTagger, joytag, []c.FileID{files[3], files[2], files[1], files[0], 9999})
-	must(t, err)
-	same(t, "joytag's files, each once, by ID", got, []c.FileID{files[0], files[2]})
+	testkit.Must(t, err)
+	testkit.Same(t, "joytag's files, each once, by ID", got, []c.FileID{files[0], files[2]})
 	got, err = l.FilesWithEvidence(ctx, c.ProducerEmbedder, joytag, files)
-	must(t, err)
-	same(t, "another producer", got, []c.FileID{})
+	testkit.Must(t, err)
+	testkit.Same(t, "another producer", got, []c.FileID{})
 	got, err = l.FilesWithEvidence(ctx, c.ProducerTagger, joytag, nil)
-	must(t, err)
-	same(t, "no files asked", got, []c.FileID{})
+	testkit.Must(t, err)
+	testkit.Same(t, "no files asked", got, []c.FileID{})
 }
 
 func testEvidenceFilesPagesAModelsFiles(t *testing.T, l Store) {
 	files := settledFiles(t, l, 4)
-	must(t, l.PutEvidence(ctx, []c.Evidence{
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{
 		labelRow(files[3], joytag), labelRow(files[0], joytag), labelRow(files[2], joytag), labelRow(files[1], pixai),
 		{
 			File: files[0], View: c.ViewRef{Kind: c.ViewImage, Index: 1}, Producer: c.ProducerTagger, Model: joytag,
@@ -635,15 +636,15 @@ func testEvidenceFilesPagesAModelsFiles(t *testing.T, l Store) {
 	page := func(producer, model string, limit int) []c.FileID {
 		t.Helper()
 		got, err := l.EvidenceFiles(ctx, producer, model, limit)
-		must(t, err)
+		testkit.Must(t, err)
 		return got
 	}
-	same(t, "the first two, each once, by ID", page(c.ProducerTagger, joytag, 2), []c.FileID{files[0], files[2]})
-	same(t, "all of them", page(c.ProducerTagger, joytag, 10), []c.FileID{files[0], files[2], files[3]})
-	same(t, "another producer", page(c.ProducerEmbedder, joytag, 10), nil)
-	same(t, "no room", page(c.ProducerTagger, joytag, 0), nil)
-	must(t, l.DeleteEvidenceOf(ctx, files[:3], c.ProducerTagger, joytag))
-	same(t, "after a page is deleted", page(c.ProducerTagger, joytag, 2), files[3:])
+	testkit.Same(t, "the first two, each once, by ID", page(c.ProducerTagger, joytag, 2), []c.FileID{files[0], files[2]})
+	testkit.Same(t, "all of them", page(c.ProducerTagger, joytag, 10), []c.FileID{files[0], files[2], files[3]})
+	testkit.Same(t, "another producer", page(c.ProducerEmbedder, joytag, 10), nil)
+	testkit.Same(t, "no room", page(c.ProducerTagger, joytag, 0), nil)
+	testkit.Must(t, l.DeleteEvidenceOf(ctx, files[:3], c.ProducerTagger, joytag))
+	testkit.Same(t, "after a page is deleted", page(c.ProducerTagger, joytag, 2), files[3:])
 }
 
 // What a conditional model has still to read is counted as its filler
@@ -655,12 +656,12 @@ func testCountDescribeLeftIsWhatAModelWaits(t *testing.T, l Store) {
 	cos := scanOne(t, l, "/lib/cos/deep", "z.png", 9, "md5-z")
 	claim(t, l, cos)
 	photo, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagMedium, Name: "Photo"})
-	must(t, err)
+	testkit.Must(t, err)
 	mira := person(t, l, "Mira Hoshi")
-	must(t, l.PutConditionScores(ctx, photo, siglip, map[c.FileID]float32{
+	testkit.Must(t, l.PutConditionScores(ctx, photo, siglip, map[c.FileID]float32{
 		files[0]: 0.9, files[1]: 0.9, files[2]: 0.1, files[4]: 0.9, files[5]: 0.1,
 	}))
-	must(t, l.SetState(ctx, 0, files[5:], mira, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, files[5:], mira, c.TagConfirmed))
 	left := c.DescribeLeft{
 		Scan: c.DescribeScan{Producer: c.ProducerFaceDetector, Model: det, Kinds: []c.MediaKind{c.KindImage}, Exts: []string{"png"}},
 		Role: c.RoleDetectorFace, Cond: &c.RoleCondition{TagType: c.TagMedium, TagName: "photo", Min: 0.5, Model: siglip},
@@ -668,7 +669,7 @@ func testCountDescribeLeftIsWhatAModelWaits(t *testing.T, l Store) {
 	count := func(what string, q c.DescribeLeft, want int) {
 		t.Helper()
 		got, err := l.CountDescribeLeft(ctx, q)
-		must(t, err)
+		testkit.Must(t, err)
 		if got != want {
 			t.Errorf("%s: %d left, want %d", what, got, want)
 		}
@@ -676,28 +677,28 @@ func testCountDescribeLeftIsWhatAModelWaits(t *testing.T, l Store) {
 	count("the photos by their score", left, 3)
 	left.Examples = []c.TagID{mira}
 	count("and the example that is no photo", left, 4)
-	must(t, l.SetState(ctx, 0, files[:1], photo, c.TagRejected))
-	must(t, l.SetState(ctx, 0, files[2:3], photo, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, files[:1], photo, c.TagRejected))
+	testkit.Must(t, l.SetState(ctx, 0, files[2:3], photo, c.TagConfirmed))
 	count("the owner's answer comes before the score", left, 4) // 1, 2, 4, 5
 
 	looked := c.Evidence{File: files[1], Producer: c.ProducerFaceDetector, Model: det, Kind: c.EvidenceEmbedding, Payload: []byte(`{"faces":1}`)}
-	must(t, l.PutEvidence(ctx, []c.Evidence{looked}))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{looked}))
 	count("less the one looked at", left, 3) // 2, 4, 5
-	must(t, l.Ensure(ctx, []c.Job{describe(files[4], c.ProducerFaceDetector, det, 0), describe(files[2], c.ProducerFaceDetector, "other", 0)}, false))
+	testkit.Must(t, l.Ensure(ctx, []c.Job{describe(files[4], c.ProducerFaceDetector, det, 0), describe(files[2], c.ProducerFaceDetector, "other", 0)}, false))
 	for _, j := range jobs(t, l) {
-		must(t, l.Fail(ctx, j.ID, "decode_failed"))
+		testkit.Must(t, l.Fail(ctx, j.ID, "decode_failed"))
 	}
 	count("less the one that failed for good", left, 2) // 2, 5
 
 	dir, err := l.DirByPath(ctx, p("/lib/cos"))
-	must(t, err)
-	must(t, l.SetRoleRule(ctx, 0, dir.ID, c.RoleDetectorFace, c.RoleAlways))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetRoleRule(ctx, 0, dir.ID, c.RoleDetectorFace, c.RoleAlways))
 	count("a folder's rule always, from above", left, 3) // 2, 5, cos
 	lib, err := l.DirByPath(ctx, p("/lib"))
-	must(t, err)
-	must(t, l.SetRoleRule(ctx, 0, lib.ID, c.RoleDetectorFace, c.RoleNever))
-	must(t, l.SetRoleRule(ctx, 0, lib.ID, c.RoleTaggerImagePhoto, c.RoleAlways)) // another role's
-	must(t, l.PutConditionScores(ctx, photo, siglip, map[c.FileID]float32{files[3]: 0.9}))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetRoleRule(ctx, 0, lib.ID, c.RoleDetectorFace, c.RoleNever))
+	testkit.Must(t, l.SetRoleRule(ctx, 0, lib.ID, c.RoleTaggerImagePhoto, c.RoleAlways)) // another role's
+	testkit.Must(t, l.PutConditionScores(ctx, photo, siglip, map[c.FileID]float32{files[3]: 0.9}))
 	count("the nearest rule wins, the answers and the examples stand", left, 3)
 
 	every := c.DescribeLeft{Scan: left.Scan}
@@ -712,6 +713,6 @@ func testCountDescribeLeftIsWhatAModelWaits(t *testing.T, l Store) {
 	count("looked at by another detector", read, 0)
 	read.NeedsModel = ""
 	count("looked at by any", read, 1)
-	must(t, l.PutEvidence(ctx, []c.Evidence{{File: files[1], Producer: c.ProducerFaceRecogniser, Model: rec, Kind: c.EvidenceFaces, Payload: []byte(`{"faces":1}`)}}))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{{File: files[1], Producer: c.ProducerFaceRecogniser, Model: rec, Kind: c.EvidenceFaces, Payload: []byte(`{"faces":1}`)}}))
 	count("once read", read, 0)
 }

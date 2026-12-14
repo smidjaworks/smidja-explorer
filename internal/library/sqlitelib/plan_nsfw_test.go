@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -18,11 +20,11 @@ func TestHidingNsfwReadsWhatIsMarkedByIndex(t *testing.T) {
 		"the library": {WholeLibrary: true},
 	} {
 		sel, err := l.matching(q)
-		must(t, err)
+		testkit.Must(t, err)
 		before := planOf(t, l, inOrder(sel, q))
 		q.Nsfw = c.NsfwHide
 		sel, err = l.matching(q)
-		must(t, err)
+		testkit.Must(t, err)
 		plan := planOf(t, l, inOrder(sel, q))
 		wantPlan(t, plan, "SEARCH dirs USING COVERING INDEX dirs_nsfw (nsfw=?)",
 			"SEARCH d USING COVERING INDEX dirs_parent (parent_id=?)",

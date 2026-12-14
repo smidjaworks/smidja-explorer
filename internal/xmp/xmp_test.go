@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/xml"
 	"errors"
-	"flag"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,14 +12,14 @@ import (
 	"time"
 
 	"reflib/internal/facts"
+	"reflib/internal/testkit/golden"
 
 	c "reflib/internal/contracts"
 )
 
 // The golden files hold the sidecar byte for byte: new.xmp written from
 // nothing, merged.xmp written into theirs.xmp, digiKam's. Run with
-// -update to write them again after a change that is meant.
-var update = flag.Bool("update", false, "write the golden files")
+// -update to write them again after a change that is meant (golden.Compare).
 
 // knight is step 3 of 5 of a sequence, with tags, a description, a note
 // and a post.
@@ -40,24 +39,6 @@ var knight = facts.File{
 	},
 }
 
-// golden compares the bytes with a golden file, or writes it.
-func golden(t *testing.T, name string, got []byte) {
-	t.Helper()
-	path := filepath.Join("testdata", name)
-	if *update {
-		if err := os.WriteFile(path, got, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	want, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(got, want) {
-		t.Errorf("%s differs:\n%s", name, got)
-	}
-}
-
 func theirs(t *testing.T) []byte {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("testdata", "theirs.xmp"))
@@ -69,7 +50,7 @@ func theirs(t *testing.T) []byte {
 
 func TestANewSidecarHoldsThePicturesFacts(t *testing.T) {
 	got := New(Of(knight))
-	golden(t, "new.xmp", got)
+	golden.Compare(t, filepath.Join("testdata", "new.xmp"), got)
 	read := readBack(t, got)
 	if !slices.Equal(read[nsDC+"subject"], []string{"rim light", "Shen He"}) {
 		t.Errorf("dc:subject: %q", read[nsDC+"subject"])
@@ -95,7 +76,7 @@ func TestTheirsIsMergedNeverReplaced(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	golden(t, "merged.xmp", got)
+	golden.Compare(t, filepath.Join("testdata", "merged.xmp"), got)
 	for _, kept := range []string{
 		`xmp:Rating="4"`, `xmp:CreatorTool="digiKam-8.4.0"`, "<!-- written by digiKam -->", "<rdf:li>People/portrait</rdf:li>",
 		`x:xmptk="XMP Core 4.4.0-Exiv2"`, "Their caption &amp; more",

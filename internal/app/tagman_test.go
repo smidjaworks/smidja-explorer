@@ -1,31 +1,15 @@
 package app
 
 import (
-	"errors"
 	"reflect"
 	"strconv"
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 
 	c "reflib/internal/contracts"
 )
-
-// refusal is the reason of an API error, or what the error was instead.
-func refusal(err error) string {
-	var e *api.APIError
-	if !errors.As(err, &e) {
-		return "not an API error: " + strconv.Quote(errString(err))
-	}
-	return e.Reason
-}
-
-func errString(err error) string {
-	if err == nil {
-		return "<nil>"
-	}
-	return err.Error()
-}
 
 // managed is the tag manager's list by ID.
 func managed(t *testing.T, tags *TagService) map[int64]api.Tag {
@@ -53,8 +37,7 @@ func TestRenamingOntoATakenNameOffersTheMerge(t *testing.T) {
 	eventually(t, "the adding is announced", func() bool { return ev.Count(api.EvTagsChanged) == 1 })
 
 	err := tags.Rename(lite.ID, " Rim  Light ")
-	var e *api.APIError
-	if !errors.As(err, &e) || e.Reason != api.ReasonTagNameTaken || e.Values["tag"] != strconv.FormatInt(rim.ID, 10) {
+	if reason(err) != api.ReasonTagNameTaken || apptest.Value(err, "tag") != strconv.FormatInt(rim.ID, 10) {
 		t.Fatalf("renamed onto a taken name: %v", err)
 	}
 	if got := refusal(tags.Rename(lite.ID, "  ")); got != api.ReasonTagNameEmpty {
@@ -143,8 +126,7 @@ func TestAliasesAndSeries(t *testing.T) {
 		t.Errorf("its own alias again: %v", err)
 	}
 	err := tags.AddAlias(hero.ID, "RIM LIGHTING", false)
-	var e *api.APIError
-	if !errors.As(err, &e) || e.Reason != api.ReasonAliasTaken || e.Values["tag"] != strconv.FormatInt(rim.ID, 10) {
+	if reason(err) != api.ReasonAliasTaken || apptest.Value(err, "tag") != strconv.FormatInt(rim.ID, 10) {
 		t.Errorf("another tag's alias: %v", err)
 	}
 	if got := refusal(tags.AddAlias(rim.ID, " # _ ", false)); got != api.ReasonAliasEmpty {

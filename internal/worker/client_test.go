@@ -13,6 +13,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/metrics"
+	"reflib/internal/testkit"
 	"reflib/internal/worker/workertest"
 )
 
@@ -215,14 +216,11 @@ func (cl *Client) inFlight() int {
 	return len(cl.pending)
 }
 
+// waitFor fails unless ok says true within ten seconds: the fake worker is
+// a process of its own.
 func waitFor(t *testing.T, ok func() bool) {
 	t.Helper()
-	for deadline := time.Now().Add(10 * time.Second); !ok(); {
-		if time.Now().After(deadline) {
-			t.Fatal("timed out")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	testkit.EventuallyWithin(t, 10*time.Second, "the condition", ok)
 }
 
 func TestStderrIsLoggedALineAtATimeWithTheProcessID(t *testing.T) {

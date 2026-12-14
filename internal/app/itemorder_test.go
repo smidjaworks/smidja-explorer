@@ -1,11 +1,11 @@
 package app
 
 import (
-	"errors"
 	"slices"
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 )
 
 // The order of the rows of a list (board 123): none until saved, kept by
@@ -50,9 +50,8 @@ func TestItemOrdersAreChecked(t *testing.T) {
 		list string
 		sort string
 	}{{"batches", api.SortOwn}, {"tags", api.SortOwn}, {"work", api.SortByName}, {"pictures", api.SortByName}, {"sites", "size"}} {
-		var apiErr *api.APIError
 		err := set.SaveItemOrder(c.list, api.ItemOrder{Sort: c.sort, Keys: []string{"a"}})
-		if !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonItemOrder || apiErr.Values["list"] != c.list {
+		if reason(err) != api.ReasonItemOrder || apptest.Value(err, "list") != c.list {
 			t.Errorf("%s by %q: %v", c.list, c.sort, err)
 		}
 	}

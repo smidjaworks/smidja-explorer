@@ -24,6 +24,7 @@ var (
 	aRun       = apptest.ARun
 	code       = apptest.Code
 	reason     = apptest.Reason
+	refusal    = apptest.Refusal
 	exists     = apptest.Exists
 	free       = apptest.Free
 	eventually = apptest.Eventually

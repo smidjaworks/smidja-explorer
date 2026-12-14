@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -15,7 +17,7 @@ func testFileCountsAreDirect(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
 	hidden := entry("h.png", 5, t0.Add(3*time.Hour))
 	hidden.Hidden = true
-	must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("c.png", 20, t0.Add(2*time.Hour)), hidden}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("c.png", 20, t0.Add(2*time.Hour)), hidden}))
 	empty, _ := l.EnsureDir(ctx, p("/lib/empty"))
 	dirA, _ := l.EnsureDir(ctx, p("/lib/a"))
 	deep, _ := l.EnsureDir(ctx, p("/lib/a/deep"))
@@ -24,7 +26,7 @@ func testFileCountsAreDirect(t *testing.T, l Store) {
 	counts := func(showHidden bool) map[c.DirID]int {
 		t.Helper()
 		got, err := l.FileCounts(ctx, all, showHidden, c.NsfwAll)
-		must(t, err)
+		testkit.Must(t, err)
 		return got
 	}
 	if got, want := counts(false), map[c.DirID]int{dirA.ID: 2, deep.ID: 1}; !maps.Equal(got, want) {
@@ -33,8 +35,8 @@ func testFileCountsAreDirect(t *testing.T, l Store) {
 	if got := counts(true)[deep.ID]; got != 2 {
 		t.Errorf("deep with hidden files shown: %d, want 2", got)
 	}
-	must(t, l.MarkMissing(ctx, []c.FileID{a}))
-	must(t, l.MarkDeleted(ctx, []c.FileID{b}, t0))
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{a}))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{b}, t0))
 	if got := counts(false); got[dirA.ID] != 0 || len(got) != 1 {
 		t.Errorf("after a missing and a deleted file: %v", got)
 	}

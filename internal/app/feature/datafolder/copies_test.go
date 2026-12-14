@@ -14,6 +14,7 @@ import (
 	"reflib/internal/app/setting"
 	"reflib/internal/library/memlib"
 	"reflib/internal/sqlitedb/dbcopy"
+	"reflib/internal/testkit"
 )
 
 // fakeCopies is a Copies over memlib and a library.db in a folder of its
@@ -65,17 +66,10 @@ func received[T any](t *testing.T, ch <-chan T, what string) T {
 // copiesSay waits for the status to say what ok wants.
 func copiesSay(t *testing.T, svc *Data, ok func(api.LibraryCopies) bool) api.LibraryCopies {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for {
+	return testkit.WaitFor(t, 5*time.Second, "the status", func() (api.LibraryCopies, bool) {
 		st, err := svc.LibraryCopies()
-		if err == nil && ok(st) {
-			return st
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the status never came: %+v, %v", st, err)
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+		return st, err == nil && ok(st)
+	})
 }
 
 func TestTheCopySettingsAreCheckedInGo(t *testing.T) {

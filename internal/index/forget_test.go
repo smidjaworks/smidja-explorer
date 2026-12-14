@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -25,15 +26,15 @@ func TestAFolderOutsideTheLibraryForgetsGoneFiles(t *testing.T) {
 		var got []c.Seen
 		s := &Scanner{Files: platformtest.NewFake(), Store: lib, Seen: func(_ context.Context, seen []c.Seen) { got = append(got, seen...) }}
 		_, err := s.ScanDir(ctx, root)
-		must(t, err)
+		testkit.Must(t, err)
 		_, err = s.ScanDir(ctx, filepath.Join(root, "sub"))
-		must(t, err)
-		must(t, lib.MarkMissing(ctx, []c.FileID{fileAt(t, lib, filepath.Join(root, "d.png"))})) // missing from before
-		must(t, os.Remove(filepath.Join(root, "a.png")))
-		must(t, os.Remove(filepath.Join(root, "d.png")))
-		must(t, os.RemoveAll(filepath.Join(root, "sub")))
+		testkit.Must(t, err)
+		testkit.Must(t, lib.MarkMissing(ctx, []c.FileID{fileAt(t, lib, filepath.Join(root, "d.png"))})) // missing from before
+		testkit.Must(t, os.Remove(filepath.Join(root, "a.png")))
+		testkit.Must(t, os.Remove(filepath.Join(root, "d.png")))
+		testkit.Must(t, os.RemoveAll(filepath.Join(root, "sub")))
 		_, err = s.ScanDir(ctx, root)
-		must(t, err)
+		testkit.Must(t, err)
 
 		if left, _ := lib.QueryIDs(ctx, c.Query{Missing: true, ShowHidden: true}); len(left) != 0 {
 			t.Errorf("missing rows left: %v", left)
@@ -54,9 +55,9 @@ func TestALibraryFolderKeepsGoneFilesMissing(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, "go.png"), "x")
 	s, got := seenScanner(t, root)
-	must(t, os.Remove(filepath.Join(root, "go.png")))
+	testkit.Must(t, os.Remove(filepath.Join(root, "go.png")))
 	_, err := s.ScanDir(bg, root)
-	must(t, err)
+	testkit.Must(t, err)
 	if ops := opsOf(*got); !slices.Equal(ops, []string{"outside.gone go.png"}) {
 		t.Errorf("told %v", ops)
 	}
@@ -78,23 +79,23 @@ func TestABrowsedParentNeverForgetsALibraryFolder(t *testing.T) {
 		write(t, filepath.Join(refs, "deep", "b.png"), "b")
 		write(t, filepath.Join(other, "c.png"), "c")
 		d, err := lib.EnsureDir(ctx, refs)
-		must(t, err)
-		must(t, lib.SetLibrary(ctx, d.ID, true))
+		testkit.Must(t, err)
+		testkit.Must(t, lib.SetLibrary(ctx, d.ID, true))
 		s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 		_, err = s.ScanTree(ctx, refs, nil)
-		must(t, err)
+		testkit.Must(t, err)
 		for _, p := range []string{parent, other} {
 			_, err = s.ScanDir(ctx, p)
-			must(t, err)
+			testkit.Must(t, err)
 		}
 		a, b := fileAt(t, lib, filepath.Join(refs, "a.png")), fileAt(t, lib, filepath.Join(refs, "deep", "b.png"))
-		must(t, os.Rename(refs, filepath.Join(parent, "Refs renamed")))
-		must(t, os.RemoveAll(other))
+		testkit.Must(t, os.Rename(refs, filepath.Join(parent, "Refs renamed")))
+		testkit.Must(t, os.RemoveAll(other))
 		_, err = s.ScanDir(ctx, parent)
-		must(t, err)
+		testkit.Must(t, err)
 
 		missing, err := lib.QueryIDs(ctx, c.Query{Missing: true, ShowHidden: true})
-		must(t, err)
+		testkit.Must(t, err)
 		slices.Sort(missing)
 		want := []c.FileID{a, b}
 		slices.Sort(want)
@@ -113,18 +114,18 @@ func TestAnExcludedFolderInALibraryKeepsGoneFiles(t *testing.T) {
 		skip := filepath.Join(root, "skip")
 		write(t, filepath.Join(skip, "a.png"), "a")
 		d, err := lib.EnsureDir(ctx, root)
-		must(t, err)
-		must(t, lib.SetLibrary(ctx, d.ID, true))
+		testkit.Must(t, err)
+		testkit.Must(t, lib.SetLibrary(ctx, d.ID, true))
 		sd, err := lib.EnsureDir(ctx, skip)
-		must(t, err)
-		must(t, lib.SetExcluded(ctx, sd.ID, c.ExcludedBySetting))
+		testkit.Must(t, err)
+		testkit.Must(t, lib.SetExcluded(ctx, sd.ID, c.ExcludedBySetting))
 		s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 		_, err = s.ScanDir(ctx, skip)
-		must(t, err)
+		testkit.Must(t, err)
 		a := fileAt(t, lib, filepath.Join(skip, "a.png"))
-		must(t, os.Remove(filepath.Join(skip, "a.png")))
+		testkit.Must(t, os.Remove(filepath.Join(skip, "a.png")))
 		_, err = s.ScanDir(ctx, skip)
-		must(t, err)
+		testkit.Must(t, err)
 
 		if left, _ := lib.QueryIDs(ctx, c.Query{Missing: true, ShowHidden: true}); !slices.Equal(left, []c.FileID{a}) {
 			t.Errorf("missing rows %v, want a.png's %d", left, a)

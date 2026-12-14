@@ -1,23 +1,15 @@
 package exchange
 
 import (
-	"bytes"
 	"errors"
-	"flag"
 	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
 
 	"reflib/internal/shape"
+	"reflib/internal/testkit/golden"
 )
-
-// The golden files hold the metadata files byte for byte, one per format
-// and version (testdata/<format>-v<version>.json). A test that fails here
-// means a format changed: a new optional field keeps the version (run
-// with -update); a field renamed, removed or meaning otherwise raises it,
-// with a new golden and a line in ADR 0061 §5.3.
-var update = flag.Bool("update", false, "write the golden files of the metadata files")
 
 const writtenAt = 1796342400000
 
@@ -51,7 +43,12 @@ var sequenceSample = SequenceFile{
 	},
 }
 
-func golden(name string) string { return filepath.Join("testdata", name+".json") }
+// The golden files hold the metadata files byte for byte, one per format
+// and version (testdata/<format>-v<version>.json). A test that fails here
+// means a format changed: a new optional field keeps the version (run
+// with -update); a field renamed, removed or meaning otherwise raises it,
+// with a new golden and a line in ADR 0061 §5.3.
+func goldenFile(name string) string { return filepath.Join("testdata", name+".json") }
 
 func TestTheMetadataFilesMatchTheirGoldens(t *testing.T) {
 	for name, v := range map[string]any{"reflib-sidecar-v1": sidecarSample, "reflib-sequence-v1": sequenceSample} {
@@ -59,31 +56,19 @@ func TestTheMetadataFilesMatchTheirGoldens(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if *update {
-			if err := os.WriteFile(golden(name), got, 0o644); err != nil {
-				t.Fatal(err)
-			}
-			continue
-		}
-		want, err := os.ReadFile(golden(name))
-		if err != nil {
-			t.Fatalf("%s: %v (run with -update to write it)", name, err)
-		}
-		if !bytes.Equal(got, want) {
-			t.Errorf("%s changed:\n%s\nwant:\n%s", name, got, want)
-		}
+		golden.Compare(t, goldenFile(name), got)
 	}
 }
 
 func TestTheMetadataFilesReadBack(t *testing.T) {
-	side, err := os.ReadFile(golden("reflib-sidecar-v1"))
+	side, err := os.ReadFile(goldenFile("reflib-sidecar-v1"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got, err := ReadSidecar(side); err != nil || !reflect.DeepEqual(got, sidecarSample) {
 		t.Errorf("the sidecar read back: %+v, %v", got, err)
 	}
-	seq, err := os.ReadFile(golden("reflib-sequence-v1"))
+	seq, err := os.ReadFile(goldenFile("reflib-sequence-v1"))
 	if err != nil {
 		t.Fatal(err)
 	}

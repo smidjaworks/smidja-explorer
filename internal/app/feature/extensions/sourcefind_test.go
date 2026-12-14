@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/job"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/exttest"
@@ -158,7 +159,7 @@ func TestFindSourceDeniedAndForgotten(t *testing.T) {
 	t.Parallel()
 	r := newFindRig(t, extensions.PermCommand)
 	_, err := r.x.RunCommand(tctx, api.ExtensionCommandRun{Extension: r.id, Command: "find", Files: []int64{int64(r.files[0])}})
-	if reason(err) != api.ReasonExtensionDenied || apiValue(err, "permission") != extensions.PermClaim {
+	if reason(err) != api.ReasonExtensionDenied || apptest.Value(err, "permission") != extensions.PermClaim {
 		t.Fatalf("not granted sources.claim: %v", err)
 	}
 	must(t, r.x.Grant(tctx, r.id, []string{extensions.PermCommand, extensions.PermClaim}))

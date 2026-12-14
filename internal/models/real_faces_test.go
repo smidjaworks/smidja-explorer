@@ -7,10 +7,12 @@ import (
 	"path/filepath"
 	"sort"
 	"testing"
+	"time"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/faces"
 	"reflib/internal/models/modeltest"
+	"reflib/internal/testkit"
 	"reflib/internal/worker"
 )
 
@@ -72,7 +74,7 @@ func gateSupervisor(t *testing.T) (*worker.Supervisor, string) {
 	s := worker.NewSupervisor(exe, io.Discard, nil)
 	go s.Run()
 	t.Cleanup(s.Stop)
-	got, err := s.LoadRuntime(ctxFor(t), c.LoadRuntimeParams{Dir: runtime})
+	got, err := s.LoadRuntime(testkit.CtxWithin(t, 30*time.Second), c.LoadRuntimeParams{Dir: runtime})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +156,7 @@ func gateDetect(t *testing.T, d c.FaceDetector, people [][]string) (found [][]c.
 		for i, p := range photos {
 			in[i] = c.Input{View: c.View{Ref: c.ViewRef{Kind: c.ViewImage}, ImagePath: p}}
 		}
-		res, err := d.Detect(ctxFor(t), in)
+		res, err := d.Detect(testkit.CtxWithin(t, 30*time.Second), in)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -179,7 +181,7 @@ func gateEmbed(t *testing.T, r c.FaceRecogniser, found [][]c.FaceInput) [][][]fl
 	t.Helper()
 	var out [][][]float32
 	for _, row := range found {
-		res, err := r.Embed(ctxFor(t), row)
+		res, err := r.Embed(testkit.CtxWithin(t, 30*time.Second), row)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/index"
 	"reflib/internal/library/memlib"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -46,7 +47,7 @@ func TestAChangeSeenOutsideIsAnEntryOfItsOwn(t *testing.T) {
 		t.Errorf("%d changes of the app's", n)
 	}
 	sum, err := r.log.Summary(time.Time{}, time.Time{}, nil)
-	must(t, err)
+	testkit.Must(t, err)
 	if sum.Outside[c.SeenAppeared] != 1 || sum.Outside[c.SeenMoved] != 1 || len(sum.Ops) != 0 || len(sum.Results) != 0 {
 		t.Errorf("summary %+v", sum)
 	}
@@ -59,11 +60,11 @@ func TestTheAppsOwnChangeIsNotSeenAsOutside(t *testing.T) {
 	r := newRig(t)
 	for _, name := range []string{"a.png", "c.png"} { // made by another program: not through the log
 		n, err := r.fake.CreateNew(ctx, r.at(name))
-		must(t, err)
-		must(t, n.Commit())
+		testkit.Must(t, err)
+		testkit.Must(t, n.Commit())
 	}
-	must(t, r.files.Rename(ctx, r.at("a.png"), r.at("b.png")))
-	must(t, r.files.MakeDir(ctx, r.at("made")))
+	testkit.Must(t, r.files.Rename(ctx, r.at("a.png"), r.at("b.png")))
+	testkit.Must(t, r.files.MakeDir(ctx, r.at("made")))
 	r.log.Outside(watched, []c.Seen{
 		{Op: c.SeenGone, Path: r.at("a.png")},
 		{Op: c.SeenAppeared, Path: r.at("b.png")},
@@ -90,25 +91,25 @@ func TestASidecarTheAppWroteIsNotSeenAsOutside(t *testing.T) {
 	r.put(t, "a.png", "p")
 	lib := memlib.New()
 	d, err := lib.EnsureDir(ctx, r.root)
-	must(t, err)
-	must(t, lib.SetLibrary(ctx, d.ID, true))
+	testkit.Must(t, err)
+	testkit.Must(t, lib.SetLibrary(ctx, d.ID, true))
 	scan := &index.Scanner{Files: r.files, Store: lib, Seen: r.log.Outside}
 	_, err = scan.ScanTree(ctx, r.root, nil)
-	must(t, err)
+	testkit.Must(t, err)
 
 	r.put(t, "a.png.reflib.json", "{}")
 	r.put(t, "a.png.xmp", "<x/>")
 	sum := md5.Sum([]byte("{}"))
 	n, err := r.files.ReplaceOwn(ctx, r.at("a.png.reflib.json"), hex.EncodeToString(sum[:]))
-	must(t, err)
+	testkit.Must(t, err)
 	_, _ = io.WriteString(n, `{"tags":[]}`)
-	must(t, n.Commit())
+	testkit.Must(t, n.Commit())
 	other, err := r.fake.CreateNew(ctx, r.at("b.png")) // another program's
-	must(t, err)
-	must(t, other.Commit())
+	testkit.Must(t, err)
+	testkit.Must(t, other.Commit())
 
 	_, err = scan.ScanDir(c.SeeingBy(watched, c.SeenByWatch), r.root)
-	must(t, err)
+	testkit.Must(t, err)
 	got := all(t, r.log, Query{Kind: KindOutside})
 	if len(got) != 1 || got[0].Path != r.at("b.png") || got[0].Op != c.SeenAppeared {
 		t.Errorf("outside %+v, want only b.png appeared", got)

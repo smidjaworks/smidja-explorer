@@ -12,6 +12,7 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
+	"reflib/internal/testkit"
 	"reflib/internal/worker"
 	"reflib/internal/worker/workertest"
 
@@ -76,11 +77,7 @@ func busyWorker(t *testing.T) *app.WorkerHost {
 	host := app.NewWorkerHost(nil, io.Discard)
 	host.Start()
 	t.Cleanup(func() { host.Stop(0) })
-	for end := time.Now().Add(10 * time.Second); host.Supervisor().State().State != worker.StateReady; time.Sleep(5 * time.Millisecond) {
-		if time.Now().After(end) {
-			t.Fatal("the fake worker never started")
-		}
-	}
+	testkit.EventuallyWithin(t, 10*time.Second, "the fake worker started", func() bool { return host.Supervisor().State().State == worker.StateReady })
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	if _, err := host.Supervisor().Thumbnail(ctx, c.ThumbnailParams{Path: workertest.Busy}); !errors.Is(err, context.DeadlineExceeded) {

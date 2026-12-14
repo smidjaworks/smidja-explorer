@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -32,30 +34,30 @@ func testNotSureMediaCountAsTagsDo(t *testing.T, l Store) {
 	var ids []c.TagID
 	for _, n := range []string{"m photo", "m illustration"} {
 		id, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagMedium, Name: n})
-		must(t, err)
+		testkit.Must(t, err)
 		ids = append(ids, id)
 	}
 	photo, illus := ids[0], ids[1]
-	must(t, l.SetState(ctx, 0, []c.FileID{b}, photo, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{b}, photo, c.TagConfirmed))
 	_, err := l.SaveMerges(ctx, []c.MergeOutput{
 		{File: a, Result: c.MergeResult{Assignments: []c.TagAssignment{}, Review: []c.ReviewItem{unsureOf(illus)}}},
 		{File: b, Result: c.MergeResult{Assignments: []c.TagAssignment{}, Review: []c.ReviewItem{unsureOf(illus)}}},
 		{File: cc, Result: c.MergeResult{Assignments: []c.TagAssignment{}, Review: []c.ReviewItem{unsureOf(illus)}}},
 	})
-	must(t, err)
-	must(t, l.SetState(ctx, 0, []c.FileID{cc}, illus, c.TagRejected))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{cc}, illus, c.TagRejected))
 	sorted := func(q c.Query) []c.FileID { ids := query(t, l, q); slices.Sort(ids); return ids }
-	same(t, "illustration, Not sure", sorted(c.Query{Media: []c.TagID{illus}}), []c.FileID{a})
-	same(t, "without illustration", sorted(c.Query{NoMedia: []c.TagID{illus}}), []c.FileID{b, cc})
+	testkit.Same(t, "illustration, Not sure", sorted(c.Query{Media: []c.TagID{illus}}), []c.FileID{a})
+	testkit.Same(t, "without illustration", sorted(c.Query{NoMedia: []c.TagID{illus}}), []c.FileID{b, cc})
 	got, err := l.CountMediaIn(ctx, c.Query{}, [][]c.TagID{{photo}, {illus}, {photo, illus}})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []int{1, 1, 2}; !reflect.DeepEqual(got, want) {
 		t.Errorf("counts with Not sure media: got %v, want %v", got, want)
 	}
 	uses, err := l.CountTagUsesIn(ctx, c.Query{Only: []c.FileID{a, cc}})
-	must(t, err)
+	testkit.Must(t, err)
 	media, err := l.CountMediaIn(ctx, c.Query{Only: []c.FileID{a, cc}}, [][]c.TagID{{illus}})
-	must(t, err)
+	testkit.Must(t, err)
 	if in := uses[illus]; in.Confirmed+in.Suggested != media[0] {
 		t.Errorf("tags in view count %+v of illustration, the medium %d", in, media[0])
 	}
@@ -70,19 +72,19 @@ func mediaFixture(t *testing.T, l Store) (files [3]c.FileID, photo, sketch, illu
 	var ids []c.TagID
 	for _, n := range []string{"m photo", "m sketch", "m illustration"} {
 		id, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagMedium, Name: n})
-		must(t, err)
+		testkit.Must(t, err)
 		ids = append(ids, id)
 	}
 	photo, sketch, illus = ids[0], ids[1], ids[2]
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, sketch, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{b}, makeTags(t, l, "night")[0], c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{cc}, sketch, c.TagRejected))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, sketch, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{b}, makeTags(t, l, "night")[0], c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{cc}, sketch, c.TagRejected))
 	_, err := l.SaveMerges(ctx, []c.MergeOutput{
 		{File: a, Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(photo, 0.7)}, Review: []c.ReviewItem{}}},
 		{File: b, Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(photo, 0.9)}, Review: []c.ReviewItem{}}},
 		{File: cc, Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(illus, 0.8)}, Review: []c.ReviewItem{}}},
 	})
-	must(t, err)
+	testkit.Must(t, err)
 	return [3]c.FileID{a, b, cc}, photo, sketch, illus
 }
 
@@ -105,28 +107,28 @@ func testFilteringAndCountingMedia(t *testing.T, l Store) {
 	check("without photo", c.Query{NoMedia: ids(photo)}, a, cc)
 	check("art without sketch", c.Query{Media: ids(sketch, illus), NoMedia: ids(sketch)}, cc)
 	got, err := l.CountMediaIn(ctx, c.Query{}, [][]c.TagID{ids(photo), ids(sketch, illus), ids(sketch), ids(illus), nil})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []int{1, 2, 1, 1, 0}; !reflect.DeepEqual(got, want) {
 		t.Errorf("counts in the library: got %v, want %v", got, want)
 	}
 	top, _ := l.EnsureDir(ctx, p("/lib/a"))
 	got, err = l.CountMediaIn(ctx, c.Query{Dirs: []c.DirID{top.ID}}, [][]c.TagID{ids(photo), ids(sketch, illus)})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []int{1, 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("counts in a folder: got %v, want %v", got, want)
 	}
 	// A tag of another kind is no file's medium, though confirmed on b.
 	night := makeTags(t, l, "pose")[0]
-	must(t, l.SetState(ctx, 0, []c.FileID{b}, night, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{b}, night, c.TagConfirmed))
 	check("a tag that is not a medium", c.Query{Media: ids(night)})
 	check("without a tag that is not a medium", c.Query{NoMedia: ids(night)}, a, b, cc)
 	got, err = l.CountMediaIn(ctx, c.Query{}, [][]c.TagID{ids(night), ids(night, photo)})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []int{0, 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("a tag that is not a medium counts no file: got %v, want %v", got, want)
 	}
 	got, err = l.CountMediaIn(ctx, c.Query{Only: []c.FileID{b, cc}}, [][]c.TagID{ids(photo), ids(sketch, illus)})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []int{1, 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("counts over the files named (Query.Only): got %v, want %v", got, want)
 	}

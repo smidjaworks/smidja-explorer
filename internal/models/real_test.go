@@ -5,9 +5,11 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/models/modeltest"
+	"reflib/internal/testkit"
 	"reflib/internal/tokenize"
 	"reflib/internal/worker"
 )
@@ -41,7 +43,7 @@ func realSupervisor(t *testing.T, dir string) *worker.Supervisor {
 	s := worker.NewSupervisor(exe, io.Discard, nil)
 	go s.Run()
 	t.Cleanup(s.Stop)
-	if _, err := s.LoadRuntime(ctxFor(t), c.LoadRuntimeParams{Dir: filepath.Join(dir, "runtime")}); err != nil {
+	if _, err := s.LoadRuntime(testkit.CtxWithin(t, 30*time.Second), c.LoadRuntimeParams{Dir: filepath.Join(dir, "runtime")}); err != nil {
 		t.Fatal(err)
 	}
 	return s

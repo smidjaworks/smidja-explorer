@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
@@ -196,14 +197,6 @@ func rowOf(t *testing.T, lib *memlib.Library, id string) c.InstalledModel {
 	return row
 }
 
-func reasonOf(err error) string {
-	var apiErr *api.APIError
-	if errors.As(err, &apiErr) {
-		return apiErr.Reason
-	}
-	return ""
-}
-
 // The models llama-server runs are offered with llama-server's own
 // download, which needs the GPU pack's cuBLAS (the spike of phase 5).
 func TestTheModelsTheServerRunsAreOfferedWithTheServer(t *testing.T) {
@@ -269,7 +262,7 @@ func TestTheFeaturesAreOffWithAReason(t *testing.T) {
 		}
 		plat.Err = nil
 		key := m.Catalogue().Entries[4].LicenceKey()
-		if err := m.Download(context.Background(), "joytag-v1", key); reasonOf(err) != api.ReasonModelFeaturesOff {
+		if err := m.Download(context.Background(), "joytag-v1", key); apptest.Reason(err) != api.ReasonModelFeaturesOff {
 			t.Errorf("%+v: a download with the features off: %v", tc.card, err)
 		}
 	}
@@ -290,7 +283,7 @@ func TestTheFolderIsBesideTheAppOrWhereTheOwnerChose(t *testing.T) {
 	if f, _ := m.Folder(ctx); f.State != FolderMissing || f.Default {
 		t.Fatalf("a folder not there: %+v", f)
 	}
-	if _, err := m.root(ctx); reasonOf(err) != api.ReasonModelsFolder {
+	if _, err := m.root(ctx); apptest.Reason(err) != api.ReasonModelsFolder {
 		t.Fatalf("writing to a folder not there: %v", err)
 	}
 	m2, _, _ := newTestManager(t)

@@ -1,7 +1,6 @@
 package models
 
 import (
-	"context"
 	"errors"
 	"io"
 	"os"
@@ -11,6 +10,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/models/modeltest"
+	"reflib/internal/testkit"
 	"reflib/internal/tokenize"
 	"reflib/internal/worker"
 	"reflib/internal/worker/workertest"
@@ -101,18 +101,11 @@ func supervised(t *testing.T, noRuntime bool) *worker.Supervisor {
 	go s.Run()
 	t.Cleanup(s.Stop)
 	if !noRuntime {
-		if _, err := s.LoadRuntime(ctxFor(t), c.LoadRuntimeParams{Dir: `C:\pack`}); err != nil {
+		if _, err := s.LoadRuntime(testkit.CtxWithin(t, 30*time.Second), c.LoadRuntimeParams{Dir: `C:\pack`}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	return s
-}
-
-func ctxFor(t *testing.T) context.Context {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	t.Cleanup(cancel)
-	return ctx
 }
 
 func testTokenizer(t *testing.T) *tokenize.Tokenizer {
@@ -149,7 +142,7 @@ func TestTheWorkerFaceDetectorReadsFacesOutOfTheGrids(t *testing.T) {
 	for i, name := range []string{"a.png", "b.png", "c.png", "d.png", "e.png", "f.png"} {
 		in = append(in, scriptedInput(t, c.FileID(i+1), name))
 	}
-	res, err := d.Detect(ctxFor(t), in)
+	res, err := d.Detect(testkit.CtxWithin(t, 30*time.Second), in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +160,7 @@ func TestTheWorkerFaceDetectorReadsFacesOutOfTheGrids(t *testing.T) {
 
 func TestTheTaggerSendsTheVocabularysFloors(t *testing.T) {
 	tg := NewWorkerTagger(taggerEntry(), supervised(t, false))
-	res, err := tg.Tag(ctxFor(t), modeltest.Inputs(t, tg.Info(), false))
+	res, err := tg.Tag(testkit.CtxWithin(t, 30*time.Second), modeltest.Inputs(t, tg.Info(), false))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +176,7 @@ func TestTheTaggerSendsTheVocabularysFloors(t *testing.T) {
 func TestATextWithoutATokenizerFailsAlone(t *testing.T) {
 	e := NewWorkerEmbedder(embedderEntry(), supervised(t, false), nil)
 	in := modeltest.Inputs(t, e.Info(), false)
-	res, err := e.Embed(ctxFor(t), in)
+	res, err := e.Embed(testkit.CtxWithin(t, 30*time.Second), in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +200,7 @@ func TestAFileThatStopsTheWorkerFailsAloneAndTheRestAreAnswered(t *testing.T) {
 	s := supervised(t, false)
 	tg := NewWorkerTagger(taggerEntry(), s)
 	in := []c.Input{scriptedInput(t, 1, "a.png"), scriptedInput(t, 2, workertest.Crash+".png"), scriptedInput(t, 3, "b.png")}
-	res, err := tg.Tag(ctxFor(t), in)
+	res, err := tg.Tag(testkit.CtxWithin(t, 30*time.Second), in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -216,10 +209,10 @@ func TestAFileThatStopsTheWorkerFailsAloneAndTheRestAreAnswered(t *testing.T) {
 	}
 	// Each exit counted against the model: the third disables it, and the
 	// batch after that fails as a whole.
-	if _, err := tg.Tag(ctxFor(t), in[1:2]); err != nil {
+	if _, err := tg.Tag(testkit.CtxWithin(t, 30*time.Second), in[1:2]); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tg.Tag(ctxFor(t), in[:1]); !errors.Is(err, worker.ErrModelDisabled) {
+	if _, err := tg.Tag(testkit.CtxWithin(t, 30*time.Second), in[:1]); !errors.Is(err, worker.ErrModelDisabled) {
 		t.Errorf("after three exits: got %v", err)
 	}
 	if st := s.State(); len(st.Disabled) != 1 || st.State == worker.StateFailed {
@@ -230,7 +223,7 @@ func TestAFileThatStopsTheWorkerFailsAloneAndTheRestAreAnswered(t *testing.T) {
 func TestABatchTheWorkerWentAwayOnOnceIsAnsweredWhole(t *testing.T) {
 	e := NewWorkerEmbedder(embedderEntry(), supervised(t, false), nil)
 	in := []c.Input{scriptedInput(t, 1, "a.png"), scriptedInput(t, 2, workertest.CrashOnce+".png"), scriptedInput(t, 3, "b.png")}
-	res, err := e.Embed(ctxFor(t), in)
+	res, err := e.Embed(testkit.CtxWithin(t, 30*time.Second), in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +236,7 @@ func TestABatchTheWorkerWentAwayOnOnceIsAnsweredWhole(t *testing.T) {
 
 func TestNoRuntimeFailsTheWholeBatch(t *testing.T) {
 	tg := NewWorkerTagger(taggerEntry(), supervised(t, true))
-	_, err := tg.Tag(ctxFor(t), modeltest.Inputs(t, tg.Info(), false))
+	_, err := tg.Tag(testkit.CtxWithin(t, 30*time.Second), modeltest.Inputs(t, tg.Info(), false))
 	var werr *c.WorkerError
 	if !errors.As(err, &werr) || werr.Code != c.ErrNoRuntime {
 		t.Errorf("got %v, want runtime_missing for the batch", err)

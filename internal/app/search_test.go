@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
@@ -226,18 +227,11 @@ func TestTheIndexerRunsAndStops(t *testing.T) {
 		t.Fatalf("held, it wrote: %+v", cover)
 	}
 	held.Store(false)
-	deadline := time.Now().Add(5 * time.Second)
-	for {
+	apptest.EventuallyWithin(t, 5*time.Second, "the file indexed", func() bool {
 		status, err := r.svc.SearchIndex()
 		must(t, err)
-		if status.Indexed == 1 && status.Files == 1 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("never indexed: %+v", status)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+		return status.Indexed == 1 && status.Files == 1
+	})
 }
 
 // synthetic is what the 500 synthetic files of phase 3's search test were
@@ -376,16 +370,9 @@ func TestPhase3SearchFindsTheSyntheticFilesAgain(t *testing.T) {
 // waitIndexed waits until the index covers n files.
 func waitIndexed(t *testing.T, r *searchRig, n int) {
 	t.Helper()
-	deadline := time.Now().Add(60 * time.Second)
-	for {
+	apptest.EventuallyWithin(t, 60*time.Second, fmt.Sprintf("the index to cover %d files", n), func() bool {
 		status, err := r.svc.SearchIndex()
 		must(t, err)
-		if status.Files == n && status.Indexed == n {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the index covers %d of %d files", status.Indexed, status.Files)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+		return status.Files == n && status.Indexed == n
+	})
 }

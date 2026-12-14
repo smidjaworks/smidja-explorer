@@ -1,12 +1,12 @@
 package governor
 
 import (
-	"errors"
 	"sync"
 	"testing"
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
@@ -92,8 +92,7 @@ func TestEachLimitOutOfItsBoundsIsRefused(t *testing.T) {
 		for _, v := range []int{*f.of(&lo) - 1, *f.of(&hi) + 1} {
 			l := DefaultLimits
 			*f.of(&l) = v
-			var e *api.APIError
-			if err := CheckLimits(l); !errors.As(err, &e) || e.Reason != api.ReasonLimitOutOfRange {
+			if err := CheckLimits(l); apptest.Reason(err) != api.ReasonLimitOutOfRange {
 				t.Errorf("%s at %d: %v", f.name, v, err)
 			}
 		}

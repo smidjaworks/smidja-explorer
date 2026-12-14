@@ -12,19 +12,13 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/testkit"
 	"reflib/internal/worker/workertest"
 )
 
 // The supervisor's model side (ADR 0047 §13) against the scripted fake:
 // replay after a restart, exits counted per model and against the runtime,
 // restarts on request, and the idle rule.
-
-func ctxFor(t *testing.T) context.Context {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	t.Cleanup(cancel)
-	return ctx
-}
 
 // model is the load_model of a fake embedder of four numbers.
 func model(id string) c.LoadModelParams {
@@ -53,7 +47,7 @@ func embedOf(id, path string) c.EmbedParams {
 func loaded(t *testing.T, models ...string) *watched {
 	t.Helper()
 	w := supervise(t, scripted)
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack`}); err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +62,7 @@ func loaded(t *testing.T, models ...string) *watched {
 // crash ends the running worker with a thumbnail that crashes it.
 func crash(t *testing.T, w *watched) {
 	t.Helper()
-	if _, err := w.Thumbnail(ctxFor(t), c.ThumbnailParams{Path: fakeCrash}); !errors.Is(err, ErrStopped) {
+	if _, err := w.Thumbnail(testkit.CtxWithin(t, 20*time.Second), c.ThumbnailParams{Path: fakeCrash}); !errors.Is(err, ErrStopped) {
 		t.Fatalf("the crash: got %v", err)
 	}
 }
@@ -85,7 +79,7 @@ func lastLog(t *testing.T) []string {
 
 func TestTheRuntimeAndTheModelsAreReplayedBeforeModelWork(t *testing.T) {
 	w := loaded(t, "a", "b")
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	crash(t, w)
 	pic := picFile(t, "one.png")
 	if _, err := w.Embed(ctx, embedOf("b", pic)); err != nil {
@@ -103,7 +97,7 @@ func TestTheRuntimeAndTheModelsAreReplayedBeforeModelWork(t *testing.T) {
 
 func TestAModelThatKeepsStoppingTheWorkerIsDisabledAlone(t *testing.T) {
 	w := loaded(t, "a", "b")
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	for range modelFailures {
 		if _, err := w.Embed(ctx, embedOf("a", fakeCrash)); !errors.Is(err, ErrStopped) {
 			t.Fatalf("the request that crashed it: %v", err)
@@ -136,7 +130,7 @@ func TestAModelThatKeepsStoppingTheWorkerIsDisabledAlone(t *testing.T) {
 
 func TestAnExitWhileAModelLoadsCountsAgainstThatModel(t *testing.T) {
 	w := loaded(t)
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	for range modelFailures {
 		if err := w.LoadModel(ctx, model("bad-crash")); !errors.Is(err, ErrStopped) {
 			t.Fatalf("the load that crashed it: %v", err)
@@ -155,7 +149,7 @@ func TestAnExitWhileAModelLoadsCountsAgainstThatModel(t *testing.T) {
 
 func TestExitsDuringTheReplayDoNotGiveUpTheWorker(t *testing.T) {
 	w := loaded(t, "m-"+workertest.CrashAgain)
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	crash(t, w)
 	// The replay of the model crashes each time; the third disables it,
 	// and the worker comes up with the runtime alone.
@@ -171,7 +165,7 @@ func TestExitsDuringTheReplayDoNotGiveUpTheWorker(t *testing.T) {
 
 func TestAWorkerThatKeepsStoppingWithTheRuntimeRunsWithoutIt(t *testing.T) {
 	w := supervise(t, scripted)
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack-` + workertest.CrashAgain}); err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +193,7 @@ func TestAWorkerThatKeepsStoppingWithTheRuntimeRunsWithoutIt(t *testing.T) {
 
 func TestTheRuntimeLoadsAgainAfterItsRest(t *testing.T) {
 	w := supervise(t, scripted)
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack-` + workertest.CrashAgain}); err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +216,7 @@ func TestTheRuntimeLoadsAgainAfterItsRest(t *testing.T) {
 
 func TestTheOwnerLetsTheRuntimeLoadAgain(t *testing.T) {
 	w := supervise(t, scripted)
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack-` + workertest.CrashAgain}); err != nil {
 		t.Fatal(err)
 	}
@@ -246,7 +240,7 @@ func TestTheOwnerLetsTheRuntimeLoadAgain(t *testing.T) {
 
 func TestAWorkerWithoutTheRuntimeSaysUntilWhen(t *testing.T) {
 	w := supervise(t, scripted)
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack-` + workertest.CrashAgain}); err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +295,7 @@ func TestTheRuntimesRestDoublesToItsLimit(t *testing.T) {
 
 func TestARestartWithoutTheRuntimeIsNotCounted(t *testing.T) {
 	w := loaded(t, "a")
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	before := w.PID()
 	for range giveUpAfter + 1 {
 		if err := w.RestartWithoutRuntime(ctx); err != nil {
@@ -329,7 +323,7 @@ func TestARestartWithoutTheRuntimeIsNotCounted(t *testing.T) {
 
 func TestARestartWithoutTheRuntimeWaitsForTheModelRequestsInFlight(t *testing.T) {
 	w := loaded(t, "a")
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	go func() { _, _ = w.Embed(ctx, embedOf("a", fakeHang)) }()
 	waitFor(t, func() bool { return slices.Contains(lastLog(t), "embed "+fakeHang) })
 	pid := w.PID()
@@ -348,7 +342,7 @@ func TestARestartWithoutTheRuntimeWaitsForTheModelRequestsInFlight(t *testing.T)
 
 func TestLoadingAModelTwiceSendsItOnce(t *testing.T) {
 	w := loaded(t, "a")
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	if err := w.LoadModel(ctx, model("a")); err != nil {
 		t.Fatal(err)
 	}
@@ -372,7 +366,7 @@ func TestLoadingAModelTwiceSendsItOnce(t *testing.T) {
 
 func TestAModelNeedsTheRuntimeFirst(t *testing.T) {
 	w := supervise(t, scripted)
-	if err := w.LoadModel(ctxFor(t), model("a")); !isCode(err, c.ErrNoRuntime) {
+	if err := w.LoadModel(testkit.CtxWithin(t, 20*time.Second), model("a")); !isCode(err, c.ErrNoRuntime) {
 		t.Errorf("got %v, want runtime_missing", err)
 	}
 }
@@ -381,7 +375,7 @@ func TestAModelNeedsTheRuntimeFirst(t *testing.T) {
 // installed, checked first, and keeps it for the replay.
 func TestAModelLoadsThePackInstalledWhenNoRuntimeCameFirst(t *testing.T) {
 	w := supervise(t, scripted)
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	var checked atomic.Int32
 	w.SetPackCheck(func(context.Context, c.LoadRuntimeParams) error { checked.Add(1); return nil })
 	w.SetPackSource(func() (c.LoadRuntimeParams, bool) { return c.LoadRuntimeParams{Dir: `C:\installed`}, true })
@@ -407,14 +401,14 @@ func TestAModelLoadsThePackInstalledWhenNoRuntimeCameFirst(t *testing.T) {
 func TestAModelWithNoPackInstalledNeedsTheRuntime(t *testing.T) {
 	w := supervise(t, scripted)
 	w.SetPackSource(func() (c.LoadRuntimeParams, bool) { return c.LoadRuntimeParams{}, false })
-	if err := w.LoadModel(ctxFor(t), model("a")); !isCode(err, c.ErrNoRuntime) {
+	if err := w.LoadModel(testkit.CtxWithin(t, 20*time.Second), model("a")); !isCode(err, c.ErrNoRuntime) {
 		t.Errorf("got %v, want runtime_missing", err)
 	}
 }
 
 func TestAWorkerHoldingModelsDoesNotRest(t *testing.T) {
 	w := resting(t, 50*time.Millisecond)
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack`}); err != nil {
 		t.Fatal(err)
 	}
@@ -441,7 +435,7 @@ func isCode(err error, code string) bool {
 
 func TestABrokenPackIsNotLoaded(t *testing.T) {
 	w := supervise(t, scripted)
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	missing := errors.New("cudnn_graph64_9.dll is missing")
 	w.SetPackCheck(func(context.Context, c.LoadRuntimeParams) error { return missing })
 	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack`}); !errors.Is(err, ErrPackBroken) || !errors.Is(err, missing) {
@@ -457,7 +451,7 @@ func TestABrokenPackIsNotLoaded(t *testing.T) {
 
 func TestAnExitWhileLoadingWithABrokenPackCountsAgainstNoModel(t *testing.T) {
 	w := loaded(t)
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	var broken sync.Mutex
 	bad := false
 	w.SetPackCheck(func(context.Context, c.LoadRuntimeParams) error {
@@ -492,7 +486,7 @@ func TestAnExitWhileLoadingWithABrokenPackCountsAgainstNoModel(t *testing.T) {
 
 func TestAMovedPackIsLoadedFromItsNewFolder(t *testing.T) {
 	w := loaded(t, "a")
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	if err := w.RestartWithoutRuntime(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -515,7 +509,7 @@ func TestALoadOrAnUnloadIsReportedWithTheModels(t *testing.T) {
 	if got := last(); !slices.Equal(got, []string{"a", "b"}) {
 		t.Errorf("after the loads: %q", got)
 	}
-	if err := w.UnloadModel(ctxFor(t), "a"); err != nil {
+	if err := w.UnloadModel(testkit.CtxWithin(t, 20*time.Second), "a"); err != nil {
 		t.Fatal(err)
 	}
 	if got := last(); !slices.Equal(got, []string{"b"}) {

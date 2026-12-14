@@ -19,6 +19,7 @@ import (
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
+	"reflib/internal/testkit"
 )
 
 // The server runners and the model servers (ADR 0059 §2), over the fake
@@ -98,7 +99,7 @@ func TestAHealthCheckEndsAtItsLimit(t *testing.T) {
 	t.Cleanup(hs.Close)
 	t.Cleanup(func() { close(release) })
 	own, err := NewOwnServer(hs.URL+"/v1", "")
-	must(t, err)
+	testkit.Must(t, err)
 	if own.client.Timeout != healthLimit {
 		t.Fatalf("the owner's server waits %v for its health, want %v", own.client.Timeout, healthLimit)
 	}
@@ -134,7 +135,7 @@ func TestTheCaptionerSendsTheEntrysRequest(t *testing.T) {
 	t.Parallel()
 	fake, own := fakeServer(t)
 	k := NewServerCaptioner(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own, modeltest.FileImager{})
-	res, err := k.Describe(ctxFor(t), modeltest.Inputs(t, k.Info(), false)[:1])
+	res, err := k.Describe(testkit.CtxWithin(t, 30*time.Second), modeltest.Inputs(t, k.Info(), false)[:1])
 	if err != nil || res[0].Err != nil {
 		t.Fatal(err, res[0].Err)
 	}
@@ -158,7 +159,7 @@ func TestTheCaptionerAsksTheImageAtTheEntrysEdge(t *testing.T) {
 	_, own := fakeServer(t)
 	img := &edgeImager{}
 	k := NewServerCaptioner(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own, img)
-	if _, err := k.Describe(ctxFor(t), modeltest.Inputs(t, k.Info(), false)[:1]); err != nil {
+	if _, err := k.Describe(testkit.CtxWithin(t, 30*time.Second), modeltest.Inputs(t, k.Info(), false)[:1]); err != nil {
 		t.Fatal(err)
 	}
 	if img.asked.Size != 640 || img.asked.Format != "jpeg" {
@@ -182,7 +183,7 @@ func TestAServerThatCannotBeReachedFailsTheWholeBatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	k := NewServerCaptioner(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own, modeltest.FileImager{})
-	if res, err := k.Describe(ctxFor(t), modeltest.Inputs(t, k.Info(), false)); err == nil || res != nil {
+	if res, err := k.Describe(testkit.CtxWithin(t, 30*time.Second), modeltest.Inputs(t, k.Info(), false)); err == nil || res != nil {
 		t.Errorf("a server not there: %d results, %v", len(res), err)
 	}
 }
@@ -193,7 +194,7 @@ func TestATextTheServerRefusesFailsAlone(t *testing.T) {
 	e := NewServerEmbedder(serverTestEntry(t, "test-text-embedder-v1").ServerRunner(""), own, nil)
 	in := modeltest.Inputs(t, e.Info(), false)
 	in[1].View.Text = modeltest.Refuse
-	res, err := e.Embed(ctxFor(t), in)
+	res, err := e.Embed(testkit.CtxWithin(t, 30*time.Second), in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +208,7 @@ func TestTheServerEmbedderCountsTokensOnTheServer(t *testing.T) {
 	_, own := fakeServer(t)
 	e := NewServerEmbedder(serverTestEntry(t, "test-text-embedder-v1").ServerRunner(""), own, nil)
 	e.fits = time.Hour // the server's count, never the limit's "fits"
-	if !e.TextFits(ctxFor(t), "one two three") || e.TextFits(ctxFor(t), "one two three four five six seven eight nine") {
+	if !e.TextFits(testkit.CtxWithin(t, 30*time.Second), "one two three") || e.TextFits(testkit.CtxWithin(t, 30*time.Second), "one two three four five six seven eight nine") {
 		t.Error("the entry's eight tokens not heeded")
 	}
 }
@@ -257,7 +258,7 @@ func TestTheLlamaServerConforms(t *testing.T) {
 
 func TestTheLlamaServerGetsTheEntrysFilesOnALoopbackPort(t *testing.T) {
 	s, argsFile := llama(t, modeltest.LlamaServe)
-	if err := s.Start(ctxFor(t)); err != nil {
+	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(argsFile)
@@ -288,7 +289,7 @@ func TestTheLlamaServerIsLockedDownWithANewKey(t *testing.T) {
 	s := NewLlamaServer(LlamaConfig{Exe: exe, Entry: serverTestEntry(t, "test-captioner-v1"), Dir: `C:\models\cap`, Logs: io.Discard, Libs: []string{lib}})
 	s.poll = 20 * time.Millisecond
 	t.Cleanup(func() { _ = s.Stop(context.Background()) })
-	if err := s.Start(ctxFor(t)); err != nil {
+	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(argsFile)
@@ -306,18 +307,18 @@ func TestTheLlamaServerIsLockedDownWithANewKey(t *testing.T) {
 		!strings.Contains(string(env), "PATH="+lib+string(os.PathListSeparator)) {
 		t.Errorf("key %q, args %q, env %q", key, args, env)
 	}
-	if err := getOK(ctxFor(t), http.DefaultClient, s.BaseURL()+"/models", ""); err == nil {
+	if err := getOK(testkit.CtxWithin(t, 30*time.Second), http.DefaultClient, s.BaseURL()+"/models", ""); err == nil {
 		t.Error("answered without the key")
 	}
-	if err := getOK(ctxFor(t), http.DefaultClient, s.BaseURL()+"/models", key); err != nil {
+	if err := getOK(testkit.CtxWithin(t, 30*time.Second), http.DefaultClient, s.BaseURL()+"/models", key); err != nil {
 		t.Errorf("with the key: %v", err)
 	}
 	f := s.Facts()
 	if !f.Ready || f.PID == 0 || f.Since.IsZero() {
 		t.Errorf("facts once ready: %+v", f)
 	}
-	must(t, s.Stop(ctxFor(t)))
-	must(t, s.Start(ctxFor(t)))
+	testkit.Must(t, s.Stop(testkit.CtxWithin(t, 30*time.Second)))
+	testkit.Must(t, s.Start(testkit.CtxWithin(t, 30*time.Second)))
 	if again := s.APIKey(); again == key || again == "" {
 		t.Error("the same key after a new start")
 	}
@@ -329,44 +330,44 @@ func TestTheLlamaServerIsLockedDownWithANewKey(t *testing.T) {
 
 func TestTheLlamaServerIsStartedOnceAgainAfterACrash(t *testing.T) {
 	s, _ := llama(t, modeltest.LlamaServe)
-	if err := s.Start(ctxFor(t)); err != nil {
+	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	first := s.PID()
 	crash(t, s)
-	waitFor(t, func() bool { return s.PID() != 0 && s.PID() != first })
-	if err := s.Start(ctxFor(t)); err != nil {
+	testkit.EventuallyWithin(t, 10*time.Second, "a new llama-server", func() bool { return s.PID() != 0 && s.PID() != first })
+	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatalf("after one crash: %v", err)
 	}
 	crash(t, s)
-	waitFor(t, func() bool { return errors.Is(s.Health(ctxFor(t)), ErrServerCrashed) })
-	if err := s.Start(ctxFor(t)); !errors.Is(err, ErrServerCrashed) {
+	testkit.EventuallyWithin(t, 10*time.Second, "the crash told", func() bool { return errors.Is(s.Health(testkit.CtxWithin(t, 30*time.Second)), ErrServerCrashed) })
+	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); !errors.Is(err, ErrServerCrashed) {
 		t.Errorf("started after two crashes: %v", err)
 	}
-	if err := s.Stop(ctxFor(t)); err != nil {
+	if err := s.Stop(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Start(ctxFor(t)); err != nil {
+	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Errorf("stopped and started: %v", err)
 	}
 }
 
 func TestALlamaServerThatDiesAtOnceIsLeftDown(t *testing.T) {
 	s, _ := llama(t, modeltest.LlamaDies)
-	if err := s.Start(ctxFor(t)); !errors.Is(err, ErrServerCrashed) {
+	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); !errors.Is(err, ErrServerCrashed) {
 		t.Errorf("a server that dies: %v", err)
 	}
 }
 
 func TestAStoppedLlamaServerIsNotHealthy(t *testing.T) {
 	s, _ := llama(t, modeltest.LlamaServe)
-	if err := s.Start(ctxFor(t)); err != nil {
+	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Stop(ctxFor(t)); err != nil {
+	if err := s.Stop(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Health(ctxFor(t)); !errors.Is(err, ErrServerStopped) || s.BaseURL() != "" || s.PID() != 0 {
+	if err := s.Health(testkit.CtxWithin(t, 30*time.Second)); !errors.Is(err, ErrServerStopped) || s.BaseURL() != "" || s.PID() != 0 {
 		t.Errorf("stopped: %v at %q", err, s.BaseURL())
 	}
 }
@@ -374,7 +375,7 @@ func TestAStoppedLlamaServerIsNotHealthy(t *testing.T) {
 func TestTheCaptionerStartsTheLlamaServer(t *testing.T) {
 	s, _ := llama(t, modeltest.LlamaServe)
 	k := NewServerCaptioner(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), s, modeltest.FileImager{})
-	res, err := k.Describe(ctxFor(t), modeltest.Inputs(t, k.Info(), false))
+	res, err := k.Describe(testkit.CtxWithin(t, 30*time.Second), modeltest.Inputs(t, k.Info(), false))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -431,7 +432,7 @@ func TestHeavyWorkHeldStopsTheServer(t *testing.T) {
 		t.Fatalf("stopped %d times without a hold of heavy work", n)
 	}
 	h.fn(c.WorkHeavy, c.AllowPaused, "gpu_busy")
-	waitFor(t, func() bool { return srv.count() == 1 })
+	testkit.EventuallyWithin(t, 10*time.Second, "one stop", func() bool { return srv.count() == 1 })
 }
 
 func TestAServerEntryIsValidatedWhole(t *testing.T) {
@@ -518,7 +519,7 @@ func TestTheTasksAskWithAConstrainedSchema(t *testing.T) {
 	t.Parallel()
 	fake, own := fakeServer(t)
 	entry := serverTestEntry(t, "test-captioner-v1").ServerRunner("")
-	res, err := NewServerResolver(entry, own).Resolve(ctxFor(t), modeltest.ResolveInputs(false))
+	res, err := NewServerResolver(entry, own).Resolve(testkit.CtxWithin(t, 30*time.Second), modeltest.ResolveInputs(false))
 	if err != nil || res[0].Answers[0].Tag != 7 || res[1].Answers[0].Tag != 0 {
 		t.Fatalf("resolved: %+v, %v", res, err)
 	}
@@ -534,7 +535,7 @@ func TestTheTasksAskWithAConstrainedSchema(t *testing.T) {
 	}
 	m := NewServerMatcher(entry, own, modeltest.FileImager{})
 	in := []c.MatchInput{{Input: modeltest.Inputs(t, m.Info(), false)[0], Tags: modeltest.CheckTags}}
-	got, err := m.Match(ctxFor(t), in)
+	got, err := m.Match(testkit.CtxWithin(t, 30*time.Second), in)
 	if err != nil || got[0].Err != nil || len(got[0].Applies) != 2 {
 		t.Fatalf("matched: %+v, %v", got, err)
 	}
@@ -583,7 +584,7 @@ func TestATasksAnswerThatDoesNotReadFailsItsFile(t *testing.T) {
 		}
 		own.client = loopbackClient(time.Hour) // as fakeServer's: the answer is tested, not the health's limit
 		r := NewServerResolver(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own)
-		res, err := r.Resolve(ctxFor(t), modeltest.ResolveInputs(false)[:1])
+		res, err := r.Resolve(testkit.CtxWithin(t, 30*time.Second), modeltest.ResolveInputs(false)[:1])
 		var w *c.WorkerError
 		if err != nil || !errors.As(res[0].Err, &w) || w.Code != code {
 			t.Errorf("%s: %+v, %v; want %s", content, res, err, code)
@@ -597,7 +598,7 @@ func TestATasksAnswerThatDoesNotReadFailsItsFile(t *testing.T) {
 func TestALlamaServerNeverReadyIsEnded(t *testing.T) {
 	s, _ := llama(t, modeltest.LlamaLoads)
 	s.cfg.Ready = 300 * time.Millisecond
-	if err := s.Start(ctxFor(t)); !errors.Is(err, ErrServerStopped) || !errors.Is(err, context.DeadlineExceeded) {
+	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); !errors.Is(err, ErrServerStopped) || !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("a server never ready: %v", err)
 	}
 	if s.PID() != 0 || s.BaseURL() != "" || s.Failed() != nil {
@@ -613,7 +614,7 @@ func TestTheLlamaServerIsBoundToTheApp(t *testing.T) {
 	s, _ := llama(t, modeltest.LlamaServe)
 	var bound []int
 	s.cfg.Bind = func(pid int) error { bound = append(bound, pid); return nil }
-	if err := s.Start(ctxFor(t)); err != nil {
+	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	if len(bound) != 1 || bound[0] != s.PID() {

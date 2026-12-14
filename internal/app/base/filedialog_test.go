@@ -1,7 +1,6 @@
 package base
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -9,12 +8,10 @@ import (
 
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
-
-// tctx is a context with a test's actor.
-var tctx = c.WithActor(context.Background(), c.Actor{By: "test", Action: "a0-1"})
 
 // newBase is a base on the library in memory and the fake platform on the
 // real disk, with a test folder holding a folder "sub".
@@ -60,7 +57,7 @@ func TestAFileDialogStartsInDocumentsThenWhereItsKindLastEnded(t *testing.T) {
 			t.Errorf("dialog %d started in %q, want %q", i, (*started)[i], dir)
 		}
 	}
-	if dir := core.dialogFolder(tctx, DialogExport); dir != root {
+	if dir := core.dialogFolder(testkit.Ctx, DialogExport); dir != root {
 		t.Errorf("the next export dialog starts in %q, want %q", dir, root)
 	}
 }
@@ -72,14 +69,14 @@ func TestAFileDialogWhoseLastFolderIsGoneStartsInDocuments(t *testing.T) {
 	if err := os.Mkdir(gone, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	core.rememberDialogFolder(tctx, DialogList, gone)
-	if dir := core.dialogFolder(tctx, DialogList); dir != gone {
+	core.rememberDialogFolder(testkit.Ctx, DialogList, gone)
+	if dir := core.dialogFolder(testkit.Ctx, DialogList); dir != gone {
 		t.Fatalf("started in %q, want %q", dir, gone)
 	}
 	if err := os.Remove(gone); err != nil {
 		t.Fatal(err)
 	}
-	if dir := core.dialogFolder(tctx, DialogList); dir != docs {
+	if dir := core.dialogFolder(testkit.Ctx, DialogList); dir != docs {
 		t.Errorf("started in %q after the folder went, want %q", dir, docs)
 	}
 }

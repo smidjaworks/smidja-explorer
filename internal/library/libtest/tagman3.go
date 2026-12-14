@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"testing"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -30,17 +32,17 @@ func testSuggestedTagsAreCountedAndSpared(t *testing.T, l Store) {
 		{File: ids[1], Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(rin, 0.7)}}},
 		{File: outside, Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(rin, 0.9)}}},
 	})
-	must(t, err)
-	must(t, l.SetState(ctx, 0, []c.FileID{ids[1]}, kafka, c.TagConfirmed))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{ids[1]}, kafka, c.TagConfirmed))
 
 	counts, err := l.SuggestedCounts(ctx, c.NsfwAll)
-	must(t, err)
+	testkit.Must(t, err)
 	// Only the library's files count; a confirmed row is not a suggestion.
 	if want := map[c.TagID]int{rin: 2, kafka: 1}; !reflect.DeepEqual(counts, want) {
 		t.Errorf("suggested %v, want %v", counts, want)
 	}
 	gone, err := l.DeleteEmptyTags(ctx, 0)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []c.TagID{tmp}; !reflect.DeepEqual(gone, want) {
 		t.Errorf("deleted %v, want %v: a tag only suggested is spared", gone, want)
 	}
@@ -49,10 +51,10 @@ func testSuggestedTagsAreCountedAndSpared(t *testing.T, l Store) {
 func testNotDuplicatesAreKeptAndDropped(t *testing.T, l Store) {
 	tags := makeTags(t, l, "rim light", "rim lite", "aemeath", "aemeth", "other")
 	rim, lite, aem, aemeth, other := tags[0], tags[1], tags[2], tags[3], tags[4]
-	must(t, l.SetNotDuplicate(ctx, 0, c.TagPair{A: lite, B: rim})) // either way round
-	must(t, l.SetNotDuplicate(ctx, 0, c.NewTagPair(rim, lite)))    // twice is once
-	must(t, l.SetNotDuplicate(ctx, 0, c.NewTagPair(aem, aemeth)))
-	must(t, l.SetNotDuplicate(ctx, 0, c.NewTagPair(other, aemeth)))
+	testkit.Must(t, l.SetNotDuplicate(ctx, 0, c.TagPair{A: lite, B: rim})) // either way round
+	testkit.Must(t, l.SetNotDuplicate(ctx, 0, c.NewTagPair(rim, lite)))    // twice is once
+	testkit.Must(t, l.SetNotDuplicate(ctx, 0, c.NewTagPair(aem, aemeth)))
+	testkit.Must(t, l.SetNotDuplicate(ctx, 0, c.NewTagPair(other, aemeth)))
 	if err := l.SetNotDuplicate(ctx, 0, c.NewTagPair(rim, 999)); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("a pair with an unknown tag: %v", err)
 	}
@@ -62,16 +64,16 @@ func testNotDuplicatesAreKeptAndDropped(t *testing.T, l Store) {
 	pairs := func() []c.TagPair {
 		t.Helper()
 		got, err := l.NotDuplicates(ctx)
-		must(t, err)
+		testkit.Must(t, err)
 		return got
 	}
 	want := []c.TagPair{c.NewTagPair(rim, lite), c.NewTagPair(aem, aemeth), c.NewTagPair(aemeth, other)}
 	if got := pairs(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("pairs %v, want %v", got, want)
 	}
-	must(t, l.DeleteTag(ctx, 0, lite))
+	testkit.Must(t, l.DeleteTag(ctx, 0, lite))
 	// A merge drops the pairs of both tags: aemeath's with aemeth, and other's into it.
-	must(t, l.MergeTags(ctx, 0, other, aem))
+	testkit.Must(t, l.MergeTags(ctx, 0, other, aem))
 	if got := pairs(); len(got) != 0 {
 		t.Errorf("pairs left after a delete and a merge: %v", got)
 	}
@@ -79,20 +81,20 @@ func testNotDuplicatesAreKeptAndDropped(t *testing.T, l Store) {
 
 func testNewNamesAreFilteredToSites(t *testing.T, l Store) {
 	ids, _ := reviewFixture(t, l) // neko on files 0 and 1, inu on file 2
-	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[1], Version: "v1", Site: c.SiteUnknown}))
-	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[2], Version: "v1", Site: "pixiv"}))
+	testkit.Must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[1], Version: "v1", Site: c.SiteUnknown}))
+	testkit.Must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[2], Version: "v1", Site: "pixiv"}))
 	sited := c.ReviewFilter{FromSites: true}
 	groups, total, err := l.ReviewGroups(ctx, c.ReviewUnresolved, sited, 0, 10)
-	must(t, err)
+	testkit.Must(t, err)
 	if total != 1 || len(groups) != 1 || groups[0].Key != "inu" || groups[0].Site != "pixiv" {
 		t.Errorf("from sites %+v (%d), want inu alone", groups, total)
 	}
 	counts, err := l.ReviewCounts(ctx, c.NsfwAll)
-	must(t, err)
+	testkit.Must(t, err)
 	if counts.NewNames != 2 || counts.NewNamesFromSites != 1 {
 		t.Errorf("counts %+v", counts)
 	}
-	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[0], Version: "v1", Site: "danbooru"}))
+	testkit.Must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[0], Version: "v1", Site: "danbooru"}))
 	if _, total, err = l.ReviewGroups(ctx, c.ReviewUnresolved, sited, 0, 10); err != nil || total != 2 {
 		t.Errorf("with a site on neko's first file: %d, %v", total, err)
 	}
@@ -106,16 +108,16 @@ func testNewNamesAreFilteredToSites(t *testing.T, l Store) {
 // whose evidence has one of the producers, for suggestions and items both.
 func testReviewGroupsAreFilteredBySiteAndFrom(t *testing.T, l Store) {
 	ids, _ := reviewFixture(t, l) // neko on files 0 and 1, inu on file 2
-	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[1], Version: "v1", Site: "danbooru"}))
-	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[2], Version: "v1", Site: "pixiv"}))
+	testkit.Must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[1], Version: "v1", Site: "danbooru"}))
+	testkit.Must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[2], Version: "v1", Site: "pixiv"}))
 	total := func(kind c.ReviewKind, f c.ReviewFilter) int {
 		t.Helper()
 		_, n, err := l.ReviewGroups(ctx, kind, f, 0, 10)
-		must(t, err)
+		testkit.Must(t, err)
 		return n
 	}
 	groups, _, err := l.ReviewGroups(ctx, c.ReviewUnresolved, c.ReviewFilter{Site: "danbooru"}, 0, 10)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(groups) != 1 || groups[0].Key != "neko" || groups[0].Files != 2 {
 		t.Errorf("from danbooru %+v, want neko with both its files", groups)
 	}
@@ -152,7 +154,7 @@ func ruleEvidence(file c.FileID, rule c.RuleKind, tags ...c.TagID) c.Evidence {
 func testReviewGroupsAreFilteredByModelAndRule(t *testing.T, l Store) {
 	ids := libFiles(t, l, 3)
 	tags := makeTags(t, l, "described", "exampled", "tagged", "unsure")
-	must(t, l.PutEvidence(ctx, []c.Evidence{
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{
 		ruleEvidence(ids[0], c.RulePhrase, tags[0]),
 		ruleEvidence(ids[0], c.RuleCentroid, tags[1]),
 		{File: ids[1], Producer: c.ProducerTagger, Model: "tagger-a", Kind: c.EvidenceRawTags, Payload: []byte(`[]`)},
@@ -169,11 +171,11 @@ func testReviewGroupsAreFilteredByModelAndRule(t *testing.T, l Store) {
 		{File: ids[1], Result: c.MergeResult{Assignments: []c.TagAssignment{fromModels(tags[2], c.ProducerTagger)}}},
 		{File: ids[2], Result: c.MergeResult{Review: []c.ReviewItem{unsure}}},
 	})
-	must(t, err)
+	testkit.Must(t, err)
 	keys := func(kind c.ReviewKind, f c.ReviewFilter) []string {
 		t.Helper()
 		groups, _, err := l.ReviewGroups(ctx, kind, f, 0, 10)
-		must(t, err)
+		testkit.Must(t, err)
 		out := []string{}
 		for _, g := range groups {
 			out = append(out, g.Key)

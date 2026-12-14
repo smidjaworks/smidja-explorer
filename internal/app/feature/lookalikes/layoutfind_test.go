@@ -1,7 +1,6 @@
 package lookalikes
 
 import (
-	"errors"
 	"slices"
 	"testing"
 
@@ -58,8 +57,7 @@ func TestFindSimilarByLayoutWithoutALayoutSaysSo(t *testing.T) {
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	_, err := svc.FindSimilarByLayout(tctx, api.SimilarQuery{Files: []int64{int64(l.Clusters[0][0])}})
-	var apiErr *api.APIError
-	if !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonLayoutNotRead {
+	if reason(err) != api.ReasonLayoutNotRead {
 		t.Errorf("no layout read: %v", err)
 	}
 }

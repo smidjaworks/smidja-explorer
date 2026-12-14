@@ -15,6 +15,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"reflib/internal/search"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"
@@ -90,29 +91,29 @@ func TestPerfOnTheSeededLibrary(t *testing.T) {
 // openPerfCopy copies the seeded library beside itself and opens the copy.
 func openPerfCopy(t *testing.T, src string) *Library {
 	dir, err := os.MkdirTemp(filepath.Dir(src), "perfcopy-")
-	must(t, err)
+	testkit.Must(t, err)
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	dst := filepath.Join(dir, FileName)
 	in, err := os.Open(src)
-	must(t, err)
+	testkit.Must(t, err)
 	defer in.Close()
 	out, err := os.Create(dst)
-	must(t, err)
+	testkit.Must(t, err)
 	_, err = io.Copy(out, in)
-	must(t, err)
-	must(t, out.Close())
+	testkit.Must(t, err)
+	testkit.Must(t, out.Close())
 	l, err := Open(ctx, dst)
-	must(t, err)
+	testkit.Must(t, err)
 	t.Cleanup(func() { _ = l.Close() })
 	if os.Getenv("REFLIB_PERF_ANALYZE") != "" {
 		_, err := l.db.ExecContext(ctx, "ANALYZE")
-		must(t, err)
+		testkit.Must(t, err)
 	}
 	if file := os.Getenv("REFLIB_PERF_SQL"); file != "" { // statements to try on the copy, such as an index
 		script, err := os.ReadFile(file)
-		must(t, err)
+		testkit.Must(t, err)
 		_, err = l.db.ExecContext(ctx, string(script))
-		must(t, err)
+		testkit.Must(t, err)
 	}
 	return l
 }
@@ -333,9 +334,9 @@ func reviewCases(t *testing.T, l *Library) []perfCase {
 		}})
 	}
 	groups, _, err := l.ReviewGroups(ctx, c.ReviewSuggested, c.ReviewFilter{}, 5, 1)
-	must(t, err)
+	testkit.Must(t, err)
 	entries, err := l.ReviewGroupFiles(ctx, c.ReviewSuggested, groups[0].Key)
-	must(t, err)
+	testkit.Must(t, err)
 	files := conv.Map(entries, func(e c.ReviewEntry) c.FileID { return e.File })
 	tag := c.ReviewKeyTags(groups[0].Key)[0]
 	return append(cases,

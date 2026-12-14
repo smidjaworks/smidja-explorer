@@ -38,7 +38,7 @@ func TestTheSidecarIsAViewOfTheFacts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := os.ReadFile(golden("reflib-sidecar-v1"))
+	want, err := os.ReadFile(goldenFile("reflib-sidecar-v1"))
 	if err != nil {
 		t.Fatal(err)
 	}

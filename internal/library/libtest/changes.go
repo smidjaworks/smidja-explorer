@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -199,8 +201,8 @@ func (s *marksSeed) file(t *testing.T, l Store) c.FileID {
 	_, err := l.SaveMerges(ctx, []c.MergeOutput{{File: id, Result: c.MergeResult{
 		Assignments: []c.TagAssignment{suggestion(s.tags[1], 0.8)}, Review: []c.ReviewItem{unsure, name},
 	}}})
-	must(t, err)
-	must(t, l.SetState(ctx, 0, []c.FileID{id}, s.tags[0], c.TagConfirmed))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{id}, s.tags[0], c.TagConfirmed))
 	read(t, l, id, "v1", "pixiv", fmt.Sprintf("https://pixiv.net/%d", s.n))
 	return id
 }
@@ -211,10 +213,10 @@ func (s *marksSeed) dir(t *testing.T, l Store) (c.DirID, c.FileID) {
 	s.n++
 	path := fmt.Sprintf("/lib/d%03d", s.n)
 	id := scanOne(t, l, path, "x.png", 1, "")
-	must(t, l.SetState(ctx, 0, []c.FileID{id}, s.tags[0], c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{id}, s.tags[0], c.TagConfirmed))
 	read(t, l, id, "v1", "pixiv", "")
 	d, err := l.DirByPath(ctx, p(path))
-	must(t, err)
+	testkit.Must(t, err)
 	return d.ID, id
 }
 
@@ -223,10 +225,10 @@ func seedMarks(t *testing.T, l Store) *marksSeed {
 	s := &marksSeed{lib: markLibrary(t, l, "/lib"), tags: makeTags(t, l, "a", "b", "c", "d")}
 	first := s.file(t, l)
 	m, err := l.DirByPath(ctx, p("/lib/m"))
-	must(t, err)
+	testkit.Must(t, err)
 	s.m = m.ID
 	b, err := l.CreateBatch(ctx, c.Batch{Site: "pixiv", Dir: s.lib, StartedAt: t0}, []c.FileID{first})
-	must(t, err)
+	testkit.Must(t, err)
 	s.batch, s.first = b, first
 	s.told = listen(l)
 	s.start = func() { s.told.take() }
@@ -291,7 +293,7 @@ var fileWrites = []markedWrite{
 	}},
 	{"PurgeDeleted", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)
-		must(t, l.MarkDeleted(ctx, one(id), t0))
+		testkit.Must(t, l.MarkDeleted(ctx, one(id), t0))
 		s.start()
 		_, err := l.PurgeDeleted(ctx, t0.Add(time.Hour))
 		return err
@@ -299,7 +301,7 @@ var fileWrites = []markedWrite{
 	{"MoveFile", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)
 		out, err := l.EnsureDir(ctx, p("/elsewhere/moved"))
-		must(t, err)
+		testkit.Must(t, err)
 		s.start()
 		return l.MoveFile(ctx, id, out.ID, "moved.png", c.KindImage)
 	}},
@@ -312,7 +314,7 @@ var fileWrites = []markedWrite{
 	{"MoveDir", func(t *testing.T, l Store, s *marksSeed) error {
 		d, _ := s.dir(t, l)
 		out, err := l.EnsureDir(ctx, p("/elsewhere"))
-		must(t, err)
+		testkit.Must(t, err)
 		s.start()
 		return l.MoveDir(ctx, d, out.ID, fmt.Sprintf("out%03d", s.n))
 	}},
@@ -349,7 +351,7 @@ var fileWrites = []markedWrite{
 	}},
 	{"MergeTags", func(t *testing.T, l Store, s *marksSeed) error {
 		id, tag, from := s.file(t, l), nsfwTag(t, l), makeTags(t, l, "adult")[0]
-		must(t, l.SetState(ctx, 0, one(id), from, c.TagConfirmed))
+		testkit.Must(t, l.SetState(ctx, 0, one(id), from, c.TagConfirmed))
 		s.start()
 		return marksFiles(t, s, l.MergeTags(ctx, 0, from, tag))
 	}},
@@ -368,10 +370,10 @@ var fileWrites = []markedWrite{
 	}},
 	{"SetLibrary", func(t *testing.T, l Store, s *marksSeed) error {
 		id := scanOne(t, l, "/outside", "o.png", 1, "")
-		must(t, l.SetState(ctx, 0, one(id), s.tags[0], c.TagConfirmed))
+		testkit.Must(t, l.SetState(ctx, 0, one(id), s.tags[0], c.TagConfirmed))
 		read(t, l, id, "v1", "pixiv", "")
 		d, err := l.DirByPath(ctx, p("/outside"))
-		must(t, err)
+		testkit.Must(t, err)
 		s.start()
 		return l.SetLibrary(ctx, d.ID, true)
 	}},
@@ -409,7 +411,7 @@ var tagWrites = []markedWrite{
 	{"ResolveReview", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)
 		items, err := l.ReviewOf(ctx, id)
-		must(t, err)
+		testkit.Must(t, err)
 		s.start()
 		return l.ResolveReview(ctx, items[0].ID)
 	}},
@@ -420,13 +422,13 @@ var tagWrites = []markedWrite{
 	}},
 	{"ResolveRecheck", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)
-		must(t, l.PutRecheck(ctx, []c.ReviewItem{recheck(id, s.tags[0])}))
+		testkit.Must(t, l.PutRecheck(ctx, []c.ReviewItem{recheck(id, s.tags[0])}))
 		s.start()
 		return l.ResolveRecheck(ctx, one(id), s.tags[0])
 	}},
 	{"MergeDuplicate", func(t *testing.T, l Store, s *marksSeed) error {
 		removed, kept := s.file(t, l), s.file(t, l)
-		must(t, l.SetState(ctx, 0, one(removed), s.tags[3], c.TagConfirmed))
+		testkit.Must(t, l.SetState(ctx, 0, one(removed), s.tags[3], c.TagConfirmed))
 		s.start()
 		return l.MergeDuplicate(ctx, 0, removed, kept)
 	}},
@@ -437,21 +439,21 @@ var vocabularyWrites = []markedWrite{
 	{"MergeTags", func(t *testing.T, l Store, s *marksSeed) error {
 		from := makeTags(t, l, fmt.Sprintf("from%03d", s.n))[0]
 		id := s.file(t, l)
-		must(t, l.SetState(ctx, 0, one(id), from, c.TagConfirmed))
+		testkit.Must(t, l.SetState(ctx, 0, one(id), from, c.TagConfirmed))
 		s.start()
 		return l.MergeTags(ctx, 0, from, s.tags[3])
 	}},
 	{"DeleteTag", func(t *testing.T, l Store, s *marksSeed) error {
 		tag := makeTags(t, l, fmt.Sprintf("gone%03d", s.n))[0]
 		id := s.file(t, l)
-		must(t, l.SetState(ctx, 0, one(id), tag, c.TagConfirmed))
+		testkit.Must(t, l.SetState(ctx, 0, one(id), tag, c.TagConfirmed))
 		s.start()
 		return l.DeleteTag(ctx, 0, tag)
 	}},
 	{"DeleteEmptyTags", func(t *testing.T, l Store, s *marksSeed) error {
 		tag := makeTags(t, l, fmt.Sprintf("empty%03d", s.n))[0]
 		id := s.file(t, l)
-		must(t, l.SetState(ctx, 0, one(id), tag, c.TagRejected))
+		testkit.Must(t, l.SetState(ctx, 0, one(id), tag, c.TagRejected))
 		s.start()
 		_, err := l.DeleteEmptyTags(ctx, 0)
 		return err
@@ -463,7 +465,7 @@ var siteWrites = []markedWrite{
 	{"LinkSource", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)
 		src, err := l.PutSource(ctx, c.Source{Site: "twitter", PostURL: fmt.Sprintf("https://x.com/%d", s.n)})
-		must(t, err)
+		testkit.Must(t, err)
 		s.start()
 		return l.LinkSource(ctx, id, src)
 	}},
@@ -499,7 +501,7 @@ var stepWrites = []markedWrite{
 	{"UndoStep", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)
 		step := newStep(t, l, "tag.confirm")
-		must(t, l.SetState(ctx, step, one(id), s.tags[3], c.TagConfirmed))
+		testkit.Must(t, l.SetState(ctx, step, one(id), s.tags[3], c.TagConfirmed))
 		s.start()
 		_, err := l.UndoStep(ctx, step)
 		return err
@@ -507,9 +509,9 @@ var stepWrites = []markedWrite{
 	{"RedoStep", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)
 		step := newStep(t, l, "tag.confirm")
-		must(t, l.SetState(ctx, step, one(id), s.tags[3], c.TagConfirmed))
+		testkit.Must(t, l.SetState(ctx, step, one(id), s.tags[3], c.TagConfirmed))
 		_, err := l.UndoStep(ctx, step)
-		must(t, err)
+		testkit.Must(t, err)
 		s.start()
 		_, err = l.RedoStep(ctx, step)
 		return err
@@ -529,7 +531,7 @@ var ruleWrites = []markedWrite{
 		return l.PutClassifierRule(ctx, aRule(s.tags[3]))
 	}},
 	{"DeleteClassifierRule", func(t *testing.T, l Store, s *marksSeed) error {
-		must(t, l.PutClassifierRule(ctx, aRule(s.tags[2])))
+		testkit.Must(t, l.PutClassifierRule(ctx, aRule(s.tags[2])))
 		s.start()
 		return l.DeleteClassifierRule(ctx, s.tags[2], siglip)
 	}},
@@ -556,7 +558,7 @@ var sequenceWrites = []markedWrite{
 	{"SetSequenceSteps", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.sequence(t, l)
 		seq, err := l.Sequence(ctx, id)
-		must(t, err)
+		testkit.Must(t, err)
 		s.start()
 		return l.SetSequenceSteps(ctx, 0, id, []c.SequenceStep{seq.Steps[1], seq.Steps[0]})
 	}},
@@ -573,7 +575,7 @@ var sequenceWrites = []markedWrite{
 	{"NotStep", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.sequence(t, l)
 		seq, err := l.Sequence(ctx, id)
-		must(t, err)
+		testkit.Must(t, err)
 		s.start()
 		return l.NotStep(ctx, 0, id, seq.Steps[0].File)
 	}},
@@ -593,9 +595,9 @@ var sequenceWrites = []markedWrite{
 func (s *marksSeed) sequence(t *testing.T, l Store) c.SequenceID {
 	t.Helper()
 	a, b := s.file(t, l), s.file(t, l)
-	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "found", Steps: steps(a, b)}}))
+	testkit.Must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "found", Steps: steps(a, b)}}))
 	seq, ok, err := l.SequenceOf(ctx, a)
-	must(t, err)
+	testkit.Must(t, err)
 	if !ok {
 		t.Fatal("no sequence found")
 	}
@@ -627,7 +629,7 @@ var unmarkedWrites = []markedWrite{
 	}},
 	{"SetDuration", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)
-		must(t, l.SetProbe(ctx, id, c.ProbeInfo{Width: 8, Height: 8}))
+		testkit.Must(t, l.SetProbe(ctx, id, c.ProbeInfo{Width: 8, Height: 8}))
 		s.start()
 		return l.SetDuration(ctx, id, 700)
 	}},
@@ -698,7 +700,7 @@ func heldCounts(t *testing.T, l Store, s *marksSeed) map[string]heldCount {
 	out := map[string]heldCount{}
 	put := func(name string, areas c.Area, v any, err error) {
 		t.Helper()
-		must(t, err)
+		testkit.Must(t, err)
 		out[name] = heldCount{areas: areas, value: v}
 	}
 	for _, nsfw := range []c.NsfwChoice{c.NsfwAll, c.NsfwHide} {
@@ -823,7 +825,7 @@ func testLastMarkedFollowsItsAreas(t *testing.T, l Store) {
 	if got := l.LastMarked(c.AreaRules); got != 0 {
 		t.Errorf("rules marked %d before any rule was written", got)
 	}
-	must(t, l.PutClassifierRule(ctx, aRule(s.tags[0])))
+	testkit.Must(t, l.PutClassifierRule(ctx, aRule(s.tags[0])))
 	rules := l.LastMarked(c.AreaRules)
 	if rules == 0 {
 		t.Fatal("a rule written left LastMarked at 0")
@@ -839,7 +841,7 @@ func testLastMarkedFollowsItsAreas(t *testing.T, l Store) {
 	if got := l.LastMarked(c.AreaFiles | c.AreaRules); got != files {
 		t.Errorf("files or rules marked %d, want the later %d", got, files)
 	}
-	must(t, l.DeleteClassifierRule(ctx, s.tags[0], siglip))
+	testkit.Must(t, l.DeleteClassifierRule(ctx, s.tags[0], siglip))
 	if got := l.LastMarked(c.AreaRules); got <= files {
 		t.Errorf("a rule deleted left the rules' mark at %d", got)
 	}
