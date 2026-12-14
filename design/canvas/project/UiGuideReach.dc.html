@@ -55,9 +55,8 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="film" title="No sequences to answer" action="Learn more" style="display: block">Only pictures the app is almost sure are the steps of one drawing are suggested.</x-import>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; color: var(--mute)">A dialog (board 46): the button row's start</span>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Download the GPU pack" style="display: block">1.86 GB from NVIDIA and Microsoft, after their licences.</x-import>
-<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="help">Learn more</x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button">Cancel</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Download</x-import></div>
+<span style="font-size: 12px; color: var(--mute)">A dialog (board 46): Dialog's help, at the start of its foot</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Download the GPU pack" confirm="Download" help="Learn more" style="display: block">1.86 GB from NVIDIA and Microsoft, after their licences.</x-import>
 </div>
 </div><span style="color: var(--mute); max-width: 820px">Learn more is a plain xs Button with the help icon, after the heading's lead, as an empty state's action, or at the start of a dialog's buttons (Dialog's help); it opens the Guide tab at the article that answers that screen (guide.assistants, guide.finding-sequences). Never a link inside a sentence: a sentence is translated whole (ADR 0030), and a link in it would split it. Only where a screen asks something the owner may not know: Settings sections, empty states, the first download of a model, Review, Duplicates, Sequences, Assistants, the file log. Not on every heading.</span>
 </div>

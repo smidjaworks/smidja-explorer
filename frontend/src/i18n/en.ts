@@ -6957,6 +6957,7 @@ export const en = defineMessages({
     "What was sent, to which program and when, is kept with each file for {days} days and shown in the viewer's info panel.",
   "privacy.sent.last": "Last {days} days",
   "privacy.sent.host": { one: "{count} file to {host}", other: "{count} files to {host}" },
+  "privacy.sent.given": { one: "{count} file given to {name}", other: "{count} files given to {name}" },
   "privacy.sent.none": "Nothing was sent",
   "privacy.sent.kept": "Kept",
   "privacy.sent.kept.value": "In library.db with each file; older rows go with the cleanup",
