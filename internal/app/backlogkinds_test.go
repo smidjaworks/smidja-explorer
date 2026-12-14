@@ -191,7 +191,7 @@ func TestResumeNowOfTheModelsSaysWhenThePauseStays(t *testing.T) {
 	bt := newBacklogTest(t)
 	bt.core.Governor = newGovTest(t).g
 	jobs := NewJobService(bt.core)
-	bt.core.Lib = unreadSettings{bt.core.Lib}
+	bt.core.Lib = newBrokenLib(bt.core.Lib, "Setting")
 	if err := jobs.ResumeNow(api.JobDescribe, false); err == nil {
 		t.Error("resume now of the models reported success with the rules unread")
 	}

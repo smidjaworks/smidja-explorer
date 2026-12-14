@@ -2,7 +2,6 @@ package app
 
 import (
 	"bufio"
-	"context"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
@@ -15,7 +14,6 @@ import (
 	"reflib/internal/conv"
 	"reflib/internal/instance"
 	"reflib/internal/mcp"
-	"reflib/internal/platform"
 	"reflib/internal/shape"
 
 	c "reflib/internal/contracts"
@@ -151,17 +149,9 @@ func TestStatusGivesTheLibraryAndTheQueue(t *testing.T) {
 func TestTheCommandLineAnswersOverThePipe(t *testing.T) {
 	t.Parallel()
 	r := newAssistantRig(t)
-	plat := platform.New()
-	name := pipeName("cli")
-	l, err := plat.ListenLocal(name)
-	must(t, err)
 	srv := mcp.NewServer(NewAssistant(r.k), &calls{}, "test")
 	srv.Commands = NewCommandLine(r.k).Serve
-	go func() { _ = srv.Serve(context.Background(), l) }()
-	t.Cleanup(func() { _ = l.Close(); srv.Close() })
-	conn, err := plat.DialLocal(name)
-	must(t, err)
-	defer conn.Close()
+	conn := servePipe(t, srv, "cli")
 	br := bufio.NewReader(conn)
 	must(t, instance.WriteLine(conn, instance.Hello{Mode: instance.ModeCLI}))
 	var a instance.Answer

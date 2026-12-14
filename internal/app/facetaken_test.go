@@ -28,12 +28,9 @@ func faceOf(t *testing.T, tags *TagService, file c.FileID, number int) api.FileF
 // someone else.
 func (r *modelRig) twoFaces(t *testing.T, file c.FileID, a, b int) {
 	t.Helper()
-	must(t, r.vecs.PutFaces(tctx, yunetID, file, c.FileFaces{Width: 640, Height: 480, Faces: []c.Face{firstBox, secondBox}}))
-	for i, at := range []int{a, b} {
-		v := make([]float32, 8)
-		v[at] = 1
-		must(t, r.vecs.PutVector(tctx, sfaceID, file, c.ViewRef{Kind: c.ViewFace, Index: i + 1}, v))
-	}
+	vecs := [][]float32{make([]float32, 8), make([]float32, 8)}
+	vecs[0][a], vecs[1][b] = 1, 1
+	putFaces(t, r.vecs, yunetID, sfaceID, file, c.FileFaces{Width: 640, Height: 480, Faces: []c.Face{firstBox, secondBox}}, vecs)
 }
 
 func TestAConfirmedPicturesOneFaceIsThePersons(t *testing.T) {

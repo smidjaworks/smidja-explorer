@@ -13,9 +13,11 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/feature/browse"
+	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/extensions/canvas"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
@@ -42,6 +44,15 @@ func newBareCore(t *testing.T) *Core {
 	t.Helper()
 	plat := platformtest.NewFake()
 	return NewCore(memlib.New(), plat, plat, aRun())
+}
+
+// memThumbs gives k thumbnails kept in memory and made by maker, as the
+// shell makes them over the library and the owner's files, and returns
+// their store.
+func memThumbs(k *Core, maker thumbwork.ThumbMaker) *thumbs.Memory {
+	store := thumbs.NewMemory()
+	k.Thumbs = thumbwork.NewThumbs(store, maker, k.Lib, k.Files)
+	return store
 }
 
 func TestOpenQueryRows(t *testing.T) {

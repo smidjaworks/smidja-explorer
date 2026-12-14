@@ -29,18 +29,8 @@ func offRig(t *testing.T, n int) *modelRig {
 // backlog, then a turn; settled once the line is empty.
 func (r *modelRig) drainAsks(t *testing.T) {
 	t.Helper()
-	for range 100 {
-		running := r.describe.running()
-		r.describe.feedAsks(tctx)
-		must(t, r.describe.fill(tctx, running))
-		n, err := r.describe.turn(tctx, running)
-		must(t, err)
-		if n == 0 {
-			r.describe.settleAsks(tctx)
-			return
-		}
-	}
-	t.Fatal("the jobs never ended")
+	untilIdle(t, "the jobs", func() int { return r.turn(t, true) })
+	r.describe.settleAsks(tctx)
 }
 
 // sameFiles says two lists hold the same files, in any order.

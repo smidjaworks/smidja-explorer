@@ -10,11 +10,9 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/outside"
-	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/modeltest"
 	"reflib/internal/platform/platformtest"
-	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -39,7 +37,7 @@ func TestTheOutsideImagesUseTheClassifiersEmbedderAndTheThumbnails(t *testing.T)
 	cl.Model = func() (ClassifierModel, bool) { return ClassifierModel{Embedder: emb}, true }
 	core.Classifier = cl
 	maker := &fakeMaker{}
-	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), maker, lib, plat)
+	memThumbs(core, maker)
 	var drops []api.OutsideDrop
 	core.UseOutside(func(_ string, data any) {
 		if d, ok := data.(api.OutsideDrop); ok {

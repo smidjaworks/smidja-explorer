@@ -12,10 +12,8 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
-	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/testkit"
-	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
@@ -254,8 +252,7 @@ func TestReplaceDoesNotReviveTheReplacedRow(t *testing.T) {
 	r, wait := newTransferRig(t)
 	ctx := tctx
 	r.plat.BinDir = t.TempDir()
-	store := thumbs.NewMemory()
-	r.core.Thumbs = thumbwork.NewThumbs(store, &fakeMaker{}, r.core.Lib, r.core.Files)
+	store := memThumbs(r.core, &fakeMaker{})
 	if err := writeSetting(ctx, r.core.Lib, keyAllowDelete, true); err != nil {
 		t.Fatal(err)
 	}

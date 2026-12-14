@@ -120,10 +120,7 @@ func TestWhyNamesTheFaceThatMatched(t *testing.T) {
 	examples := r.oneFace(t, 5)
 	anna := r.person(t, "anna", examples...)
 	r.drain(t)
-	for i, f := range examples { // one person: the fake's vectors are a hash's, alike in nothing
-		v, _ := vectors.Normalised([]float32{1, 0.05 * float32(i), 0, 0, 0, 0, 0, 0})
-		must(t, r.vecs.PutVector(tctx, sfaceID, f, c.ViewRef{Kind: c.ViewFace, Index: 1}, v))
-	}
+	r.alike(t, examples...)
 	must(t, cl.pass(tctx))
 	file := examples[0]
 	have, err := r.lib.EvidenceOf(tctx, c.ProducerFaceMatch, []c.FileID{file})

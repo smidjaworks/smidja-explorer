@@ -10,7 +10,6 @@ import (
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
-	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
@@ -52,7 +51,7 @@ func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
 	ctx := tctx
 	lib := &stallingLib{Library: memlib.New()}
 	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
-	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, core.Files)
+	memThumbs(core, &fakeMaker{})
 	core.UseBacklog(thumbwork.NewBacklog(lib, core.Thumbs, func() bool { return true }, aRun()))
 	d, err := lib.EnsureDir(ctx, t.TempDir())
 	if err != nil {

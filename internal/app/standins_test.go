@@ -19,7 +19,6 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/standin"
-	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
@@ -55,7 +54,7 @@ func standInCore(t *testing.T) (*Core, *fakeMaker, []api.FileRow, []byte) {
 	core := NewCore(memlib.New(), plat, plat, aRun())
 	core.DataDir = t.TempDir()
 	maker := &fakeMaker{}
-	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), maker, core.Lib, core.Files)
+	memThumbs(core, maker)
 	core.Thumbs.StandIns = thumbwork.NewStandIns(core.DataDir, core.Files)
 	t.Cleanup(core.Thumbs.StandIns.Close)
 	loc, err := browse.NewNavService(core.Browser).Open(tctx, root)

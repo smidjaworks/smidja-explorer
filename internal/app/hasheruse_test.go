@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"reflib/internal/app/feature/thumbwork"
-	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
@@ -83,7 +82,7 @@ func TestMovedVideosAndTGAsKeepTheirTags(t *testing.T) {
 func hashedCore(t *testing.T) (*Core, *thumbwork.Hasher, *atomic.Bool, string) {
 	t.Helper()
 	core := newBareCore(t)
-	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), contentMaker{}, core.Lib, core.Files)
+	memThumbs(core, contentMaker{})
 	hash := thumbwork.NewHasher(core.Lib, core.Files, aRun())
 	held := &atomic.Bool{}
 	hash.Held = held.Load // the runner's hold asks it first

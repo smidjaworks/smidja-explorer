@@ -468,6 +468,14 @@ func (f *Fake) DriveSpace(path string) (contracts.DriveSpace, error) {
 	return contracts.DriveSpace{Root: filepath.VolumeName(path) + string(filepath.Separator), Free: free, Total: total}, err
 }
 
+// SetFreeBytes changes FreeBytes while the fake is in use: a drive that
+// fills while a download runs.
+func (f *Fake) SetFreeBytes(n int64) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.FreeBytes = n
+}
+
 func (f *Fake) FreeSpace(string) (int64, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

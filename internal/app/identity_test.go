@@ -9,8 +9,6 @@ import (
 	"testing"
 
 	"reflib/internal/api"
-	"reflib/internal/app/feature/thumbwork"
-	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
@@ -55,7 +53,7 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	was := filepath.Join(root, "inbox", "a.png")
 	must(t, os.MkdirAll(filepath.Dir(was), 0o755))
 	must(t, os.WriteFile(was, []byte("picture"), 0o644))
-	k.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib, k.Files)
+	memThumbs(k, contentMaker{})
 	ev := &events{}
 	k.Scans.Emit = ev.Add
 	k.UseEvents(ev.Add)

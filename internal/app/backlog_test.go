@@ -13,7 +13,6 @@ import (
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
-	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
@@ -38,7 +37,7 @@ func newBacklogTest(t *testing.T) *backlogTest {
 		t.Fatal("the test core is not on memlib")
 	}
 	maker := &fakeMaker{}
-	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), maker, lib, core.Files)
+	memThumbs(core, maker)
 	b := thumbwork.NewBacklog(lib, core.Thumbs, func() bool { return !maker.Gone.Load() }, aRun())
 	ev := &events{}
 	core.Jobs.Every = 5 * time.Millisecond

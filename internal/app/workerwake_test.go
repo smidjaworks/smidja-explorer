@@ -14,7 +14,6 @@ import (
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/modeltest"
-	"reflib/internal/thumbs"
 	"reflib/internal/worker"
 	"reflib/internal/worker/workertest"
 
@@ -60,7 +59,7 @@ func newWakeTest(t *testing.T, idle time.Duration) *wakeTest {
 	host := NewWorkerHost(nil, io.Discard)
 	runFake(host, fake)
 	host.IdleAfter = idle
-	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), host, lib, core.Files)
+	memThumbs(core, host)
 	b := thumbwork.NewBacklog(lib, core.Thumbs, host.Available, aRun())
 	host.Changed = b.Kick
 	core.UseBacklog(b)

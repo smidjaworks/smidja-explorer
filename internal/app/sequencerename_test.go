@@ -8,11 +8,9 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/sequencing"
-	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/sequences"
-	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
@@ -32,7 +30,7 @@ func TestASequenceRenamedOutsideKeepsItsSteps(t *testing.T) {
 	}
 	lib := memlib.New()
 	k := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
-	k.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib, k.Files)
+	memThumbs(k, contentMaker{})
 	ev := &events{}
 	k.Scans.Emit = ev.Add
 	k.UseEvents(ev.Add)

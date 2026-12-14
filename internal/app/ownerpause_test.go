@@ -8,7 +8,6 @@ import (
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
-	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
@@ -22,7 +21,7 @@ import (
 func startedOn(t *testing.T, lib c.Library) *Core {
 	t.Helper()
 	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
-	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, core.Files)
+	memThumbs(core, &fakeMaker{})
 	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
 	backlog := thumbwork.NewBacklog(lib, core.Thumbs, func() bool { return true }, aRun())
 	backlog.Heavy = core.Governor.Fill
