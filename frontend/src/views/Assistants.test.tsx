@@ -6,6 +6,7 @@
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
+import { extensionFixture, PROFILE } from "../test/fakeExtensions";
 import { openSettingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -72,6 +73,27 @@ describe("Settings, privacy", () => {
     await screen.findByText(
       "1 file is never sent. A rule takes effect at the next call; what was sent before stays in each file's sent list.",
     );
+  });
+
+  it("counts what extensions were given beside what assistants were sent, by the extension's name (ADR 0072)", async () => {
+    const { api } = await startedApp();
+    vi.mocked(api.extensionList).mockResolvedValue({
+      on: true,
+      extensions: [extensionFixture()],
+      notice: null,
+      profile: PROFILE,
+      minLevel: "any",
+    });
+    vi.mocked(api.sentSummary).mockResolvedValueOnce({
+      days: 90,
+      hosts: [
+        { host: "Claude Code", files: 3, extension: false },
+        { host: "dead-links", files: 1, extension: true },
+      ],
+      requests: [],
+    });
+    await openSettingsAt("Privacy");
+    await screen.findByText("3 files to Claude Code, 1 file given to Dead links");
   });
 
   it("lists every request to the internet with the host that answered and what it got (board 131)", async () => {

@@ -39,6 +39,8 @@ type exportVocab struct {
 	stepPlaces  map[c.FileID]exchange.SequenceLineStep // each step's file, by root and path
 	pins        []c.Pin                                // of the library, in the owner's order
 	nsfw        []string                               // the folders marked NSFW
+	pictures    map[c.TagID]exchange.TagPicture        // the pictures given to tags (ADR 0078)
+	notSequence map[c.FileID][]exchange.Anchor         // the files said not in one sequence with each
 }
 
 // readVocab reads the vocabulary; in, not 0, keeps only that collection
@@ -51,6 +53,7 @@ func (k *Exchanges) readVocab(ctx context.Context, in c.CollectionID) (*exportVo
 	}
 	for _, read := range []func(context.Context, *exportVocab, c.CollectionID) error{
 		k.readTagVocab, k.readCollections, k.readBatches, k.readAnswers, k.readRoleRules, k.readNotAlike, k.readSequences, k.readPins, k.readNsfw,
+		k.readTagPictures, k.readSequenceNots,
 	} {
 		if err := read(ctx, v, in); err != nil {
 			return nil, err
@@ -314,7 +317,11 @@ func (v *exportVocab) vocabLines(tags map[c.TagID]bool, batches map[c.BatchID]bo
 	var out []any
 	for _, t := range v.tags {
 		if tags == nil || tags[t.ID] {
-			out = append(out, tagLine(t, v.aliases[t.ID], v.links[t.ID]))
+			line := tagLine(t, v.aliases[t.ID], v.links[t.ID])
+			if p, ok := v.pictures[t.ID]; ok {
+				line.Picture = &p
+			}
+			out = append(out, line)
 		}
 	}
 	for _, n := range v.ignored {

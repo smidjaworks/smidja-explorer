@@ -126,13 +126,16 @@ type NeverSend struct {
 	Files   int               `json:"files"`
 }
 
-// SentHost is how many files went to one program.
+// SentHost is how many files went to one program: an assistant, or with
+// Extension set an extension, Host its ID, the files given to it.
 type SentHost struct {
-	Host  string `json:"host"`
-	Files int    `json:"files"`
+	Host      string `json:"host"`
+	Files     int    `json:"files"`
+	Extension bool   `json:"extension"`
 }
 
-// SentSummary is the files sent to each program in the last Days days.
+// SentSummary is the files sent to each assistant and given to each
+// extension in the last Days days, the assistants first.
 type SentSummary struct {
 	Days  int        `json:"days"`
 	Hosts []SentHost `json:"hosts"`

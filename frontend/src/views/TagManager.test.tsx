@@ -59,15 +59,16 @@ describe("the tag manager", () => {
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light"]));
   });
 
-  it("shows a tag of the list when the list comes back from a line that lists no tags, and lays it out as the form and what stands beside it (board 243)", async () => {
+  it("shows a tag of the list when the list comes back from a line that lists no tags, and lays it out as the form, its words and what stands beside them (board 243)", async () => {
     await opened();
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "rim lite", "tmp"]));
     fireEvent.click(row("rim light"));
     await screen.findByRole("region", { name: "rim light" });
-    // The form, then what a wide panel puts beside it: the relations, the folded sections and the actions.
+    // The form, its words, then what a wide panel puts beside them: the relations, the folded sections and the actions.
     const tag = document.querySelector(".tagman__tag--columns");
-    expect(tag?.children).toHaveLength(2);
+    expect(tag?.children).toHaveLength(3);
     expect(tag?.querySelector(":scope > .tagman__form input")).toBeTruthy();
+    expect(tag?.querySelector(":scope > .tagman__words textarea")).toBeTruthy();
     expect(tag?.querySelector(":scope > .tagman__more .tagman__tag-actions")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Ignored names/ }));
     await screen.findAllByRole("region", { name: "Ignored names" });

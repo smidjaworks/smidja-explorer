@@ -184,12 +184,27 @@ func (s *PrivacyService) RemoveNeverSendTag(tag int64) error {
 	})
 }
 
-// SentSummary is the files sent to each program in the last SentDays.
+// SentSummary is the files sent to each assistant, and given to each
+// extension, in the last SentDays (ADR 0072): the assistants first.
 func (s *PrivacyService) SentSummary() (api.SentSummary, error) {
+	ctx := context.Background()
 	since := time.Now().AddDate(0, 0, -api.SentDays)
-	counts, err := s.core.Lib.SentSummary(context.Background(), ProducerMCP, since)
-	hosts := conv.Map(counts, func(n c.SentCount) api.SentHost { return api.SentHost{Host: n.Host, Files: n.Files} })
+	sent, err := s.sentHosts(ctx, ProducerMCP, since)
+	if err != nil {
+		return api.SentSummary{}, err
+	}
+	given, err := s.sentHosts(ctx, c.ProducerExtension, since)
+	hosts := slices.Concat(sent, given)
 	return api.SentSummary{Days: api.SentDays, Hosts: hosts, Requests: s.core.Sent.Since(since)}, err
+}
+
+// sentHosts is one producer's counts per host; an extension's host is its ID.
+func (s *PrivacyService) sentHosts(ctx context.Context, producer string, since time.Time) ([]api.SentHost, error) {
+	counts, err := s.core.Lib.SentSummary(ctx, producer, since)
+	ext := producer == c.ProducerExtension
+	return conv.Map(counts, func(n c.SentCount) api.SentHost {
+		return api.SentHost{Host: n.Host, Files: n.Files, Extension: ext}
+	}), err
 }
 
 // sentLines are what assistants were sent of a file, and what extensions

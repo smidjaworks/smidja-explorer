@@ -5,7 +5,7 @@ chapter: Settings
 lead: What each section of Settings holds, in the order the list shows them. Every choice is saved as soon as you make it.
 version: 0.1.0
 minutes: 6
-screens: [boards 7, 70, 98, 162, 184]
+screens: [boards 7, 70, 98, 162, 176, 184, 227]
 ---
 
 # A tour of Settings
@@ -20,11 +20,15 @@ Settings opens in a tab of its own. Open **Tools** and choose **Settings**, or p
 
 ## Files
 
-**Allow deleting files** lets <kbd>Del</kbd> move files to the recycle bin. While it's off, the app can't remove any file. **File log** sets how much of the app's file reading is written down, and **Open the file log** shows it. **Default order** is the sort order every folder uses unless you've sorted it yourself.
+**Allow deleting files** lets <kbd>Del</kbd> move files to the recycle bin. While it's off, the app can't remove any file. **File log** sets how much of the app's file reading is written down, and **Open the file log** shows it.
 
 ## Tags
 
 **Which tags show, kind by kind** lets you decide, for each kind, whether its tags appear among the most used in the sidebar, on the tiles and in the viewer. Below that are the tags **Shown first**, the tags **Left out of the most used**, and **The kinds in order**. **Back to the defaults** undoes your choices in this section. See [Which tags show where](tag-display.md).
+
+## Browsing
+
+How a folder opens. **Default order** is the sort order every folder uses unless you've sorted it yourself. **Group by date** puts a folder's files under headings by date, and **Tile size** sets how large the tiles are in every grid.
 
 ## Sidebar
 
@@ -68,15 +72,23 @@ The **Theme** can be **Paper**, **Graphite** or **Same as Windows**. **Spacing i
 
 ## Privacy
 
-This section sets what must never be sent to an assistant, by folder and by tag. It also has the **Sent list** of what has been sent, and every **Requests to the internet** the app has made. See [Privacy](privacy.md).
+This section sets what must never be sent to an assistant, by folder and by tag. It also has the **Sent list**: how many files were sent to each assistant and given to each extension. Below it, **Requests to the internet** lists every request the app has made. See [Privacy](privacy.md).
 
 ## Assistants (MCP)
 
 This section decides whether an assistant such as Claude may use your library, what it's allowed to do, and which of its tools it may use. It also explains how to connect a program and shows the **Latest calls**. While assistants are on, the list shows **On** beside the section. See [Assistants (MCP)](assistants.md).
 
+## Extensions
+
+This section holds the switches over all extensions: **Extensions on**, **Reach the marketplace**, **The least level to install** and **Look for extension updates once a day**, which stays off until you turn it on. **Sources** lists where extensions are found. Finding, adding and managing extensions happens in the Extensions tab, which **Open Extensions** takes you to. See [Using extensions](extensions-in-use.md).
+
 ## Keyboard
 
 This lists every key the app responds to, with a field to search for one. Press <kbd>?</kbd> to see the same list over any screen. See [Keyboard shortcuts](keyboard.md).
+
+## Updates
+
+This shows the version you have and when the app last looked for a new one. **Check for updates** asks GitHub now, and **Look for updates** sets whether it asks **When I ask** or **Once a day**. Nothing about your library is sent. See [Updating the app](updates.md).
 
 ## About and diagnostics
 

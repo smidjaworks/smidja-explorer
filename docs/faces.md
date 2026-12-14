@@ -91,7 +91,7 @@ From step 2 to the end of step 4 the person is among those Go lists as being mat
 - Nothing is looked at until a tag asks. Then only photos are looked at, plus every picture the owner confirmed for that tag, so an example is never lost to a wrong guess that it is a drawing.
 - It never names someone the owner did not name.
 - It suggests no one whose tag has **Recognise by face** off. Such a person stays on the People page with the faces the owner named, **Off** in Waiting, and a banner with **Turn it on**.
-- Nothing leaves the computer: no face, box or vector is exported or sent ([ADR 0065](adr/0065-recognising-a-person-by-face.md) §1).
+- Nothing leaves the computer: no face found or vector is exported or sent; the export, a file you write for yourself, carries only your own answers (Yes and No for a person, Not a face, the faces you drew), each by its box ([ADR 0065](adr/0065-recognising-a-person-by-face.md) §1).
 
 ## How a step is judged
 

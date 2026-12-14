@@ -44,7 +44,7 @@ Sentence case everywhere.
 
 - Panels `radius-lg`; fields and grid tiles `radius-md`; chips, buttons and rows `radius-sm`; `radius-pill` only for count badges.
 - 8px between panels and controls, 12px panel padding, 16px between sections.
-- Grid spacing (board 154): the `gridSpacing` tokens (`grid-gap`, `tile-gap`, `under-name`, `name-leading`, `tile-lines`) each have a Comfortable value and a Compact one, set at `:root[data-spacing="compact"]`. They space the picture grids only: GridTile reads `tile-gap` and `name-leading`, the screens' grids the rest. `row` and `row-tall` (size), `panel-gap` and `setting-gap` (spacing) are the same in both, so rows, panels and Settings never change with the setting. Nothing checks the setting itself.
+- Grid spacing (board 154): the `gridSpacing` tokens (`grid-gap`, `tile-gap`, `under-name`, `name-leading`, `tile-lines`, `tag-lines`) each have a Comfortable value and a Compact one, set at `:root[data-spacing="compact"]`. They space the picture grids only: GridTile reads `tile-gap` and `name-leading`, the screens' grids the rest. `row` and `row-tall` (size), `panel-gap` and `setting-gap` (spacing) are the same in both, so rows, panels and Settings never change with the setting. Nothing checks the setting itself.
 
 ## Components
 

@@ -13,6 +13,8 @@
 //     component's folder; URL, the address of a component or an inline
 //     document; Headers, the Content-Security-Policy and its company;
 //     TypeOf, the files served by their endings.
+//   - page.go: PagePolicy, the Content-Security-Policy of the app's own
+//     page, by which a frame loads and goes only to the extensions' route.
 //   - document.go: Document, the entry with the tokens and the app's lines
 //     put first.
 //   - ops.go: Op and OpOf, the bridge's operations (those
