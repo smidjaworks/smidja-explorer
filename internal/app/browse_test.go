@@ -13,6 +13,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
+	"reflib/internal/extensions/canvas"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 
@@ -196,6 +197,10 @@ func TestFileRoute(t *testing.T) {
 		if got := get(path).Code; got != want {
 			t.Errorf("%s: got %d, want %d", path, got, want)
 		}
+	}
+	page := get("/index.html").Header().Get("Content-Security-Policy")
+	if page != canvas.PagePolicy("http://example.com") {
+		t.Errorf("the page's policy: %q", page)
 	}
 }
 

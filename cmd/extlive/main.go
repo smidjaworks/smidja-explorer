@@ -1,14 +1,18 @@
 // Command extlive is the fixture of the extensions' M2 and M3 live checks
-// (docs/design/extensions-implementation.md, steps 3.5 and 4.7; ADR 0073),
-// beside cmd/fakesites, which writes the dead-link checker's part of both:
-// the samples of smidja-extensions packed for Windows Sandbox, the small
-// pictures the checks tag, an extension of its own with a tool tab and a
-// settings place, and the helper the checks start inside the sandbox.
+// (docs/design/extensions-implementation.md, steps 3.5 and 4.7; ADR 0073)
+// and of the canvas frame's isolation check (M5), beside cmd/fakesites,
+// which writes the dead-link checker's part of M2 and M3: the samples of
+// smidja-extensions packed for Windows Sandbox, the small pictures the
+// checks tag, two extensions of its own (one with a tool tab and a
+// settings place, one with a canvas component that tries to leave its
+// frame), and the helper the checks start inside the sandbox.
 //
-// On the host, before the run (the tasks livecheck:m2 and livecheck:m3):
+// On the host, before the run (the tasks livecheck:m2, livecheck:m3 and
+// livecheck:frame):
 //
 //	extlive sample -from <sample's folder> -node <system>=<node> -out <folder> -at <path> -var <name>
 //	extlive places -program <system>=<extlive built for the sandbox> -out <folder> -at <path>
+//	extlive frame -program <system>=<extlive built for the sandbox> -out <folder> -at <path>
 //	extlive pictures -out <folder> [-n 4] [-prefix p] [-seed 1]
 //
 // sample (sample.go) packs a sample whose tool is a script of Node
@@ -18,18 +22,23 @@
 // the manifest's run starts it with the script. Nothing else of the sample
 // changes. places (places.go) packs this command's own extension, Places
 // check (places/): a tool tab and a settings place, each a small view with
-// one press, answered by extlive serve. Both sign the package with a key
-// made for the run and never written (internal/extensions/fixture), write
-// it into -out's fixture/, and add its path as the sandbox sees it (-at)
-// to fixture/vars.json under -var (places: "places"). pictures
+// one press, answered by extlive serve. frame packs the other, Frame check
+// (frame/): a tool tab whose canvas component is a document, a script, a
+// style sheet and a picture of its own; it asks its tool through the
+// bridge, then tries every way out of its frame towards the trap its tool
+// opens (trap.go), and Ask the trap's toast is the verdict. Each signs the
+// package with a key made for the run and never written
+// (internal/extensions/fixture), writes it into -out's fixture/, and adds
+// its path as the sandbox sees it (-at) to fixture/vars.json under -var
+// (places: "places", frame: "frame"). pictures
 // (pictures.go) writes -n small PNG pictures, no two the same, and none
 // the same as cmd/fakesites' (another size).
 //
-// Inside the sandbox, as a check's start steps and as Places check's tool:
+// Inside the sandbox, as a check's start steps and as its extensions' tool:
 //
 //	extlive copy <from> <to>
 //	extlive run <program> [arguments]
-//	extlive serve --port <port>
+//	extlive serve --port <port> [--kit places|frame]
 //
 // copy copies a folder into another, which it makes: the library a check
 // may write, since the sandbox maps the host's folders read only, and the
@@ -38,7 +47,8 @@
 // and end (sandbox.go): a start step fails a program that is gone within
 // its first second, and writes its errors to one file a program's name,
 // so a check leaves five seconds between two of them. serve (serve.go) is
-// the tool the app starts: the handshake, view and action on loopback.
+// the tool the app starts: the handshake, view and action on loopback, and
+// for Frame check (--kit frame) canvas.call and the trap.
 package main
 
 import (
@@ -65,7 +75,9 @@ func run(args []string) error {
 	case "sample":
 		return sample(rest)
 	case "places":
-		return places(rest)
+		return packKit(kitPlaces, rest)
+	case "frame":
+		return packKit(kitFrame, rest)
 	case "pictures":
 		return pictures(rest)
 	case "copy":

@@ -1,0 +1,25 @@
+/* Frame check's style sheet, a file of its own: the script reads the
+   probe's width to know it loaded under the canvas's policy. */
+body {
+  margin: 12px;
+  font: 13px/1.4 system-ui, sans-serif;
+  color: var(--ink, #222);
+}
+
+h1 {
+  font-size: 15px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+#probe {
+  width: 37px;
+  height: 1px;
+  margin: 0;
+}
+
+#ways {
+  columns: 3;
+  padding-left: 16px;
+}

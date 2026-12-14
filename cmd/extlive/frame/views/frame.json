@@ -1,0 +1,9 @@
+{
+  "id": "frame",
+  "title": "Closed frame",
+  "blocks": [
+    { "type": "text", "text": "The component below tries every way out of its frame; the tool's trap counts what arrives." },
+    { "type": "canvas", "id": "isolation", "component": "isolation", "height": 240 },
+    { "type": "actions", "items": [{ "id": "verdict", "label": "Ask the trap", "variant": "primary" }] }
+  ]
+}
