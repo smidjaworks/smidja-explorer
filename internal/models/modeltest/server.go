@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -285,17 +286,39 @@ func argOf(name string) string {
 // its PATH and whether it was given an API key, a line each.
 const EnvSuffix = ".env"
 
-// LlamaExe is the test binary as a fake llama-server in mode; with args
-// set, its arguments are written to a file of the test's, whose path it
-// returns too.
-func LlamaExe(t *testing.T, mode string) (exe, argsFile string) {
+// FakeLlama is the test binary set to start as the fake llama-server.
+// Prepare gives a command the fake's variables, so nothing is set in the
+// test's own environment and tests that start fakes may run in parallel.
+type FakeLlama struct {
+	Exe  string // the test binary
+	Args string // the file its arguments are written to, one a line (and its environment, EnvSuffix)
+	env  []string
+}
+
+// LlamaExe is the test binary as a fake llama-server in mode, writing its
+// arguments to a file of the test's.
+func LlamaExe(t *testing.T, mode string) FakeLlama {
 	t.Helper()
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	argsFile = filepath.Join(t.TempDir(), "args.txt")
-	t.Setenv(LlamaEnv, mode)
-	t.Setenv(LlamaArgsEnv, argsFile)
-	return self, argsFile
+	args := filepath.Join(t.TempDir(), "args.txt")
+	return FakeLlama{Exe: self, Args: args, env: []string{LlamaEnv + "=" + mode, LlamaArgsEnv + "=" + args}}
+}
+
+// Prepare gives cmd the fake's variables, over what it has.
+func (f FakeLlama) Prepare(cmd *exec.Cmd) {
+	cmd.Env = append(cmd.Environ(), f.env...)
+}
+
+// After is a preparation that runs prev, when not nil, then the fake's:
+// for a caller whose commands are prepared already.
+func (f FakeLlama) After(prev func(*exec.Cmd)) func(*exec.Cmd) {
+	return func(cmd *exec.Cmd) {
+		if prev != nil {
+			prev(cmd)
+		}
+		f.Prepare(cmd)
+	}
 }

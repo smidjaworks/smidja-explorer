@@ -26,6 +26,9 @@ type WorkerHost struct {
 	// Prepare, when set before Start, is given each worker's command before
 	// it starts: the platform's WindowlessChild.
 	Prepare func(*exec.Cmd)
+	// Locate, when set before Start, finds the worker in place of
+	// worker.Locate: a test's fake worker.
+	Locate func() (string, error)
 	// Bind, when set before Start, is told each worker's process ID once
 	// it started: the platform's BindLifetime, so it dies with the app.
 	Bind func(pid int) error
@@ -80,7 +83,11 @@ func (h *WorkerHost) Start() {
 
 // supervise makes the supervisor of a new worker and starts it.
 func (h *WorkerHost) supervise() *worker.Supervisor {
-	exe, err := worker.Locate()
+	locate := h.Locate
+	if locate == nil {
+		locate = worker.Locate
+	}
+	exe, err := locate()
 	if err != nil {
 		return worker.Failed(err, h.report)
 	}

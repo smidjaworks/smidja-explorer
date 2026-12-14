@@ -48,6 +48,7 @@ func stepSpecs(t *testing.T, js string) []faces.StepSpec {
 }
 
 func TestADetectorWithTilesLooksThroughThemAndKeepsItsFacesInThePicture(t *testing.T) {
+	t.Parallel()
 	e := detectorEntry()
 	e.Faces.Views = stepSpecs(t, `["whole", "tiles"]`)
 	e.Faces.Filters = stepSpecs(t, `["score", "shape"]`)
@@ -80,6 +81,7 @@ func TestADetectorWithTilesLooksThroughThemAndKeepsItsFacesInThePicture(t *testi
 }
 
 func TestAMirroredRecogniserEmbedsEachFaceTwiceIntoOneVector(t *testing.T) {
+	t.Parallel()
 	e := recogniserEntry()
 	e.Faces.Embed = stepSpecs(t, `["aligned", "mirrored"]`)
 	w := &countingWorker{Worker: supervised(t, false), looks: map[c.InputKind]int{}}
@@ -106,6 +108,7 @@ func TestAMirroredRecogniserEmbedsEachFaceTwiceIntoOneVector(t *testing.T) {
 }
 
 func TestAFaceModelsStepsNameItsPipeline(t *testing.T) {
+	t.Parallel()
 	det := detectorEntry().Faces
 	if got := det.Steps(); got != "whole/1|score/1(0.6)" {
 		t.Fatalf("today's detector: %q", got)
@@ -134,6 +137,7 @@ func TestAFaceModelsStepsNameItsPipeline(t *testing.T) {
 }
 
 func TestTheBuiltInEntriesStepsAreRead(t *testing.T) {
+	t.Parallel()
 	cat, err := BuiltIn()
 	if err != nil {
 		t.Fatal(err)

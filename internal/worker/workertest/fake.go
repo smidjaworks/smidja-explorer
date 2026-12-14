@@ -1,6 +1,7 @@
 // Package workertest is a scripted stand-in for smidja-worker.exe, for tests: a
 // test binary whose TestMain calls Main becomes the fake worker when
-// started with Env set, and speaks enough of protocol 2 to test the client,
+// started with Env set (Exe gives the binary and the Prepare that sets it
+// on the command, never in the test's own environment), and speaks enough of protocol 2 to test the client,
 // the supervisor and the worker runners without the real worker.
 //
 // Names script it, by their last element: a thumbnail path, an input path, a model ID or a runtime
@@ -32,6 +33,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -89,25 +91,26 @@ func Main() bool {
 	return true
 }
 
-// Log is what the fakes of the test were sent, a list per process in the
-// order started: each line "method name", the name as it scripts the fake.
-func Log(t *testing.T) [][]string {
+// Log is what the fakes logging into dir were sent (Fake.Dir), a list per
+// process in the order started: each line "method name", the name as it
+// scripts the fake.
+func Log(t *testing.T, dir string) [][]string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(os.Getenv(DirEnv), "requests.log"))
+	b, err := os.ReadFile(filepath.Join(dir, "requests.log"))
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
 	var out [][]string
 	at := map[string]int{}
 	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
-		pid, rest, ok := strings.Cut(line, " ")
+		id, rest, ok := strings.Cut(line, " ")
 		if !ok {
 			continue
 		}
-		i, seen := at[pid]
+		i, seen := at[id]
 		if !seen {
 			i = len(out)
-			at[pid] = i
+			at[id] = i
 			out = append(out, nil)
 		}
 		out[i] = append(out[i], strings.TrimSpace(rest))
@@ -115,19 +118,50 @@ func Log(t *testing.T) [][]string {
 	return out
 }
 
-// Exe is the running test binary, set to start as the fake in mode. It
-// logs into a folder of the test's (see Log).
-func Exe(t *testing.T, mode string) string {
+// Fake is the running test binary set to start as the fake. Prepare gives
+// a command the fake's variables, so nothing is set in the test's own
+// environment and tests that start fakes may run in parallel.
+type Fake struct {
+	Exe string // the test binary
+	Dir string // where its processes log their requests (Log) and keep their markers
+	env []string
+}
+
+// Exe is the running test binary as the fake in mode, logging into a
+// folder of the test's: every process started with the same Fake shares
+// it, so a crash-once name crashes only the first of them.
+func Exe(t *testing.T, mode string) Fake {
 	t.Helper()
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(Env, mode)
-	if os.Getenv(DirEnv) == "" {
-		t.Setenv(DirEnv, t.TempDir())
+	dir := t.TempDir()
+	return Fake{Exe: self, Dir: dir, env: []string{Env + "=" + mode, DirEnv + "=" + dir}}
+}
+
+// Golden is the fake in ModeGolden, answering from the transcript at path.
+func Golden(t *testing.T, path string) Fake {
+	t.Helper()
+	f := Exe(t, ModeGolden)
+	f.env = append(f.env, GoldenEnv+"="+path)
+	return f
+}
+
+// Prepare gives cmd the fake's variables, over what it has.
+func (f Fake) Prepare(cmd *exec.Cmd) {
+	cmd.Env = append(cmd.Environ(), f.env...)
+}
+
+// After is a preparation that runs prev, when not nil, then the fake's:
+// for a caller whose commands are prepared already.
+func (f Fake) After(prev func(*exec.Cmd)) func(*exec.Cmd) {
+	return func(cmd *exec.Cmd) {
+		if prev != nil {
+			prev(cmd)
+		}
+		f.Prepare(cmd)
 	}
-	return self
 }
 
 // serveLines reads requests a line at a time until stdin closes, as the

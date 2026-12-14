@@ -97,7 +97,9 @@ func recogniserEntry() Entry {
 // unless noRuntime.
 func supervised(t *testing.T, noRuntime bool) *worker.Supervisor {
 	t.Helper()
-	s := worker.NewSupervisor(workertest.Exe(t, workertest.ModeScripted), io.Discard, nil)
+	f := workertest.Exe(t, workertest.ModeScripted)
+	s := worker.NewSupervisor(f.Exe, io.Discard, nil)
+	s.Prepare = f.Prepare
 	go s.Run()
 	t.Cleanup(s.Stop)
 	if !noRuntime {
@@ -118,25 +120,30 @@ func testTokenizer(t *testing.T) *tokenize.Tokenizer {
 }
 
 func TestTheWorkerTaggerConforms(t *testing.T) {
+	t.Parallel()
 	modeltest.RunTagger(t, func() c.Tagger { return NewWorkerTagger(taggerEntry(), supervised(t, false)) })
 }
 
 func TestTheWorkerEmbedderConforms(t *testing.T) {
+	t.Parallel()
 	tok := testTokenizer(t)
 	modeltest.RunEmbedder(t, func() c.Embedder { return NewWorkerEmbedder(embedderEntry(), supervised(t, false), tok) })
 }
 
 func TestTheWorkerFaceDetectorConforms(t *testing.T) {
+	t.Parallel()
 	modeltest.RunFaceDetector(t, func() c.FaceDetector { return NewWorkerFaceDetector(detectorEntry(), supervised(t, false)) })
 }
 
 func TestTheWorkerFaceRecogniserConforms(t *testing.T) {
+	t.Parallel()
 	modeltest.RunFaceRecogniser(t, func() c.FaceRecogniser { return NewWorkerFaceRecogniser(recogniserEntry(), supervised(t, false)) })
 }
 
 // The fake worker's grids are read by the layout: among a few pictures
 // some cell scores enough to be a face, and each face is in its picture.
 func TestTheWorkerFaceDetectorReadsFacesOutOfTheGrids(t *testing.T) {
+	t.Parallel()
 	d := NewWorkerFaceDetector(detectorEntry(), supervised(t, false))
 	var in []c.Input
 	for i, name := range []string{"a.png", "b.png", "c.png", "d.png", "e.png", "f.png"} {
@@ -159,6 +166,7 @@ func TestTheWorkerFaceDetectorReadsFacesOutOfTheGrids(t *testing.T) {
 }
 
 func TestTheTaggerSendsTheVocabularysFloors(t *testing.T) {
+	t.Parallel()
 	tg := NewWorkerTagger(taggerEntry(), supervised(t, false))
 	res, err := tg.Tag(testkit.CtxWithin(t, 30*time.Second), modeltest.Inputs(t, tg.Info(), false))
 	if err != nil {
@@ -174,6 +182,7 @@ func TestTheTaggerSendsTheVocabularysFloors(t *testing.T) {
 }
 
 func TestATextWithoutATokenizerFailsAlone(t *testing.T) {
+	t.Parallel()
 	e := NewWorkerEmbedder(embedderEntry(), supervised(t, false), nil)
 	in := modeltest.Inputs(t, e.Info(), false)
 	res, err := e.Embed(testkit.CtxWithin(t, 30*time.Second), in)
@@ -197,6 +206,7 @@ func scriptedInput(t *testing.T, file c.FileID, name string) c.Input {
 }
 
 func TestAFileThatStopsTheWorkerFailsAloneAndTheRestAreAnswered(t *testing.T) {
+	t.Parallel()
 	s := supervised(t, false)
 	tg := NewWorkerTagger(taggerEntry(), s)
 	in := []c.Input{scriptedInput(t, 1, "a.png"), scriptedInput(t, 2, workertest.Crash+".png"), scriptedInput(t, 3, "b.png")}
@@ -221,6 +231,7 @@ func TestAFileThatStopsTheWorkerFailsAloneAndTheRestAreAnswered(t *testing.T) {
 }
 
 func TestABatchTheWorkerWentAwayOnOnceIsAnsweredWhole(t *testing.T) {
+	t.Parallel()
 	e := NewWorkerEmbedder(embedderEntry(), supervised(t, false), nil)
 	in := []c.Input{scriptedInput(t, 1, "a.png"), scriptedInput(t, 2, workertest.CrashOnce+".png"), scriptedInput(t, 3, "b.png")}
 	res, err := e.Embed(testkit.CtxWithin(t, 30*time.Second), in)
@@ -235,6 +246,7 @@ func TestABatchTheWorkerWentAwayOnOnceIsAnsweredWhole(t *testing.T) {
 }
 
 func TestNoRuntimeFailsTheWholeBatch(t *testing.T) {
+	t.Parallel()
 	tg := NewWorkerTagger(taggerEntry(), supervised(t, true))
 	_, err := tg.Tag(testkit.CtxWithin(t, 30*time.Second), modeltest.Inputs(t, tg.Info(), false))
 	var werr *c.WorkerError
