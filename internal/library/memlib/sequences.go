@@ -160,6 +160,17 @@ func (l *Library) SequenceNots(_ context.Context, files []c.FileID) ([]c.Duplica
 	return out, nil
 }
 
+func (l *Library) SequenceNotPairs(_ context.Context) ([]c.DuplicatePair, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := slices.Collect(maps.Keys(l.seqNot))
+	slices.SortFunc(out, func(a, b c.DuplicatePair) int { return cmp.Or(cmp.Compare(a.A, b.A), cmp.Compare(a.B, b.B)) })
+	if out == nil {
+		out = []c.DuplicatePair{}
+	}
+	return out, nil
+}
+
 // seqImage says whether a file is an image the finding reads. mu is held.
 func seqImage(f *c.File) bool {
 	return f.Kind == c.KindImage && !f.Missing && f.DeletedAt.IsZero()
@@ -449,6 +460,25 @@ func (l *Library) RejectSequence(_ context.Context, step c.StepID, id c.Sequence
 		l.notTogether(files, files)
 		delete(l.sequences, id)
 		maps.DeleteFunc(l.seqSteps, func(_ c.FileID, st memSeqStep) bool { return st.Seq == id })
+		return nil
+	})
+}
+
+func (l *Library) AddSequenceNots(_ context.Context, step c.StepID, pairs []c.DuplicatePair) error {
+	if !slices.ContainsFunc(pairs, func(p c.DuplicatePair) bool { return p.A != p.B }) {
+		return nil
+	}
+	return l.seqWrite(step, func() error {
+		for _, p := range pairs {
+			if p.A != p.B && (l.files[p.A] == nil || l.files[p.B] == nil) {
+				return c.ErrNoRow
+			}
+		}
+		for _, p := range pairs {
+			if p.A != p.B {
+				l.seqNot[c.PairOf(p.A, p.B)] = true
+			}
+		}
 		return nil
 	})
 }

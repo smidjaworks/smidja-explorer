@@ -51,13 +51,28 @@ func testExportListsTheFilesWithTheOwnersWork(t *testing.T, l Store) {
 	must(t, err)
 	must(t, l.SetNote(ctx, 0, deleted, "gone"))
 	must(t, l.MarkDeleted(ctx, []c.FileID{deleted}, t0))
+	answers := ownersAnswers(t, l, tags[0])
 
 	all, err := l.ExportIDs(ctx, 0)
 	must(t, err)
-	same(t, "exported", all, []c.FileID{noted, tagged, kept})
+	same(t, "exported", all, append([]c.FileID{noted, tagged, kept}, answers...))
 	in, err := l.ExportIDs(ctx, col.ID)
 	must(t, err)
 	same(t, "exported of the collection", in, []c.FileID{kept})
+}
+
+// ownersAnswers gives new files the owner's answers that make a file
+// exported: a pair said not to be a sequence, and a tag's picture cut
+// from one.
+func ownersAnswers(t *testing.T, l Store, tag c.TagID) []c.FileID {
+	t.Helper()
+	var files []c.FileID
+	for i, name := range []string{"notseq1.jpg", "notseq2.jpg", "cut.jpg"} {
+		files = append(files, scanOne(t, l, "D:/Refs", name, int64(20+i), ""))
+	}
+	must(t, l.AddSequenceNots(ctx, 0, []c.DuplicatePair{{A: files[0], B: files[1]}}))
+	must(t, l.SetTagPicture(ctx, 0, cutFrom(tag, files[2], "webp")))
+	return files
 }
 
 func testExportReadsEverythingOfAFile(t *testing.T, l Store) {

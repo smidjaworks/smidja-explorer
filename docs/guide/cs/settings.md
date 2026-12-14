@@ -5,8 +5,8 @@ chapter: Nastavení
 lead: Co obsahuje každá část nastavení, v pořadí, v jakém je ukazuje seznam. Každá volba se uloží, jakmile ji provedete.
 version: 0.1.0
 minutes: 6
-screens: [boards 7, 70, 98, 162, 184]
-translatedFrom: 4a95c5784d7119310835ff2ee2d8420087cf8c602f475edfb4e71bd9d71abdb7
+screens: [boards 7, 70, 98, 162, 176, 184, 227]
+translatedFrom: 2f1a8600841ea9e45ccd1321fff3cdb643dbfc756439ada5c3fa9b4d490b7636
 ---
 
 # Prohlídka nastavení
@@ -21,11 +21,15 @@ Nastavení se otevírá na vlastní kartě. Otevřete **Nástroje** a zvolte **N
 
 ## Soubory
 
-**Povolit odstraňování souborů** dovolí klávese <kbd>Delete</kbd> přesouvat soubory do koše. Dokud je vypnuté, aplikace nemůže odebrat žádný soubor. **Protokol souborů** určuje, kolik ze čtení souborů aplikace zapisuje, a **Otevřít protokol souborů** ho ukáže. **Výchozí řazení** používá každá složka, kterou jste neseřadili sami.
+**Povolit odstraňování souborů** dovolí klávese <kbd>Delete</kbd> přesouvat soubory do koše. Dokud je vypnuté, aplikace nemůže odebrat žádný soubor. **Protokol souborů** určuje, kolik ze čtení souborů aplikace zapisuje, a **Otevřít protokol souborů** ho ukáže.
 
 ## Štítky
 
 V části **Které štítky se zobrazují, druh po druhu** rozhodnete u každého druhu, jestli se jeho štítky objeví mezi nejpoužívanějšími v postranním panelu, na dlaždicích a v prohlížeči. Pod tím jsou štítky **Zobrazené jako první**, štítky **Vynechané z nejpoužívanějších** a **Druhy v pořadí**. **Obnovit výchozí** vrátí vaše volby v této části. Viz [Které štítky se kde zobrazují](tag-display.md).
+
+## Procházení
+
+Jak se složka otevírá. **Výchozí řazení** používá každá složka, kterou jste neseřadili sami. **Seskupit podle data** rozdělí soubory složky pod nadpisy podle data a **Dlaždice** určuje, jak velké jsou dlaždice ve všech mřížkách.
 
 ## Postranní panel
 
@@ -69,15 +73,23 @@ Tady nastavíte **Velikost náhledů** a **Kvalita náhledů**, zapnete nebo vyp
 
 ## Soukromí
 
-Tato část určuje, co se asistentovi nesmí nikdy poslat, podle složky a podle štítku. Najdete tu také **Seznam odeslaného** a všechny **Požadavky na internet**, které aplikace udělala. Viz [Soukromí](privacy.md).
+Tato část určuje, co se asistentovi nesmí nikdy poslat, podle složky a podle štítku. Najdete tu také **Seznam odeslaného**: kolik souborů dostal každý asistent a kolik bylo předáno každému rozšíření. Pod ním **Požadavky na internet** ukazují každý požadavek, který aplikace udělala. Viz [Soukromí](privacy.md).
 
 ## Asistenti (MCP)
 
 Tato část rozhoduje, jestli asistent, například Claude, smí pracovat s vaší knihovnou, co smí dělat a které z jeho nástrojů smí použít. Také vysvětluje, jak připojit program, a ukazuje **Poslední volání**. Dokud jsou asistenti zapnutí, má tato část v seznamu poznámku **Zapnuto**. Viz [Asistenti (MCP)](assistants.md).
 
+## Rozšíření
+
+Tato část obsahuje přepínače pro všechna rozšíření: **Rozšíření zapnuta**, **Připojovat se k tržišti**, **Nejnižší úroveň k instalaci** a **Hledat aktualizace rozšíření jednou denně**, které zůstane vypnuté, dokud ho nezapnete. **Zdroje** ukazují, kde se rozšíření hledají. Hledání, přidávání a správa rozšíření patří na kartu Rozšíření, kam vás zavede **Otevřít Rozšíření**. Viz [Používání rozšíření](extensions-in-use.md).
+
 ## Klávesnice
 
 Tady je každá klávesa, na kterou aplikace reaguje, s polem pro hledání. Klávesou <kbd>?</kbd> uvidíte stejný seznam nad kteroukoli obrazovkou. Viz [Klávesové zkratky](keyboard.md).
+
+## Aktualizace
+
+Tato část ukazuje vaši verzi a kdy aplikace naposledy hledala novou. **Zkontrolovat aktualizace** se hned zeptá GitHubu a **Hledat aktualizace** určuje, jestli se ptá **Když požádám**, nebo **Jednou denně**. Nic o vaší knihovně se neposílá. Viz [Aktualizace aplikace](updates.md).
 
 ## O aplikaci a diagnostika
 

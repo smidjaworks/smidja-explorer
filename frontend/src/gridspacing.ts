@@ -30,6 +30,18 @@ export const gridGap = (): number => gridOf("grid-gap");
 /** One line under a picture, the gap above it and its line height: tile-gap and name-leading. */
 export const nameLine = (): number => gridOf("tile-gap") + gridOf("name-leading");
 
+const CHIP = 24; // a tag chip's height, the control-xs token
+const CHIP_SPACE = 4; // above the chips and between their lines, the space-1 token
+
+/** The tag chips' lines a tile keeps room for while the tiles show tags (tag-lines), with the space between them. */
+export const chipLines = (): number => {
+  const lines = gridOf("tag-lines");
+  return lines * CHIP + (lines - 1) * CHIP_SPACE;
+};
+
+/** The chips' lines under a tile's name, and the space above them. */
+export const tagLines = (): number => CHIP_SPACE + chipLines();
+
 /** Whether a tile writes its name alone, its second line in the tooltip (tile-lines). */
 export const nameAlone = (): boolean => gridOf("tile-lines") === 1;
 

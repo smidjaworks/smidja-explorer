@@ -28,7 +28,11 @@ import (
 // file by its ID, never by a path, so the webview can reach nothing the
 // library has not listed, nor one that is hidden now. /file/ serves images and video only, and every
 // answer is sandboxed: a downloaded HTML or SVG file must never run as a page
-// of the app, where it could call the Go services.
+// of the app, where it could call the Go services. Everything else, the
+// page itself, carries the page's policy (canvas.PagePolicy): a canvas's
+// frame loads and goes only to /ext/ of the app's own origin, so a component
+// that sends its frame to an address of its own is stopped before a request
+// leaves.
 func (k *Core) Routes(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -60,6 +64,7 @@ func (k *Core) Routes(next http.Handler) http.Handler {
 			k.serveExtension(w, r)
 			return
 		}
+		w.Header().Set("Content-Security-Policy", canvas.PagePolicy(originOf(r)))
 		next.ServeHTTP(w, r)
 	})
 }

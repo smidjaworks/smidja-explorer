@@ -5,7 +5,9 @@
 // sandbox="allow-scripts" and nothing more, so its origin is opaque and it
 // reaches neither the app's page, its storage nor its bindings. What it
 // says, it says by message, taken only from that frame's own window and
-// read by bridge.ts before the place does anything.
+// read by bridge.ts before the place does anything. Its action carries the
+// view's ticked files and rows as a button's press does; it opens a file
+// only right after the owner's own click or key in it.
 
 import type { JSX, RefObject } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
@@ -15,7 +17,7 @@ import { CanvasFrame } from "../CanvasFrame";
 import { takeFocus } from "../focus";
 import { useLatest } from "../latest";
 import { bridge, heightWithin, type BridgeWays, type ToComponent } from "./bridge";
-import type { BlockProps } from "./env";
+import { valuesWithPicks, type BlockProps } from "./env";
 import type { CanvasHost, Place } from "./host";
 import { NoticeBlockView } from "./StateBlocks";
 import type { CanvasBlock } from "./types";
@@ -70,12 +72,21 @@ function useTell(loaded: boolean, key: string, first: boolean, send: () => void)
   }, [loaded, key]);
 }
 
-/** What the frame's own doings are, besides the place's: its height and where the focus goes back to. */
+/** What the frame's own doings are, besides the place's: its height, where the focus goes back to, the view's ticks an action carries, and whether the owner's activation is in it. */
 interface FrameWays {
   host: CanvasHost;
   component: string;
   resize: (height: number) => void;
   escape: () => void;
+  files: readonly number[];
+  items: readonly string[];
+  activated: () => boolean;
+}
+
+/** The page's transient user activation (a click or key in the frame activates the page above it too), while the frame holds the focus: only then may the component open a file. */
+export function activatedIn(frame: HTMLIFrameElement | null): boolean {
+  const activation = (navigator as { userActivation?: { isActive: boolean } }).userActivation;
+  return frame !== null && document.activeElement === frame && activation?.isActive === true;
 }
 
 /** The bridge's ways over the newest host and frame's doings. */
@@ -87,13 +98,17 @@ function waysOf(now: () => FrameWays | null, post: (m: ToComponent) => void): Br
       const w = now();
       return w ? w.host.tool(w.component, name, payload) : gone;
     },
-    action: (id, values) => now()?.host.action(id, values) ?? gone,
+    action: (id, values) => {
+      const w = now();
+      return w ? w.host.action(id, valuesWithPicks(values, w.files, w.items)) : gone;
+    },
     open: (ref) => now()?.host.open(ref),
     resize: (height) => now()?.resize(height),
     toast: (text) => now()?.host.toast(text),
     escape: () => now()?.escape(),
     post,
     now: () => performance.now(),
+    activated: () => now()?.activated() ?? false,
   };
 }
 
@@ -167,7 +182,15 @@ function Canvas({ block, env, host, src }: CanvasProps): JSX.Element {
   const focused = useFocusInside(frame);
   const [address] = useState(() => `${src}?theme=${host.theme}`); // the theme after it is told by message
   const escape = (): void => void takeFocus(wrap.current);
-  const post = useBridge(frame, { host, component: block.component ?? "", resize, escape });
+  const post = useBridge(frame, {
+    host,
+    component: block.component ?? "",
+    resize,
+    escape,
+    files: env.pickedFiles,
+    items: env.pickedItems,
+    activated: () => activatedIn(frame.current),
+  });
   useTold(loads === 1, block, host, env.pickedFiles, post);
   // A second load is the frame gone somewhere of its own: it is taken away, and nothing more is told or heard.
   if (loads > 1) return <Banner tone="warn">{t("ext.canvas.left", { name: host.from })}</Banner>;

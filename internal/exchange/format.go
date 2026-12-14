@@ -121,6 +121,41 @@ type Tag struct {
 	// ByFace is a person's switch Recognise by face, left out when off
 	// (ADR 0065 §6). A reader before it ignores it.
 	ByFace bool `json:"byFace,omitempty"`
+	// Picture is the picture the owner gave the tag (ADR 0078). A reader
+	// before it ignores it.
+	Picture *TagPicture `json:"picture,omitempty"`
+}
+
+// The sources of a tag's picture.
+const (
+	PictureLibrary = "library" // a file of the library, by its root, path and MD5
+	PictureDisk    = "disk"    // a file anywhere, by its full path
+)
+
+// TagPicture is a tag's picture: the app's own small copy (a WebP, in
+// base64), the part of the file it was cut from, the owner's turn of the
+// file then, and the file. A file of the library is named by its root,
+// path and MD5, as an Answer names one, and has none when its row was
+// gone; a file on disk by its full path, with Root 0.
+type TagPicture struct {
+	From  string `json:"from"`
+	Root  int    `json:"root,omitempty"`
+	Path  string `json:"path,omitempty"`
+	MD5   string `json:"md5,omitempty"`
+	Box   Box    `json:"box"`
+	Turn  int    `json:"turn,omitempty"`
+	Cut   []byte `json:"cut"`
+	SetAt int64  `json:"setAt,omitempty"` // Unix milliseconds
+}
+
+// Box is the part of a picture cut for a tag's picture, as fractions of
+// its width and height, after its orientation tag and before the owner's
+// turn.
+type Box struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	W float64 `json:"w"`
+	H float64 `json:"h"`
 }
 
 // Link is a tag's link: an http or https address and the owner's title.
@@ -282,6 +317,11 @@ type File struct {
 	// NotAlike are the look-alike groups the file was taken out of, each
 	// by its anchor (ADR 0047 §10).
 	NotAlike []Anchor `json:"notAlike,omitempty"`
+	// NotSequence are the files the owner said are not in one sequence
+	// with this one, by Not a sequence or Not a step of this (ADR 0061
+	// §3), each pair on the line of its first file. A reader before it
+	// ignores it.
+	NotSequence []Anchor `json:"notSequence,omitempty"`
 	// Unmatched is why an import did not match the file, in a file of the
 	// rest (Header.Rest): an api.Unmatched code.
 	Unmatched string `json:"unmatched,omitempty"`

@@ -6,7 +6,8 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import type { NeverSend, NeverSendFolder, SentRequest, SentSummary } from "../api";
+import type { NeverSend, NeverSendFolder, SentHost, SentRequest, SentSummary } from "../api";
+import * as x from "../extensions";
 import * as as from "../assistants";
 import * as set from "../settings";
 import { formatDateTime, formatList, formatNumber, t, textFor } from "../i18n";
@@ -17,9 +18,9 @@ import { TagField } from "./TagField";
 import { shownTagName } from "../shipped";
 import { SectionGuide } from "./LearnMore";
 
-/** The section: read when it opens. */
+/** The section: read when it opens, with the extensions' names for the sent list. */
 export function PrivacySection(): JSX.Element {
-  useEffect(() => void as.loadPrivacy(), []);
+  useEffect(() => void Promise.all([as.loadPrivacy(), x.load()]), []);
   const rules = as.rules.value;
   const sent = as.sent.value;
   return (
@@ -128,9 +129,15 @@ export interface SentProps {
   sent: SentSummary;
 }
 
-/** What was sent to each program in the last days, and where it is kept. */
+/** One program's count: sent to an assistant, or given to an extension, by its name (ADR 0072). */
+function sentHostText(h: SentHost): string {
+  if (!h.extension) return t("privacy.sent.host", { count: h.files, host: h.host });
+  return t("privacy.sent.given", { count: h.files, name: x.nameById(h.host) });
+}
+
+/** What was sent to each assistant and given to each extension in the last days, and where it is kept. */
 function Sent({ sent }: SentProps): JSX.Element {
-  const hosts = sent.hosts.map((h) => t("privacy.sent.host", { count: h.files, host: h.host }));
+  const hosts = sent.hosts.map(sentHostText);
   return (
     <div class="settings__part settings__part--ruled">
       <Heading level={2} title={t("privacy.sent")}>

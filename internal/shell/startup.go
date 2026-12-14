@@ -87,6 +87,7 @@ func runStartupSized(dataDir string, lang *datafolder.LanguageService, size wind
 			UniqueID: instance.ID(dataDir) + "-startup",
 		},
 	}
+	offlineWebView(&opts)
 	backgroundApp(&opts, dataDir)
 	wails = application.New(opts)
 	win := application.WebviewWindowOptions{

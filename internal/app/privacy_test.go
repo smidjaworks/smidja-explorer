@@ -57,3 +57,23 @@ func TestANeverSendRuleIsRefusedOutsideTheLibrary(t *testing.T) {
 		t.Errorf("a folder added twice is listed %d times", len(got.Folders))
 	}
 }
+
+// The sent list counts what assistants were sent and what extensions were
+// given (ADR 0072), each file once per program, the assistants first.
+func TestTheSentListCountsAssistantsAndExtensions(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	a, b := r.ids["a.png"], r.ids["b.png"]
+	must(t, r.k.Lib.RecordSents(tctx, []c.SentRecord{
+		{File: a, Producer: ProducerMCP, Host: "Claude Code", What: "facts"},
+		{File: a, Producer: c.ProducerExtension, Host: "dead-links", What: "facts"},
+		{File: b, Producer: c.ProducerExtension, Host: "dead-links", What: "md5"},
+		{File: a, Producer: c.ProducerExtension, Host: "dead-links", What: "facts"},
+	}))
+	got, err := NewPrivacyService(r.k).SentSummary()
+	must(t, err)
+	want := []api.SentHost{{Host: "Claude Code", Files: 1}, {Host: "dead-links", Files: 2, Extension: true}}
+	if len(got.Hosts) != len(want) || got.Hosts[0] != want[0] || got.Hosts[1] != want[1] {
+		t.Errorf("the hosts: %+v, want %+v", got.Hosts, want)
+	}
+}

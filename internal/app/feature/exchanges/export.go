@@ -167,6 +167,7 @@ func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 	line := exchange.FileLineOf(fact)
 	line.Root, line.Path = root, rel
 	line.Collections, line.Answers, line.NotAlike = w.vocab.places[f.ID], w.vocab.answers[f.ID], w.vocab.notAlike[f.ID]
+	line.NotSequence = w.vocab.notSequence[f.ID]
 	for _, t := range f.Tags {
 		w.tags[t.Tag] = true
 	}

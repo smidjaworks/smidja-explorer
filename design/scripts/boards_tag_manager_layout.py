@@ -236,19 +236,47 @@ def form_folded(scored_open=False, empty=False):
     lk = links_empty()
     rel = "" if empty else relations()
     return col(tag_head() + counts() + kind_media() + nm + description() + lk + rel + folds(scored_open) + actions(),
-               gap=16, st="max-width: 664px")
+               gap=16, st="max-width: 820px")
 
 
 def form_wide():
-    """The chosen tag in a wide panel: the form at the left, what the tag goes with, the folded sections and the actions beside it."""
+    """The chosen tag from the wide breakpoint: the form and its words at the left, what the tag goes with, the folded sections and the actions beside them."""
     left = col(tag_head() + counts() + kind_media() + names_short() + description() + links_empty(), gap=16)
     right = col(relations() + folds() + actions(), gap=16)
-    return grid(left + right, "minmax(0, 664px) minmax(0, 664px)", 24, st="align-items: start")
+    return grid(left + right, "minmax(0, 1fr) minmax(0, 1fr)", 24, st="align-items: start; max-width: 1664px")
 
 
-def body_wide():
+def form_broad():
+    """The chosen tag from the broad breakpoint: the form, its words (the description and the links), then the rest, three columns each at most the measure."""
+    a = col(tag_head() + counts() + kind_media() + names_short(), gap=16)
+    b = col(description(8) + links_empty(), gap=16)
+    d = col(relations() + folds() + actions(), gap=16)
+    return grid(a + b + d, "repeat(3, minmax(0, 1fr))", 24, st="align-items: start; max-width: 2508px")
+
+
+def body_wide(form=None):
     lst = pane(narrow_table(), "flex: 0 0 560px; padding: 12px")
-    return bar() + div(rail() + lst + pane(form_wide(), "flex: 1"), "flex: 1; min-height: 0; display: flex; gap: 8px")
+    return bar() + div(rail() + lst + pane(form or form_wide(), "flex: 1"), "flex: 1; min-height: 0; display: flex; gap: 8px")
+
+
+def column_box(label_, h):
+    return div(small(label_), f"border-radius: 4px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); padding: 8px; height: {h}px; min-width: 0; box-sizing: border-box")
+
+
+def scheme(title, lead_, cols, w):
+    """One layout of the chosen tag as boxes, at a panel's width."""
+    boxes = grid("".join(column_box(t, h) for t, h in cols), f"repeat({len(cols)}, minmax(0, 1fr))", 8, st="align-items: start")
+    return col(text(title, "font-weight: 600") + small(lead_) + div(boxes, f"{PANEL}; width: {w}px; padding: 8px; box-sizing: border-box"), gap=6, st="flex: none")
+
+
+def body_breakpoints():
+    one = scheme("Under wide (1,100 px of panel)", "One column, at most the measure (820 px).",
+                 [("The form, its words, what the tag goes with, the folds, the actions", 200)], 300)
+    two = scheme("From wide (1,100 px) to broad (1,800 px)", "Two columns, each at most the measure.",
+                 [("The form, then its words", 160), ("What it goes with, the folds, the actions", 120)], 520)
+    three = scheme("From broad (1,800 px)", "Three columns, each at most the measure.",
+                   [("The form", 110), ("Its words: the description, the links", 130), ("What it goes with, the folds, the actions", 120)], 760)
+    return row(one + two + three, gap=24, st="align-items: flex-end")
 
 
 IGNORED = ["absurdres", "bad id", "bad link", "check translation", "commentary", "duplicate", "highres", "lowres", "md5 mismatch", "tagme", "translated"]
@@ -265,10 +293,15 @@ def body_ignored():
 
 
 WIDE_LINES = ["The list grows with the window, from 400 px to 560 px (a quarter of the body between them), so fewer names end in an ellipsis.",
-              "From a panel of 1,040 px the chosen tag is in two columns, each at most 664 px: the form at the left (picture and name, the counts, Kind and Applies to, Other names, the description, the links); at the right what the tag goes with, the folded sections and the actions. Narrower, the right column goes under the form in the same order: the one column of frame 1.",
-              "What is left of a very wide window stays empty at the right of the panel; no field grows past 664 px.",
+              "The panel measures itself against the breakpoint tokens: under wide (1,100 px of panel) the chosen tag is one column (frame 1); from wide two (this frame); from broad (1,800 px, a new breakpoint token) three (frame 7). Every column is at most the measure (820 px), and the columns share the panel equally.",
+              "From wide: the form and its words at the left (picture and name, the counts, Kind and Applies to, Other names, the description, the links); at the right what the tag goes with, the folded sections and the actions. Narrower, the right column goes under the form in the same order.",
               "The other lines of the rail: their list is at most 820 px wide (the measure), so a name and its action stay on one short line; what the line is takes the rest, its words at most 680 px wide.",
-              "Several tags picked (board 74) and a pair of alike names keep one column, at most 664 px."]
+              "Several tags picked (board 74) and a pair of alike names keep one column, at most the measure."]
+
+BROAD_LINES = ["The owner, 2026-12-14, on a 3,826 px screen (3,072 px of CSS): about 890 px at the right of the panel stayed empty, its fields capped at 664 px.",
+               "From the broad breakpoint (1,800 px of panel, from about 2,640 px of window) the description and the links take a column of their own between the form and the rest: three columns, each at most the measure, sharing the panel.",
+               "At 3,072 px each column is about 730 px, near the measure, so no field is wider than a line reads and no band is left empty.",
+               "Only the panel's layout changes: the same sections, in the same order read across, and the same components."]
 
 
 def body_side():
@@ -285,26 +318,28 @@ def body_side():
                             + small("Hover on \u201cNo links\u201d: Opens in your browser when you click it. The app never visits a link by itself: no preview, no title, no icon fetched."), gap=16),
                         f"{PANEL}; width: 720px; padding: 16px"))
     why = questions([("One column or two, now that four sections are folded?",
-                      "one column, at most two columns' width (664 px), while the panel is narrower than 1,040 px. Folded, the form is short enough to read top to bottom without scrolling at 1,440 px; in two columns the right one was a description and four lines, and opening a fold made one column long and the other short. One column also reads in the order of use. In a wide window (frame 5) the sections after the links stand beside the form, in the same order, so the panel is not a strip at the left of an empty page."),
+                      "one column, at most the measure (820 px), while the panel is narrower than the wide breakpoint (1,100 px). Folded, the form is short enough to read top to bottom without scrolling at 1,440 px; in two columns the right one was a description and four lines, and opening a fold made one column long and the other short. One column also reads in the order of use. In a wide window (frame 5) the sections after the links stand beside the form, in the same order, so the panel is not a strip at the left of an empty page."),
                      ("Which sections fold?", "How it is scored, How it is suggested, Series and Recognise by face: closed at first, each remembered with the viewer's folds. Name and picture, the counts and Review suggested, Kind and Applies to, Other names, the description and the links stay open."),
                      ("What does a folded section say?", "one line from what the app knows: how it is scored and from what score it suggests; whether the descriptions are read and by which model; the series' names or No series; Recognise by face on or off, waiting for a model, or For a person only.")],
                     title="Picked by recommendation, 2026-12-13", word="Recommended:")
     rules = numbered("Rules", A_LINES[:2] + [
-        "The panel takes the rest of the width, its form in one column at most two columns wide (664 px): what the tag is, is called and means, then the rarely used sections, then the actions across the bottom. In a wide window: frame 5.",
+        "The panel takes the rest of the width, its form in one column at most the measure (820 px): what the tag is, is called and means, then the rarely used sections, then the actions across the bottom. In a wide window: frames 5 and 7.",
         "The four rarely used sections are Disclosures at level 2, as Merge or other name? under the actions: closed at first, the summary at the right while closed, each fold kept between starts.",
         "An empty section says so in two or three words with its action beside it; the longer hint is the words' tooltip, not a line under them. Other names keeps its field, the hint on hover.",
         "The list is the same Table as before, with the same keys, picking several (board 74), dropping files on a row (board 104), the menu and the sort.",
         "The other lines of the rail (Alike names, Other names to look at, Ignored names, Names from sites) keep their tables and panels; how wide each is: frame 6.",
         "No new component: Table, Heading, Disclosure, Field, MenuButton, SegmentedControl, Chip, RelationList, PropertyList, Button."])
-    wide = panel(head("5. In a wide window, 2,560 px", "The owner, 2026-12-13: “the layout for tags manager is totally broken, try to check in larger screen”. The list is wider and the chosen tag is in two columns; before, a form of 664 px stood at the left of an empty panel.")
+    wide = panel(head("5. In a wide window, 2,560 px: two columns", "The owner, 2026-12-13: “the layout for tags manager is totally broken, try to check in larger screen”. The list is wider and the chosen tag is in two columns; before, a form of 664 px stood at the left of an empty panel.")
                  + win("", body_wide(), w=2560, h=900) + numbered("In a wide window", WIDE_LINES))
+    broad = panel(head("7. In a very wide window, 3,072 px: three columns", "Drawn 2026-12-14 by recommendation: the panel fills by the breakpoint tokens, not by fields fixed at 664 px. Under it, the three layouts by the panel's width.")
+                  + win("", body_wide(form_broad()), w=3072, h=900) + body_breakpoints() + numbered("In a very wide window", BROAD_LINES))
     other = panel(head("6. Another line of the rail in a wide window: Ignored names at 1,920 px", "Its list keeps a width a line can be read at; before, it took all the width and what the line is was a strip at the right.")
                   + win("", body_ignored(), w=1920, h=640))
-    return grid(a + col(long_ + why + rules), "1464px minmax(0, 1fr)", 16) + grid(opened + empty, "760px 760px", 16) + wide + other
+    return grid(a + col(long_ + why + rules), "1464px minmax(0, 1fr)", 16) + grid(opened + empty, "760px 760px", 16) + wide + other + broad
 
 
 def write(out):
     board(out, "UiTagManagerLayouts", "Tag manager: three layouts for the list and the panel", 2320, OWNER,
           "2026-12-13: A recommended and agreed by recommendation (board 243); B and C drawn for the comparison", body_layouts, tone="ok", state="Decided")
-    board(out, "UiTagManagerSide", "Tag manager: a list at the side, the chosen tag large", 4350, OWNER + " / folds: the rarely used sections folded, empty ones short / wide: totally broken on a larger screen",
-          "2026-12-13: layout A of board 242; the rarely used sections folded, one column, two in a wide window; agreed by recommendation", body_side, tone="ok", state="Agreed by recommendation")
+    board(out, "UiTagManagerSide", "Tag manager: a list at the side, the chosen tag large", 5800, OWNER + " / folds: the rarely used sections folded, empty ones short / wide: totally broken on a larger screen / 2026-12-14: some 890 px empty at the right on a 3,826 px screen",
+          "2026-12-13: layout A of board 242; the rarely used sections folded, one column, two in a wide window; agreed by recommendation. 2026-12-14: three columns from the broad breakpoint (frame 7), by recommendation", body_side, w=3200, tone="ok", state="Agreed by recommendation")

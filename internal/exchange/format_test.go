@@ -18,9 +18,13 @@ func TestLinesComeBackAsWritten(t *testing.T) {
 		Tags: []TagMark{{Tag: 12, State: "confirmed"}, {Tag: 77, State: "rejected"}}, Collections: [][2]int{{1, 0}}, Batch: 214,
 		NotAlike:    []Anchor{{Root: 1, Path: "Clothing/Coats/medoid.jpg", MD5: "4c1d"}},
 		Description: &Description{Text: "A coat on a stand.", By: "owner", At: 7},
+		NotSequence: []Anchor{{Root: 1, Path: "Clothing/Coats/other.jpg", MD5: "77aa"}},
 	}
 	pin := Pin{Type: TypePin, Kind: "dir", Root: 1, Path: "Clothing", Label: "Coats", Icon: "star", Tint: "warm"}
-	tag := Tag{Type: TypeTag, ID: 12, Kind: "general", Name: "coat", Aliases: []string{"coats"}}
+	tag := Tag{Type: TypeTag, ID: 12, Kind: "general", Name: "coat", Aliases: []string{"coats"}, Picture: &TagPicture{
+		From: PictureLibrary, Root: 1, Path: "Clothing/Coats/coat_folds.jpg", MD5: "9b2f", Box: Box{X: 0.25, Y: 0.1, W: 0.5, H: 0.4},
+		Turn: 1, Cut: []byte("RIFF\x00WEBP"), SetAt: 5,
+	}}
 	rule := RoleRule{Type: TypeRoleRule, Role: "tagger:image:photo", Mode: "always", Root: 1, Path: "Cosplay"}
 	seq := Sequence{Type: TypeSequence, UID: "5f0c", Name: "knight", State: "confirmed", Steps: []SequenceLineStep{
 		{Root: 1, Path: "Armor/knight_01.png", MD5: "1a7c", Role: "sketch"}, {Root: 1, Path: "Armor/knight_02.png", MD5: "9b2f"},
@@ -130,8 +134,9 @@ func TestSeriesAreAListAndTheOldSingleIsRead(t *testing.T) {
 	}
 }
 
-// TestNoFaceIsInTheExport holds the export to what ADR 0065 lets out: a
-// tag's switch, and no face's box, answer or vector.
+// TestNoFaceIsInTheExport holds the export to what ADR 0065 and 0081 let
+// out: a tag's switch, and no face's box, answer or vector. The one box
+// allowed is the part cut for a tag's picture (ADR 0078).
 func TestNoFaceIsInTheExport(t *testing.T) {
 	seen := map[reflect.Type]bool{}
 	var walk func(typ reflect.Type, path string)
@@ -146,7 +151,8 @@ func TestNoFaceIsInTheExport(t *testing.T) {
 		for i := range typ.NumField() {
 			f := typ.Field(i)
 			name := strings.ToLower(f.Name)
-			if name != "byface" && (strings.Contains(name, "face") || strings.Contains(name, "box") || strings.Contains(name, "vector")) {
+			picture := strings.HasSuffix(path, ".Picture") && name == "box"
+			if name != "byface" && !picture && (strings.Contains(name, "face") || strings.Contains(name, "box") || strings.Contains(name, "vector")) {
 				t.Errorf("%s.%s would carry a face out", path, f.Name)
 			}
 			walk(f.Type, path+"."+f.Name)

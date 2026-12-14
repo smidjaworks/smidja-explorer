@@ -97,7 +97,8 @@
 //   - bridge.go: the bridge (steps 6.2 and 6.3): Bridge, an operation
 //     checked against the grant at the call, logged as bridge.<op>, a
 //     file given as the tool would be, a write made as an action's are;
-//     CanvasCall, the tool's canvas.call with the place's files;
+//     CanvasCall, the extension's own tool's canvas.call with the
+//     place's files, for a component the view shows or an inline one;
 //     CanvasOpens; at most eight calls of a place at once, ended with
 //     the place.
 //   - checks.go: Go's own checks of a press's values (required, pattern,

@@ -472,3 +472,103 @@ func TestConfirmedSequencesSurviveTheExport(t *testing.T) {
 		t.Errorf("after a second import: %+v", all)
 	}
 }
+
+func TestTheOwnersAnswersSurviveTheExport(t *testing.T) {
+	t.Parallel()
+	ctx := tctx
+	base := t.TempDir()
+	rootA, rootB := filepath.Join(base, "a", "Refs"), filepath.Join(base, "b", "Refs 2")
+	rels := writeFiles(t, rootA, 8)
+	a := newExportRig(t, rootA)
+	putAnswers(t, a.core.Lib, a.ids(t), rels)
+	out := filepath.Join(base, "out", "export.jsonl")
+	must(t, os.MkdirAll(filepath.Dir(out), 0o755))
+	must(t, a.core.runExport(ctx, exportJob{path: out}))
+
+	copyTree(t, rootA, rootB, rels, map[string]bool{rels[7]: true})
+	b := newExportRig(t, rootB)
+	idsB := b.ids(t)
+	mira, err := b.core.Lib.PutTag(ctx, 0, c.Tag{Type: c.TagPerson, Name: "Mira"})
+	must(t, err)
+	must(t, b.core.Lib.SetTagFace(ctx, 0, c.TagFace{File: idsB[rels[0]], Tag: mira, Box: leftFace, Answer: c.FaceNo})) // this library's answer stays
+	b.importInto(t, out)
+	checkAnswers(t, b, rootB, rels, mira)
+	b.importInto(t, out) // a second import adds nothing
+	checkAnswers(t, b, rootB, rels, mira)
+	undoLast(t, b.core.Lib)
+	if nots, _ := b.core.Lib.SequenceNotPairs(ctx); len(nots) != 0 {
+		t.Errorf("pairs after the undo: %v", nots)
+	}
+	if pics, _ := b.core.Lib.TagPictures(ctx); len(pics) != 0 {
+		t.Errorf("pictures after the undo: %+v", pics)
+	}
+}
+
+var (
+	leftFace  = c.FaceBox{X: 0.1, Y: 0.2, W: 0.2, H: 0.3}
+	rightFace = c.FaceBox{X: 0.6, Y: 0.25, W: 0.2, H: 0.3}
+	drawn     = [c.FacePoints]c.FacePoint{{X: 0.65, Y: 0.3}, {X: 0.75, Y: 0.3}, {X: 0.7, Y: 0.35}, {X: 0.66, Y: 0.45}, {X: 0.74, Y: 0.45}}
+)
+
+// putAnswers gives the library the owner's answers: a person's faces
+// answered Yes and No and a face marked not a face and one drawn, which
+// stay on this computer (ADR 0081), and those the export carries: a pair
+// said not to be a sequence, and two tags' pictures, one cut from a file
+// that will not be on the other machine.
+func putAnswers(t *testing.T, lib c.Library, ids map[string]c.FileID, rels []string) {
+	t.Helper()
+	ctx := tctx
+	mira, err := lib.PutTag(ctx, 0, c.Tag{Type: c.TagPerson, Name: "Mira"})
+	must(t, err)
+	coat, err := lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "coat"})
+	must(t, err)
+	must(t, lib.SetTagFace(ctx, 0, c.TagFace{File: ids[rels[0]], Tag: mira, Box: leftFace, Answer: c.FaceYes}))
+	must(t, lib.SetTagFace(ctx, 0, c.TagFace{File: ids[rels[1]], Tag: mira, Box: rightFace, Answer: c.FaceNo}))
+	must(t, lib.SetFaceMark(ctx, 0, c.FaceMark{File: ids[rels[2]], Kind: c.FaceNotFace, Box: leftFace}))
+	must(t, lib.SetFaceMark(ctx, 0, c.FaceMark{File: ids[rels[2]], Kind: c.FaceDrawn, Box: rightFace, Points: &drawn}))
+	must(t, lib.AddSequenceNots(ctx, 0, []c.DuplicatePair{{A: ids[rels[3]], B: ids[rels[4]]}}))
+	must(t, lib.SetTagPicture(ctx, 0, c.TagPicture{Tag: coat, From: c.TagPictureLibrary, File: ids[rels[5]], Box: leftFace, Turn: 1, Cut: []byte("coat")}))
+	must(t, lib.SetTagPicture(ctx, 0, c.TagPicture{Tag: mira, From: c.TagPictureLibrary, File: ids[rels[7]], Box: rightFace, Cut: []byte("mira")}))
+}
+
+// checkAnswers checks the imported answers: the library's own answer for
+// the first face kept, and no answer about a face brought in.
+func checkAnswers(t *testing.T, b *exportRig, root string, rels []string, mira c.TagID) {
+	t.Helper()
+	ctx := tctx
+	ids := b.ids(t)
+	if faces, _ := b.core.Lib.FileTagFaces(ctx, ids[rels[0]]); len(faces) != 1 || faces[0].Answer != c.FaceNo {
+		t.Errorf("the first face: %+v; want this library's No kept", faces)
+	}
+	if faces, _ := b.core.Lib.FileTagFaces(ctx, ids[rels[1]]); len(faces) != 0 {
+		t.Errorf("the second face: %+v; want no answer brought in", faces)
+	}
+	marks, err := b.core.Lib.FaceMarks(ctx, []c.FileID{ids[rels[2]]})
+	must(t, err)
+	if got := marks[ids[rels[2]]]; len(got) != 0 {
+		t.Errorf("marks: %+v; want none brought in", got)
+	}
+	if nots, _ := b.core.Lib.SequenceNotPairs(ctx); !reflect.DeepEqual(nots, []c.DuplicatePair{c.PairOf(ids[rels[3]], ids[rels[4]])}) {
+		t.Errorf("pairs not a sequence: %v", nots)
+	}
+	checkPictures(t, b, root, rels, mira)
+}
+
+// checkPictures checks the tags' pictures: the coat's cut from its file
+// matched here, Mira's from where its file would be, as it is not here.
+func checkPictures(t *testing.T, b *exportRig, root string, rels []string, mira c.TagID) {
+	t.Helper()
+	ctx := tctx
+	coat, err := b.core.Lib.TagNamed(ctx, c.TagGeneral, "coat")
+	must(t, err)
+	p, err := b.core.Lib.TagPicture(ctx, coat)
+	must(t, err)
+	if p.From != c.TagPictureLibrary || p.File != b.ids(t)[rels[5]] || string(p.Cut) != "coat" || p.Turn != 1 || !p.Box.SameFace(leftFace) {
+		t.Errorf("the coat's picture: %+v", p)
+	}
+	p, err = b.core.Lib.TagPicture(ctx, mira)
+	must(t, err)
+	if p.From != c.TagPictureDisk || p.Path != filepath.Join(root, filepath.FromSlash(rels[7])) || string(p.Cut) != "mira" {
+		t.Errorf("Mira's picture: %+v", p)
+	}
+}

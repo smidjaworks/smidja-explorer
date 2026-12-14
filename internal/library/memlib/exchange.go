@@ -74,7 +74,24 @@ func (l *Library) holdsWork(f *c.File) bool {
 			return true
 		}
 	}
-	return len(l.anchorsOf(f.ID)) > 0
+	return len(l.anchorsOf(f.ID)) > 0 || l.holdsAnswers(f.ID)
+}
+
+// holdsAnswers says whether the owner said the file is not together with
+// another in a sequence, or cut a tag's picture from it. The caller holds
+// mu.
+func (l *Library) holdsAnswers(id c.FileID) bool {
+	for p := range l.seqNot {
+		if p.A == id || p.B == id {
+			return true
+		}
+	}
+	for _, p := range l.tagPics {
+		if p.File == id {
+			return true
+		}
+	}
+	return false
 }
 
 // ownTags says whether a file has a tag confirmed or rejected. The caller

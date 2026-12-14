@@ -120,7 +120,7 @@ func TestHeaders(t *testing.T) {
 			t.Errorf("the policy has %q: %s", never, csp)
 		}
 	}
-	if hs["X-Content-Type-Options"] != "nosniff" || hs["Cache-Control"] != "no-store" || hs["Referrer-Policy"] != "no-referrer" {
+	if hs["X-Content-Type-Options"] != "nosniff" || hs["Cache-Control"] != "no-store" || hs["Referrer-Policy"] != "no-referrer" || hs["X-DNS-Prefetch-Control"] != "off" {
 		t.Errorf("the other headers: %v", hs)
 	}
 }

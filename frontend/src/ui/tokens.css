@@ -6,7 +6,7 @@
    Fonts: Geist and Geist Mono are declared in fonts.css beside this file, with the
    font files in ui/fonts/ (ADR 0023). Nothing is loaded from the network.
 
-   The breakpoints (narrow 640px, medium 900px, wide 1100px) are not variables: a media query
+   The breakpoints (narrow 640px, medium 900px, wide 1100px, broad 1800px) are not variables: a media query
    cannot read one. They are written once, in a comment at the top of style.css. */
 
 :root {
@@ -110,6 +110,7 @@
   --under-name: 12px;
   --name-leading: 20px;
   --tile-lines: 2;
+  --tag-lines: 2;
   --opacity-cut: 0.45;
   --opacity-glow: 0.8;
   --motion-quick: 120ms ease-out;
@@ -205,4 +206,5 @@
   --under-name: 4px;
   --name-leading: 16px;
   --tile-lines: 1;
+  --tag-lines: 1;
 }

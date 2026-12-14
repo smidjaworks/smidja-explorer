@@ -134,7 +134,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The component's own toast</span>
 <x-import component-from-global-scope="AtelierPaper.Toast" style="display: block">Session done: 20 pictures, 10 minutes. (from Gesture timer)</x-import>
-<span style="color: var(--mute)">smidja.toast: the app's toast with the extension's words and (from Gesture timer) after them, as a reply's toast has them; a component's toast has no button.</span>
+<span style="color: var(--mute)">smidja.toast: the app's toast with the extension's words and (from Gesture timer) after them, as a reply's toast has them; a component's toast has no button. At most one every 2 seconds and 5 a minute; the rest are dropped, never queued.</span>
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -206,11 +206,11 @@ const askRows = [
   ask("a6", "call tags.list", "The library's tag names", "library.read"),
   ask("a7", "call tags.add, tags.remove", "A change of tags, one step of undo", "tags.add, tags.remove"),
   ask("a8", "call sources.claim", "A source claim kept for a file", "sources.claim"),
-  ask("a9", "open", "The viewer on a file of the library, by ref", "none"),
+  ask("a9", "open", "The viewer on a file of the library, by ref; only right after the owner's own click or key in the frame, any other dropped", "none"),
   ask("a10", "resize", "Another height, within the place's limit", "none"),
-  ask("a11", "toast", "The app's toast, From the extension", "none"),
-  ask("a12", "tool", "Its own tool's canvas.call, for a component of the manifest, the name at most 60 characters; the reply comes back (the tool may reach any service). An inline canvas has no component and calls no tool: invalid", "none"),
-  ask("a13", "action", "An action of the place; its reply applies, its data comes back", "none"),
+  ask("a11", "toast", "The app's toast, From the extension; at most one every 2 seconds and 5 a minute, the rest dropped", "none"),
+  ask("a12", "tool", "Its own tool's canvas.call, for a component of the manifest or an inline canvas (no component in the request), the name at most 60 characters; the reply comes back (the tool may reach any service)", "none"),
+  ask("a13", "action", "An action of the place, with the view's ticked files and rows as a button's press sends them; its reply applies, its data comes back", "none"),
 ];
 const never = [
   { label: "The network", value: "connect-src 'none': no fetch, no socket, no picture from an address. It asks its tool, which leaves a record." },
@@ -227,9 +227,9 @@ const told = [
 const goCalls = [
   { label: "Serve", value: "/ext/<id>/component/<component>/ from the extension's version folder (extensions\\gesture-timer\\0.2.0\\ui\\timer\\), with the CSP and the token stylesheet; an inline html from /ext/<id>/canvas/<token>/, gone with the view" },
   { label: "Call", value: "ExtensionsAPI.Bridge(ctx, extension, place, op, args): checks the grant at the call, runs the operation of capabilities.json's surface extension, returns {value} or {error: denied | not_found | limit | invalid}" },
-  { label: "Tool", value: "ExtensionsAPI.CanvasCall(ctx, extension, name, payload): POST /hooks/canvas.call to the tool, its reply handed back; an inline canvas's call is answered invalid before any request, and logged" },
+  { label: "Tool", value: "ExtensionsAPI.CanvasCall(ctx, extension, name, payload): POST /hooks/canvas.call to the extension's own tool, its reply handed back; an inline canvas's request names no component; a component the view does not show is answered invalid before any request, and logged" },
   { label: "Record", value: "Each call a line in logs\\extensions.jsonl (hook point bridge.<op>); each file given into Privacy › Sent as given to the extension; a write one step of undo named <extension>: <op>" },
-  { label: "Limits", value: "8 calls in flight, about 20 a second, a Blob at most 2,048 px; past them {error: limit}" },
+  { label: "Limits", value: "8 calls in flight, about 20 a second, a Blob at most 2,048 px; past them {error: limit}. A toast at most every 2 seconds and 5 a minute, the rest dropped; open only with the owner's activation in the frame" },
 ];
 const rules = [
   { n: "1", text: "The canvas is the one place a picture is not drawn by the system; the CanvasFrame around it always is." },
@@ -240,7 +240,7 @@ const rules = [
   { n: "6", text: "Every call is checked against the grant at the moment of the call; a refused one answers denied, is logged, and the app's toast names what was refused." },
   { n: "7", text: "The component reaches no network, no page of the app's and no storage; what it needs from outside it asks its own tool." },
   { n: "8", text: "Pictures come only as Blobs through file.thumbnail and file.preview; never a path, never the original." },
-  { n: "9", text: "A toast it asks for carries From <extension>; a toast about it in the app's words does not." },
+  { n: "9", text: "A toast it asks for carries From <extension>; a toast about it in the app's words does not. Its toasts come at most every 2 seconds and 5 a minute; it opens a file only right after the owner's click or key in the frame." },
   { n: "10", text: "Loading: the frame's three bars while the view comes, then the frame at the block's height, empty until the component draws." },
   { n: "11", text: "The canvas sits inside the BlockFrame of its place; the frame's states (failed, not reachable, off) replace it whole." },
   { n: "12", text: "A picture that only needs to be seen larger is not a canvas: an image block with zoom opens the system's Lightbox, fitted or at 100% and dragged (board 197, frames 13 and 14). A canvas is for what must move or be drawn live, such as Compare's zoom of two pictures at once." },

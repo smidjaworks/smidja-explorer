@@ -8716,6 +8716,12 @@ export const cs = defineLanguage({
     many: "{host}: {count} souboru",
     other: "{host}: {count} souborů",
   },
+  "privacy.sent.given": {
+    one: "{name}: předán {count} soubor",
+    few: "{name}: předány {count} soubory",
+    many: "{name}: předáno {count} souboru",
+    other: "{name}: předáno {count} souborů",
+  },
   "privacy.sent.none": "Nic nebylo odesláno",
   "privacy.sent.kept": "Uchování",
   "privacy.sent.kept.value": "V library.db u každého souboru; starší řádky odstraní údržba",
