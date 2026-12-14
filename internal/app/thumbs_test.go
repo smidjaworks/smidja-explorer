@@ -13,7 +13,6 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/thumbwork"
-	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
@@ -32,7 +31,7 @@ func thumbCoreOf(t *testing.T) (*Core, *fakeMaker, []api.FileRow) {
 	ctx := tctx
 	core, _, root := newCore(t)
 	maker := &fakeMaker{}
-	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), maker, core.Lib, core.Files)
+	memThumbs(core, maker)
 	loc, err := browse.NewNavService(core.Browser).Open(ctx, root)
 	if err != nil {
 		t.Fatal(err)

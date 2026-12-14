@@ -95,8 +95,6 @@ func (r *assistantRig) tag(t *testing.T, name string) c.TagID {
 	return 0
 }
 
-// serveOverThePipe serves the assistant on a real local channel and
-// connects a client to it as smidja does: the hello, then MCP.
 // pipes numbers the test pipes, so tests side by side never take one name.
 var pipes atomic.Int64
 
@@ -105,17 +103,27 @@ func pipeName(kind string) string {
 	return fmt.Sprintf("reflib-test-%s-%d-%d", kind, os.Getpid(), pipes.Add(1))
 }
 
-func serveOverThePipe(t *testing.T, k *Core) *sdk.ClientSession {
+// servePipe serves srv on a real local channel of a name of the kind no
+// other test takes, and connects to it; the test's end closes both.
+func servePipe(t *testing.T, srv *mcp.Server, kind string) io.ReadWriteCloser {
 	t.Helper()
 	plat := platform.New()
-	name := pipeName("mcp")
+	name := pipeName(kind)
 	l, err := plat.ListenLocal(name)
 	must(t, err)
-	srv := mcp.NewServer(NewAssistant(k), &calls{}, "test")
 	go func() { _ = srv.Serve(context.Background(), l) }()
 	t.Cleanup(func() { _ = l.Close(); srv.Close() })
 	conn, err := plat.DialLocal(name)
 	must(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
+	return conn
+}
+
+// serveOverThePipe serves the assistant on a real local channel and
+// connects a client to it as smidja does: the hello, then MCP.
+func serveOverThePipe(t *testing.T, k *Core) *sdk.ClientSession {
+	t.Helper()
+	conn := servePipe(t, mcp.NewServer(NewAssistant(k), &calls{}, "test"), "mcp")
 	r := bufio.NewReader(conn)
 	must(t, instance.WriteLine(conn, instance.Hello{Mode: instance.ModeMCP, Client: "test-client"}))
 	var a instance.Answer
@@ -243,8 +251,8 @@ func TestNoFaceLeavesThroughAnAssistant(t *testing.T) {
 	file := r.ids["a.png"]
 	vecs := vectors.NewMemory()
 	r.k.Vectors = vecs
-	must(t, vecs.PutFaces(tctx, "yunet", file, c.FileFaces{Width: 640, Height: 480, Faces: []c.Face{modeltest.FaceAt(0.123456, 0.2, 0.25, 0.9)}}))
-	must(t, vecs.PutVector(tctx, "sface", file, c.ViewRef{Kind: c.ViewFace, Index: 1}, []float32{0.6, 0.8}))
+	putFaces(t, vecs, "yunet", "sface", file, c.FileFaces{Width: 640, Height: 480, Faces: []c.Face{modeltest.FaceAt(0.123456, 0.2, 0.25, 0.9)}},
+		[][]float32{{0.6, 0.8}})
 	anna, err := r.k.Lib.PutTag(tctx, 0, c.Tag{Type: c.TagPerson, Name: "anna"})
 	must(t, err)
 	must(t, r.k.Lib.SetTagByFace(tctx, 0, anna, true))

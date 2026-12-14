@@ -29,7 +29,6 @@ import (
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/sequences"
 	"reflib/internal/suite"
-	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -55,8 +54,7 @@ func everyJobCore(t *testing.T) *Core {
 	r := newModelRig(t, 2)
 	k, dir := r.core, t.TempDir()
 	k.DataDir = dir
-	store := thumbs.NewMemory()
-	k.Thumbs = thumbwork.NewThumbs(store, &fakeMaker{}, r.lib, k.Files)
+	store := memThumbs(k, &fakeMaker{})
 	k.UseBacklog(thumbwork.NewBacklog(r.lib, k.Thumbs, func() bool { return true }, aRun()))
 	k.UseGovernor(NewGovernor(platformtest.NewFake(), func() []int { return nil }, k.Backlog.Hold))
 	k.UseSources(origins.NewSources(r.lib, k.Files, aRun()))

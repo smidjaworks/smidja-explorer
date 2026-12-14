@@ -80,9 +80,16 @@ func newFaceMatchRig(t *testing.T) *faceMatchRig {
 
 func (r *faceMatchRig) putFaces(t *testing.T, f c.FileID, found c.FileFaces, vecs [][]float32) {
 	t.Helper()
-	must(t, r.vecs.PutFaces(r.ctx, faceDetector, f, found))
+	putFaces(t, r.vecs, faceDetector, faceRecogniser, f, found, vecs)
+}
+
+// putFaces stores the faces the detector found in a file and the
+// recogniser's vectors of them, the first vector the first face's.
+func putFaces(t *testing.T, store c.VectorStore, detector, recogniser string, f c.FileID, found c.FileFaces, vecs [][]float32) {
+	t.Helper()
+	must(t, store.PutFaces(tctx, detector, f, found))
 	for n, v := range vecs {
-		must(t, r.vecs.PutVector(r.ctx, faceRecogniser, f, c.ViewRef{Kind: c.ViewFace, Index: n + 1}, v))
+		must(t, store.PutVector(tctx, recogniser, f, c.ViewRef{Kind: c.ViewFace, Index: n + 1}, v))
 	}
 }
 

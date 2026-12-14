@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -11,8 +10,6 @@ import (
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/platform"
 	"reflib/internal/platform/platformtest"
-
-	c "reflib/internal/contracts"
 )
 
 func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
@@ -222,13 +219,6 @@ func TestListsKeepTheirSortAndFilters(t *testing.T) {
 	}
 }
 
-// unreadSettings is a library whose settings cannot be read.
-type unreadSettings struct{ c.Library }
-
-func (unreadSettings) Setting(context.Context, string) (string, bool, error) {
-	return "", false, errors.New("disk I/O error")
-}
-
 // A list saved while the saved lists cannot be read is refused: writing
 // the one list then would drop all the others.
 func TestAListIsNotSavedOverListsThatCannotBeRead(t *testing.T) {
@@ -236,7 +226,7 @@ func TestAListIsNotSavedOverListsThatCannotBeRead(t *testing.T) {
 	core := newBareCore(t)
 	lib, s := core.Lib, NewSettingsService(core)
 	must(t, s.SaveList("tags", api.ListView{Sort: "files"}))
-	core.Lib = unreadSettings{lib}
+	core.Lib = newBrokenLib(lib, "Setting")
 	if err := s.SaveList("pairs", api.ListView{Sort: "name"}); err == nil {
 		t.Fatal("a list was saved over lists that could not be read")
 	}
