@@ -3,7 +3,6 @@ package index
 import (
 	"context"
 	"path/filepath"
-	"strings"
 	"time"
 
 	c "reflib/internal/contracts"
@@ -80,10 +79,10 @@ func (m Identity) narrow(ctx context.Context, found c.File, twins []c.File) ([]c
 	}
 	rules := []func(left []c.File) func(c.File) bool{
 		func([]c.File) func(c.File) bool {
-			return func(f c.File) bool { return strings.EqualFold(f.Name, found.Name) }
+			return func(f c.File) bool { return c.SameName(f.Name, found.Name) }
 		},
 		func([]c.File) func(c.File) bool {
-			return func(f c.File) bool { return strings.EqualFold(folders[f.Dir], folders[found.Dir]) }
+			return func(f c.File) bool { return c.SamePath(folders[f.Dir], folders[found.Dir]) }
 		},
 		func(left []c.File) func(c.File) bool {
 			last := latestMissing(left)

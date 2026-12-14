@@ -50,7 +50,7 @@ func (k *Core) extensionFolderIn(ctx context.Context, scope []c.DirID, path stri
 		return false, err
 	}
 	parts := strings.Split(strings.Trim(strings.ReplaceAll(path, `\`, "/"), "/"), "/")
-	root, ok := s.byName[strings.ToLower(parts[0])]
+	root, ok := s.byName[c.NameKey(parts[0])]
 	if !ok || slices.Contains(parts[1:], "..") {
 		return false, nil
 	}

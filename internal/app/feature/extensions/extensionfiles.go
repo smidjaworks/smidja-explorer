@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"reflib/internal/contracts"
 	"reflib/internal/datafiles"
 	"reflib/internal/extensions/pack"
 )
@@ -176,5 +177,5 @@ func removeQuietly(dataDir, dir string) {
 
 // samePath says whether two paths name the same folder.
 func samePath(a, b string) bool {
-	return a != "" && b != "" && strings.EqualFold(filepath.Clean(a), filepath.Clean(b))
+	return a != "" && b != "" && contracts.SamePath(filepath.Clean(a), filepath.Clean(b))
 }

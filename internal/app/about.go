@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/contracts"
 
 	"reflib/internal/api"
 	"reflib/internal/metrics"
@@ -98,10 +99,10 @@ func databaseSizes(dir string) []api.AboutFile {
 	at := map[string]int{}
 	for _, f := range datafolder.DatabaseFiles(dir) {
 		name := strings.TrimSuffix(strings.TrimSuffix(f.Name, "-wal"), "-shm")
-		i, ok := at[strings.ToLower(name)]
+		i, ok := at[contracts.NameKey(name)]
 		if !ok {
 			i = len(out)
-			at[strings.ToLower(name)] = i
+			at[contracts.NameKey(name)] = i
 			out = append(out, api.AboutFile{Name: name})
 		}
 		out[i].Bytes += f.Size

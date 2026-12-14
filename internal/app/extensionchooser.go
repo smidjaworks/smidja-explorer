@@ -182,7 +182,7 @@ func (ch *chooser) folder(ctx context.Context, path string) (c.Dir, bool, error)
 func (ch *chooser) top(ctx context.Context) ([]c.Dir, error) {
 	var out []c.Dir
 	for _, r := range ch.s.roots {
-		if ch.s.byName[strings.ToLower(r.Name)].ID != r.ID {
+		if ch.s.byName[c.NameKey(r.Name)].ID != r.ID {
 			continue
 		}
 		ok, err := ch.sees(ctx, r)

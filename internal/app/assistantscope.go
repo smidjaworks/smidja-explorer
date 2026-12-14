@@ -108,8 +108,8 @@ func (s *assistantScope) keepTo(scope []c.DirID) {
 		if s.noNsfw && r.NsfwBy != 0 {
 			continue
 		}
-		if _, taken := s.byName[strings.ToLower(r.Name)]; !taken {
-			s.byName[strings.ToLower(r.Name)] = r
+		if _, taken := s.byName[c.NameKey(r.Name)]; !taken {
+			s.byName[c.NameKey(r.Name)] = r
 		}
 	}
 	s.base = s.limited(c.Query{})
@@ -154,8 +154,8 @@ func (k *Core) scope(ctx context.Context, owner bool) (*assistantScope, error) {
 		}
 	}
 	for _, r := range roots {
-		if _, taken := s.byName[strings.ToLower(r.Name)]; !taken {
-			s.byName[strings.ToLower(r.Name)] = r
+		if _, taken := s.byName[c.NameKey(r.Name)]; !taken {
+			s.byName[c.NameKey(r.Name)] = r
 		}
 	}
 	nsfw, err := k.Lib.NsfwTag(ctx)
@@ -252,7 +252,7 @@ func (s *assistantScope) lookUp(ctx context.Context, name string) (c.FileID, err
 		return s.fileIn(ctx, filepath.Dir(name), filepath.Base(name))
 	}
 	parts := strings.Split(strings.ReplaceAll(name, `\`, "/"), "/")
-	root, ok := s.byName[strings.ToLower(parts[0])]
+	root, ok := s.byName[c.NameKey(parts[0])]
 	if !ok || len(parts) < 2 || slices.ContainsFunc(parts, badPart) {
 		return 0, nil
 	}
@@ -273,7 +273,7 @@ func (s *assistantScope) fileIn(ctx context.Context, dirPath, name string) (c.Fi
 		return 0, err
 	}
 	for _, f := range names {
-		if strings.EqualFold(f.Name, name) {
+		if c.SameName(f.Name, name) {
 			return f.ID, nil
 		}
 	}
@@ -312,7 +312,7 @@ func (s *assistantScope) folderAt(ctx context.Context, name string) (c.Dir, erro
 		return s.k.Lib.DirByPath(ctx, c.CleanDirPath(name))
 	}
 	parts := strings.Split(strings.Trim(strings.ReplaceAll(name, `\`, "/"), "/"), "/")
-	root, ok := s.byName[strings.ToLower(parts[0])]
+	root, ok := s.byName[c.NameKey(parts[0])]
 	if !ok || slices.ContainsFunc(parts, badPart) {
 		return c.Dir{}, c.ErrNoRow
 	}

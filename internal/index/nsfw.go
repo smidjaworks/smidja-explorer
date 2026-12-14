@@ -4,7 +4,6 @@ import (
 	"context"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	c "reflib/internal/contracts"
 )
@@ -91,7 +90,7 @@ func (s *Scanner) wasIn(ctx context.Context, sample []c.ScanEntry) (c.Dir, error
 func markedAt(marked, was, now string) string {
 	at := now
 	for was = c.CleanDirPath(was); c.PathKey(was) != c.PathKey(marked); was = filepath.Dir(was) {
-		if !strings.EqualFold(filepath.Base(was), filepath.Base(at)) || filepath.Dir(was) == was {
+		if !c.SameName(filepath.Base(was), filepath.Base(at)) || filepath.Dir(was) == was {
 			return now
 		}
 		at = filepath.Dir(at)
