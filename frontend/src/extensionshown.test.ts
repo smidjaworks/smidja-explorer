@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as api from "./api";
 import type { ExtensionActReply, ExtensionShown } from "./api";
 import { list } from "./extensionlist";
@@ -88,9 +88,6 @@ const actReply = (): ExtensionActReply => ({
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
 describe("a place shown", () => {
-  beforeEach(() => vi.clearAllMocks());
-  afterEach(() => vi.useRealTimers());
-
   it("asks its view with the file, keeps it, sends a press to the view Go kept, and lets Go forget it when hidden", async () => {
     answers(shown({ shown: "v1", view: START }));
     const s = shownPlace(SPEC);

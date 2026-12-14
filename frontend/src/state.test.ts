@@ -3,7 +3,7 @@
 // the folder tree that follows the open folder. The filter, the order, the
 // view and the rows have their tests beside their modules.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
 import { canGoBack, canGoForward } from "./history";
 import { only } from "./selection";
@@ -31,8 +31,6 @@ async function started() {
   await vi.waitFor(() => expect(all.s.location.value?.dir.id).toBe(4));
   return all;
 }
-
-afterEach(() => vi.useRealTimers());
 
 describe("starting", () => {
   it("opens the first standard folder and lists its files", async () => {

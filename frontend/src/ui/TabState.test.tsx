@@ -1,13 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/preact";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TAB_LOADING_DELAY_MS, TabState } from "./TabState";
 
 describe("TabState", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it("says it is loading only once the load has taken 300 ms, so a quick one does not flash", () => {

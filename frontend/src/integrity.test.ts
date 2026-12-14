@@ -67,7 +67,6 @@ describe("the health of the library", () => {
     const asked = calls.health.mock.calls.length;
     await vi.advanceTimersByTimeAsync(integrity.CHECK_POLL_MS * 3);
     expect(calls.health.mock.calls.length).toBe(asked);
-    vi.useRealTimers();
   });
 
   it("says why the check could not start", async () => {

@@ -3,7 +3,7 @@
 // are stored and come back at the next start, a gone folder as its nearest
 // parent.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { only } from "./selection";
 import type { Tab } from "./tabs";
 import { controlsOf, pathOf } from "./test/fakeApi";
@@ -33,8 +33,6 @@ async function at(s: Awaited<ReturnType<typeof started>>["s"], dir: number): Pro
   await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(dir));
   await vi.waitFor(() => expect(s.busy.value).toBe(false));
 }
-
-afterEach(() => vi.useRealTimers());
 
 describe("the first start", () => {
   it("has one tab, at the start folder", async () => {

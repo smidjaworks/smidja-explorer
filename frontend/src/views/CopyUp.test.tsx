@@ -50,22 +50,18 @@ describe("copy files from subfolders", () => {
 
   it("shows the look only after a second, with its progress, and Stop asks Go to stop", async () => {
     vi.useFakeTimers();
-    try {
-      let answer: (p: api.CopyUpPlan) => void = () => undefined;
-      vi.mocked(api.copyUpPlan).mockImplementationOnce(() => new Promise((ok) => (answer = ok)));
-      render(<CopyUpDialogs />);
-      const looking = cu.begin({ id: 7, name: "Shenhe" });
-      fake.lookProgress({ rev: 1, done: 3, total: 12 });
-      expect(screen.queryByText("Looking through Shenhe's subfolders")).toBeNull();
-      await vi.advanceTimersByTimeAsync(cu.SHOW_AFTER_MS);
-      expect(screen.getByText("Looking through Shenhe's subfolders")).toBeDefined();
-      expect(screen.getByText("3 of 12 files")).toBeDefined();
-      fireEvent.click(button("Stop"));
-      expect(api.stopCopyUpPlan).toHaveBeenCalled();
-      answer(fake.fileWork.copyUp);
-      await looking;
-    } finally {
-      vi.useRealTimers();
-    }
+    let answer: (p: api.CopyUpPlan) => void = () => undefined;
+    vi.mocked(api.copyUpPlan).mockImplementationOnce(() => new Promise((ok) => (answer = ok)));
+    render(<CopyUpDialogs />);
+    const looking = cu.begin({ id: 7, name: "Shenhe" });
+    fake.lookProgress({ rev: 1, done: 3, total: 12 });
+    expect(screen.queryByText("Looking through Shenhe's subfolders")).toBeNull();
+    await vi.advanceTimersByTimeAsync(cu.SHOW_AFTER_MS);
+    expect(screen.getByText("Looking through Shenhe's subfolders")).toBeDefined();
+    expect(screen.getByText("3 of 12 files")).toBeDefined();
+    fireEvent.click(button("Stop"));
+    expect(api.stopCopyUpPlan).toHaveBeenCalled();
+    answer(fake.fileWork.copyUp);
+    await looking;
   });
 });

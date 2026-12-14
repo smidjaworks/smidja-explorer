@@ -1,11 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/preact";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Snippet } from "./Snippet";
 
 describe("Snippet", () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-
   it("shows the text whole under its label, focusable, named by the label", () => {
     const text = 'claude mcp add reflib -- "C:\\Program Files\\reflib\\smidja.exe" mcp';
     render(

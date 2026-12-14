@@ -1,13 +1,11 @@
 // The filter of the open folder over a fake API: the typed name, the kind,
 // the tags, a site or a batch, and what another folder keeps of them.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { none } from "./filter";
 import { startedApp } from "./test/app";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
-
-afterEach(() => vi.useRealTimers());
 
 describe("the filter of a folder", () => {
   it("narrows the files and the folders by a part of the name, without reading the folder again", async () => {

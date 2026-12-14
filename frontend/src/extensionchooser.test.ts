@@ -90,7 +90,6 @@ beforeEach(() => {
 
 afterEach(() => {
   chooser.cancel();
-  vi.useRealTimers();
 });
 
 describe("an extension's chooser", () => {

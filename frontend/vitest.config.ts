@@ -29,6 +29,9 @@ export default defineConfig({
     // A test of a view imports the whole state first; under the full parallel
     // run on a loaded machine that alone can pass the default 5 seconds.
     testTimeout: 20_000,
+    // Every mock forgets its calls before each test, so a mock shared at the top of a file
+    // counts only this test's calls; spies made with vi.spyOn are put back after each.
+    clearMocks: true,
     restoreMocks: true,
     // style.css and the design system's components.css are read as text by tests (pagedrag.test.ts,
     // ui/Status.test.tsx), and so are its tokens (ui/tokens.test.ts); every other stylesheet stays out of the run.

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Toast, TOAST_ACTION_MS, TOAST_LONG_MS, TOAST_MS } from "./Toast";
 import { ToastHost } from "./ToastHost";
 
@@ -111,10 +111,6 @@ describe("ToastHost", () => {
   });
 
   describe("the time a toast stays", () => {
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
     it("stays 30 seconds when long", () => {
       vi.useFakeTimers();
       const left = vi.fn<() => void>();

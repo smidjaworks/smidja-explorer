@@ -73,7 +73,6 @@ beforeEach(() => {
 afterEach(() => {
   pagedrag.reset();
   vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 
 describe("a press on a drag source", () => {

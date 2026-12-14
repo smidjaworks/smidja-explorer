@@ -2,7 +2,7 @@
 // library folder and not outside it, the error for a name no tag has, and
 // the lines of the strip and the empty state.
 
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { SearchState } from "./api";
 import { startedApp } from "./test/app";
 
@@ -36,7 +36,6 @@ async function opened(library: boolean) {
   await tagging.readVocabulary();
   const field = await import("./searchfield");
   vi.useFakeTimers();
-  onTestFinished(() => void vi.useRealTimers());
   return { ...all, field };
 }
 
