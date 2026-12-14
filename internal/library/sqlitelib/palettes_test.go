@@ -17,6 +17,7 @@ import (
 // A colour searched for reads the cells near it through the index of the
 // colours alone, once for the query, not the colours of each file.
 func TestAColourIsReadThroughItsCells(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	red, _ := palette.FromHex("#ff0000")
 	sel, err := l.matching(c.Query{WholeLibrary: true, Colours: []c.ColourTerm{{Lab: red}}})
@@ -81,6 +82,7 @@ func putPalettes(t *testing.T, l *Library, ids []c.FileID, r *rand.Rand) {
 // palettes (ADR 0057): a colour, two, a colour with a word, and "like this
 // palette". It prints timings and fails only on a wrong count.
 func TestColoursOfAWholeLibrary(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("skipped with -short")
 	}

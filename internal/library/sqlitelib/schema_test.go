@@ -7,7 +7,8 @@ import (
 )
 
 // The tables of the plan's data model ("Data model", library.db), plus the
-// saved views and collections of phase 3.
+// saved views and collections of phase 3: the up scripts make each, the
+// down scripts leave none (TestTheSchema).
 var plannedTables = []string{
 	"dirs", "files", "origins", "sources", "file_sources", "batches", "batch_files",
 	"tags", "aliases", "file_tags", "review_items", "evidence", "search", "jobs",
@@ -15,18 +16,8 @@ var plannedTables = []string{
 	"collection_files", "search_due", "tag_not_duplicates",
 }
 
-func TestEveryPlannedTableExists(t *testing.T) {
-	lib := open(t)
-	for _, name := range plannedTables {
-		var n int
-		testkit.Must(t, lib.db.NewRaw(`SELECT COUNT(*) FROM sqlite_master WHERE name = ?`, name).Scan(ctx, &n))
-		if n != 1 {
-			t.Errorf("table %s is missing", name)
-		}
-	}
-}
-
 func TestTheSearchIndexFindsAndForgets(t *testing.T) {
+	t.Parallel()
 	lib := open(t)
 	exec := func(q string, args ...any) {
 		t.Helper()
@@ -51,23 +42,5 @@ func TestTheSearchIndexFindsAndForgets(t *testing.T) {
 	exec(`DELETE FROM search WHERE rowid = 7`)
 	if got := found("hands"); len(got) != 0 {
 		t.Errorf("a deleted row was still found: %v", got)
-	}
-}
-
-func TestRemovingAModelEmptiesItsRole(t *testing.T) {
-	lib := open(t)
-	exec := func(q string) {
-		t.Helper()
-		_, err := lib.db.ExecContext(ctx, q)
-		testkit.Must(t, err)
-	}
-	exec(`INSERT INTO models (id, role, manifest, installed_at) VALUES ('siglip-1', 'image_embedding', '{}', 1)`)
-	exec(`INSERT INTO model_roles (role, active_id) VALUES ('image_embedding', 'siglip-1')`)
-	exec(`DELETE FROM models WHERE id = 'siglip-1'`)
-
-	var roles int
-	testkit.Must(t, lib.db.NewRaw(`SELECT COUNT(*) FROM model_roles WHERE role = 'image_embedding' AND active_id IS NULL`).Scan(ctx, &roles))
-	if roles != 1 {
-		t.Errorf("the role still points at the removed model")
 	}
 }

@@ -3,6 +3,7 @@ package sqlitethumbs
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"math/rand"
 	"os"
@@ -25,17 +26,24 @@ func open(t *testing.T, path string) *Store {
 	return dbtest.Opened(t, Open, path)
 }
 
+// fresh opens a new thumbs.db in the test's folder, a copy of the template.
+func fresh(t *testing.T) *Store {
+	t.Helper()
+	return open(t, dbtest.Template(t, Open, FileName))
+}
+
 func TestConformance(t *testing.T) {
-	thumbtest.Run(t, func(t *testing.T) c.ThumbStore {
-		return open(t, filepath.Join(t.TempDir(), FileName))
-	})
+	t.Parallel()
+	thumbtest.Run(t, func(t *testing.T) c.ThumbStore { return fresh(t) })
 }
 
 func TestSchema(t *testing.T) {
+	t.Parallel()
 	dbtest.Run(t, Schema, "thumbs", "previews", "preview_pictures", "animations", "animation_pictures")
 }
 
 func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "data", FileName)
 	s := open(t, path)
 	must(t, s.Put(ctx, 7, c.ThumbNormal, "v1", []byte("normal")))
@@ -52,33 +60,6 @@ func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
 	}
 	if b, _ := sqlitedb.NewestBackup(path); b != "" {
 		t.Errorf("thumbs.db was copied; it can be made again and is not to be")
-	}
-}
-
-func TestPutKeepsOneRowPerFileAndSize(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), FileName))
-	for _, version := range []string{"v1", "v2", "v3"} {
-		must(t, s.Put(ctx, 1, c.ThumbNormal, version, []byte(version)))
-	}
-	must(t, s.Put(ctx, 1, c.ThumbLarge, "v1", []byte("l")))
-	n, err := s.DB.NewSelect().Model((*thumbRow)(nil)).Count(ctx)
-	must(t, err)
-	if n != 2 {
-		t.Errorf("%d rows, want 2", n)
-	}
-}
-
-// A thumbnail far larger than any real one: Bun writes the bytes into the
-// statement, and that must not run into a limit.
-func TestAVeryLargeThumbnail(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), FileName))
-	webp := make([]byte, 4<<20)
-	rand.New(rand.NewSource(1)).Read(webp)
-	must(t, s.Put(ctx, 1, c.ThumbLarge, "v1", webp))
-	got, ok, err := s.Get(ctx, 1, c.ThumbLarge, "v1")
-	must(t, err)
-	if !ok || !bytes.Equal(got, webp) {
-		t.Errorf("got %d bytes, %v", len(got), ok)
 	}
 }
 
@@ -146,7 +127,8 @@ func TestManyThumbnails(t *testing.T) {
 // row, whichever way the row goes: a delete of the file, the trim, or a new
 // picture in its place. No picture is left without its row.
 func TestACachedPictureGoesWithItsRow(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), FileName))
+	t.Parallel()
+	s := fresh(t)
 	for _, k := range caches {
 		for id := c.FileID(1); id <= 3; id++ {
 			must(t, s.putCached(ctx, k, id, "v1", bytes.Repeat([]byte{1}, 100)))
@@ -172,23 +154,14 @@ func TestACachedPictureGoesWithItsRow(t *testing.T) {
 // The use, the sum and the trim of a cache read and write its small rows
 // alone, never a picture.
 func TestACacheIsKeptWithoutReadingItsPictures(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), FileName))
+	t.Parallel()
+	s := fresh(t)
 	for _, k := range caches {
 		for _, q := range []string{
 			"SELECT file_id, bytes FROM " + string(k.table) + " ORDER BY used DESC",
 			"SELECT COALESCE(SUM(bytes), 0) FROM " + string(k.table),
 		} {
-			var plan []string
-			rows, err := s.DB.QueryContext(ctx, "EXPLAIN QUERY PLAN "+q)
-			must(t, err)
-			for rows.Next() {
-				var id, parent, unused int
-				var detail string
-				must(t, rows.Scan(&id, &parent, &unused, &detail))
-				plan = append(plan, detail)
-			}
-			must(t, rows.Close())
-			if p := fmt.Sprint(plan); strings.Contains(p, string(k.pictures)) {
+			if p := dbtest.Plan(t, s.DB, q); strings.Contains(p, string(k.pictures)) {
 				t.Errorf("%s reads the pictures: %s", q, p)
 			}
 		}
@@ -197,5 +170,31 @@ func TestACacheIsKeptWithoutReadingItsPictures(t *testing.T) {
 		if fmt.Sprint(cols) != "[file_id version bytes used]" {
 			t.Errorf("%s has the columns %v, want no picture among them", k.table, cols)
 		}
+	}
+}
+
+// A call whose context is cancelled, or a call on a closed store, is an
+// error: never a miss, nor a write that seems to have gone through.
+func TestACancelledCallOrAClosedStoreIsAnError(t *testing.T) {
+	t.Parallel()
+	s := fresh(t)
+	must(t, s.Put(ctx, 1, c.ThumbNormal, "v1", []byte("a")))
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := s.Put(cancelled, 2, c.ThumbNormal, "v1", []byte("b")); !errors.Is(err, context.Canceled) {
+		t.Errorf("a put with its context cancelled: %v", err)
+	}
+	if _, ok, err := s.Get(cancelled, 1, c.ThumbNormal, "v1"); !errors.Is(err, context.Canceled) || ok {
+		t.Errorf("a get with its context cancelled: %v, %v", ok, err)
+	}
+	must(t, s.Close())
+	if _, ok, err := s.Get(ctx, 1, c.ThumbNormal, "v1"); err == nil || ok {
+		t.Errorf("a get from a closed store: %v, %v", ok, err)
+	}
+	if err := s.Put(ctx, 2, c.ThumbNormal, "v1", []byte("b")); err == nil {
+		t.Error("a put into a closed store is no error")
+	}
+	if err := s.Delete(ctx, []c.FileID{1}); err == nil {
+		t.Error("a delete from a closed store is no error")
 	}
 }

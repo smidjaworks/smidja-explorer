@@ -28,6 +28,7 @@ var searchTests = map[string]func(*testing.T, Store){
 	"SearchTagSetsAndBestMatch":          testSearchTagSetsAndBestMatch,
 	"SearchFindsJapaneseAndChinese":      testSearchFindsJapaneseAndChinese,
 	"PunctuationIsSearchedAsText":        testPunctuationIsSearchedAsText,
+	"TheSameLibraryMarkMarksNothing":     testTheSameLibraryMarkMarksNothing,
 }
 
 // words is the words of a search as the field's syntax reads them.
@@ -376,4 +377,20 @@ func testSearchTagSetsAndBestMatch(t *testing.T, l Store) {
 	worst := []c.SortBy{{Key: c.SortMatch, Ascending: true}}
 	testkit.Same(t, "turned round", query(t, l, c.Query{Words: words("armor"), Order: worst}), []c.FileID{cc, a, b})
 	testkit.Same(t, "no words: the order after it", query(t, l, c.Query{Order: append(best, oldestFirst...)}), []c.FileID{a, b, cc})
+}
+
+// A folder's marks set again as they are make nothing due for the index,
+// and an unknown folder's mark is an error.
+func testTheSameLibraryMarkMarksNothing(t *testing.T, l Store) {
+	library(t, l)
+	lib, err := l.DirByPath(ctx, p("/lib"))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetLibrary(ctx, lib.ID, true))
+	testkit.Must(t, l.SetExcluded(ctx, lib.ID, ""))
+	if got, err := l.SearchDue(ctx, 10); err != nil || len(got) != 0 {
+		t.Errorf("setting a folder's marks again made %v due, %v", got, err)
+	}
+	if err := l.SetLibrary(ctx, 9999, true); err == nil {
+		t.Error("an unknown folder is no error")
+	}
 }

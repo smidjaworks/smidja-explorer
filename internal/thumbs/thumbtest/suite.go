@@ -6,6 +6,7 @@ package thumbtest
 import (
 	"bytes"
 	"context"
+	"math/rand/v2"
 	"slices"
 	"testing"
 
@@ -42,6 +43,7 @@ func Run(t *testing.T, open func(t *testing.T) c.ThumbStore) {
 		"SpaceCountsWhatIsStored":         testSpaceCountsWhatIsStored,
 		"CompactLeavesNothingFree":        testCompactLeavesNothingFree,
 		"BytesAreSummedBySize":            testBytesAreSummedBySize,
+		"AVeryLargeThumbnail":             testAVeryLargeThumbnail,
 	}
 	suite.Run(t, open, tests)
 }
@@ -406,5 +408,19 @@ func testBytesAreSummedBySize(t *testing.T, s c.ThumbStore) {
 	}
 	if got, err := s.Bytes(ctx); err != nil || got != (c.ThumbBytes{Normal: 2}) {
 		t.Errorf("after file 1 went: %+v, %v", got, err)
+	}
+}
+
+// A thumbnail far larger than any real one: the SQLite store writes the
+// bytes into the statement, and that must not run into a limit.
+func testAVeryLargeThumbnail(t *testing.T, s c.ThumbStore) {
+	webp := make([]byte, 4<<20)
+	_, _ = rand.NewChaCha8([32]byte{1}).Read(webp)
+	if err := s.Put(ctx, 1, c.ThumbLarge, "v1", webp); err != nil {
+		t.Fatal(err)
+	}
+	got, ok, err := s.Get(ctx, 1, c.ThumbLarge, "v1")
+	if err != nil || !ok || !bytes.Equal(got, webp) {
+		t.Errorf("got %d bytes, %v, %v", len(got), ok, err)
 	}
 }

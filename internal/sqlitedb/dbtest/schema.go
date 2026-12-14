@@ -2,6 +2,10 @@
 // pass: its scripts go up and down, a file from a newer app is refused, and
 // a file from before the baseline is adopted.
 // Each store package runs it over its own sqlitedb.Schema.
+//
+// Beside it, the helpers of the stores' own tests: template.go gives a test
+// a copy of a migrated file, made once for the run, in place of migrating
+// one of its own; plan.go reads SQLite's plan of a query.
 package dbtest
 
 import (
