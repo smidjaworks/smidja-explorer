@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"reflib/internal/library/memlib"
@@ -41,60 +42,67 @@ func next(t *testing.T, got chan Refresh) Refresh {
 	}
 }
 
+// The watches over the fake platform run on the clock of a bubble\n(testing/synctest): the settle times take no wall time.
 func TestWatchGathersChangesIntoOneBatch(t *testing.T) {
-	root := filepath.FromSlash("/lib")
-	plat, got, _ := started(t, root)
-	play := func(ch c.FolderChange) { plat.Change(root, ch) }
-	a, deep, fresh := filepath.Join(root, "a"), filepath.Join(root, "new", "deep"), filepath.Join(root, "new")
+	synctest.Test(t, func(t *testing.T) {
+		root := filepath.FromSlash("/lib")
+		plat, got, _ := started(t, root)
+		play := func(ch c.FolderChange) { plat.Change(root, ch) }
+		a, deep, fresh := filepath.Join(root, "a"), filepath.Join(root, "new", "deep"), filepath.Join(root, "new")
 
-	play(c.FolderChange{Dir: a})
-	play(c.FolderChange{Dir: filepath.Join(root, "A")}) // the same folder
-	play(c.FolderChange{Dir: deep})                     // inside a folder that is walked
-	play(c.FolderChange{Dir: deep, New: true})
-	play(c.FolderChange{Dir: fresh, New: true})
-	r := next(t, got)
-	if r.All || r.Ended || !reflect.DeepEqual(r.Trees, []string{fresh}) || !reflect.DeepEqual(r.Dirs, []string{a}) {
-		t.Errorf("batch: %+v", r)
-	}
+		play(c.FolderChange{Dir: a})
+		play(c.FolderChange{Dir: filepath.Join(root, "A")}) // the same folder
+		play(c.FolderChange{Dir: deep})                     // inside a folder that is walked
+		play(c.FolderChange{Dir: deep, New: true})
+		play(c.FolderChange{Dir: fresh, New: true})
+		r := next(t, got)
+		if r.All || r.Ended || !reflect.DeepEqual(r.Trees, []string{fresh}) || !reflect.DeepEqual(r.Dirs, []string{a}) {
+			t.Errorf("batch: %+v", r)
+		}
 
-	play(c.FolderChange{Dir: a})
-	play(c.FolderChange{Dir: root, Lost: true})
-	if r := next(t, got); !r.All || r.Dirs != nil || r.Trees != nil {
-		t.Errorf("after lost changes the whole root is walked: %+v", r)
-	}
+		play(c.FolderChange{Dir: a})
+		play(c.FolderChange{Dir: root, Lost: true})
+		if r := next(t, got); !r.All || r.Dirs != nil || r.Trees != nil {
+			t.Errorf("after lost changes the whole root is walked: %+v", r)
+		}
+	})
 }
 
 func TestWatchHandsOnChangesThatKeepComing(t *testing.T) {
-	root := filepath.FromSlash("/lib")
-	plat, got, _ := started(t, root)
-	start := time.Now()
-	stop := time.After(maxWait * settle * 4)
-	for {
-		select {
-		case r := <-got:
-			if took := time.Since(start); took > maxWait*settle*3 || len(r.Dirs) != 1 {
-				t.Errorf("first batch after %v: %+v", took, r)
+	synctest.Test(t, func(t *testing.T) {
+		root := filepath.FromSlash("/lib")
+		plat, got, _ := started(t, root)
+		start := time.Now()
+		stop := time.After(maxWait * settle * 4)
+		for {
+			select {
+			case r := <-got:
+				if took := time.Since(start); took > maxWait*settle*3 || len(r.Dirs) != 1 {
+					t.Errorf("first batch after %v: %+v", took, r)
+				}
+				return
+			case <-stop:
+				t.Fatal("changes that keep coming were held back")
+			case <-time.After(settle / 4):
+				plat.Change(root, c.FolderChange{Dir: root})
 			}
-			return
-		case <-stop:
-			t.Fatal("changes that keep coming were held back")
-		case <-time.After(settle / 4):
-			plat.Change(root, c.FolderChange{Dir: root})
 		}
-	}
+	})
 }
 
 func TestWatchEndsWithTheLastBatch(t *testing.T) {
-	root := filepath.FromSlash("/lib")
-	plat, got, w := started(t, root)
-	plat.Change(root, c.FolderChange{Dir: root, Lost: true, Ended: true})
-	if r := next(t, got); !r.Ended || !r.All {
-		t.Errorf("last batch: %+v", r)
-	}
-	w.Stop()
-	if on, _ := plat.Watching(root); on {
-		t.Errorf("Stop must end the platform's watch")
-	}
+	synctest.Test(t, func(t *testing.T) {
+		root := filepath.FromSlash("/lib")
+		plat, got, w := started(t, root)
+		plat.Change(root, c.FolderChange{Dir: root, Lost: true, Ended: true})
+		if r := next(t, got); !r.Ended || !r.All {
+			t.Errorf("last batch: %+v", r)
+		}
+		w.Stop()
+		if on, _ := plat.Watching(root); on {
+			t.Errorf("Stop must end the platform's watch")
+		}
+	})
 }
 
 func TestStartWatchWhereThereIsNone(t *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"reflib/internal/api"
@@ -104,25 +105,29 @@ func checkLine(t *testing.T, lines []api.JobStatus, kind, state, reason string) 
 	}
 }
 
+// On the clock of a bubble (testing/synctest): the board's timer and the
+// wait for the last count take no wall time.
 func TestJobsProgressIsSentAtMostOnceASecondAndEndsWithTheLast(t *testing.T) {
-	b := NewJobBoard(memlib.New(), Unsettled())
-	ev := &testkit.Events{}
-	b.Every = 200 * time.Millisecond
-	b.UseEmit(ev.Add)
-	l := b.Line(api.JobSearch, "")
-	l.Start(100)
-	start := time.Now()
-	for range 50 {
-		l.Add(1)
-	}
-	testkit.Eventually(t, "the last count is sent", func() bool {
-		last, _ := ev.Last(api.EvJobsProgress).(api.JobsProgress)
-		st, _ := lineIn(last.Jobs, api.JobSearch)
-		return st.Done == 50
+	synctest.Test(t, func(t *testing.T) {
+		b := NewJobBoard(memlib.New(), Unsettled())
+		ev := &testkit.Events{}
+		b.Every = 200 * time.Millisecond
+		b.UseEmit(ev.Add)
+		l := b.Line(api.JobSearch, "")
+		l.Start(100)
+		start := time.Now()
+		for range 50 {
+			l.Add(1)
+		}
+		testkit.Eventually(t, "the last count is sent", func() bool {
+			last, _ := ev.Last(api.EvJobsProgress).(api.JobsProgress)
+			st, _ := lineIn(last.Jobs, api.JobSearch)
+			return st.Done == 50
+		})
+		if n, most := ev.Count(api.EvJobsProgress), int(time.Since(start)/b.Every)+1; n > most {
+			t.Errorf("%d events in %s, at most %d", n, time.Since(start), most)
+		}
 	})
-	if n, most := ev.Count(api.EvJobsProgress), int(time.Since(start)/b.Every)+1; n > most {
-		t.Errorf("%d events in %s, at most %d", n, time.Since(start), most)
-	}
 }
 
 func TestRecentActivityKeepsTheLastTwentyPassesNewestFirst(t *testing.T) {

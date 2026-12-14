@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"reflib/internal/contracts"
@@ -77,26 +78,29 @@ func TestMCPWhileOffExitsWithThree(t *testing.T) {
 	}
 }
 
+// The app's start and the polls run on the clock of a bubble\n(testing/synctest).
 func TestMCPStartsTheAppAndWaits(t *testing.T) {
 	t.Parallel()
-	r, _ := fakeApp(t, instance.Answer{OK: true})
-	var running atomic.Bool
-	dial := r.dial
-	r.dial = func(name string) (io.ReadWriteCloser, error) {
-		if !running.Load() {
-			return nil, contracts.ErrNoListener
+	synctest.Test(t, func(t *testing.T) {
+		r, _ := fakeApp(t, instance.Answer{OK: true})
+		var running atomic.Bool
+		dial := r.dial
+		r.dial = func(name string) (io.ReadWriteCloser, error) {
+			if !running.Load() {
+				return nil, contracts.ErrNoListener
+			}
+			return dial(name)
 		}
-		return dial(name)
-	}
-	r.start = func() error {
-		go func() { time.Sleep(30 * time.Millisecond); running.Store(true) }()
-		return nil
-	}
-	r.wait, r.poll = time.Second, 5*time.Millisecond
-	var out, errs bytes.Buffer
-	if code := run([]string{"mcp"}, strings.NewReader(initialize), &out, &errs, r); code != exitOK {
-		t.Fatalf("exit %d, stderr %q", code, errs.String())
-	}
+		r.start = func() error {
+			go func() { time.Sleep(30 * time.Millisecond); running.Store(true) }()
+			return nil
+		}
+		r.wait, r.poll = time.Second, 5*time.Millisecond
+		var out, errs bytes.Buffer
+		if code := run([]string{"mcp"}, strings.NewReader(initialize), &out, &errs, r); code != exitOK {
+			t.Fatalf("exit %d, stderr %q", code, errs.String())
+		}
+	})
 }
 
 func TestMCPGivesUpWhenTheAppNeverAnswers(t *testing.T) {
