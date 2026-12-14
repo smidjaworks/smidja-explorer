@@ -1,11 +1,12 @@
 // What every block is drawn with: the place's host and what the view keeps
 // across patches while it is shown (ViewBlocks holds it): the folds of its
 // sections by id, the files and the rows ticked, sent with every press, and
-// its forms' values and error lines.
+// its forms' values and error lines; valuesWithPicks, the ticks added to
+// what a press or a canvas's action sends.
 
 import type { JSX } from "preact";
 import type { FormsAccess } from "./forms";
-import type { BlockHost } from "./host";
+import type { BlockHost, Values } from "./host";
 import type { Block } from "./types";
 
 export interface BlockEnv extends BlockHost {
@@ -32,4 +33,12 @@ export interface BlockEnv extends BlockHost {
 export interface BlockProps<B> {
   block: B;
   env: BlockEnv;
+}
+
+/** What a press or a component's action sends with the view's ticks added: the files as files, the rows as items; a value of that name already there stays. */
+export function valuesWithPicks(values: Values, files: readonly number[], items: readonly string[]): Values {
+  const out = { ...values };
+  if (files.length > 0 && !("files" in out)) out["files"] = files;
+  if (items.length > 0 && !("items" in out)) out["items"] = items;
+  return out;
 }

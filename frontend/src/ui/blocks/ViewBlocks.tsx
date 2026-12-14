@@ -1,7 +1,7 @@
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import { BlockView } from "./BlockView";
-import type { BlockEnv } from "./env";
+import { valuesWithPicks, type BlockEnv } from "./env";
 import { useForms, useHeldFor, type FocusAsk } from "./forms";
 import type { BlockHost, Press } from "./host";
 import type { ActionsBlock, Block } from "./types";
@@ -11,10 +11,7 @@ export const blockKey = (block: Block, i: number): string => (block.id === undef
 
 /** The press with the view's ticks added: the files as values.files, the rows as values.items; a value of that name the press has stays. */
 export function withPicks(press: Press, files: readonly number[], items: readonly string[]): Press {
-  const values = { ...press.values };
-  if (files.length > 0 && !("files" in values)) values["files"] = files;
-  if (items.length > 0 && !("items" in values)) values["items"] = items;
-  return { ...press, values };
+  return { ...press, values: valuesWithPicks(press.values, files, items) };
 }
 
 /** What can be ticked in a view now: the files of its files blocks and the rows of its tables with select many. */

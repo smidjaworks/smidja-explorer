@@ -2,7 +2,9 @@
 // smidja-extensions' docs/core/canvas.md §3; board 199): the messages a
 // closed frame may send, each checked for its shape before anything is done
 // with it, and the limits: at most 8 asks in flight and 20 messages a
-// second. What an ask may do is decided in Go, against the extension's
+// second; a toast at most one every 2 seconds and 5 a minute, the rest
+// dropped; an open only right after the owner's own click or key in the
+// frame. What an ask may do is decided in Go, against the extension's
 // permissions at the moment of the call; here only the shapes, the limits
 // and the replies. Nothing a component sends is trusted, and a message that
 // fits no shape does nothing.
@@ -12,6 +14,10 @@ import type { CanvasAnswer, Values } from "./host";
 /** The asks in flight at once, and the messages a second (canvas.md §3). */
 export const MAX_IN_FLIGHT = 8;
 export const MAX_A_SECOND = 20;
+
+/** A component's toasts: at most one in this long, and this many a minute; one past either is dropped, never queued (board 199). */
+export const TOAST_GAP_MS = 2000;
+export const MAX_TOASTS_A_MINUTE = 5;
 
 /** The most a tool call's payload, and a call's arguments, may weigh as JSON: what Go takes (internal/extensions/canvas). */
 export const MAX_PAYLOAD = 1 << 20;
@@ -182,6 +188,8 @@ export interface BridgeWays {
   escape: () => void;
   post: (message: ToComponent) => void;
   now: () => number;
+  /** Whether the owner's own click or key in the frame is behind a message now; an open without it is dropped. */
+  activated: () => boolean;
 }
 
 /** One frame's bridge: what it sent goes in by take; closed, nothing more is done or answered. */
@@ -207,6 +215,19 @@ function rate(now: () => number): () => boolean {
   };
 }
 
+/** Counts a frame's toasts: false for one within TOAST_GAP_MS of the last, or past MAX_TOASTS_A_MINUTE. */
+function toastRate(now: () => number): () => boolean {
+  let times: number[] = [];
+  return () => {
+    const t = now();
+    times = times.filter((at) => t - at < 60_000);
+    const last = times.at(-1);
+    if (times.length >= MAX_TOASTS_A_MINUTE || (last !== undefined && t - last < TOAST_GAP_MS)) return false;
+    times.push(t);
+    return true;
+  };
+}
+
 type Ask = Extract<FromComponent, { type: "call" | "tool" | "action" }>;
 
 const run = (ways: BridgeWays, m: Ask): Promise<CanvasAnswer> => {
@@ -215,18 +236,21 @@ const run = (ways: BridgeWays, m: Ask): Promise<CanvasAnswer> => {
   return ways.action(m.id, m.values);
 };
 
-/** What is told, not asked: done at once. */
-function tell(ways: BridgeWays, m: Exclude<FromComponent, Ask>): void {
-  if (m.type === "open") ways.open(m.ref);
-  else if (m.type === "resize") ways.resize(m.height);
-  else if (m.type === "toast") ways.toast(m.text);
-  else ways.escape();
+/** What is told, not asked: done at once; an open only with the owner's activation, a toast only within its own limit. */
+function tell(ways: BridgeWays, m: Exclude<FromComponent, Ask>, toastAllowed: () => boolean): void {
+  if (m.type === "open") {
+    if (ways.activated()) ways.open(m.ref);
+  } else if (m.type === "resize") ways.resize(m.height);
+  else if (m.type === "toast") {
+    if (toastAllowed()) ways.toast(m.text);
+  } else ways.escape();
 }
 
 /** A frame's bridge over the place's ways. */
 export function bridge(ways: BridgeWays): Bridge {
   const flying = new Set<AskId>();
   const within = rate(ways.now);
+  const toasts = toastRate(ways.now);
   let closed = false;
   const refuse = (id: AskId, error: BridgeError): void => ways.post({ type: "reply", id, error });
   const ask = (m: Ask): void => {
@@ -253,7 +277,7 @@ export function bridge(ways: BridgeWays): Bridge {
     if (m.type === "escape") return ways.escape(); // the app's own: never held back
     const asks = m.type === "call" || m.type === "tool" || m.type === "action";
     if (!allowed) return asks ? refuse(m.id, "limit") : undefined;
-    return asks ? ask(m) : tell(ways, m);
+    return asks ? ask(m) : tell(ways, m, toasts);
   };
   return { take, close: () => void (closed = true) };
 }

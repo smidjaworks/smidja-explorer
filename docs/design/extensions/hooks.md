@@ -292,7 +292,7 @@ A canvas component asks its own tool.
 
 **Started by**: `smidja.tool(name, payload)` in a component ([design §10.3](../extensions.md#103-canvas)).
 
-**Request `data`**: `{"component", "name", "payload", "refs"}`: the component of the manifest that asks, the name (at most 60 characters), the payload as the component gave it (at most 1 MiB), the place's files. An inline canvas has no component and is not called for: the app answers its ask `invalid` and sends nothing.
+**Request `data`**: `{"component", "name", "payload", "refs"}`: the component of the manifest that asks, the name (at most 60 characters), the payload as the component gave it (at most 1 MiB), the place's files. An inline canvas (of an extension added by address) has no component: its request leaves `component` out, and it goes to that extension's own tool as every canvas's call does.
 
 **Reply `ok`**: any JSON, at most 8 MiB, handed to the component as the call's value; an `error` is handed as a rejected call with its code and message.
 
