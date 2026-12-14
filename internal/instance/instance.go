@@ -16,8 +16,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"path/filepath"
-	"strings"
 
+	"reflib/internal/contracts"
 	"reflib/internal/platform/program"
 )
 
@@ -51,9 +51,11 @@ var (
 	CLI        = program.File("smidja")
 )
 
-// ID names the lock that keeps one copy of the app per data folder.
+// ID names the lock that keeps one copy of the app per data folder. The
+// folder is hashed by NameKey of filepath.Clean, not by PathKey: an ID
+// must stay the same from one version to the next.
 func ID(dataDir string) string {
-	sum := sha256.Sum256([]byte(strings.ToLower(filepath.Clean(dataDir))))
+	sum := sha256.Sum256([]byte(contracts.NameKey(filepath.Clean(dataDir))))
 	return Name + "-" + hex.EncodeToString(sum[:8])
 }
 

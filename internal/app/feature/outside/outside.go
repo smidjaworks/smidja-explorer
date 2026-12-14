@@ -6,7 +6,6 @@ import (
 	"maps"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -212,7 +211,7 @@ func InLibrary(ctx context.Context, lib c.FileStore, path string) (c.FileID, boo
 	}
 	base := filepath.Base(path)
 	for _, n := range names {
-		if strings.EqualFold(n.Name, base) {
+		if c.SameName(n.Name, base) {
 			return n.ID, true
 		}
 	}
