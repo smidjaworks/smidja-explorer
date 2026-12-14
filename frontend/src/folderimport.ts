@@ -5,6 +5,7 @@
 // becomes, then the copy as a transfer (board 23) and its result. Go does
 // the work; this keeps what the screens show of it.
 
+import { joinPath, pathParts } from "./folderpath";
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { t } from "./i18n";
@@ -140,10 +141,10 @@ export interface ResultView {
 
 /** The library folder and the folder made in it, from the folder's path: its last two names. */
 export function placeOf(destPath: string): { intoName: string; place: string } {
-  const parts = destPath.split(/[\\/]+/).filter((part) => part !== "");
+  const parts = pathParts(destPath);
   const name = parts[parts.length - 1] ?? "";
   const intoName = parts[parts.length - 2] ?? "";
-  return { intoName, place: intoName === "" ? name : `${intoName}\\${name}` };
+  return { intoName, place: intoName === "" ? name : joinPath(intoName, name) };
 }
 
 /** The result of the import that ran last. */
@@ -151,7 +152,7 @@ export function lastView(f: api.FolderImport, result: api.FolderImportResult): R
   return {
     result,
     intoName: f.intoName,
-    place: `${f.intoName}\\${f.fromName}`,
+    place: joinPath(f.intoName, f.fromName),
     from: result.from || f.from,
     library: result.library || f.library,
     same: f.plan?.same.length ?? 0,

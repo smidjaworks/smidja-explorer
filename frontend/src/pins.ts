@@ -3,6 +3,7 @@
 // own. Go keeps them and says when they change (pins.changed); this module
 // holds the list, works out what a key or a drop means, and runs the calls.
 
+import { baseName, samePath } from "./folderpath";
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { t } from "./i18n";
@@ -109,18 +110,14 @@ export function toggle(pins: readonly api.Pin[], targets: readonly Target[]): To
 /** Whether a pin is of the open folder: the toolbar's button is filled and its row current. */
 export function isHere(pin: api.Pin, here: api.Location | null): boolean {
   if (pin.kind !== "dir" || !here) return false;
-  return pin.dir !== 0 ? pin.dir === here.dir.id : pin.path.toLowerCase() === here.dir.path.toLowerCase();
+  return pin.dir !== 0 ? pin.dir === here.dir.id : samePath(pin.path, here.dir.path);
 }
 
 /** What a key press does on a pin that has the focus (board 34), or undefined for one it does not take. */
 export const pinKeyFor = (press: KeyPress): PinKey | undefined => commandFor("pin", press);
 
 /** The last part of a path, or the path of a drive. */
-export function baseName(path: string): string {
-  const trimmed = path.replace(/\\+$/, "");
-  const cut = trimmed.lastIndexOf("\\");
-  return cut < 0 ? path : trimmed.slice(cut + 1);
-}
+export { baseName };
 
 /** The targets among items dragged in the app: their folders, then their files. */
 export const targetsOf = (items: Items): Target[] => [

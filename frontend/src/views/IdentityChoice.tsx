@@ -3,6 +3,7 @@
 // them; Choose asks about one at a time, its candidates a Table with one
 // row chosen (board 100): a click, Up and Down choose the one it is.
 
+import { joinPath } from "../folderpath";
 import type { JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import type { IdentityChoice, MissingFile } from "../api";
@@ -75,7 +76,7 @@ function Candidates({ choice, picked }: CandidatesProps): JSX.Element {
 /** The file that came back, the missing files it could be, and the two answers. */
 function Question({ choice }: QuestionProps): JSX.Element {
   const picked = identity.picked.value;
-  const path = `${choice.file.dirPath}\\${choice.file.name}`.replace(/\\\\+/g, "\\");
+  const path = joinPath(choice.file.dirPath, choice.file.name);
   return (
     <section class="identity" aria-label={t("identity.question")}>
       <div class="identity__file">

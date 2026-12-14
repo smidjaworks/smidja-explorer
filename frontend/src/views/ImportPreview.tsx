@@ -5,6 +5,7 @@
 // Nothing is written before Import. The only markup written
 // here is layout.
 
+import { driveOf } from "../folderpath";
 import type { JSX } from "preact";
 import { useRef, useState } from "preact/hooks";
 import type { FolderImport, FolderImportPlan, FolderName, FolderNameAnswer } from "../api";
@@ -111,7 +112,7 @@ export function planFacts(plan: FolderImportPlan, importSame: boolean, count: nu
 
 /** The free space on Into's drive, and what is left after the copy; warned when the copy would not fit. */
 function freeFact(plan: FolderImportPlan, bytes: number): FactItem {
-  const drive = /^[A-Za-z]:/.exec(plan.dest)?.[0];
+  const drive = driveOf(plan.dest);
   const after = plan.free - bytes;
   return {
     label: drive ? t("folderImport.fact.freeOn", { drive }) : t("folderImport.fact.free"),

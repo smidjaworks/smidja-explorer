@@ -4,6 +4,7 @@
 // browser and in Explorer, or for a file gone Missing files and the folder
 // (for a file forgotten outside the library, its folder in Explorer).
 
+import { pathParts } from "../folderpath";
 import type { JSX } from "preact";
 import type { FileLogEntry } from "../api";
 import * as fv from "../filelogview";
@@ -66,7 +67,7 @@ function keptField(e: FileLogEntry): PropertyItem | false {
 
 /** The folder's name a path was in. */
 const folderName = (p: string): string => {
-  const parts = p.split(/[\\/]/).filter((x) => x !== "");
+  const parts = pathParts(p);
   return parts[parts.length - 2] ?? p;
 };
 

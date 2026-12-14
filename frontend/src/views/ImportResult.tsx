@@ -6,6 +6,7 @@
 // double-click on a picture opens the look-only viewer over the folder's
 // files (board 57). The only markup written here is layout.
 
+import { lastPart } from "../folderpath";
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import { showFileInFolder } from "../actions";
@@ -176,7 +177,7 @@ function ResultPictures({ dest, place, fresh, onLeave }: ResultPicturesProps): J
   const got = fi.resultPictures.value;
   if (!got || got.key !== key || got.rows.length === 0) return null;
   const open = (id: number): void => lookInImport(got.ids, id, place, (file) => (fi.resultChosen.value = file));
-  const folder: SimilarFolder = { dir: dest, name: place.slice(place.lastIndexOf("\\") + 1) };
+  const folder: SimilarFolder = { dir: dest, name: lastPart(place) };
   const menu = (e: MouseEvent, r: FileRow): void => {
     e.preventDefault();
     showMenu({

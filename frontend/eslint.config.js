@@ -8,6 +8,9 @@
 // Every focus the page moves by itself goes through ui/focus.ts (takeFocus,
 // showModalQuietly): a window out of sight for a check must never come
 // forward (docs/build.md, REFLIB_BACKGROUND).
+// Every path is taken apart, put together and compared in folderpath.ts, the
+// one module that knows the system's separator, drives and case rule: no
+// back slash in a string or a pattern elsewhere, no drive letter matched.
 
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
@@ -22,6 +25,17 @@ const ownFocus = [
 ].map(([name, use]) => ({
   selector: `CallExpression[callee.property.name='${name}'][arguments.length=0], CallExpression[callee.property.name='${name}'][arguments.0.type='ObjectExpression']`,
   message: `Move the focus through ${use} (ui/focus.ts): a window out of sight must never come forward.`,
+}));
+
+/** The ways of spelling a path by hand, held to folderpath.ts. */
+const ownPaths = [
+  String.raw`Literal[value=/\\/]`,
+  String.raw`TemplateElement[value.cooked=/\\/]`,
+  String.raw`Literal[regex.pattern=/\\\\/]`,
+  String.raw`Literal[regex.pattern=/\[a-zA-Z\]:|\[A-Za-z\]:/]`,
+].map((selector) => ({
+  selector,
+  message: "Take a path apart, join or compare it through folderpath.ts: the one module that knows the system's paths.",
 }));
 
 export default tseslint.config(
@@ -54,12 +68,18 @@ export default tseslint.config(
       "max-lines-per-function": ["error", { max: 60, skipComments: true }],
       "max-statements": ["error", 40],
       complexity: ["error", 15],
-      "no-restricted-syntax": ["error", ...ownFocus],
+      "no-restricted-syntax": ["error", ...ownFocus, ...ownPaths],
     },
   },
   {
+    // folderpath.ts is the one module of paths; the catalogue writes them in
+    // sentences; release notes unescape Markdown's back slashes, no path.
+    files: ["src/folderpath.ts", "src/i18n/**", "src/releasenotes.ts"],
+    rules: { "no-restricted-syntax": ["error", ...ownFocus] },
+  },
+  {
     files: ["src/ui/focus.ts"],
-    rules: { "no-restricted-syntax": "off" },
+    rules: { "no-restricted-syntax": ["error", ...ownPaths] },
   },
   {
     files: ["src/**/*.test.{ts,tsx}", "src/test/**"],

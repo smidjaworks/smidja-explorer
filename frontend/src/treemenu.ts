@@ -3,6 +3,7 @@
 // leaving it out of the library or taking a library folder off the list, and
 // looking for changes.
 
+import { samePath } from "./folderpath";
 import * as api from "./api";
 import type { DirNode } from "./api";
 import { handle, run as runCommand, type CommandId } from "./commands";
@@ -28,8 +29,7 @@ export const isPinned = (node: DirNode): boolean =>
   pins.pinFor(pins.list.value, { kind: "dir", id: node.id }) !== undefined;
 
 /** True for a folder on the list of library folders. */
-export const isLibraryRoot = (node: DirNode): boolean =>
-  lib.folders.value.some((f) => f.path.toLowerCase() === node.path.toLowerCase());
+export const isLibraryRoot = (node: DirNode): boolean => lib.folders.value.some((f) => samePath(f.path, node.path));
 
 /** True for a folder inside a library folder, not one of the list, not left out yet: it can be left out. */
 export const canExclude = (node: DirNode): boolean => node.library && !node.excluded && !isLibraryRoot(node);

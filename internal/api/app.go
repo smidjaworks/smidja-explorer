@@ -145,6 +145,12 @@ type BootInfo struct {
 	Worker     WorkerState `json:"worker"`
 	Jobs       []JobStatus `json:"jobs"`
 	ThumbSize  int         `json:"thumbSize"` // pixels, for building grid cells
+	// PathSep is the separator the system writes in a path (a back slash on
+	// Windows), and NamesFoldCase whether two names that differ only in case
+	// are one name (contracts.NamesFoldCase): the UI takes paths apart and
+	// compares them by these (frontend/src/folderpath.ts).
+	PathSep       string `json:"pathSep"`
+	NamesFoldCase bool   `json:"namesFoldCase"`
 	// Requests is what the shell asked of the UI before it listened, as
 	// AppRequest kinds: the window was built again to ask or show it.
 	Requests []string `json:"requests"`
