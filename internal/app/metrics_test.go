@@ -57,7 +57,7 @@ func TestMetricsAreGroupedForTheCard(t *testing.T) {
 // The service reads the app's own registry, and Diagnostics carries it.
 func TestDiagnosticsCarryTheMetrics(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	svc := NewAppService("1.2.3", nil, core)
 	m, err := svc.Metrics()
 	if err != nil || m.SinceMs == 0 || len(m.Runtime) != len(metrics.RuntimeFigures) || m.Worker == nil {

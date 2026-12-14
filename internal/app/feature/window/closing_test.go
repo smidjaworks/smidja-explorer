@@ -7,6 +7,7 @@ import (
 )
 
 func TestTheCloseStepFollowsTheSettingAndTheQuestion(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		action      string
 		asked, uiUp bool

@@ -31,7 +31,7 @@ func (j *haltJob) Halt() { *j.did = append(*j.did, "halt "+j.kind) }
 // of the plan, and what the runner did to them.
 func planRunner() (*JobRunner, *[]string) {
 	did := &[]string{}
-	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
+	r := NewJobRunner(NewJobBoard(memlib.New(), Unsettled()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	for _, p := range jobStarts {
 		r.Add(&haltJob{planJob{kind: p.kind, did: did}})
 	}
@@ -41,6 +41,7 @@ func planRunner() (*JobRunner, *[]string) {
 // The two orders of the plan name the same kinds, each once: a job that
 // starts stops, and in one stage.
 func TestThePlansOrdersHoldTheSameJobs(t *testing.T) {
+	t.Parallel()
 	var starts, stops []string
 	for _, p := range jobStarts {
 		starts = append(starts, p.kind)
@@ -61,8 +62,9 @@ func TestThePlansOrdersHoldTheSameJobs(t *testing.T) {
 // The jobs start in the plan's order, whatever order they registered in,
 // those of the first screen apart.
 func TestTheRunnerStartsInThePlansOrder(t *testing.T) {
+	t.Parallel()
 	did := &[]string{}
-	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
+	r := NewJobRunner(NewJobBoard(memlib.New(), Unsettled()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	for _, p := range slices.Backward(jobStarts) {
 		r.Add(&planJob{kind: p.kind, did: did})
 	}
@@ -92,6 +94,7 @@ func TestTheRunnerStartsInThePlansOrder(t *testing.T) {
 // each stage in its order: the order written in jobStops, not the
 // reverse of the start.
 func TestTheRunnerStopsStageByStage(t *testing.T) {
+	t.Parallel()
 	r, did := planRunner()
 	r.Halt()
 	for _, p := range jobStarts {
@@ -120,6 +123,7 @@ func TestTheRunnerStopsStageByStage(t *testing.T) {
 // The whole end stops every job once, the updates first and the library
 // check last, the backlog after the counts that feed it.
 func TestTheRunnerStopsEveryJobOnce(t *testing.T) {
+	t.Parallel()
 	r, did := planRunner()
 	r.StopAll()
 	stops := slices.DeleteFunc(slices.Clone(*did), func(s string) bool { return s[:5] != "stop " })
@@ -148,8 +152,9 @@ func TestTheRunnerStopsEveryJobOnce(t *testing.T) {
 
 // A kick reaches the job of the kind, and no one when none registered.
 func TestTheRunnerKicksByKind(t *testing.T) {
+	t.Parallel()
 	did := &[]string{}
-	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
+	r := NewJobRunner(NewJobBoard(memlib.New(), Unsettled()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	r.Add(&planJob{kind: api.JobMerge, did: did})
 	if !r.Kick(api.JobMerge) || r.Kick(api.JobSources) {
 		t.Error("a kick of a job registered said false, or one of none true")
@@ -165,7 +170,8 @@ func TestTheRunnerKicksByKind(t *testing.T) {
 // A job the plan does not know, and a second of a kind, are refused the
 // moment they register.
 func TestTheRunnerRefusesAJobOutsideThePlan(t *testing.T) {
-	r := NewJobRunner(NewJobBoard(memlib.New()), func() (func(string) func() bool, c.Governor) { return nil, nil })
+	t.Parallel()
+	r := NewJobRunner(NewJobBoard(memlib.New(), Unsettled()), func() (func(string) func() bool, c.Governor) { return nil, nil })
 	refused := func(j Job) (was bool) {
 		defer func() { was = recover() != nil }()
 		r.Add(j)

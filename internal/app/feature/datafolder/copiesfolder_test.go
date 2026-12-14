@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/app/base"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/setting"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/sqlitedb/dbcopy"
@@ -77,7 +77,7 @@ func TestTheFolderOfTheCopiesIsChecked(t *testing.T) {
 	t.Parallel()
 	f := newFakeCopies(t, nil, nil)
 	plat := platformtest.NewFake()
-	d := &Data{Base: &base.Base{Lib: f.lib, Plat: plat, Files: plat}, Copies: f.Copies}
+	d := &Data{Base: apptest.NewBase(f.lib, plat, plat), Copies: f.Copies}
 	library, good := t.TempDir(), t.TempDir()
 	dir, err := f.lib.EnsureDir(tctx, library)
 	dbOK(t, err)

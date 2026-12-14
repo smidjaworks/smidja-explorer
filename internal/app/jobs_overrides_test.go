@@ -117,7 +117,7 @@ func TestRunningProgramsAreEachOnceSorted(t *testing.T) {
 
 func TestOverridesWithoutAGovernor(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewJobService(core)
 	if err := s.RunNow(10); reason(err) != api.ReasonNotBuilt {
 		t.Errorf("run now: %v", err)

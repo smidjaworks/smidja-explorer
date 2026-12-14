@@ -12,7 +12,6 @@ import (
 
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/feature/thumbwork"
-	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/modeltest"
 	"reflib/internal/thumbs"
@@ -26,7 +25,6 @@ func TestMain(m *testing.M) {
 	if workertest.Main() || modeltest.LlamaMain() {
 		return
 	}
-	job.LineSettle = job.SettleTimes{} // the settling's own tests set it on their board
 	os.Exit(m.Run())
 }
 

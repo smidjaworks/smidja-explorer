@@ -10,7 +10,6 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/app/counts"
 	"reflib/internal/app/event"
-	"reflib/internal/index"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 
@@ -37,10 +36,8 @@ type rig struct {
 // newRig is a base on lib with the platform and files given, and the
 // origins over it.
 func newRig(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *rig {
-	b := &base.Base{
-		Lib: lib, Plat: plat, Files: files, Run: run, Scan: &index.Scanner{Store: lib, Files: files},
-		Counts: counts.NewCounts(lib),
-	}
+	b := apptest.NewBase(lib, plat, files)
+	b.Run, b.Counts = run, counts.NewCounts(lib)
 	return &rig{Base: b, Origins: NewOrigins(b)}
 }
 

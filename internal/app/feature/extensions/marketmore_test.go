@@ -26,6 +26,7 @@ import (
 // before its download and a file's at Add; one installed below it keeps
 // running, marked; its listing and its update say so.
 func TestTheLeastLevelHoldsSourcesAndFiles(t *testing.T) {
+	t.Parallel()
 	src, at := servedSource(t, "own", market.KindStatic)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
 	r := marketRig(t, marketNow.Add(time.Minute), at)
@@ -66,6 +67,7 @@ func TestTheLeastLevelHoldsSourcesAndFiles(t *testing.T) {
 
 // A file's review says its level, and the least when it is below.
 func TestAFilesReviewSaysItsLevel(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	must(t, r.x.SetMinLevel(tctx, api.ExtensionLevelVerifiedPublisher))
 	rev, err := r.x.ReviewFile(tctx, packageFile(t, "0.1.0", keyA))
@@ -92,6 +94,7 @@ func TestAFilesReviewSaysItsLevel(t *testing.T) {
 // installed from a file too (board 211, rule 6), named by that source; the
 // version listed says it was revoked.
 func TestARevocationReachesOneFromAFile(t *testing.T) {
+	t.Parallel()
 	src, at := servedSource(t, "lists", market.KindStatic)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
 	r := marketRig(t, marketNow.Add(time.Minute), at)
@@ -120,6 +123,7 @@ func TestARevocationReachesOneFromAFile(t *testing.T) {
 // An update that needs a newer app says so instead of being left out;
 // what changes says the permissions asked anew and a new key.
 func TestUpdatesSayWhatWaitsAndWhatChanges(t *testing.T) {
+	t.Parallel()
 	src, at := servedSource(t, "own", market.KindStatic)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
 	r := marketRig(t, marketNow.Add(time.Minute), at)
@@ -148,6 +152,7 @@ func TestUpdatesSayWhatWaitsAndWhatChanges(t *testing.T) {
 // The daily check is off by default; on, it reads the sources while the
 // marketplace is on and tells the UI once of what is new.
 func TestTheDailyCheckTellsWhatIsNew(t *testing.T) {
+	t.Parallel()
 	src, at := servedSource(t, "own", market.KindStatic)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
 	r := marketRig(t, marketNow.Add(time.Minute), at)
@@ -181,6 +186,7 @@ func TestTheDailyCheckTellsWhatIsNew(t *testing.T) {
 
 // An owner's source is renamed; a built-in one is not, nor to nothing.
 func TestAnOwnersSourceIsRenamed(t *testing.T) {
+	t.Parallel()
 	src, _ := servedSource(t, "x", market.KindStatic)
 	r := marketRig(t, marketNow, market.Builtin()...)
 	check, err := CheckSource("https://example.test/ext", src.Public())
@@ -201,6 +207,7 @@ func TestAnOwnersSourceIsRenamed(t *testing.T) {
 
 // Cancel stops a download under way: Review says so, and nothing is kept.
 func TestCancelStopsADownload(t *testing.T) {
+	t.Parallel()
 	src, inner := servedSource(t, "own", market.KindStatic)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
 	held := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
@@ -243,6 +250,7 @@ func TestCancelStopsADownload(t *testing.T) {
 // asks for the rest alone (board 209, Waiting for the source); Cancel
 // drops it, and the next starts again.
 func TestADownloadCutShortGoesOn(t *testing.T) {
+	t.Parallel()
 	src, inner := servedSource(t, "own", market.KindStatic)
 	whole := packageBytes(t, "0.1.0", keyA)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), whole)
@@ -308,6 +316,7 @@ func passOn(t *testing.T, w http.ResponseWriter, address string) {
 // notes of each version since the installed one (the marketplace's
 // decision 0015).
 func TestTheReadmeNotesAndChecksAreShown(t *testing.T) {
+	t.Parallel()
 	src, at := servedSource(t, "own", market.KindStatic)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
 	r := marketRig(t, marketNow.Add(time.Minute), at)

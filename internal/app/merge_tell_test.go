@@ -26,12 +26,12 @@ func TestAPassSaysWhatChangedNotAfterEachChunk(t *testing.T) {
 	if err := r.merge.pass(tctx); err != nil {
 		t.Fatal(err)
 	}
-	if doneFiles <= 2*mergeChunk {
-		t.Fatalf("the rig has %d files, too few for several chunks", doneFiles)
+	if doneFiles() <= 2*mergeChunk {
+		t.Fatalf("the rig has %d files, too few for several chunks", doneFiles())
 	}
 	if told != 2 {
 		t.Fatalf("told %d times over %d chunks, want 2: the first chunk, then the end",
-			told, (doneFiles+mergeChunk-1)/mergeChunk)
+			told, (doneFiles()+mergeChunk-1)/mergeChunk)
 	}
 	for g := range 10 {
 		for _, id := range r.files[g] {

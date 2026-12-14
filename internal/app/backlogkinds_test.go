@@ -16,8 +16,7 @@ func TestPausingOneKindHoldsItAlone(t *testing.T) {
 	bt.addLibrary(t)
 	jobs := NewJobService(bt.core)
 	must(t, jobs.Pause(api.JobThumbnail))
-	bt.start(t)
-	time.Sleep(50 * time.Millisecond)
+	bt.startHeld(t)
 	if n := bt.maker.Calls.Load(); n != 0 {
 		t.Fatalf("%d thumbnails were made with their kind paused", n)
 	}

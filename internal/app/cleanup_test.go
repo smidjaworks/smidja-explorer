@@ -36,7 +36,7 @@ func TestRemovingMissingFilesDropsTheirThumbnails(t *testing.T) {
 
 func TestTheCleanupIntervalIsASettingCheckedInGo(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	svc := NewSettingsService(core)
 	got, err := svc.get()
 	if err != nil || got.ThumbCleanup != api.CleanupWeek {

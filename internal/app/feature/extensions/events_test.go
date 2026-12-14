@@ -381,10 +381,31 @@ func TestARefusedEventCallDropsWhatWaits(t *testing.T) {
 	}
 	apptest.EventuallyWithin(t, slow, "the runtime refused", needs)
 	looked := r.plat.looks()
-	time.Sleep(200 * time.Millisecond)
+	// Nothing waits and no flush is due: none will look for the runtime.
+	apptest.EventuallyWithin(t, slow, "the hubs quiet", func() bool { return hubsQuiet(r.x) })
 	if again := r.plat.looks(); again != looked {
 		t.Errorf("the runtime looked for %d times more after the refusal", again-looked)
 	}
+}
+
+// hubsQuiet says whether no hub of x has a change waiting or a flush due
+// or running.
+func hubsQuiet(x *Extensions) bool {
+	x.ev.mu.Lock()
+	hubs := make([]*hub, 0, len(x.ev.all))
+	for _, l := range x.ev.all {
+		hubs = append(hubs, l.hub)
+	}
+	x.ev.mu.Unlock()
+	for _, h := range hubs {
+		h.mu.Lock()
+		busy := len(h.queue) > 0 || h.timer != nil || h.sending
+		h.mu.Unlock()
+		if busy {
+			return false
+		}
+	}
+	return true
 }
 
 // Flushes that fail in a row wait longer, doubling up to a minute; one

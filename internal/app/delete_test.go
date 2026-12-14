@@ -153,7 +153,7 @@ func TestDeleteReportsARefusalOfTheBin(t *testing.T) {
 
 func TestTheTabsAreStoredApartFromTheOtherSettings(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	if got, err := s.get(); err != nil || got.Tabs != "" {
 		t.Fatalf("a new library: %q, %v", got.Tabs, err)
@@ -171,7 +171,7 @@ func TestTheTabsAreStoredApartFromTheOtherSettings(t *testing.T) {
 
 func TestTheDefaultOrderIsAddedNewestFirstUntilChanged(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
 	if err != nil || len(got.DefaultOrder) != 1 || got.DefaultOrder[0] != (api.SortBy{Key: "created"}) {

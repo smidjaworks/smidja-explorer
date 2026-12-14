@@ -31,6 +31,7 @@ func cosineTo(t *testing.T, k *lookalikeLib, a, b c.FileID) float64 {
 }
 
 func TestAGroupsFilesSayWhyTheyAreInIt(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	must(t, l.look.Refresh(tctx))
@@ -57,6 +58,7 @@ func TestAGroupsFilesSayWhyTheyAreInIt(t *testing.T) {
 // takes the owner's.
 
 func TestASplitGroupAndAPairNotMutual(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	must(t, l.look.Refresh(tctx))

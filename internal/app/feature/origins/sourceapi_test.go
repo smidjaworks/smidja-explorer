@@ -16,6 +16,7 @@ import (
 // A batch is read by its ID, named by its place in its library folder,
 // and is batch_unknown once gone.
 func TestSourceServiceBatchByID(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	k := newRig(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	root := filepath.Join(t.TempDir(), "Refs")
@@ -49,6 +50,7 @@ func TestSourceServiceBatchByID(t *testing.T) {
 // OpenURL opens a web address through the platform and refuses anything
 // else before the platform sees it.
 func TestSourceServiceOpenURL(t *testing.T) {
+	t.Parallel()
 	fake := platformtest.NewFake()
 	svc := NewSourceService(newRig(memlib.New(), fake, fake, aRun()).Origins)
 	must(t, svc.OpenURL("https://www.pixiv.net/artworks/128450000"))

@@ -1,11 +1,16 @@
 package app
 
 import (
+	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/pprof"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -104,10 +109,15 @@ func TestTheSuitesCoreMakesEveryJobOfThePlan(t *testing.T) {
 }
 
 // Every job of the plan passes the suite.
+// The kinds run in parallel: the goroutines a test counts are the ones
+// started under its label (suiteGoroutines), not every one of the process.
 func TestEveryJobConforms(t *testing.T) {
+	t.Parallel()
 	for _, kind := range job.Kinds() {
 		t.Run(kind, func(t *testing.T) {
+			t.Parallel()
 			suite.RunInOrder(t, func(t *testing.T) jobUnderTest {
+				pprof.SetGoroutineLabels(pprof.WithLabels(context.Background(), pprof.Labels(suiteLabel, t.Name())))
 				k := everyJobCore(t)
 				j, ok := k.Runner.Job(kind)
 				if !ok {
@@ -154,9 +164,9 @@ var jobTests = suite.Tests[jobUnderTest]{
 	},
 	"a second start starts nothing more": func(t *testing.T, s jobUnderTest) {
 		jobDoes(t, "the start", s.job.Start)
-		before := settledGoroutines()
+		before := settledGoroutines(t)
 		jobDoes(t, "the second start", s.job.Start)
-		if after := settledGoroutines(); after > before {
+		if after := settledGoroutines(t); after > before {
 			t.Errorf("the second start left %d goroutines more", after-before)
 		}
 		jobDoes(t, "the stop", s.job.Stop)
@@ -190,23 +200,54 @@ var jobTests = suite.Tests[jobUnderTest]{
 		jobDoes(t, "the stop", s.job.Stop)
 	},
 	"it leaves no goroutine": func(t *testing.T, s jobUnderTest) {
-		before := settledGoroutines()
+		before := settledGoroutines(t)
+		if before < 1 {
+			t.Fatal("the count does not see the test's own goroutine")
+		}
 		jobDoes(t, "the start", s.job.Start)
 		jobDoes(t, "a kick", s.job.Kick)
 		jobDoes(t, "the stop", s.job.Stop)
-		if after := goroutinesDownTo(before); after > before {
+		if after := goroutinesDownTo(t, before); after > before {
 			buf := make([]byte, 1<<16)
 			t.Errorf("%d goroutines before the start and %d after the stop:\n%s", before, after, buf[:runtime.Stack(buf, true)])
 		}
 	},
 }
 
-// settledGoroutines is the count of goroutines once it no longer falls.
-func settledGoroutines() int {
-	n := runtime.NumGoroutine()
+// suiteLabel is the label a test of the suite sets on its goroutine before
+// it builds its core: every goroutine started from it, the core's and the
+// job's, carries it on, so a test counts its own while others run beside
+// it. A goroutine of time.AfterFunc carries none and is not counted.
+const suiteLabel = "jobsuite"
+
+// suiteGoroutines counts the goroutines that carry the label of t.
+func suiteGoroutines(t *testing.T) int {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := pprof.Lookup("goroutine").WriteTo(&buf, 1); err != nil {
+		t.Fatal(err)
+	}
+	mark := fmt.Sprintf("%q:%q", suiteLabel, t.Name())
+	n, count := 0, 0
+	for line := range strings.Lines(buf.String()) {
+		if head, _, ok := strings.Cut(line, " @ "); ok {
+			count, _ = strconv.Atoi(head)
+			continue
+		}
+		if strings.HasPrefix(line, "# labels: ") && strings.Contains(line, mark) {
+			n += count
+		}
+	}
+	return n
+}
+
+// settledGoroutines is the count of t's goroutines once it no longer falls.
+func settledGoroutines(t *testing.T) int {
+	t.Helper()
+	n := suiteGoroutines(t)
 	for range 50 {
 		time.Sleep(2 * time.Millisecond)
-		m := runtime.NumGoroutine()
+		m := suiteGoroutines(t)
 		if m >= n {
 			return m
 		}
@@ -215,11 +256,12 @@ func settledGoroutines() int {
 	return n
 }
 
-// goroutinesDownTo waits for the count of goroutines to fall to want, and
-// gives the count it reached.
-func goroutinesDownTo(want int) int {
-	n := runtime.NumGoroutine()
-	for deadline := time.Now().Add(5 * time.Second); n > want && time.Now().Before(deadline); n = runtime.NumGoroutine() {
+// goroutinesDownTo waits for the count of t's goroutines to fall to want,
+// and gives the count it reached.
+func goroutinesDownTo(t *testing.T, want int) int {
+	t.Helper()
+	n := suiteGoroutines(t)
+	for deadline := time.Now().Add(5 * time.Second); n > want && time.Now().Before(deadline); n = suiteGoroutines(t) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	return n

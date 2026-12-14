@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"reflib/internal/app/apptest"
-	"reflib/internal/app/base"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/exttest"
 	"reflib/internal/library/memlib"
@@ -56,7 +55,8 @@ func newRig(t *testing.T) *rig {
 	lib := memlib.New()
 	plat := platformtest.NewFake()
 	events := &apptest.Events{}
-	b := &base.Base{Lib: lib, Files: plat, Plat: plat, DataDir: t.TempDir(), Version: "0.1.0", Emit: events.Add}
+	b := apptest.NewBase(lib, plat, plat)
+	b.DataDir, b.Version, b.Emit = t.TempDir(), "0.1.0", events.Add
 	x := NewExtensions(b, lib)
 	log := &memLog{}
 	x.Log = log

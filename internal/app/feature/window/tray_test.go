@@ -29,6 +29,7 @@ func backlogAt(pending, failed int) api.JobsProgress {
 }
 
 func TestTheTrayLineFollowsTheStatusPill(t *testing.T) {
+	t.Parallel()
 	thumbs := func(pending, failed int) *api.JobStatus {
 		return &api.JobStatus{Kind: "thumbnail", Pending: pending, Failed: failed}
 	}
@@ -65,6 +66,7 @@ func TestTheTrayLineFollowsTheStatusPill(t *testing.T) {
 }
 
 func TestTheTrayLineTakesThePluralFormAndTheDigitsOfTheLanguage(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		code  string
 		count int
@@ -94,6 +96,7 @@ func TestTheTrayLineTakesThePluralFormAndTheDigitsOfTheLanguage(t *testing.T) {
 }
 
 func TestTheTrayFollowsTheEventsAndForgetsFailuresOnceTheQueueIsSeen(t *testing.T) {
+	t.Parallel()
 	tray := &Tray{}
 	changes := 0
 	tray.Changed = func() { changes++ }
@@ -136,6 +139,7 @@ func TestTheTrayFollowsTheEventsAndForgetsFailuresOnceTheQueueIsSeen(t *testing.
 }
 
 func TestTheTrayTextIsKeptForTheNextStart(t *testing.T) {
+	t.Parallel()
 	ctx := apptest.Ctx
 	w := &Window{Base: &base.Base{Lib: memlib.New()}, Tray: &Tray{}}
 	if err := w.SetTray(ctx, api.TrayText{Title: "smidja explorer"}); apptest.Reason(err) != api.ReasonTrayText {

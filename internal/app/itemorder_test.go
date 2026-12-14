@@ -13,7 +13,7 @@ import (
 // saved empty.
 func TestItemOrdersAreKeptByList(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	set := NewSettingsService(core)
 	got, err := set.get()
 	if err != nil || got.ItemOrders == nil || len(got.ItemOrders) != 0 {
@@ -44,7 +44,7 @@ func TestItemOrdersAreKeptByList(t *testing.T) {
 // refused and stores nothing.
 func TestItemOrdersAreChecked(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	set := NewSettingsService(core)
 	for _, c := range []struct {
 		list string
@@ -64,7 +64,7 @@ func TestItemOrdersAreChecked(t *testing.T) {
 // maxOrderKeys keys are kept.
 func TestStoredItemOrdersAreReadSafely(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	many := make([]string, maxOrderKeys+5)
 	for i := range many {
 		many[i] = string(rune('a'+i%26)) + string(rune('a'+i/26%26)) + string(rune('a'+i/676))

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	c "reflib/internal/contracts"
@@ -427,19 +428,26 @@ func (s *stopCount) count() int {
 	return s.stops
 }
 
+// The stops run in a bubble (testing/synctest): Wait sees every one the
+// holds started end.
 func TestHeavyWorkHeldStopsTheServer(t *testing.T) {
 	t.Parallel()
-	h, srv := &holder{}, &stopCount{}
-	HoldServer(h, srv, nil)
-	h.fn(c.WorkLight, c.AllowPaused, "")
-	h.fn(c.WorkHeavy, c.AllowReduced, "")
-	h.fn(c.WorkHeavy, c.AllowRun, "")
-	time.Sleep(50 * time.Millisecond)
-	if n := srv.count(); n != 0 {
-		t.Fatalf("stopped %d times without a hold of heavy work", n)
-	}
-	h.fn(c.WorkHeavy, c.AllowPaused, "gpu_busy")
-	testkit.EventuallyWithin(t, 10*time.Second, "one stop", func() bool { return srv.count() == 1 })
+	synctest.Test(t, func(t *testing.T) {
+		h, srv := &holder{}, &stopCount{}
+		HoldServer(h, srv, nil)
+		h.fn(c.WorkLight, c.AllowPaused, "")
+		h.fn(c.WorkHeavy, c.AllowReduced, "")
+		h.fn(c.WorkHeavy, c.AllowRun, "")
+		synctest.Wait()
+		if n := srv.count(); n != 0 {
+			t.Fatalf("stopped %d times without a hold of heavy work", n)
+		}
+		h.fn(c.WorkHeavy, c.AllowPaused, "gpu_busy")
+		synctest.Wait()
+		if n := srv.count(); n != 1 {
+			t.Errorf("stopped %d times after the hold, want once", n)
+		}
+	})
 }
 
 func TestAServerEntryIsValidatedWhole(t *testing.T) {

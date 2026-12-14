@@ -72,6 +72,7 @@ func servedSource(t *testing.T, id string, kind market.SourceKind) (*markettest.
 
 // Nothing is asked while the marketplace is off, and it is off by default.
 func TestTheMarketplaceIsOffUntilSwitchedOn(t *testing.T) {
+	t.Parallel()
 	src, at := servedSource(t, "test", market.KindStatic)
 	r := newRig(t)
 	r.x.UseMarket(&reach.Client{HTTP: http.DefaultClient}, []market.Source{at})
@@ -101,6 +102,7 @@ func TestTheMarketplaceIsOffUntilSwitchedOn(t *testing.T) {
 // checked and reviewed as a file, installed off with its source; every
 // request in Sent naming the source.
 func TestAnExtensionIsInstalledFromAStaticSource(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join("..", "..", "..", "extensions", "market", "testdata", "mirror")
 	srv := httptest.NewServer(http.FileServer(http.Dir(dir)))
 	t.Cleanup(srv.Close)
@@ -173,6 +175,7 @@ func (r *rig) installFrom(t *testing.T, id, version string) {
 // and installed as a file's, the one before kept for Go back; another
 // source's copy of the item offers nothing to it.
 func TestAnUpdateIsOfferedFromItsOwnSource(t *testing.T) {
+	t.Parallel()
 	src, at := servedSource(t, "own", market.KindStatic)
 	other, otherAt := servedSource(t, "other", market.KindStatic)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
@@ -209,6 +212,7 @@ func TestAnUpdateIsOfferedFromItsOwnSource(t *testing.T) {
 // remembered (the marketplace's Q3); bytes other than the index's are
 // refused.
 func TestTheMarketplaceVouchesForANewKeyButNotForOtherBytes(t *testing.T) {
+	t.Parallel()
 	src, at := servedSource(t, "own", market.KindMarketplace)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
 	r := marketRig(t, marketNow.Add(time.Minute), at)
@@ -237,6 +241,7 @@ func TestTheMarketplaceVouchesForANewKeyButNotForOtherBytes(t *testing.T) {
 // source's reason, and it stays off; a revoked key of another source does
 // not touch it.
 func TestARevocationSwitchesTheExtensionOff(t *testing.T) {
+	t.Parallel()
 	src, at := servedSource(t, "own", market.KindStatic)
 	other, otherAt := servedSource(t, "other", market.KindStatic)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
@@ -276,6 +281,7 @@ func TestARevocationSwitchesTheExtensionOff(t *testing.T) {
 // rollback, a level above Signed from a static source and another key are
 // each its source's failure, and the other source reads on.
 func TestASourceThatFailsItsCheckIsNotRead(t *testing.T) {
+	t.Parallel()
 	a, atA := servedSource(t, "a", market.KindStatic)
 	b, atB := servedSource(t, "b", market.KindStatic)
 	a.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
@@ -308,6 +314,7 @@ func TestASourceThatFailsItsCheckIsNotRead(t *testing.T) {
 // An owner's source is added with its key's fingerprint confirmed, read as
 // static, and removed; a built-in one stays.
 func TestAnOwnersSourceIsAddedAndRemoved(t *testing.T) {
+	t.Parallel()
 	src, _ := servedSource(t, "x", market.KindStatic)
 	r := marketRig(t, marketNow, market.Builtin()...)
 	check, err := CheckSource("https://example.test/ext", src.Public())
@@ -339,6 +346,7 @@ func TestAnOwnersSourceIsAddedAndRemoved(t *testing.T) {
 // Switch, whose own checks hold: here the runtime is missing, so it stays
 // off with that reason.
 func TestARemovedSourceTakesItsRevocationsAlong(t *testing.T) {
+	t.Parallel()
 	for _, wasOn := range []bool{true, false} {
 		src, at := servedSource(t, "own", market.KindStatic)
 		src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))

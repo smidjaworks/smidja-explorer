@@ -49,8 +49,20 @@ type finders struct {
 	due   chan struct{}
 	held  atomic.Pointer[func() bool]
 	times findTimes
+	// seen is told what the manager and the lines did; the zero value
+	// tells no one. Set before the job starts.
+	seen findSeen
 	// running are the lines by extension ID; only the manager touches it.
 	running map[string]*finder
+}
+
+// findSeen is told of each look of the manager at the extensions after a
+// kick, with the lines it started, and of each look of a line that found
+// nothing due: the tests wait on them, not on a time. A nil func is told
+// nothing.
+type findSeen struct {
+	looked func(started int)
+	idle   func()
 }
 
 // finder is one extension's line running.
@@ -105,7 +117,10 @@ func (x *Extensions) manageFinders(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-x.find.wake:
-			x.reconcileFinders(ctx)
+			started := x.reconcileFinders(ctx)
+			if x.find.seen.looked != nil {
+				x.find.seen.looked(started)
+			}
 		case <-x.find.due:
 			for _, f := range x.find.running {
 				wakeUp(f.wake)
@@ -115,14 +130,15 @@ func (x *Extensions) manageFinders(ctx context.Context) {
 }
 
 // reconcileFinders stops the lines no longer wanted or wanted otherwise
-// and starts those missing; the others go on as they were.
-func (x *Extensions) reconcileFinders(ctx context.Context) {
+// and starts those missing; the others go on as they were. It returns how
+// many it started.
+func (x *Extensions) reconcileFinders(ctx context.Context) (started int) {
 	want, err := x.wantedFinders(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
 			logger.Error("read the extensions' background lines", "err", err)
 		}
-		return
+		return 0
 	}
 	for id, f := range x.find.running {
 		if p, ok := want[id]; !ok || p.key != f.key {
@@ -134,8 +150,10 @@ func (x *Extensions) reconcileFinders(ctx context.Context) {
 	for id, p := range want {
 		if _, ok := x.find.running[id]; !ok {
 			x.startFinder(ctx, p)
+			started++
 		}
 	}
+	return started
 }
 
 // startFinder starts the line of p under ctx.

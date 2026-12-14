@@ -12,6 +12,7 @@ import (
 // A group chosen keeps only its files in the Descriptions tab's list
 // (board 241); a group no longer there is refused.
 func TestAGroupKeepsItsFilesInTheList(t *testing.T) {
+	t.Parallel()
 	r := newLeakRig(t, false)
 	desc := NewDescriptionsService(r.core)
 	page, err := desc.Groups(tctx, api.LookalikesLargest, 0, 100)
@@ -45,6 +46,7 @@ func TestAGroupKeepsItsFilesInTheList(t *testing.T) {
 }
 
 func TestCutTextStopsAtAWord(t *testing.T) {
+	t.Parallel()
 	if got := cutText("a horse stands in a courtyard", 20); got != "a horse stands in a…" {
 		t.Errorf("cut: %q", got)
 	}

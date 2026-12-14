@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"reflib/internal/api"
@@ -22,6 +23,7 @@ func idEvents(ev *testkit.Events, name string) []api.IDsChanged {
 }
 
 func TestTheHubSendsIDsTogetherWithTheNextRevision(t *testing.T) {
+	t.Parallel()
 	ev := &testkit.Events{}
 	h := NewIDHub(api.EvThumbsReady, ev.Add)
 	h.Add(3, 1)
@@ -39,25 +41,31 @@ func TestTheHubSendsIDsTogetherWithTheNextRevision(t *testing.T) {
 	}
 }
 
+// In a bubble of its own (testing/synctest) the hub's timer and the
+// sleeps run on its clock, not the wall's.
 func TestTheHubSendsAtMostTenTimesASecond(t *testing.T) {
-	ev := &testkit.Events{}
-	h := NewIDHub(api.EvThumbsReady, ev.Add)
-	start := time.Now()
-	for i := range int64(300) {
-		h.Add(i)
-		time.Sleep(time.Millisecond)
-	}
-	testkit.Eventually(t, "the last IDs are sent", func() bool {
-		got := idEvents(ev, api.EvThumbsReady)
-		return len(got) > 0 && slices.Contains(got[len(got)-1].IDs, 299)
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		ev := &testkit.Events{}
+		h := NewIDHub(api.EvThumbsReady, ev.Add)
+		start := time.Now()
+		for i := range int64(300) {
+			h.Add(i)
+			time.Sleep(time.Millisecond)
+		}
+		testkit.Eventually(t, "the last IDs are sent", func() bool {
+			got := idEvents(ev, api.EvThumbsReady)
+			return len(got) > 0 && slices.Contains(got[len(got)-1].IDs, 299)
+		})
+		limit := int(time.Since(start)/HubEvery) + 1
+		if n := ev.Count(api.EvThumbsReady); n > limit {
+			t.Errorf("%d events in %v, want at most %d", n, time.Since(start), limit)
+		}
 	})
-	limit := int(time.Since(start)/HubEvery) + 1
-	if n := ev.Count(api.EvThumbsReady); n > limit {
-		t.Errorf("%d events in %v, want at most %d", n, time.Since(start), limit)
-	}
 }
 
 func TestTooManyIDsMakeAReset(t *testing.T) {
+	t.Parallel()
 	ev := &testkit.Events{}
 	h := NewIDHub(api.EvTagsChanged, ev.Add)
 	many := make([]int64, hubCap+1)
@@ -73,6 +81,7 @@ func TestTooManyIDsMakeAReset(t *testing.T) {
 }
 
 func TestANilHubSendsNothing(t *testing.T) {
+	t.Parallel()
 	var h *IDHub
 	h.Add(1) // does not panic
 	if NewIDHub(api.EvTagsChanged, nil) != nil {
@@ -81,21 +90,25 @@ func TestANilHubSendsNothing(t *testing.T) {
 }
 
 func TestAClosedHubSendsNothingMore(t *testing.T) {
-	ev := &testkit.Events{}
-	h := NewIDHub(api.EvThumbsReady, ev.Add)
-	h.Add(1, 2)
-	h.Close()
-	h.Add(3)
-	time.Sleep(3 * HubEvery)
-	if n := ev.Count(api.EvThumbsReady); n != 0 {
-		t.Errorf("%d events after Close", n)
-	}
-	var none *IDHub
-	none.Close()
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		ev := &testkit.Events{}
+		h := NewIDHub(api.EvThumbsReady, ev.Add)
+		h.Add(1, 2)
+		h.Close()
+		h.Add(3)
+		time.Sleep(3 * HubEvery)
+		if n := ev.Count(api.EvThumbsReady); n != 0 {
+			t.Errorf("%d events after Close", n)
+		}
+		var none *IDHub
+		none.Close()
+	})
 }
 
 // Flushes of a hub leave in the order of their revisions.
 func TestHubEventsLeaveInTheOrderOfTheirRevisions(t *testing.T) {
+	t.Parallel()
 	ev := &testkit.Events{}
 	h := NewIDHub(api.EvTagsChanged, ev.Add)
 	h.every = time.Millisecond

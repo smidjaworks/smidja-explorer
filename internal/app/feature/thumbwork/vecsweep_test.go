@@ -2,10 +2,10 @@ package thumbwork
 
 import (
 	"context"
-	"path/filepath"
 	"slices"
 	"testing"
 
+	"reflib/internal/sqlitedb/dbtest"
 	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
 	"reflib/internal/vectors/sqlitevec"
@@ -22,6 +22,7 @@ func vectorCleanup(lib c.Library, store c.VectorStore, keep KeepModels) *Cleanup
 }
 
 func TestTheSweepDeletesTheVectorsOfFilesThatAreGone(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib, ids := sweepLib(t)
 	store := vectors.NewMemory()
@@ -39,6 +40,7 @@ func TestTheSweepDeletesTheVectorsOfFilesThatAreGone(t *testing.T) {
 // once the new one is promoted, the old one's go at the next clean-up
 // (ADR 0027, 0047 §6).
 func TestAModelLeavingItsRoleLosesItsDataAtTheNextCleanup(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib, ids := sweepLib(t)
 	store := vectors.NewMemory()
@@ -58,6 +60,7 @@ func TestAModelLeavingItsRoleLosesItsDataAtTheNextCleanup(t *testing.T) {
 }
 
 func TestWithoutRolesEveryModelIsKept(t *testing.T) {
+	t.Parallel()
 	lib, ids := sweepLib(t)
 	store := vectors.NewMemory()
 	putVectors(t, store, "a", ids...)
@@ -69,15 +72,16 @@ func TestWithoutRolesEveryModelIsKept(t *testing.T) {
 
 // After a model's rows go, vectors.db gives the room back.
 func TestTheSweepCompactsVectorsDB(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib, ids := sweepLib(t)
-	store, err := sqlitevec.Open(ctx, filepath.Join(t.TempDir(), sqlitevec.FileName))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = store.Close() })
+	store := dbtest.Opened(t, sqlitevec.Open, dbtest.Template(t, sqlitevec.Open, sqlitevec.FileName))
 	big := make([]float32, 8_000) // 16 KB a vector
-	for f := c.FileID(1); f <= 400; f++ {
+	old := c.FileID(400)
+	if testing.Short() {
+		old = 100
+	}
+	for f := c.FileID(1); f <= old; f++ {
 		if err := store.PutVector(ctx, "old", f, c.ViewRef{Kind: c.ViewImage}, big); err != nil {
 			t.Fatal(err)
 		}
@@ -86,7 +90,7 @@ func TestTheSweepCompactsVectorsDB(t *testing.T) {
 	full, _ := store.Space(ctx)
 	vectorCleanup(lib, store, func(context.Context) ([]string, error) { return []string{"new"}, nil }).sweepVectors(ctx)
 	got, _ := store.Space(ctx)
-	if got.Free != 0 || got.Bytes > full.Bytes-400*16_000 {
+	if got.Free != 0 || got.Bytes > full.Bytes-int64(old)*16_000 {
 		t.Errorf("vectors.db after: %d bytes, %d free; was %d", got.Bytes, got.Free, full.Bytes)
 	}
 	if n, _ := store.CountVectors(ctx, "new"); n != 3 {
@@ -97,6 +101,7 @@ func TestTheSweepCompactsVectorsDB(t *testing.T) {
 // textvectors.db is swept after vectors.db, and a text model that left its
 // role loses its vectors there (ADR 0027): the model changed.
 func TestTheDescriptionsVectorsAreSweptToo(t *testing.T) {
+	t.Parallel()
 	lib, ids := sweepLib(t)
 	images, texts := vectors.NewMemory(), vectors.NewMemory()
 	putVectors(t, texts, "old-text", ids...)

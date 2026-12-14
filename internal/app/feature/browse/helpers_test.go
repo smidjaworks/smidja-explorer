@@ -6,10 +6,8 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
-	"reflib/internal/app/base"
 	"reflib/internal/app/job"
 	"reflib/internal/app/scans"
-	"reflib/internal/index"
 	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
@@ -18,7 +16,6 @@ import (
 var (
 	tctx   = apptest.Ctx
 	must   = apptest.Must
-	aRun   = apptest.ARun
 	reason = apptest.Reason
 )
 
@@ -28,12 +25,8 @@ var (
 func newBrowser(t *testing.T, lib c.Library) (*Browser, *[]c.FileID) {
 	t.Helper()
 	plat := platformtest.NewFake()
-	run := aRun()
-	scan := &index.Scanner{Store: lib, Files: plat}
-	b := &base.Base{
-		Lib: lib, Plat: plat, Files: plat, Run: run, Scan: scan, Scans: scans.NewScans(scan, plat, run),
-		Jobs: job.NewJobBoard(lib),
-	}
+	b := apptest.NewBase(lib, plat, plat)
+	b.Scans, b.Jobs = scans.NewScans(b.Scan, plat, b.Run), job.NewJobBoard(lib)
 	k := NewBrowser(b)
 	var forgot []c.FileID
 	k.ForgetStored = func(_ context.Context, files []c.FileID) { forgot = append(forgot, files...) }

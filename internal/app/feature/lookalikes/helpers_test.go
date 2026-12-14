@@ -9,7 +9,6 @@ import (
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/base"
 	"reflib/internal/conv"
-	"reflib/internal/index"
 	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
@@ -40,7 +39,7 @@ func newLookalikeLib(t *testing.T) *lookalikeLib {
 // newBase is a base on lib with the fakes of the platform.
 func newBase(lib c.Library) *base.Base {
 	fake := platformtest.NewFake()
-	return &base.Base{Lib: lib, Plat: fake, Files: fake, Run: apptest.ARun(), Scan: &index.Scanner{Store: lib, Files: fake}}
+	return apptest.NewBase(lib, fake, fake)
 }
 
 // undoLast turns the newest step back and makes the groups again, as

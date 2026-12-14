@@ -17,6 +17,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/search"
+	"reflib/internal/sqlitedb/dbtest"
 
 	c "reflib/internal/contracts"
 )
@@ -254,8 +255,17 @@ var syntheticWords = []struct {
 	{"tag", "rim_light", 7},
 }
 
-// fillSynthetic makes 500 library files with names, notes, sidecars,
-// metadata and confirmed tags, 50 to a folder.
+// syntheticPerFolder is how many files each of fillSynthetic's ten
+// folders holds: 50, the 500 of phase 3's test, and 10 under -short.
+func syntheticPerFolder() int {
+	if testing.Short() {
+		return 10
+	}
+	return 50
+}
+
+// fillSynthetic makes 10 × syntheticPerFolder library files with names,
+// notes, sidecars, metadata and confirmed tags.
 func fillSynthetic(t *testing.T, r *searchRig) synthetic {
 	t.Helper()
 	s := synthetic{folder: map[c.FileID]string{}, byWhere: map[string][]c.FileID{}}
@@ -265,9 +275,9 @@ func fillSynthetic(t *testing.T, r *searchRig) synthetic {
 		if f%2 == 1 {
 			rel += "/deep"
 		}
-		names := make([]string, 50)
+		names := make([]string, syntheticPerFolder())
 		for i := range names {
-			n := f*50 + i
+			n := f*len(names) + i
 			names[i] = fmt.Sprintf("img-%03d.png", n)
 			if n%3 == 0 {
 				names[i] = fmt.Sprintf("img-%03d-dragon.png", n)
@@ -333,25 +343,24 @@ func (s synthetic) within(want []c.FileID, rel, scope string) []c.FileID {
 }
 
 // TestPhase3SearchFindsTheSyntheticFilesAgain is the search half of phase
-// 3's Done-when (ADR 0045): 500 synthetic files found again by tag: and by
-// words from their names, notes, sidecars and metadata, in the folder,
-// below it and across the library, through the background indexer and
-// the SQLite store.
+// 3's Done-when (ADR 0045): 500 synthetic files (100 under -short) found
+// again by tag: and by words from their names, notes, sidecars and
+// metadata, in the folder, below it and across the library, through the
+// background indexer and the SQLite store.
 func TestPhase3SearchFindsTheSyntheticFilesAgain(t *testing.T) {
 	t.Parallel()
-	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
-	must(t, err)
-	t.Cleanup(func() { _ = lib.Close() })
+	lib := dbtest.Opened(t, sqlitelib.Open, dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName))
 	r := newSearchRig(t, lib)
 	s := fillSynthetic(t, r)
 	x := browse.NewSearchIndexer(lib)
 	r.core.UseSearchIndex(x)
 	start := time.Now()
 	x.Start()
-	waitIndexed(t, r, 500)
+	total := 10 * syntheticPerFolder()
+	waitIndexed(t, r, total)
 	x.Stop()
 	if took := time.Since(start); took > 30*time.Second {
-		t.Errorf("indexing 500 files took %v", took)
+		t.Errorf("indexing %d files took %v", total, took)
 	}
 	texts := map[string]string{"name": "dragon", "note": "lantern", "sidecar": "miku", "meta": "moonlit", "tag": "tag:rim_light"}
 	for where, text := range texts {

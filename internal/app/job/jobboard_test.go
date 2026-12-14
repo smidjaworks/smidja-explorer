@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"reflib/internal/api"
@@ -36,7 +37,8 @@ func boardStatus(t *testing.T, b *JobBoard) []api.JobStatus {
 }
 
 func TestTheBoardHasALineForEveryKindInTheOrderOfTheQueue(t *testing.T) {
-	b := NewJobBoard(memlib.New())
+	t.Parallel()
+	b := NewJobBoard(memlib.New(), Unsettled())
 	b.Models = func(context.Context) ([]api.JobStatus, error) {
 		return []api.JobStatus{{Kind: api.JobDescribe, Model: "siglip", State: api.JobIdle}}, nil
 	}
@@ -65,7 +67,8 @@ func TestTheBoardHasALineForEveryKindInTheOrderOfTheQueue(t *testing.T) {
 }
 
 func TestALineSaysItsState(t *testing.T) {
-	b := NewJobBoard(memlib.New())
+	t.Parallel()
+	b := NewJobBoard(memlib.New(), Unsettled())
 	bg := api.BackgroundState{Light: "run", Heavy: "paused", HeavyReason: api.ReasonGPUBusy}
 	b.UseState(func() api.BackgroundState { return bg })
 	embedding := 5
@@ -104,29 +107,35 @@ func checkLine(t *testing.T, lines []api.JobStatus, kind, state, reason string) 
 	}
 }
 
+// On the clock of a bubble (testing/synctest): the board's timer and the
+// wait for the last count take no wall time.
 func TestJobsProgressIsSentAtMostOnceASecondAndEndsWithTheLast(t *testing.T) {
-	b := NewJobBoard(memlib.New())
-	ev := &testkit.Events{}
-	b.Every = 200 * time.Millisecond
-	b.UseEmit(ev.Add)
-	l := b.Line(api.JobSearch, "")
-	l.Start(100)
-	start := time.Now()
-	for range 50 {
-		l.Add(1)
-	}
-	testkit.Eventually(t, "the last count is sent", func() bool {
-		last, _ := ev.Last(api.EvJobsProgress).(api.JobsProgress)
-		st, _ := lineIn(last.Jobs, api.JobSearch)
-		return st.Done == 50
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		b := NewJobBoard(memlib.New(), Unsettled())
+		ev := &testkit.Events{}
+		b.Every = 200 * time.Millisecond
+		b.UseEmit(ev.Add)
+		l := b.Line(api.JobSearch, "")
+		l.Start(100)
+		start := time.Now()
+		for range 50 {
+			l.Add(1)
+		}
+		testkit.Eventually(t, "the last count is sent", func() bool {
+			last, _ := ev.Last(api.EvJobsProgress).(api.JobsProgress)
+			st, _ := lineIn(last.Jobs, api.JobSearch)
+			return st.Done == 50
+		})
+		if n, most := ev.Count(api.EvJobsProgress), int(time.Since(start)/b.Every)+1; n > most {
+			t.Errorf("%d events in %s, at most %d", n, time.Since(start), most)
+		}
 	})
-	if n, most := ev.Count(api.EvJobsProgress), int(time.Since(start)/b.Every)+1; n > most {
-		t.Errorf("%d events in %s, at most %d", n, time.Since(start), most)
-	}
 }
 
 func TestRecentActivityKeepsTheLastTwentyPassesNewestFirst(t *testing.T) {
-	b := NewJobBoard(memlib.New())
+	t.Parallel()
+	b := NewJobBoard(memlib.New(), Unsettled())
 	b.Join = 0 // every pass a row of its own
 	ev := &testkit.Events{}
 	b.UseEmit(ev.Add)
@@ -158,7 +167,8 @@ func TestRecentActivityKeepsTheLastTwentyPassesNewestFirst(t *testing.T) {
 }
 
 func TestAFailedPassSaysSo(t *testing.T) {
-	b := NewJobBoard(memlib.New())
+	t.Parallel()
+	b := NewJobBoard(memlib.New(), Unsettled())
 	l := b.Line(api.JobCheck, "")
 	l.Start(0)
 	Checked(l, errors.New("damaged"))
@@ -177,15 +187,16 @@ func TestAFailedPassSaysSo(t *testing.T) {
 }
 
 func TestTheLastFinishOutlivesARestart(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
-	b := NewJobBoard(lib)
+	b := NewJobBoard(lib, Unsettled())
 	l := b.Line(api.JobDescribe, "pixai")
 	l.Start(0)
 	l.End(nil)
 	b.Line(api.JobPrune, "").Start(0)
 	b.Line(api.JobPrune, "").End(nil)
 
-	again := NewJobBoard(lib)
+	again := NewJobBoard(lib, Unsettled())
 	if err := again.Load(testkit.Ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -209,6 +220,7 @@ func TestTheLastFinishOutlivesARestart(t *testing.T) {
 }
 
 func TestTheJobsWithoutABoardReportToNoOne(t *testing.T) {
+	t.Parallel()
 	var l *JobLine
 	l.Start(3)
 	l.Add(1)

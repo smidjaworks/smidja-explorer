@@ -1,11 +1,12 @@
 // Package apptest holds what the tests of internal/app share (ADR 0069
 // §3): a context with an actor, the check of an error, a run of the app,
-// the code, reason and values of the UI's error, the events a test is
-// sent, a wait for a condition, and two looks at the disk. The first, the
-// events and the wait are internal/testkit's, named here as the tests of
-// internal/app call them. Only a _test file imports it (depguard
-// test-support); a test inside job, scans, counts or event, which depguard
-// keeps from importing it (app-job, app-leaves), uses internal/testkit.
+// a base on the fakes (base.go), the code, reason and values of the UI's
+// error, the events a test is sent, a wait for a condition, and two looks
+// at the disk. The first, the events and the wait are internal/testkit's,
+// named here as the tests of internal/app call them. Only a _test file
+// imports it (depguard test-support); a test inside job, scans, counts or
+// event, which depguard keeps from importing it (app-job, app-leaves),
+// uses internal/testkit.
 package apptest
 
 import (

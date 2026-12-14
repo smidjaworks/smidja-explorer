@@ -7,6 +7,7 @@ import (
 )
 
 func TestProblemsKeepTheLatestFew(t *testing.T) {
+	t.Parallel()
 	p := NewProblems()
 	for i := range problemsKept + 5 {
 		p.Add(api.ProblemScan, api.ScanFailed, string(rune('a'+i)))

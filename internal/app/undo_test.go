@@ -15,8 +15,9 @@ import (
 )
 
 // The "done when" of phase 3b's undo (ADR 0046 §3): a tagging of 500 files
-// through the review is one step, and undoing it and doing it again gives
-// back every row of the tags as it was, value for value, on SQLite.
+// (the merge rig's, 200 under -short) through the review is one step, and
+// undoing it and doing it again gives back every row of the tags as it
+// was, value for value, on SQLite.
 func TestUndoOfATaggingOf500FilesDoneWhen(t *testing.T) {
 	t.Parallel()
 	r := newMergeRig(t)
@@ -35,19 +36,19 @@ func TestUndoOfATaggingOf500FilesDoneWhen(t *testing.T) {
 	}
 	undo := newUndo(r.core)
 	hist, err := undo.History(10)
-	if err != nil || len(hist.Steps) != 1 || hist.Undo.Action != "review.confirm" || hist.Undo.Files != doneFiles ||
+	if err != nil || len(hist.Steps) != 1 || hist.Undo.Action != "review.confirm" || hist.Undo.Files != doneFiles() ||
 		hist.Undo.Args["tag"] != "portrait" || hist.Redo.ID != 0 {
 		t.Fatalf("the history after a confirm of %d files: %+v, %v", len(all), hist, err)
 	}
 	res, err := undo.Undo()
-	if err != nil || res.State != api.StepUndone || res.Reason != "" || res.Done != doneFiles {
+	if err != nil || res.State != api.StepUndone || res.Reason != "" || res.Done != doneFiles() {
 		t.Fatalf("undo: %+v, %v", res, err)
 	}
 	if got := tableRows(t, r.path, "file_tags"); !reflect.DeepEqual(got, before) {
 		t.Errorf("undone, %d rows differ from before the confirm", differing(got, before))
 	}
 	res, err = undo.Redo()
-	if err != nil || res.State != api.StepDone || res.Done != doneFiles {
+	if err != nil || res.State != api.StepDone || res.Done != doneFiles() {
 		t.Fatalf("redo: %+v, %v", res, err)
 	}
 	if got := tableRows(t, r.path, "file_tags"); !reflect.DeepEqual(got, after) {

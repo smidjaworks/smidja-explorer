@@ -6,6 +6,7 @@ import (
 )
 
 func TestHooksTellEveryOneAddedInOrder(t *testing.T) {
+	t.Parallel()
 	var h Hooks[int]
 	var got []string
 	h.Add(func(n int) { got = append(got, "a") })

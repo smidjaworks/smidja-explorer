@@ -44,6 +44,7 @@ func inOrder(t *testing.T, name string, revs []int64) {
 // Reports sent at once from many goroutines leave in the order of their
 // revisions, and Status says the revision of the last one.
 func TestSearchIndexEventsLeaveInTheOrderOfTheirRevisions(t *testing.T) {
+	t.Parallel()
 	x := NewSearchIndexer(memlib.New())
 	ev := &apptest.Events{}
 	x.Emit = ev.Add

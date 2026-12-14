@@ -12,6 +12,7 @@ import (
 	"reflib/internal/index"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/sqlitedb/dbtest"
 	"reflib/internal/testkit"
 )
 
@@ -101,10 +102,15 @@ func TestAWalkOf50000Files(t *testing.T) {
 }
 
 // TestAWalkOf5000Files is TestAWalkOf50000Files in every run of the tests,
-// with a report after each folder.
+// with a report after each folder; under -short its folders hold 50 files
+// each, 500 in all.
 func TestAWalkOf5000Files(t *testing.T) {
 	t.Parallel()
-	walkAndStop(t, 10, 500, 0)
+	files := 500
+	if testing.Short() {
+		files = 50
+	}
+	walkAndStop(t, 10, files, 0)
 }
 
 // walkAndStop makes folders × files files, walks them and stops the walk
@@ -115,12 +121,7 @@ func walkAndStop(t *testing.T, folders, files int, every time.Duration) {
 	total := folders * files
 	root := filepath.Join(t.TempDir(), "big")
 	timed(t, fmt.Sprintf("making %d files", total), func() { makeTree(t, root, folders, files) })
-	ctx := tctx
-	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = lib.Close() })
+	lib := dbtest.Opened(t, sqlitelib.Open, dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName))
 	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	core.Walks.Every = every
 	t.Cleanup(core.Walks.Close)

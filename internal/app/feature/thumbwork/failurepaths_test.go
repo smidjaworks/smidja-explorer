@@ -45,6 +45,7 @@ func (bt *backlogRig) job(t *testing.T, id c.JobID) c.Job {
 }
 
 func TestEachAnswerOfTheWorkerEndsAThumbnailJobInAStatedState(t *testing.T) {
+	t.Parallel()
 	werr := func(code string) error { return &c.WorkerError{Code: code, Message: code} }
 	cases := []struct {
 		err      error
@@ -82,6 +83,7 @@ func TestEachAnswerOfTheWorkerEndsAThumbnailJobInAStatedState(t *testing.T) {
 }
 
 func TestAWorkerThatStopsUnderAJobLeavesItForTheCrashCount(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogRig(t)
 	bt.maker.Err = worker.ErrStopped
 	j, err := bt.takeOne(t)
@@ -107,6 +109,7 @@ func (m *notFoundMaker) Thumbnail(context.Context, c.ThumbnailParams) (c.Thumbna
 // The jobs of a library folder that cannot be reached wait for it: none
 // fails for good, and the worker is not asked.
 func TestThumbnailJobsOfAnUnpluggedDriveWait(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogRig(t)
 	ctx := tctx
 	if err := os.Rename(bt.root, bt.root+"-away"); err != nil { // the drive is unplugged
@@ -138,6 +141,7 @@ func TestThumbnailJobsOfAnUnpluggedDriveWait(t *testing.T) {
 // A file whose folder cannot be reached is not refused for good: once its
 // drive is back, the thumbnail is asked for again.
 func TestAFileOnAnUnpluggedDriveIsNotRefused(t *testing.T) {
+	t.Parallel()
 	m := &notFoundMaker{}
 	th := NewThumbs(thumbs.NewMemory(), m, nil, platformtest.NewFake())
 	ctx := tctx

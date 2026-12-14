@@ -19,10 +19,15 @@ type SettleTimes struct {
 	in, out time.Duration
 }
 
-// LineSettle is every new board's settling. The tests of the app and of
-// this package run without it (SettleTimes{}); those of the settling set
-// it on their board.
-var LineSettle = SettleTimes{in: 2 * time.Second, out: 5 * time.Second}
+// lineSettle is every new board's settling, unless Unsettled says none.
+var lineSettle = SettleTimes{in: 2 * time.Second, out: 5 * time.Second}
+
+// BoardOption changes a board NewJobBoard makes.
+type BoardOption func(*JobBoard)
+
+// Unsettled makes a board whose lines show at once, without settling: the
+// tests that read a line's state as it changes.
+func Unsettled() BoardOption { return func(b *JobBoard) { b.settle = SettleTimes{} } }
 
 // jobRun is a line's passes shown as one steady Working.
 type jobRun struct {

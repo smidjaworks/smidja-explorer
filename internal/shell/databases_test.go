@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/library/sqlitelib"
+	"reflib/internal/sqlitedb/dbtest"
 	"reflib/internal/thumbs/sqlitethumbs"
 	"reflib/internal/vectors/sqlitevec"
 )
@@ -113,10 +114,10 @@ func TestTheAppOpensVectorsDBAt32KBPages(t *testing.T) {
 func TestTheLastVersionIsReadWithoutChangingTheLibrary(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), sqlitelib.FileName)
-	if got := lastVersion(path); got != "" {
+	if got := lastVersion(filepath.Join(t.TempDir(), sqlitelib.FileName)); got != "" {
 		t.Errorf("no library gave %q", got)
 	}
+	path := dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName)
 	lib, err := sqlitelib.Open(ctx, path)
 	if err != nil {
 		t.Fatal(err)

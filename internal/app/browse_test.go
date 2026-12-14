@@ -36,6 +36,14 @@ func newCore(t *testing.T) (*Core, *platformtest.Fake, string) {
 	return NewCore(memlib.New(), plat, plat, aRun()), plat, root
 }
 
+// newBareCore is newCore with no folder on disk, for the tests that use
+// neither the folder nor the fake platform.
+func newBareCore(t *testing.T) *Core {
+	t.Helper()
+	plat := platformtest.NewFake()
+	return NewCore(memlib.New(), plat, plat, aRun())
+}
+
 func TestOpenQueryRows(t *testing.T) {
 	t.Parallel()
 	ctx := tctx

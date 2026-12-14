@@ -6,8 +6,6 @@ import (
 	"testing"
 
 	"reflib/internal/app/apptest"
-	"reflib/internal/app/base"
-	"reflib/internal/index"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 )
@@ -16,7 +14,6 @@ import (
 var (
 	tctx = apptest.Ctx
 	must = apptest.Must
-	aRun = apptest.ARun
 	code = apptest.Code
 )
 
@@ -32,6 +29,6 @@ func newUndoing(t *testing.T) (*Undoing, *platformtest.Fake, string) {
 		must(t, os.WriteFile(p, []byte(body), 0o644))
 	}
 	lib, plat := memlib.New(), platformtest.NewFake()
-	b := &base.Base{Lib: lib, Plat: plat, Files: plat, Run: aRun(), Scan: &index.Scanner{Store: lib, Files: plat}}
+	b := apptest.NewBase(lib, plat, plat)
 	return NewUndoing(b), plat, root
 }

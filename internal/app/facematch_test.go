@@ -488,6 +488,7 @@ func TestARecogniserThatLeftLosesItsRulesAndItsEvidence(t *testing.T) {
 }
 
 func TestCentresChangeTheFitAlone(t *testing.T) {
+	t.Parallel()
 	one := FaceModels{Detector: faceDetector, Recogniser: faceRecogniser, Scale: faceScale, Steps: "s"}
 	split := one
 	split.Centres = classify.Centres{From: 8, Most: 3, Least: 3, Apart: 0.4}

@@ -10,6 +10,7 @@ import (
 // Each change sent carries the next revision; one held back by the
 // throttle uses none, and a read carries the revision of the last sent.
 func TestAPublishedStatesRevisionsIncrease(t *testing.T) {
+	t.Parallel()
 	var p Published[api.Exchange, *api.Exchange]
 	var sent []api.Exchange
 	p.Use(api.EvExchange, func(name string, data any) {

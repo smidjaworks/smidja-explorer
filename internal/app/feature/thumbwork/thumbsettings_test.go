@@ -5,7 +5,6 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
-	"reflib/internal/app/base"
 	"reflib/internal/app/setting"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
@@ -13,6 +12,7 @@ import (
 )
 
 func TestTheThumbnailSettingsAreChecked(t *testing.T) {
+	t.Parallel()
 	now := DefaultThumbSettings
 	cases := []struct {
 		size, quality int
@@ -41,6 +41,7 @@ func TestTheThumbnailSettingsAreChecked(t *testing.T) {
 }
 
 func TestStoredThumbnailSettingsAreLoadedAtStart(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core := newThumbwork(t)
 	if err := setting.Write(ctx, core.Lib, keyThumbSettings, ThumbSettings{Size: 256, Quality: 70}); err != nil {
@@ -66,7 +67,7 @@ func TestStoredThumbnailSettingsAreLoadedAtStart(t *testing.T) {
 func newThumbwork(t *testing.T) *Thumbwork {
 	t.Helper()
 	lib, plat := memlib.New(), platformtest.NewFake()
-	k := NewThumbwork(&base.Base{Lib: lib, Plat: plat, Files: plat, Run: aRun()})
+	k := NewThumbwork(apptest.NewBase(lib, plat, plat))
 	k.Thumbs = NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, plat)
 	return k
 }

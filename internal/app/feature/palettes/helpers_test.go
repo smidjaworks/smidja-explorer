@@ -6,5 +6,4 @@ import "reflib/internal/app/apptest"
 var (
 	tctx = apptest.Ctx
 	must = apptest.Must
-	aRun = apptest.ARun
 )

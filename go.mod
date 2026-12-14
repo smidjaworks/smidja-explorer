@@ -2,6 +2,8 @@ module reflib
 
 go 1.27
 
+ignore ./frontend/node_modules
+
 require (
 	github.com/eliben/go-sentencepiece v0.7.0
 	github.com/go-ole/go-ole v1.3.0

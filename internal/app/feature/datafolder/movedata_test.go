@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/app/base"
+	"reflib/internal/app/apptest"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/sqlitedb"
@@ -106,7 +106,7 @@ func TestAFailedCheckLeavesNoLibraryBehindAndDeletesNothing(t *testing.T) {
 func movingData(t *testing.T) (d *Data, plat *platformtest.Fake, restarted *int) {
 	t.Helper()
 	plat = platformtest.NewFake()
-	d = NewData(&base.Base{Lib: memlib.New(), Plat: plat, Files: plat, Run: aRun()})
+	d = NewData(apptest.NewBase(memlib.New(), plat, plat))
 	d.DataDir = dataFolderWith(t)
 	d.Folder = DataFolder{Path: d.DataDir, Default: d.DataDir}
 	n := 0

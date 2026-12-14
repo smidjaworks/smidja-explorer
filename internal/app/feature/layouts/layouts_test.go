@@ -79,6 +79,7 @@ func (l *layoutLib) layoutOf(t *testing.T, id c.FileID) ([]byte, bool) {
 
 // A file read for the first time gets its layout from the worker's greys.
 func TestTheGreysOfAProbeMakeALayout(t *testing.T) {
+	t.Parallel()
 	l := newLayoutLib(t)
 	grey := make([]byte, layout.GreySide*layout.GreySide)
 	for i := range grey {
@@ -102,6 +103,7 @@ func TestTheGreysOfAProbeMakeALayout(t *testing.T) {
 // the thumbnail; one that cannot be read gets an empty map, so it is not
 // read again; a video and a file deleted get none.
 func TestTheLayoutJobFillsInTheLibrary(t *testing.T) {
+	t.Parallel()
 	l := newLayoutLib(t)
 	pic, broken, video, gone := l.file(t, "a.webp", c.KindImage), l.file(t, "b.png", c.KindImage),
 		l.file(t, "c.mp4", c.KindVideo), l.file(t, "d.png", c.KindImage)
@@ -135,6 +137,7 @@ func TestTheLayoutJobFillsInTheLibrary(t *testing.T) {
 
 // A pass waits while the work is held and ends with its context.
 func TestTheLayoutJobWaitsWhileHeld(t *testing.T) {
+	t.Parallel()
 	l := newLayoutLib(t)
 	id := l.file(t, "a.webp", c.KindImage)
 	must(t, l.store.Put(tctx, id, c.ThumbNormal, "v1", l.webpPic))

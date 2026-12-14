@@ -160,7 +160,8 @@ func newToolRig(t *testing.T, run *extensions.Run) (*toolRig, string) {
 	lib := memlib.New()
 	plat := &toolPlat{Fake: platformtest.NewFake()}
 	dir, data := t.TempDir(), t.TempDir()
-	b := &base.Base{Lib: lib, Files: plat, Plat: plat, DataDir: data, Version: "0.1.0", Emit: (&apptest.Events{}).Add}
+	b := apptest.NewBase(lib, plat, plat)
+	b.DataDir, b.Version, b.Emit = data, "0.1.0", (&apptest.Events{}).Add
 	x := NewExtensions(b, lib)
 	x.Log = &memLog{}
 	x.Timeouts = map[string]time.Duration{extensions.Handshake: slow, extensions.HookAction: slow}

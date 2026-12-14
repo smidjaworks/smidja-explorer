@@ -34,6 +34,7 @@ func putLayouts(t *testing.T, l *lookalikeLib, level byte, files ...c.FileID) {
 // Find similar by layout finds the files of the same layout first, in its
 // scope, counting the files whose layout is not read; it needs no model.
 func TestFindSimilarByLayoutFindsTheSameLayoutFirst(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	all := idsIn(t, l.Lib, l.Root)
@@ -54,6 +55,7 @@ func TestFindSimilarByLayoutFindsTheSameLayoutFirst(t *testing.T) {
 
 // Without a layout of the files asked about nothing is looked for.
 func TestFindSimilarByLayoutWithoutALayoutSaysSo(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	_, err := svc.FindSimilarByLayout(tctx, api.SimilarQuery{Files: []int64{int64(l.Clusters[0][0])}})
@@ -64,6 +66,7 @@ func TestFindSimilarByLayoutWithoutALayoutSaysSo(t *testing.T) {
 
 // Why it is here: the two layouts, the score and the cells apart most.
 func TestLayoutWhyShowsTheTwoLayouts(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	a, b := l.Clusters[0][0], l.Clusters[0][1]
@@ -84,6 +87,7 @@ func TestLayoutWhyShowsTheTwoLayouts(t *testing.T) {
 // A look-alike group's files say their layout likeness to the medoid when
 // both are read; -1 otherwise and for the medoid.
 func TestAGroupsFilesSayTheirLayout(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.look)
 	must(t, l.look.Refresh(tctx))

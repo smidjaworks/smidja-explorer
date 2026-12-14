@@ -33,6 +33,7 @@ func (f fixedFinder) Find(_ context.Context, _ []c.SequencePicture, _ func(a, b 
 }
 
 func TestALookSuggestsMaybesTheBackgroundKeeps(t *testing.T) {
+	t.Parallel()
 	s := newSeqLibWith(t)
 	s.images(t, map[string]int{"a.png": 0, "b.png": 200, "c.png": 400})
 	unsure := fixedFinder{set: []c.FileID{s.ids["a.png"], s.ids["b.png"]}, sure: 0.6}
@@ -74,6 +75,7 @@ func (s *seqLib) suggestedCount(t *testing.T) int {
 }
 
 func TestExplainSaysEachClueAndTheSum(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1, "tree.png": 2})
 	got, err := s.api.Explain([]int64{int64(s.ids["knight_rough.png"]), int64(s.ids["knight_final.png"]), int64(s.ids["tree.png"])})
@@ -101,6 +103,7 @@ func TestExplainSaysEachClueAndTheSum(t *testing.T) {
 }
 
 func TestTheTableIsFittedOnTheAnswers(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.core.DataDir = t.TempDir()
 	names := map[string]int{}
@@ -157,6 +160,7 @@ func (s *seqLib) recordSynthetic(t *testing.T, n int) {
 }
 
 func TestASidecarWrittenIsNoReasonToLookAgain(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1})
 	s.pass(t)
@@ -177,6 +181,7 @@ func TestASidecarWrittenIsNoReasonToLookAgain(t *testing.T) {
 }
 
 func TestAnUnreadableTableRecordIsTheStartingTable(t *testing.T) {
+	t.Parallel()
 	s := newSeqLib(t)
 	s.core.DataDir = t.TempDir()
 	must(t, os.WriteFile(filepath.Join(s.core.DataDir, datafiles.SequenceRules), []byte("{not json"), 0o600))

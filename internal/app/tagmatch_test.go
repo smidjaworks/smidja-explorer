@@ -73,7 +73,7 @@ func TestScoringSaysHowEachTagIsScored(t *testing.T) {
 
 func TestScoringWithoutAnEmbedderIsEmpty(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	got, err := NewTagService(core).Scoring()
 	if err != nil || got.Embedder != "" || len(got.Tags) != 0 {
 		t.Errorf("got %+v, %v", got, err)

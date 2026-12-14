@@ -5,10 +5,8 @@ import (
 	"reflect"
 	"slices"
 	"testing"
-	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/app/event"
 )
 
 // idEvents are the IDsChanged events sent under one name.
@@ -84,8 +82,13 @@ func TestTagChangesAreAnnounced(t *testing.T) {
 	if err := tags.Add([]int64{a}, 9999); err == nil {
 		t.Fatal("an unknown tag was put on")
 	}
-	time.Sleep(2 * event.HubEvery)
-	if n := ev.Count(api.EvTagsChanged); n != 2 {
-		t.Errorf("a refused change was announced: %d events", n)
+	// The hub gathers a change as it is made: had the refused one been
+	// announced, the next event would name file a too, or come after it.
+	if err := tags.Add([]int64{b}, red.ID); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "tags.changed after putting back", func() bool { return ev.Count(api.EvTagsChanged) >= 3 })
+	if n, got := ev.Count(api.EvTagsChanged), idEvents(ev, api.EvTagsChanged)[2]; n != 3 || !reflect.DeepEqual(got.IDs, []int64{b}) {
+		t.Errorf("a refused change was announced: %d events, the third %+v", n, got)
 	}
 }

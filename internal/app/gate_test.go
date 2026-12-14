@@ -8,7 +8,7 @@ import (
 
 func TestBootOpensTheGate(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	ev := &events{}
 	core.Gate = NewGate(ev.Add)
 	core.Gate.Emit(api.EvBackgroundState, nil)

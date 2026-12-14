@@ -113,7 +113,7 @@ func TestAWorkerThatGoesAwayIsAProblem(t *testing.T) {
 
 func TestLicencesListTheBuildWithTheirTexts(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	got, err := NewAppService("1.2.3", nil, core).Licences()
 	if err != nil {
 		t.Fatal(err)

@@ -5,15 +5,14 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"reflib/internal/app/apptest"
-	"reflib/internal/app/base"
 	"reflib/internal/app/job"
-	"reflib/internal/index"
+	"reflib/internal/library/memlib"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/sqlitedb/dbtest"
 
 	c "reflib/internal/contracts"
 )
@@ -21,7 +20,6 @@ import (
 var (
 	tctx       = apptest.Ctx
 	must       = apptest.Must
-	aRun       = apptest.ARun
 	writeFiles = apptest.WriteFiles
 )
 
@@ -29,7 +27,7 @@ var (
 // of a move, which the assembly hands the exchanges.
 const hashLimit = 1 << 30
 
-// exportRig is a library on SQLite in a data folder of its own, over one
+// exportRig is a library in a data folder of its own, over one
 // library folder of generated files, listed and hashed, with the export
 // and the import over its base as the assembly makes them.
 type exportRig struct {
@@ -39,26 +37,33 @@ type exportRig struct {
 
 func newExportRig(t *testing.T, root string) *exportRig {
 	t.Helper()
+	return newExportRigOn(t, root, memlib.New())
+}
+
+// newExportRigOn is newExportRig on lib: the done-when's round trip runs
+// on SQLite, the other tests on the library in memory.
+func newExportRigOn(t *testing.T, root string, lib c.Library) *exportRig {
+	t.Helper()
 	ctx := tctx
 	data := t.TempDir()
-	lib, err := sqlitelib.Open(ctx, filepath.Join(data, sqlitelib.FileName))
-	must(t, err)
-	t.Cleanup(func() { _ = lib.Close() })
 	files := platformtest.NewFake()
-	b := &base.Base{
-		Lib: lib, Plat: platformtest.NewFake(), Files: files, Run: aRun(),
-		Scan: &index.Scanner{Store: lib, Files: files}, Jobs: job.NewJobBoard(lib),
-		DataDir: data, Version: "0.3.0", // no Scans: the folders are listed here, not in the background
-	}
+	b := apptest.NewBase(lib, platformtest.NewFake(), files)
+	b.Jobs, b.DataDir, b.Version = job.NewJobBoard(lib), data, "0.3.0" // no Scans: the folders are listed here, not in the background
 	x := NewExchanges(b)
 	x.HashLimit = hashLimit
 	x.AddLibrary = func(ctx context.Context, path string) error { return markLibrary(ctx, lib, path) }
 	r := &exportRig{core: x, root: root}
 	must(t, markLibrary(ctx, lib, root))
-	_, err = b.Scan.ScanTree(ctx, root, nil)
+	_, err := b.Scan.ScanTree(ctx, root, nil)
 	must(t, err)
 	hashAll(t, lib)
 	return r
+}
+
+// onSQLite is a library.db of the test's own.
+func onSQLite(t *testing.T) c.Library {
+	t.Helper()
+	return dbtest.Opened(t, sqlitelib.Open, dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName))
 }
 
 // markLibrary makes the folder a library folder, as browse's addLibrary

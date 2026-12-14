@@ -37,6 +37,7 @@ func newDescriptionLib(t *testing.T) *descriptionLib {
 }
 
 func TestWithoutATextModelThereAreNoDescriptionGroups(t *testing.T) {
+	t.Parallel()
 	g := NewDescriptionGroups(newBase(memlib.New()), nil, nil)
 	if _, err := g.Page(tctx, "", 0, 10); reason(err) != api.ReasonNoTextModel {
 		t.Errorf("groups without a text model: %v", err)
@@ -51,6 +52,7 @@ func TestWithoutATextModelThereAreNoDescriptionGroups(t *testing.T) {
 // text store alone, kept there under the text model, with a τ of their
 // own: the pictures' groups and τ stay as they were.
 func TestDescriptionGroupsAreMadeInTheirOwnSpace(t *testing.T) {
+	t.Parallel()
 	l := newDescriptionLib(t)
 	must(t, l.groups.Refresh(tctx))
 	page, err := l.groups.Page(tctx, api.LookalikesLargest, 0, 100)

@@ -48,6 +48,7 @@ func found(t *testing.T, k *Browser, text string) []c.FileID {
 }
 
 func TestTheIndexerMakesTheIndexAgainForANewVersion(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib := memlib.New()
 	k, _ := newBrowser(t, lib)
@@ -92,6 +93,7 @@ func TestTheIndexerMakesTheIndexAgainForANewVersion(t *testing.T) {
 
 // A leading "Best match" or "Your order" reaches the store as itself.
 func TestSearchOrderKeepsTheLeadingKey(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{api.SortMatch, api.SortPosition} {
 		got := searchOrderIn([]api.SortBy{{Key: key, Ascending: true}, {Key: "name", Ascending: true}})
 		if len(got) == 0 || string(got[0].Key) != key {

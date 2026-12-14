@@ -255,7 +255,7 @@ func TestACardThatCannotBeReadHoldsNothing(t *testing.T) {
 func TestTheRulesAreStoredMadeSoundAndLoaded(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	if r, err := storedBackgroundRules(ctx, core.Lib); err != nil || !r.Equal(DefaultBackgroundRules) {
 		t.Errorf("before any change: %+v, %v", r, err)
 	}

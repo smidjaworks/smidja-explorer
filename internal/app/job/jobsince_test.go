@@ -12,7 +12,7 @@ import (
 // sinceBoard is a board on a clock the test moves, with the background
 // state bg says.
 func sinceBoard(bg *api.BackgroundState) (*JobBoard, *time.Time) {
-	b := NewJobBoard(memlib.New())
+	b := NewJobBoard(memlib.New(), Unsettled())
 	clock := time.UnixMilli(1_000_000)
 	b.now = func() time.Time { return clock }
 	b.UseState(func() api.BackgroundState { return *bg })
@@ -42,6 +42,7 @@ func checkSince(t *testing.T, b *JobBoard, kind string, want time.Time, what str
 }
 
 func TestAPausedLineKeepsItsSinceWhileThePauseLasts(t *testing.T) {
+	t.Parallel()
 	bg := api.BackgroundState{Light: "run", Heavy: "run", PausedKinds: []string{}}
 	b, clock := sinceBoard(&bg)
 	l := b.Line(api.JobLookalike, "")
@@ -69,6 +70,7 @@ func TestAPausedLineKeepsItsSinceWhileThePauseLasts(t *testing.T) {
 }
 
 func TestAHeldLineStartsItsSinceAgainWhenTheReasonChanges(t *testing.T) {
+	t.Parallel()
 	bg := api.BackgroundState{Light: "run", Heavy: "paused", HeavyReason: api.ReasonGPUBusy, PausedKinds: []string{}}
 	b, clock := sinceBoard(&bg)
 	b.Models = func(context.Context) ([]api.JobStatus, error) {
@@ -88,6 +90,7 @@ func TestAHeldLineStartsItsSinceAgainWhenTheReasonChanges(t *testing.T) {
 }
 
 func TestAWaitingLineIsDatedByWhatItWaitsFor(t *testing.T) {
+	t.Parallel()
 	bg := api.BackgroundState{Light: "run", Heavy: "run", PausedKinds: []string{}}
 	b, clock := sinceBoard(&bg)
 	l := b.Line(api.JobCensus, "")

@@ -84,6 +84,10 @@ type Backlog struct {
 	// Keep is told the owner's pause each time it changes, to keep it
 	// across a restart (ownerpause.go). nil keeps nothing.
 	Keep func(OwnerPause)
+	// Waits is called each time the loop has looked at its turn and waits
+	// for a kick: paused, held or the worker not ready. nil calls nothing.
+	// Set it before Start.
+	Waits func()
 
 	job.Loop
 	stateRevs event.Sequence // of background.state
@@ -220,6 +224,9 @@ func (b *Backlog) waitTurn(ctx context.Context) bool {
 		}
 		if !b.thumbsHeld() && b.ready() {
 			return true
+		}
+		if b.Waits != nil {
+			b.Waits()
 		}
 		if !b.Wait(ctx, 0) {
 			return false

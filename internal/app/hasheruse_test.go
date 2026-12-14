@@ -9,8 +9,6 @@ import (
 	"testing"
 
 	"reflib/internal/app/feature/thumbwork"
-	"reflib/internal/library/memlib"
-	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -84,7 +82,7 @@ func TestMovedVideosAndTGAsKeepTheirTags(t *testing.T) {
 // the hasher, as the owner's pause does, while it is set.
 func hashedCore(t *testing.T) (*Core, *thumbwork.Hasher, *atomic.Bool, string) {
 	t.Helper()
-	core := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
+	core := newBareCore(t)
 	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), contentMaker{}, core.Lib, core.Files)
 	hash := thumbwork.NewHasher(core.Lib, core.Files, aRun())
 	held := &atomic.Bool{}

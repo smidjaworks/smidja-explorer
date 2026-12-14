@@ -115,6 +115,7 @@ func (r *countRig) mark(seq uint64) {
 // A burst of a hundred marks in 50 ms is counted once, 200 ms after its
 // last mark.
 func TestABurstIsCountedOnce(t *testing.T) {
+	t.Parallel()
 	r := newCountRig(t)
 	r.first(t)
 	for i := range 100 {
@@ -138,6 +139,7 @@ func TestABurstIsCountedOnce(t *testing.T) {
 
 // A merge that marks every 100 ms for 5 s has its counts once a second.
 func TestAMergeIsCountedOnceASecond(t *testing.T) {
+	t.Parallel()
 	r := newCountRig(t)
 	r.first(t)
 	var at []time.Duration
@@ -164,6 +166,7 @@ func TestAMergeIsCountedOnceASecond(t *testing.T) {
 // A mark during a recount has it counted once more, after it, never two at
 // once.
 func TestAMarkDuringARecountCountsOnceMore(t *testing.T) {
+	t.Parallel()
 	r := newCountRig(t)
 	r.first(t)
 	r.lib.mu.Lock()
@@ -194,6 +197,7 @@ func TestAMarkDuringARecountCountsOnceMore(t *testing.T) {
 
 // Ten reads before the first value make one store call; all get its value.
 func TestTheFirstReadIsShared(t *testing.T) {
+	t.Parallel()
 	mem := memlib.New()
 	lib := &reviewSpy{Library: mem, hold: make(chan struct{}), entered: make(chan struct{}, 1)}
 	k := NewCounts(lib)
@@ -226,6 +230,7 @@ func TestTheFirstReadIsShared(t *testing.T) {
 // After a write with sequence S and a recount that started after it, every
 // read returns a value as of S or later, the store's own.
 func TestACountIsNeverStaleAfterItsRecount(t *testing.T) {
+	t.Parallel()
 	r := newCountRig(t)
 	ids, tags := reviewLibrary(t, r.mem)
 	r.first(t)
@@ -279,6 +284,7 @@ func reviewLibrary(t *testing.T, lib *memlib.Library) ([]c.FileID, []c.TagID) {
 // An unchanged value sends nothing; a changed one sends one event with
 // only what changed.
 func TestOnlyWhatChangedIsSent(t *testing.T) {
+	t.Parallel()
 	r := newCountRig(t)
 	ids, tags := reviewLibrary(t, r.mem)
 	r.first(t)
@@ -307,6 +313,7 @@ func TestOnlyWhatChangedIsSent(t *testing.T) {
 // An answer's counts are sent once the recount is as of it, even when they
 // are the ones sent last: the review screen waits for them.
 func TestAnAnswerHasItsCountsSent(t *testing.T) {
+	t.Parallel()
 	r := newCountRig(t)
 	r.first(t)
 	r.mark(1)
@@ -321,6 +328,7 @@ func TestAnAnswerHasItsCountsSent(t *testing.T) {
 
 // Stopping cancels the recount that runs, and nothing is sent after.
 func TestStoppingCancelsTheRecount(t *testing.T) {
+	t.Parallel()
 	r := newCountRig(t)
 	r.lib.hold, r.lib.entered = make(chan struct{}), make(chan struct{}, 1)
 	r.k.clock = wallClock{}
@@ -344,6 +352,7 @@ func TestStoppingCancelsTheRecount(t *testing.T) {
 // The sites come with their values and the tag uses are named, each only
 // when a recount changed the value held (ADR 0051 §4, step 3).
 func TestSitesAndTagUsesAreSentWhenTheyChange(t *testing.T) {
+	t.Parallel()
 	r := newCountRig(t)
 	ids, tags := reviewLibrary(t, r.mem)
 	r.first(t)
@@ -375,6 +384,7 @@ func TestSitesAndTagUsesAreSentWhenTheyChange(t *testing.T) {
 // and counted behind the read; a view with a search is counted at each read
 // (ADR 0051 §5, step 4).
 func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
+	t.Parallel()
 	r := newCountRig(t)
 	ids, tags := reviewLibrary(t, r.mem)
 	r.first(t)
@@ -417,6 +427,7 @@ func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
 // the scanner answers under its own lock, and a write it makes under that
 // lock tells the counts, which takes theirs. Run it with -race too.
 func TestTheStartAsksForHiddenFilesOutsideItsLock(t *testing.T) {
+	t.Parallel()
 	r := newCountRig(t)
 	var scanMu sync.Mutex
 	asked := make(chan struct{})

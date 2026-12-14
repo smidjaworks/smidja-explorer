@@ -46,7 +46,7 @@ func TestAMergePassCountsItsNewSuggestions(t *testing.T) {
 	}
 	r.run(t)
 	r.merge.Line.End(nil)
-	if passes = r.core.Jobs.Activity(api.ActivityKept); len(passes) < 2 || passes[0].Made != 0 || passes[0].Files != doneFiles {
+	if passes = r.core.Jobs.Activity(api.ActivityKept); len(passes) < 2 || passes[0].Made != 0 || passes[0].Files != doneFiles() {
 		t.Errorf("a pass again over the same evidence: %+v", passes[0])
 	}
 }

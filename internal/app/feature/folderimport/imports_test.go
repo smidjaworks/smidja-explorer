@@ -9,6 +9,7 @@ import (
 // A look that ends after a copy started never takes the copy's phase
 // away: Stop and the result follow the phase (review GA-1).
 func TestALookEndingAfterTheCopyStartedKeepsCopying(t *testing.T) {
+	t.Parallel()
 	var x folderImports
 	x.set(true, func(f *api.FolderImport) { f.Phase = api.FolderImportCopying })
 	x.ready(&importPlan{})

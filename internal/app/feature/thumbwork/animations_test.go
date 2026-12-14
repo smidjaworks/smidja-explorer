@@ -16,6 +16,7 @@ import (
 )
 
 func TestOnlyAGIFOrAWebPOfTwoFramesOrMoreHasALength(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		format string
 		frames int
@@ -39,6 +40,7 @@ func TestOnlyAGIFOrAWebPOfTwoFramesOrMoreHasALength(t *testing.T) {
 }
 
 func TestOnlyTheLastAnimationsAreKept(t *testing.T) {
+	t.Parallel()
 	store := thumbs.NewMemory()
 	th := NewThumbs(store, &bigMaker{}, nil, platformtest.NewFake())
 	th.AnimationCap = 4 * bigPreview
@@ -141,6 +143,7 @@ func durationOf(t *testing.T, lib *memlib.Library, id c.FileID) int64 {
 }
 
 func TestTheSweepSetsTheLengthOfTheAnimationsReadBefore(t *testing.T) {
+	t.Parallel()
 	lib, ids := animLib(t, "animated.gif", "animated.webp", "still.gif", "broken.gif", "photo.png", "animated-unread.gif")
 	headers := &fakeHeaders{}
 	sweep := NewAnimationSweep(lib, headers, platformtest.NewFake(), aRun(), nil)
@@ -168,6 +171,7 @@ func TestTheSweepSetsTheLengthOfTheAnimationsReadBefore(t *testing.T) {
 // A sweep the worker's end stopped goes on after the last page it kept,
 // at the next start.
 func TestAStoppedSweepGoesOnWhereItWas(t *testing.T) {
+	t.Parallel()
 	lib, ids := animLib(t, "animated-1.gif", "animated-2.gif")
 	gone := &fakeHeaders{err: context.DeadlineExceeded}
 	if err := NewAnimationSweep(lib, gone, platformtest.NewFake(), aRun(), nil).Run(tctx); err == nil {
@@ -187,6 +191,7 @@ func TestAStoppedSweepGoesOnWhereItWas(t *testing.T) {
 }
 
 func TestAHeldSweepWaits(t *testing.T) {
+	t.Parallel()
 	lib, _ := animLib(t, "animated.gif")
 	headers := &fakeHeaders{}
 	ctx, cancel := context.WithCancel(tctx)

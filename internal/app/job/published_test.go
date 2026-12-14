@@ -8,6 +8,7 @@ import (
 // A run begins once: a second begin is refused until the first ends, and
 // the end ends its context.
 func TestAOneRunRefusesASecondStart(t *testing.T) {
+	t.Parallel()
 	var r OneRun
 	ctx, ok := r.begin(context.Background())
 	if !ok || !r.Running() {
@@ -28,6 +29,7 @@ func TestAOneRunRefusesASecondStart(t *testing.T) {
 // A run on a group ends when the group stops, and nothing runs on a
 // stopped group.
 func TestAOneRunEndsWithItsGroup(t *testing.T) {
+	t.Parallel()
 	var life Group
 	var r OneRun
 	ctx, _ := r.begin(context.Background())

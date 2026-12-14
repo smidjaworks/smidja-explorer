@@ -13,6 +13,7 @@ import (
 var built = New(guidefiles.Files)
 
 func TestEveryArticleReadsInBothLanguages(t *testing.T) {
+	t.Parallel()
 	if err := built.Check(); err != nil {
 		t.Fatal(err)
 	}
@@ -31,6 +32,7 @@ func TestEveryArticleReadsInBothLanguages(t *testing.T) {
 // Every link between articles names one the guide has, and so does every article ID the UI names (F1, Learn
 // more, the Help menu): a renamed article fails here, in both languages (board 139, D7).
 func TestEveryLinkNamesAnArticle(t *testing.T) {
+	t.Parallel()
 	for _, l := range Langs {
 		b, _ := built.book(l)
 		for _, a := range b.articles {
@@ -80,6 +82,7 @@ func walk(bs []api.GuideBlock, f func(api.GuideRun)) {
 }
 
 func TestSearchRanksAndMarks(t *testing.T) {
+	t.Parallel()
 	hits, err := built.Search("en", "ctrl+z")
 	if err != nil || len(hits) == 0 || hits[0].ID != "guide.undo" {
 		t.Fatalf("ctrl+z: %v %v, want Undo first", hits, err)
@@ -98,6 +101,7 @@ func TestSearchRanksAndMarks(t *testing.T) {
 }
 
 func TestArticleNotThere(t *testing.T) {
+	t.Parallel()
 	if _, ok, err := built.Article("cs", "guide.nothing", ""); ok || err != nil {
 		t.Errorf("an unknown ID: %v %v", ok, err)
 	}

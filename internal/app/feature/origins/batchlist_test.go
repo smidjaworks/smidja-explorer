@@ -14,6 +14,7 @@ import (
 
 // When starts at local midnight; a week on Monday, Sunday too.
 func TestWhenFrom(t *testing.T) {
+	t.Parallel()
 	loc := time.FixedZone("here", 3600)
 	day := func(m time.Month, d int) time.Time { return time.Date(2026, m, d, 0, 0, 0, 0, loc) }
 	wed := time.Date(2026, 12, 2, 15, 4, 0, 0, loc)
@@ -40,6 +41,7 @@ func TestWhenFrom(t *testing.T) {
 
 // Months count the batches by their local month, in the list's order.
 func TestBatchMonths(t *testing.T) {
+	t.Parallel()
 	loc := time.FixedZone("here", 2*3600)
 	at := func(m time.Month, d, h int) time.Time { return time.Date(2026, m, d, h, 0, 0, 0, time.UTC) }
 	briefs := []c.BatchBrief{{StartedAt: at(10, 31, 23)}, {StartedAt: at(11, 2, 1)}, {StartedAt: at(10, 3, 1)}}
@@ -57,6 +59,7 @@ func TestBatchMonths(t *testing.T) {
 // The tab's summary counts what the query picks and every batch by site;
 // its rows are named as the sidebar's.
 func TestSourceServiceBatchList(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	k := newRig(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	root := filepath.Join(t.TempDir(), "Refs")

@@ -3,12 +3,14 @@ package job
 import (
 	"context"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
 // Kicks while the loop works are one: the wait after takes one, and the
 // one after that waits for the time.
 func TestALoopsKicksCoalesce(t *testing.T) {
+	t.Parallel()
 	l := NewLoop("", nil)
 	l.Kick()
 	l.Kick()
@@ -25,6 +27,7 @@ func TestALoopsKicksCoalesce(t *testing.T) {
 // A wait returns on a kick, on the time, and false once ctx ends; a wait
 // without a time waits for a kick alone.
 func TestALoopsWaitEnds(t *testing.T) {
+	t.Parallel()
 	l := NewLoop("", nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() {
@@ -52,6 +55,7 @@ func TestALoopsWaitEnds(t *testing.T) {
 
 // Stop ends the loop's context and waits for it; nothing starts after.
 func TestALoopsStopEndsIt(t *testing.T) {
+	t.Parallel()
 	l := NewLoop("", nil)
 	ended := make(chan struct{})
 	l.start(func(ctx context.Context) {
@@ -78,32 +82,35 @@ func TestALoopsStopEndsIt(t *testing.T) {
 // the slowest of them, not the sum (the quit that took long while a batch
 // ran).
 func TestHaltedLoopsWindDownTogether(t *testing.T) {
-	const loops, unwind = 5, 200 * time.Millisecond
-	all := make([]Loop, loops)
-	for i := range all {
-		all[i] = NewLoop("", nil)
-		all[i].start(func(ctx context.Context) {
-			<-ctx.Done()
-			time.Sleep(unwind) // the batch it was on, put back
-		})
-	}
-	began := time.Now()
-	for i := range all {
-		all[i].Halt()
-	}
-	if took := time.Since(began); took > unwind/2 {
-		t.Errorf("Halt waited: %s", took)
-	}
-	for i := range all {
-		all[i].Stop()
-	}
-	if took := time.Since(began); took < unwind || took > 3*unwind {
-		t.Errorf("the loops ended after %s, want about %s, not %s", took, unwind, loops*unwind)
-	}
-	ran := false
-	all[0].start(func(context.Context) { ran = true })
-	all[0].Stop()
-	if ran {
-		t.Error("a loop started after Halt")
-	}
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		const loops, unwind = 5, 200 * time.Millisecond
+		all := make([]Loop, loops)
+		for i := range all {
+			all[i] = NewLoop("", nil)
+			all[i].start(func(ctx context.Context) {
+				<-ctx.Done()
+				time.Sleep(unwind) // the batch it was on, put back
+			})
+		}
+		began := time.Now()
+		for i := range all {
+			all[i].Halt()
+		}
+		if took := time.Since(began); took > unwind/2 {
+			t.Errorf("Halt waited: %s", took)
+		}
+		for i := range all {
+			all[i].Stop()
+		}
+		if took := time.Since(began); took < unwind || took > 3*unwind {
+			t.Errorf("the loops ended after %s, want about %s, not %s", took, unwind, loops*unwind)
+		}
+		ran := false
+		all[0].start(func(context.Context) { ran = true })
+		all[0].Stop()
+		if ran {
+			t.Error("a loop started after Halt")
+		}
+	})
 }

@@ -3,7 +3,6 @@ package thumbwork
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -12,6 +11,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
+	"reflib/internal/sqlitedb/dbtest"
 	"reflib/internal/thumbs"
 	"reflib/internal/thumbs/sqlitethumbs"
 
@@ -23,6 +23,7 @@ func newSweeper(lib c.FileLookup, store c.ThumbStore) sweeper {
 }
 
 func TestTheSweepDeletesOrphansAndKeepsMissingFiles(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib, ids := sweepLib(t)
 	store := thumbs.NewMemory()
@@ -50,6 +51,7 @@ func TestTheSweepDeletesOrphansAndKeepsMissingFiles(t *testing.T) {
 }
 
 func TestTheSweepPagesThroughMoreThanOneChunk(t *testing.T) {
+	t.Parallel()
 	lib, ids := sweepLib(t)
 	store := thumbs.NewMemory()
 	orphans := make([]c.FileID, 2*sweepChunk+10)
@@ -68,6 +70,7 @@ func TestTheSweepPagesThroughMoreThanOneChunk(t *testing.T) {
 }
 
 func TestTheSweepWaitsWhileBackgroundWorkIsHeld(t *testing.T) {
+	t.Parallel()
 	lib, _ := sweepLib(t)
 	store := thumbs.NewMemory()
 	putThumbs(t, store, 1, 9001)
@@ -91,15 +94,16 @@ func TestTheSweepWaitsWhileBackgroundWorkIsHeld(t *testing.T) {
 }
 
 func TestTheSweepCompactsThumbsDB(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib, ids := sweepLib(t)
-	store, err := sqlitethumbs.Open(ctx, filepath.Join(t.TempDir(), sqlitethumbs.FileName))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = store.Close() })
+	store := dbtest.Opened(t, sqlitethumbs.Open, dbtest.Template(t, sqlitethumbs.Open, sqlitethumbs.FileName))
 	putThumbs(t, store, 20_000, ids...)
-	orphans := make([]c.FileID, 60)
+	n := 60
+	if testing.Short() {
+		n = 15
+	}
+	orphans := make([]c.FileID, n)
 	for i := range orphans {
 		orphans[i] = c.FileID(1000 + i)
 	}
@@ -107,16 +111,17 @@ func TestTheSweepCompactsThumbsDB(t *testing.T) {
 	full, _ := store.Space(ctx)
 
 	run, err := newSweeper(lib, store).run(ctx)
-	if err != nil || run.Files != 60 || run.Bytes < 60*20_000 {
-		t.Fatalf("run: %+v, %v; want 60 files and at least 1,200,000 bytes", run, err)
+	if err != nil || run.Files != n || run.Bytes < int64(n)*20_000 {
+		t.Fatalf("run: %+v, %v; want %d files and at least %d bytes", run, err, n, n*20_000)
 	}
 	got, _ := store.Space(ctx)
-	if got.Free != 0 || got.Bytes > full.Bytes-60*20_000 {
+	if got.Free != 0 || got.Bytes > full.Bytes-int64(n)*20_000 {
 		t.Errorf("thumbs.db after: %d bytes, %d free; was %d", got.Bytes, got.Free, full.Bytes)
 	}
 }
 
 func TestCompactionIsWorthItForMuchRoomOrAFifth(t *testing.T) {
+	t.Parallel()
 	const mb = 1 << 20
 	for _, tc := range []struct {
 		bytes, free int64
@@ -137,6 +142,7 @@ func TestCompactionIsWorthItForMuchRoomOrAFifth(t *testing.T) {
 }
 
 func TestACleanupIsDueOnceTheIntervalHasPassed(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC)
 	week := cleanupEvery[api.CleanupWeek]
 	for _, tc := range []struct {
@@ -179,6 +185,7 @@ func (s *stuckStore) Compact(context.Context, int64) (int64, error) {
 }
 
 func TestACompactionThatGivesNothingBackEnds(t *testing.T) {
+	t.Parallel()
 	store := &stuckStore{Memory: thumbs.NewMemory()}
 	s := newSweeper(memlib.New(), store)
 	s.turn = func(context.Context) error { return nil }

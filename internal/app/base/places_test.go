@@ -8,6 +8,7 @@ import (
 )
 
 func TestPlaceOf(t *testing.T) {
+	t.Parallel()
 	roots := []c.Dir{{Name: "Refs", Path: `D:\Refs`}, {Name: "Old", Path: `D:\Refs\Old`}}
 	for path, want := range map[string]string{
 		`D:\Refs\Armor`:      filepath.Join("Refs", "Armor"),

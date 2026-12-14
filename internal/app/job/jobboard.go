@@ -99,10 +99,13 @@ type JobBoard struct {
 
 // NewJobBoard makes the board with a line for every kind that always has
 // one; store keeps when each last finished.
-func NewJobBoard(store c.SettingsStore) *JobBoard {
+func NewJobBoard(store c.SettingsStore, opts ...BoardOption) *JobBoard {
 	b := &JobBoard{
 		store: store, Every: jobsEvery, byKey: map[string]*JobLine{}, last: map[string]int64{},
-		since: map[string]since{}, now: time.Now, settle: LineSettle, Join: joinWithin,
+		since: map[string]since{}, now: time.Now, settle: lineSettle, Join: joinWithin,
+	}
+	for _, o := range opts {
+		o(b)
 	}
 	for _, kind := range boardKinds {
 		if kind != api.JobDescribe && !startedElsewhere[kind] {

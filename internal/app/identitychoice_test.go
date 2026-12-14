@@ -51,7 +51,7 @@ func libraryRoot(t *testing.T, k *Core) string {
 func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
+	k := newBareCore(t)
 	root := libraryRoot(t, k)
 	ev := &events{}
 	k.Scans.Emit = ev.Add
@@ -95,7 +95,7 @@ func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 func TestIdentityChoiceOfNoneKeepsANewFile(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
+	k := newBareCore(t)
 	root := libraryRoot(t, k)
 	lib := NewLibraryService(k)
 	a := scanTwin(t, k, filepath.Join(root, "one"), "x.png")

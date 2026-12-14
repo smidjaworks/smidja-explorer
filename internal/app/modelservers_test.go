@@ -195,7 +195,7 @@ func TestTheAppsEndWaitsForAServerBeingStopped(t *testing.T) {
 
 func TestTheServerServiceRefusesARemoteAddressWithACode(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	core.Servers = NewModelServers(core.Lib)
 	svc := NewServerService(core)
 	_, err := svc.SetServer("http://10.0.0.2:8080/v1")
@@ -211,7 +211,7 @@ func TestCheckServerListsTheOwnersModels(t *testing.T) {
 	t.Parallel()
 	hs := httptest.NewServer(modeltest.NewFakeServer(16))
 	t.Cleanup(hs.Close)
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	core.Servers = NewModelServers(core.Lib)
 	svc := patientServerService(core)
 	st, err := svc.SetServer(hs.URL + "/v1")
@@ -255,7 +255,7 @@ func TestACheckThatRunsOutOfTimeSaysNoAnswer(t *testing.T) {
 	}))
 	t.Cleanup(hs.Close)
 	t.Cleanup(func() { close(release) })
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	core.Servers = NewModelServers(core.Lib)
 	svc := NewServerService(core)
 	svc.limit = 50 * time.Millisecond
@@ -285,7 +285,7 @@ func TestTheOwnersKeyIsKeptAndSent(t *testing.T) {
 		modeltest.NewFakeServer(16).ServeHTTP(w, r)
 	}))
 	t.Cleanup(hs.Close)
-	core, _, _ := newCore(t)
+	core := newBareCore(t)
 	core.Servers = NewModelServers(core.Lib)
 	svc := patientServerService(core)
 	_, err := svc.SetServer(hs.URL + "/v1")

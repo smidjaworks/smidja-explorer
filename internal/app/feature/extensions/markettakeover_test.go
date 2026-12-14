@@ -16,6 +16,7 @@ import (
 // lists it signed by the same key; taken over, its source is the mirror
 // and Review asks it no more of where it came from.
 func TestTheGoldenMirrorTakesOverAFilesUpdates(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join("..", "..", "..", "extensions", "market", "testdata", "mirror")
 	srv := httptest.NewServer(http.FileServer(http.Dir(dir)))
 	t.Cleanup(srv.Close)
@@ -54,6 +55,7 @@ func TestTheGoldenMirrorTakesOverAFilesUpdates(t *testing.T) {
 // Only a source listing the item signed by the installed key may take its
 // updates; the one that does then offers its update as its own.
 func TestOnlyTheSameKeyTakesOverAFilesUpdates(t *testing.T) {
+	t.Parallel()
 	own, ownAt := servedSource(t, "own", market.KindStatic)
 	other, otherAt := servedSource(t, "other", market.KindStatic)
 	own.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
@@ -107,6 +109,7 @@ func TestOnlyTheSameKeyTakesOverAFilesUpdates(t *testing.T) {
 // take-over, offer a version signed by another key as signed by someone
 // else, and the key stays (review 2026-12-11).
 func TestOnlyTheMarketplaceChangesAKeyAndNeverAfterATakeOver(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		kind     market.SourceKind
 		owner    bool

@@ -13,6 +13,7 @@ import (
 )
 
 func TestTheSentListNamesTheHostThatAnsweredWhenARedirectWentElsewhere(t *testing.T) {
+	t.Parallel()
 	now := time.UnixMilli(1_800_000_000_000)
 	l := NewSentList(memlib.New(), func() time.Time { return now })
 	l.Record(api.SentModelDownload, "https://huggingface.co/x/model.onnx", "https://cdn-lfs.hf.co/abc", "model.onnx")
@@ -31,6 +32,7 @@ func TestTheSentListNamesTheHostThatAnsweredWhenARedirectWentElsewhere(t *testin
 }
 
 func TestTheSentListKeepsTheNewestOnly(t *testing.T) {
+	t.Parallel()
 	l := NewSentList(memlib.New(), nil)
 	for range keptSent + 5 {
 		l.Record(api.SentUpdateCheck, "https://api.github.com/x", "", "")
@@ -61,6 +63,7 @@ func (f *flakySettings) Setting(ctx context.Context, key string) (string, bool, 
 // A request recorded while the list cannot be read does not write over
 // the requests listed before.
 func TestAnUnreadSentListIsNotWrittenOver(t *testing.T) {
+	t.Parallel()
 	store := &flakySettings{SettingsStore: memlib.New()}
 	l := NewSentList(store, nil)
 	l.Record("model", "https://a.example/x", "", "200")

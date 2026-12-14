@@ -26,8 +26,8 @@ type fake struct {
 	log     *os.File
 	// id names the process in the log: its ID and when it started, as
 	// Windows soon gives a new process the ID of one that ended.
-	id string
-	busy    bool // a Busy request is held: the end of the input does not end the fake
+	id   string
+	busy bool // a Busy request is held: the end of the input does not end the fake
 	// protocol is the version its hello reports: the app's, or the one
 	// after it in ModeProtocol.
 	protocol int

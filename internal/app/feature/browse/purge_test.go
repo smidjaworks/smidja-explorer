@@ -15,6 +15,7 @@ import (
 // The purger takes, by its own clock, the rows deleted in the app more than
 // a month before, and drops what was stored for them.
 func TestThePurgerTakesTheRowsByItsClock(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib := memlib.New()
 	k, forgot := newBrowser(t, lib)
@@ -37,6 +38,7 @@ func TestThePurgerTakesTheRowsByItsClock(t *testing.T) {
 
 // A change the file log refused says so (ADR 0050).
 func TestARenameTheFileLogRefusedSaysSo(t *testing.T) {
+	t.Parallel()
 	if err := renameError(c.ErrAuditUnwritten, "a.png"); reason(err) != api.ReasonAuditUnwritten {
 		t.Errorf("rename: %v", err)
 	}

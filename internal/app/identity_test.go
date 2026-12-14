@@ -10,8 +10,6 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/thumbwork"
-	"reflib/internal/library/memlib"
-	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -52,7 +50,7 @@ func thumbAll(t *testing.T, k *Core) {
 func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
+	k := newBareCore(t)
 	root := libraryRoot(t, k) // a folder outside the library forgets a file gone
 	was := filepath.Join(root, "inbox", "a.png")
 	must(t, os.MkdirAll(filepath.Dir(was), 0o755))
