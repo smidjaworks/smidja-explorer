@@ -2,9 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
-	"io/fs"
-	"os"
 	"path/filepath"
 	"time"
 
@@ -112,7 +109,7 @@ func openTokenizer(e models.Entry) *tokenize.Tokenizer {
 		return nil
 	}
 	path := filepath.Join(e.Load.Dir, tokenizerFile)
-	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+	if !models.FileExists(path) {
 		return nil
 	}
 	tok, err := tokenize.Open(path, tokenizerLength)

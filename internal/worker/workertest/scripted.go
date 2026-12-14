@@ -396,11 +396,7 @@ func inputName(in c.InputParams) string {
 	if in.Kind != c.InputTokens {
 		return in.Path
 	}
-	runes := make([]rune, len(in.IDs))
-	for i, id := range in.IDs {
-		runes[i] = rune(id)
-	}
-	return string(runes)
+	return string(in.IDs)
 }
 
 // inputKey is what an input's answer is made from.
