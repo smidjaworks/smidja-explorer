@@ -316,6 +316,9 @@ type SequenceStore interface {
 	// SequenceNots lists the owner's "not together" pairs of which both
 	// files are given.
 	SequenceNots(ctx context.Context, files []FileID) ([]DuplicatePair, error)
+	// SequenceNotPairs lists every "not together" pair, by A, then B: what
+	// the export writes.
+	SequenceNotPairs(ctx context.Context) ([]DuplicatePair, error)
 	// SequenceInputs lists the images of one folder the finding reads: on
 	// disk, not deleted, by ID.
 	SequenceInputs(ctx context.Context, dir DirID) ([]SequenceInput, error)
@@ -351,6 +354,11 @@ type SequenceStore interface {
 	// RejectSequence is "Not a sequence": the sequence goes, and no two of
 	// its pictures are suggested together again.
 	RejectSequence(ctx context.Context, step StepID, id SequenceID) error
+	// AddSequenceNots keeps the pairs as "not together", each one way
+	// round (PairOf), as an import brings them: a pair kept already stays
+	// once, a file paired with itself is left out. A file not known is
+	// ErrNoRow, and nothing is written.
+	AddSequenceNots(ctx context.Context, step StepID, pairs []DuplicatePair) error
 	// NotStep is "Not a step of this": the picture leaves the sequence and
 	// is never suggested with its other steps again; a sequence left with
 	// one step goes. A file not a step of it is ErrNoRow.

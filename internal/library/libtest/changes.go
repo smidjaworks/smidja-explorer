@@ -56,7 +56,7 @@ var writeAreas = map[string]c.Area{
 	"MergeDuplicate": c.AreaAll, "UndoStep": c.AreaAll, "RedoStep": c.AreaAll, "ImportFiles": c.AreaAll,
 	// sequences
 	"MakeSequence": aQ, "SetSequenceSteps": aQ, "RenameSequence": aQ, "ConfirmSequence": aQ, "RejectSequence": aQ,
-	"NotStep": aQ, "SaveFoundSequences": aQ,
+	"NotStep": aQ, "SaveFoundSequences": aQ, "AddSequenceNots": aQ,
 	// the folders the finders of sequences last looked at (no count)
 	"LookedAtSequences": 0,
 	// the labelled pairs of the owner's answers about sequences (no count)
@@ -110,8 +110,8 @@ var reads = []string{
 	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "CheckStep", "SuggestedCounts", "SuggestedTagsOf", "TableSpace", "TagLinks", "TagPictures", "TagPicture", "Tags", "TagsByID", "TagNamed", "TagsOf",
 	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "CountPalettesIn", "Unpaletted", "CountUnpaletted", "PalettesLike",
-	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "ConfirmedSequences", "SequenceLabels",
-	"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagsSaidByFace", "TagFaces", "FileTagFaces", "FacesApart", "FacesHidden", "FaceMarks", "FaceMarkFiles", "CountDescribeLeft", "EvidenceFiles",
+	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceNotPairs", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "ConfirmedSequences", "SequenceLabels",
+	"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagsSaidByFace", "TagFaces", "FileTagFaces", "TagFacesOf", "FacesApart", "FacesHidden", "FaceMarks", "FaceMarkFiles", "CountDescribeLeft", "EvidenceFiles",
 	"Extension", "Extensions", "ExtensionResultsFor", "NsfwTag", "NsfwDirs", "NsfwOf", "NsfwAt", "NsfwTwins",
 }
 
@@ -581,6 +581,11 @@ var sequenceWrites = []markedWrite{
 		id := s.sequence(t, l)
 		s.start()
 		return l.RejectSequence(ctx, 0, id)
+	}},
+	{"AddSequenceNots", func(t *testing.T, l Store, s *marksSeed) error {
+		a, b := s.file(t, l), s.file(t, l)
+		s.start()
+		return l.AddSequenceNots(ctx, 0, []c.DuplicatePair{{A: a, B: b}})
 	}},
 }
 
