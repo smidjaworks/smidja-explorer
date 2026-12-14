@@ -15,13 +15,14 @@ import { isGoneRefusal } from "./extensionplace";
 import { thumbUrl } from "./picture";
 import type { FileInfo } from "./ui/blocks/host";
 
-/** The field a chooser is for: the ID Go keeps its view by now (a place's view asked again gets another), its form and name, and the extension's name and the field's label as the owner reads them. */
+/** The field a chooser is for: the ID Go keeps its view by now (a place's view asked again gets another), its form and name, the extension's name and the field's label as the owner reads them, and whether Clear is offered (not required, holding a value). */
 export interface ChooserFor {
   kept: () => string;
   form: string;
   field: string;
   name: string;
   label: string;
+  clearable: boolean;
 }
 
 /** The field as Go is asked about it now. */
@@ -42,8 +43,8 @@ export interface ChooserOpen {
 /** How long, in ms, the find field waits for more typing before Go is asked. */
 export const FIND_WAIT_MS = 200;
 
-/** What was chosen. */
-type Chosen = { folder: string } | { file: number };
+/** What was chosen, or that the field was cleared. */
+type Chosen = { folder: string } | { file: number } | { cleared: true };
 
 const opened = signal<ChooserOpen | null>(null);
 const chosenFiles = signal<ReadonlyMap<number, FileInfo>>(new Map());
@@ -125,13 +126,17 @@ function start(
   return answer;
 }
 
-/** The folder chooser of a field, opened on the folder it holds: its path, or null when nothing was chosen. */
+/** The folder chooser of a field, opened on the folder it holds: its path, "" when it was cleared, or null when nothing was chosen. */
 export const chooseFolder = (at: ChooserFor, current: string): Promise<string | null> =>
-  start(at, "folder", { folder: current, file: 0 }).then((c) => (c && "folder" in c ? c.folder : null));
+  start(at, "folder", { folder: current, file: 0 }).then((c) =>
+    c && "folder" in c ? c.folder : c && "cleared" in c ? "" : null,
+  );
 
-/** The file chooser of a field, opened on the file it holds: its ID, or null when nothing was chosen. */
-export const chooseFile = (at: ChooserFor, current: number | undefined): Promise<number | null> =>
-  start(at, "file", { folder: "", file: current ?? 0 }).then((c) => (c && "file" in c ? c.file : null));
+/** The file chooser of a field, opened on the file it holds: its ID, undefined when it was cleared, or null when nothing was chosen. */
+export const chooseFile = (at: ChooserFor, current: number | undefined): Promise<number | undefined | null> =>
+  start(at, "file", { folder: "", file: current ?? 0 }).then((c) =>
+    c && "file" in c ? c.file : c && "cleared" in c ? undefined : null,
+  );
 
 /** Closes the chooser with what was chosen, or nothing. */
 function done(result: Chosen | null): void {
@@ -143,6 +148,11 @@ function done(result: Chosen | null): void {
   const tell = settle;
   settle = null;
   tell?.(result);
+}
+
+/** Clear, offered for a field that is not required and holds a value: the field is emptied and the chooser closes. */
+export function clear(): void {
+  if (opened.value?.at.clearable) done({ cleared: true });
 }
 
 /** Cancel and Escape: nothing is chosen. */

@@ -515,6 +515,9 @@ export interface DialogProps {
   /** The way into the guide, Learn more: a plain xs Button with the help icon at the start of the foot (board 138), for a dialog that asks something the owner may not know, such as a model's first download. */
   help?: string;
   onHelp?: () => void;
+  /** A quiet Button at the very start of the foot, before from and help, for a choice beside the question's own that is neither Cancel nor the action: Clear in the chooser of an optional field that holds a value (board 205). One at most; never a second primary. */
+  secondary?: string;
+  onSecondary?: () => void;
   /** Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in text; and for a form of several groups, such as the folder import (board 116), at measure (820px), its groups in two columns of at least column-md that stack under narrow. */
   width?: number;
 }
@@ -1668,6 +1671,12 @@ export interface ImageMapProps {
   tone?: string;
   /** Under the picture in mute. */
   caption?: string;
+  /** With onZoom: names a quiet xs icon Button with zoom-in at the picture's top right, its tooltip too (View larger), the last Tab stop after the hotspots; the picture takes the zoom-in pointer. */
+  zoomLabel?: string;
+  /** The zoom button pressed, or the picture pressed outside the hotspots: the place opens the picture whole in a Lightbox. A place that already takes a press on the picture (an image block's clickable) keeps that press; only the button opens it. */
+  onZoom?: () => void;
+  /** Whether a press on the picture outside the hotspots zooms too. Default true; false where the place takes that press itself (an image block's clickable): then only the button opens it. */
+  zoomOnPicture?: boolean;
   /** For a board without a picture: drawn on the stage. */
   children?: ReactNode;
 }
@@ -1676,7 +1685,7 @@ export declare function ImageMap(props: ImageMapProps): JSX.Element;
 export interface ChartProps {
   /** Default bar. */
   kind?: 'bar' | 'line' | 'scatter' | 'heatmap';
-  /** At most 10 series. The first in chart-1 (accent), the others in chart-2 to chart-6. */
+  /** At most 10 series. The first in chart-1 (accent), the next five in chart-2 to chart-6; the seventh to the tenth take the six colours again in a second pass, a line dashed (chart-dash) and a bar or a dot hollow (a stroke-strong edge in the colour on panel), their legend keys hollow too. */
   series?: {name: string, points: {x: string | number, y: number, label?: string}[]}[];
   /** A heatmap's cells, shaded by v in chart-1. */
   cells?: {x: string, y: string, v: number}[];
@@ -1945,3 +1954,34 @@ export interface LayoutMapProps {
   'aria-label'?: string;
 }
 export declare function LayoutMap(props: LayoutMapProps): JSX.Element;
+
+export interface LightboxProps {
+  /** The picture, from the app's own route. */
+  src?: string;
+  /** What the picture shows: the image's name for a screen reader, and the title when none is given. */
+  alt?: string;
+  /** The picture's own width in pixels: its size at 100%. */
+  width?: number;
+  /** The picture's own height in pixels. */
+  height?: number;
+  /** In the head, in label weight: the place's heading. Default alt. */
+  title?: string;
+  /** Under the picture in mute. */
+  caption?: string;
+  /** At its own size (100%) rather than fitted. Leave out to let it keep its own state; it opens fitted. */
+  actual?: boolean;
+  onActual?: (actual: boolean) => void;
+  /** The first segment. Default Fit, as the viewer's. */
+  fitLabel?: string;
+  /** The second segment. Default 100%, as the viewer's. */
+  actualLabel?: string;
+  /** Names the segments, as the viewer's: Size of the picture. */
+  sizeLabel?: string;
+  /** Names the close button and is its tooltip. Default Close. */
+  closeLabel?: string;
+  /** Close, Escape, or a press on the ground around it. The parent takes it away and the focus goes back to what opened it. */
+  onClose?: () => void;
+  /** For a board without a picture: the stage's colour. */
+  tone?: string;
+}
+export declare function Lightbox(props: LightboxProps): JSX.Element;

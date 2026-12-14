@@ -1,7 +1,9 @@
 // The chooser of an extension's folder and file fields (board 205): the
 // Chooser in a Dialog over the window, over the extension's own dialog
 // too. Its title says what is chosen, its foot whom for; Choose takes the
-// picked row, or for a folder field the open folder when none is picked.
+// picked row, or for a folder field the open folder when none is picked;
+// Clear, at the start of the foot, empties a field that is not required
+// and holds a value.
 // The words, the counts and the thumbnails' addresses are made here; the
 // rows are Go's (extensionchooser.ts). The only markup written here is
 // layout.
@@ -110,7 +112,7 @@ export interface ChooserDialogProps {
   open: ChooserOpen;
 }
 
-/** The Dialog around the Chooser: Choose a folder or Choose a file, For the extension, Cancel and Choose. */
+/** The Dialog around the Chooser: Choose a folder or Choose a file, Clear for an optional field that holds a value, For the extension, Cancel and Choose. */
 function ChooserDialog({ open }: ChooserDialogProps): JSX.Element {
   const folders = open.pick === "folder";
   return (
@@ -121,6 +123,7 @@ function ChooserDialog({ open }: ChooserDialogProps): JSX.Element {
       confirm={t("ext.form.choose")}
       confirmDisabled={chooser.choice(open) === null}
       cancel={t("ext.cancel")}
+      {...(open.at.clearable ? { secondary: t("ext.chooser.clear"), onSecondary: chooser.clear } : {})}
       onConfirm={() => chooser.choose()}
       onCancel={chooser.cancel}
     >

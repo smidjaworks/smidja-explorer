@@ -1,5 +1,6 @@
 import type { ComponentChildren, JSX } from "preact";
 import { useState } from "preact/hooks";
+import { Button } from "./Button";
 import { cx } from "./cx";
 
 /** A place to press on an ImageMap, in the picture's own pixels. */
@@ -34,6 +35,12 @@ export interface ImageMapProps {
   tone?: string;
   /** Under the picture in `mute`. */
   caption?: string;
+  /** With onZoom: names the zoom button at the picture's top right, and is its tooltip. */
+  zoomLabel?: string;
+  /** The zoom button pressed, or the picture pressed outside the hotspots: the place opens the picture whole in a Lightbox. */
+  onZoom?: () => void;
+  /** Whether a press on the picture outside the hotspots zooms too. Default true; false where the place takes that press itself (an image block's clickable): then only the button does. */
+  zoomOnPicture?: boolean;
   /** For a board without a picture: drawn on the stage. */
   children?: ComponentChildren;
 }
@@ -101,6 +108,29 @@ function Spot({ spot, on, ring, onOver, onFocus, onPress }: SpotProps): JSX.Elem
   return <rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} rx={2} {...common} />;
 }
 
+/** The hotspot under the pointer or with the focus (a board's given ones first), and the one with the focus ring. */
+function useSpotFocus(
+  hovered: number | undefined,
+  focused: number | undefined,
+): {
+  at: number | undefined;
+  ring: number | undefined;
+  setOver: (at: number | null) => void;
+  setFocus: (focus: { at: number; shows: boolean } | null) => void;
+} {
+  const [over, setOver] = useState<number | null>(null);
+  const [focus, setFocus] = useState<{ at: number; shows: boolean } | null>(null);
+  const ring = focused ?? (focus?.shows ? focus.at : undefined);
+  const at = hovered ?? focused ?? over ?? focus?.at;
+  return { at, ring, setOver, setFocus };
+}
+
+/** The zoom button's label and press, when both are given. */
+const zoomOf = (
+  label: string | undefined,
+  open: (() => void) | undefined,
+): { label: string; open: () => void } | undefined => (label && open ? { label, open } : undefined);
+
 /**
  * A picture an extension made, with places on it to press: rectangles and polygons in the picture's own pixels,
  * scaled with it. Each hotspot is a button in its order; the one under the pointer or with the focus is named in a
@@ -117,23 +147,24 @@ export function ImageMap({
   onHotspot,
   tone,
   caption,
+  zoomLabel,
+  onZoom,
+  zoomOnPicture = true,
   children,
 }: ImageMapProps): JSX.Element {
-  const [over, setOver] = useState<number | null>(null);
-  const [focus, setFocus] = useState<{ at: number; shows: boolean } | null>(null);
-  const ring = focused ?? (focus?.shows ? focus.at : undefined);
-  const at = hovered ?? focused ?? over ?? focus?.at;
+  const { at, ring, setOver, setFocus } = useSpotFocus(hovered, focused);
   const named = at === undefined ? undefined : hotspots[at];
+  const zoom = zoomOf(zoomLabel, onZoom);
   return (
-    <figure class="ap-imap">
-      <div class="ap-imap__stage" style={{ aspectRatio: `${width} / ${height}` }}>
-        {src ? (
-          <img src={src} alt={alt} class="ap-imap__img" />
-        ) : (
-          <div class="ap-imap__img" role="img" aria-label={alt} style={{ background: tone ?? "var(--raised)" }}>
-            {children}
-          </div>
-        )}
+    <figure class={cx("ap-imap", zoom && "is-zoom")}>
+      <div
+        class="ap-imap__stage"
+        style={{ aspectRatio: `${width} / ${height}` }}
+        {...(zoom && zoomOnPicture ? { onClick: () => zoom.open() } : {})}
+      >
+        <Picture src={src} alt={alt} tone={tone}>
+          {children}
+        </Picture>
         <svg class="ap-imap__layer" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
           {hotspots.map((spot, i) => (
             <Spot
@@ -147,14 +178,57 @@ export function ImageMap({
             />
           ))}
         </svg>
-        {named ? (
-          <div class="ap-imap__tip" style={tipPlace(named.coords, width, height)}>
-            {named.preview ? <div class="ap-imap__preview" style={{ background: named.preview }} /> : null}
-            <span>{named.label}</span>
-          </div>
-        ) : null}
+        {named ? <Tip spot={named} width={width} height={height} /> : null}
+        {zoom ? <ZoomButton label={zoom.label} onZoom={zoom.open} /> : null}
       </div>
       {caption ? <figcaption class="ap-imap__caption">{caption}</figcaption> : null}
     </figure>
+  );
+}
+
+export interface PictureProps {
+  src: string | undefined;
+  alt: string;
+  tone: string | undefined;
+  children?: ComponentChildren;
+}
+
+/** The picture on the stage, or for a board without one the stage in its tone, named by the alt. */
+function Picture({ src, alt, tone, children }: PictureProps): JSX.Element {
+  if (src) return <img src={src} alt={alt} class="ap-imap__img" />;
+  return (
+    <div class="ap-imap__img" role="img" aria-label={alt} style={{ background: tone ?? "var(--raised)" }}>
+      {children}
+    </div>
+  );
+}
+
+export interface TipProps {
+  spot: ImageMapHotspot;
+  width: number;
+  height: number;
+}
+
+/** The tooltip naming a hotspot, under its left foot, with the preview of the file it names. */
+function Tip({ spot, width, height }: TipProps): JSX.Element {
+  return (
+    <div class="ap-imap__tip" style={tipPlace(spot.coords, width, height)}>
+      {spot.preview ? <div class="ap-imap__preview" style={{ background: spot.preview }} /> : null}
+      <span>{spot.label}</span>
+    </div>
+  );
+}
+
+export interface ZoomButtonProps {
+  label: string;
+  onZoom: () => void;
+}
+
+/** The quiet xs zoom-in button at the picture's top right; its press does not reach the stage. */
+function ZoomButton({ label, onZoom }: ZoomButtonProps): JSX.Element {
+  return (
+    <span class="ap-imap__zoom" onClick={(e) => e.stopPropagation()}>
+      <Button size="xs" icon="zoom-in" iconOnly aria-label={label} title={label} onClick={onZoom} />
+    </span>
   );
 }

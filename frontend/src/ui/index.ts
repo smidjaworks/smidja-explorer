@@ -66,6 +66,7 @@ export { InlineError, type InlineErrorProps } from "./InlineError";
 export { JobCard, type JobCardProps, type JobState } from "./JobCard";
 export { IconPicker, type IconPickerProps, type IconTint, type TintOption } from "./IconPicker";
 export { ImageMap, type ImageMapHotspot, type ImageMapProps } from "./ImageMap";
+export { Lightbox, type LightboxProps } from "./Lightbox";
 export { KeyHints, type KeyHint, type KeyHintsProps } from "./KeyHints";
 export { LoadFailed, type LoadFailedProps } from "./LoadFailed";
 export { LicenceBlock, type LicenceBlockProps } from "./LicenceBlock";

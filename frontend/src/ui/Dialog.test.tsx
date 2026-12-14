@@ -46,6 +46,27 @@ describe("Dialog", () => {
     expect(onHelp).toHaveBeenCalledTimes(1);
   });
 
+  it("puts a secondary button at the very start of its foot, before where it came from", () => {
+    const onSecondary = vi.fn<() => void>();
+    const { container } = render(
+      <Dialog
+        title="Choose a folder"
+        confirm="Choose"
+        cancel="Cancel"
+        from="For Rule engine"
+        secondary="Clear"
+        onSecondary={onSecondary}
+      />,
+    );
+    const names = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(names).toEqual(["Clear", "Cancel", "Choose"]);
+    const start = container.querySelector(".ap-dialog__start");
+    expect(start?.firstElementChild?.textContent).toBe("Clear");
+    expect(start?.textContent).toContain("For Rule engine");
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onSecondary).toHaveBeenCalledTimes(1);
+  });
+
   it("names itself after its question and calls the button pressed", () => {
     const onConfirm = vi.fn<() => void>();
     const onCancel = vi.fn<() => void>();

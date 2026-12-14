@@ -148,7 +148,7 @@ function PickedField<V>({
 /** The folder field: a Picker opening the app's folder chooser, held to the extension's folders. */
 export function FolderValueField({ form, field, value, onChange, error, env }: ChosenFieldProps<string>): JSX.Element {
   const choose = env.chooseFolder;
-  const at = { form, field: field.name, label: field.label };
+  const at = { form, field: field.name, label: field.label, clearable: field.required !== true && value !== "" };
   return (
     <PickedField<string>
       field={field}
@@ -173,10 +173,10 @@ export function FileValueField({
 }: ChosenFieldProps<number | undefined>): JSX.Element {
   const choose = env.chooseFile;
   const file = value === undefined ? undefined : env.file(value);
-  const at = { form, field: field.name, label: field.label };
+  const at = { form, field: field.name, label: field.label, clearable: field.required !== true && value !== undefined };
   const folder = file?.folder;
   return (
-    <PickedField<number>
+    <PickedField<number | undefined>
       field={field}
       shown={file ? file.name : ""}
       placeholder={field.placeholder ?? t("ext.form.chooseFile")}

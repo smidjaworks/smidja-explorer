@@ -34,11 +34,12 @@ export interface FileInfo {
   folder?: string;
 }
 
-/** The folder or file field a chooser is opened for: its form's id, its name in the form and its label. */
+/** The folder or file field a chooser is opened for: its form's id, its name in the form and its label, and whether it may be cleared: not required, and holding a value (board 205). */
 export interface ChooserAt {
   form: string;
   field: string;
   label: string;
+  clearable: boolean;
 }
 
 /** What the tag field of a form is handed: the app's own tag field draws it, with the chosen names as chips. A disabled field never reaches it (a disabled Field draws the chips). */
@@ -108,10 +109,10 @@ export interface BlockHost {
   openTag: (name: string) => void;
   /** What a swatch does in the viewer: search by this colour. */
   searchColour: (hex: string) => void;
-  /** The app's folder chooser for a field, held to the extension's folders and opened on the folder the field holds; null when nothing was chosen. */
+  /** The app's folder chooser for a field, held to the extension's folders and opened on the folder the field holds; "" when it was cleared, null when nothing was chosen. */
   chooseFolder?: (at: ChooserAt, current: string) => Promise<string | null>;
-  /** The app's file chooser of the library for a field (never the system's dialog), opened on the file the field holds; null when nothing was chosen. */
-  chooseFile?: (at: ChooserAt, current: number | undefined) => Promise<number | null>;
+  /** The app's file chooser of the library for a field (never the system's dialog), opened on the file the field holds; undefined when it was cleared, null when nothing was chosen. */
+  chooseFile?: (at: ChooserAt, current: number | undefined) => Promise<number | undefined | null>;
   /** The app's tag field, for a form's tag field. */
   tagInput?: (props: TagInputProps) => JSX.Element;
   /** The bridge of the view's canvases; without it a canvas block is not drawn. */

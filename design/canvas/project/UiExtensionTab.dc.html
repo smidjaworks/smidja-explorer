@@ -15,10 +15,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Extensions at work, 3 of 3: a tool tab (tab kind extension) holding an extension's view: Similarity map's clusters, Batch timeline's chart -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="A tool tab that holds an extension's view: opened from Tools or Extensions ›, its blocks drawn by the system's ImageMap, Facts, Chart, Table, Disclosure and Buttons, in the frame's states. ADR 0072. Built 2026-12-13 with the image and chart blocks (ImageMap, Chart; stage 5, M4): a picture is served by the app from its /ext/ route, hotspots go in the order the extension gives them, a chart takes one Tab stop and the arrow keys. Not built: an image's zoom, and the tab widened past measure for a picture" style="display: flex">Built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="A tool tab that holds an extension's view: opened from Tools or Extensions ›, its blocks drawn by the system's ImageMap, Facts, Chart, Table, Disclosure and Buttons, in the frame's states. ADR 0072. Built 2026-12-13 with the image and chart blocks (ImageMap, Chart; stage 5, M4): a picture is served by the app from its /ext/ route, hotspots go in the order the extension gives them, a chart takes one Tab stop and the arrow keys. Built 2026-12-14 (the rest of M4): an image's zoom, the ImageMap's zoom button opening the picture whole in the Lightbox (frames 13 and 14); the tab as wide as the tab when the view's first block is an image or a table (D3); a chart past six series in a second pass, dashed and hollow (frame 15)" style="display: flex">Built</x-import></div>
 
 <!-- 1. Similarity map in its tab -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -31,7 +31,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Similarity map" view-title="Refs: 2,412 pictures in 9 groups" icon="find-similar" level="2" panel="{{yes}}" style="display: block; max-width: 1180px">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Facts" items="{{mapFacts}}" columns="4" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.ImageMap" alt="The pictures of Refs placed by how alike they look, in 9 groups" width="1200" height="640" tone="#efede8" hotspots="{{spots}}" hovered="{{one}}" caption="Placed by the image model's vectors: near is alike. A group opens its pictures below; a dot opens its picture." style="display: block">
+<x-import component-from-global-scope="AtelierPaper.ImageMap" alt="The pictures of Refs placed by how alike they look, in 9 groups" width="1200" height="640" tone="#efede8" hotspots="{{spots}}" hovered="{{one}}" zoom-label="View larger" on-zoom="{{noop}}" caption="Placed by the image model's vectors: near is alike. A group opens its pictures below; a dot opens its picture." style="display: block">
 <sc-for list="{{blobs}}" as="b" hint-placeholder-count="9"><div style="position: absolute; left: {{b.x}}; top: {{b.y}}; width: {{b.w}}; height: {{b.h}}; border-radius: 50%; background: {{b.c}}; opacity: 0.55"></div></sc-for>
 </x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="armour, plate and mail" count="412" default-open="{{yes}}" style="display: block">
@@ -46,7 +46,7 @@ body{margin:0}
 </div>
 </x-import>
 </div>
-<span style="color: var(--mute); padding: 0 4px; max-width: 1200px">The view's blocks, top to bottom: facts, image with hotspots, a section with a table (a ref column, a tags column, a number), a section folded, actions. The map is a picture the tool made and sent; the app serves it from /ext/similarity-map/image/&lt;token&gt;. Open the group in a tab is the reply open with a search; Add a tag to the group… asks first, as a command does (board 195).</span>
+<span style="color: var(--mute); padding: 0 4px; max-width: 1200px">The view's blocks, top to bottom: facts, image with hotspots (zoom on: View larger at its top right), a section with a table (a ref column, a tags column, a number), a section folded, actions. The map is a picture the tool made and sent; the app serves it from /ext/similarity-map/image/&lt;token&gt;. Open the group in a tab is the reply open with a search; Add a tag to the group… asks first, as a command does (board 195).</span>
 </div>
 
 <!-- 2. Batch timeline in its tab -->
@@ -71,7 +71,7 @@ body{margin:0}
 </div>
 </x-import>
 </div>
-<span style="color: var(--mute); padding: 0 4px; max-width: 820px">A tab is as wide as measure (820 px) for an extension's view, as for the app's own pages; the Similarity map asks for the tab's width with its picture, which scales. The legend is in the chart's head with two series; values show only on the point with the focus or under the pointer.</span>
+<span style="color: var(--mute); padding: 0 4px; max-width: 820px">A tab is as wide as measure (820 px) for an extension's view, as for the app's own pages; a view whose first block is an image or a table takes the tab's width (D3), as the Similarity map in frame 1 does, its picture scaling. The legend is in the chart's head with two series; values show only on the point with the focus or under the pointer.</span>
 
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -148,6 +148,26 @@ body{margin:0}
 <span style="color: var(--mute)">The tooltip shows the file's thumbnail, the app's own, and its name; Enter or a click opens the viewer on it, as a tile does.</span>
 </div>
 
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">13. View larger: the picture whole over the window, fitted</span>
+<div style="box-sizing: border-box; padding: 24px; border-radius: 8px; background: rgba(21, 21, 21, 0.35); display: flex; justify-content: center">
+<x-import component-from-global-scope="AtelierPaper.Lightbox" alt="The pictures of Refs placed by how alike they look, in 9 groups" width="1200" height="640" tone="#efede8" caption="Placed by the image model's vectors: near is alike. A group opens its pictures below; a dot opens its picture." size-label="Size of the picture" style="display: flex; width: 100%"></x-import>
+</div>
+<span style="color: var(--mute)">An image block with zoom: the ImageMap's View larger (a quiet xs zoom-in button, last in the Tab order), or a press on the picture outside the hotspots, opens the Lightbox, a modal over the window; the focus goes to the picture. Fit and 100% are the viewer's words and keys (F, 1); a press on the picture turns between them. Escape, Close or a press outside closes it and the focus goes back to View larger. The hotspots stay on the tab's picture. An image that is also clickable keeps its press for the point; only the button opens it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">14. At 100%: the pixels, moved by dragging</span>
+<x-import component-from-global-scope="AtelierPaper.Lightbox" alt="The pictures of Refs placed by how alike they look, in 9 groups" width="1200" height="640" tone="#efede8" actual="{{yes}}" size-label="Size of the picture" style="display: flex; width: 100%; max-height: 360px"></x-import>
+<span style="color: var(--mute)">At 100% the stage scrolls; a drag moves the picture (the grab pointer), the arrows scroll it while it has the focus, and a drag is never taken as a press.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">15. More than six series: the second pass</span>
+<x-import component-from-global-scope="AtelierPaper.Chart" kind="line" title="Tags answered a week, by tagger" series="{{eight}}" focus="{{eightFocus}}" height="220" aria-label="Tags answered a week, by tagger" style="display: block"></x-import>
+<span style="color: var(--mute)">The chart palette has six colours; series 7 to 10 take them again with a dashed line (chart-dash) and hollow marks, their legend keys hollow, never more hues that could not be told apart. Each mark is named by its series, and Show as table lists them by name.</span>
+</div>
+
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Go side</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
@@ -155,7 +175,7 @@ body{margin:0}
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; the core's places, image and chart)</span>
-<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -166,7 +186,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3800}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
@@ -236,6 +256,9 @@ const seriesShort = [
   { name: 'Imported', points: months.slice(8).map((x, i) => ({ x, y: imp[i + 8] })) },
 ];
 const chartFocus = { series: 0, point: 10 };
+const eight = ['WD', 'PixAI', 'Faces', 'Places', 'Styles', 'Colours', 'Moods', 'Eras'].map((name, i) => ({ name, points: [1, 2, 3, 4, 5, 6].map((x, k) => ({ x, y: 20 + ((i * 13 + k * (9 + i)) % 60) })) }));
+const eightFocus = { series: 7, point: 3 };
+const noop = () => {};
 const timeFacts = [
   { label: 'Added this year', value: '6,028', mono: true },
   { label: 'Batches', value: '214', mono: true },
@@ -290,23 +313,25 @@ const rules = [
   { n: '2', text: 'The view stands in a BlockFrame at level 2 with its own edge (panel), at most measure (820 px) wide unless it holds a picture or a table that asks for the tab\'s width.' },
   { n: '3', text: 'Each block is drawn by its component: facts by Facts, image by ImageMap, chart by Chart, table by Table, section by Disclosure at level 2, actions by Buttons, one primary.' },
   { n: '4', text: 'A hotspot is a button: Tab in the order the extension gives them, Enter, Space or a click; one naming a file shows the app\'s thumbnail in its tooltip and opens the viewer.' },
-  { n: '5', text: 'A chart\'s first series is accent, the second chart-2; Show as table gives the same numbers; every point is reached by the keys and read as "<series>, <x>: <y>".' },
+  { n: '5', text: 'A chart\'s first series is accent, the second chart-2, up to chart-6; series 7 to 10 take the six again, dashed and hollow; Show as table gives the same numbers; every point is reached by the keys and read as "<series>, <x>: <y>".' },
   { n: '6', text: 'A ref cell is the file\'s thumbnail and name and opens the viewer; a tags cell is chips, drawn as the library\'s tags.' },
   { n: '7', text: 'A refresh keeps the last view dimmed until the new one comes; folds, sort, chosen row and scroll stay when the view\'s id is the same.' },
   { n: '8', text: 'What the app leaves out of a view is said in one warn Banner of its own, last, with Open log; never silently.' },
   { n: '9', text: 'The tab of an extension switched off stays, in the Off state with Switch on; a removed extension\'s tabs close.' },
   { n: '10', text: 'The tab keeps its aim and its pin across a restart, as the app\'s own tool tabs do.' },
+  { n: '11', text: 'An image with zoom has View larger at its top right and opens whole in the Lightbox: Fit or 100%, dragged at 100%, Escape closes; a clickable image keeps its own press.' },
+  { n: '12', text: 'The view is at most measure wide, or the tab\'s width when its first block is an image or a table (D3).' },
 ];
 const decisions = [
   { n: 'D1', text: 'The extension\'s icon in its tab: Tabs has no icon on a tab today.', rec: 'Tabs gains icon on an item, drawn before the label as the pin is. Added to the design system with this board; the tabs here carry it.' },
   { n: 'D2', text: 'Where tab places are opened from: Tools › Extensions ›, the extension\'s page, or a pin in the sidebar?', rec: 'Tools › Extensions › and the extension\'s page; pinning the tab is the way to keep one at hand.' },
-  { n: 'D3', text: 'The width of an extension\'s view in a tab.', rec: 'measure (820 px), as the core says, widened to the tab for a view whose first block is an image or a table; never wider than the app\'s own tool pages.' },
+  { n: 'D3', text: 'The width of an extension\'s view in a tab.', rec: 'measure (820 px), as the core says, widened to the tab for a view whose first block is an image or a table; never wider than the app\'s own tool pages. Decided by recommendation and built 2026-12-14.' },
   { n: 'D4', text: 'A view past the limits: refuse it whole, or draw what fits and say so?', rec: 'draw the first 200 blocks with the app\'s Banner naming the count and Open log; refuse only past 256 KiB, as Failed.' },
   { n: 'D5', text: 'The tab of an extension that is switched off: closed, or kept in its Off state?', rec: 'kept with Switch on, so a pinned tab survives a switch-off; closed only when the extension is removed.' },
   { n: 'D6', text: 'A map\'s groups shown as blobs drawn by the tool, or dots the app draws from numbers (a chart of kind scatter)?', rec: 'the tool\'s picture with hotspots for a map like this, which needs its own look; scatter for plain numbers.' },
 ];
 const frameMenu = ['Refresh', 'Open log', 'Settings of this extension'];
-return { frameMenu, yes: true, zero: 0, one: 1, three: 3, tabsMap, tabsTime, tabsOff, mapFacts, spots, blobs, fileSpots, fileCols, fileRows, fileSort, series, seriesShort, chartFocus, timeFacts, batchCols, batchRows, batchSort, toolsMenu, tabMenu, goCalls, rules, decisions };
+return { frameMenu, eight, eightFocus, noop, yes: true, zero: 0, one: 1, three: 3, tabsMap, tabsTime, tabsOff, mapFacts, spots, blobs, fileSpots, fileCols, fileRows, fileSort, series, seriesShort, chartFocus, timeFacts, batchCols, batchRows, batchSort, toolsMenu, tabMenu, goCalls, rules, decisions };
 }
 }
 </script>

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "./api";
 import type { ExtensionActReply, ExtensionShown } from "./api";
 import { list } from "./extensionlist";
-import { partsOpen, placesIn, setPartOpen, shownPlace, type ShownSpec } from "./extensionshown";
+import { partsOpen, placesIn, setPartOpen, shownPlace, widensTab, type ShownSpec } from "./extensionshown";
 import * as meta from "./metadata";
 import { extensionFixture } from "./test/fakeExtensions";
 import type { View } from "./ui/blocks/types";
@@ -235,5 +235,26 @@ describe("a viewer part's fold", () => {
     expect(partsOpen.value.has("source-lookup/source")).toBe(true);
     setPartOpen("source-lookup", "source", false);
     expect(vi.mocked(api.savePanel).mock.lastCall?.[0].extensions).toEqual([]);
+  });
+});
+
+describe("a tab's width", () => {
+  const view = (...types: ("image" | "table" | "heading")[]): View => ({
+    id: "v",
+    blocks: types.map((type) =>
+      type === "image"
+        ? { type, mime: "image/png", data: "QUJD", width: 2, height: 2, alt: "A" }
+        : type === "table"
+          ? { type, columns: [{ id: "a", label: "A" }], rows: [] }
+          : { type, text: "Hi" },
+    ),
+  });
+
+  it("is the tab's when the first block is an image or a table, else measure", () => {
+    expect(widensTab(view("image", "heading"))).toBe(true);
+    expect(widensTab(view("table"))).toBe(true);
+    expect(widensTab(view("heading", "image"))).toBe(false);
+    expect(widensTab(view())).toBe(false);
+    expect(widensTab(undefined)).toBe(false);
   });
 });

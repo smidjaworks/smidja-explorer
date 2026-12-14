@@ -1,4 +1,4 @@
-<!-- @dsCard group="Content" height=640 -->
+<!-- @dsCard group="Content" height=900 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(col(h('div',{style:{width:560}},h(A.Chart,{kind:'bar',title:'Files added a month',yLabel:'Files',focus:{series:0,point:4},series:[{name:'Added',points:[{x:'Jul',y:420},{x:'Aug',y:610},{x:'Sep',y:380},{x:'Oct',y:900},{x:'Nov',y:1240},{x:'Dec',y:520}]},{name:'Tagged',points:[{x:'Jul',y:300},{x:'Aug',y:540},{x:'Sep',y:350},{x:'Oct',y:610},{x:'Nov',y:980},{x:'Dec',y:400}]}]})),h('div',{style:{width:560}},h(A.Chart,{kind:'heatmap',title:'When you collect',height:180,cells:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].reduce(function(a,d,i){return a.concat(['Morning','Afternoon','Evening'].map(function(t,j){return {x:d,y:t,v:(i*7+j*5)%11};}));},[])}))));
+ReactDOM.createRoot(document.getElementById('root')).render(col(h('div',{style:{width:560}},h(A.Chart,{kind:'bar',title:'Files added a month',yLabel:'Files',focus:{series:0,point:4},series:[{name:'Added',points:[{x:'Jul',y:420},{x:'Aug',y:610},{x:'Sep',y:380},{x:'Oct',y:900},{x:'Nov',y:1240},{x:'Dec',y:520}]},{name:'Tagged',points:[{x:'Jul',y:300},{x:'Aug',y:540},{x:'Sep',y:350},{x:'Oct',y:610},{x:'Nov',y:980},{x:'Dec',y:400}]}]})),h('div',{style:{width:560}},h(A.Chart,{kind:'line',title:'Tags answered a week, by tagger',height:200,focus:{series:7,point:3},series:['WD','PixAI','Faces','Places','Styles','Colours','Moods','Eras'].map(function(n,i){return {name:n,points:[0,1,2,3,4,5].map(function(k){return {x:k+1,y:20+((i*13+k*(9+i))%60)};})};})})),h('div',{style:{width:560}},h(A.Chart,{kind:'heatmap',title:'When you collect',height:180,cells:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].reduce(function(a,d,i){return a.concat(['Morning','Afternoon','Evening'].map(function(t,j){return {x:d,y:t,v:(i*7+j*5)%11};}));},[])}))));
 })();
 </script>
 </body>

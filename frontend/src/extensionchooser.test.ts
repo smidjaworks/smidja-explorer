@@ -61,6 +61,7 @@ const FIELD: ChooserFor = {
   field: "like",
   name: "Rule engine",
   label: "Like this picture",
+  clearable: false,
 };
 const AT = { dialog: "d1", form: "rule", field: "like" };
 const HANDS = page("Refs/hands", [
@@ -136,6 +137,26 @@ describe("an extension's chooser", () => {
     expect(chooser.choice(now())).toEqual({ folder: "Refs/hands" });
     chooser.choose();
     expect(await answer).toBe("Refs/hands");
+  });
+
+  it("clears a field that may be cleared: a file field with undefined, a folder field with an empty path", async () => {
+    const file = chooser.chooseFile({ ...FIELD, clearable: true }, 2);
+    await settled();
+    chooser.clear();
+    expect(await file).toBeUndefined();
+    expect(chooser.open.value).toBeNull();
+    vi.mocked(api.extensionChooseIn).mockResolvedValue(page("", [folder("Refs")], { pick: "folder" }));
+    const dir = chooser.chooseFolder({ ...FIELD, field: "folder", clearable: true }, "Refs");
+    await settled();
+    chooser.clear();
+    expect(await dir).toBe("");
+  });
+
+  it("offers no Clear for a field that may not be cleared", async () => {
+    void chooser.chooseFile(FIELD, 2);
+    await settled();
+    chooser.clear();
+    expect(chooser.open.value).not.toBeNull();
   });
 
   it("answers with nothing on Cancel, and when another chooser takes its place", async () => {

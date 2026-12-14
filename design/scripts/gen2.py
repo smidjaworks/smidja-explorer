@@ -29,7 +29,7 @@ T = {
     "rise": "var(--reveal-rise, 16px)", "storystep": "var(--story-step, 70vh)", "storytop": "var(--story-top, 96px)", "storyzoom": "var(--story-zoom, 1.8)", "storyblur": "var(--story-blur, 72px)", "storyglow": "var(--opacity-glow, 0.8)", "thumblg": "var(--thumb-lg, 240px)", "pside": "var(--panel-side, 360px)", "mlens": "var(--motion-lens, 700ms cubic-bezier(0.2, 0, 0, 1))", "thumbmd": "var(--thumb-md, 120px)", "sixx": "var(--space-6, 24px)",
     "mtext": "var(--measure-text, 680px)", "meas": "var(--measure, 820px)", "smax": "var(--site-max, 1200px)", "ssix": "var(--space-6, 24px)", "colmd": "var(--column-md, 320px)",
     "capw": "var(--caption-w, 46px)", "caph": "var(--caption-h, 36px)", "capend": "var(--caption-end, 360px)", "capdrag": "var(--caption-drag, 120px)",
-    "hair": "var(--stroke, 1px)", "strong": "var(--stroke-strong, 2px)",
+    "cdash": "var(--chart-dash, 5px)", "hair": "var(--stroke, 1px)", "strong": "var(--stroke-strong, 2px)",
     "lraised": "var(--layer-raised, 1)", "ldrop": "var(--layer-drop, 4)", "lfloat": "var(--layer-float, 10)", "ltoast": "var(--layer-toast, 20)", "ldrag": "var(--layer-drag, 30)",
 }
 
@@ -924,6 +924,19 @@ button.ap-facebox{cursor:pointer}
 .ap-imap__tip{position:absolute;z-index:$lfloat;display:flex;flex-direction:column;gap:$sone;max-width:220px;padding:$stwo;border-radius:$rmd;background:$panel;color:$text;box-shadow:$sfloat;pointer-events:none}
 .ap-imap__preview{width:120px;height:90px;border-radius:$rsm}
 .ap-imap__caption{color:$mute;font-size:12px}
+.ap-imap__zoom{position:absolute;top:$stwo;right:$stwo;z-index:$lraised}
+.ap-imap.is-zoom .ap-imap__img{cursor:zoom-in}
+
+.ap-lightbox{display:flex;flex-direction:column;gap:$sthree;max-width:calc(100vw - 2 * $ssix);max-height:calc(100vh - 2 * $ssix);padding:$sfour;border:0;border-radius:$rlg;background:$panel;color:$text;box-shadow:$sdialog;box-sizing:border-box}
+.ap-lightbox__head{display:flex;align-items:center;gap:$stwo;min-width:0}
+.ap-lightbox__title{flex:1 1 auto;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-lightbox__stage{display:flex;min-width:0;min-height:0;max-height:calc(100vh - 8 * $ssix);overflow:auto;border-radius:$rmd;background:$raised;cursor:zoom-in;outline:0}
+.ap-lightbox__stage:focus-visible{outline:$ringin;outline-offset:-2px}
+.ap-lightbox__stage.is-actual{cursor:grab}
+.ap-lightbox__stage.is-panning{cursor:grabbing}
+.ap-lightbox__img{display:block;flex:none;margin:auto;max-width:100%;max-height:calc(100vh - 8 * $ssix);user-select:none;-webkit-user-drag:none}
+.ap-lightbox__stage.is-actual .ap-lightbox__img{max-width:none;max-height:none}
+.ap-lightbox__caption{color:$mute;font-size:12px;line-height:16px}
 
 .ap-chart{margin:0;display:flex;flex-direction:column;gap:$stwo;min-width:0}
 .ap-chart__head{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo $sthree}
@@ -940,6 +953,10 @@ button.ap-facebox{cursor:pointer}
 .ap-chart__mark{outline:0;cursor:pointer}
 .ap-chart__mark.is-focus,.ap-chart__mark:focus-visible{stroke:$panel;stroke-width:2}
 .ap-chart__axislabel{color:$mute;font-size:12px}
+.ap-chart__key i.is-second{background:transparent;box-shadow:inset 0 0 0 $strong currentColor}
+.ap-chart__line--second{stroke-dasharray:$cdash}
+.ap-chart__mark--hollow{fill:$panel;stroke-width:2}
+.ap-chart__mark--hollow.is-focus,.ap-chart__mark--hollow:focus-visible{stroke-width:3}
 
 .ap-canvas{position:relative;border-radius:$rmd;box-shadow:0 0 0 1px $line;overflow:hidden;background:$panel}
 .ap-canvas.is-focus{box-shadow:$ring}
@@ -992,6 +1009,8 @@ button.ap-facebox{cursor:pointer}
 .ap-toast__from{opacity:.7;font-size:12px}
 .ap-dialog__from{margin-right:auto;align-self:center;color:$mute;font-size:12px}
 .ap-dialog__help{margin-right:auto;align-self:center}
+.ap-dialog__start{display:flex;align-items:center;gap:$stwo;min-width:0;margin-right:auto}
+.ap-dialog__start>.ap-dialog__from,.ap-dialog__start>.ap-dialog__help{margin-right:0}
 
 .ap-chooser{display:flex;flex-direction:column;gap:$stwo;min-width:0;color:$text}
 .ap-chooser__top{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo}
@@ -1405,7 +1424,7 @@ add("Banner", "Feedback", 180, [
     ("children", "ReactNode", "What happened and what still works."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:520}},h(A.Banner,{action:'Add it'},'This folder is not in the library yet.'),h(A.Banner,{action:'Add to the library',onClose:function(){},closeLabel:'Hide for this folder'},'Downloads is not in the library.'),h(A.Banner,{tone:'warn',action:'Look again'},'The drive D: is not connected. Thumbnails still show.'),h(A.Banner,{tone:'danger',action:'Show them'},'3 files could not be moved.'))""")
 
-add("Dialog", "Feedback", 190, [
+add("Dialog", "Feedback", 380, [
     ("title", "string", "The question."),
     ("children", "ReactNode", "One line on what is kept or lost."),
     ("confirm", "string", "Label of the primary button, named after what it does."),
@@ -1419,8 +1438,10 @@ add("Dialog", "Feedback", 190, [
     ("from", "string", "A dialog an extension opened: `From Source lookup` at the start of the foot, in `mute`."),
     ("help", "string", "The way into the guide, `Learn more`: a plain xs Button with the help icon at the start of the foot (board 138), for a dialog that asks something the owner may not know, such as a model's first download."),
     ("onHelp", "() => void", ""),
+    ("secondary", "string", "A quiet Button at the very start of the foot, before `from` and `help`, for a choice beside the question's own that is neither Cancel nor the action: Clear in the chooser of an optional field that holds a value (board 205). One at most; never a second primary."),
+    ("onSecondary", "() => void", ""),
     ("width", "number", "Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in `text`; and for a form of several groups, such as the folder import (board 116), at `measure` (820px), its groups in two columns of at least `column-md` that stack under `narrow`."),
-], """h(A.Dialog,{title:'Move 128 files to the recycle bin?',confirm:'Move 128 files'},'Their tags and notes are kept for 30 days in case you restore them.')""")
+], """col(h(A.Dialog,{title:'Move 128 files to the recycle bin?',confirm:'Move 128 files'},'Their tags and notes are kept for 30 days in case you restore them.'),h(A.Dialog,{title:'Choose a folder',width:560,secondary:'Clear',from:'For Rule engine',confirm:'Choose'},'D:\\\\Refs\\\\Anatomy'))""")
 
 add("EmptyState", "Feedback", 160, [
     ("title", "string", "What is the case."),
@@ -2421,17 +2442,21 @@ add("ImageMap", "Content", 380, [
     ("onHotspot", "(index: number) => void", "A press, Enter or Space on a hotspot."),
     ("tone", "string", "For a board without a picture: the stage's colour."),
     ("caption", "string", "Under the picture in `mute`."),
+    ("zoomLabel", "string", "With `onZoom`: names a quiet xs icon Button with `zoom-in` at the picture's top right, its tooltip too (`View larger`), the last Tab stop after the hotspots; the picture takes the zoom-in pointer."),
+    ("onZoom", "() => void", "The zoom button pressed, or the picture pressed outside the hotspots: the place opens the picture whole in a Lightbox. A place that already takes a press on the picture (an image block's `clickable`) keeps that press; only the button opens it."),
+    ("zoomOnPicture", "boolean", "Whether a press on the picture outside the hotspots zooms too. Default `true`; `false` where the place takes that press itself (an image block's `clickable`): then only the button opens it."),
     ("children", "ReactNode", "For a board without a picture: drawn on the stage."),
-], """h('div',{style:{width:520}},h(A.ImageMap,{width:520,height:300,tone:'linear-gradient(135deg,#d9cbb4,#8c7767)',alt:'Similarity map of 240 files',hovered:1,caption:'240 files by look; each cluster opens its files',hotspots:[{shape:'rect',coords:[40,40,180,140],label:'Armour, 38 files',preview:'#6b7f93'},{shape:'poly',coords:[260,60,400,40,440,160,300,190],label:'Horses, 22 files',preview:'#8c7767'},{shape:'rect',coords:[120,180,260,270],label:'Sketches, 41 files'}]}))""",
+], """h('div',{style:{width:520}},h(A.ImageMap,{zoomLabel:'View larger',onZoom:function(){},width:520,height:300,tone:'linear-gradient(135deg,#d9cbb4,#8c7767)',alt:'Similarity map of 240 files',hovered:1,caption:'240 files by look; each cluster opens its files',hotspots:[{shape:'rect',coords:[40,40,180,140],label:'Armour, 38 files',preview:'#6b7f93'},{shape:'poly',coords:[260,60,400,40,440,160,300,190],label:'Horses, 22 files',preview:'#8c7767'},{shape:'rect',coords:[120,180,260,270],label:'Sketches, 41 files'}]}))""",
     "A picture an extension made, with places on it to press, scaled with the picture.",
     ["The picture fills the place's width and keeps its shape; hotspots scale with it, in the picture's own pixels.",
      "At rest a hotspot is a fine `panel` edge; under the pointer it takes an `accent` edge and a light veil, and a tooltip names it, with the file's preview when it names a file.",
      "Each hotspot is a button, in the order the extension gives them: Tab goes through them, Enter, Space or a click presses, the keyboard's focus is a 3px `accent` edge on its shape. A press on a hotspot does not reach what holds the picture, so the place can take a press on the picture itself.",
+     "A picture that may be seen larger (an image block's `zoom`) has a quiet xs `zoom-in` button at its top right (`zoomLabel`, `onZoom`), after the hotspots in the Tab order; a press on the picture outside the hotspots does the same unless the place takes that press itself. It opens a Lightbox.",
      "Never a picture from an outside address: the app serves the extension's bytes from its own route."])
 
-add("Chart", "Content", 640, [
+add("Chart", "Content", 900, [
     ("kind", "'bar' | 'line' | 'scatter' | 'heatmap'", "Default `bar`."),
-    ("series", "{name: string, points: {x: string | number, y: number, label?: string}[]}[]", "At most 10 series. The first in `chart-1` (`accent`), the others in `chart-2` to `chart-6`."),
+    ("series", "{name: string, points: {x: string | number, y: number, label?: string}[]}[]", "At most 10 series. The first in `chart-1` (`accent`), the next five in `chart-2` to `chart-6`; the seventh to the tenth take the six colours again in a second pass, a line dashed (`chart-dash`) and a bar or a dot hollow (a `stroke-strong` edge in the colour on `panel`), their legend keys hollow too."),
     ("cells", "{x: string, y: string, v: number}[]", "A heatmap's cells, shaded by `v` in `chart-1`."),
     ("title", "string", "Above, in `label` weight."),
     ("xLabel", "string", "Names the x axis in the table."),
@@ -2449,9 +2474,10 @@ add("Chart", "Content", 640, [
     ("pointName", "(series: string, x: string, y: string) => string", "A mark's name for a screen reader, from its series, its x and its value as written. Default `x: y`."),
     ("onPoint", "(at: {series: number, point: number}) => void", "A press, Enter or Space on a mark; of a heatmap, series 0 and the cell's index."),
     ("aria-label", "string", "What the chart shows, for screen readers."),
-], """col(h('div',{style:{width:560}},h(A.Chart,{kind:'bar',title:'Files added a month',yLabel:'Files',focus:{series:0,point:4},series:[{name:'Added',points:[{x:'Jul',y:420},{x:'Aug',y:610},{x:'Sep',y:380},{x:'Oct',y:900},{x:'Nov',y:1240},{x:'Dec',y:520}]},{name:'Tagged',points:[{x:'Jul',y:300},{x:'Aug',y:540},{x:'Sep',y:350},{x:'Oct',y:610},{x:'Nov',y:980},{x:'Dec',y:400}]}]})),h('div',{style:{width:560}},h(A.Chart,{kind:'heatmap',title:'When you collect',height:180,cells:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].reduce(function(a,d,i){return a.concat(['Morning','Afternoon','Evening'].map(function(t,j){return {x:d,y:t,v:(i*7+j*5)%11};}));},[])})))""",
+], """col(h('div',{style:{width:560}},h(A.Chart,{kind:'bar',title:'Files added a month',yLabel:'Files',focus:{series:0,point:4},series:[{name:'Added',points:[{x:'Jul',y:420},{x:'Aug',y:610},{x:'Sep',y:380},{x:'Oct',y:900},{x:'Nov',y:1240},{x:'Dec',y:520}]},{name:'Tagged',points:[{x:'Jul',y:300},{x:'Aug',y:540},{x:'Sep',y:350},{x:'Oct',y:610},{x:'Nov',y:980},{x:'Dec',y:400}]}]})),h('div',{style:{width:560}},h(A.Chart,{kind:'line',title:'Tags answered a week, by tagger',height:200,focus:{series:7,point:3},series:['WD','PixAI','Faces','Places','Styles','Colours','Moods','Eras'].map(function(n,i){return {name:n,points:[0,1,2,3,4,5].map(function(k){return {x:k+1,y:20+((i*13+k*(9+i))%60)};})};})})),h('div',{style:{width:560}},h(A.Chart,{kind:'heatmap',title:'When you collect',height:180,cells:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].reduce(function(a,d,i){return a.concat(['Morning','Afternoon','Evening'].map(function(t,j){return {x:d,y:t,v:(i*7+j*5)%11};}));},[])})))""",
     "A chart from an extension's numbers, in the system's colours: bar, line, scatter or heatmap, with Show as table.",
     ["Marks from the chart palette, `chart-1` (the `accent`) to `chart-6`, checked for contrast in both themes; the first series leads, others quieter. A heatmap shades one colour by value.",
+     "Past six series the colours are not stretched into more hues that could not be told apart: series 7 to 10 take `chart-1` to `chart-4` again with a second encoding, a dashed line (`chart-dash`) and a hollow mark, its edge `stroke-strong` in the colour on `panel`; the legend draws their keys hollow, and the table and each mark's name say the series by name, so no series rests on colour alone.",
      "Fine dashed gridlines in `line`, the axis in `mute`, ticks in mono 11; ticks drop as the place narrows (one every 56 px at most). A bar chart stands on bands; a line or a scatter whose every x is a number stands on a scale of numbers, with its ticks; the scale goes below 0 only for a value under it. `stacked` puts a bar chart's series on top of each other.",
      "A legend in the head when there is more than one series; values are drawn only on the point with the focus or under the pointer.",
      "Tab stops on one mark, the first or the one that last had the focus; Left and Right go along a series, Up and Down between series (in a heatmap, along its row and its column). Every mark names its value (`pointName`); Show as table gives the same numbers as a Table, for reading and copying.",
@@ -2698,6 +2724,30 @@ ReactDOM.createRoot(document.getElementById('root')).render(%(js)s);
 </html>
 """
 
+add("Lightbox", "Feedback", 420, [
+    ("src", "string", "The picture, from the app's own route."),
+    ("alt", "string", "What the picture shows: the image's name for a screen reader, and the title when none is given."),
+    ("width", "number", "The picture's own width in pixels: its size at 100%."),
+    ("height", "number", "The picture's own height in pixels."),
+    ("title", "string", "In the head, in `label` weight: the place's heading. Default `alt`."),
+    ("caption", "string", "Under the picture in `mute`."),
+    ("actual", "boolean", "At its own size (100%) rather than fitted. Leave out to let it keep its own state; it opens fitted."),
+    ("onActual", "(actual: boolean) => void", ""),
+    ("fitLabel", "string", "The first segment. Default `Fit`, as the viewer's."),
+    ("actualLabel", "string", "The second segment. Default `100%`, as the viewer's."),
+    ("sizeLabel", "string", "Names the segments, as the viewer's: `Size of the picture`."),
+    ("closeLabel", "string", "Names the close button and is its tooltip. Default `Close`."),
+    ("onClose", "() => void", "Close, Escape, or a press on the ground around it. The parent takes it away and the focus goes back to what opened it."),
+    ("tone", "string", "For a board without a picture: the stage's colour."),
+], """h('div',{style:{width:640}},h(A.Lightbox,{alt:'Similarity map of 240 files',title:'Similarity map',width:1600,height:900,tone:'linear-gradient(135deg,#d9cbb4,#8c7767)',caption:'240 files by look; each cluster opens its files',sizeLabel:'Size of the picture'}))""",
+    "A picture seen whole over the window, as the site's screenshots are: fitted, or at its own size and moved by dragging.",
+    ["A modal over the window, as a Dialog: `panel`, `radius-lg`, `shadow-dialog`, `space-4` padding, never wider or taller than the window less `space-6` each side. The focus goes to the picture and back to what opened it.",
+     "Head: the title in `label` weight, a SegmentedControl Fit and 100% (the viewer's words and keys), and a plain icon Button `close`. Under the head the stage on `raised`, `radius-md`; the caption under it in `mute`.",
+     "Fit shows the whole picture, never past its own size; 100% shows its pixels, the stage scrolling, and a drag moves it (the grab pointer). A press on the picture turns between the two; F is Fit, 1 is 100%, the arrows scroll the stage, which takes the focus (`ring-inset`).",
+     "Escape, Close or a press on the ground outside puts it away. It holds the picture alone: hotspots stay on the place's ImageMap. Nothing in it moves on its own.",
+     "Opened from an ImageMap's zoom button (an image block's `zoom`); the one way the app shows an extension's picture larger."])
+
+
 dts = ["// Atelier Paper components: window.AtelierPaper", "import type { ReactNode } from 'react';", "",
        "export type IconName = " + " | ".join("'%s'" % n for n in ICON_NAMES) + ";", "",
        "/** The one shape of an action handed to a component (Toast, JobCard). */",
@@ -2734,7 +2784,7 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Eighty-six coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Eighty-seven coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
@@ -2742,7 +2792,7 @@ Eighty-six coded components, each with a live example, its rules and its props o
 | Inputs | Field, Picker, Chooser, IconPicker, Slider, Chip, PermissionList, SettingRow |
 | Navigation | TitleBar, Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
 | Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, FeatureTiles, ScrollStory (retired), TryDemo, BlockFrame, ImageMap, Chart, Sparkline, LayoutMap, CanvasFrame, TrustMark, ExtensionIcon, ExtensionCard |
-| Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
+| Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, Lightbox, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
 
@@ -2760,7 +2810,7 @@ Rules that hold across all of them:
 - The site moves more, and only through its five components (boards 185 to 188 and 240): Reveal (a part rises and fades in once, `motion-reveal`, `motion-stagger` along a row), TileWall (the library's pictures drifting, `motion-drift`, for 30 s), Showcase (the screens crossfading, `motion-crossfade`, moving on every `motion-turn`, once round), FeatureTiles (the features, each tile playing a scene of the page's own once) and TryDemo (a search typed by itself, `motion-type` a letter, each sample once). The pictures move, the chrome does not; nothing follows the scroll; whatever moves on its own ends by itself, and before that waits under the pointer or the focus or has a PlayButton, and stays where the visitor chose; with reduced motion each draws its end, and without script every part is simply there.
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?, keys?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it, one ExtensionIcon for its mark, one ExtensionCard for an extension the marketplace lists, one Chooser for a library folder or file, one SettingRow for a setting, one Sparkline for a figure's shape over time, one LayoutMap for a picture's layout. A view never draws its own copy.
+- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Lightbox for a picture seen whole over the window, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it, one ExtensionIcon for its mark, one ExtensionCard for an extension the marketplace lists, one Chooser for a library folder or file, one SettingRow for a setting, one Sparkline for a figure's shape over time, one LayoutMap for a picture's layout. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """

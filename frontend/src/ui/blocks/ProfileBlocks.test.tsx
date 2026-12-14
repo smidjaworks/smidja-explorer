@@ -252,14 +252,22 @@ describe("library fields", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Choose a folder" }));
-    expect(chooseFolder).toHaveBeenCalledWith({ form: "rule", field: "folder", label: "Folder" }, "");
+    expect(chooseFolder).toHaveBeenCalledWith({ form: "rule", field: "folder", label: "Folder", clearable: false }, "");
     await waitFor(() => expect(screen.getByRole("button", { name: "Refs/anatomy" })).toBeTruthy());
     expect(screen.getByRole("group", { name: "Folder" })).toBeTruthy();
+    // Optional and holding a value: its chooser offers Clear, and a clear empties it.
+    chooseFolder.mockResolvedValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Refs/anatomy" }));
+    expect(chooseFolder).toHaveBeenLastCalledWith(
+      { form: "rule", field: "folder", label: "Folder", clearable: true },
+      "Refs/anatomy",
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Choose a folder" })).toBeTruthy());
   });
 
   it("chooses a file of the library and shows its name; an error under it", async () => {
     const chooseFile = vi
-      .fn<(at: ChooserAt, current: number | undefined) => Promise<number | null>>()
+      .fn<(at: ChooserAt, current: number | undefined) => Promise<number | undefined | null>>()
       .mockResolvedValue(102);
     const env = fieldEnv({ chooseFile });
     render(
@@ -283,7 +291,19 @@ describe("library fields", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Choose a file" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "knight_02.jpg" })).toBeTruthy());
-    expect(chooseFile).toHaveBeenCalledWith({ form: "rule", field: "file", label: "Picture" }, undefined);
+    expect(chooseFile).toHaveBeenCalledWith(
+      { form: "rule", field: "file", label: "Picture", clearable: false },
+      undefined,
+    );
+  });
+
+  it("offers no Clear for a required field that holds a value", () => {
+    const chooseFile = vi.fn<(at: ChooserAt, current: number | undefined) => Promise<number | undefined | null>>();
+    const env = fieldEnv({ chooseFile: chooseFile.mockResolvedValue(null) });
+    const field: FormField = { name: "file", kind: "file", label: "Picture", required: true };
+    render(<FileValueField form="rule" field={field} value={7} onChange={() => undefined} env={env} />);
+    fireEvent.click(screen.getByRole("button"));
+    expect(chooseFile).toHaveBeenCalledWith({ form: "rule", field: "file", label: "Picture", clearable: false }, 7);
   });
 
   it("says a field not chosen yet in mute with the view's placeholder, and a chosen file's folder as its hint", () => {

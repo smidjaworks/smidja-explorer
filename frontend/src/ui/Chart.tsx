@@ -39,7 +39,7 @@ export interface ChartLabels {
 export interface ChartProps {
   /** Default `bar`. */
   kind?: ChartKind;
-  /** At most 10 series. The first in `chart-1` (`accent`), the others in `chart-2` to `chart-6`. */
+  /** At most 10 series. The first in `chart-1` (`accent`), the next five in `chart-2` to `chart-6`; the seventh on take the six again in a second pass, a line dashed and a mark hollow. */
   series?: readonly ChartSeries[];
   /** A heatmap's cells, shaded by `v` in `chart-1`. */
   cells?: readonly ChartCell[];
@@ -75,7 +75,7 @@ export interface ChartProps {
   "aria-label": string;
 }
 
-/** The series' colours, in order; a seventh series starts over. */
+/** The series' colours, in order; a seventh series starts over in the second pass. */
 const COLOURS: readonly string[] = [
   "var(--chart-1)",
   "var(--chart-2)",
@@ -85,6 +85,14 @@ const COLOURS: readonly string[] = [
   "var(--chart-6)",
 ];
 const colourOf = (series: number): string => COLOURS[series % COLOURS.length] ?? "var(--chart-1)";
+
+/** Whether a series is in the second pass of the colours: past six, drawn with a dashed line and hollow marks, never more hues. */
+export const secondPass = (series: number): boolean => series >= COLOURS.length;
+
+/** A mark's paint: filled in its series' colour, or in the second pass hollow, its edge in the colour on panel. */
+function paintOf(series: number): { fill: string } | { style: { stroke: string } } {
+  return secondPass(series) ? { style: { stroke: colourOf(series) } } : { fill: colourOf(series) };
+}
 
 /** Rows past this are windowed in the table. */
 const WINDOWED = 200;
@@ -202,14 +210,18 @@ function PlotMarkView({
   const pt = s?.points[mark.point];
   if (!s || !pt) return null;
   const on = same(marks.shown, mark);
-  const props = markProps(marks, mark, pointName(s.name, marks.formatX(pt.x), valueOf(pt, marks)));
-  const fill = colourOf(mark.series);
+  const named = markProps(marks, mark, pointName(s.name, marks.formatX(pt.x), valueOf(pt, marks)));
+  const props = {
+    ...named,
+    ...paintOf(mark.series),
+    class: cx(named.class, secondPass(mark.series) && "ap-chart__mark--hollow"),
+  };
   return (
     <>
       {kind === "bar" ? (
-        <rect x={mark.x} y={mark.y} width={mark.width ?? 1} height={mark.height ?? 0} fill={fill} {...props} />
+        <rect x={mark.x} y={mark.y} width={mark.width ?? 1} height={mark.height ?? 0} {...props} />
       ) : (
-        <circle cx={mark.x} cy={mark.y} r={on ? 5 : kind === "line" ? 3 : 4} fill={fill} {...props} />
+        <circle cx={mark.x} cy={mark.y} r={on ? 5 : kind === "line" ? 3 : 4} {...props} />
       )}
       {on ? (
         <text x={mark.x + (kind === "bar" ? 0 : 8)} y={mark.y - 8} class="ap-chart__value">
@@ -249,6 +261,7 @@ function Plot({ kind, series, box, stacked, marks, pointName }: PlotProps): JSX.
       {plot.lines.map((points, si) => (
         <polyline
           key={`l${si}`}
+          class={secondPass(si) ? "ap-chart__line--second" : undefined}
           points={points}
           fill="none"
           stroke={colourOf(si)}
@@ -416,7 +429,11 @@ function Head({ title, legend, table, tableLabel, onTable }: HeadProps): JSX.Ele
         <div class="ap-chart__legend">
           {legend.map((s, i) => (
             <span key={i} class="ap-chart__key">
-              <i style={{ background: colourOf(i) }} />
+              {secondPass(i) ? (
+                <i class="is-second" style={{ color: colourOf(i) }} />
+              ) : (
+                <i style={{ background: colourOf(i) }} />
+              )}
               {s.name}
             </span>
           ))}
