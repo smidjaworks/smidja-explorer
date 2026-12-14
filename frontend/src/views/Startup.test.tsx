@@ -3,52 +3,22 @@
 // question before a new library.
 
 import { act, fireEvent, render, screen } from "@testing-library/preact";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { MoveProgress, StartupChoice, StartupProblem, UpdateProgress } from "../api";
+import { describe, expect, it, vi } from "vitest";
+import * as api from "../api";
+import { updateProgressOf } from "../test/fakeStartup";
 
-const calls = vi.hoisted(() => ({
-  tryAgain: vi.fn(async (): Promise<boolean> => false),
-  choose: vi.fn(async (_title: string): Promise<StartupChoice> => ({ path: "", hasLibrary: false })),
-  startNew: vi.fn(async (_path: string): Promise<void> => undefined),
-  quit: vi.fn(async (): Promise<void> => undefined),
-  problem: vi.fn(async (): Promise<StartupProblem> => ({
-    kind: "unreachable",
-    path: "E:\\RefLibrary",
-    to: "",
-    version: "",
-  })),
-  beginMove: vi.fn(async (): Promise<void> => undefined),
-  beginUpdate: vi.fn(async (): Promise<void> => undefined),
-  updateProgress: vi.fn(async (): Promise<UpdateProgress> => ({
-    file: "library.db",
-    done: 0,
-    total: 2,
-    failed: false,
-    detail: "",
-    reason: "",
-    logFolder: "",
-  })),
-  moveProgress: vi.fn(async (): Promise<MoveProgress> => ({
-    file: "library.db",
-    checking: true,
-    done: 2048,
-    total: 2048,
-  })),
-}));
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-vi.mock("../api", async () => ({
-  startupProblem: calls.problem,
-  startupBeginMove: calls.beginMove,
-  startupMoveProgress: calls.moveProgress,
-  startupBeginUpdate: calls.beginUpdate,
-  startupUpdateProgress: calls.updateProgress,
-  startupTryAgain: calls.tryAgain,
-  startupChoose: calls.choose,
-  startupStartNew: calls.startNew,
-  startupQuit: calls.quit,
-  toApiError: (err: unknown) => ({ code: "internal", message: String(err) }),
-  failInto: (await import("../apiError")).failInto,
-}));
+const calls = {
+  tryAgain: vi.mocked(api.startupTryAgain),
+  choose: vi.mocked(api.startupChoose),
+  startNew: vi.mocked(api.startupStartNew),
+  quit: vi.mocked(api.startupQuit),
+  problem: vi.mocked(api.startupProblem),
+  beginMove: vi.mocked(api.startupBeginMove),
+  beginUpdate: vi.mocked(api.startupBeginUpdate),
+  updateProgress: vi.mocked(api.startupUpdateProgress),
+};
 
 /** The window, drawn afresh with nothing asked yet. */
 async function opened() {
@@ -61,8 +31,6 @@ async function opened() {
   await screen.findByText("E:\\RefLibrary");
   return up;
 }
-
-beforeEach(() => Object.values(calls).forEach((spy) => spy.mockClear()));
 
 describe("the start-up window", () => {
   it("tells the page apart from the app", async () => {
@@ -143,15 +111,14 @@ describe("the start-up window", () => {
     await screen.findByText("Updating the library");
     await screen.findByText("Step 1 of 2");
     expect(calls.beginUpdate).toHaveBeenCalledTimes(1);
-    calls.updateProgress.mockResolvedValue({
-      file: "library.db",
-      done: 0,
-      total: 2,
-      failed: true,
-      detail: "no such column: hidden",
-      reason: "copy_back",
-      logFolder: "C:\\Data\\logs",
-    });
+    calls.updateProgress.mockResolvedValue(
+      updateProgressOf({
+        failed: true,
+        detail: "no such column: hidden",
+        reason: "copy_back",
+        logFolder: "C:\\Data\\logs",
+      }),
+    );
     await act(async () => {
       await vi.advanceTimersByTimeAsync(up.MOVE_POLL_MS);
     });
@@ -165,15 +132,16 @@ describe("the start-up window", () => {
 
   it("says by its code when the copy saved before a failed update could not be put back", async () => {
     calls.problem.mockResolvedValueOnce({ kind: "updating", path: "C:\\Data", to: "", version: "" });
-    calls.updateProgress.mockResolvedValue({
-      file: "thumbs.db",
-      done: 0,
-      total: 1,
-      failed: true,
-      detail: "disk I/O error",
-      reason: "copy_not_back",
-      logFolder: "C:\\Data\\logs",
-    });
+    calls.updateProgress.mockResolvedValue(
+      updateProgressOf({
+        file: "thumbs.db",
+        total: 1,
+        failed: true,
+        detail: "disk I/O error",
+        reason: "copy_not_back",
+        logFolder: "C:\\Data\\logs",
+      }),
+    );
     const up = await import("../startup");
     up.updating.value = null;
     const { Startup } = await import("./Startup");

@@ -108,6 +108,7 @@ import { fakeCopies } from "./fakeCopies";
 import { fakeAssistants } from "./fakeAssistants";
 import { fakeExtensions } from "./fakeExtensions";
 import { fakeMarket } from "./fakeMarket";
+import { fakeStartup } from "./fakeStartup";
 import { fakeWork, type WorkData } from "./fakeWork";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
@@ -2165,7 +2166,9 @@ export async function fakeApi() {
   const extensionParts = fakeExtensions();
   const marketParts = fakeMarket(extensionParts.install);
   const workParts = fakeWork();
+  const startupParts = fakeStartup();
   const parts = [
+    startupParts,
     describing,
     suggesting,
     storageParts,
@@ -2243,6 +2246,7 @@ export async function fakeApi() {
     ...extensionParts.spies,
     ...marketParts.spies,
     ...workParts.spies,
+    ...startupParts.spies,
   };
   const controls: Controls = {
     nsfw: marks,
