@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"reflib/internal/userguide"
@@ -16,10 +17,19 @@ import (
 
 func sources(t *testing.T) Sources {
 	t.Helper()
+	src, err := readSources()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return src
+}
+
+// readSources are the site's sources in this checkout.
+func readSources() (Sources, error) {
 	root := filepath.Join("..", "..")
 	mark, err := os.ReadFile(filepath.Join(root, "design", "icons", "07-loupe-pixel.svg"))
 	if err != nil {
-		t.Fatal(err)
+		return Sources{}, err
 	}
 	return Sources{
 		Site:       os.DirFS(filepath.Join(root, "site")),
@@ -27,12 +37,22 @@ func sources(t *testing.T) Sources {
 		UI:         os.DirFS(filepath.Join(root, "frontend", "src", "ui")),
 		Extensions: os.DirFS(filepath.Join(root, "design", "extensions-page")),
 		Mark:       mark,
-	}
+	}, nil
 }
+
+// built is the site built once for every test that reads it; no test
+// changes what it holds.
+var built = sync.OnceValues(func() (Files, error) {
+	src, err := readSources()
+	if err != nil {
+		return nil, err
+	}
+	return Build(src)
+})
 
 func build(t *testing.T) Files {
 	t.Helper()
-	files, err := Build(sources(t))
+	files, err := built()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,6 +60,7 @@ func build(t *testing.T) Files {
 }
 
 func TestBuildMakesEveryPageInBothLanguages(t *testing.T) {
+	t.Parallel()
 	files := build(t)
 	src := sources(t)
 	o := readOutline(t, src.Guide)
@@ -64,6 +85,7 @@ var linkAttr = regexp.MustCompile(`(?:href|src)="([^"]*)"`)
 // Every link of every page leads to a file of the site, and an anchor to an id on that page: the site is
 // relative throughout, so it works under any address.
 func TestEveryLinkResolves(t *testing.T) {
+	t.Parallel()
 	files := build(t)
 	for name, data := range files {
 		if !strings.HasSuffix(name, ".html") {
@@ -123,6 +145,7 @@ var (
 // Every article written in English is in Czech too (docs/guide/style.md): the same file, id, sections and
 // pictures, translated from the English as it is now.
 func TestGuideArticlesInBothLanguages(t *testing.T) {
+	t.Parallel()
 	guide := sources(t).Guide
 	o := readOutline(t, guide)
 	written := userguide.Written(guide, o)
@@ -173,6 +196,7 @@ func checkPair(t *testing.T, f string, en, cs userguide.Article) {
 // The outline marks an article written exactly when its file is there, and each article's chapter is the
 // outline's, as the site's text names it.
 func TestOutlineAndChaptersInStep(t *testing.T) {
+	t.Parallel()
 	src := sources(t)
 	o := readOutline(t, src.Guide)
 	outline, _ := fs.ReadFile(src.Guide, "outline.md")
@@ -211,6 +235,7 @@ func readText(t *testing.T, site fs.FS, lang string) *Text {
 // The site's text says the same things in each language: the outline's chapters in its order, the same
 // screenshots and features, every sentence filled in.
 func TestTextInStep(t *testing.T) {
+	t.Parallel()
 	src := sources(t)
 	o := readOutline(t, src.Guide)
 	en, cs := readText(t, src.Site, "en"), readText(t, src.Site, "cs")
@@ -249,6 +274,7 @@ var shapeAttr = regexp.MustCompile(`(cx|cy|r|d)="([^"]*)"`)
 
 // The site's icons are the design system's: each shape's values are in frontend/src/ui/Icon.tsx.
 func TestIconsAreTheDesignSystems(t *testing.T) {
+	t.Parallel()
 	src, err := fs.ReadFile(sources(t).UI, "Icon.tsx")
 	if err != nil {
 		t.Fatal(err)
@@ -271,6 +297,7 @@ func TestIconsAreTheDesignSystems(t *testing.T) {
 // The features' tiles (board 240) in each language: each its scene, the search's answers those of the demo library,
 // and no picture to open where there is no screenshot of the screen the words are about.
 func TestFeatureTiles(t *testing.T) {
+	t.Parallel()
 	files := build(t)
 	for _, lang := range Langs {
 		page := string(files[langRoot(lang)+"index.html"])
@@ -294,6 +321,7 @@ func TestFeatureTiles(t *testing.T) {
 
 // The words in the scenes are the app's own: each is a text of the interface, its counts filled in.
 func TestScenesSpeakAsTheApp(t *testing.T) {
+	t.Parallel()
 	src := sources(t)
 	for _, lang := range Langs {
 		ui, err := os.ReadFile("../../frontend/src/i18n/" + lang + ".ts")
@@ -321,6 +349,7 @@ func TestScenesSpeakAsTheApp(t *testing.T) {
 // in the state the page has without script (board 186, D4): the tabs and the demo's field hidden, nothing
 // a Reveal hides.
 func TestHomeV2(t *testing.T) {
+	t.Parallel()
 	files := build(t)
 	for _, lang := range Langs {
 		page := string(files[langRoot(lang)+"index.html"])
@@ -348,6 +377,7 @@ func TestHomeV2(t *testing.T) {
 // The articles for authors draw the Extensions pages' blocks with design/extensions-page's own scripts (board 204):
 // each place its fence names, blocks.js before the script that fills it, and the scripts only where a page has one.
 func TestExtensionPagesDrawnByTheirScripts(t *testing.T) {
+	t.Parallel()
 	files := build(t)
 	for _, lang := range Langs {
 		for page, want := range map[string][]string{
@@ -373,6 +403,7 @@ func TestExtensionPagesDrawnByTheirScripts(t *testing.T) {
 // Every Planned and Won't do row of the Features page names a line that docs/plan.md still has, so the page
 // cannot run ahead of the plan; the build holds the rest of features.json (board 202, D8).
 func TestFeaturesHeldToThePlan(t *testing.T) {
+	t.Parallel()
 	plan, err := os.ReadFile(filepath.Join("..", "..", "docs", "plan.md"))
 	if err != nil {
 		t.Fatal(err)
