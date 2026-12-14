@@ -7,6 +7,10 @@ vars:
   BIN_DIR: "bin"
   PACKAGE_MANAGER: '{{.PACKAGE_MANAGER | default "npm"}}'
   VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
+  # The main checkout's .git folder: the sibling repositories (smidja-extensions,
+  # smidja-explorer-extensions) are beside that checkout, from a worktree too.
+  MAIN_GIT:
+    sh: git rev-parse --path-format=absolute --git-common-dir
 
 includes:
   common: ./build/Taskfile.yml
@@ -224,7 +228,7 @@ tasks:
       CGO_ENABLED: "0"
       GOWORK: "off"
     vars:
-      EXT: '{{.EXT | default "../smidja-explorer-extensions/extensions/dead-links"}}'
+      EXT: '{{.EXT | default (print (dir (dir .MAIN_GIT)) "/smidja-explorer-extensions/extensions/dead-links")}}'
       OUT: bin/livecheck/m1
     cmds:
       - go -C {{.EXT}} build -trimpath -o "{{.ROOT_DIR | toSlash}}/{{.OUT}}"/extension/bin/dead-links.exe ./cmd/dead-links
@@ -241,8 +245,8 @@ tasks:
       CGO_ENABLED: "0"
       GOWORK: "off"
     vars:
-      EXT: '{{.EXT | default "../smidja-explorer-extensions/extensions/dead-links"}}'
-      SAMPLES: '{{.SAMPLES | default "../smidja-extensions/samples/explorer"}}'
+      EXT: '{{.EXT | default (print (dir (dir .MAIN_GIT)) "/smidja-explorer-extensions/extensions/dead-links")}}'
+      SAMPLES: '{{.SAMPLES | default (print (dir (dir .MAIN_GIT)) "/smidja-extensions/samples/explorer")}}'
       OUT: bin/livecheck/m2
     cmds:
       - go -C {{.EXT}} build -trimpath -o "{{.ROOT_DIR | toSlash}}/{{.OUT}}"/extension/bin/dead-links.exe ./cmd/dead-links
@@ -263,8 +267,8 @@ tasks:
       CGO_ENABLED: "0"
       GOWORK: "off"
     vars:
-      EXT: '{{.EXT | default "../smidja-explorer-extensions/extensions/dead-links"}}'
-      SAMPLES: '{{.SAMPLES | default "../smidja-extensions/samples/explorer"}}'
+      EXT: '{{.EXT | default (print (dir (dir .MAIN_GIT)) "/smidja-explorer-extensions/extensions/dead-links")}}'
+      SAMPLES: '{{.SAMPLES | default (print (dir (dir .MAIN_GIT)) "/smidja-extensions/samples/explorer")}}'
       OUT: bin/livecheck/m3
     cmds:
       - go -C {{.EXT}} build -trimpath -o "{{.ROOT_DIR | toSlash}}/{{.OUT}}"/extension/bin/dead-links.exe ./cmd/dead-links
