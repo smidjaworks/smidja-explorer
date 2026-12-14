@@ -157,8 +157,8 @@ def lines(n=7):
         s = t.rfind(" ", 0, s) + 1 if s else 0
         cutt = ("… " if s else "") + t[s:]
         d = [{"start": m.start(), "end": m.end()} for m in re.finditer(WORD, cutt, re.I)]
-        rows.append({"key": k, "cells": [{"text": el("GridTile", src=src(k), height=40)}, fname(k), {"text": J(f"h('span', {{display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal'}}, {el('Marked', text=cutt, marks=d)})")}, {"text": DESC[k][5], "mono": True, "align": "end"}]})
-    return c("Table", st="display: flex", aria_label="Descriptions", columns=cols, rows=rows, chosen="arabian", row_height=52, wrap=True)
+        rows.append({"key": k, "cells": [{"text": el("GridTile", src=src(k), height=48)}, fname(k), {"text": el("Marked", text=cutt, marks=d), "lines": 2}, {"text": DESC[k][5], "mono": True, "align": "end"}]})
+    return c("Table", st="display: flex", aria_label="Descriptions", columns=cols, rows=rows, chosen="arabian", lines="2")
 
 
 def body236():
@@ -169,7 +169,7 @@ def body236():
         "View, at the end of the row: Lines, Cards. Cards is Browse's (board 115): the same Card, gaps, ring of a picked card and keys; the tile size slider sizes them, through View's menu.",
         "A card: the picture, the name, up to five lines of the text with the words marked, then the folder and the date. The cards of a row are as high as the highest.",
         "The side panel stays in both views with the whole text, the fields and what can be done; the arrows move through the cards as in the grid.",
-        "Lines: pictures at 40 px, two lines of text that start at the word found, the model's column gone unless there are several, the folder in the row's tooltip and the panel."])
+        "Lines: ListRow's row of two lines (row-tall, 56 px), the picture at 48 px, two lines of text that start at the word found, the model's column gone unless there are several, the folder in the row's tooltip and the panel."])
     good = numbered("For and against", [
         "For: it is the owner's own idea, and it looks like Browse at once. The pictures are large enough to recognise.",
         "Against: three or four on a screen, and the end of each text is still cut; the column is about 45 characters wide, so it is slow to read.",
@@ -400,7 +400,7 @@ def body239():
         "Three lines, always the same room, so every card is the same height and a long list is drawn row by row as in Browse. The text starts a few words before the first word found, so that the mark is always in sight. Reading has the rest.",
         "Not described yet: the words and Describe. Failed: the reason in short, the whole of it as tooltip, and Try again. Reading shows the same beside the large picture, and F2 writes a text of your own there. An earlier model's text is in mute, as in Lines.",
         "Picking is Browse's: Ctrl and a click, Shift and a click or the arrows, Ctrl A; the ring goes round the whole card. The bar comes from two on, as today.",
-        "A line: the picture at 40 px, two lines of text, the folder and the date; the row is 52 px. The model has its column only when the list has more than one.",
+        "A line: ListRow's row of two lines, row-tall (56 px): the picture at 48 px, two lines of text, the folder and the date. The model has its column only when the list has more than one.",
         "Meaning's strip of tags like the sentence stays over both. The empty tab, no match, no model and the list that cannot be read stay as they are."])
     flt = panel(head("The Filter menu", "Model, Described, Folder and Show, each with its choices; Model's and Show's say how many each lists. What is on is a chip beside the count, with its cross.")
                 + div(c("Menu", aria_label="Filter", items=[
