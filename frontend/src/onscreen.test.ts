@@ -1,12 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { onScreen, SETTLE_MS } from "./onscreen";
 
 vi.mock("./api", () => ({ setVisible: vi.fn(() => Promise.resolve()) }));
 
 describe("onScreen", () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-
   it("sends the files drawn once the drawing stays the same", () => {
     const send = vi.fn<(ids: readonly number[]) => void>();
     const screen = onScreen(send);

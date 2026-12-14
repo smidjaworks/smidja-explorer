@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
-import { drawBlocks, testHost, themeClasses } from "../../test/blockhost";
+import { drawBlocks, testHost, expectSystemLook, type LookCase } from "../../test/blockhost";
 import type { Block } from "./types";
 
 describe("fields", () => {
@@ -25,13 +25,6 @@ describe("fields", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(host.copy).toHaveBeenCalledWith("9789035");
   });
-
-  it("is the same in both themes", () => {
-    const seen = themeClasses([{ type: "fields", items: [{ label: "A", value: "b" }] }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper.some((c) => c.startsWith("ap-props"))).toBe(true);
-    expect(seen.inlineColour).toBe(false);
-  });
 });
 
 describe("facts", () => {
@@ -51,12 +44,6 @@ describe("facts", () => {
     expect(container.querySelector('[class*="--warn"]')?.textContent).toContain("12");
     const grid = container.querySelector<HTMLElement>(".ap-facts");
     expect(grid?.getAttribute("style")).toContain("/ 2");
-  });
-
-  it("is the same in both themes", () => {
-    const seen = themeClasses([{ type: "facts", items: [{ label: "A", value: "1" }] }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-facts");
   });
 });
 
@@ -97,12 +84,6 @@ describe("status", () => {
     fireEvent.click(screen.getByRole("button", { name: /Sign out/ }));
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(host.press).not.toHaveBeenCalled();
-  });
-
-  it("draws info as neutral and is the same in both themes", () => {
-    const seen = themeClasses([{ type: "status", text: "Idle" }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-status--idle");
   });
 });
 
@@ -154,12 +135,6 @@ describe("notice", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Forget" }).at(-1)!);
     expect(host.press).toHaveBeenCalledWith({ action: "forget", values: {}, key: "forget" });
   });
-
-  it("is the same in both themes", () => {
-    const seen = themeClasses([{ type: "notice", tone: "warning", text: "x" }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-banner--warn");
-  });
 });
 
 describe("progress", () => {
@@ -183,12 +158,6 @@ describe("progress", () => {
     expect(bar?.getAttribute("aria-label")).toBe("Working");
     expect(bar?.hasAttribute("aria-valuenow")).toBe(false);
   });
-
-  it("is the same in both themes", () => {
-    const seen = themeClasses([{ type: "progress", value: 0.5 }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-progress");
-  });
 });
 
 describe("empty", () => {
@@ -210,10 +179,17 @@ describe("empty", () => {
     expect(tab.container.querySelector(".ap-empty")).not.toBeNull();
     expect(tab.container.querySelector(".ap-empty--plain")).toBeNull();
   });
+});
 
-  it("is the same in both themes", () => {
-    const seen = themeClasses([{ type: "empty", title: "Nothing" }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-empty--plain");
+describe("the system's look", () => {
+  it.each<LookCase>([
+    { name: "fields", block: { type: "fields", items: [{ label: "A", value: "b" }] }, want: /^ap-props/ },
+    { name: "facts", block: { type: "facts", items: [{ label: "A", value: "1" }] }, want: "ap-facts" },
+    { name: "status, info as neutral", block: { type: "status", text: "Idle" }, want: "ap-status--idle" },
+    { name: "notice", block: { type: "notice", tone: "warning", text: "x" }, want: "ap-banner--warn" },
+    { name: "progress", block: { type: "progress", value: 0.5 }, want: "ap-progress" },
+    { name: "empty", block: { type: "empty", title: "Nothing" }, want: "ap-empty--plain" },
+  ])("$name draws with the system's classes and types no colour of its own", (look) => {
+    expectSystemLook(look);
   });
 });

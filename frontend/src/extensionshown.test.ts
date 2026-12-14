@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as api from "./api";
 import type { ExtensionActReply, ExtensionShown } from "./api";
 import { list } from "./extensionlist";
@@ -6,6 +6,7 @@ import { partsOpen, placesIn, setPartOpen, shownPlace, widensTab, type ShownSpec
 import * as meta from "./metadata";
 import { extensionFixture } from "./test/fakeExtensions";
 import type { View } from "./ui/blocks/types";
+import { flush } from "./test/flush";
 
 vi.mock("./api", async (importOriginal) => {
   const { toApiError, failInto } = await import("./apiError");
@@ -85,18 +86,13 @@ const actReply = (): ExtensionActReply => ({
   refused: [],
 });
 
-const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
-
 describe("a place shown", () => {
-  beforeEach(() => vi.clearAllMocks());
-  afterEach(() => vi.useRealTimers());
-
   it("asks its view with the file, keeps it, sends a press to the view Go kept, and lets Go forget it when hidden", async () => {
     answers(shown({ shown: "v1", view: START }));
     const s = shownPlace(SPEC);
     s.show("shown", 7);
     expect(s.state.value.kind).toBe("loading");
-    await settle();
+    await flush();
     expect(api.showExtensionPlace).toHaveBeenCalledWith(
       expect.objectContaining({ extension: "source-lookup", place: "source", file: 7, why: "shown", width: 360 }),
     );
@@ -118,9 +114,9 @@ describe("a place shown", () => {
     s.show("shown", 7);
     s.show("file", 8);
     expect(cancels[0]).toHaveBeenCalled();
-    await settle();
+    await flush();
     first(shown({ shown: "v1", view: START }));
-    await settle();
+    await flush();
     expect(s.place.shown.value?.view.id).toBe("matches");
     expect(s.file.value).toBe(8);
     expect(vi.mocked(api.showExtensionPlace).mock.calls[1]?.[0].why).toBe("file");
@@ -134,7 +130,7 @@ describe("a place shown", () => {
     const kinds: string[] = [];
     for (const why of ["shown", "again", "again", "again"] as const) {
       s.show(why, 7);
-      await settle();
+      await flush();
       kinds.push(s.state.value.kind);
     }
     expect(kinds).toEqual(["held", "unreachable", "failed", "off"]);
@@ -144,15 +140,15 @@ describe("a place shown", () => {
     answers(shown({ shown: "v1", view: START }), shown({ failure: "cancelled" }));
     const s = shownPlace(SPEC);
     s.show("shown", 7);
-    await settle();
+    await flush();
     s.show("again", 7);
-    await settle();
+    await flush();
     expect(s.state.value.kind).toBe("ready");
     expect(s.place.shown.value?.view.id).toBe("start");
     answers(shown({ failure: "cancelled" }));
     const fresh = shownPlace(SPEC);
     fresh.show("shown", 7);
-    await settle();
+    await flush();
     expect(fresh.state.value.kind).toBe("idle");
   });
 
@@ -163,10 +159,10 @@ describe("a place shown", () => {
     );
     const s = shownPlace(SPEC);
     s.show("shown", 7);
-    await settle();
+    await flush();
     s.place.press({ action: "find", values: {}, key: "find" });
-    await settle();
-    await settle();
+    await flush();
+    await flush();
     expect(vi.mocked(api.showExtensionPlace).mock.calls.map((c) => c[0].why)).toEqual(["shown", "again"]);
     expect(s.place.shown.value?.problem).toBeNull();
   });

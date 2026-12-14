@@ -1,12 +1,10 @@
 // How a folder is drawn and where its list stands: the view each folder
 // keeps, and the scroll position that goes back to the top with another view.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "./test/app";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
-
-afterEach(() => vi.useRealTimers());
 
 describe("the view of a folder", () => {
   it("is the grid at first", async () => {

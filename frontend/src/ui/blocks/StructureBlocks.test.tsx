@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
-import { drawBlocks, testHost, themeClasses } from "../../test/blockhost";
+import { drawBlocks, testHost, expectSystemLook, type LookCase } from "../../test/blockhost";
 import { compareText } from "../../i18n";
 import { keptSort, sortRows, startSort } from "./tablesort";
 import type { Block, TableBlock } from "./types";
@@ -74,13 +74,6 @@ describe("list", () => {
     act(() => rows[1]!.focus());
     expect(screen.getAllByRole("row").map((r) => r.tabIndex)).toEqual([-1, 0]);
     expect(screen.getByRole("grid", { name: "Matches" })).toBeTruthy();
-  });
-
-  it("is the same in both themes", () => {
-    const seen = themeClasses([LIST]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-lrow");
-    expect(seen.inlineColour).toBe(false);
   });
 });
 
@@ -210,13 +203,6 @@ describe("table", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Use this source" }));
     expect(host.press).toHaveBeenLastCalledWith({ action: "use", values: { item: "r1" }, key: "use@r1" });
   });
-
-  it("is the same in both themes", () => {
-    const seen = themeClasses([TABLE]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-table");
-    expect(seen.inlineColour).toBe(false);
-  });
 });
 
 describe("section", () => {
@@ -252,23 +238,18 @@ describe("section", () => {
     expect(panel.container.querySelector("h3")?.textContent).toBe("S");
     expect(panel.container.querySelector(".ap-disclosure--l3")).toBeNull();
   });
+});
 
-  it("is the same in both themes", () => {
-    const seen = themeClasses([{ type: "section", id: "s", title: "S", blocks: [{ type: "text", text: "x" }] }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper.some((c) => c.startsWith("ap-disclosure") || c.startsWith("ap-heading"))).toBe(true);
-  });
+/** A card titled so, with a note, fields and an action. */
+const card = (title: string): Block => ({
+  type: "card",
+  title,
+  note: "91 %",
+  blocks: [{ type: "fields", items: [{ label: "Artist", value: "example_artist" }] }],
+  actions: [{ id: "use", label: "Use this source", variant: "primary" }],
 });
 
 describe("card", () => {
-  const card = (title: string): Block => ({
-    type: "card",
-    title,
-    note: "91 %",
-    blocks: [{ type: "fields", items: [{ label: "Artist", value: "example_artist" }] }],
-    actions: [{ id: "use", label: "Use this source", variant: "primary" }],
-  });
-
   it("draws its title, note, blocks and the actions at its foot", () => {
     const host = testHost();
     const { container } = drawBlocks([card("pixiv")], host);
@@ -283,12 +264,6 @@ describe("card", () => {
     expect(
       drawBlocks([card("a"), card("b")], testHost("tab")).container.querySelectorAll(".xb-cards > .ap-card"),
     ).toHaveLength(2);
-  });
-
-  it("is the same in both themes", () => {
-    const seen = themeClasses([card("a")]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-card");
   });
 });
 
@@ -345,10 +320,24 @@ describe("actions", () => {
       files: [1],
     });
   });
+});
 
-  it("is the same in both themes", () => {
-    const seen = themeClasses([{ type: "actions", items: [{ id: "a", label: "A", variant: "danger" }] }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-btn--danger");
+describe("the system's look", () => {
+  it.each<LookCase>([
+    { name: "list", block: LIST, want: "ap-lrow" },
+    { name: "table", block: TABLE, want: "ap-table" },
+    {
+      name: "section",
+      block: { type: "section", id: "s", title: "S", blocks: [{ type: "text", text: "x" }] },
+      want: /^ap-(disclosure|heading)/,
+    },
+    { name: "card", block: card("a"), want: "ap-card" },
+    {
+      name: "actions",
+      block: { type: "actions", items: [{ id: "a", label: "A", variant: "danger" }] },
+      want: "ap-btn--danger",
+    },
+  ])("$name draws with the system's classes and types no colour of its own", (look) => {
+    expectSystemLook(look);
   });
 });

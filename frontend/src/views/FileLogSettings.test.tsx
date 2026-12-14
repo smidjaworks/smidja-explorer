@@ -4,14 +4,13 @@
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { openSettingsAt, startedApp } from "../test/app";
+import { settingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The settings open on Files. */
 async function opened() {
-  const started = await startedApp();
-  await openSettingsAt("Files");
+  const started = await settingsAt("Files");
   await screen.findByText("C:\\Users\\me\\AppData\\Local\\reflib\\logs\\files.jsonl");
   return started;
 }

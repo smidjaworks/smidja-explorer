@@ -5,14 +5,13 @@
 
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { openSettingsAt, startedApp } from "../test/app";
+import { settingsAt } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The settings open on "Backup and transfer" at the copies. */
 async function opened() {
-  const { api, fake } = await startedApp();
-  await openSettingsAt("Backup and transfer");
+  const { api, fake } = await settingsAt("Backup and transfer");
   await screen.findByRole("radiogroup", { name: "Copy the library" });
   return { api, fake };
 }

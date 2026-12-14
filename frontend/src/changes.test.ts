@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { gapCheck } from "./revs";
 import { freshApi } from "./test/app";
+import { flush } from "./test/flush";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -114,7 +115,7 @@ describe("tags.changed", () => {
     await vi.waitFor(() => expect(v.fileTags.value?.tags).toEqual([]));
     const red = await api.addNewTag([260], "red");
     fake.tagsChanged([259]);
-    await new Promise((r) => setTimeout(r, 10));
+    await flush();
     expect(v.fileTags.value?.tags).toEqual([]);
     fake.tagsChanged([260]);
     await vi.waitFor(() => expect(v.fileTags.value?.tags.map((t) => t.tag)).toEqual([red.id]));
@@ -176,7 +177,7 @@ describe("counts.changed (ADR 0051)", () => {
     api.managedTags.mockClear();
     fake.tagsChanged([260]);
     fake.countsChanged({ suggested: true });
-    await new Promise((r) => setTimeout(r, 10));
+    await flush();
     expect(api.managedTags).not.toHaveBeenCalled();
   });
 });
