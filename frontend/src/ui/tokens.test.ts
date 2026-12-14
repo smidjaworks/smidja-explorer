@@ -25,6 +25,6 @@ describe("tokens", () => {
 
   it("sets only the grid spacing tokens in Compact", () => {
     const set = [...block(':root[data-spacing="compact"]').matchAll(/--([\w-]+):/g)].map((m) => m[1]);
-    expect(set).toEqual(["grid-gap", "tile-gap", "under-name", "name-leading", "tile-lines"]);
+    expect(set).toEqual(["grid-gap", "tile-gap", "under-name", "name-leading", "tile-lines", "tag-lines"]);
   });
 });
