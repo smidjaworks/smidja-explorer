@@ -294,7 +294,12 @@ func (l *Library) IdentityChoices(ctx context.Context) ([]c.IdentityChoice, erro
 	return out, nil
 }
 
-func (l *Library) ResolveIdentityChoice(ctx context.Context, found, chosen c.FileID) error {
+func (l *Library) ResolveIdentityChoice(ctx context.Context, found, chosen c.FileID) (err error) {
+	var areas c.Area // the files, when a candidate takes the found file, as AttachFile
+	defer l.changes.ToldAs(&areas, &err)
+	if chosen != 0 {
+		areas = c.AreaFiles
+	}
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		q := tx.NewSelect().Model((*identityChoiceRow)(nil)).Where("file_id = ?", int64(found))
 		if chosen != 0 {

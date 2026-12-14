@@ -44,7 +44,7 @@ var writeAreas = map[string]c.Area{
 	// files
 	"UpsertScan": aF, "MarkMissing": aF, "RemoveMissing": aF, "MarkDeleted": aF, "MoveFile": aF,
 	"SetFileAside": aF, "MoveDir": aF, "SetLibrary": aF, "SetExcluded": aF, "SetDirHidden": aF,
-	"MarkDirsMissing": aF, "MarkGone": aF, "PruneVisited": aF, "ClaimNew": aF, "AttachFile": aF,
+	"MarkDirsMissing": aF, "MarkGone": aF, "PruneVisited": aF, "ClaimNew": aF, "AttachFile": aF, "ResolveIdentityChoice": aF,
 	"PurgeDeleted": aF, "SetDirsNsfw": aF,
 	// tags, suggestions, review; the four that can put the tag NSFW on a file
 	// or take it off mark the files too when they do (ADR 0079)
@@ -76,7 +76,7 @@ var writeAreas = map[string]c.Area{
 	"PutConditionScores": 0, "PutEvidence": 0, "PutModel": 0, "PutNameKinds": 0,
 	"Postpone": 0, "PutSetting": 0, "PutSource": 0, "PutTag": 0, "RecordSent": 0, "RecordSents": 0, "PruneSent": 0, "Release": 0, "RemoveFromCollection": 0,
 	"RemovePin": 0, "RenameCollection": 0, "ReorderCollection": 0, "ReplaceCensus": 0,
-	"RequeueAfterCrash": 0, "ResetRunning": 0, "ResetSearch": 0, "ResolveIdentityChoice": 0, "Retry": 0,
+	"RequeueAfterCrash": 0, "ResetRunning": 0, "ResetSearch": 0, "Retry": 0,
 	"RetryFailed": 0, "SetAsideFailed": 0, "RetrySetAside": 0, "RewriteEvidence": 0, "SaveSearch": 0, "SaveView": 0, "SetActive": 0, "SetDirOrder": 0, "SetDirShows": 0,
 	"SetDownload": 0, "SetIgnored": 0, "SetMD5": 0, "SetModelState": 0, "QueueModel": 0, "SetNotDuplicate": 0, "SetNote": 0,
 	"SetPending": 0, "SetProbe": 0, "SetDuration": 0, "SetRoleRule": 0, "SetSeries": 0, "SetStepState": 0,
@@ -365,6 +365,14 @@ var fileWrites = []markedWrite{
 		moved := scanOne(t, l, "/lib/attached", fmt.Sprintf("a%03d.png", s.n), int64(s.n), "")
 		s.start()
 		return l.AttachFile(ctx, moved, old)
+	}},
+	{"ResolveIdentityChoice", func(t *testing.T, l Store, s *marksSeed) error {
+		old := s.file(t, l)
+		gone(t, l, old)
+		found := scanOne(t, l, "/lib/chosen", fmt.Sprintf("c%03d.png", s.n), int64(s.n), "")
+		testkit.Must(t, l.AddIdentityChoice(ctx, found, []c.FileID{old}))
+		s.start()
+		return l.ResolveIdentityChoice(ctx, found, old)
 	}},
 	{"SetLibrary", func(t *testing.T, l Store, s *marksSeed) error {
 		id := scanOne(t, l, "/outside", "o.png", 1, "")

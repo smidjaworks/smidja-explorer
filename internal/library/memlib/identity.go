@@ -285,7 +285,12 @@ func (l *Library) IdentityChoices(context.Context) ([]c.IdentityChoice, error) {
 	return out, nil
 }
 
-func (l *Library) ResolveIdentityChoice(_ context.Context, found, chosen c.FileID) error {
+func (l *Library) ResolveIdentityChoice(_ context.Context, found, chosen c.FileID) (err error) {
+	var areas c.Area // the files, when a candidate takes the found file, as AttachFile
+	defer l.changes.ToldAs(&areas, &err)
+	if chosen != 0 {
+		areas = c.AreaFiles
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	all, ok := l.choices[found]
