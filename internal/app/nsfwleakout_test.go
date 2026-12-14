@@ -112,7 +112,7 @@ var leftOut = map[string]string{
 		Review.Sources
 		Tag.AliasesToCheck Tag.Duplicates Descriptions.LikeTags Review.Ignored Review.Seq`,
 	"faces: TestHiddenFilesLeaveTheFaces": `
-		Faces.Faces Faces.SetOf Tag.FacesUsed Library.PersonMatches`,
+		Faces.Faces Faces.People Faces.SetOf Tag.FacesUsed Library.PersonMatches`,
 	"the tag match's answered files: TestTagMatchLeavesHiddenFilesOut": `
 		Tag.AnsweredFiles`,
 	"a tag's picture being cut; one cut from a hidden file is neither listed nor served, and no hidden file is held (TestATagsPictureOfAHiddenFileIsNotShown)": `

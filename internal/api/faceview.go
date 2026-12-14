@@ -157,6 +157,11 @@ type FacesPage struct {
 type FacesAPI interface {
 	// Overview is the view's heading and its list.
 	Overview() (FacesOverview, error)
+	// People are the rows of the persons of the tags, as Overview lists
+	// them, and nothing else: what the page reads after an answer, in
+	// place of the whole list. A tag that is no person of the list is
+	// left out.
+	People(tags []int64) ([]FacePerson, error)
 	// Faces is a page of a set's faces: from offset, at most limit (200
 	// when limit is 0 or less, 500 at most).
 	Faces(set FaceSet, offset, limit int) (FacesPage, error)
