@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { useState } from "preact/hooks";
 import type { JSX } from "preact";
 import { describe, expect, it, vi } from "vitest";
-import { drawBlocks, testHost, testTagInput, themeClasses } from "../../test/blockhost";
+import { drawBlocks, testHost, testTagInput, expectSystemLook, type LookCase } from "../../test/blockhost";
 import type { BlockEnv } from "./env";
 import type { ChooserAt } from "./host";
 import { FileValueField, FolderValueField, TagValueField } from "./LibraryFields";
@@ -74,13 +74,6 @@ describe("files", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tag them" }));
     expect(host.press).toHaveBeenLastCalledWith({ action: "tag", values: { files: [102] }, key: "tag" });
   });
-
-  it("is the same in both themes", () => {
-    const seen = themeClasses([{ type: "files", refs: [101] }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-tile");
-    expect(seen.inlineColour).toBe(false);
-  });
 });
 
 describe("tags", () => {
@@ -122,12 +115,6 @@ describe("tags", () => {
     expect(host.openTag).toHaveBeenCalledWith("cat");
     expect(screen.queryByRole("button", { name: /unknown/ })).toBeNull();
   });
-
-  it("is the same in both themes", () => {
-    const seen = themeClasses([{ type: "tags", names: ["cat"] }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-chip");
-  });
 });
 
 describe("swatches", () => {
@@ -155,12 +142,6 @@ describe("swatches", () => {
     drawBlocks([{ type: "swatches", action: "pick", colours: [{ hex: "#e9e4dc" }] }], host);
     fireEvent.click(screen.getByTitle("#e9e4dc"));
     expect(host.press).toHaveBeenCalledWith({ action: "pick", values: { colour: "#e9e4dc" }, key: "pick@#e9e4dc" });
-  });
-
-  it("is the same in both themes; the colour is the one value from data", () => {
-    const seen = themeClasses([{ type: "swatches", colours: [{ hex: "#6b7f93" }] }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-swatch");
   });
 });
 
@@ -362,5 +343,15 @@ describe("library fields", () => {
     unmount();
     render(<FolderValueField form="rule" field={field} value="" onChange={() => undefined} env={fieldEnv()} />);
     expect(screen.getByRole("button", { name: "Choose a folder" })).toHaveProperty("disabled", true);
+  });
+});
+
+describe("the system's look", () => {
+  it.each<LookCase>([
+    ["files", { type: "files", refs: [101] }, "ap-tile"],
+    ["tags", { type: "tags", names: ["cat"] }, "ap-chip"],
+    ["swatches", { type: "swatches", colours: [{ hex: "#6b7f93" }] }, "ap-swatch", "#6b7f93"],
+  ])("%s draws with the system's classes and types no colour of its own", (...look) => {
+    expectSystemLook(look);
   });
 });

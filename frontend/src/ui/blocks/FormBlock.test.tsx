@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
-import { drawBlocks, testHost, testTagInput, themeClasses } from "../../test/blockhost";
+import { drawBlocks, testHost, testTagInput, expectSystemLook, type LookCase } from "../../test/blockhost";
 import { useForms, type FormsAccess } from "./forms";
 import { checkField, readNumber, sentValue, startValue } from "./formvalues";
 import type { Block, FormBlock, FormField } from "./types";
@@ -217,13 +217,6 @@ describe("form", () => {
     });
     expect(forms!.submit(RULE)).toMatchObject({ name: "A", note: "B" });
   });
-
-  it("is the same in both themes", () => {
-    const seen = themeClasses([RULE]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("xb-form");
-    expect(seen.inlineColour).toBe(false);
-  });
 });
 
 describe("form values", () => {
@@ -249,4 +242,13 @@ describe("form values", () => {
     expect(checkField({ name: "g", kind: "tag", label: "G", max: 1 }, ["a", "b"])).toEqual({ code: "tags", count: 1 });
     expect(checkField({ ...num, required: true, disabled: true }, "")).toBeNull();
   });
+});
+
+describe("the system's look", () => {
+  it.each<LookCase>([["form", RULE, "xb-form"]])(
+    "%s draws with the system's classes and types no colour of its own",
+    (...look) => {
+      expectSystemLook(look);
+    },
+  );
 });

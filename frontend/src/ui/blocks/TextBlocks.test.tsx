@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
-import { drawBlocks, testHost, themeClasses } from "../../test/blockhost";
+import { drawBlocks, testHost, expectSystemLook, type LookCase } from "../../test/blockhost";
 import type { Block } from "./types";
 
 describe("heading", () => {
@@ -17,13 +17,6 @@ describe("heading", () => {
     drawBlocks(blocks, testHost("tab"));
     expect(screen.getByRole("heading", { level: 2 }).textContent).toContain("Possible sources");
     expect(screen.getByRole("heading", { level: 3 }).textContent).toContain("Other");
-  });
-
-  it("draws with the system's classes in both themes", () => {
-    const seen = themeClasses([{ type: "heading", text: "Sources" }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-heading");
-    expect(seen.inlineColour).toBe(false);
   });
 });
 
@@ -100,13 +93,6 @@ describe("text", () => {
     expect(fireEvent(link, new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }))).toBe(false);
     expect(host.openLink).toHaveBeenCalledTimes(2);
   });
-
-  it("is the same in both themes", () => {
-    const seen = themeClasses([{ type: "text", text: "Hello" }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-prose");
-    expect(seen.inlineColour).toBe(false);
-  });
 });
 
 describe("snippet", () => {
@@ -118,10 +104,14 @@ describe("snippet", () => {
     expect(host.copy).toHaveBeenCalledWith("https://www.pixiv.net/artworks/9789035");
     expect(screen.getByRole("button").textContent).toContain("Copied");
   });
+});
 
-  it("is the same in both themes", () => {
-    const seen = themeClasses([{ type: "snippet", text: "abc" }]);
-    expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("ap-snippet");
+describe("the system's look", () => {
+  it.each<LookCase>([
+    ["heading", { type: "heading", text: "Sources" }, "ap-heading"],
+    ["text", { type: "text", text: "Hello" }, "ap-prose"],
+    ["snippet", { type: "snippet", text: "abc" }, "ap-snippet"],
+  ])("%s draws with the system's classes and types no colour of its own", (...look) => {
+    expectSystemLook(look);
   });
 });

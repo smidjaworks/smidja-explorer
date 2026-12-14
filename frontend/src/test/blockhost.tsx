@@ -1,9 +1,9 @@
 // A host for the blocks' tests: records what the blocks ask of the place,
-// and draws a view in a theme. Used by the tests only.
+// and draws a view. Used by the tests only.
 
 import { render, type RenderResult } from "@testing-library/preact";
 import type { JSX } from "preact";
-import { vi, type Mock } from "vitest";
+import { expect, vi, type Mock } from "vitest";
 import type { BlockHost, FileInfo, Place, Press, TagInputProps } from "../ui/blocks/host";
 import type { Block } from "../ui/blocks/types";
 import { ViewBlocks } from "../ui/blocks/ViewBlocks";
@@ -45,33 +45,38 @@ export function testHost(
   };
 }
 
-/** Draws blocks inside a root of the given theme. */
-export function drawBlocks(
-  blocks: readonly Block[],
-  host: BlockHost = testHost(),
-  theme: "paper" | "graphite" = "paper",
-): RenderResult {
-  document.documentElement.dataset["theme"] = theme;
+/** Draws blocks. */
+export function drawBlocks(blocks: readonly Block[], host: BlockHost = testHost()): RenderResult {
   return render(<ViewBlocks blocks={blocks} host={host} />);
 }
 
 /**
- * The classes a block draws with in each theme: the system's own (ap-, xb-),
- * the same in both, and no colour typed in a style.
+ * What blocks draw with: every class on their elements, and every inline style
+ * that types a colour. Blocks never read the theme (the system's tokens do), so
+ * one drawing tells it for both themes.
  */
-export function themeClasses(blocks: readonly Block[]): { paper: string[]; graphite: string[]; inlineColour: boolean } {
-  const seen = (theme: "paper" | "graphite"): { classes: string[]; colour: boolean } => {
-    const { container, unmount } = drawBlocks(blocks, testHost(), theme);
-    const all = [...container.querySelectorAll<HTMLElement>("*")];
-    const classes = [...new Set(all.flatMap((el) => [...el.classList]))].sort();
-    const colour = all.some((el) => /color|background/.test(el.getAttribute("style") ?? ""));
-    unmount();
-    return { classes, colour };
-  };
-  const paper = seen("paper");
-  const graphite = seen("graphite");
-  delete document.documentElement.dataset["theme"];
-  return { paper: paper.classes, graphite: graphite.classes, inlineColour: paper.colour || graphite.colour };
+export function drawnLook(blocks: readonly Block[]): { classes: string[]; colours: string[] } {
+  const { container, unmount } = drawBlocks(blocks);
+  const all = [...container.querySelectorAll<HTMLElement>("*")];
+  const classes = [...new Set(all.flatMap((el) => [...el.classList]))].sort();
+  const colours = all.map((el) => el.getAttribute("style") ?? "").filter((style) => /color|background/.test(style));
+  unmount();
+  return { classes, colours };
+}
+
+/** A block, the class of the system it must draw with (a pattern: one of a family), and the colour data gave it, if any. */
+export type LookCase = readonly [name: string, block: Block, want: string | RegExp, colour?: string];
+
+/** Checks a block's look: the system's class, and no colour typed in a style but the one from data. */
+export function expectSystemLook([, block, want, colour]: LookCase): void {
+  const look = drawnLook([block]);
+  if (typeof want === "string") expect(look.classes).toContain(want);
+  else expect(look.classes.some((c) => want.test(c))).toBe(true);
+  if (colour === undefined) expect(look.colours).toEqual([]);
+  else {
+    expect(look.colours.length).toBeGreaterThan(0);
+    expect(look.colours.every((style) => style.toLowerCase().includes(colour))).toBe(true);
+  }
 }
 
 /** A tag input for the tests: a text box that adds what is typed on Enter, the chips before it. */
