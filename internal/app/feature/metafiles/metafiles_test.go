@@ -7,7 +7,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
-	"reflib/internal/library/sqlitelib"
+	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
@@ -18,7 +18,7 @@ var (
 	must = apptest.Must
 )
 
-// seqRig is a library on SQLite over one library folder of generated
+// seqRig is a library in memory over one library folder of generated
 // files, listed, with a confirmed sequence of two pictures in sub0, and
 // the metadata files over its base.
 type seqRig struct {
@@ -32,9 +32,7 @@ func newSeqRig(t *testing.T) *seqRig {
 	t.Helper()
 	root := filepath.Join(t.TempDir(), "Refs")
 	rels := apptest.WriteFiles(t, root, 32)
-	lib, err := sqlitelib.Open(tctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
-	must(t, err)
-	t.Cleanup(func() { _ = lib.Close() })
+	lib := memlib.New()
 	files := platformtest.NewFake()
 	b := apptest.NewBase(lib, platformtest.NewFake(), files)
 	d, err := lib.EnsureDir(tctx, root)

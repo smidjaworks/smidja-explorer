@@ -2,10 +2,10 @@ package thumbwork
 
 import (
 	"context"
-	"path/filepath"
 	"slices"
 	"testing"
 
+	"reflib/internal/sqlitedb/dbtest"
 	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
 	"reflib/internal/vectors/sqlitevec"
@@ -71,11 +71,7 @@ func TestWithoutRolesEveryModelIsKept(t *testing.T) {
 func TestTheSweepCompactsVectorsDB(t *testing.T) {
 	ctx := tctx
 	lib, ids := sweepLib(t)
-	store, err := sqlitevec.Open(ctx, filepath.Join(t.TempDir(), sqlitevec.FileName))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = store.Close() })
+	store := dbtest.Opened(t, sqlitevec.Open, dbtest.Template(t, sqlitevec.Open, sqlitevec.FileName))
 	big := make([]float32, 8_000) // 16 KB a vector
 	old := c.FileID(400)
 	if testing.Short() {

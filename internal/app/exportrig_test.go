@@ -8,6 +8,7 @@ import (
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/sqlitedb/dbtest"
 
 	c "reflib/internal/contracts"
 )
@@ -28,10 +29,9 @@ type exportRig struct {
 func newExportRig(t *testing.T, root string) *exportRig {
 	t.Helper()
 	ctx := tctx
-	data := t.TempDir()
-	lib, err := sqlitelib.Open(ctx, filepath.Join(data, sqlitelib.FileName))
-	must(t, err)
-	t.Cleanup(func() { _ = lib.Close() })
+	path := dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName)
+	data := filepath.Dir(path)
+	lib := dbtest.Opened(t, sqlitelib.Open, path)
 	r := &exportRig{core: NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun()), root: root}
 	r.core.DataDir, r.core.Version = data, "0.3.0"
 	r.core.Scans = nil // the folders are listed here, not in the background

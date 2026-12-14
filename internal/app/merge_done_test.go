@@ -15,6 +15,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/sources"
+	"reflib/internal/sqlitedb/dbtest"
 
 	c "reflib/internal/contracts"
 )
@@ -71,13 +72,8 @@ func doneGroup() int { return doneFiles() / 10 }
 
 func newMergeRig(t *testing.T) *mergeRig {
 	t.Helper()
-	ctx := tctx
-	path := filepath.Join(t.TempDir(), sqlitelib.FileName)
-	lib, err := sqlitelib.Open(ctx, path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = lib.Close() })
+	path := dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName)
+	lib := dbtest.Opened(t, sqlitelib.Open, path)
 	r := &mergeRig{lib: &settleSpy{Library: lib}, ev: &events{}, tags: map[string]c.TagID{}, files: map[int][]c.FileID{}, path: path}
 	r.core = NewCore(r.lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	r.core.UseEvents(r.ev.Add)

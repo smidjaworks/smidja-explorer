@@ -9,7 +9,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/feature/sequencing"
 	"reflib/internal/app/feature/thumbwork"
-	"reflib/internal/library/sqlitelib"
+	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/sequences"
 	"reflib/internal/thumbs"
@@ -30,9 +30,7 @@ func TestASequenceRenamedOutsideKeepsItsSteps(t *testing.T) {
 	for i, n := range names {
 		must(t, os.WriteFile(filepath.Join(root, n), []byte("picture "+n+string(rune('a'+i))), 0o644))
 	}
-	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
-	must(t, err)
-	t.Cleanup(func() { _ = lib.Close() })
+	lib := memlib.New()
 	k := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	k.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib, k.Files)
 	ev := &events{}
@@ -42,7 +40,7 @@ func TestASequenceRenamedOutsideKeepsItsSteps(t *testing.T) {
 	k.UseSequences(job)
 	tab := sequencing.NewSequenceService(k.Sequencing)
 	must(t, NewSettingsService(k).AddLibraryDir(root))
-	_, err = k.Scan.ScanTree(ctx, root, nil)
+	_, err := k.Scan.ScanTree(ctx, root, nil)
 	must(t, err)
 	thumbAll(t, k)
 	job.Start()

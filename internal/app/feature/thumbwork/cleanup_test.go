@@ -3,7 +3,6 @@ package thumbwork
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -12,6 +11,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
+	"reflib/internal/sqlitedb/dbtest"
 	"reflib/internal/thumbs"
 	"reflib/internal/thumbs/sqlitethumbs"
 
@@ -93,11 +93,7 @@ func TestTheSweepWaitsWhileBackgroundWorkIsHeld(t *testing.T) {
 func TestTheSweepCompactsThumbsDB(t *testing.T) {
 	ctx := tctx
 	lib, ids := sweepLib(t)
-	store, err := sqlitethumbs.Open(ctx, filepath.Join(t.TempDir(), sqlitethumbs.FileName))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = store.Close() })
+	store := dbtest.Opened(t, sqlitethumbs.Open, dbtest.Template(t, sqlitethumbs.Open, sqlitethumbs.FileName))
 	putThumbs(t, store, 20_000, ids...)
 	n := 60
 	if testing.Short() {

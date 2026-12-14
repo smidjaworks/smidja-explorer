@@ -8,6 +8,7 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/sqlitedb/dbtest"
 
 	c "reflib/internal/contracts"
 )
@@ -20,12 +21,7 @@ func TestOverlapsMadeBeforeAreListed(t *testing.T) {
 	for name, open := range map[string]func(t *testing.T) c.Library{
 		"memory": func(*testing.T) c.Library { return memlib.New() },
 		"sqlite": func(t *testing.T) c.Library {
-			lib, err := sqlitelib.Open(tctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { _ = lib.Close() })
-			return lib
+			return dbtest.Opened(t, sqlitelib.Open, dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName))
 		},
 	} {
 		t.Run(name, func(t *testing.T) { overlapsListed(t, open(t)) })

@@ -17,6 +17,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
 	"reflib/internal/sources"
+	"reflib/internal/sqlitedb/dbtest"
 
 	c "reflib/internal/contracts"
 )
@@ -484,9 +485,7 @@ func TestSourcesReadTextWithNulCharacters(t *testing.T) {
 	}
 	writeFile(t, filepath.Join(root, "a!", "json.json"), `{"category":"pixiv","user":{"name":"some\u0000one"},"post_url":"`+post+`\u0000","tags":["sky\u0000"]}`)
 	writeFile(t, filepath.Join(root, "b", "text.txt"), "\xff\xfes\x00k\x00y\x00,\x00 \x00c\x00l\x00o\x00u\x00d\x00")
-	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
-	must(t, err)
-	t.Cleanup(func() { _ = lib.Close() })
+	lib := dbtest.Opened(t, sqlitelib.Open, dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName))
 	k := newRig(lib, platform.New(), platform.NewFiles(), aRun())
 	ids := synthLibrary(t, k, root, files)
 	src := NewSources(k.Lib, k.Files, aRun())

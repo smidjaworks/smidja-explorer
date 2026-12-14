@@ -174,14 +174,14 @@ func TestExportAndImportOnAnotherTreeDoneWhen(t *testing.T) {
 	base := t.TempDir()
 	rootA, rootB := filepath.Join(base, "a", "Refs"), filepath.Join(base, "b", "elsewhere", "Refs 2")
 	rels := writeFiles(t, rootA, 60)
-	a := newExportRig(t, rootA)
+	a := newExportRigOn(t, rootA, onSQLite(t))
 	a.work(t, rels)
 	out := filepath.Join(base, "out", "reflib-export.jsonl")
 	must(t, os.MkdirAll(filepath.Dir(out), 0o755))
 	must(t, a.core.runExport(tctx, exportJob{path: out}))
 	lost := rels[len(rels)-1]
 	copyTree(t, rootA, rootB, rels, map[string]bool{lost: true})
-	b := newExportRig(t, rootB)
+	b := newExportRigOn(t, rootB, onSQLite(t))
 	before := b.snapshot(t)
 	b.importInto(t, out)
 

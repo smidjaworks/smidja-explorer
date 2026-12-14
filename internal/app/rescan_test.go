@@ -13,7 +13,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/index"
-	"reflib/internal/library/sqlitelib"
+	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
@@ -21,8 +21,9 @@ import (
 
 // The "done when" of phase 1b: each file operation of the app leaves the
 // library matching the disk, checked by a rescan that finds nothing to
-// change. The library is the SQLite file the app opens, the scanner and the
-// file operations are the app's own; the recycle bin is the fake's folder.
+// change. The library is the one in memory, which the stores' shared tests
+// (libtest) hold to SQLite's answers; the scanner and the file operations
+// are the app's own; the recycle bin is the fake's folder.
 
 // changeSpy is the library as a rescan sees it: it passes every call on and
 // writes down each one that would change what is stored.
@@ -160,7 +161,7 @@ func rescanFindsNothing(t *testing.T, core *Core, root, after string) {
 	}
 }
 
-// opsRig is the app over a SQLite library and two library folders, A and
+// opsRig is the app over a library in memory and two library folders, A and
 // B, with a folder outside the library beside them.
 type opsRig struct {
 	core *Core
@@ -173,11 +174,7 @@ type opsRig struct {
 func newOpsRig(t *testing.T) *opsRig {
 	t.Helper()
 	ctx := tctx
-	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = lib.Close() })
+	lib := memlib.New()
 	plat := platformtest.NewFake()
 	plat.BinDir = t.TempDir()
 	core := NewCore(lib, plat, plat, aRun())

@@ -13,6 +13,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
+	"reflib/internal/sqlitedb/dbtest"
 
 	c "reflib/internal/contracts"
 )
@@ -35,12 +36,7 @@ func TestWatchALargeLibrary(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "library")
 	timed(t, "making 150,000 files", func() { makeTree(t, root, 300, 500) })
 
-	ctx := tctx
-	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = lib.Close() })
+	lib := dbtest.Opened(t, sqlitelib.Open, dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName))
 	core := NewCore(lib, plat, files, aRun())
 	core.Scans.Settle = 500 * time.Millisecond
 	ev := &events{}

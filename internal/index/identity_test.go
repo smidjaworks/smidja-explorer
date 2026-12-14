@@ -12,6 +12,7 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/sqlitedb/dbtest"
 	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
@@ -27,12 +28,7 @@ type identityStore interface {
 func eachStore(t *testing.T, test func(t *testing.T, lib identityStore)) {
 	t.Run("memory", func(t *testing.T) { test(t, memlib.New()) })
 	t.Run("sqlite", func(t *testing.T) {
-		lib, err := sqlitelib.Open(bg, filepath.Join(t.TempDir(), "library.db"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { _ = lib.Close() })
-		test(t, lib)
+		test(t, dbtest.Opened(t, sqlitelib.Open, dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName)))
 	})
 }
 

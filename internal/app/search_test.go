@@ -17,6 +17,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/search"
+	"reflib/internal/sqlitedb/dbtest"
 
 	c "reflib/internal/contracts"
 )
@@ -348,9 +349,7 @@ func (s synthetic) within(want []c.FileID, rel, scope string) []c.FileID {
 // background indexer and the SQLite store.
 func TestPhase3SearchFindsTheSyntheticFilesAgain(t *testing.T) {
 	t.Parallel()
-	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
-	must(t, err)
-	t.Cleanup(func() { _ = lib.Close() })
+	lib := dbtest.Opened(t, sqlitelib.Open, dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName))
 	r := newSearchRig(t, lib)
 	s := fillSynthetic(t, r)
 	x := browse.NewSearchIndexer(lib)

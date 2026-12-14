@@ -1,13 +1,13 @@
 package app
 
 import (
-	"path/filepath"
 	"slices"
 	"testing"
 
 	"reflib/internal/conv"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/sqlitedb/dbtest"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -84,9 +84,7 @@ func TestSwitchingOffDropsTheWholeLibrarysJobs(t *testing.T) {
 // error.
 func TestTheLibraryWalkRunsOnSQLite(t *testing.T) {
 	t.Parallel()
-	lib, err := sqlitelib.Open(tctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
-	must(t, err)
-	t.Cleanup(func() { _ = lib.Close() })
+	lib := dbtest.Opened(t, sqlitelib.Open, dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName))
 	_, files := settledImages(t, lib, 3)
 	d := NewDescribe(lib, vectors.NewMemory(), nil, platformtest.NewFake(), aRun())
 	var walked []c.FileID
