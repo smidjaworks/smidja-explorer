@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/preact";
 import type { JSX } from "preact";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "./Button";
 import { GridTile } from "./GridTile";
 import { nothingPointed, playDelay } from "./tileplays";
@@ -296,7 +296,6 @@ describe("GridTile", () => {
       vi.useFakeTimers();
       nothingPointed();
     });
-    afterEach(() => vi.useRealTimers());
 
     const anims = (container: Element): string[] =>
       [...container.querySelectorAll("img.ap-tile__anim")].map((img) => img.getAttribute("src") ?? "");

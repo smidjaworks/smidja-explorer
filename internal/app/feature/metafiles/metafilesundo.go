@@ -283,10 +283,10 @@ func (k *Metafiles) sequenceAt(ctx context.Context, path string) (c.Sequence, bo
 		if s.State != c.SequenceConfirmed || len(s.Steps) < 2 {
 			continue
 		}
-		if strings.EqualFold(sequenceFileApart(s), name) {
+		if c.SameName(sequenceFileApart(s), name) {
 			return s, true, nil
 		}
-		if strings.EqualFold(sequenceFileName(s), name) {
+		if c.SameName(sequenceFileName(s), name) {
 			plain = append(plain, s)
 		}
 	}

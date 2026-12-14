@@ -14,6 +14,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"reflib/internal/contracts"
 )
 
 // The kinds of copy, each named <file><infix><when>.bak beside the file,
@@ -168,7 +170,7 @@ func Of(file, path string, kinds ...string) (Copy, bool) {
 	if err != nil {
 		return Copy{}, false
 	}
-	i := slices.IndexFunc(all, func(c Copy) bool { return strings.EqualFold(c.Path, path) })
+	i := slices.IndexFunc(all, func(c Copy) bool { return contracts.SamePath(c.Path, path) })
 	if i < 0 {
 		return Copy{}, false
 	}

@@ -24,7 +24,7 @@ body{margin:0}
 
 <!-- One card per page, in the canvas's order -->
 <div style="column-count: 4; column-gap: 8px">
-<sc-for list="{{pages}}" as="p" hint-placeholder-count="15">
+<sc-for list="{{pages}}" as="p" hint-placeholder-count="16">
 <div style="break-inside: avoid; margin-bottom: 8px">
 <x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{p.title}}" lead="{{p.lead}}" note="{{p.note}}" style="display: flex">
 <sc-for list="{{p.flows}}" as="f" hint-placeholder-count="3"><div style="display: flex; flex-direction: column">
@@ -953,7 +953,7 @@ const pages = [
  },
  {
   "title": "Tags and review",
-  "lead": "Review, the tags of a view, tags by hand, the tag manager (laid out again on boards 242 and 243, agreed by recommendation and built 2026-12-13; three columns in a very wide window, board 243 frame 7, 2026-12-14), a picture for a tag (boards 230 and 231, agreed and built 2026-12-12), the taggers.",
+  "lead": "Review, the tags of a view, tags by hand, the tag manager (laid out again on boards 242 and 243, agreed by recommendation and built 2026-12-13; three columns in a very wide window, board 243 frame 7, 2026-12-14; still too narrow a list on a large display: four directions on the page Tag manager widths), a picture for a tag (boards 230 and 231, agreed and built 2026-12-12), the taggers.",
   "note": "32",
   "flows": [
    {
@@ -1356,6 +1356,78 @@ const pages = [
         "align": "end"
        },
        "Recognise by face where it is needed: Make it a person, and P says why no faces show"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Tag manager widths",
+  "lead": "The tag manager on a large display, 2026-12-14: the problem, four directions each drawn at 1,280, 1,920, 2,560 and 3,072 px, and the recommendation (A, the list grows).",
+  "note": "5",
+  "flows": [
+   {
+    "name": "The problem, the directions and the recommendation",
+    "rows": [
+     {
+      "key": "UiTagWidthsNote",
+      "cells": [
+       {
+        "text": "244",
+        "mono": true,
+        "align": "end"
+       },
+       "Tag manager widths: the problem, four directions, the recommendation"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Each direction at 1,280, 1,920, 2,560 and 3,072 px",
+    "rows": [
+     {
+      "key": "UiTagWidthsGrow",
+      "cells": [
+       {
+        "text": "245",
+        "mono": true,
+        "align": "end"
+       },
+       "A: the list grows, the tag at a reading width"
+      ]
+     },
+     {
+      "key": "UiTagWidthsShare",
+      "cells": [
+       {
+        "text": "246",
+        "mono": true,
+        "align": "end"
+       },
+       "B: list and tag share the width"
+      ]
+     },
+     {
+      "key": "UiTagWidthsDock",
+      "cells": [
+       {
+        "text": "247",
+        "mono": true,
+        "align": "end"
+       },
+       "C: the table first, the tag docked beside it"
+      ]
+     },
+     {
+      "key": "UiTagWidthsFiles",
+      "cells": [
+       {
+        "text": "248",
+        "mono": true,
+        "align": "end"
+       },
+       "D: list, tag and the tag's files"
       ]
      }
     ]

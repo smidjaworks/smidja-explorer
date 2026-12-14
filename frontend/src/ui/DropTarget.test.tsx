@@ -1,14 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { DropTarget } from "./DropTarget";
 import { WAILS_DROP_ACTIVE } from "./drop";
-
-/** Lets the MutationObserver's records arrive and their redraw happen. */
-const settle = async (): Promise<void> => {
-  await act(async () => {
-    await Promise.resolve();
-  });
-};
+import { actFlush } from "../test/flush";
 
 describe("DropTarget", () => {
   it("keeps its look until something it takes is over it, then draws the dashed outline inside its edge", () => {
@@ -55,12 +49,12 @@ describe("DropTarget", () => {
     if (!(box instanceof HTMLElement)) throw new Error("no box");
     expect(box.getAttribute("data-drop-dir")).toBe("7");
     box.classList.add(WAILS_DROP_ACTIVE);
-    await settle();
+    await actFlush();
     expect(box.classList.contains("is-over")).toBe(true);
     expect(box.classList.contains(WAILS_DROP_ACTIVE)).toBe(true);
     expect(screen.getByText("Copy 2 files here")).toBeTruthy();
     box.classList.remove(WAILS_DROP_ACTIVE);
-    await settle();
+    await actFlush();
     expect(box.classList.contains("is-over")).toBe(false);
     expect(screen.queryByText("Copy 2 files here")).toBeNull();
   });

@@ -46,10 +46,13 @@ async function stateModules() {
   return { boot, problem, rows, sorting, filtering, viewmode, shellcalls, tabstate };
 }
 
-/**
- * Opens the settings over the started app and draws them, on the section
- * whose button in the list at the left is named `section`, or on the first. Returns the settings module.
- */
+/** The started app with the settings drawn on `section`, as openSettingsAt opens them; `before` as for startedApp. */
+export async function settingsAt(section?: string, before?: (api: Api) => Promise<unknown>) {
+  const app = await startedApp(before);
+  const set = await openSettingsAt(section);
+  return { ...app, set };
+}
+
 /** Opens the Extensions tab at a view (board 223), as Tools and the sidebar open it, and draws it. */
 export async function openExtensionsTab(view?: "discover" | "installed" | "updates") {
   await import("../extensionsview");
@@ -66,6 +69,10 @@ export async function extensionsView(name: "Discover" | "Installed" | "Updates")
   fireEvent.click(column.getByRole("button", { name: new RegExp(`^${name}`) }));
 }
 
+/**
+ * Opens the settings over the started app and draws them, on the section
+ * whose button in the list at the left is named `section`, or on the first. Returns the settings module.
+ */
 export async function openSettingsAt(section?: string) {
   const set = await import("../settings");
   const { Settings } = await import("../views/Settings");

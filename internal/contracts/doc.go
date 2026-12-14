@@ -15,6 +15,11 @@
 // What counts as marked NSFW, and how a read asks for it or leaves it out,
 // is nsfw.go (ADR 0079).
 //
+// How two file or folder names, or two paths, compare is files.go alone:
+// NameKey, PathKey, Within, SameName and SamePath, without regard to case
+// as Windows has it. No other package folds a file name or a path itself,
+// so another system changes only these.
+//
 // The wide stores are cut into the parts their readers take (FileLookup of
 // FileStore; TagNames and TagAnswers of TagStore). Run is one run of the
 // app, which gives the file log's action IDs (internal/shell/gateway.go, ADR

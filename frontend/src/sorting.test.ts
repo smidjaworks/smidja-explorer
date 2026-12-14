@@ -1,13 +1,11 @@
 // The order of the open folder over a fake API: stored with the folder,
 // several keys, the default order and a folder that follows it.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { SortBy } from "./api";
 import { startedApp } from "./test/app";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
-
-afterEach(() => vi.useRealTimers());
 
 describe("the order of a folder", () => {
   const kindThenName: SortBy[] = [

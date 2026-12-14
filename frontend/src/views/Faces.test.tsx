@@ -9,7 +9,7 @@
 // before any tag asks.
 
 import { act, fireEvent, render, screen, within } from "@testing-library/preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { FaceGroupRow, FaceSet, FacesOverview, FileFace, ShownFace } from "../api";
 import { startedApp } from "../test/app";
 import { dupRow } from "../test/fakeDuplicates";
@@ -19,10 +19,6 @@ import { layoutEachTest } from "../test/layout";
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 layoutEachTest();
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 /** A face of file id, read; under a person with a score when one is given, sure at 80 % or more. */
 function face(id: number, tag = 0, score = 0, said = false): ShownFace {

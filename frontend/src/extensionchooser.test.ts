@@ -3,6 +3,7 @@ import * as api from "./api";
 import type { ChooserPage, ChooserRow } from "./api";
 import * as chooser from "./extensionchooser";
 import type { ChooserFor } from "./extensionchooser";
+import { flush } from "./test/flush";
 
 vi.mock("./api", async (importOriginal) => {
   const { toApiError, failInto } = await import("./apiError");
@@ -70,12 +71,6 @@ const HANDS = page("Refs/hands", [
   file(2, "Refs/hands/b.jpg"),
 ]);
 
-/** Lets the promises of a read settle. */
-const settled = async (): Promise<void> => {
-  await Promise.resolve();
-  await Promise.resolve();
-};
-
 /** The chooser open, as the tests read it. */
 function now(): chooser.ChooserOpen {
   const open = chooser.open.value;
@@ -90,7 +85,6 @@ beforeEach(() => {
 
 afterEach(() => {
   chooser.cancel();
-  vi.useRealTimers();
 });
 
 describe("an extension's chooser", () => {
@@ -99,14 +93,14 @@ describe("an extension's chooser", () => {
     void chooser.chooseFile(FIELD, 2);
     expect(now().page).toBeNull();
     expect(api.extensionChooseIn).toHaveBeenCalledWith(AT, { folder: "", file: 2 });
-    await settled();
+    await flush();
     expect(now().rows.map((r) => r.key)).toEqual(["Refs/hands/grip", ":1", ":2"]);
     expect(now().value).toBe(":2");
   });
 
   it("chooses the picked file: the field is answered with its ID, and its name, thumbnail and folder are kept", async () => {
     const answer = chooser.chooseFile(FIELD, undefined);
-    await settled();
+    await flush();
     expect(chooser.choice(now())).toBeNull(); // nothing picked, and a folder is not a file
     chooser.pick("Refs/hands/grip");
     expect(chooser.choice(now())).toBeNull();
@@ -123,11 +117,11 @@ describe("an extension's chooser", () => {
     vi.mocked(api.extensionChooseIn).mockResolvedValue(page("", [folder("Refs")], { pick: "folder" }));
     vi.mocked(api.extensionChooserList).mockResolvedValue(page("Refs", [folder("Refs/hands")], { pick: "folder" }));
     const answer = chooser.chooseFolder({ ...FIELD, field: "folder" }, "");
-    await settled();
+    await flush();
     expect(api.extensionChooseIn).toHaveBeenCalledWith({ ...AT, field: "folder" }, { folder: "", file: 0 });
     expect(chooser.choice(now())).toBeNull();
     chooser.go("Refs");
-    await settled();
+    await flush();
     expect(api.extensionChooserList).toHaveBeenLastCalledWith(
       { ...AT, field: "folder" },
       { folder: "Refs", query: "", after: 0 },
@@ -141,20 +135,20 @@ describe("an extension's chooser", () => {
 
   it("clears a field that may be cleared: a file field with undefined, a folder field with an empty path", async () => {
     const file = chooser.chooseFile({ ...FIELD, clearable: true }, 2);
-    await settled();
+    await flush();
     chooser.clear();
     expect(await file).toBeUndefined();
     expect(chooser.open.value).toBeNull();
     vi.mocked(api.extensionChooseIn).mockResolvedValue(page("", [folder("Refs")], { pick: "folder" }));
     const dir = chooser.chooseFolder({ ...FIELD, field: "folder", clearable: true }, "Refs");
-    await settled();
+    await flush();
     chooser.clear();
     expect(await dir).toBe("");
   });
 
   it("offers no Clear for a field that may not be cleared", async () => {
     void chooser.chooseFile(FIELD, 2);
-    await settled();
+    await flush();
     chooser.clear();
     expect(chooser.open.value).not.toBeNull();
   });
@@ -163,7 +157,7 @@ describe("an extension's chooser", () => {
     const first = chooser.chooseFile(FIELD, undefined);
     const second = chooser.chooseFile(FIELD, undefined);
     expect(await first).toBeNull();
-    await settled();
+    await flush();
     chooser.cancel();
     expect(await second).toBeNull();
     expect(chooser.open.value).toBeNull();
@@ -171,14 +165,14 @@ describe("an extension's chooser", () => {
 
   it("keeps the rows shown while another folder is read, and goes up with the folder left picked", async () => {
     void chooser.chooseFile(FIELD, undefined);
-    await settled();
+    await flush();
     let answer: (p: ChooserPage) => void = () => undefined;
     vi.mocked(api.extensionChooserList).mockReturnValue(new Promise((resolve) => (answer = resolve)));
     chooser.up();
     expect(api.extensionChooserList).toHaveBeenLastCalledWith(AT, { folder: "Refs", query: "", after: 0 });
     expect(now().rows).toHaveLength(3);
     answer(page("Refs", [folder("Refs/arms"), folder("Refs/hands")]));
-    await settled();
+    await flush();
     expect(now().rows.map((r) => r.key)).toEqual(["Refs/arms", "Refs/hands"]);
     expect(now().value).toBe("Refs/hands");
     chooser.navigate(0);
@@ -187,22 +181,22 @@ describe("an extension's chooser", () => {
 
   it("drops the reply of a read a later one replaced", async () => {
     void chooser.chooseFile(FIELD, undefined);
-    await settled();
+    await flush();
     let slow: (p: ChooserPage) => void = () => undefined;
     vi.mocked(api.extensionChooserList).mockReturnValueOnce(new Promise((resolve) => (slow = resolve)));
     vi.mocked(api.extensionChooserList).mockResolvedValueOnce(page("Refs/hands/grip", []));
     chooser.go("Refs");
     chooser.go("Refs/hands/grip");
-    await settled();
+    await flush();
     slow(page("Refs", [folder("Refs/hands")]));
-    await settled();
+    await flush();
     expect(now().page?.folder).toBe("Refs/hands/grip");
     expect(now().rows).toEqual([]);
   });
 
   it("finds once the typing rests, below the open folder; the words show at once and the old rows stay", async () => {
     void chooser.chooseFile(FIELD, undefined);
-    await settled();
+    await flush();
     vi.useFakeTimers();
     const found = page("Refs/hands", [{ ...file(9, "Refs/hands/grip/palm.png"), detail: "grip" }]);
     vi.mocked(api.extensionChooserList).mockResolvedValue(found);
@@ -222,14 +216,14 @@ describe("an extension's chooser", () => {
   it("adds the next page to the rows, once, and asks for none past the end", async () => {
     vi.mocked(api.extensionChooseIn).mockResolvedValue({ ...HANDS, after: 3 });
     void chooser.chooseFile(FIELD, undefined);
-    await settled();
+    await flush();
     chooser.pick(":1");
     vi.mocked(api.extensionChooserList).mockResolvedValue(page("Refs/hands", [file(3, "Refs/hands/c.jpg")]));
     chooser.more();
     chooser.more();
     expect(api.extensionChooserList).toHaveBeenCalledTimes(1);
     expect(api.extensionChooserList).toHaveBeenCalledWith(AT, { folder: "Refs/hands", query: "", after: 3 });
-    await settled();
+    await flush();
     expect(now().rows.map((r) => r.key)).toEqual(["Refs/hands/grip", ":1", ":2", ":3"]);
     expect(now().value).toBe(":1");
     chooser.more();
@@ -238,15 +232,15 @@ describe("an extension's chooser", () => {
 
   it("shows a read that failed and reads it again with Try again", async () => {
     void chooser.chooseFile(FIELD, undefined);
-    await settled();
+    await flush();
     const refusal = new Error("gone", { cause: { code: "not_found", reason: "folder_unknown", message: "no" } });
     vi.mocked(api.extensionChooserList).mockRejectedValueOnce(refusal);
     chooser.go("Refs/hands/grip");
-    await settled();
+    await flush();
     expect(now().failed?.reason).toBe("folder_unknown");
     vi.mocked(api.extensionChooserList).mockResolvedValue(page("Refs/hands/grip", []));
     chooser.retry();
-    await settled();
+    await flush();
     expect(now().failed).toBeNull();
     expect(now().page?.folder).toBe("Refs/hands/grip");
     expect(api.extensionChooserList).toHaveBeenLastCalledWith(AT, { folder: "Refs/hands/grip", query: "", after: 0 });
@@ -263,7 +257,7 @@ describe("an extension's chooser", () => {
   it("asks Go by the ID its view is kept by now", async () => {
     let kept = "s1";
     void chooser.chooseFile({ ...FIELD, kept: () => kept }, undefined);
-    await settled();
+    await flush();
     kept = "s2";
     vi.mocked(api.extensionChooserList).mockResolvedValue(page("Refs", []));
     chooser.go("Refs");

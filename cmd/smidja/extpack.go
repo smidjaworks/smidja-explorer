@@ -8,8 +8,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 
+	"reflib/internal/contracts"
 	"reflib/internal/extensions/pack"
 )
 
@@ -138,5 +138,5 @@ func writeNew(path string, data []byte) error {
 // tool's node_modules goes with it: the app installs nothing.
 func isLeftOut(rel string) bool {
 	rel = filepath.ToSlash(rel)
-	return strings.EqualFold(filepath.Base(rel), ".git") || strings.EqualFold(rel, "META")
+	return contracts.SameName(filepath.Base(rel), ".git") || contracts.SameName(rel, "META")
 }

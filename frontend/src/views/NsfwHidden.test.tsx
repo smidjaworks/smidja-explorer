@@ -4,7 +4,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { openSettingsAt, startedApp } from "../test/app";
+import { settingsAt, startedApp } from "../test/app";
 import { menuLine, openMenu } from "../test/toolbar";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -75,8 +75,7 @@ describe("an empty view", () => {
 
 describe("Settings › Folders", () => {
   it("has the switch, on until it is turned off", async () => {
-    const { api } = await startedApp();
-    await openSettingsAt();
+    const { api } = await settingsAt();
     const box = await screen.findByRole("switch", { name: "Show NSFW files" });
     expect(box.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(box);

@@ -2,17 +2,16 @@
 // four sections and the recent problems from what Go reports, Copy details
 // and Open the log folder.
 
-import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { openSettingsAt, startedApp } from "../test/app";
+import { settingsAt, startedApp } from "../test/app";
 import { diagnosticsOf, metricRowOf, metricsOf } from "../test/fakeApi";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The settings open on "About and diagnostics". */
 async function opened() {
-  const { api } = await startedApp();
-  await openSettingsAt("About and diagnostics");
+  const { api } = await settingsAt("About and diagnostics");
   await screen.findByText("Database format");
   return { api };
 }
@@ -77,17 +76,21 @@ describe("Settings, about and diagnostics", () => {
   });
 
   it("checks the library on request in Backup and transfer, and shows how far, then the result", async () => {
-    const { api } = await startedApp();
-    await openSettingsAt("Backup and transfer");
+    const { api } = await settingsAt("Backup and transfer");
     await screen.findByText("No problems");
     expect(screen.getByText(/^Quick check /)).toBeTruthy();
     const base = await api.libraryHealth();
     api.libraryHealth.mockResolvedValueOnce({ ...base, running: true, done: 1, total: 4 });
     api.libraryHealth.mockResolvedValue({ ...base, checkKind: "full" });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.click(screen.getByRole("button", { name: "Check now" }));
     await vi.waitFor(() => expect(api.checkLibrary).toHaveBeenCalled());
     await screen.findByText("Checking library.db · 25%");
-    await screen.findByText(/^Full check /, undefined, { timeout: 2000 });
+    const { CHECK_POLL_MS } = await import("../integrity");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CHECK_POLL_MS);
+    });
+    await screen.findByText(/^Full check /);
     expect(screen.queryByText(/^Checking library\.db/)).toBeNull();
   });
 

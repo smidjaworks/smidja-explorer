@@ -5,7 +5,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { openSettingsAt, startedApp } from "../test/app";
+import { openSettingsAt, settingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -150,8 +150,7 @@ describe("the rows of the sidebar's sections (board 123)", () => {
 
 describe("the kinds in order (Settings › Tags, board 123)", () => {
   it("moves a kind, which the table of kinds follows, and goes back to the default order", async () => {
-    const { api } = await startedApp();
-    await openSettingsAt("Tags");
+    const { api } = await settingsAt("Tags");
     const list = await screen.findByRole("list", { name: "The kinds in order" });
     expect(rowNames(list).slice(0, 2)).toEqual(["Character", "Series"]);
     fireEvent.keyDown(within(list).getByRole("button", { name: /Character/ }), {

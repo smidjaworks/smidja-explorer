@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/preact";
 import type { JSX } from "preact";
 import { act } from "preact/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import tokens from "./tokens.json";
 import { useWaited, WAIT_SLOW_MS } from "./wait";
 
@@ -16,8 +16,6 @@ function Probe({ on }: ProbeProps): JSX.Element {
 
 describe("useWaited", () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-
   it("is the wait-slow token", () => {
     const token = tokens.motion.tokens.find((t) => t.name === "wait-slow");
     expect(token?.value).toBe(`${WAIT_SLOW_MS}ms`);
