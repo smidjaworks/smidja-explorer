@@ -1,6 +1,10 @@
 package sqlitelib
 
-import "testing"
+import (
+	"testing"
+
+	"reflib/internal/testkit"
+)
 
 // nsfwMarks is the migration of the marks NSFW (ADR 0079).
 const nsfwMarks = "20261231000150"
@@ -9,6 +13,7 @@ const nsfwMarks = "20261231000150"
 // one of another kind with the name stays and marks its files too; the word
 // is no other tag's alias. The down script keeps the tag and its files.
 func TestNsfwMarksMigrateUpAndDown(t *testing.T) {
+	t.Parallel()
 	const files = "SELECT a.file_id || '|' || t.name || '|' || t.type || '|' || a.state FROM file_tags AS a JOIN tags AS t ON t.id = a.tag_id ORDER BY a.file_id, t.id"
 	migratesUpAndDown(t, columnMigration{
 		version: nsfwMarks,
@@ -32,9 +37,10 @@ func TestNsfwMarksMigrateUpAndDown(t *testing.T) {
 
 // With no such tag before, the app makes one.
 func TestNsfwTagIsMadeWhenThereIsNone(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	id, err := l.NsfwTag(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if tag := l.mustTag(t, int64(id)); tag.Type != "meta" || tag.Name != "NSFW" || tag.Builtin != "nsfw" {
 		t.Errorf("the tag is %+v", tag)
 	}
@@ -44,6 +50,6 @@ func TestNsfwTagIsMadeWhenThereIsNone(t *testing.T) {
 func (l *Library) mustTag(t *testing.T, id int64) tagRow {
 	t.Helper()
 	var row tagRow
-	must(t, l.db.NewSelect().Model(&row).Where("id = ?", id).Scan(ctx))
+	testkit.Must(t, l.db.NewSelect().Model(&row).Where("id = ?", id).Scan(ctx))
 	return row
 }

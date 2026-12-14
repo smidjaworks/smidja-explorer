@@ -6,7 +6,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { openSettingsAt, startedApp } from "../test/app";
+import { settingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -53,8 +53,7 @@ describe("the settings' tab (board 98)", () => {
 
 describe("Settings › Viewer (board 102)", () => {
   it("lists the parts in order, each fold the viewer's own, and hides and shows one again at the end", async () => {
-    const { api } = await startedApp();
-    await openSettingsAt("Viewer");
+    const { api } = await settingsAt("Viewer");
     const list = await screen.findByRole("list", { name: "The panel's parts" });
     expect(rowNames(list)).toEqual([
       "File",
@@ -82,8 +81,7 @@ describe("Settings › Viewer (board 102)", () => {
   });
 
   it("turns the navigator, and puts everything back to the defaults", async () => {
-    const { api } = await startedApp();
-    await openSettingsAt("Viewer");
+    const { api } = await settingsAt("Viewer");
     const navigator = await screen.findByRole("switch", { name: /Show the navigator/ });
     fireEvent.click(navigator);
     await vi.waitFor(() => expect(navigator.getAttribute("aria-checked")).toBe("false"));
@@ -99,8 +97,7 @@ describe("Settings › Viewer (board 102)", () => {
 
 describe("Settings › Sidebar and a heading's menu (board 103)", () => {
   it("lists the sections in order, hides one with its cross, and folds one as its heading does", async () => {
-    const { api } = await startedApp();
-    await openSettingsAt("Sidebar");
+    const { api } = await settingsAt("Sidebar");
     const list = await screen.findByRole("list", { name: "The sidebar's sections" });
     expect(rowNames(list)[0]).toBe("Pinned");
     expect(rowNames(list)).toHaveLength(12);

@@ -5,8 +5,10 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/testkit"
 	"reflib/internal/worker/workertest"
 )
 
@@ -48,7 +50,7 @@ func withModels(t *testing.T, models ...c.LoadModelParams) *watched {
 	t.Helper()
 	w := loaded(t)
 	for _, m := range models {
-		if err := w.LoadModel(ctxFor(t), m); err != nil {
+		if err := w.LoadModel(testkit.CtxWithin(t, 20*time.Second), m); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -56,8 +58,9 @@ func withModels(t *testing.T, models ...c.LoadModelParams) *watched {
 }
 
 func TestDetectReturnsEveryOutputInBothEncodings(t *testing.T) {
+	t.Parallel()
 	w := withModels(t, detector("d"), detector("named", "kps", "boxes", "scores"))
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	pic := picFile(t, "faces.png")
 	for _, encoding := range []string{"", c.EncodingF32, c.EncodingF16} {
 		got, err := w.Detect(ctx, detectOf("d", pic, encoding))
@@ -91,8 +94,9 @@ func TestDetectReturnsEveryOutputInBothEncodings(t *testing.T) {
 }
 
 func TestADetectorAndARecogniserAreReplayedAfterARestart(t *testing.T) {
+	t.Parallel()
 	w := withModels(t, detector("d", "boxes"), recogniser("r"))
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	crash(t, w)
 	pic := picFile(t, "one.png")
 	got, err := w.Detect(ctx, detectOf("d", pic, ""))
@@ -106,14 +110,15 @@ func TestADetectorAndARecogniserAreReplayedAfterARestart(t *testing.T) {
 		t.Fatalf("a warp after the restart: %v", err)
 	}
 	want := []string{"hello", `load_runtime C:\pack`, "load_model d", "load_model r", "detect " + pic, "embed " + pic}
-	if got := lastLog(t); !slices.Equal(got, want) {
+	if got := lastLog(t, w); !slices.Equal(got, want) {
 		t.Errorf("the new worker was sent %q, want %q", got, want)
 	}
 }
 
 func TestEachWarpOfAPictureHasItsOwnVector(t *testing.T) {
+	t.Parallel()
 	w := withModels(t, recogniser("r"))
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	pic := picFile(t, "two-faces.png")
 	left, err := w.Embed(ctx, warpOf("r", pic, 0.5, 0, 0, 0.5, -10, -20))
 	if err != nil {
@@ -135,8 +140,9 @@ func TestEachWarpOfAPictureHasItsOwnVector(t *testing.T) {
 // A warp is the part round a face the owner drew (ADR 0065 §8): its own
 // outputs, and the whole picture's size.
 func TestADetectOfAWarpHasThePicturesSize(t *testing.T) {
+	t.Parallel()
 	w := withModels(t, detector("d"))
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	pic := picFile(t, "faces.png")
 	whole, err := w.Detect(ctx, detectOf("d", pic, ""))
 	if err != nil {
@@ -152,8 +158,9 @@ func TestADetectOfAWarpHasThePicturesSize(t *testing.T) {
 }
 
 func TestDetectAndWarpRefuseWhatDoesNotFit(t *testing.T) {
+	t.Parallel()
 	w := withModels(t, detector("d"), recogniser("r"), model("text"))
-	ctx := ctxFor(t)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
 	pic := picFile(t, "p.png")
 	gone := pic + ".gone"
 	tokens := c.InputParams{Kind: c.InputTokens, IDs: []int32{1}}
@@ -167,7 +174,7 @@ func TestDetectAndWarpRefuseWhatDoesNotFit(t *testing.T) {
 			_, err := w.Tag(ctx, c.TagParams{Model: "d", Input: c.InputParams{Kind: c.InputImage, Path: pic}})
 			return err
 		}, c.ErrUnsupported},
-		"detect of tokens": {func() error { _, err := w.Detect(ctx, c.DetectParams{Model: "d", Input: tokens}); return err }, c.ErrUnsupported},
+		"detect of tokens":            {func() error { _, err := w.Detect(ctx, c.DetectParams{Model: "d", Input: tokens}); return err }, c.ErrUnsupported},
 		"detect of a missing file":    {func() error { _, err := w.Detect(ctx, detectOf("d", gone, "")); return err }, c.ErrNotFound},
 		"detect on an unloaded model": {func() error { _, err := w.Detect(ctx, detectOf("nope", pic, "")); return err }, c.ErrModelNotReady},
 		"a matrix with no inverse":    {func() error { _, err := w.Embed(ctx, warpOf("r", pic, 1, 2, 2, 4, 0, 0)); return err }, c.ErrBadRequest},
@@ -183,7 +190,9 @@ func TestDetectAndWarpRefuseWhatDoesNotFit(t *testing.T) {
 // A detect waits its turn with the other model work and has the deadline
 // that kills a hung worker.
 func TestDetectIsModelWorkWithADeadline(t *testing.T) {
-	cl, err := Start(fake(t, scripted), io.Discard, nil)
+	t.Parallel()
+	f := fake(t, scripted)
+	cl, err := Start(f.Exe, io.Discard, f.Prepare)
 	if err != nil {
 		t.Fatal(err)
 	}

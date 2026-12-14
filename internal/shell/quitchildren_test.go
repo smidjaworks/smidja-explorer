@@ -12,6 +12,7 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
+	"reflib/internal/testkit"
 	"reflib/internal/worker"
 	"reflib/internal/worker/workertest"
 
@@ -26,6 +27,7 @@ func TestMain(m *testing.M) {
 	if workertest.Main() || modeltest.LlamaMain() {
 		return
 	}
+	workerGrace = 200 * time.Millisecond // once, before any test runs: the wait is the same, shorter
 	os.Exit(m.Run())
 }
 
@@ -52,6 +54,7 @@ const zeroSum = "000000000000000000000000000000000000000000000000000000000000000
 // together: the end takes the worker's grace and its kill, not the sum of
 // both stops, and neither process is left.
 func TestTheWorkerAndTheModelServersStopTogether(t *testing.T) {
+	t.Parallel()
 	sh := &shell{host: busyWorker(t)}
 	sh.servers = runningServer(t)
 	began := time.Now()
@@ -72,21 +75,18 @@ func TestTheWorkerAndTheModelServersStopTogether(t *testing.T) {
 // the job that asked has stopped waiting.
 func busyWorker(t *testing.T) *app.WorkerHost {
 	t.Helper()
-	t.Setenv("REFLIB_WORKER", workertest.Exe(t, workertest.ModeScripted))
+	fake := workertest.Exe(t, workertest.ModeScripted)
 	host := app.NewWorkerHost(nil, io.Discard)
+	host.Locate = func() (string, error) { return fake.Exe, nil }
+	host.Prepare = fake.After(host.Prepare) // a preparation the host has runs first
 	host.Start()
 	t.Cleanup(func() { host.Stop(0) })
-	for end := time.Now().Add(10 * time.Second); host.Supervisor().State().State != worker.StateReady; time.Sleep(5 * time.Millisecond) {
-		if time.Now().After(end) {
-			t.Fatal("the fake worker never started")
-		}
-	}
+	testkit.EventuallyWithin(t, 10*time.Second, "the fake worker started", func() bool { return host.Supervisor().State().State == worker.StateReady })
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	if _, err := host.Supervisor().Thumbnail(ctx, c.ThumbnailParams{Path: workertest.Busy}); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("the busy request: %v", err)
 	}
-	t.Setenv(workertest.Env, "") // what starts next is llama-server
 	return host
 }
 
@@ -94,9 +94,10 @@ func busyWorker(t *testing.T) *app.WorkerHost {
 // started.
 func runningServer(t *testing.T) *app.ModelServers {
 	t.Helper()
-	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	llama := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s := app.NewModelServers(memlib.New())
-	s.Program = func() (string, []string) { return exe, nil }
+	s.Program = func() (string, []string) { return llama.Exe, nil }
+	s.Prepare = llama.After(s.Prepare)
 	t.Cleanup(s.KillAll)
 	cat, err := models.Parse([]byte(testCaptioner))
 	if err != nil {

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,6 +14,7 @@ import (
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -44,21 +46,25 @@ func newTransferRig(t *testing.T) (*transferRig, func(id int64, phase string) ap
 	r.o = openRoot(t, core, root)
 	wait := func(id int64, phase string) api.Transfer {
 		t.Helper()
-		for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
-			all, err := r.ops.Transfers()
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, tr := range all {
-				if tr.ID == id && tr.Phase == phase {
-					return tr
-				}
-			}
-		}
-		t.Fatalf("transfer %d never was %s", id, phase)
-		return api.Transfer{}
+		return waitTransfer(t, r.ops, id, phase)
 	}
 	return r, wait
+}
+
+// waitTransfer waits until the transfer id is in phase, and returns it.
+func waitTransfer(t *testing.T, ops *browse.FileOpsService, id int64, phase string) api.Transfer {
+	t.Helper()
+	return testkit.WaitFor(t, 5*time.Second, fmt.Sprintf("transfer %d to be %s", id, phase), func() (api.Transfer, bool) {
+		all, err := ops.Transfers()
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(all, func(tr api.Transfer) bool { return tr.ID == id && tr.Phase == phase })
+		if i < 0 {
+			return api.Transfer{}, false
+		}
+		return all[i], true
+	})
 }
 
 // events waits for the event of a transfer's phase and returns the events
@@ -66,16 +72,12 @@ func newTransferRig(t *testing.T) (*transferRig, func(id int64, phase string) ap
 // its event, so a test reading the events waits for them, not the list.
 func (r *transferRig) events(t *testing.T, id int64, phase string) []api.Transfer {
 	t.Helper()
-	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+	return testkit.WaitFor(t, 5*time.Second, fmt.Sprintf("the %s event of transfer %d", phase, id), func() ([]api.Transfer, bool) {
 		r.mu.Lock()
 		evs := slices.Clone(r.evs)
 		r.mu.Unlock()
-		if slices.ContainsFunc(evs, func(e api.Transfer) bool { return e.ID == id && e.Phase == phase }) {
-			return evs
-		}
-	}
-	t.Fatalf("no %s event for transfer %d", phase, id)
-	return nil
+		return evs, slices.ContainsFunc(evs, func(e api.Transfer) bool { return e.ID == id && e.Phase == phase })
+	})
 }
 
 func (r *transferRig) dir(t *testing.T, path string) api.DirNode {

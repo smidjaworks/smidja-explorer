@@ -5,6 +5,7 @@ import type { ChooserPage, ChooserRow } from "../api";
 import * as chooser from "../extensionchooser";
 import type { ChooserFor } from "../extensionchooser";
 import { ExtensionChooser } from "./ExtensionChooser";
+import { flush } from "../test/flush";
 
 vi.mock("../api", async (importOriginal) => {
   const { toApiError, failInto } = await import("../apiError");
@@ -60,15 +61,12 @@ const FIELD: ChooserFor = {
   clearable: false,
 };
 
-/** Lets the answers Go has given in. */
-const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-
 /** Opens a chooser and lets Go's first answer in; the chooser's answer is handed on in a box, so it is not awaited here. */
 async function opened<T>(start: () => Promise<T>): Promise<{ answer: Promise<T> }> {
   const box: { answer?: Promise<T> } = {};
   await act(async () => {
     box.answer = start();
-    await settled();
+    await flush();
   });
   if (!box.answer) throw new Error("the chooser did not open");
   return { answer: box.answer };
@@ -142,7 +140,7 @@ describe("ExtensionChooser", () => {
     vi.mocked(api.extensionChooserList).mockResolvedValue({ ...HANDS, folder: "Refs/hands/grip", items: [], files: 0 });
     await act(async () => {
       fireEvent.dblClick(screen.getByRole("button", { name: /grip studies/ }));
-      await settled();
+      await flush();
     });
     expect(api.extensionChooserList).toHaveBeenCalledWith(
       { dialog: "d1", form: "rule", field: "like" },
@@ -152,7 +150,7 @@ describe("ExtensionChooser", () => {
     vi.mocked(api.extensionChooserList).mockResolvedValue(HANDS);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "hands" }));
-      await settled();
+      await flush();
     });
     fireEvent.dblClick(screen.getByRole("button", { name: /hand-study-01/ }));
     expect(await answer).toBe(1);

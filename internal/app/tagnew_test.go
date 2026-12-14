@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 
 	c "reflib/internal/contracts"
 )
@@ -29,9 +30,8 @@ func TestNewTagReadsItsPrefixAndIsRefusedAsEverywhere(t *testing.T) {
 	if _, err := r.tags.Create("character", "Hatsune Miku"); refusal(err) != api.ReasonTagNameTaken {
 		t.Errorf("a name taken in the kind: %v", err)
 	}
-	var e *api.APIError
 	_, err = r.tags.Create("series", "初音ミク")
-	if refusal(err) != api.ReasonTagNameIsAlias || !errorAs(err, &e) || e.Values["tag"] != itoa(miku) {
+	if refusal(err) != api.ReasonTagNameIsAlias || apptest.Value(err, "tag") != itoa(miku) {
 		t.Errorf("another tag's other name, in another kind: %v", err)
 	}
 	if made, err := r.tags.Create("person", "hatsune miku"); err != nil || made.Type != "person" {

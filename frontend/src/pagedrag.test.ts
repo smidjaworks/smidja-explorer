@@ -5,7 +5,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as pagedrag from "./pagedrag";
-import { key, moveTo, pointer, release, settle, startDrag, stubDrag } from "./test/pointerdrag";
+import { actFlush } from "./test/flush";
+import { key, moveTo, pointer, release, startDrag, stubDrag } from "./test/pointerdrag";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -73,14 +74,13 @@ beforeEach(() => {
 afterEach(() => {
   pagedrag.reset();
   vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 
 describe("a press on a drag source", () => {
   it("is not a drag until the pointer moves past the threshold, and its click goes through", async () => {
     pointer("pointerdown", 10, 10, {}, source);
     pointer("pointermove", 12, 11);
-    await settle();
+    await actFlush();
     expect(types()).toEqual([]);
     const clicked = vi.fn();
     source.addEventListener("click", clicked);
@@ -150,7 +150,7 @@ describe("the drag", () => {
     source.addEventListener("click", clicked);
     source.click();
     expect(clicked).not.toHaveBeenCalled();
-    await settle();
+    await actFlush();
     source.click();
     expect(clicked).toHaveBeenCalledTimes(1);
   });

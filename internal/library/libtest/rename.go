@@ -5,13 +5,15 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
 func fileOf(t *testing.T, l Store, id c.FileID) c.File {
 	t.Helper()
 	files, err := l.Files(ctx, []c.FileID{id})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(files) != 1 {
 		t.Fatalf("file %d: %v", id, files)
 	}
@@ -21,7 +23,7 @@ func fileOf(t *testing.T, l Store, id c.FileID) c.File {
 func pathOf(t *testing.T, l Store, id c.FileID) string {
 	t.Helper()
 	path, err := l.Path(ctx, id)
-	must(t, err)
+	testkit.Must(t, err)
 	return path
 }
 
@@ -35,13 +37,13 @@ func renameFile(t *testing.T, l Store, id c.FileID, name string, kind c.MediaKin
 // rename finds it under its new name.
 func testRenameFileKeepsTheRow(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
-	must(t, l.SetNote(ctx, 0, a, "the good one"))
-	must(t, l.SetProbe(ctx, a, c.ProbeInfo{Width: 4, Height: 3, Format: "png"}))
-	must(t, renameFile(t, l, a, "pose.png", c.KindImage))
+	testkit.Must(t, l.SetNote(ctx, 0, a, "the good one"))
+	testkit.Must(t, l.SetProbe(ctx, a, c.ProbeInfo{Width: 4, Height: 3, Format: "png"}))
+	testkit.Must(t, renameFile(t, l, a, "pose.png", c.KindImage))
 	if got := pathOf(t, l, a); got != p("/lib/a/pose.png") {
 		t.Errorf("path after the rename: %s", got)
 	}
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{
 		entry("pose.png", 30, t0),
 		entry("b.png", 10, t0.Add(time.Hour)),
 	}))
@@ -52,11 +54,11 @@ func testRenameFileKeepsTheRow(t *testing.T, l Store) {
 		t.Errorf("the renamed file lost its note or its probe: %+v", f)
 	}
 
-	must(t, renameFile(t, l, a, "Pose.png", c.KindImage)) // a change of case alone
+	testkit.Must(t, renameFile(t, l, a, "Pose.png", c.KindImage)) // a change of case alone
 	if f := fileOf(t, l, a); f.Name != "Pose.png" {
 		t.Errorf("after a change of case: %q", f.Name)
 	}
-	must(t, renameFile(t, l, a, "Pose.txt", c.KindOther))
+	testkit.Must(t, renameFile(t, l, a, "Pose.txt", c.KindOther))
 	if f := fileOf(t, l, a); f.Probed || f.Kind != c.KindOther {
 		t.Errorf("a new ending kept the probe or the kind: %+v", f)
 	}
@@ -71,31 +73,31 @@ func testRenameFileOntoATakenName(t *testing.T, l Store) {
 	if err := renameFile(t, l, a, "B.png", c.KindImage); !errors.Is(err, c.ErrNameTaken) {
 		t.Fatalf("onto a file on screen: %v, want ErrNameTaken", err)
 	}
-	must(t, l.MarkDeleted(ctx, []c.FileID{b}, t0))
-	must(t, renameFile(t, l, a, "b.png", c.KindImage))
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("b.png", 30, t0)}))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{b}, t0))
+	testkit.Must(t, renameFile(t, l, a, "b.png", c.KindImage))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("b.png", 30, t0)}))
 	if f := fileOf(t, l, a); f.Name != "b.png" || f.Missing || !f.DeletedAt.IsZero() {
 		t.Errorf("the renamed file after the listing: %+v", f)
 	}
 	if f := fileOf(t, l, b); f.DeletedAt.IsZero() {
 		t.Errorf("the deleted file was taken for the renamed one: %+v", f)
 	}
-	same(t, "on screen", query(t, l, c.Query{Order: oldestFirst}), []c.FileID{a, cc})
+	testkit.Same(t, "on screen", query(t, l, c.Query{Order: oldestFirst}), []c.FileID{a, cc})
 }
 
 // Renaming a folder moves the paths of everything below it.
 func testRenameDirMovesThePathsBelow(t *testing.T, l Store) {
 	_, _, deep := fill(t, l)
 	top, err := l.EnsureDir(ctx, p("/lib/a"))
-	must(t, err)
+	testkit.Must(t, err)
 	inner, err := l.EnsureDir(ctx, p("/lib/a/deep"))
-	must(t, err)
-	must(t, l.MoveDir(ctx, top.ID, top.Parent, "Älbum"))
+	testkit.Must(t, err)
+	testkit.Must(t, l.MoveDir(ctx, top.ID, top.Parent, "Älbum"))
 	if got := pathOf(t, l, deep); got != p("/lib/Älbum/deep/c.png") {
 		t.Errorf("a file below: %s", got)
 	}
 	again, err := l.EnsureDir(ctx, p("/lib/älbum/deep"))
-	must(t, err)
+	testkit.Must(t, err)
 	if again.ID != inner.ID {
 		t.Errorf("the folder below under its new path is another row: %d, want %d", again.ID, inner.ID)
 	}
@@ -103,7 +105,7 @@ func testRenameDirMovesThePathsBelow(t *testing.T, l Store) {
 		t.Errorf("the folder itself: %+v %v", d, err)
 	}
 	drive, err := l.EnsureDir(ctx, p("/"))
-	must(t, err)
+	testkit.Must(t, err)
 	if err := l.MoveDir(ctx, drive.ID, drive.ID, "x"); err == nil {
 		t.Error("a drive was renamed")
 	}
@@ -113,16 +115,16 @@ func testRenameDirMovesThePathsBelow(t *testing.T, l Store) {
 func testRenameDirOntoATakenPath(t *testing.T, l Store) {
 	fill(t, l)
 	top, err := l.EnsureDir(ctx, p("/lib/a"))
-	must(t, err)
+	testkit.Must(t, err)
 	other, err := l.EnsureDir(ctx, p("/lib/b"))
-	must(t, err)
+	testkit.Must(t, err)
 	if err := l.MoveDir(ctx, top.ID, top.Parent, "B"); !errors.Is(err, c.ErrNameTaken) {
 		t.Fatalf("onto a folder on screen: %v, want ErrNameTaken", err)
 	}
 	below, err := l.EnsureDir(ctx, p("/lib/b/old"))
-	must(t, err)
-	must(t, l.MarkDirsMissing(ctx, []c.DirID{other.ID}))
-	must(t, l.MoveDir(ctx, top.ID, top.Parent, "b"))
+	testkit.Must(t, err)
+	testkit.Must(t, l.MarkDirsMissing(ctx, []c.DirID{other.ID}))
+	testkit.Must(t, l.MoveDir(ctx, top.ID, top.Parent, "b"))
 	if d, err := l.EnsureDir(ctx, p("/lib/b")); err != nil || d.ID != top.ID {
 		t.Errorf("/lib/b is row %d (%v), want the renamed folder %d", d.ID, err, top.ID)
 	}
@@ -135,18 +137,18 @@ func testRenameDirOntoATakenPath(t *testing.T, l Store) {
 // refused, and a listing of the new folder finds the same row.
 func testMoveFileToAnotherFolder(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
-	must(t, l.SetNote(ctx, 0, a, "the good one"))
+	testkit.Must(t, l.SetNote(ctx, 0, a, "the good one"))
 	deep, err := l.EnsureDir(ctx, p("/lib/a/deep"))
-	must(t, err)
+	testkit.Must(t, err)
 	if err := l.MoveFile(ctx, a, deep.ID, "c.png", c.KindImage); !errors.Is(err, c.ErrNameTaken) {
 		t.Fatalf("onto a file on screen there: %v, want ErrNameTaken", err)
 	}
-	must(t, l.MoveFile(ctx, a, deep.ID, "a.png", c.KindImage))
+	testkit.Must(t, l.MoveFile(ctx, a, deep.ID, "a.png", c.KindImage))
 	if got := pathOf(t, l, a); got != p("/lib/a/deep/a.png") {
 		t.Errorf("path after the move: %s", got)
 	}
-	must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("a.png", 30, t0), entry("c.png", 20, t0)}))
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("b.png", 10, t0.Add(time.Hour))}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("a.png", 30, t0), entry("c.png", 20, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("b.png", 10, t0.Add(time.Hour))}))
 	if f := fileOf(t, l, a); f.Note != "the good one" || f.Missing || f.Dir != deep.ID {
 		t.Errorf("the moved file after the listings: %+v", f)
 	}
@@ -163,23 +165,23 @@ func testMoveFileToAnotherFolder(t *testing.T, l Store) {
 func testMoveDirIntoAnother(t *testing.T, l Store) {
 	_, _, deepFile := fill(t, l)
 	deep, err := l.EnsureDir(ctx, p("/lib/a/deep"))
-	must(t, err)
+	testkit.Must(t, err)
 	other, err := l.EnsureDir(ctx, p("/lib/other"))
-	must(t, err)
+	testkit.Must(t, err)
 	top, err := l.EnsureDir(ctx, p("/lib/a"))
-	must(t, err)
+	testkit.Must(t, err)
 	if err := l.MoveDir(ctx, top.ID, deep.ID, "a"); !errors.Is(err, c.ErrIntoItself) {
 		t.Fatalf("into a folder below it: %v, want ErrIntoItself", err)
 	}
 	if err := l.MoveDir(ctx, top.ID, top.ID, "a"); !errors.Is(err, c.ErrIntoItself) {
 		t.Fatalf("into itself: %v, want ErrIntoItself", err)
 	}
-	must(t, l.MoveDir(ctx, deep.ID, other.ID, "deeper"))
+	testkit.Must(t, l.MoveDir(ctx, deep.ID, other.ID, "deeper"))
 	if got := pathOf(t, l, deepFile); got != p("/lib/other/deeper/c.png") {
 		t.Errorf("a file below: %s", got)
 	}
 	kids, err := l.ChildDirs(ctx, other.ID)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(kids) != 1 || kids[0].ID != deep.ID || kids[0].Name != "deeper" {
 		t.Errorf("the folders in the new parent: %+v", kids)
 	}
@@ -192,14 +194,14 @@ func testMoveDirIntoAnother(t *testing.T, l Store) {
 // finds the new file makes a new row, without the old one's note.
 func testSetFileAsideMakesANewRow(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
-	must(t, l.SetNote(ctx, 0, a, "the old one"))
+	testkit.Must(t, l.SetNote(ctx, 0, a, "the old one"))
 	if err := l.SetFileAside(ctx, a); !errors.Is(err, c.ErrNameTaken) {
 		t.Fatalf("a row on screen: %v, want ErrNameTaken", err)
 	}
-	must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0))
-	must(t, l.SetFileAside(ctx, a))
-	must(t, l.SetFileAside(ctx, a)) // once more: nothing changes
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0))
+	testkit.Must(t, l.SetFileAside(ctx, a))
+	testkit.Must(t, l.SetFileAside(ctx, a)) // once more: nothing changes
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{
 		entry("a.png", 30, t0),
 		entry("b.png", 10, t0.Add(time.Hour)),
 	}))

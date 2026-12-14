@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
@@ -70,8 +71,7 @@ func fakeNames(t *testing.T, files c.Files, dir string) []string {
 // wantNameTaken fails unless err is the refusal of a taken name.
 func wantNameTaken(t *testing.T, err error) {
 	t.Helper()
-	var e *api.APIError
-	if !errors.As(err, &e) || e.Reason != api.ReasonNameTaken {
+	if apptest.Reason(err) != api.ReasonNameTaken {
 		t.Errorf("a taken name: %v", err)
 	}
 }

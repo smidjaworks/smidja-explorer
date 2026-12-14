@@ -2,7 +2,7 @@
 // open folder is Pictures: the folders Art (0) and Empty (1), then the files
 // 103 (2), 102 (3) and 101 (4).
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "./test/app";
 import { has, size } from "./selection";
 
@@ -17,8 +17,6 @@ async function started() {
 const plain = { ctrlKey: false, shiftKey: false };
 const ctrl = { ctrlKey: true, shiftKey: false };
 const shift = { ctrlKey: false, shiftKey: true };
-
-afterEach(() => vi.useRealTimers());
 
 describe("selecting", () => {
   it("counts folders and files together", async () => {

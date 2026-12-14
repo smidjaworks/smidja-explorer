@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"path/filepath"
 	"testing"
 
@@ -73,8 +72,7 @@ func TestAFolderRuleIsRefusedOutsideItsRoleModesAndTheLibrary(t *testing.T) {
 	}
 	for _, tc := range cases {
 		_, err := roles.SetRoleRule([]int64{tc.dir}, tc.role, tc.mode)
-		var apiErr *api.APIError
-		if !errors.As(err, &apiErr) || apiErr.Code != tc.code || apiErr.Reason != tc.reason {
+		if code(err) != tc.code || reason(err) != tc.reason {
 			t.Errorf("%+v: %v", tc, err)
 		}
 	}

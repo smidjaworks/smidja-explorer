@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -33,14 +35,14 @@ func cutFrom(tag c.TagID, file c.FileID, cut string) c.TagPicture {
 func tagPictures(t *testing.T, l Store) []c.TagPicture {
 	t.Helper()
 	list, err := l.TagPictures(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	out := make([]c.TagPicture, 0, len(list))
 	for _, p := range list {
 		if p.Cut != nil {
 			t.Errorf("the list gives the copy of tag %d", p.Tag)
 		}
 		whole, err := l.TagPicture(ctx, p.Tag)
-		must(t, err)
+		testkit.Must(t, err)
 		p.Cut = whole.Cut
 		if !reflect.DeepEqual(p, whole) {
 			t.Errorf("the list says %+v and the picture %+v", p, whole)
@@ -81,19 +83,19 @@ func testATagsPictureIsKeptWithWhereItWasCut(t *testing.T, l Store) {
 	fine := cutFrom(horse, a, "horse's head")
 	fine.Box = c.FaceBox{X: 0.12345678, Y: 0.5, W: 0.25, H: 0.3000004}
 	fine.Turn = 5
-	must(t, l.SetTagPicture(ctx, 0, fine))
+	testkit.Must(t, l.SetTagPicture(ctx, 0, fine))
 	disk := c.TagPicture{Tag: armor, From: c.TagPictureDisk, Path: p("/else/helmet.png"), Box: aCut, Cut: []byte{0, 255, 1}}
-	must(t, l.SetTagPicture(ctx, 0, disk))
+	testkit.Must(t, l.SetTagPicture(ctx, 0, disk))
 	fine.Box, fine.Turn = c.FaceBox{X: 0.123457, Y: 0.5, W: 0.25, H: 0.3}, 1
 	samePictures(t, "set", l, at(fine, t0), at(disk, t0))
 
 	now = t0.Add(time.Minute)
 	other := cutFrom(horse, b, "another horse")
-	must(t, l.SetTagPicture(ctx, 0, other))
+	testkit.Must(t, l.SetTagPicture(ctx, 0, other))
 	samePictures(t, "a second replaces the first", l, at(other, now), at(disk, t0))
 
-	must(t, l.ClearTagPicture(ctx, 0, horse))
-	must(t, l.ClearTagPicture(ctx, 0, horse)) // none is no error
+	testkit.Must(t, l.ClearTagPicture(ctx, 0, horse))
+	testkit.Must(t, l.ClearTagPicture(ctx, 0, horse)) // none is no error
 	samePictures(t, "cleared", l, at(disk, t0))
 }
 
@@ -101,14 +103,14 @@ func testATagsPictureOutlivesItsFile(t *testing.T, l Store) {
 	l.SetClock(func() time.Time { return t0 })
 	a, b, cc := fill(t, l)
 	tags := makeTags(t, l, "horse", "armor")
-	must(t, l.SetTagPicture(ctx, 0, cutFrom(tags[0], a, "horse")))
-	must(t, l.SetTagPicture(ctx, 0, cutFrom(tags[1], b, "armor")))
-	must(t, l.MergeDuplicate(ctx, 0, a, cc)) // a is a copy of cc, removed
+	testkit.Must(t, l.SetTagPicture(ctx, 0, cutFrom(tags[0], a, "horse")))
+	testkit.Must(t, l.SetTagPicture(ctx, 0, cutFrom(tags[1], b, "armor")))
+	testkit.Must(t, l.MergeDuplicate(ctx, 0, a, cc)) // a is a copy of cc, removed
 	samePictures(t, "the file's copy kept is named", l, at(cutFrom(tags[0], cc, "horse"), t0), at(cutFrom(tags[1], b, "armor"), t0))
 
-	must(t, l.MarkDeleted(ctx, []c.FileID{b}, t0))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{b}, t0))
 	_, err := l.PurgeDeleted(ctx, t0.Add(time.Hour))
-	must(t, err)
+	testkit.Must(t, err)
 	if files, err := l.Files(ctx, []c.FileID{b}); err != nil || len(files) != 0 {
 		t.Fatalf("the purged file: %v, %v", files, err)
 	}
@@ -120,13 +122,13 @@ func testATagsPictureFollowsMergesAndDeletes(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
 	tags := makeTags(t, l, "horses", "horse", "armour", "armor", "gone")
 	horses, horse, armour, armor, gone := tags[0], tags[1], tags[2], tags[3], tags[4]
-	must(t, l.SetTagPicture(ctx, 0, cutFrom(horses, a, "horses")))
-	must(t, l.SetTagPicture(ctx, 0, cutFrom(armour, a, "armour")))
-	must(t, l.SetTagPicture(ctx, 0, cutFrom(armor, b, "armor")))
-	must(t, l.SetTagPicture(ctx, 0, cutFrom(gone, b, "gone")))
-	must(t, l.MergeTags(ctx, 0, horses, horse))
-	must(t, l.MergeTags(ctx, 0, armour, armor))
-	must(t, l.DeleteTag(ctx, 0, gone))
+	testkit.Must(t, l.SetTagPicture(ctx, 0, cutFrom(horses, a, "horses")))
+	testkit.Must(t, l.SetTagPicture(ctx, 0, cutFrom(armour, a, "armour")))
+	testkit.Must(t, l.SetTagPicture(ctx, 0, cutFrom(armor, b, "armor")))
+	testkit.Must(t, l.SetTagPicture(ctx, 0, cutFrom(gone, b, "gone")))
+	testkit.Must(t, l.MergeTags(ctx, 0, horses, horse))
+	testkit.Must(t, l.MergeTags(ctx, 0, armour, armor))
+	testkit.Must(t, l.DeleteTag(ctx, 0, gone))
 	samePictures(t, "the kept tag keeps its own, or takes the other's", l,
 		at(cutFrom(horse, a, "horses"), t0), at(cutFrom(armor, b, "armor"), t0))
 }
@@ -157,14 +159,14 @@ func testUndoOfATagsPictureWithItsFileGoneWorks(t *testing.T, l Store) {
 	l.SetClock(func() time.Time { return t0 })
 	a, b, _ := fill(t, l)
 	horse := makeTags(t, l, "horse")[0]
-	must(t, l.SetTagPicture(ctx, 0, cutFrom(horse, a, "first")))
+	testkit.Must(t, l.SetTagPicture(ctx, 0, cutFrom(horse, a, "first")))
 	step := newStep(t, l, "tag.picture")
-	must(t, l.SetTagPicture(ctx, step, cutFrom(horse, b, "second")))
-	must(t, l.MarkDeleted(ctx, []c.FileID{a, b}, t0))
+	testkit.Must(t, l.SetTagPicture(ctx, step, cutFrom(horse, b, "second")))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{a, b}, t0))
 	_, err := l.PurgeDeleted(ctx, t0.Add(time.Hour))
-	must(t, err)
+	testkit.Must(t, err)
 	res, err := l.UndoStep(ctx, step)
-	must(t, err)
+	testkit.Must(t, err)
 	if res.State != c.StepUndone {
 		t.Fatalf("undone with the files gone: %+v", res)
 	}
@@ -177,9 +179,9 @@ func testPruneKeepsTheFileOfATagsPicture(t *testing.T, l Store) {
 	kept := scanOne(t, l, "/away/kept", "a.png", 1, "")
 	scanOne(t, l, "/away/dropped", "b.png", 2, "")
 	horse := makeTags(t, l, "horse")[0]
-	must(t, l.SetTagPicture(ctx, 0, cutFrom(horse, kept, "horse")))
+	testkit.Must(t, l.SetTagPicture(ctx, 0, cutFrom(horse, kept, "horse")))
 	removed, err := l.PruneVisited(ctx, time.Now().AddDate(100, 0, 0), nil)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(removed) != 1 || removed[0] == kept {
 		t.Errorf("removed %v; want the other file alone, not %d", removed, kept)
 	}

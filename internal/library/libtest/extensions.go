@@ -11,6 +11,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"
+	"reflib/internal/testkit"
 )
 
 // The extensions the owner registered and what they found
@@ -67,15 +68,15 @@ func sameFields(a, b c.Extension) bool {
 func extensionOf(t *testing.T, l Store, id string) c.Extension {
 	t.Helper()
 	e, err := l.Extension(ctx, id)
-	must(t, err)
+	testkit.Must(t, err)
 	return e
 }
 
 func testExtensionsAreKeptAsGiven(t *testing.T, l Store) {
 	full := anExtension("source-lookup")
 	bare := c.Extension{ID: "dead-links", Form: c.ExtensionAddress, Address: "http://127.0.0.1:7000", Manifest: json.RawMessage(`{}`)}
-	must(t, l.InsertExtension(ctx, full))
-	must(t, l.InsertExtension(ctx, bare))
+	testkit.Must(t, l.InsertExtension(ctx, full))
+	testkit.Must(t, l.InsertExtension(ctx, bare))
 	sameExtension(t, "an extension with everything", extensionOf(t, l, "source-lookup"), full)
 	// No grant and no scope are kept as none: [] and {}.
 	got := extensionOf(t, l, "dead-links")
@@ -84,7 +85,7 @@ func testExtensionsAreKeptAsGiven(t *testing.T, l Store) {
 	}
 	sameExtension(t, "an extension with little", got, bare.Stored())
 	all, err := l.Extensions(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(all) != 2 || all[0].ID != "dead-links" || all[1].ID != "source-lookup" {
 		t.Errorf("the extensions are %+v, want dead-links then source-lookup", all)
 	}
@@ -95,21 +96,21 @@ func testExtensionsAreKeptAsGiven(t *testing.T, l Store) {
 
 func testExtensionsAreChangedByID(t *testing.T, l Store) {
 	e := anExtension("source-lookup")
-	must(t, l.InsertExtension(ctx, e))
-	must(t, l.InsertExtension(ctx, anExtension("other")))
+	testkit.Must(t, l.InsertExtension(ctx, e))
+	testkit.Must(t, l.InsertExtension(ctx, anExtension("other")))
 	seen := t0.Add(2 * time.Hour)
-	must(t, l.SetExtensionOn(ctx, e.ID, false))
-	must(t, l.SetExtensionGrant(ctx, e.ID, json.RawMessage(`["file.facts"]`)))
-	must(t, l.SetExtensionScope(ctx, e.ID, json.RawMessage(`{"dirs":[1]}`)))
-	must(t, l.SetExtensionSeen(ctx, e.ID, seen))
-	must(t, l.SetExtensionServed(ctx, e.ID, "2.0.0", nil, "ignored"))
-	must(t, l.SetExtensionSource(ctx, e.ID, "smidja-marketplace", true))
-	must(t, l.SetExtensionLevel(ctx, e.ID, "reviewed"))
+	testkit.Must(t, l.SetExtensionOn(ctx, e.ID, false))
+	testkit.Must(t, l.SetExtensionGrant(ctx, e.ID, json.RawMessage(`["file.facts"]`)))
+	testkit.Must(t, l.SetExtensionScope(ctx, e.ID, json.RawMessage(`{"dirs":[1]}`)))
+	testkit.Must(t, l.SetExtensionSeen(ctx, e.ID, seen))
+	testkit.Must(t, l.SetExtensionServed(ctx, e.ID, "2.0.0", nil, "ignored"))
+	testkit.Must(t, l.SetExtensionSource(ctx, e.ID, "smidja-marketplace", true))
+	testkit.Must(t, l.SetExtensionLevel(ctx, e.ID, "reviewed"))
 	want := e
 	want.On, want.Granted, want.Scope, want.Seen = false, json.RawMessage(`["file.facts"]`), json.RawMessage(`{"dirs":[1]}`), seen
 	want.Version, want.Source, want.TakenOver, want.Level = "2.0.0", "smidja-marketplace", true, "reviewed"
 	sameExtension(t, "after the changes", extensionOf(t, l, e.ID), want)
-	must(t, l.SetExtensionServed(ctx, e.ID, "2.1.0", json.RawMessage(`{"id":"served"}`), "Served"))
+	testkit.Must(t, l.SetExtensionServed(ctx, e.ID, "2.1.0", json.RawMessage(`{"id":"served"}`), "Served"))
 	want.Version, want.Manifest, want.Name = "2.1.0", json.RawMessage(`{"id":"served"}`), "Served"
 	sameExtension(t, "after the served manifest", extensionOf(t, l, e.ID), want)
 	sameExtension(t, "the other", extensionOf(t, l, "other"), anExtension("other"))
@@ -142,7 +143,7 @@ func testExtensionsRefuseWhatIsNotOne(t *testing.T, l Store) {
 			t.Errorf("%s: %v, want ErrBadExtension", name, err)
 		}
 	}
-	must(t, l.InsertExtension(ctx, anExtension("x")))
+	testkit.Must(t, l.InsertExtension(ctx, anExtension("x")))
 	if err := l.SetExtensionGrant(ctx, "x", json.RawMessage(`[`)); !errors.Is(err, c.ErrBadExtension) {
 		t.Errorf("a broken grant: %v, want ErrBadExtension", err)
 	}
@@ -180,7 +181,7 @@ func key(f c.FileID, rest string) string { return fmt.Sprintf("%d/%s", f, rest) 
 func resultsFor(t *testing.T, l Store, files ...c.FileID) []c.ExtensionResult {
 	t.Helper()
 	got, err := l.ExtensionResultsFor(ctx, files)
-	must(t, err)
+	testkit.Must(t, err)
 	out := []c.ExtensionResult{}
 	for _, f := range slices.Sorted(maps.Keys(got)) {
 		if len(got[f]) == 0 {
@@ -207,13 +208,13 @@ func sameResults(t *testing.T, what string, got []c.ExtensionResult, want ...str
 func testExtensionResultsAreOneAFileAndHook(t *testing.T, l Store) {
 	files := libFiles(t, l, 3)
 	a, b := files[0], files[1]
-	must(t, l.PutExtensionResult(ctx, result(b, "x", "source.find")))
-	must(t, l.PutExtensionResult(ctx, result(a, "y", "source.find")))
-	must(t, l.PutExtensionResult(ctx, result(a, "x", "source.find")))
-	must(t, l.PutExtensionResult(ctx, result(a, "x", "action")))
+	testkit.Must(t, l.PutExtensionResult(ctx, result(b, "x", "source.find")))
+	testkit.Must(t, l.PutExtensionResult(ctx, result(a, "y", "source.find")))
+	testkit.Must(t, l.PutExtensionResult(ctx, result(a, "x", "source.find")))
+	testkit.Must(t, l.PutExtensionResult(ctx, result(a, "x", "action")))
 	again := result(a, "x", "source.find")
 	again.Version, again.Payload, again.At = "0.2.0", json.RawMessage(`{"claims":[]}`), t0.Add(time.Hour)
-	must(t, l.PutExtensionResult(ctx, again))
+	testkit.Must(t, l.PutExtensionResult(ctx, again))
 	got := resultsFor(t, l, a, b, files[2])
 	sameResults(t, "the results of the files", got,
 		key(a, "x/action/0.1.0"), key(a, "x/source.find/0.2.0"), key(a, "y/source.find/0.1.0"), key(b, "x/source.find/0.1.0"))
@@ -228,9 +229,9 @@ func testExtensionResultsAreOneAFileAndHook(t *testing.T, l Store) {
 func testRemovingAnExtensionKeepsOrDropsResults(t *testing.T, l Store) {
 	files := libFiles(t, l, 2)
 	for _, id := range []string{"kept", "dropped"} {
-		must(t, l.InsertExtension(ctx, anExtension(id)))
+		testkit.Must(t, l.InsertExtension(ctx, anExtension(id)))
 		for _, f := range files {
-			must(t, l.PutExtensionResult(ctx, result(f, id, "source.find")))
+			testkit.Must(t, l.PutExtensionResult(ctx, result(f, id, "source.find")))
 		}
 	}
 	gone, err := l.RemoveExtension(ctx, "kept", false)
@@ -238,7 +239,7 @@ func testRemovingAnExtensionKeepsOrDropsResults(t *testing.T, l Store) {
 		t.Errorf("removing and keeping the results: %v, %v", gone, err)
 	}
 	gone, err = l.RemoveExtension(ctx, "dropped", true)
-	must(t, err)
+	testkit.Must(t, err)
 	if !slices.Equal(gone, files) {
 		t.Errorf("removing with the results gave the files %v, want %v", gone, files)
 	}
@@ -255,10 +256,10 @@ func testRemovingAnExtensionKeepsOrDropsResults(t *testing.T, l Store) {
 func testOneFilesResultsOfAnExtensionAreDropped(t *testing.T, l Store) {
 	files := libFiles(t, l, 2)
 	a, b := files[0], files[1]
-	must(t, l.PutExtensionResult(ctx, result(a, "x", "source.find")))
-	must(t, l.PutExtensionResult(ctx, result(a, "x", "files.command")))
-	must(t, l.PutExtensionResult(ctx, result(a, "y", "source.find")))
-	must(t, l.PutExtensionResult(ctx, result(b, "x", "source.find")))
+	testkit.Must(t, l.PutExtensionResult(ctx, result(a, "x", "source.find")))
+	testkit.Must(t, l.PutExtensionResult(ctx, result(a, "x", "files.command")))
+	testkit.Must(t, l.PutExtensionResult(ctx, result(a, "y", "source.find")))
+	testkit.Must(t, l.PutExtensionResult(ctx, result(b, "x", "source.find")))
 	went, err := l.DropExtensionResults(ctx, "x", a)
 	if err != nil || !went {
 		t.Errorf("dropping x's results of a: %v, %v", went, err)
@@ -278,26 +279,26 @@ func testOneFilesResultsOfAnExtensionAreDropped(t *testing.T, l Store) {
 func testExtensionResultsFollowTheirFiles(t *testing.T, l Store) {
 	files := libFiles(t, l, 3)
 	a, b, d := files[0], files[1], files[2]
-	must(t, l.PutExtensionResult(ctx, result(a, "x", "source.find")))
-	must(t, l.PutExtensionResult(ctx, result(a, "x", "action")))
+	testkit.Must(t, l.PutExtensionResult(ctx, result(a, "x", "source.find")))
+	testkit.Must(t, l.PutExtensionResult(ctx, result(a, "x", "action")))
 	kept := result(b, "x", "source.find")
 	kept.Version = "0.2.0"
-	must(t, l.PutExtensionResult(ctx, kept))
-	must(t, l.PutExtensionResult(ctx, result(d, "x", "source.find")))
+	testkit.Must(t, l.PutExtensionResult(ctx, kept))
+	testkit.Must(t, l.PutExtensionResult(ctx, result(d, "x", "source.find")))
 	// a's copy goes: its results go to b, b's own winning a clash.
-	must(t, l.MergeDuplicate(ctx, 0, a, b))
+	testkit.Must(t, l.MergeDuplicate(ctx, 0, a, b))
 	sameResults(t, "after a's copy went", resultsFor(t, l, a, b),
 		key(b, "x/action/0.1.0"), key(b, "x/source.find/0.2.0"))
 	// d's row goes: its results with it.
 	gone(t, l, d)
 	_, err := l.RemoveMissing(ctx, []c.FileID{d})
-	must(t, err)
+	testkit.Must(t, err)
 	sameResults(t, "after d's row went", resultsOf(t, l, "x", files...), key(b, "x/action/0.1.0"), key(b, "x/source.find/0.2.0"))
 }
 
 func testAnExtensionIsInsertedOnce(t *testing.T, l Store) {
 	first := anExtension("source-lookup")
-	must(t, l.InsertExtension(ctx, first))
+	testkit.Must(t, l.InsertExtension(ctx, first))
 	second := anExtension("source-lookup")
 	second.Version, second.Path = "9.9.9", `C:\elsewhere`
 	if err := l.InsertExtension(ctx, second); !errors.Is(err, c.ErrExists) {
@@ -311,21 +312,21 @@ func testAnExtensionIsInsertedOnce(t *testing.T, l Store) {
 
 func testAgreedAndVersionWriteOnlyTheirColumns(t *testing.T, l Store) {
 	e := anExtension("source-lookup")
-	must(t, l.InsertExtension(ctx, e))
-	must(t, l.SetExtensionOn(ctx, e.ID, false)) // a switch meanwhile stays
+	testkit.Must(t, l.InsertExtension(ctx, e))
+	testkit.Must(t, l.SetExtensionOn(ctx, e.ID, false)) // a switch meanwhile stays
 	read := c.ExtensionRead{
 		Name: "Lookup", Version: "0.2.0", Address: "http://127.0.0.1:7001",
 		Manifest: json.RawMessage(`{"id":"source-lookup","version":"0.2.0"}`), ManifestSHA256: "cc33", ProgramSHA256: "dd44",
 	}
-	must(t, l.SetExtensionAgreed(ctx, e.ID, c.ExtensionAgreed{ExtensionRead: read, Granted: json.RawMessage(`["file.md5"]`), Command: "node x.mjs"}))
+	testkit.Must(t, l.SetExtensionAgreed(ctx, e.ID, c.ExtensionAgreed{ExtensionRead: read, Granted: json.RawMessage(`["file.md5"]`), Command: "node x.mjs"}))
 	want := e
 	want.On, want.Name, want.Version, want.Address, want.Manifest = false, read.Name, read.Version, read.Address, read.Manifest
 	want.ManifestSHA256, want.ProgramSHA256, want.Granted, want.Command = read.ManifestSHA256, read.ProgramSHA256, json.RawMessage(`["file.md5"]`), "node x.mjs"
 	sameExtension(t, "after the agreement", extensionOf(t, l, e.ID), want)
-	must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v2`}))
+	testkit.Must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v2`}))
 	want.Path = `C:\v2`
 	sameExtension(t, "a version keeping the grant and the signer", extensionOf(t, l, e.ID), want)
-	must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v3`, Granted: json.RawMessage(`[]`), Signer: "ed25519:ffff"}))
+	testkit.Must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v3`, Granted: json.RawMessage(`[]`), Signer: "ed25519:ffff"}))
 	want.Path, want.Granted, want.Signer = `C:\v3`, json.RawMessage(`[]`), "ed25519:ffff"
 	sameExtension(t, "a version with a grant and a signer", extensionOf(t, l, e.ID), want)
 	if err := l.SetExtensionAgreed(ctx, "nobody", c.ExtensionAgreed{ExtensionRead: read}); !errors.Is(err, c.ErrNoRow) {
@@ -339,11 +340,11 @@ func testAgreedAndVersionWriteOnlyTheirColumns(t *testing.T, l Store) {
 func testTagsAreReadByIDAndByName(t *testing.T, l Store) {
 	step := newStep(t, l, "tag")
 	cat, err := l.PutTag(ctx, step, c.Tag{Type: c.TagGeneral, Name: "Cat"})
-	must(t, err)
+	testkit.Must(t, err)
 	dog, err := l.PutTag(ctx, step, c.Tag{Type: c.TagGeneral, Name: "dog"})
-	must(t, err)
+	testkit.Must(t, err)
 	got, err := l.TagsByID(ctx, []c.TagID{cat, dog, 9999})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 2 || got[cat].Name != "Cat" || got[dog].Name != "dog" || got[cat].Type != c.TagGeneral {
 		t.Errorf("by ID: %+v", got)
 	}

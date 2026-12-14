@@ -11,15 +11,17 @@ import (
 	c "reflib/internal/contracts"
 	"reflib/internal/palette"
 	"reflib/internal/sqlitedb/dbtest"
+	"reflib/internal/testkit"
 )
 
 // A colour searched for reads the cells near it through the index of the
 // colours alone, once for the query, not the colours of each file.
 func TestAColourIsReadThroughItsCells(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	red, _ := palette.FromHex("#ff0000")
 	sel, err := l.matching(c.Query{WholeLibrary: true, Colours: []c.ColourTerm{{Lab: red}}})
-	must(t, err)
+	testkit.Must(t, err)
 	plan := planOf(t, l, sel)
 	if strings.Contains(plan, "CORRELATED") {
 		t.Errorf("the colours are read for each file:\n%s", plan)
@@ -67,12 +69,12 @@ func putPalettes(t *testing.T, l *Library, ids []c.FileID, r *rand.Rand) {
 	for at := 0; at < len(heads); at += chunk {
 		part := heads[at:min(at+chunk, len(heads))]
 		_, err := l.db.NewInsert().Model(&part).Exec(ctx)
-		must(t, err)
+		testkit.Must(t, err)
 	}
 	for at := 0; at < len(rows); at += chunk {
 		part := rows[at:min(at+chunk, len(rows))]
 		_, err := l.db.NewInsert().Model(&part).Exec(ctx)
-		must(t, err)
+		testkit.Must(t, err)
 	}
 }
 
@@ -80,18 +82,19 @@ func putPalettes(t *testing.T, l *Library, ids []c.FileID, r *rand.Rand) {
 // palettes (ADR 0057): a colour, two, a colour with a word, and "like this
 // palette". It prints timings and fails only on a wrong count.
 func TestColoursOfAWholeLibrary(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("skipped with -short")
 	}
 	const n = 150_000
 	l := open(t)
 	dir := filepath.Join(t.TempDir(), "big")
-	must(t, l.UpsertScan(ctx, dir, manyImages(n)))
+	testkit.Must(t, l.UpsertScan(ctx, dir, manyImages(n)))
 	d, err := l.EnsureDir(ctx, dir)
-	must(t, err)
-	must(t, l.SetLibrary(ctx, d.ID, true))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetLibrary(ctx, d.ID, true))
 	ids, err := l.QueryIDs(ctx, c.Query{WholeLibrary: true})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(ids) != n {
 		t.Fatalf("listed %d files, want %d", len(ids), n)
 	}
@@ -114,7 +117,7 @@ func TestColoursOfAWholeLibrary(t *testing.T) {
 		var got []c.FileID
 		dbtest.Timed(t, name, 0, func() {
 			got, err = l.QueryIDs(ctx, q)
-			must(t, err)
+			testkit.Must(t, err)
 		})
 		t.Logf("%-36s %8d files", name, len(got))
 		if len(got) == 0 || len(got) == n {
@@ -125,7 +128,7 @@ func TestColoursOfAWholeLibrary(t *testing.T) {
 	var hits []c.PaletteHit
 	dbtest.Timed(t, "like this palette", 0, func() {
 		hits, err = l.PalettesLike(ctx, asked, c.Query{WholeLibrary: true}, 200)
-		must(t, err)
+		testkit.Must(t, err)
 	})
 	if len(hits) != 200 {
 		t.Errorf("like this palette found %d", len(hits))

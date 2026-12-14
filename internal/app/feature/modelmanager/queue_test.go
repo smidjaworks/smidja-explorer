@@ -9,6 +9,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
+	"reflib/internal/testkit"
 )
 
 // The queue of downloads: one at a time, the next when one ends, kept over
@@ -99,7 +100,7 @@ func TestTheQueueOutlivesARestart(t *testing.T) {
 	m2.saveEvery, m2.emitEvery = 0, 0
 	m2.cat, m2.http = d.m.cat, memClient(d.plat)
 	d.release()
-	must(t, m2.Start(context.Background()))
+	testkit.Must(t, m2.Start(context.Background()))
 	waitFor(t, m2, func() bool {
 		return rowOf(t, d.lib, d.e.ID).State == c.ModelChecking && rowOf(t, d.lib, b.ID).State == c.ModelChecking
 	})
@@ -115,26 +116,19 @@ func TestThePackGoesBeforeAnyModel(t *testing.T) {
 	m, _, lib := newTestManager(t)
 	ctx := context.Background()
 	put := func(id string, role c.ModelRole, at int64) {
-		must(t, lib.PutModel(ctx, c.InstalledModel{ID: id, Role: role, Manifest: json.RawMessage(`{}`), State: c.ModelQueued}))
-		must(t, lib.QueueModel(ctx, id, at))
+		testkit.Must(t, lib.PutModel(ctx, c.InstalledModel{ID: id, Role: role, Manifest: json.RawMessage(`{}`), State: c.ModelQueued}))
+		testkit.Must(t, lib.QueueModel(ctx, id, at))
 	}
 	put("tagger-b", c.RoleTaggerImage, 20)
 	put("tagger-a", c.RoleTaggerImage, 10)
 	put("gpu-pack", c.RoleRuntime, 30)
 	next, ok, err := m.nextQueued(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if !ok || next != "gpu-pack" {
 		t.Fatalf("next is %q, want the pack", next)
 	}
-	must(t, lib.SetModelState(ctx, "gpu-pack", c.ModelReady, ""))
+	testkit.Must(t, lib.SetModelState(ctx, "gpu-pack", c.ModelReady, ""))
 	if next, _, _ := m.nextQueued(ctx); next != "tagger-a" {
 		t.Fatalf("next is %q, want the one queued first", next)
-	}
-}
-
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
 	}
 }

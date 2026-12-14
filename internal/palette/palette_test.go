@@ -2,7 +2,6 @@ package palette
 
 import (
 	"encoding/json"
-	"flag"
 	"image"
 	"image/color"
 	"math/rand/v2"
@@ -11,10 +10,10 @@ import (
 	"reflect"
 	"testing"
 
+	"reflib/internal/testkit/golden"
+
 	c "reflib/internal/contracts"
 )
-
-var update = flag.Bool("update", false, "write testdata/golden.json from what the palettes are now")
 
 // The generated images, each 256 by 192 as a thumbnail is.
 const (
@@ -145,14 +144,12 @@ func TestThePalettesAreTheGoldenOnes(t *testing.T) {
 		"solid": Of(solid()), "split": Of(split()), "gradient": Of(gradient()), "noise": Of(noise()),
 	}
 	path := filepath.Join("testdata", "golden.json")
-	if *update {
+	if golden.Update() {
 		b, err := json.MarshalIndent(got, "", "  ")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, append(b, '\n'), 0o644); err != nil {
-			t.Fatal(err)
-		}
+		golden.Write(t, path, append(b, '\n'))
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {

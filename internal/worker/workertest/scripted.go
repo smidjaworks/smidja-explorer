@@ -24,6 +24,9 @@ type fake struct {
 	runtime bool
 	models  map[string]c.LoadModelParams
 	log     *os.File
+	// id names the process in the log: its ID and when it started, as
+	// Windows soon gives a new process the ID of one that ended.
+	id string
 	busy    bool // a Busy request is held: the end of the input does not end the fake
 	// protocol is the version its hello reports: the app's, or the one
 	// after it in ModeProtocol.
@@ -31,7 +34,10 @@ type fake struct {
 }
 
 func newFake() *fake {
-	f := &fake{models: map[string]c.LoadModelParams{}, protocol: c.ProtocolVersion}
+	f := &fake{
+		models: map[string]c.LoadModelParams{}, protocol: c.ProtocolVersion,
+		id: fmt.Sprintf("%d-%d", os.Getpid(), time.Now().UnixNano()),
+	}
 	if os.Getenv(Env) == ModeProtocol {
 		f.protocol++
 	}
@@ -92,7 +98,7 @@ func subject(req c.Request) string {
 // in which order.
 func (f *fake) record(method, name string) {
 	if f.log != nil {
-		_, _ = fmt.Fprintf(f.log, "%d %s %s\n", os.Getpid(), method, name)
+		_, _ = fmt.Fprintf(f.log, "%s %s %s\n", f.id, method, name)
 	}
 }
 
@@ -396,11 +402,7 @@ func inputName(in c.InputParams) string {
 	if in.Kind != c.InputTokens {
 		return in.Path
 	}
-	runes := make([]rune, len(in.IDs))
-	for i, id := range in.IDs {
-		runes[i] = rune(id)
-	}
-	return string(runes)
+	return string(in.IDs)
 }
 
 // inputKey is what an input's answer is made from.

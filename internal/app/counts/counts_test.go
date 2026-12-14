@@ -9,6 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -83,13 +84,13 @@ type countRig struct {
 	mem   *memlib.Library
 	k     *Counts
 	clock *testClock
-	ev    *events
+	ev    *testkit.Events
 }
 
 func newCountRig(t *testing.T) *countRig {
 	t.Helper()
 	mem := memlib.New()
-	r := &countRig{lib: &reviewSpy{Library: mem}, mem: mem, clock: &testClock{now: time.Unix(1000, 0)}, ev: &events{}}
+	r := &countRig{lib: &reviewSpy{Library: mem}, mem: mem, clock: &testClock{now: time.Unix(1000, 0)}, ev: &testkit.Events{}}
 	r.k = NewCounts(r.lib)
 	r.k.clock, r.k.Emit = r.clock, r.ev.Add
 	t.Cleanup(r.k.Stop)
@@ -100,7 +101,7 @@ func newCountRig(t *testing.T) *countRig {
 func (r *countRig) first(t *testing.T) {
 	t.Helper()
 	r.k.wantShown()
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
 	if n := r.lib.count(); n != 1 {
 		t.Fatalf("%d reads at the start", n)
 	}
@@ -119,17 +120,17 @@ func TestABurstIsCountedOnce(t *testing.T) {
 	for i := range 100 {
 		r.mark(uint64(i + 1))
 		r.clock.advance(time.Millisecond / 2)
-		r.k.tick(tctx)
+		r.k.tick(testkit.Ctx)
 	}
 	r.clock.advance(countsSettle - time.Millisecond)
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
 	if n := r.lib.count(); n != 1 {
 		t.Fatalf("counted %d times before the burst settled", n-1)
 	}
 	r.clock.advance(time.Millisecond)
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
 	r.clock.advance(time.Hour)
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
 	if n := r.lib.count(); n != 2 {
 		t.Errorf("the burst was counted %d times, want once", n-1)
 	}
@@ -145,7 +146,7 @@ func TestAMergeIsCountedOnceASecond(t *testing.T) {
 		r.mark(uint64(i + 1))
 		r.clock.advance(100 * time.Millisecond)
 		before := r.lib.count()
-		r.k.tick(tctx)
+		r.k.tick(testkit.Ctx)
 		if r.lib.count() > before {
 			at = append(at, r.clock.Now().Sub(start))
 		}
@@ -172,20 +173,20 @@ func TestAMarkDuringARecountCountsOnceMore(t *testing.T) {
 	r.clock.advance(countsSettle)
 	done := make(chan struct{})
 	go func() {
-		r.k.tick(tctx)
+		r.k.tick(testkit.Ctx)
 		close(done)
 	}()
 	<-r.lib.entered
 	r.mark(2) // while the store counts
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
 	if n := r.lib.count(); n != 2 {
 		t.Fatalf("%d reads while one runs", n)
 	}
 	close(r.lib.hold)
 	<-done
 	r.clock.advance(countsSettle)
-	r.k.tick(tctx)
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
+	r.k.tick(testkit.Ctx)
 	if n := r.lib.count(); n != 3 {
 		t.Errorf("%d reads after the mark during the recount, want 3", n)
 	}
@@ -201,7 +202,7 @@ func TestTheFirstReadIsShared(t *testing.T) {
 	for range 10 {
 		go func() {
 			started <- struct{}{}
-			v, err := k.Review(tctx)
+			v, err := k.Review(testkit.Ctx)
 			if err != nil {
 				t.Error(err)
 			}
@@ -229,19 +230,19 @@ func TestACountIsNeverStaleAfterItsRecount(t *testing.T) {
 	ids, tags := reviewLibrary(t, r.mem)
 	r.first(t)
 	for i, id := range ids {
-		must(t, r.mem.SettleTags(tctx, 0, []c.FileID{id}, []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
+		testkit.Must(t, r.mem.SettleTags(testkit.Ctx, 0, []c.FileID{id}, []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
 		seq := r.k.Seq()
 		if i%2 == 0 {
 			r.clock.advance(countsSettle)
-			r.k.tick(tctx)
+			r.k.tick(testkit.Ctx)
 		} else {
 			r.clock.advance(countsLatest)
-			r.k.tick(tctx)
+			r.k.tick(testkit.Ctx)
 		}
-		got, err := r.k.Review(tctx)
-		must(t, err)
-		want, err := r.mem.ReviewCounts(tctx, c.NsfwAll)
-		must(t, err)
+		got, err := r.k.Review(testkit.Ctx)
+		testkit.Must(t, err)
+		want, err := r.mem.ReviewCounts(testkit.Ctx, c.NsfwAll)
+		testkit.Must(t, err)
 		if uint64(got.AsOf) < seq || !sameCounts(got, withWaiting(reviewCount(want), got.Waiting)) {
 			t.Fatalf("after write %d (seq %d): %+v, the store says %+v", i, seq, got, want)
 		}
@@ -256,22 +257,22 @@ func withWaiting(r api.ReviewCount, waiting int) api.ReviewCount {
 // reviewLibrary is three library files with a suggestion each.
 func reviewLibrary(t *testing.T, lib *memlib.Library) ([]c.FileID, []c.TagID) {
 	t.Helper()
-	d, err := lib.EnsureDir(tctx, "/lib")
-	must(t, err)
-	must(t, lib.SetLibrary(tctx, d.ID, true))
-	must(t, lib.UpsertScan(tctx, "/lib", []c.ScanEntry{{Name: "a.png", Size: 1}, {Name: "b.png", Size: 2}, {Name: "c.png", Size: 3}}))
-	ids, err := lib.QueryIDs(tctx, c.Query{})
-	must(t, err)
-	tag, err := lib.PutTag(tctx, 0, c.Tag{Type: c.TagGeneral, Name: "hands"})
-	must(t, err)
+	d, err := lib.EnsureDir(testkit.Ctx, "/lib")
+	testkit.Must(t, err)
+	testkit.Must(t, lib.SetLibrary(testkit.Ctx, d.ID, true))
+	testkit.Must(t, lib.UpsertScan(testkit.Ctx, "/lib", []c.ScanEntry{{Name: "a.png", Size: 1}, {Name: "b.png", Size: 2}, {Name: "c.png", Size: 3}}))
+	ids, err := lib.QueryIDs(testkit.Ctx, c.Query{})
+	testkit.Must(t, err)
+	tag, err := lib.PutTag(testkit.Ctx, 0, c.Tag{Type: c.TagGeneral, Name: "hands"})
+	testkit.Must(t, err)
 	out := make([]c.MergeOutput, len(ids))
 	for i, id := range ids {
 		out[i] = c.MergeOutput{File: id, Result: c.MergeResult{Assignments: []c.TagAssignment{
 			{Tag: tag, Confidence: 0.8, Producers: []string{c.ProducerSidecar}},
 		}}}
 	}
-	_, err = lib.SaveMerges(tctx, out)
-	must(t, err)
+	_, err = lib.SaveMerges(testkit.Ctx, out)
+	testkit.Must(t, err)
 	return ids, []c.TagID{tag}
 }
 
@@ -286,13 +287,13 @@ func TestOnlyWhatChangedIsSent(t *testing.T) {
 	}
 	r.mark(99) // nothing changed in the store
 	r.clock.advance(countsSettle)
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
 	if n := r.ev.Count(api.EvCountsChanged); n != 1 {
 		t.Errorf("an unchanged count sent %d events", n-1)
 	}
-	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagRejected}}))
+	testkit.Must(t, r.mem.SettleTags(testkit.Ctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagRejected}}))
 	r.clock.advance(countsSettle)
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
 	ev, ok := r.ev.Last(api.EvCountsChanged).(api.CountsChanged)
 	if !ok || r.ev.Count(api.EvCountsChanged) != 2 || ev.Review == nil || ev.Review.Suggested != 2 {
 		t.Fatalf("the change sent %+v", r.ev.Last(api.EvCountsChanged))
@@ -311,7 +312,7 @@ func TestAnAnswerHasItsCountsSent(t *testing.T) {
 	r.mark(1)
 	seq := r.k.Answered()
 	r.clock.advance(countsSettle)
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
 	ev, ok := r.ev.Last(api.EvCountsChanged).(api.CountsChanged)
 	if !ok || r.ev.Count(api.EvCountsChanged) != 2 || ev.Review == nil || ev.Review.AsOf < seq {
 		t.Fatalf("after the answer %d: %d events, the last %+v", seq, r.ev.Count(api.EvCountsChanged), ev)
@@ -335,7 +336,7 @@ func TestStoppingCancelsTheRecount(t *testing.T) {
 	if n := r.ev.Count(api.EvCountsChanged); n != 0 {
 		t.Errorf("%d events after the stop", n)
 	}
-	if _, err := r.k.Review(tctx); !errors.Is(err, errCountsStopped) {
+	if _, err := r.k.Review(testkit.Ctx); !errors.Is(err, errCountsStopped) {
 		t.Errorf("a read after the stop: %v", err)
 	}
 }
@@ -350,19 +351,19 @@ func TestSitesAndTagUsesAreSentWhenTheyChange(t *testing.T) {
 	if !ok || first.Sites != nil || first.TagUses || first.Suggested { // a first value is no change: the screens read it
 		t.Fatalf("the first round sent %+v", first)
 	}
-	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
+	testkit.Must(t, r.mem.SettleTags(testkit.Ctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
 	r.clock.advance(countsSettle)
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
 	ev, _ := r.ev.Last(api.EvCountsChanged).(api.CountsChanged)
 	if !ev.TagUses || ev.Sites != nil {
 		t.Errorf("a tag confirmed sent %+v", ev)
 	}
-	if uses, err := r.k.TagUses(tctx, false); err != nil || uses[tags[0]] != 1 {
+	if uses, err := r.k.TagUses(testkit.Ctx, false); err != nil || uses[tags[0]] != 1 {
 		t.Errorf("uses held %v, %v", uses, err)
 	}
-	must(t, r.mem.SaveSourceRead(tctx, c.SourceRead{File: ids[1], Version: "v1", Site: "pixiv", Confidence: 0.9}))
+	testkit.Must(t, r.mem.SaveSourceRead(testkit.Ctx, c.SourceRead{File: ids[1], Version: "v1", Site: "pixiv", Confidence: 0.9}))
 	r.clock.advance(countsSettle)
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
 	ev, _ = r.ev.Last(api.EvCountsChanged).(api.CountsChanged)
 	if ev.TagUses || len(ev.Sites) == 0 || ev.Sites[0].Site != "pixiv" || ev.Sites[0].Files != 1 {
 		t.Errorf("a site read sent %+v", ev)
@@ -380,8 +381,8 @@ func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
 	whole, lib := c.Query{WholeLibrary: true}, c.Query{WholeLibrary: true, ShowHidden: true}
 	uses := func(q c.Query) c.TagUse {
 		t.Helper()
-		got, err := r.k.InView(tctx, q)
-		must(t, err)
+		got, err := r.k.InView(testkit.Ctx, q)
+		testkit.Must(t, err)
 		return got[tags[0]]
 	}
 	if u := uses(lib); u.Suggested != 3 {
@@ -391,9 +392,9 @@ func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
 	// The first reads started the real loop, which would race the ticks
 	// below for each round; from here only the test counts.
 	r.k.Loop.Stop()
-	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
+	testkit.Must(t, r.mem.SettleTags(testkit.Ctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
 	r.clock.advance(countsSettle)
-	r.k.tick(tctx)
+	r.k.tick(testkit.Ctx)
 	if ev, _ := r.ev.Last(api.EvCountsChanged).(api.CountsChanged); !ev.InView {
 		t.Errorf("the view read last changed and the event says %+v", ev)
 	}
@@ -403,7 +404,7 @@ func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
 	if u := uses(lib); u.Confirmed != 0 {
 		t.Errorf("the other view is read stale once, as held: %+v", u)
 	}
-	r.k.tick(tctx) // the read asked for its recount
+	r.k.tick(testkit.Ctx) // the read asked for its recount
 	if u := uses(lib); u.Confirmed != 1 {
 		t.Errorf("the other view after the recount behind its read: %+v", u)
 	}

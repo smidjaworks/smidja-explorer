@@ -19,6 +19,7 @@ import (
 	c "reflib/internal/contracts"
 	"reflib/internal/faces"
 	"reflib/internal/faces/facebench"
+	"reflib/internal/testkit"
 	"reflib/internal/worker"
 )
 
@@ -236,7 +237,7 @@ func benchDetect(t *testing.T, name string, d c.FaceDetector, root string, pictu
 		for j, p := range part {
 			in[j] = c.Input{View: c.View{Ref: c.ViewRef{Kind: c.ViewImage}, ImagePath: filepath.Join(root, filepath.FromSlash(p.Path))}}
 		}
-		res, err := d.Detect(ctxFor(t), in)
+		res, err := d.Detect(testkit.CtxWithin(t, 30*time.Second), in)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -312,7 +313,7 @@ func benchRules(t *testing.T, f classify.Fitting, vecs, queries [][][]float32, k
 			continue
 		}
 		f.Tag = c.TagID(p + 1)
-		rule, ok, err := classify.FitFace(ctxFor(t), f, classify.Examples{Positives: mine[:known]})
+		rule, ok, err := classify.FitFace(testkit.CtxWithin(t, 30*time.Second), f, classify.Examples{Positives: mine[:known]})
 		if err != nil || !ok {
 			t.Fatalf("no rule for person %d: %v", p, err)
 		}

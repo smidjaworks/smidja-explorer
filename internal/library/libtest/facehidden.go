@@ -2,8 +2,9 @@ package libtest
 
 import (
 	"errors"
-	"reflect"
 	"testing"
+
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -21,27 +22,22 @@ var faceHiddenTests = map[string]func(*testing.T, Store){
 func hiddenOf(t *testing.T, l Store) []c.FaceSpot {
 	t.Helper()
 	got, err := l.FacesHidden(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	return got
 }
 
 func sameHidden(t *testing.T, what string, got []c.FaceSpot, want ...c.FaceSpot) {
 	t.Helper()
-	if len(got) == 0 && len(want) == 0 {
-		return
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("%s:\n got %+v\nwant %+v", what, got, want)
-	}
+	testkit.Same(t, what, got, want)
 }
 
 func testFacesHiddenAreKeptOnce(t *testing.T, l Store) {
 	files := libFiles(t, l, 2)
 	a, b := files[0], files[1]
 	odd := c.FaceBox{X: 0.1234567891, Y: 0.2, W: 0.2, H: 0.3}
-	must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(b, odd), spot(a, faceRight), spot(a, faceLeft)}))
+	testkit.Must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(b, odd), spot(a, faceRight), spot(a, faceLeft)}))
 	// The same face again, as another detector boxes it: kept once.
-	must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(a, faceLeftAgain)}))
+	testkit.Must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(a, faceLeftAgain)}))
 	sameHidden(t, "the faces hidden", hiddenOf(t, l), spot(a, faceLeft), spot(a, faceRight), spot(b, odd.Rounded()))
 }
 
@@ -61,17 +57,17 @@ func testFacesHiddenRefuseWhatIsNoFace(t *testing.T, l Store) {
 func testFacesHiddenAreTakenBackByFace(t *testing.T, l Store) {
 	files := libFiles(t, l, 2)
 	a, b := files[0], files[1]
-	must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(a, faceLeft), spot(a, faceRight), spot(b, faceLeft)}))
+	testkit.Must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(a, faceLeft), spot(a, faceRight), spot(b, faceLeft)}))
 	// The face as another detector boxes it, and one never hidden.
-	must(t, l.ClearFacesHidden(ctx, 0, []c.FaceSpot{spot(a, faceLeftAgain), spot(b, faceRight)}))
+	testkit.Must(t, l.ClearFacesHidden(ctx, 0, []c.FaceSpot{spot(a, faceLeftAgain), spot(b, faceRight)}))
 	sameHidden(t, "after one is taken back", hiddenOf(t, l), spot(a, faceRight), spot(b, faceLeft))
 }
 
 func testFacesHiddenFollowTheirFiles(t *testing.T, l Store) {
 	files := libFiles(t, l, 2)
 	a, b := files[0], files[1]
-	must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(a, faceLeft)}))
-	must(t, l.MergeDuplicate(ctx, 0, a, b)) // a's copy goes; its answers go to b
+	testkit.Must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(a, faceLeft)}))
+	testkit.Must(t, l.MergeDuplicate(ctx, 0, a, b)) // a's copy goes; its answers go to b
 	sameHidden(t, "after a's copy is removed", hiddenOf(t, l), spot(b, faceLeft))
 }
 
@@ -81,7 +77,7 @@ func testFacesHiddenAreStepsOfUndo(t *testing.T, l Store) {
 	roundTrip(t, l, f.files, "faces.hide", func(s c.StepID) error {
 		return l.SetFacesHidden(ctx, s, []c.FaceSpot{spot(a, faceLeft), spot(b, faceRight)})
 	})
-	must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(a, faceLeft), spot(b, faceRight)}))
+	testkit.Must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(a, faceLeft), spot(b, faceRight)}))
 	roundTrip(t, l, f.files, "faces.show", func(s c.StepID) error {
 		return l.ClearFacesHidden(ctx, s, []c.FaceSpot{spot(a, faceLeft)})
 	})

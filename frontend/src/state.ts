@@ -15,6 +15,7 @@
 // done with the selection. Any module of src/ may call Go, through ./api; a
 // view calls none.
 
+import { parentPath, samePath } from "./folderpath";
 import { batch, computed, signal } from "@preact/signals";
 import * as api from "./api";
 import * as boot from "./boot";
@@ -427,19 +428,13 @@ function passed({ arrival, steps = 1 }: Request, err: unknown): boolean {
 const listingAt =
   (path: string) =>
   (status: api.ListingStatus): boolean =>
-    status.path.replace(/\\+$/, "").toLowerCase() === path.trim().replace(/\\+$/, "").toLowerCase();
+    samePath(status.path, path.trim());
 
 export const openPath = (path: string): Promise<void> =>
   show({ open: () => api.openPath(path.trim()), arrival: "visit", wants: listingAt(path) });
 
 /** The folder above a path; the same path at the top of a drive. */
-export function parentPath(path: string): string {
-  const trimmed = path.replace(/\\+$/, "");
-  const cut = trimmed.lastIndexOf("\\");
-  if (cut < 0) return path;
-  const up = trimmed.slice(0, cut);
-  return up.endsWith(":") ? `${up}\\` : up;
-}
+export { parentPath };
 
 /** Opens a path, or the nearest folder above it that is still there. */
 async function nearest(path: string): Promise<api.Location> {

@@ -8,24 +8,23 @@ import * as copies from "./copies";
 import * as exchange from "./exchange";
 import { noCopies } from "./test/fakeCopies";
 import { exchangeOf } from "./test/fakeExchange";
+import { flush } from "./test/flush";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
-
-const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("a missed event", () => {
   it("reads the copies again, an older answer dropped", async () => {
     vi.mocked(api.libraryCopies).mockResolvedValueOnce({ ...noCopies(), rev: 3, running: true });
     copies.reread();
-    await settle();
+    await flush();
     expect(copies.copies.value?.running).toBe(true);
     vi.mocked(api.libraryCopies).mockResolvedValueOnce({ ...noCopies(), rev: 2, running: false });
     copies.reread();
-    await settle();
+    await flush();
     expect(copies.copies.value?.running).toBe(true);
     vi.mocked(api.libraryCopies).mockResolvedValueOnce({ ...noCopies(), rev: 4, running: false });
     copies.reread();
-    await settle();
+    await flush();
     expect(copies.copies.value?.running).toBe(false);
   });
 
@@ -33,7 +32,7 @@ describe("a missed event", () => {
     exchange.take(exchangeOf({ id: 5, rev: 2, kind: "metadata", state: "writing" }));
     vi.mocked(api.exchange).mockResolvedValueOnce(exchangeOf({ id: 5, rev: 9, kind: "metadata", state: "done" }));
     exchange.reread();
-    await settle();
+    await flush();
     expect(exchange.now.value?.state).toBe("done");
     expect(exchange.running(exchange.now.value)).toBe(false);
   });

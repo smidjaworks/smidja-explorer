@@ -6,6 +6,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/palette"
+	"reflib/internal/testkit"
 )
 
 // The rule of every limit (contracts.Library, review GS-2): at most that
@@ -55,19 +56,19 @@ func seedLimits(t *testing.T, l Store) {
 	var rows []c.Evidence
 	for i, f := range files {
 		hashed(t, l, "/lib", fmt.Sprintf("h%d.png", i), 10, "", 0)
-		must(t, l.Ensure(ctx, []c.Job{{File: f, Kind: c.JobThumbnail}}, false))
-		must(t, l.Fail(ctx, jobFor(t, l, f).ID, "broken"))
+		testkit.Must(t, l.Ensure(ctx, []c.Job{{File: f, Kind: c.JobThumbnail}}, false))
+		testkit.Must(t, l.Fail(ctx, jobFor(t, l, f).ID, "broken"))
 		rows = append(rows, rawRow(f, c.ProducerTagger))
 		item := c.ReviewItem{Kind: c.ReviewUnresolved, Type: c.TagArtist, Key: fmt.Sprintf("name%d", i), Score: 0.8}
-		must(t, saveMerge(l, f, c.MergeResult{Review: []c.ReviewItem{item}}))
+		testkit.Must(t, saveMerge(l, f, c.MergeResult{Review: []c.ReviewItem{item}}))
 		_, err := l.CreateBatch(ctx, c.Batch{Site: "pixiv", StartedAt: t0}, []c.FileID{f})
-		must(t, err)
+		testkit.Must(t, err)
 		step := newStep(t, l, "file.note")
-		must(t, l.SetNote(ctx, step, f, fmt.Sprintf("note %d", i)))
+		testkit.Must(t, l.SetNote(ctx, step, f, fmt.Sprintf("note %d", i)))
 	}
-	must(t, l.PutEvidence(ctx, rows))
-	must(t, l.MarkMergeDue(ctx, files, false))
-	must(t, l.MarkClassifierDue(ctx, tags))
+	testkit.Must(t, l.PutEvidence(ctx, rows))
+	testkit.Must(t, l.MarkMergeDue(ctx, files, false))
+	testkit.Must(t, l.MarkClassifierDue(ctx, tags))
 }
 
 func testALimitOfZeroListsNoneAndANegativeOneAll(t *testing.T, l Store) {
@@ -76,7 +77,7 @@ func testALimitOfZeroListsNoneAndANegativeOneAll(t *testing.T, l Store) {
 		counts := map[int]int{}
 		for _, limit := range []int{0, 1, -1, -5, 1000} {
 			n, err := m.list(l, limit)
-			must(t, err)
+			testkit.Must(t, err)
 			counts[limit] = n
 		}
 		if counts[0] != 0 || counts[1] != 1 || counts[-1] < 2 || counts[-1] != counts[1000] || counts[-5] != counts[-1] {
@@ -91,9 +92,9 @@ func testAnOffsetWithAnyLimitReads(t *testing.T, l Store) {
 	seedLimits(t, l)
 	for limit, want := range map[int]int{0: 0, -1: 2} { // three of each, from the second
 		groups, _, err := l.ReviewGroups(ctx, c.ReviewUnresolved, c.ReviewFilter{}, 1, limit)
-		must(t, err)
+		testkit.Must(t, err)
 		page, _, err := l.BatchPage(ctx, 1, limit, c.NsfwAll)
-		must(t, err)
+		testkit.Must(t, err)
 		if len(groups) != want || len(page) != want {
 			t.Errorf("from 1, limit %d: %d groups and %d batches, want %d", limit, len(groups), len(page), want)
 		}

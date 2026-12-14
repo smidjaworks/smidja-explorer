@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/datafiles"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/pack"
@@ -99,7 +100,7 @@ func TestAnUpdateSignedBySomeoneElseIsRefused(t *testing.T) {
 	before := r.view(t).Signer
 	for name, key := range map[string]ed25519.PrivateKey{"another key": keyB, "unsigned": nil} {
 		_, err := r.x.ReviewFile(tctx, packageFile(t, "0.2.0", key))
-		if reason(err) != api.ReasonExtensionSigner || apiValue(err, "before") != before {
+		if reason(err) != api.ReasonExtensionSigner || apptest.Value(err, "before") != before {
 			t.Errorf("%s: %v", name, err)
 		}
 	}

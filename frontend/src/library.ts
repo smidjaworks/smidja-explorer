@@ -1,6 +1,7 @@
 // The library folders: the folders whose files are walked in the background
 // (ADR 0025). The settings list them; the Go side decides what may be one.
 
+import { samePath } from "./folderpath";
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
@@ -21,7 +22,7 @@ export const refused = refusal.error;
 /** Closes the note on a refused folder. */
 export const dismiss = refusal.dismiss;
 
-const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+const same = samePath;
 
 /** A walk that has ended, well or not. */
 const ended = (state: string): boolean => state !== "waiting" && state !== "scanning";

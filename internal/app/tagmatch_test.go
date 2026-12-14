@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"errors"
 	"math"
 	"testing"
 
@@ -118,12 +117,11 @@ func TestFindImagesFromADescriptionAndTheRefusals(t *testing.T) {
 	plain, err := r.lib.PutTag(r.ctx, 0, c.Tag{Type: c.TagGeneral, Name: "coat"})
 	must(t, err)
 	_, err = tags.FindImages(tctx, int64(plain), 5)
-	var apiErr *api.APIError
-	if !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonTagNotDescribed {
+	if reason(err) != api.ReasonTagNotDescribed {
 		t.Errorf("a tag with neither: %v", err)
 	}
 	tags.core.Classifier = nil
-	if _, err := tags.FindImages(tctx, int64(r.tag), 5); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonNoEmbedder {
+	if _, err := tags.FindImages(tctx, int64(r.tag), 5); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("no classifier: %v", err)
 	}
 }

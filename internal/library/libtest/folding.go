@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -23,13 +25,13 @@ func testAttachKeepsTheFoundFilesAnswers(t *testing.T, l Store) {
 	old := scanOne(t, l, "/lib/old", "a.png", 10, "m1")
 	x := scanOne(t, l, "/lib/old", "x.png", 10, "m1")
 	y := scanOne(t, l, "/lib/old", "y.png", 10, "m1")
-	must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{old, y}, c.AnswerNotSame))
+	testkit.Must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{old, y}, c.AnswerNotSame))
 	gone(t, l, old)
 	moved := scanOne(t, l, "/lib/new", "a.png", 10, "m1")
-	must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{moved, x, y}, c.AnswerKeepAll))
-	must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{moved, old}, c.AnswerKeepAll))
+	testkit.Must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{moved, x, y}, c.AnswerKeepAll))
+	testkit.Must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{moved, old}, c.AnswerKeepAll))
 
-	must(t, l.AttachFile(ctx, moved, old))
+	testkit.Must(t, l.AttachFile(ctx, moved, old))
 	want := map[c.DuplicatePair]c.DuplicateAnswer{
 		c.PairOf(old, x): c.AnswerKeepAll, c.PairOf(old, y): c.AnswerNotSame, c.PairOf(x, y): c.AnswerKeepAll,
 	}
@@ -44,15 +46,15 @@ func testAttachLeavesABatchOfTheOldFolder(t *testing.T, l Store) {
 	a := scanOne(t, l, "/lib/old", "a.png", 10, "m1")
 	b := scanOne(t, l, "/lib/old", "b.png", 20, "m2")
 	d, err := l.DirByPath(ctx, p("/lib/old"))
-	must(t, err)
-	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d.ID, a)}))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d.ID, a)}))
 	labelled, err := l.CreateBatch(ctx, c.Batch{Site: "pixiv", Dir: d.ID, Label: "trip"}, []c.FileID{b})
-	must(t, err)
+	testkit.Must(t, err)
 	gone(t, l, a, b)
-	must(t, l.AttachFile(ctx, scanOne(t, l, "/lib/new", "a.png", 10, "m1"), a))
-	must(t, l.AttachFile(ctx, scanOne(t, l, "/lib/new", "b.png", 20, "m2"), b))
+	testkit.Must(t, l.AttachFile(ctx, scanOne(t, l, "/lib/new", "a.png", 10, "m1"), a))
+	testkit.Must(t, l.AttachFile(ctx, scanOne(t, l, "/lib/new", "b.png", 20, "m2"), b))
 	all, err := l.Batches(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(all) != 1 || all[0].ID != labelled || all[0].FileCount != 1 {
 		t.Errorf("batches %+v: only the labelled one, with its file", all)
 	}
@@ -67,13 +69,13 @@ func testMergeHasTheKeptFileReadAgain(t *testing.T, l Store) {
 	read(t, l, kept, "v1", "", "")
 	read(t, l, removed, "v1", "pixiv", "https://pixiv.net/1")
 	d, err := l.DirByPath(ctx, p("/lib/b"))
-	must(t, err)
-	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d.ID, removed)}))
-	must(t, l.MarkDeleted(ctx, []c.FileID{removed}, t0))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d.ID, removed)}))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{removed}, t0))
 
-	must(t, l.MergeDuplicate(ctx, 0, removed, kept))
+	testkit.Must(t, l.MergeDuplicate(ctx, 0, removed, kept))
 	unread, err := l.SourcesUnread(ctx, "v1", []c.FileID{kept, removed})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(unread) != 2 {
 		t.Errorf("unread %v: the kept file to read again, the removed one with no read", unread)
 	}
@@ -90,12 +92,12 @@ func testMergeHasTheKeptFileReadAgain(t *testing.T, l Store) {
 func testSaveBatchesRecountsWhatItTakesFrom(t *testing.T, l Store) {
 	markLibrary(t, l, "/lib")
 	f, d := timed(t, l, "pixiv", 0, 1, 2)
-	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f[0], f[1]), group(0, d, f[2])}))
+	testkit.Must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f[0], f[1]), group(0, d, f[2])}))
 	first, second := batchOf(t, l, f[0]).ID, batchOf(t, l, f[2]).ID
-	must(t, l.SaveBatches(ctx, []c.BatchID{second}, []c.BatchGroup{group(second, d, f[1], f[2])}))
+	testkit.Must(t, l.SaveBatches(ctx, []c.BatchID{second}, []c.BatchGroup{group(second, d, f[1], f[2])}))
 	counts := func() map[c.BatchID]int {
 		all, err := l.Batches(ctx)
-		must(t, err)
+		testkit.Must(t, err)
 		out := map[c.BatchID]int{}
 		for _, b := range all {
 			out[b.ID] = b.FileCount
@@ -105,7 +107,7 @@ func testSaveBatchesRecountsWhatItTakesFrom(t *testing.T, l Store) {
 	if got, want := counts(), map[c.BatchID]int{first: 1, second: 2}; !mapsEqual(got, want) {
 		t.Errorf("counts %v, want %v", got, want)
 	}
-	must(t, l.SaveBatches(ctx, []c.BatchID{second}, []c.BatchGroup{group(second, d, f...)}))
+	testkit.Must(t, l.SaveBatches(ctx, []c.BatchID{second}, []c.BatchGroup{group(second, d, f...)}))
 	if got, want := counts(), map[c.BatchID]int{second: 3}; !mapsEqual(got, want) {
 		t.Errorf("counts %v, want %v: the emptied batch goes", got, want)
 	}

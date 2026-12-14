@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/market"
 )
@@ -223,7 +224,7 @@ func TestCancelStopsADownload(t *testing.T) {
 		_, err := r.x.Review(tctx, "own", item, "")
 		done <- err
 	}()
-	waitFor(t, func() bool { return r.events.Count(api.EvMarketDownload) > 0 })
+	apptest.EventuallyWithin(t, slow, "a download event", func() bool { return r.events.Count(api.EvMarketDownload) > 0 })
 	must(t, r.x.Cancel(tctx, "own", item))
 	select {
 	case err := <-done:
@@ -300,18 +301,6 @@ func passOn(t *testing.T, w http.ResponseWriter, address string) {
 	defer func() { _ = resp.Body.Close() }()
 	w.WriteHeader(resp.StatusCode)
 	_, _ = io.Copy(w, resp.Body)
-}
-
-// waitFor waits until ok, a while at most.
-func waitFor(t *testing.T, ok func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(slow)
-	for !ok() {
-		if time.Now().After(deadline) {
-			t.Fatal("waited too long")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
 }
 
 // An item's page lists each version's release notes and checks; its README

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/models"
 	"reflib/internal/models/fetch"
 )
@@ -194,7 +195,7 @@ func TestTheAppsAddressIsUsedUnlessTheOwnerSetsOne(t *testing.T) {
 		t.Fatalf("%+v", out)
 	}
 	err := m.SetCatalogueAddress(context.Background(), "http://example.com/catalogue.json")
-	if reasonOf(err) != api.ReasonCatalogueAddress {
+	if apptest.Reason(err) != api.ReasonCatalogueAddress {
 		t.Fatalf("an http address: %v", err)
 	}
 }
@@ -370,7 +371,7 @@ func TestAnEntryTheAppCannotHonourNeedsANewerVersion(t *testing.T) {
 			t.Errorf("%s: listed %v, supported %v", id, ok, e.Supported())
 			continue
 		}
-		if err := m.Download(context.Background(), id, e.LicenceKey()); reasonOf(err) != api.ReasonModelUnsupported {
+		if err := m.Download(context.Background(), id, e.LicenceKey()); apptest.Reason(err) != api.ReasonModelUnsupported {
 			t.Errorf("%s: downloads: %v", id, err)
 		}
 	}

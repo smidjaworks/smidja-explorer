@@ -4,60 +4,32 @@
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LibraryCheck, LibraryCopy, StartupProblem } from "../api";
+import * as api from "../api";
+import type { LibraryCheck, LibraryCopy } from "../api";
+import { libraryCheckOf } from "../test/fakeStartup";
 
 const madeMs = Date.UTC(2026, 11, 3, 8, 12);
-const restoring: LibraryCheck = {
+const restoring = libraryCheckOf({
   reason: "restore",
-  version: "0.4.0",
-  state: "checking",
   path: "D:/RefLibrary/library.db",
-  done: 0,
   total: 410 * 1024 * 1024,
-  problem: "",
-  problemCode: "",
-  copyPath: "",
-  copyMs: 0,
-  copyKind: "",
   restorePath: "D:/RefLibrary/library.db.scheduled-20261203T081200.000Z.bak",
   restoreMs: madeMs,
   restoreKind: "scheduled",
-  exportPath: "",
-  exportMs: 0,
-  canOpen: true,
-  logFolder: "",
-};
+});
 const other: LibraryCopy = { path: "D:/RefLibrary/other.bak", kind: "update", madeMs: madeMs - 86_400_000, bytes: 1 };
 
-const calls = vi.hoisted(() => ({
-  problem: vi.fn(async (): Promise<StartupProblem> => ({
-    kind: "checking",
-    path: "D:/RefLibrary",
-    to: "",
-    version: "0.4.0",
-  })),
-  beginCheck: vi.fn(async (): Promise<void> => undefined),
-  checkProgress: vi.fn(async (): Promise<LibraryCheck> => {
-    throw new Error("set in each test");
-  }),
-  copies: vi.fn(async (): Promise<LibraryCopy[]> => []),
-  restoreFrom: vi.fn(async (_path: string): Promise<void> => undefined),
-  keep: vi.fn(async (): Promise<void> => undefined),
-  quit: vi.fn(async (): Promise<void> => undefined),
-}));
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-vi.mock("../api", async () => ({
-  startupProblem: calls.problem,
-  startupBeginCheck: calls.beginCheck,
-  startupCheckProgress: calls.checkProgress,
-  startupRestoreCopies: calls.copies,
-  startupRestoreFrom: calls.restoreFrom,
-  startupKeepLibrary: calls.keep,
-  startupQuit: calls.quit,
-  toApiError: (err: unknown) => ({ code: "internal", message: String(err) }),
-  failInto: (await import("../apiError")).failInto,
-}));
+const calls = {
+  problem: vi.mocked(api.startupProblem),
+  checkProgress: vi.mocked(api.startupCheckProgress),
+  copies: vi.mocked(api.startupRestoreCopies),
+  restoreFrom: vi.mocked(api.startupRestoreFrom),
+  keep: vi.mocked(api.startupKeepLibrary),
+};
 
+/** The window, drawn afresh, with the check of the copy answering now. */
 async function opened(now: LibraryCheck): Promise<void> {
   calls.checkProgress.mockResolvedValue(now);
   const up = await import("../startup");
@@ -68,7 +40,9 @@ async function opened(now: LibraryCheck): Promise<void> {
   render(<Startup />);
 }
 
-beforeEach(() => Object.values(calls).forEach((spy) => spy.mockClear()));
+beforeEach(() =>
+  calls.problem.mockResolvedValue({ kind: "checking", path: "D:/RefLibrary", to: "", version: "0.4.0" }),
+);
 
 describe("the restore in the start-up window", () => {
   it("says which copy is checked before it is used", async () => {

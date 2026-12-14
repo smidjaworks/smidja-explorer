@@ -7,6 +7,8 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -21,6 +23,7 @@ func wantPlan(t *testing.T, plan string, parts ...string) {
 }
 
 func TestAPostIsFoundByItsIndexNotByReadingEverySource(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	q := l.db.NewSelect().Model((*sourceRow)(nil)).Column("id").
 		Apply(samePost(sourceRow{PostURL: "https://example.test/1", MediaURL: "https://example.test/1.png"}))
@@ -30,9 +33,10 @@ func TestAPostIsFoundByItsIndexNotByReadingEverySource(t *testing.T) {
 // A site's files are read once for the query, not once for each file:
 // as a test of each file SQLite read every post of the site for each.
 func TestTheFilesOfASiteAreReadOnceForTheQuery(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	sel, err := l.matching(c.Query{Site: "pixiv"})
-	must(t, err)
+	testkit.Must(t, err)
 	plan := planOf(t, l, sel)
 	if strings.Contains(plan, "CORRELATED") {
 		t.Errorf("the site's files are read for each file:\n%s", plan)
@@ -41,9 +45,10 @@ func TestTheFilesOfASiteAreReadOnceForTheQuery(t *testing.T) {
 }
 
 func TestTheFilesWithNoSiteKnownAreReadOnceForTheQuery(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	sel, err := l.matching(c.Query{Site: c.SiteUnknown})
-	must(t, err)
+	testkit.Must(t, err)
 	plan := planOf(t, l, sel)
 	if strings.Contains(plan, "CORRELATED") {
 		t.Errorf("the files with no site are read for each file:\n%s", plan)
@@ -54,6 +59,7 @@ func TestTheFilesWithNoSiteKnownAreReadOnceForTheQuery(t *testing.T) {
 // The count of what waits reads the suggestions and the review items by
 // their indexes, each file once, not every file and every tag.
 func TestTheReviewCountsReadTheirOwnIndexes(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	suggested := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("COUNT(*)"), "a.file_id", c.NsfwAll).
 		Where("a.state = ?", c.TagSuggested)
@@ -66,6 +72,7 @@ func TestTheReviewCountsReadTheirOwnIndexes(t *testing.T) {
 // A page of batches, newest first, reads the batches it lists and stops,
 // counting each one's files on its own.
 func TestAPageOfBatchesReadsOnlyTheBatchesItLists(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	plan := planOf(t, l, l.libraryBatches(c.NsfwAll).OrderExpr("b.started_at DESC, b.id DESC").Limit(6))
 	wantPlan(t, plan, "SCAN b USING INDEX batches_started", "batch_files_batch (batch_id=?)")
@@ -77,6 +84,7 @@ func TestAPageOfBatchesReadsOnlyTheBatchesItLists(t *testing.T) {
 // The small pictures of a page of batches (board 57) read each batch's
 // members by its index and each file by its key, never every file.
 func TestBatchPicturesReadTheBatchesByTheirIndex(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	plan := planOf(t, l, batchPicturesQuery(l.db, []int64{1, 2, 3}, 4, c.NsfwAll))
 	wantPlan(t, plan, "INDEX batch_files_batch (batch_id=?)", "SEARCH f USING INTEGER PRIMARY KEY")
@@ -88,6 +96,7 @@ func TestBatchPicturesReadTheBatchesByTheirIndex(t *testing.T) {
 // The evidence Found from reads by a model or a rule (board 60) is looked
 // up by its file, never read whole.
 func TestReviewByModelReadsTheEvidenceByFile(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	for _, f := range []c.ReviewFilter{
 		{From: []string{c.ProducerTagger}, Models: []string{"tagger-a"}},
@@ -117,6 +126,7 @@ func wantNoPlan(t *testing.T, plan string, parts ...string) {
 // library, found through their partial index, and steps down through
 // dirs_parent alone, never reading every folder or a folder's row.
 func TestTheLibraryFoldersAreWalkedThroughTheirIndexes(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	plan := planText(l, "SELECT id FROM dirs WHERE id IN "+inLibraries)
 	wantPlan(t, plan, "SEARCH dirs USING COVERING INDEX dirs_library (own_library=?)",
@@ -127,6 +137,7 @@ func TestTheLibraryFoldersAreWalkedThroughTheirIndexes(t *testing.T) {
 // Deleting a tag finds what points at it through an index: its aliases
 // and the tags below it were read whole for each tag deleted.
 func TestDeletingATagReadsWhatPointsAtItByIndex(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	plan := planText(l, "DELETE FROM tags WHERE id = 1")
 	wantPlan(t, plan, "aliases USING COVERING INDEX aliases_tag (tag_id=?)", "tags USING COVERING INDEX tags_parent (parent_id=?)")
@@ -136,6 +147,7 @@ func TestDeletingATagReadsWhatPointsAtItByIndex(t *testing.T) {
 // The list of descriptions reads each file's own evidence through its key,
 // never every description of the library for each file (board 96).
 func TestDescriptionsReadEachFilesEvidenceByItsKey(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	since := time.Unix(1, 0)
 	for _, s := range []c.DescriptionScan{
@@ -153,6 +165,7 @@ func TestDescriptionsReadEachFilesEvidenceByItsKey(t *testing.T) {
 // in the order of their key and stops at the page's end: no sort of every
 // library file at each page, and a file's review items by the file.
 func TestAPageOfDueFilesReadsFromTheCursorOn(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	s := c.DescribeScan{
 		Producer: "tagger", Model: "m", Kinds: []c.MediaKind{c.KindImage},
@@ -168,6 +181,7 @@ func TestAPageOfDueFilesReadsFromTheCursorOn(t *testing.T) {
 
 // A count of one kind's jobs reads that kind's jobs alone.
 func TestAJobCountReadsItsKindAlone(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	wantPlan(t, planOf(t, l, l.jobCounts(c.JobThumbnail)), "SEARCH j USING COVERING INDEX jobs_order (state=? AND kind=?)")
 }
@@ -175,10 +189,11 @@ func TestAJobCountReadsItsKindAlone(t *testing.T) {
 // A collection is listed from its own rows, never by reading every file,
 // in the library and outside it.
 func TestACollectionIsListedFromItsRows(t *testing.T) {
+	t.Parallel()
 	l := open(t)
 	for _, q := range []c.Query{{Collection: 2}, {Collection: 2, WholeLibrary: true}} {
 		sel, err := l.matching(q)
-		must(t, err)
+		testkit.Must(t, err)
 		plan := planOf(t, l, sel)
 		wantPlan(t, plan, "SEARCH f USING INTEGER PRIMARY KEY (rowid=?)", "SEARCH cf USING COVERING INDEX collection_files_order (collection_id=?)")
 		wantNoPlan(t, plan, "SCAN f")

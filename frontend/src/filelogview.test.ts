@@ -145,24 +145,20 @@ describe("reading", () => {
 
   it("shows the bar of a read only when it is slow, with how far it has gone", async () => {
     vi.useFakeTimers();
-    try {
-      const { api, fake, fv } = await fresh(3);
-      let answer: (p: Awaited<ReturnType<typeof api.fileLogEntries>>) => void = () => undefined;
-      api.fileLogEntries.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
-      const reading = fv.load();
-      fake.fileLogReading({ read: 1, of: 10 });
-      expect(fv.reading.value).toBe(true);
-      expect(fv.slow.value).toBe(false);
-      vi.advanceTimersByTime(fv.SLOW_MS);
-      expect(fv.slow.value).toBe(true);
-      expect(fv.progress.value).toEqual({ read: 1, of: 10 });
-      answer({ entries: [], next: 0 });
-      await reading;
-      expect(fv.slow.value).toBe(false);
-      expect(fv.progress.value).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    const { api, fake, fv } = await fresh(3);
+    let answer: (p: Awaited<ReturnType<typeof api.fileLogEntries>>) => void = () => undefined;
+    api.fileLogEntries.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const reading = fv.load();
+    fake.fileLogReading({ read: 1, of: 10 });
+    expect(fv.reading.value).toBe(true);
+    expect(fv.slow.value).toBe(false);
+    vi.advanceTimersByTime(fv.SLOW_MS);
+    expect(fv.slow.value).toBe(true);
+    expect(fv.progress.value).toEqual({ read: 1, of: 10 });
+    answer({ entries: [], next: 0 });
+    await reading;
+    expect(fv.slow.value).toBe(false);
+    expect(fv.progress.value).toBeNull();
   });
 
   it("keeps the bar while a newer read goes on after an older one ended", async () => {
@@ -197,17 +193,13 @@ describe("the popover's days and the path field", () => {
 
   it("reads again a moment after the last key", async () => {
     vi.useFakeTimers();
-    try {
-      const { api, fv } = await fresh(3);
-      fv.typePath("arm");
-      fv.typePath("armor");
-      expect(fv.filters.value.path).toBe("armor");
-      expect(api.fileLogEntries).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(fv.TYPE_MS);
-      expect(api.fileLogEntries).toHaveBeenCalledTimes(1);
-      expect(api.fileLogEntries.mock.calls[0]?.[0].path).toBe("armor");
-    } finally {
-      vi.useRealTimers();
-    }
+    const { api, fv } = await fresh(3);
+    fv.typePath("arm");
+    fv.typePath("armor");
+    expect(fv.filters.value.path).toBe("armor");
+    expect(api.fileLogEntries).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(fv.TYPE_MS);
+    expect(api.fileLogEntries).toHaveBeenCalledTimes(1);
+    expect(api.fileLogEntries.mock.calls[0]?.[0].path).toBe("armor");
   });
 });

@@ -1,11 +1,11 @@
 package app
 
 import (
-	"errors"
 	"slices"
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 
@@ -19,8 +19,7 @@ func TestSetLinksKeepsTheOrderAndRefusesAnAddressNotOfTheWeb(t *testing.T) {
 	tag, err := tags.Create(string(c.TagGeneral), "rim light")
 	must(t, err)
 	err = tags.SetLinks(tag.ID, []api.TagLink{{URL: "https://b.example"}, {URL: "file:///C:/secret.txt"}})
-	var refused *api.APIError
-	if !errors.As(err, &refused) || refused.Reason != api.ReasonTagLinkRefused || refused.Values["url"] != "file:///C:/secret.txt" {
+	if reason(err) != api.ReasonTagLinkRefused || apptest.Value(err, "url") != "file:///C:/secret.txt" {
 		t.Fatalf("a file address: %v", err)
 	}
 	must(t, tags.SetLinks(tag.ID, []api.TagLink{{URL: " https://b.example ", Title: "B"}, {URL: "https://a.example"}}))

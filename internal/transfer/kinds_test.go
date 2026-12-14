@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"reflib/internal/testkit"
 )
 
 func TestFoldersAreMadeFirstAndEachFileIsToldAsItLands(t *testing.T) {
@@ -74,7 +76,7 @@ func TestTwoFilesForOneNameCountAsAClash(t *testing.T) {
 	if s.Clash == nil || s.ClashesLeft != 0 {
 		t.Fatalf("the second is asked about: %+v", s)
 	}
-	must(t, r.e.Answer(context.Background(), id, s.Clash.Seq, KeepBoth, false))
+	testkit.Must(t, r.e.Answer(context.Background(), id, s.Clash.Seq, KeepBoth, false))
 	if s = r.wait(id, ended); s.Done != 2 {
 		t.Errorf("%+v", s)
 	}
@@ -93,7 +95,7 @@ func TestAClashNamesTheFolderTheFileLandsIn(t *testing.T) {
 	if s.Clash == nil || s.Clash.Name != "3.png" || s.Clash.Dir != "mori" {
 		t.Fatalf("the clash names mori, not Dest: %+v", s.Clash)
 	}
-	must(t, r.e.Answer(context.Background(), id, s.Clash.Seq, Skip, false))
+	testkit.Must(t, r.e.Answer(context.Background(), id, s.Clash.Seq, Skip, false))
 	r.wait(id, ended)
 }
 

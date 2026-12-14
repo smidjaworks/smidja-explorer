@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/blocks"
 	"reflib/internal/extensions/canvas"
@@ -109,7 +110,7 @@ func TestTheBridgeIsOnlyACanvass(t *testing.T) {
 		}
 	}
 	must(t, r.x.Grant(tctx, r.id, []string{extensions.PermCommand, extensions.PermThumbnail}))
-	if _, err := r.x.Bridge(tctx, ask); reason(err) != api.ReasonExtensionDenied || apiValue(err, "permission") != "ui.viewer" {
+	if _, err := r.x.Bridge(tctx, ask); reason(err) != api.ReasonExtensionDenied || apptest.Value(err, "permission") != "ui.viewer" {
 		t.Fatalf("without its place granted: %v", err)
 	}
 	must(t, r.x.Grant(tctx, r.id, []string{extensions.PermCommand, extensions.PermThumbnail, "ui.viewer"}))

@@ -9,6 +9,7 @@ import (
 
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbtest"
+	"reflib/internal/testkit"
 )
 
 // extensionSource is the migration of the market source an extension was
@@ -18,6 +19,7 @@ const extensionSource = "20261231000080"
 // A row from before keeps its columns and has no source; the down script
 // takes the column away and keeps the row; up again works.
 func TestExtensionSourceMigratesUpAndDown(t *testing.T) {
+	t.Parallel()
 	migratesUpAndDown(t, columnMigration{
 		version: extensionSource,
 		row:     `INSERT INTO extensions (id, form, manifest, signer, added_at) VALUES ('dead-links', 'archive', '{}', 'ed25519:k', 1);`,
@@ -41,10 +43,10 @@ func migratesUpAndDown(t *testing.T, m columnMigration) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "data", FileName)
 	db, err := sqlitedb.Connect(path)
-	must(t, err)
+	testkit.Must(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 	_, err = dbtest.Before(t, Schema, m.version).Migrate(ctx, db, path)
-	must(t, err)
+	testkit.Must(t, err)
 	exec(t, db, m.row)
 
 	through := dbtest.Before(t, Schema, m.version+"_~")
@@ -68,14 +70,14 @@ func migratesUpAndDown(t *testing.T, m columnMigration) {
 func exec(t *testing.T, db *bun.DB, query string) {
 	t.Helper()
 	_, err := db.ExecContext(ctx, query)
-	must(t, err)
+	testkit.Must(t, err)
 }
 
 // wantRows checks the one column a query gives, row by row.
 func wantRows(t *testing.T, db *bun.DB, query string, want ...string) {
 	t.Helper()
 	var got []string
-	must(t, db.NewRaw(query).Scan(ctx, &got))
+	testkit.Must(t, db.NewRaw(query).Scan(ctx, &got))
 	if len(got) != len(want) {
 		t.Errorf("%s: %q, want %q", query, got, want)
 		return
@@ -94,6 +96,7 @@ const extensionLevel = "20261231000090"
 // A row from before has no level; down takes the column away; up again
 // works.
 func TestExtensionLevelMigratesUpAndDown(t *testing.T) {
+	t.Parallel()
 	migratesUpAndDown(t, columnMigration{
 		version: extensionLevel,
 		row:     `INSERT INTO extensions (id, form, manifest, market_source, added_at) VALUES ('dead-links', 'archive', '{}', 'static', 1);`,
@@ -111,6 +114,7 @@ const extensionTakenOver = "20261231000120"
 // A row from before was not taken over; down takes the column away; up
 // again works.
 func TestExtensionTakenOverMigratesUpAndDown(t *testing.T) {
+	t.Parallel()
 	migratesUpAndDown(t, columnMigration{
 		version: extensionTakenOver,
 		row:     `INSERT INTO extensions (id, form, manifest, market_source, added_at) VALUES ('dead-links', 'archive', '{}', 'static', 1);`,

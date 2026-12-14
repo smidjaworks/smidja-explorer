@@ -2,13 +2,13 @@ package app
 
 import (
 	"encoding/json"
-	"errors"
 	"reflect"
 	"slices"
 	"strconv"
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/merge"
 
 	c "reflib/internal/contracts"
@@ -86,8 +86,7 @@ func TestCreateTagsNeverTakesAnExistingTag(t *testing.T) {
 		{Key: "abc", Name: "abc", Kind: "artist"},
 		{Key: "xyz", Name: " shenhe ", Kind: "character", KeepKey: true},
 	})
-	var e *api.APIError
-	if refusal(err) != api.ReasonTagNameTaken || !errorAs(err, &e) || e.Values["tag"] != itoa(shenhe) {
+	if refusal(err) != api.ReasonTagNameTaken || apptest.Value(err, "tag") != itoa(shenhe) {
 		t.Fatalf("a taken name: %v", err)
 	}
 	if got := r.aliasesOf(t, shenhe); len(got) != 0 || r.count(t) != before {
@@ -162,9 +161,8 @@ func TestAStatedNameStaysInItsKind(t *testing.T) {
 	}
 
 	_, err = r.review.MapName("xyz", int64(shenhe))
-	var e *api.APIError
-	if refusal(err) != api.ReasonAliasKindMismatch || !errorAs(err, &e) ||
-		e.Values["kind"] != "artist" || e.Values["tagKind"] != "character" || e.Values["name"] != "Shenhe" {
+	if refusal(err) != api.ReasonAliasKindMismatch ||
+		apptest.Value(err, "kind") != "artist" || apptest.Value(err, "tagKind") != "character" || apptest.Value(err, "name") != "Shenhe" {
 		t.Fatalf("a stated artist onto a character: %v", err)
 	}
 	if got := r.aliasesOf(t, shenhe); len(got) != 0 {
@@ -212,15 +210,14 @@ func TestAddAliasRefusesAnotherThing(t *testing.T) {
 	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "def", Kind: c.TagArtist, Files: 34}, {Key: "申鶴", Kind: c.TagCharacter, Files: 3}}))
 
 	err := r.tags.AddAlias(int64(shenhe), "XYZ", false)
-	var e *api.APIError
-	if refusal(err) != api.ReasonAliasIsTag || !errorAs(err, &e) || e.Values["tag"] != itoa(xyz) || e.Values["kind"] != "artist" {
+	if refusal(err) != api.ReasonAliasIsTag || apptest.Value(err, "tag") != itoa(xyz) || apptest.Value(err, "kind") != "artist" {
 		t.Errorf("an artist's name: %v", err)
 	}
 	if refusal(r.tags.AddAlias(int64(shenhe), "xyz", true)) != api.ReasonAliasIsTag {
 		t.Error("anyway let another kind's name through")
 	}
 	err = r.tags.AddAlias(int64(shenhe), "def", false)
-	if refusal(err) != api.ReasonAliasKindStated || !errorAs(err, &e) || e.Values["count"] != "34" || e.Values["kind"] != "artist" {
+	if refusal(err) != api.ReasonAliasKindStated || apptest.Value(err, "count") != "34" || apptest.Value(err, "kind") != "artist" {
 		t.Errorf("a stated artist: %v", err)
 	}
 	must(t, r.tags.AddAlias(int64(shenhe), "def", true))
@@ -239,8 +236,7 @@ func TestMergeStaysInOneKind(t *testing.T) {
 	r := newIdentityRig(t, 1)
 	shenhe, def := r.tag(t, c.TagCharacter, "Shenhe"), r.tag(t, c.TagArtist, "def")
 	err := r.tags.Merge(int64(def), int64(shenhe))
-	var e *api.APIError
-	if refusal(err) != api.ReasonTagMergeKind || !errorAs(err, &e) || e.Values["kind"] != "artist" || e.Values["intoKind"] != "character" {
+	if refusal(err) != api.ReasonTagMergeKind || apptest.Value(err, "kind") != "artist" || apptest.Value(err, "intoKind") != "character" {
 		t.Fatalf("an artist into a character: %v", err)
 	}
 	if got := r.aliasesOf(t, shenhe); len(got) != 0 {
@@ -499,9 +495,6 @@ func TestDuplicatesAcrossKinds(t *testing.T) {
 		t.Errorf("pairs %+v, want %+v (xyz %d is to check, not a duplicate)", got, want, xyz)
 	}
 }
-
-// errorAs is errors.As for an API error.
-func errorAs(err error, e **api.APIError) bool { return errors.As(err, e) }
 
 // itoa is a tag's ID as an error's values give it.
 func itoa(id c.TagID) string { return strconv.FormatInt(int64(id), 10) }

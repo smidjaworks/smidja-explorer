@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/undo"
 	"reflib/internal/conv"
@@ -112,11 +113,11 @@ func TestAHiddenFolderIsRefused(t *testing.T) {
 	marked := filepath.Join(r.root, "zzhiddir")
 	for _, path := range []string{marked, filepath.Join(marked, "zzhidsub")} {
 		_, err := nav.Open(tctx, path)
-		if reason(err) != api.ReasonNsfwHidden || apiValue(err, api.ValuePath) != marked {
+		if reason(err) != api.ReasonNsfwHidden || apptest.Value(err, api.ValuePath) != marked {
 			t.Errorf("%s: %v, want it refused by the folder marked", path, err)
 		}
 	}
-	if _, err := nav.OpenDir(tctx, r.dir("zzhiddir")); reason(err) != api.ReasonNsfwHidden || apiValue(err, api.ValuePath) != "" {
+	if _, err := nav.OpenDir(tctx, r.dir("zzhiddir")); reason(err) != api.ReasonNsfwHidden || apptest.Value(err, api.ValuePath) != "" {
 		t.Errorf("by its ID: %v, want it refused without a name", err)
 	}
 	open := filepath.Join(r.root, "open")
@@ -129,14 +130,6 @@ func TestAHiddenFolderIsRefused(t *testing.T) {
 	if _, err := nav.Open(tctx, marked); err != nil {
 		t.Errorf("shown again: %v", err)
 	}
-}
-
-func apiValue(err error, name string) string {
-	var e *api.APIError
-	if !errorAs(err, &e) {
-		return ""
-	}
-	return e.Values[name]
 }
 
 // The marks say which the switch hides at once, and its setting is kept.

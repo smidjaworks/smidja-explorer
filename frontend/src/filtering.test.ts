@@ -1,24 +1,27 @@
 // The filter of the open folder over a fake API: the typed name, the kind,
 // the tags, a site or a batch, and what another folder keeps of them.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { none } from "./filter";
 import { startedApp } from "./test/app";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
-afterEach(() => vi.useRealTimers());
-
 describe("the filter of a folder", () => {
+  // The clock runs on its own, and a test moves it past the wait for the typing to stop.
+  beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true }));
+
   it("narrows the files and the folders by a part of the name, without reading the folder again", async () => {
     const { s, api, filtering } = await startedApp();
     const opened = api.openDir.mock.calls.length + api.openPath.mock.calls.length;
     filtering.setFilterText("102");
+    await vi.advanceTimersByTimeAsync(filtering.FILTER_MS);
     await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
     expect(s.dirs()).toEqual([]);
     expect(api.openDir.mock.calls.length + api.openPath.mock.calls.length).toBe(opened);
     filtering.setFilterText("ART");
     expect(s.dirs().map((d) => d.name)).toEqual(["Art"]);
+    await vi.advanceTimersByTimeAsync(filtering.FILTER_MS);
     await vi.waitFor(() => expect(s.ids.value).toEqual([]));
   });
 
@@ -28,6 +31,7 @@ describe("the filter of a folder", () => {
     filtering.setFilterText("1");
     filtering.setFilterText("10");
     filtering.setFilterText("103");
+    await vi.advanceTimersByTimeAsync(filtering.FILTER_MS);
     await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
     expect(api.filesIn.mock.calls.length).toBe(asked + 1);
   });
@@ -47,6 +51,7 @@ describe("the filter of a folder", () => {
     const { s, api, filtering } = await startedApp();
     filtering.setFilterKind("media");
     filtering.setFilterText("102");
+    await vi.advanceTimersByTimeAsync(filtering.FILTER_MS);
     await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
     expect(api.setShows).toHaveBeenLastCalledWith(4, "media");
     await s.openDir(5);
@@ -99,6 +104,7 @@ describe("the filter of a folder", () => {
   it("keeps the name through a refresh, and shows everything when cleared", async () => {
     const { s, filtering } = await startedApp();
     filtering.setFilterText("102");
+    await vi.advanceTimersByTimeAsync(filtering.FILTER_MS);
     await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
     s.refresh();
     await vi.waitFor(() => expect(s.busy.value).toBe(false));

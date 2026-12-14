@@ -2,6 +2,7 @@
 // inside one excluded, is asked first with how many files it holds and
 // what is kept; the change is one step of undo, whose toast offers Undo.
 
+import { below, joinPath, lastPart } from "./folderpath";
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as lib from "./library";
@@ -22,15 +23,15 @@ export interface Leaving {
 export const asking = signal<Leaving | null>(null);
 
 /** The last part of a path, the folder's name as the question says it. */
-export function nameOf(path: string): string {
-  const parts = path.split(/[\\/]/).filter((p) => p !== "");
-  return parts[parts.length - 1] ?? path;
-}
+export const nameOf = (path: string): string => lastPart(path);
 
 /** The folder's name as the question of excluding it says it: from its library folder down, as Reference\WIP. */
 export function nameWithin(path: string): string {
-  const root = lib.folders.value.find((f) => path.toLowerCase().startsWith(f.path.toLowerCase() + "\\"));
-  return root ? `${nameOf(root.path)}\\${path.slice(root.path.length + 1)}` : nameOf(path);
+  for (const f of lib.folders.value) {
+    const rest = below(path, f.path);
+    if (rest !== undefined) return joinPath(nameOf(f.path), rest);
+  }
+  return nameOf(path);
 }
 
 /** Asks before a library folder leaves the library. */

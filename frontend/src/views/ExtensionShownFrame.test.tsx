@@ -4,7 +4,7 @@
 // refusal shows in the frame, Switch on asks once, and a place is asked
 // again when its extension becomes callable.
 
-import { act, fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen } from "@testing-library/preact";
 import type { JSX } from "preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../api";
@@ -15,6 +15,7 @@ import * as meta from "../metadata";
 import { extensionFixture } from "../test/fakeExtensions";
 import { ExtensionShownFrame } from "./ExtensionShownFrame";
 import { ViewerExtensions } from "./ViewerExtensions";
+import { actFlush } from "../test/flush";
 
 vi.mock("../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api")>();
@@ -67,14 +68,14 @@ describe("an extension's place in its frame", () => {
     given({});
     meta.takePanel({ ...meta.panel.value, extensions: ["dead-links/source"] });
     const { rerender } = render(<ViewerExtensions id={7} kind="image" />);
-    await act(() => Promise.resolve());
+    await actFlush();
     rerender(<ViewerExtensions id={8} kind="" />);
-    await act(() => Promise.resolve());
+    await actFlush();
     expect(screen.getByText("Source")).toBeTruthy();
     const whys = (): unknown[] => vi.mocked(api.showExtensionPlace).mock.calls.map((c) => [c[0].why, c[0].file]);
     expect(whys()).toEqual([["shown", 7]]);
     rerender(<ViewerExtensions id={8} kind="image" />);
-    await act(() => Promise.resolve());
+    await actFlush();
     expect(whys()).toEqual([
       ["shown", 7],
       ["file", 8],
@@ -90,19 +91,19 @@ describe("an extension's place in its frame", () => {
     vi.mocked(api.reachExtension).mockRejectedValueOnce(
       new Error("no", { cause: { code: "refused", reason: "extension_start", message: "" } }),
     );
-    await act(() => Promise.resolve());
+    await actFlush();
     const start = await screen.findByRole("button", { name: "Start again" });
     fireEvent.click(start);
     fireEvent.click(start); // a second press while the first runs does nothing
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await actFlush();
     expect(api.reachExtension).toHaveBeenCalledOnce();
     expect(api.showExtensionPlace).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/could not answer/)).toBeTruthy();
     expect(refused.value).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await actFlush();
     fireEvent.click(screen.getByRole("button", { name: "Start again" }));
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await actFlush();
     expect(api.showExtensionPlace).toHaveBeenCalledTimes(3);
   });
 
@@ -111,10 +112,10 @@ describe("an extension's place in its frame", () => {
     const shown = shownFor("tab", on, TAB);
     shown.show("shown");
     const { rerender } = render(<ExtensionShownFrame shown={shown} e={on} title="Map" />);
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await actFlush();
     rerender(<ExtensionShownFrame shown={shown} e={given({ on: false })} title="Map" />);
     rerender(<ExtensionShownFrame shown={shown} e={given({ on: true })} title="Map" />);
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await actFlush();
     expect(vi.mocked(api.showExtensionPlace).mock.calls.map((c) => c[0].why)).toEqual(["shown", "again"]);
     const part = shownFor("viewer", on, VIEWER);
     part.show("shown", 7);
@@ -123,7 +124,7 @@ describe("an extension's place in its frame", () => {
     );
     const again = render(folded(given({ on: false })));
     again.rerender(folded(given({ on: true })));
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await actFlush();
     expect(api.showExtensionPlace).toHaveBeenCalledTimes(3);
   });
 
@@ -136,12 +137,12 @@ describe("an extension's place in its frame", () => {
     const shown = shownFor("tab", off, TAB);
     shown.show("shown");
     const { rerender } = render(<ExtensionShownFrame shown={shown} e={off} title="Map" />);
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await actFlush();
     fireEvent.click(screen.getByRole("button", { name: "Switch on" }));
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await actFlush();
     expect(api.switchExtension).toHaveBeenCalledWith("dead-links", true);
     rerender(<ExtensionShownFrame shown={shown} e={given({ on: true })} title="Map" />);
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await actFlush();
     expect(api.showExtensionPlace).toHaveBeenCalledTimes(2);
   });
 });

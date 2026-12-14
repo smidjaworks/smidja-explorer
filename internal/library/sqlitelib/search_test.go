@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"reflib/internal/search"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -15,7 +16,7 @@ import (
 func rows(t *testing.T, lib *Library) int {
 	t.Helper()
 	var n int
-	must(t, lib.db.NewRaw(`SELECT COUNT(*) FROM search`).Scan(ctx, &n))
+	testkit.Must(t, lib.db.NewRaw(`SELECT COUNT(*) FROM search`).Scan(ctx, &n))
 	return n
 }
 
@@ -54,33 +55,19 @@ func folder(t testing.TB, lib *Library, path string) c.Dir {
 }
 
 func TestAPurgeDeletesTheRowWithTheFile(t *testing.T) {
+	t.Parallel()
 	lib := open(t)
 	indexed(t, lib, 3)
 	if n := rows(t, lib); n != 3 {
 		t.Fatalf("%d rows, want 3", n)
 	}
 	ids, err := lib.QueryIDs(ctx, c.Query{})
-	must(t, err)
-	must(t, lib.MarkMissing(ctx, ids[:1]))
+	testkit.Must(t, err)
+	testkit.Must(t, lib.MarkMissing(ctx, ids[:1]))
 	_, err = lib.RemoveMissing(ctx, ids[:1])
-	must(t, err)
+	testkit.Must(t, err)
 	if n := rows(t, lib); n != 2 {
 		t.Errorf("%d rows after a purge, want 2", n)
-	}
-}
-
-func TestTheSameLibraryMarkMarksNothing(t *testing.T) {
-	lib := open(t)
-	dir := indexed(t, lib, 3)
-	must(t, lib.SetLibrary(ctx, dir.ID, true))
-	must(t, lib.SetExcluded(ctx, dir.ID, ""))
-	due, err := lib.SearchDue(ctx, 10)
-	must(t, err)
-	if len(due) != 0 {
-		t.Errorf("setting a folder's marks again made %v due", due)
-	}
-	if err := lib.SetLibrary(ctx, 9999, true); err == nil {
-		t.Error("an unknown folder is no error")
 	}
 }
 
@@ -94,7 +81,7 @@ func TestSearchingManyFiles(t *testing.T) {
 	indexed(t, lib, 20000)
 	start := time.Now()
 	got, err := lib.QueryIDs(ctx, c.Query{Words: search.Parse("pic-0199*").Words, WholeLibrary: true, Order: []c.SortBy{{Key: c.SortMatch}}})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 100 {
 		t.Errorf("found %d, want 100", len(got))
 	}

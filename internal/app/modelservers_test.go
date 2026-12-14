@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
@@ -97,9 +98,11 @@ func TestTheOwnersAddressIsOnThisComputerAndKept(t *testing.T) {
 // A change of address stops the app's servers but not the work on them:
 // a server the card is short for still has the worker free it afterwards.
 func TestAChangedAddressLeavesTheServersWorkRunning(t *testing.T) {
-	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	t.Parallel()
+	llama := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s := NewModelServers(memlib.New())
-	s.Program = func() (string, []string) { return exe, nil }
+	s.Program = func() (string, []string) { return llama.Exe, nil }
+	s.Prepare = llama.Prepare
 	s.CanLoad = func(int) (bool, string) { return false, reasonModelMemory }
 	freed := make(chan struct{}, 4)
 	s.FreeCard = func() { freed <- struct{}{} }
@@ -114,15 +117,17 @@ func TestAChangedAddressLeavesTheServersWorkRunning(t *testing.T) {
 }
 
 func TestTheAppsServerNeedsItsProgramAndTheMemory(t *testing.T) {
+	t.Parallel()
 	s := NewModelServers(memlib.New())
 	s.Program = func() (string, []string) { return filepath.Join(t.TempDir(), "llama-server.exe"), nil }
 	a := appServerOf(t, s, serverModel(t))
 	if err := a.Start(tctx); !errors.Is(err, errNoProgram) {
 		t.Errorf("without the program: %v", err)
 	}
-	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	llama := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s = NewModelServers(memlib.New())
-	s.Program = func() (string, []string) { return exe, nil }
+	s.Program = func() (string, []string) { return llama.Exe, nil }
+	s.Prepare = llama.Prepare
 	asked := 0
 	s.CanLoad = func(need int) (bool, string) { asked = need; return false, reasonGPU }
 	a = appServerOf(t, s, serverModel(t))
@@ -135,9 +140,11 @@ func TestTheAppsServerNeedsItsProgramAndTheMemory(t *testing.T) {
 // and it was not used for serverIdle, when a hold comes, and when its
 // model leaves its role (board 84).
 func TestTheAppsServerStopsWhenTheWorkIsDone(t *testing.T) {
-	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	t.Parallel()
+	llama := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s := NewModelServers(memlib.New())
-	s.Program = func() (string, []string) { return exe, nil }
+	s.Program = func() (string, []string) { return llama.Exe, nil }
+	s.Prepare = llama.Prepare
 	now := time.Now()
 	s.clock = func() time.Time { return now }
 	a := appServerOf(t, s, serverModel(t))
@@ -166,9 +173,11 @@ func TestTheAppsServerStopsWhenTheWorkIsDone(t *testing.T) {
 // A server whose model left its role is stopped on a goroutine of its
 // own, and the app's end waits for it (review GA-2).
 func TestTheAppsEndWaitsForAServerBeingStopped(t *testing.T) {
-	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	t.Parallel()
+	llama := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s := NewModelServers(memlib.New())
-	s.Program = func() (string, []string) { return exe, nil }
+	s.Program = func() (string, []string) { return llama.Exe, nil }
+	s.Prepare = llama.Prepare
 	a := appServerOf(t, s, serverModel(t))
 	ctx, cancel := context.WithTimeout(tctx, 30*time.Second)
 	defer cancel()
@@ -190,11 +199,10 @@ func TestTheServerServiceRefusesARemoteAddressWithACode(t *testing.T) {
 	core.Servers = NewModelServers(core.Lib)
 	svc := NewServerService(core)
 	_, err := svc.SetServer("http://10.0.0.2:8080/v1")
-	var e *api.APIError
-	if !errors.As(err, &e) || e.Reason != api.ReasonNotLoopback || e.Values["address"] == "" {
+	if reason(err) != api.ReasonNotLoopback || apptest.Value(err, "address") == "" {
 		t.Errorf("remote: %v", err)
 	}
-	if _, err := svc.SetServer("not an address"); !errors.As(err, &e) || e.Reason != api.ReasonServerAddress {
+	if _, err := svc.SetServer("not an address"); reason(err) != api.ReasonServerAddress {
 		t.Errorf("not an address: %v", err)
 	}
 }
@@ -304,9 +312,11 @@ func TestTheOwnersKeyIsKeptAndSent(t *testing.T) {
 // with its process, port and since when; stopped and why; each change
 // told (the server.changed event).
 func TestTheAppsServerSaysItsState(t *testing.T) {
-	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	t.Parallel()
+	llama := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s := NewModelServers(memlib.New())
-	s.Program = func() (string, []string) { return exe, nil }
+	s.Program = func() (string, []string) { return llama.Exe, nil }
+	s.Prepare = llama.Prepare
 	var told atomic.Int32
 	s.OnChange = func() { told.Add(1) }
 	a := appServerOf(t, s, serverModel(t))
@@ -335,9 +345,11 @@ func TestTheAppsServerSaysItsState(t *testing.T) {
 // At an app's end that ran out of time, the servers are killed without a
 // wait (the quit that hung while a batch ran).
 func TestKillAllEndsTheAppsServersAtOnce(t *testing.T) {
-	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	t.Parallel()
+	llama := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s := NewModelServers(memlib.New())
-	s.Program = func() (string, []string) { return exe, nil }
+	s.Program = func() (string, []string) { return llama.Exe, nil }
+	s.Prepare = llama.Prepare
 	a := appServerOf(t, s, serverModel(t))
 	ctx, cancel := context.WithTimeout(tctx, 30*time.Second)
 	defer cancel()
@@ -358,9 +370,11 @@ func TestKillAllEndsTheAppsServersAtOnce(t *testing.T) {
 // A server's process is the app's at once, for the governor: its use of
 // the card never holds the work it does (gpu_busy).
 func TestTheAppsServersProcessesAreKnownAtOnce(t *testing.T) {
-	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	t.Parallel()
+	llama := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s := NewModelServers(memlib.New())
-	s.Program = func() (string, []string) { return exe, nil }
+	s.Program = func() (string, []string) { return llama.Exe, nil }
+	s.Prepare = llama.Prepare
 	a := appServerOf(t, s, serverModel(t))
 	if len(s.PIDs()) != 0 {
 		t.Fatalf("processes before a start: %v", s.PIDs())
@@ -376,9 +390,11 @@ func TestTheAppsServersProcessesAreKnownAtOnce(t *testing.T) {
 // A server started only for an install check is the app's at once too,
 // until the check stops it.
 func TestACheckServersProcessIsKnownAtOnce(t *testing.T) {
-	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	t.Parallel()
+	llama := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s := NewModelServers(memlib.New())
-	s.Program = func() (string, []string) { return exe, nil }
+	s.Program = func() (string, []string) { return llama.Exe, nil }
+	s.Prepare = llama.Prepare
 	m := serverModel(t)
 	srv, wait := s.ForCheck(m.Entry, m.Dir)
 	if wait != "" {
@@ -405,9 +421,11 @@ func TestACheckServersProcessIsKnownAtOnce(t *testing.T) {
 // the card, whose idle models would otherwise hold it back for good; the
 // check's server too.
 func TestAServerShortOfTheCardHasTheWorkerFreeIt(t *testing.T) {
-	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	t.Parallel()
+	llama := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s := NewModelServers(memlib.New())
-	s.Program = func() (string, []string) { return exe, nil }
+	s.Program = func() (string, []string) { return llama.Exe, nil }
+	s.Prepare = llama.Prepare
 	s.CanLoad = func(int) (bool, string) { return false, reasonModelMemory }
 	freed := make(chan struct{}, 4)
 	s.FreeCard = func() { freed <- struct{}{} }

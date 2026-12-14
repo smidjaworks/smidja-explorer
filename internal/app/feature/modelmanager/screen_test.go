@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"reflib/internal/app/apptest"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
 )
@@ -62,7 +63,7 @@ func TestTheFolderIsShownOnlyWhenItCanBeUsed(t *testing.T) {
 	if err := m.setFolder(context.Background(), `Q:\not\there`); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.RevealFolder(context.Background()); reasonOf(err) == "" || len(plat.Revealed) != 1 {
+	if err := m.RevealFolder(context.Background()); apptest.Reason(err) == "" || len(plat.Revealed) != 1 {
 		t.Fatalf("a missing folder: %v %v", err, plat.Revealed)
 	}
 }

@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -14,7 +16,7 @@ import (
 func states(t *testing.T, l Store, file c.FileID) map[c.TagID]c.TagState {
 	t.Helper()
 	as, err := l.Assignments(ctx, file)
-	must(t, err)
+	testkit.Must(t, err)
 	out := map[c.TagID]c.TagState{}
 	for _, a := range as {
 		out[a.Tag] = a.State
@@ -26,21 +28,21 @@ func testTakingATagOff(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
 	mine, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "mine"})
 	seen, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "seen"})
-	must(t, l.SetState(ctx, 0, []c.FileID{a, b}, mine, c.TagConfirmed))
-	must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a, b}, mine, c.TagConfirmed))
+	testkit.Must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{
 		{Tag: seen, Confidence: 0.8, Producers: []string{c.ProducerTagger}},
 	}}))
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, seen, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, seen, c.TagConfirmed))
 	on, err := l.Assignments(ctx, a)
-	must(t, err)
+	testkit.Must(t, err)
 	for _, x := range on {
 		if x.Tag == seen && !reflect.DeepEqual(x.Producers, []string{c.ProducerTagger, c.ProducerManual}) {
 			t.Errorf("a suggestion confirmed by hand has producers %v, want the tagger and manual", x.Producers)
 		}
 	}
 
-	must(t, l.TakeOff(ctx, 0, []c.FileID{a, cc}, mine))
-	must(t, l.TakeOff(ctx, 0, []c.FileID{a}, seen))
+	testkit.Must(t, l.TakeOff(ctx, 0, []c.FileID{a, cc}, mine))
+	testkit.Must(t, l.TakeOff(ctx, 0, []c.FileID{a}, seen))
 	if got, want := states(t, l, a), map[c.TagID]c.TagState{seen: c.TagRejected}; !reflect.DeepEqual(got, want) {
 		t.Errorf("a: got %v, want %v: the owner's own tag goes, one a model saw is rejected", got, want)
 	}
@@ -50,11 +52,11 @@ func testTakingATagOff(t *testing.T, l Store) {
 	if got := states(t, l, cc); len(got) != 0 {
 		t.Errorf("c had no tag and got %v", got)
 	}
-	must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: seen}}}))
+	testkit.Must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: seen}}}))
 	if got := states(t, l, a)[seen]; got != c.TagRejected {
 		t.Errorf("a rejected tag came back as %q", got)
 	}
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, seen, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, seen, c.TagConfirmed))
 	if got := states(t, l, a)[seen]; got != c.TagConfirmed {
 		t.Errorf("added again by hand: %q", got)
 	}
@@ -68,13 +70,13 @@ func testCountingTags(t *testing.T, l Store) {
 	red, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "red"})
 	blue, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "blue"})
 	gone, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "gone"})
-	must(t, l.SetState(ctx, 0, []c.FileID{a, b, cc}, red, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{cc}, blue, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, gone, c.TagRejected))
-	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "crimson", Tag: red}))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a, b, cc}, red, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{cc}, blue, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, gone, c.TagRejected))
+	testkit.Must(t, l.PutAlias(ctx, 0, c.Alias{Text: "crimson", Tag: red}))
 
 	got, err := l.CountTags(ctx, []c.FileID{a, cc, cc})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagID]int{red: 2, blue: 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("of a selection: got %v, want %v", got, want)
 	}
@@ -83,12 +85,12 @@ func testCountingTags(t *testing.T, l Store) {
 	}
 	top, _ := l.EnsureDir(ctx, p("/lib/a"))
 	got, err = l.CountTagsIn(ctx, c.Query{Dirs: []c.DirID{top.ID}})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagID]int{red: 2}; !reflect.DeepEqual(got, want) {
 		t.Errorf("in a folder: got %v, want %v", got, want)
 	}
 	got, err = l.CountTagsIn(ctx, c.Query{})
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagID]int{red: 3, blue: 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("in the library: got %v, want %v", got, want)
 	}
@@ -100,7 +102,7 @@ func testCountingTags(t *testing.T, l Store) {
 		t.Errorf("uses read no order: got %v, %v", uses, err)
 	}
 	aliases, err := l.Aliases(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []c.Alias{{Text: "crimson", Tag: red}}; !reflect.DeepEqual(aliases, want) {
 		t.Errorf("aliases: got %v, want %v", aliases, want)
 	}
@@ -111,30 +113,30 @@ func testCountingAnswers(t *testing.T, l Store) {
 	red, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "red"})
 	blue, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "blue"})
 	miku, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "miku"})
-	must(t, l.SetState(ctx, 0, []c.FileID{a, b}, red, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, blue, c.TagRejected))
-	must(t, l.SetState(ctx, 0, []c.FileID{cc}, miku, c.TagRejected))
-	must(t, saveMerge(l, cc, c.MergeResult{Assignments: []c.TagAssignment{
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a, b}, red, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, blue, c.TagRejected))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{cc}, miku, c.TagRejected))
+	testkit.Must(t, saveMerge(l, cc, c.MergeResult{Assignments: []c.TagAssignment{
 		{File: cc, Tag: blue, State: c.TagSuggested, Confidence: 0.6, Producers: []string{"tagger"}},
 	}}))
 	got, err := l.CountAnswered(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagType]int{c.TagGeneral: 2, c.TagCharacter: 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v (a suggestion is not an answer; a file counts once a type)", got, want)
 	}
-	must(t, l.MarkDeleted(ctx, []c.FileID{b}, time.Unix(100, 0)))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{b}, time.Unix(100, 0)))
 	got, err = l.CountAnswered(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := map[c.TagType]int{c.TagGeneral: 1, c.TagCharacter: 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("after a deletion: got %v, want %v", got, want)
 	}
 	files, err := l.FilesAnswered(ctx, c.TagGeneral)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []c.FileID{a}; !reflect.DeepEqual(files, want) {
 		t.Errorf("general answered: got %v, want %v (a once, b deleted, cc only suggested)", files, want)
 	}
 	files, err = l.FilesAnswered(ctx, c.TagSeries)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(files) != 0 {
 		t.Errorf("series answered: got %v, want none", files)
 	}
@@ -145,7 +147,7 @@ func testTagDescriptionAndTagsOf(t *testing.T, l Store) {
 	rim, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
 	dusk, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "dusk"})
 	const said = "Light from behind that outlines the subject."
-	must(t, l.SetTagDescription(ctx, 0, rim, said))
+	testkit.Must(t, l.SetTagDescription(ctx, 0, rim, said))
 	if _, err := l.PutTag(ctx, 0, c.Tag{ID: rim, Type: c.TagGeneral, Name: "rim lighting"}); err != nil {
 		t.Fatal(err)
 	}
@@ -164,11 +166,11 @@ func testTagDescriptionAndTagsOf(t *testing.T, l Store) {
 		t.Error("described an unknown tag")
 	}
 
-	must(t, l.SetState(ctx, 0, []c.FileID{a, b}, rim, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, dusk, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{b}, dusk, c.TagRejected))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a, b}, rim, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, dusk, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{b}, dusk, c.TagRejected))
 	got, err := l.TagsOf(ctx, []c.FileID{a, b, cc})
-	must(t, err)
+	testkit.Must(t, err)
 	want := map[c.FileID][]c.TagID{a: {rim, dusk}, b: {rim}}
 	if rim > dusk {
 		want[a] = []c.TagID{dusk, rim}
@@ -176,9 +178,9 @@ func testTagDescriptionAndTagsOf(t *testing.T, l Store) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("tags of: got %v, want %v", got, want)
 	}
-	must(t, l.SetState(ctx, 0, []c.FileID{cc}, dusk, c.TagSuggested))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{cc}, dusk, c.TagSuggested))
 	sugg, err := l.SuggestedTagsOf(ctx, []c.FileID{a, b, cc})
-	must(t, err)
+	testkit.Must(t, err)
 	if !reflect.DeepEqual(sugg, map[c.FileID][]c.TagID{cc: {dusk}}) {
 		t.Errorf("suggested tags of: got %v", sugg)
 	}
@@ -190,7 +192,7 @@ func testTagMediaAndTheFileKind(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	clip := entry("clip.mp4", 40, t0)
 	clip.Kind = c.KindVideo
-	must(t, l.UpsertScan(ctx, p("/lib/v"), []c.ScanEntry{clip}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/v"), []c.ScanEntry{clip}))
 	var video c.FileID
 	for _, id := range query(t, l, c.Query{}) {
 		if fileOf(t, l, id).Kind == c.KindVideo {
@@ -205,9 +207,9 @@ func testTagMediaAndTheFileKind(t *testing.T, l Store) {
 	if got := tagByID(t, l)[still].Media; got != c.TagForImage {
 		t.Errorf("a new tag made for images is for %q", got)
 	}
-	must(t, l.SetTagMedia(ctx, 0, walk, c.TagForVideo))
+	testkit.Must(t, l.SetTagMedia(ctx, 0, walk, c.TagForVideo))
 	_, err := l.PutTag(ctx, 0, c.Tag{ID: walk, Type: c.TagGeneral, Name: "walk cycles", Media: c.TagForAny})
-	must(t, err)
+	testkit.Must(t, err)
 	if got := tagByID(t, l)[walk]; got.Media != c.TagForVideo || got.Name != "walk cycles" {
 		t.Errorf("renamed tag %+v: the media must stay", got)
 	}
@@ -218,7 +220,7 @@ func testTagMediaAndTheFileKind(t *testing.T, l Store) {
 		t.Error("set the media of an unknown tag")
 	}
 	in, err := l.MergeInputs(ctx, []c.FileID{a, video})
-	must(t, err)
+	testkit.Must(t, err)
 	if len(in) != 2 || in[0].Kind != c.KindImage || in[1].Kind != c.KindVideo {
 		t.Errorf("the merge read the kinds %+v", in)
 	}
@@ -229,22 +231,22 @@ func testAnswersByProducer(t *testing.T, l Store) {
 	knight, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "knight"})
 	snow, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "snow"})
 	for _, f := range []c.FileID{a, b, cc} {
-		must(t, saveMerge(l, f, c.MergeResult{Assignments: []c.TagAssignment{
+		testkit.Must(t, saveMerge(l, f, c.MergeResult{Assignments: []c.TagAssignment{
 			{File: f, Tag: knight, State: c.TagSuggested, Confidence: 0.6, Producers: []string{c.ProducerCaptionMatch, "tagger"}},
 		}}))
 	}
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, knight, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{b}, knight, c.TagRejected))
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, snow, c.TagConfirmed)) // by hand: not the producer's
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, knight, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{b}, knight, c.TagRejected))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, snow, c.TagConfirmed)) // by hand: not the producer's
 	got, err := l.AnsweredBy(ctx, c.ProducerCaptionMatch)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 2 || got[0].File != a || got[0].State != c.TagConfirmed || got[1].File != b || got[1].State != c.TagRejected {
 		t.Fatalf("got %+v, want knight confirmed on a and rejected on b (cc only suggested, snow by hand)", got)
 	}
 	if got[0].Tag != knight || !slices.Contains(got[1].Producers, c.ProducerCaptionMatch) {
 		t.Errorf("got %+v, want the tag and its producers", got)
 	}
-	must(t, l.MarkDeleted(ctx, []c.FileID{b}, time.Unix(100, 0)))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{b}, time.Unix(100, 0)))
 	if got, err = l.AnsweredBy(ctx, c.ProducerCaptionMatch); err != nil || len(got) != 1 {
 		t.Errorf("after a deletion: got %+v, %v, want a's alone", got, err)
 	}

@@ -16,7 +16,7 @@ import {
   textFor,
 } from "../i18n";
 import type { ListCell, PropertyItem } from "../ui";
-import { lastPart } from "../folderpath";
+import { folderPath, lastPart } from "../folderpath";
 import { named, shown } from "../nsfwshown";
 
 /** The ops of a read: what a reads line counts as looking at, apart from reading a file. */
@@ -35,7 +35,7 @@ export const byText = (by: string): string => textFor(`filelog.by.${by}`) ?? t("
 export const errText = (code: string): string => textFor(`filelog.err.${code}`) ?? t("filelog.err.error");
 
 /** The folder a path is in. */
-const folderOf = (p: string): string => p.slice(0, Math.max(0, Math.max(p.lastIndexOf("\\"), p.lastIndexOf("/"))));
+const folderOf = folderPath;
 
 /** How a counted reads line reads: the files read, else the files looked at. */
 function readsWhat(e: FileLogEntry): string {

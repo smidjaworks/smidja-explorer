@@ -12,18 +12,13 @@ import (
 	"reflib/internal/index"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 )
 
 // walkEnd waits until the walk of dir says it is done, and returns that.
 func walkEnd(t *testing.T, ev *events, dir int64, within time.Duration) api.WalkStatus {
 	t.Helper()
-	for end := time.Now().Add(within); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
-		if st, ok := doneOf(ev, dir); ok {
-			return st
-		}
-	}
-	t.Fatalf("the walk of %d did not end within %s", dir, within)
-	return api.WalkStatus{}
+	return testkit.WaitFor(t, within, fmt.Sprintf("the end of the walk of %d", dir), func() (api.WalkStatus, bool) { return doneOf(ev, dir) })
 }
 
 // doneOf is the walk.progress that ended the walk of dir, if one came.

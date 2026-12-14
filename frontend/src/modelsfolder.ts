@@ -3,6 +3,7 @@
 // move left behind; and a folder that is not there. Go moves and checks;
 // this keeps the question, the move under way, and how it ended.
 
+import { volumeOf } from "./folderpath";
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
@@ -31,12 +32,7 @@ export interface Left {
 export const left = signal<Left | null>(null);
 
 /** The drive of a path, upper case ("D:"), or its share ("\\server\share"); empty for neither. */
-export function driveOf(path: string): string {
-  const letter = /^([a-zA-Z]:)/.exec(path);
-  if (letter?.[1]) return letter[1].toUpperCase();
-  const share = /^(\\\\[^\\]+\\[^\\]+)/.exec(path);
-  return share?.[1]?.toLowerCase() ?? "";
-}
+export const driveOf = (path: string): string => volumeOf(path);
 
 /** The folder now, empty when there is none. */
 export const folderPath = (): string => models.state.value?.folder.path ?? "";

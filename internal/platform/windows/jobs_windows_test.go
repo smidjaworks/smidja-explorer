@@ -27,7 +27,7 @@ import (
 //
 //	version  writes "tool v1.2.3" and exits
 //	sleep    writes "ready" and REFLIB_JOB_TEST, and sleeps a minute
-//	alloc    takes 256 MiB, touches it, and writes "allocated"
+//	alloc    takes 96 MiB, touches it, and writes "allocated"
 //	spawn    starts itself in sleep mode, writes "child=<pid>" or
 //	         "spawn refused", and sleeps a minute
 func TestJobHelper(t *testing.T) {
@@ -41,7 +41,7 @@ func TestJobHelper(t *testing.T) {
 		fmt.Println("ready", os.Getenv("REFLIB_JOB_TEST"))
 		time.Sleep(time.Minute)
 	case "alloc":
-		b := make([]byte, 256<<20)
+		b := make([]byte, 96<<20)
 		for i := 0; i < len(b); i += 4096 {
 			b[i] = 1
 		}
@@ -67,15 +67,22 @@ func helperArgs(mode string) []string {
 	return []string{"-test.run=^TestJobHelper$", "--", mode}
 }
 
-// syncBuffer is output written by exec's goroutine and read by the test.
+// syncBuffer is output written by exec's goroutine, from the program's
+// pipe, and read by the test: each write wakes a wait (waitFor), which
+// needs no poll.
 type syncBuffer struct {
-	mu sync.Mutex
-	b  bytes.Buffer
+	mu    sync.Mutex
+	b     bytes.Buffer
+	wrote chan struct{} // closed at the next write
 }
+
+func newSyncBuffer() *syncBuffer { return &syncBuffer{wrote: make(chan struct{})} }
 
 func (s *syncBuffer) Write(p []byte) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	close(s.wrote)
+	s.wrote = make(chan struct{})
 	return s.b.Write(p)
 }
 
@@ -85,10 +92,18 @@ func (s *syncBuffer) String() string {
 	return s.b.String()
 }
 
+// holds is whether the output holds want, and the channel closed at the
+// next write.
+func (s *syncBuffer) holds(want string) (bool, <-chan struct{}) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return strings.Contains(s.b.String(), want), s.wrote
+}
+
 // startHelper starts the helper in a job with the caps given.
 func startHelper(t *testing.T, mode string, memory uint64, processes int) (contracts.JobProcess, *syncBuffer) {
 	t.Helper()
-	out := &syncBuffer{}
+	out := newSyncBuffer()
 	p, err := native{}.StartInJob(contracts.JobStart{
 		Path: os.Args[0], Args: helperArgs(mode), Dir: t.TempDir(),
 		Env: []string{"REFLIB_JOB_TEST=1"}, Out: out, MemoryBytes: memory, Processes: processes,
@@ -103,12 +118,18 @@ func startHelper(t *testing.T, mode string, memory uint64, processes int) (contr
 // waitFor waits until out holds want, or fails.
 func waitFor(t *testing.T, out *syncBuffer, want string) {
 	t.Helper()
-	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-		if strings.Contains(out.String(), want) {
+	limit := time.After(20 * time.Second)
+	for {
+		ok, wrote := out.holds(want)
+		if ok {
 			return
 		}
+		select {
+		case <-wrote:
+		case <-limit:
+			t.Fatalf("no %q in %q", want, out.String())
+		}
 	}
-	t.Fatalf("no %q in %q", want, out.String())
 }
 
 // waitDone waits until the job's program has gone, or fails.
@@ -139,12 +160,12 @@ func TestAJobCapsMemory(t *testing.T) {
 	p, out := startHelper(t, "alloc", 64<<20, 4)
 	waitDone(t, p)
 	if p.Err() == nil || strings.Contains(out.String(), "allocated") {
-		t.Fatalf("256 MiB taken under a 64 MiB cap: %v, %q", p.Err(), out.String())
+		t.Fatalf("96 MiB taken under a 64 MiB cap: %v, %q", p.Err(), out.String())
 	}
 	q, out := startHelper(t, "alloc", 1<<30, 4)
 	waitDone(t, q)
 	if q.Err() != nil || !strings.Contains(out.String(), "allocated") {
-		t.Fatalf("256 MiB refused under 1 GiB: %v, %q", q.Err(), out.String())
+		t.Fatalf("96 MiB refused under 1 GiB: %v, %q", q.Err(), out.String())
 	}
 }
 

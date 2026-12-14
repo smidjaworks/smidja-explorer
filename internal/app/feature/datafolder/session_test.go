@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/job"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/sqlitedb/dbtest"
@@ -136,10 +137,7 @@ func TestTheFullCheckOnRequestPassesAWholeLibrary(t *testing.T) {
 	g.Damaged = func() { t.Error("a whole library was found damaged") }
 	g.CheckNow()
 	g.CheckNow() // one runs: left to run
-	deadline := time.Now().Add(10 * time.Second)
-	for g.Health().Running && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
+	apptest.EventuallyWithin(t, 10*time.Second, "the check to end", func() bool { return !g.Health().Running })
 	g.Stop()
 	h := g.Health()
 	if h.Running || !h.CheckOK || h.CheckKind != api.CheckFull || h.Done != h.Total || h.Total == 0 {

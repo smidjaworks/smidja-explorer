@@ -27,8 +27,9 @@ var watchBuffer = 64 << 10
 
 // watchCheck is how often a quiet watch checks that its root is still the
 // folder it opened: a root that is renamed or moved away is reported only
-// to a watch on the folder above it.
-const watchCheck = 2000 // milliseconds
+// to a watch on the folder above it. A variable only so the tests' TestMain
+// can shorten it, once, before any test runs.
+var watchCheck uint32 = 2000 // milliseconds
 
 const watchMask = windows.FILE_NOTIFY_CHANGE_FILE_NAME | windows.FILE_NOTIFY_CHANGE_DIR_NAME |
 	windows.FILE_NOTIFY_CHANGE_SIZE | windows.FILE_NOTIFY_CHANGE_LAST_WRITE | windows.FILE_NOTIFY_CHANGE_CREATION

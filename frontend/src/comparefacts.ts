@@ -4,6 +4,7 @@
 // (numbers, codes, names), before they are worded; the facts that differ
 // come first, the ones the same in every file after.
 
+import { folderPath, pathKey } from "./folderpath";
 import type { FileDetail, FileRow } from "./api";
 import { compareText, formatDate, formatList, formatNumber, formatSize, t } from "./i18n";
 
@@ -56,8 +57,8 @@ function typeOf(row: FileRow): FactValue {
 /** The folder a file is in, from its detail's path. */
 function folderOf(detail: ComparedDetail | undefined): FactValue {
   const path = detail?.path ?? "";
-  const folder = path.slice(0, Math.max(path.lastIndexOf("\\"), 0));
-  return value(folder.toLowerCase(), folder);
+  const folder = folderPath(path);
+  return value(pathKey(folder), folder);
 }
 
 /** The kinds of tag with a fact of their own; the Tags fact holds the others. */

@@ -5,7 +5,9 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/models"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -22,19 +24,19 @@ func TestTheOwnersServerTakesAServedModelWithoutACard(t *testing.T) {
 	if !ok {
 		t.Fatal("no joytag-v1 in the catalogue")
 	}
-	if err := m.featuresFor(served); reasonOf(err) != api.ReasonModelFeaturesOff {
+	if err := m.featuresFor(served); apptest.Reason(err) != api.ReasonModelFeaturesOff {
 		t.Errorf("a served model without a card and no own server: %v", err)
 	}
 	own := false
 	m.OwnServer = func() bool { return own }
-	if err := m.featuresFor(served); reasonOf(err) != api.ReasonModelFeaturesOff {
+	if err := m.featuresFor(served); apptest.Reason(err) != api.ReasonModelFeaturesOff {
 		t.Errorf("with the app's server: %v", err)
 	}
 	own = true
 	if err := m.featuresFor(served); err != nil {
 		t.Errorf("a served model on the owner's server: %v", err)
 	}
-	if err := m.featuresFor(worker); reasonOf(err) != api.ReasonModelFeaturesOff {
+	if err := m.featuresFor(worker); apptest.Reason(err) != api.ReasonModelFeaturesOff {
 		t.Errorf("a model the worker runs, with the owner's server: %v", err)
 	}
 }
@@ -51,14 +53,14 @@ func TestAModelOnTheOwnersServerNeedsNoFiles(t *testing.T) {
 		e.Licences[i].Embedded = "" // the test entry's hash is not the app's text's
 	}
 	servedRow(t, lib, e)
-	must(t, lib.SetModelState(ctx, e.ID, c.ModelQueued, ""))
+	testkit.Must(t, lib.SetModelState(ctx, e.ID, c.ModelQueued, ""))
 	_, own := fakeServer(t)
 	on := true
 	m.OwnServer = func() bool { return on }
 	m.ServerFor = func(models.CatalogueEntry, string) (c.ModelServer, string) {
 		return stoppedAfter{own, &stopCount{}}, ""
 	}
-	must(t, m.install(ctx, e.ID))
+	testkit.Must(t, m.install(ctx, e.ID))
 	dir := models.EntryDir(m.rootPath(ctx), e)
 	if row, _ := lib.Model(ctx, e.ID); row.State != c.ModelReady || remaining(e, dir) == 0 {
 		t.Fatalf("on the owner's server: %s %s, %d bytes still to come", row.State, row.StateDetail, remaining(e, dir))

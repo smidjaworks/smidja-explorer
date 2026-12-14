@@ -1,43 +1,56 @@
 // Package apptest holds what the tests of internal/app share (ADR 0069
 // §3): a context with an actor, the check of an error, a run of the app,
-// the code and reason of the UI's error, the events a test is sent, a wait
-// for a condition, and two looks at the disk. Only a _test file imports
-// it (depguard test-support); a test inside job, scans or counts, which it
-// may come to import, keeps small helpers of its own.
+// the code, reason and values of the UI's error, the events a test is
+// sent, a wait for a condition, and two looks at the disk. The first, the
+// events and the wait are internal/testkit's, named here as the tests of
+// internal/app call them. Only a _test file imports it (depguard
+// test-support); a test inside job, scans, counts or event, which depguard
+// keeps from importing it (app-job, app-leaves), uses internal/testkit.
 package apptest
 
 import (
-	"context"
 	"errors"
 	"io/fs"
 	"os"
+	"strconv"
 	"testing"
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
 
 // Ctx names an actor, as every caller does: the fakes refuse a call of
 // Files without one (ADR 0050 §12).
-var Ctx = c.WithActor(context.Background(), c.Actor{By: "test", Action: "a0-1"})
+var Ctx = testkit.Ctx
 
 // Must fails the test at once on an error.
-func Must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
+var Must = testkit.Must
+
+// Eventually fails unless ok says true within three seconds.
+var Eventually = testkit.Eventually
+
+// EventuallyWithin is Eventually with a wait of its own: a test whose
+// condition takes a program's start waits longer.
+var EventuallyWithin = testkit.EventuallyWithin
 
 // ARun is a run of the app of its own, started now.
 func ARun() *c.Run { return c.NewRun(time.Now()) }
 
-// Code is the code of the UI's error, "" for another error or none.
-func Code(err error) string {
+// APIError is the UI's error in err, nil for another error or none.
+func APIError(err error) *api.APIError {
 	var e *api.APIError
 	if errors.As(err, &e) {
+		return e
+	}
+	return nil
+}
+
+// Code is the code of the UI's error, "" for another error or none.
+func Code(err error) string {
+	if e := APIError(err); e != nil {
 		return e.Code
 	}
 	return ""
@@ -45,11 +58,31 @@ func Code(err error) string {
 
 // Reason is the reason of the UI's error, "" for another error or none.
 func Reason(err error) string {
-	var e *api.APIError
-	if errors.As(err, &e) {
+	if e := APIError(err); e != nil {
 		return e.Reason
 	}
 	return ""
+}
+
+// Value is the value under name of the UI's error, "" for another error
+// or none.
+func Value(err error, name string) string {
+	if e := APIError(err); e != nil {
+		return e.Values[name]
+	}
+	return ""
+}
+
+// Refusal is the reason of the UI's error, or what the error was instead,
+// for a message that says which.
+func Refusal(err error) string {
+	if e := APIError(err); e != nil {
+		return e.Reason
+	}
+	if err == nil {
+		return "not an API error: " + strconv.Quote("<nil>")
+	}
+	return "not an API error: " + strconv.Quote(err.Error())
 }
 
 // WantReason fails unless err is an API error with this reason.
@@ -70,22 +103,4 @@ func Exists(path string) bool {
 func Free(path string) bool {
 	_, err := os.Lstat(path)
 	return errors.Is(err, fs.ErrNotExist)
-}
-
-// Eventually fails unless ok says true within three seconds.
-func Eventually(t *testing.T, what string, ok func() bool) {
-	t.Helper()
-	EventuallyWithin(t, 3*time.Second, what, ok)
-}
-
-// EventuallyWithin is Eventually with a wait of its own: a test whose
-// condition takes a program's start waits longer.
-func EventuallyWithin(t *testing.T, wait time.Duration, what string, ok func() bool) {
-	t.Helper()
-	for end := time.Now().Add(wait); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
-		if ok() {
-			return
-		}
-	}
-	t.Fatalf("never: %s", what)
 }

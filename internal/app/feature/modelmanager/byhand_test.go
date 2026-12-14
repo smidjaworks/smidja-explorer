@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
 )
@@ -142,7 +143,7 @@ func TestShowFilesMakesTheFolderAndOpensIt(t *testing.T) {
 	if !slices.Contains(d.plat.Opened, dir) {
 		t.Fatalf("opened %v, want %s", d.plat.Opened, dir)
 	}
-	if err := d.m.ShowFiles(context.Background(), "no-such-model"); reasonOf(err) != api.ReasonModelUnknown {
+	if err := d.m.ShowFiles(context.Background(), "no-such-model"); apptest.Reason(err) != api.ReasonModelUnknown {
 		t.Fatalf("an unknown entry: %v", err)
 	}
 }

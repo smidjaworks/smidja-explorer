@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"reflect"
 	"slices"
 	"testing"
@@ -54,11 +53,10 @@ func TestATagNeedsANameAndMustExist(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
-	var e *api.APIError
-	if _, err := tags.AddNew([]int64{o.rows[0].ID}, "   "); !errors.As(err, &e) || e.Reason != api.ReasonTagNameEmpty {
+	if _, err := tags.AddNew([]int64{o.rows[0].ID}, "   "); reason(err) != api.ReasonTagNameEmpty {
 		t.Errorf("an empty name: %v", err)
 	}
-	if err := tags.Add([]int64{o.rows[0].ID}, 999); !errors.As(err, &e) || e.Reason != api.ReasonTagUnknown {
+	if err := tags.Add([]int64{o.rows[0].ID}, 999); reason(err) != api.ReasonTagUnknown {
 		t.Errorf("an unknown tag: %v", err)
 	}
 }
@@ -126,8 +124,7 @@ func TestSeveralTagsAreAddedAsOneStepOfUndo(t *testing.T) {
 		return got
 	}
 
-	var e *api.APIError
-	if err := tags.AddMany([]int64{a, b}, []int64{red.ID, 999}); !errors.As(err, &e) || e.Reason != api.ReasonTagUnknown || len(counts()) != 0 {
+	if err := tags.AddMany([]int64{a, b}, []int64{red.ID, 999}); reason(err) != api.ReasonTagUnknown || len(counts()) != 0 {
 		t.Fatalf("an unknown tag among them: %v, then %v", err, counts())
 	}
 	if err := tags.AddMany([]int64{a, b}, []int64{blue.ID, red.ID, blue.ID}); err != nil {

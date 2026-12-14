@@ -56,12 +56,13 @@ func TestTheQueueListsWhatFailedAndPutsItBack(t *testing.T) {
 }
 
 func TestTheWorkerStateCountsTheOwnersRestarts(t *testing.T) {
-	t.Setenv("REFLIB_WORKER", "")
+	t.Parallel()
 	h := NewWorkerHost(nil, nil)
+	h.Locate = noWorker
 	h.Start()
 	defer h.Stop(worker.CloseGrace)
 	if st := h.State(); st.State != worker.StateFailed || st.Stop != worker.StopNotFound {
-		t.Skipf("a worker was found: %+v", st)
+		t.Fatalf("with no worker to find: %+v", st)
 	}
 	h.Restart()
 	h.Restart()

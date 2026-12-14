@@ -14,6 +14,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
+	"reflib/internal/testkit"
 	"reflib/internal/vectors"
 	"reflib/internal/worker"
 )
@@ -275,7 +276,7 @@ func TestTheRealModelsGiveTheKnownAnswers(t *testing.T) {
 			}
 			labels = l
 		}
-		detail, err := runCheck(ctxFor(t), s, e, e.Runner(modelDir, labels), modelDir, t.TempDir())
+		detail, err := runCheck(testkit.CtxWithin(t, 30*time.Second), s, e, e.Runner(modelDir, labels), modelDir, t.TempDir())
 		if err != nil || detail != "" {
 			t.Errorf("%s: %q %v", id, detail, err)
 		}
@@ -331,7 +332,7 @@ func realSupervisor(t *testing.T, dir string) *worker.Supervisor {
 	s := worker.NewSupervisor(exe, io.Discard, nil)
 	go s.Run()
 	t.Cleanup(s.Stop)
-	if _, err := s.LoadRuntime(ctxFor(t), c.LoadRuntimeParams{Dir: filepath.Join(dir, "runtime")}); err != nil {
+	if _, err := s.LoadRuntime(testkit.CtxWithin(t, 30*time.Second), c.LoadRuntimeParams{Dir: filepath.Join(dir, "runtime")}); err != nil {
 		t.Fatal(err)
 	}
 	return s

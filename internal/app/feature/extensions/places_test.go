@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/exttest"
 
@@ -106,7 +107,7 @@ func TestAPlaceIsRefused(t *testing.T) {
 	r := newFindRig(t, extensions.PermCommand, extensions.PermClaim)
 	place := manifest().Places[0].ID
 	ask := api.ExtensionShowPlace{Extension: r.id, Place: place, File: int64(r.files[0])}
-	if _, err := r.x.ShowPlace(tctx, ask); reason(err) != api.ReasonExtensionDenied || apiValue(err, "permission") != "ui.viewer" {
+	if _, err := r.x.ShowPlace(tctx, ask); reason(err) != api.ReasonExtensionDenied || apptest.Value(err, "permission") != "ui.viewer" {
 		t.Fatalf("without ui.viewer: %v", err)
 	}
 	must(t, r.x.Grant(tctx, r.id, []string{extensions.PermClaim, "ui.viewer"}))

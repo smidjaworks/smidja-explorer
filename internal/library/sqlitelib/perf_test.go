@@ -15,6 +15,8 @@ import (
 	"github.com/uptrace/bun"
 
 	"reflib/internal/search"
+	"reflib/internal/sqlitedb/dbtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"
@@ -90,29 +92,29 @@ func TestPerfOnTheSeededLibrary(t *testing.T) {
 // openPerfCopy copies the seeded library beside itself and opens the copy.
 func openPerfCopy(t *testing.T, src string) *Library {
 	dir, err := os.MkdirTemp(filepath.Dir(src), "perfcopy-")
-	must(t, err)
+	testkit.Must(t, err)
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	dst := filepath.Join(dir, FileName)
 	in, err := os.Open(src)
-	must(t, err)
+	testkit.Must(t, err)
 	defer in.Close()
 	out, err := os.Create(dst)
-	must(t, err)
+	testkit.Must(t, err)
 	_, err = io.Copy(out, in)
-	must(t, err)
-	must(t, out.Close())
+	testkit.Must(t, err)
+	testkit.Must(t, out.Close())
 	l, err := Open(ctx, dst)
-	must(t, err)
+	testkit.Must(t, err)
 	t.Cleanup(func() { _ = l.Close() })
 	if os.Getenv("REFLIB_PERF_ANALYZE") != "" {
 		_, err := l.db.ExecContext(ctx, "ANALYZE")
-		must(t, err)
+		testkit.Must(t, err)
 	}
 	if file := os.Getenv("REFLIB_PERF_SQL"); file != "" { // statements to try on the copy, such as an index
 		script, err := os.ReadFile(file)
-		must(t, err)
+		testkit.Must(t, err)
 		_, err = l.db.ExecContext(ctx, string(script))
-		must(t, err)
+		testkit.Must(t, err)
 	}
 	return l
 }
@@ -141,19 +143,13 @@ func timeCase(t *testing.T, l *Library, pc perfCase) (time.Duration, int) {
 
 // planText is the plan of a statement, one step a line.
 func planText(l *Library, q string) string {
-	rows, err := l.db.QueryContext(ctx, "EXPLAIN QUERY PLAN "+q)
+	steps, err := dbtest.PlanSteps(ctx, l.db, q)
 	if err != nil {
 		return "      plan: " + err.Error()
 	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var id, parent, unused int
-		var detail string
-		if err := rows.Scan(&id, &parent, &unused, &detail); err != nil {
-			return "      plan: " + err.Error()
-		}
-		out = append(out, fmt.Sprintf("      %d/%d %s", id, parent, detail))
+	out := make([]string, len(steps))
+	for i, s := range steps {
+		out[i] = fmt.Sprintf("      %d/%d %s", s.ID, s.Parent, s.Detail)
 	}
 	return strings.Join(out, nl)
 }
@@ -270,6 +266,7 @@ func scanCases() []perfCase {
 // with its statistics: each reads its own index, not every file, and the
 // hasher's page is not sorted. A check of the plans only, no timing.
 func TestScanPlansOnTheSeededLibrary(t *testing.T) {
+	t.Parallel()
 	src := os.Getenv("REFLIB_PERF_DB")
 	if src == "" {
 		t.Skip("REFLIB_PERF_DB names no seeded library.db")
@@ -293,6 +290,7 @@ func TestScanPlansOnTheSeededLibrary(t *testing.T) {
 // the seeded library, with its statistics: each batch's members by its
 // index and each file by its key. A check of the plan only, no timing.
 func TestBatchPicturesPlanOnTheSeededLibrary(t *testing.T) {
+	t.Parallel()
 	src := os.Getenv("REFLIB_PERF_DB")
 	if src == "" {
 		t.Skip("REFLIB_PERF_DB names no seeded library.db")
@@ -333,9 +331,9 @@ func reviewCases(t *testing.T, l *Library) []perfCase {
 		}})
 	}
 	groups, _, err := l.ReviewGroups(ctx, c.ReviewSuggested, c.ReviewFilter{}, 5, 1)
-	must(t, err)
+	testkit.Must(t, err)
 	entries, err := l.ReviewGroupFiles(ctx, c.ReviewSuggested, groups[0].Key)
-	must(t, err)
+	testkit.Must(t, err)
 	files := conv.Map(entries, func(e c.ReviewEntry) c.FileID { return e.File })
 	tag := c.ReviewKeyTags(groups[0].Key)[0]
 	return append(cases,

@@ -3,6 +3,7 @@
 // menu. Views and the key map call these; the state is in state.ts
 // and the modules beside it (rows.ts, shellcalls.ts, selection.ts).
 
+import { baseName, folderPath } from "./folderpath";
 import * as compare from "./compare";
 import * as api from "./api";
 import * as clip from "./clipboard";
@@ -242,13 +243,6 @@ export function askRecycle(): void {
   del.ask(selectedFiles());
 }
 
-/** The folder a file's path is in: "D:\\" for a file at the top of a drive. */
-export function folderOf(path: string): string {
-  const cut = path.lastIndexOf("\\");
-  if (cut < 0) return "";
-  return cut === 2 ? path.slice(0, 3) : path.slice(0, cut);
-}
-
 /** "Show in its folder": a new tab on the file's folder, with the file selected. */
 export async function showInFolder(): Promise<void> {
   const id = selectedFiles()[0];
@@ -258,9 +252,9 @@ export async function showInFolder(): Promise<void> {
 /** Opens the folder a file is in, in a new tab, with the file selected. */
 export async function showFileInFolder(id: number): Promise<void> {
   await problem.attempt(async () => {
-    const dir = folderOf((await api.detail(id)).path);
+    const dir = folderPath((await api.detail(id)).path);
     if (dir === "") return;
-    await tabs.openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
+    await tabs.openFolder(dir, baseName(dir));
     const at = s.ids.value.indexOf(id);
     if (at >= 0) s.selection.value = sel.only(at);
   });

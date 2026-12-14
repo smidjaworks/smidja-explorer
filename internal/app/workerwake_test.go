@@ -1,12 +1,16 @@
 package app
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
@@ -26,10 +30,21 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
+// runFake has h start the fake f in place of the worker, its command
+// prepared as h's own are first.
+func runFake(h *WorkerHost, f workertest.Fake) {
+	h.Locate = func() (string, error) { return f.Exe, nil }
+	h.Prepare = f.After(h.Prepare)
+}
+
+// noWorker is a Locate that finds no worker.
+func noWorker() (string, error) { return "", errors.New("no worker in the test") }
+
 // wakeTest is the test folder with a backlog on a worker host that runs
 // the scripted fake worker and lets it rest after a short idle.
 type wakeTest struct {
 	host *WorkerHost
+	fake workertest.Fake
 	b    *thumbwork.Backlog
 	bt   *backlogTest
 }
@@ -43,8 +58,9 @@ func newWakeTest(t *testing.T, idle time.Duration) *wakeTest {
 	if !ok {
 		t.Fatal("the test core is not on memlib")
 	}
-	t.Setenv("REFLIB_WORKER", workertest.Exe(t, workertest.ModeScripted))
+	fake := workertest.Exe(t, workertest.ModeScripted)
 	host := NewWorkerHost(nil, io.Discard)
+	runFake(host, fake)
 	host.IdleAfter = idle
 	core.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), host, lib, core.Files)
 	b := thumbwork.NewBacklog(lib, core.Thumbs, host.Available, aRun())
@@ -56,27 +72,34 @@ func newWakeTest(t *testing.T, idle time.Duration) *wakeTest {
 	t.Cleanup(func() { host.Stop(worker.CloseGrace) })
 	bt := &backlogTest{core: core, b: b, lib: lib, plat: plat, root: root}
 	bt.start(t)
-	return &wakeTest{host: host, b: b, bt: bt}
+	return &wakeTest{host: host, fake: fake, b: b, bt: bt}
 }
 
 func (w *wakeTest) state() string { return w.host.State().State }
+
+// sent says whether a fake was sent a request naming name.
+func (w *wakeTest) sent(t *testing.T, name string) bool {
+	t.Helper()
+	for _, process := range workertest.Log(t, w.fake.Dir) {
+		if slices.ContainsFunc(process, func(line string) bool { return strings.Contains(line, name) }) {
+			return true
+		}
+	}
+	return false
+}
 
 // waitState waits for the worker to report want, for longer than
 // eventually: the fake worker is a process of its own.
 func (w *wakeTest) waitState(t *testing.T, want string) {
 	t.Helper()
-	for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
-		if w.state() == want {
-			return
-		}
-	}
-	t.Fatalf("the worker is %q, want %q", w.state(), want)
+	apptest.EventuallyWithin(t, 10*time.Second, "the worker "+want, func() bool { return w.state() == want })
 }
 
 func TestANewFileAfterTheWorkerRestedGetsItsThumbnail(t *testing.T) {
+	t.Parallel()
 	w := newWakeTest(t, 100*time.Millisecond)
 	w.bt.addLibrary(t)
-	eventuallyLong(t, "the first thumbnails", func() bool { return w.bt.idle(t) })
+	apptest.EventuallyWithin(t, 10*time.Second, "the first thumbnails", func() bool { return w.bt.idle(t) })
 	w.waitState(t, worker.StateResting)
 
 	if err := os.WriteFile(filepath.Join(w.bt.root, "copied.png"), []byte("a copy"), 0o644); err != nil {
@@ -85,7 +108,7 @@ func TestANewFileAfterTheWorkerRestedGetsItsThumbnail(t *testing.T) {
 	if !w.bt.plat.Change(w.bt.root, c.FolderChange{Dir: w.bt.root}) {
 		t.Fatal("no watch of the library folder")
 	}
-	eventuallyLong(t, "the copied file's thumbnail", func() bool {
+	apptest.EventuallyWithin(t, 10*time.Second, "the copied file's thumbnail", func() bool {
 		f, ok := w.bt.files(t)["copied.png"]
 		return ok && f.Probed && w.bt.idle(t)
 	})
@@ -97,6 +120,7 @@ func TestANewFileAfterTheWorkerRestedGetsItsThumbnail(t *testing.T) {
 }
 
 func TestARestingWorkerIsNotWokenWithoutWork(t *testing.T) {
+	t.Parallel()
 	w := newWakeTest(t, 50*time.Millisecond)
 	w.waitState(t, worker.StateResting)
 	w.b.Kick()
@@ -104,17 +128,6 @@ func TestARestingWorkerIsNotWokenWithoutWork(t *testing.T) {
 	if got := w.state(); got != worker.StateResting {
 		t.Errorf("the worker is %q with no work, want it resting", got)
 	}
-}
-
-// eventuallyLong is eventually with time for a worker process to start.
-func eventuallyLong(t *testing.T, what string, ok func() bool) {
-	t.Helper()
-	for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
-		if ok() {
-			return
-		}
-	}
-	t.Fatalf("%s: not within 10 s", what)
 }
 
 func TestTheHostTellsEachChangeOfTheWorker(t *testing.T) {
@@ -138,6 +151,7 @@ func TestTheHostTellsEachChangeOfTheWorker(t *testing.T) {
 // so the stop does not wait out the thumbnail's deadline, and the job goes
 // back as it was (the quit that took long while a batch ran).
 func TestAHaltedBacklogDoesNotWaitForTheThumbnailInHand(t *testing.T) {
+	t.Parallel()
 	w := newWakeTest(t, time.Minute)
 	for _, name := range []string{"a.png", "b.tif", "sub/c.jpg"} { // only the busy file is left to draw
 		if err := os.Remove(filepath.Join(w.bt.root, filepath.FromSlash(name))); err != nil {
@@ -148,8 +162,8 @@ func TestAHaltedBacklogDoesNotWaitForTheThumbnailInHand(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.bt.addLibrary(t)
-	eventuallyLong(t, "the thumbnail with the worker", func() bool { return w.bt.counts(t).Running == 1 })
-	time.Sleep(100 * time.Millisecond) // the request reaches the fake
+	apptest.EventuallyWithin(t, 10*time.Second, "the thumbnail with the worker", func() bool { return w.bt.counts(t).Running == 1 })
+	apptest.EventuallyWithin(t, 10*time.Second, "the request reached the fake", func() bool { return w.sent(t, workertest.Busy) })
 	began := time.Now()
 	w.b.Halt()
 	w.b.Stop()

@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -31,11 +33,11 @@ func entry(name string, size int64, created time.Time) c.ScanEntry {
 // that order, and returns their IDs.
 func fill(t *testing.T, l Store) (a, b, cc c.FileID) {
 	t.Helper()
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{
 		entry("a.png", 30, t0),
 		entry("b.png", 10, t0.Add(time.Hour)),
 	}))
-	must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("c.png", 20, t0.Add(2*time.Hour))}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("c.png", 20, t0.Add(2*time.Hour))}))
 	ids := query(t, l, c.Query{Order: oldestFirst})
 	if len(ids) != 3 {
 		t.Fatalf("want 3 files, got %v", ids)
@@ -48,18 +50,18 @@ func fill(t *testing.T, l Store) (a, b, cc c.FileID) {
 func testFileNamesAreTheFolderOnDisk(t *testing.T, l Store) {
 	hidden := entry("h.png", 5, t0)
 	hidden.Hidden = true
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 1, t0), hidden, entry("m.png", 2, t0), entry("d.png", 3, t0)}))
-	must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("c.png", 4, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 1, t0), hidden, entry("m.png", 2, t0), entry("d.png", 3, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("c.png", 4, t0)}))
 	dir, err := l.DirByPath(ctx, p("/lib/a"))
-	must(t, err)
+	testkit.Must(t, err)
 	byName := map[string]c.FileID{}
 	for _, id := range query(t, l, c.Query{Dirs: []c.DirID{dir.ID}, ShowHidden: true}) {
 		byName[fileOf(t, l, id).Name] = id
 	}
-	must(t, l.MarkMissing(ctx, []c.FileID{byName["m.png"]}))
-	must(t, l.MarkDeleted(ctx, []c.FileID{byName["d.png"]}, t0))
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{byName["m.png"]}))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{byName["d.png"]}, t0))
 	got, err := l.FileNames(ctx, dir.ID)
-	must(t, err)
+	testkit.Must(t, err)
 	want := []c.FileName{{ID: byName["a.png"], Name: "a.png"}, {ID: byName["h.png"], Name: "h.png"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("names %+v, want %+v", got, want)
@@ -71,18 +73,18 @@ func testFileNamesAreTheFolderOnDisk(t *testing.T, l Store) {
 // row set aside.
 func testScanStateIsWhatWasListed(t *testing.T, l Store) {
 	at := t0.Add(time.Hour)
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 1, t0), entry("m.png", 2, at), entry("d.png", 3, t0)}))
-	must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("c.png", 4, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 1, t0), entry("m.png", 2, at), entry("d.png", 3, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("c.png", 4, t0)}))
 	dir, err := l.DirByPath(ctx, p("/lib/a"))
-	must(t, err)
+	testkit.Must(t, err)
 	byName := map[string]c.FileID{}
 	for _, id := range query(t, l, c.Query{Dirs: []c.DirID{dir.ID}}) {
 		byName[fileOf(t, l, id).Name] = id
 	}
-	must(t, l.MarkMissing(ctx, []c.FileID{byName["m.png"]}))
-	must(t, l.MarkDeleted(ctx, []c.FileID{byName["d.png"]}, t0))
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{byName["m.png"]}))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{byName["d.png"]}, t0))
 	got, err := l.ScanState(ctx, dir.ID)
-	must(t, err)
+	testkit.Must(t, err)
 	want := []c.ScanKnown{
 		{ID: byName["a.png"], Name: "a.png", Size: 1, ModifiedAt: t0},
 		{ID: byName["m.png"], Name: "m.png", Size: 2, ModifiedAt: at, Missing: true},
@@ -97,9 +99,9 @@ func testScanStateIsWhatWasListed(t *testing.T, l Store) {
 			t.Errorf("file %d: %+v, want %+v", i, g, w)
 		}
 	}
-	must(t, l.SetFileAside(ctx, byName["m.png"]))
+	testkit.Must(t, l.SetFileAside(ctx, byName["m.png"]))
 	got, err = l.ScanState(ctx, dir.ID)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 2 {
 		t.Errorf("a row set aside is listed: %+v", got)
 	}
@@ -117,33 +119,16 @@ func setOrigin(l Store, file c.FileID, o c.Origin) error {
 	return l.SaveSourceRead(ctx, c.SourceRead{File: file, Origin: o, HasOrigin: true})
 }
 
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 func query(t *testing.T, l Store, q c.Query) []c.FileID {
 	t.Helper()
 	ids, err := l.QueryIDs(ctx, q)
-	must(t, err)
+	testkit.Must(t, err)
 	return ids
-}
-
-func same(t *testing.T, what string, got, want []c.FileID) {
-	t.Helper()
-	if len(got) == 0 && len(want) == 0 {
-		return
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("%s: got %v, want %v", what, got, want)
-	}
 }
 
 func testDirsAndLibraryFlag(t *testing.T, l Store) {
 	deep, err := l.EnsureDir(ctx, p("/lib/a/deep"))
-	must(t, err)
+	testkit.Must(t, err)
 	again, _ := l.EnsureDir(ctx, p("/LIB/A/deep"))
 	if again.ID != deep.ID {
 		t.Errorf("a path that differs only by case made a second folder")
@@ -152,7 +137,7 @@ func testDirsAndLibraryFlag(t *testing.T, l Store) {
 	if deep.Parent != a.ID {
 		t.Errorf("deep's parent is %d, want %d", deep.Parent, a.ID)
 	}
-	must(t, l.SetLibrary(ctx, a.ID, true))
+	testkit.Must(t, l.SetLibrary(ctx, a.ID, true))
 	deep, _ = l.Dir(ctx, deep.ID)
 	lib, _ := l.EnsureDir(ctx, p("/lib"))
 	if !deep.Library || lib.Library {
@@ -169,17 +154,17 @@ func testLibraryDirsAreTheMarkedFoldersOnly(t *testing.T, l Store) {
 		t.Fatalf("an empty store lists %v, %v", got, err)
 	}
 	_, err := l.EnsureDir(ctx, p("/lib/b/deep"))
-	must(t, err)
+	testkit.Must(t, err)
 	a, _ := l.EnsureDir(ctx, p("/lib/a"))
 	b, _ := l.EnsureDir(ctx, p("/lib/b"))
-	must(t, l.SetLibrary(ctx, b.ID, true))
-	must(t, l.SetLibrary(ctx, a.ID, true))
+	testkit.Must(t, l.SetLibrary(ctx, b.ID, true))
+	testkit.Must(t, l.SetLibrary(ctx, a.ID, true))
 	got, err := l.LibraryDirs(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 2 || got[0].ID != a.ID || got[1].ID != b.ID || !got[0].Library {
 		t.Errorf("marked folders, by path: %+v", got)
 	}
-	must(t, l.SetLibrary(ctx, a.ID, false))
+	testkit.Must(t, l.SetLibrary(ctx, a.ID, false))
 	if got, _ := l.LibraryDirs(ctx); len(got) != 1 || got[0].ID != b.ID {
 		t.Errorf("after unmarking a: %+v", got)
 	}
@@ -188,7 +173,7 @@ func testLibraryDirsAreTheMarkedFoldersOnly(t *testing.T, l Store) {
 func testMarkDirsMissingTakesEverythingBelow(t *testing.T, l Store) {
 	_, _, _ = fill(t, l)
 	a, _ := l.EnsureDir(ctx, p("/lib/a"))
-	must(t, l.MarkDirsMissing(ctx, []c.DirID{a.ID}))
+	testkit.Must(t, l.MarkDirsMissing(ctx, []c.DirID{a.ID}))
 	if got := query(t, l, c.Query{}); len(got) != 0 {
 		t.Errorf("files still present: %v", got)
 	}
@@ -209,9 +194,9 @@ func testShareRootIsOneFolder(t *testing.T, l Store) {
 		t.Skip("no share paths on this system")
 	}
 	below, err := l.EnsureDir(ctx, `\host\share\pics`)
-	must(t, err)
+	testkit.Must(t, err)
 	root, err := l.EnsureDir(ctx, `\host\share`)
-	must(t, err)
+	testkit.Must(t, err)
 	if below.Parent != root.ID {
 		t.Errorf("the share root was stored twice: parent %d, root %d", below.Parent, root.ID)
 	}
@@ -219,18 +204,18 @@ func testShareRootIsOneFolder(t *testing.T, l Store) {
 
 func testRescanKeepsProbeUnlessTheFileChanged(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
-	must(t, l.SetProbe(ctx, a, c.ProbeInfo{Width: 100, MD5: "aa", Format: "png"}))
-	must(t, l.SetProbe(ctx, b, c.ProbeInfo{Width: 200, Height: 50, MD5: "bb", PHash: 7, Format: "png"}))
-	must(t, l.MarkMissing(ctx, []c.FileID{a}))
+	testkit.Must(t, l.SetProbe(ctx, a, c.ProbeInfo{Width: 100, MD5: "aa", Format: "png"}))
+	testkit.Must(t, l.SetProbe(ctx, b, c.ProbeInfo{Width: 200, Height: 50, MD5: "bb", PHash: 7, Format: "png"}))
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{a}))
 	evidence := func(file c.FileID, producer string) c.Evidence {
 		return c.Evidence{File: file, View: c.ViewRef{Kind: c.ViewImage}, Producer: producer, Kind: c.EvidenceMetadata, Payload: []byte(`{}`)}
 	}
-	must(t, l.PutEvidence(ctx, []c.Evidence{
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{
 		evidence(a, c.ProducerMetadata), evidence(b, c.ProducerMetadata),
 		evidence(b, c.ProducerTagger), evidence(b, c.ProducerSidecar), evidence(b, c.ProducerManual),
 	}))
 
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{
 		entry("a.png", 30, t0),                // unchanged
 		entry("b.png", 11, t0.Add(time.Hour)), // size changed
 	}))
@@ -251,25 +236,25 @@ func testQuery(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
 	dirA, _ := l.EnsureDir(ctx, p("/lib/a"))
 
-	same(t, "default is newest first", query(t, l, c.Query{}), []c.FileID{cc, b, a})
-	same(t, "one folder", query(t, l, c.Query{Dirs: []c.DirID{dirA.ID}, Order: oldestFirst}), []c.FileID{a, b})
-	same(t, "expanded", query(t, l, c.Query{Dirs: []c.DirID{dirA.ID}, Recursive: true, Order: oldestFirst}), []c.FileID{a, b, cc})
-	same(t, "by size", query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortSize, Ascending: true}}}), []c.FileID{b, cc, a})
-	same(t, "by text", query(t, l, c.Query{Words: words("B.PN")}), []c.FileID{b})
-	same(t, "by kind", query(t, l, c.Query{Kinds: []c.MediaKind{c.KindVideo}}), nil)
+	testkit.Same(t, "default is newest first", query(t, l, c.Query{}), []c.FileID{cc, b, a})
+	testkit.Same(t, "one folder", query(t, l, c.Query{Dirs: []c.DirID{dirA.ID}, Order: oldestFirst}), []c.FileID{a, b})
+	testkit.Same(t, "expanded", query(t, l, c.Query{Dirs: []c.DirID{dirA.ID}, Recursive: true, Order: oldestFirst}), []c.FileID{a, b, cc})
+	testkit.Same(t, "by size", query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortSize, Ascending: true}}}), []c.FileID{b, cc, a})
+	testkit.Same(t, "by text", query(t, l, c.Query{Words: words("B.PN")}), []c.FileID{b})
+	testkit.Same(t, "by kind", query(t, l, c.Query{Kinds: []c.MediaKind{c.KindVideo}}), nil)
 
 	tag, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "tree"})
-	must(t, err)
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, tag, c.TagConfirmed))
-	must(t, saveMerge(l, b, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tag, Confidence: 0.5}}}))
-	same(t, "confirmed only by default", query(t, l, c.Query{AllTags: []c.TagID{tag}}), []c.FileID{a})
-	same(t, "with suggestions", query(t, l, c.Query{AnyTags: []c.TagID{tag}, TagStates: []c.TagState{c.TagConfirmed, c.TagSuggested}}), []c.FileID{b, a})
-	same(t, "without the tag", query(t, l, c.Query{NoTags: []c.TagID{tag}, Order: oldestFirst}), []c.FileID{b, cc})
-	same(t, "needs review", query(t, l, c.Query{NeedsReview: true}), []c.FileID{b})
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, tag, c.TagConfirmed))
+	testkit.Must(t, saveMerge(l, b, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tag, Confidence: 0.5}}}))
+	testkit.Same(t, "confirmed only by default", query(t, l, c.Query{AllTags: []c.TagID{tag}}), []c.FileID{a})
+	testkit.Same(t, "with suggestions", query(t, l, c.Query{AnyTags: []c.TagID{tag}, TagStates: []c.TagState{c.TagConfirmed, c.TagSuggested}}), []c.FileID{b, a})
+	testkit.Same(t, "without the tag", query(t, l, c.Query{NoTags: []c.TagID{tag}, Order: oldestFirst}), []c.FileID{b, cc})
+	testkit.Same(t, "needs review", query(t, l, c.Query{NeedsReview: true}), []c.FileID{b})
 
-	must(t, l.MarkMissing(ctx, []c.FileID{cc}))
-	same(t, "missing files are left out", query(t, l, c.Query{Order: oldestFirst}), []c.FileID{a, b})
-	same(t, "missing filter", query(t, l, c.Query{Missing: true}), []c.FileID{cc})
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{cc}))
+	testkit.Same(t, "missing files are left out", query(t, l, c.Query{Order: oldestFirst}), []c.FileID{a, b})
+	testkit.Same(t, "missing filter", query(t, l, c.Query{Missing: true}), []c.FileID{cc})
 
 	if _, err := l.QueryIDs(ctx, c.Query{SimilarTo: a}); !errors.Is(err, c.ErrNotSupported) {
 		t.Errorf("similarity: got %v, want c.ErrNotSupported", err)
@@ -278,21 +263,21 @@ func testQuery(t *testing.T, l Store) {
 
 func testDeletedFilesAreHiddenUntilFoundAgain(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
-	must(t, l.SetNote(ctx, 0, a, "keep me"))
-	must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0.Add(24*time.Hour)))
-	must(t, l.MarkDeleted(ctx, nil, t0))
+	testkit.Must(t, l.SetNote(ctx, 0, a, "keep me"))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0.Add(24*time.Hour)))
+	testkit.Must(t, l.MarkDeleted(ctx, nil, t0))
 
-	same(t, "a deleted file is left out", query(t, l, c.Query{Order: oldestFirst}), []c.FileID{b, cc})
-	must(t, l.MarkMissing(ctx, []c.FileID{a}))
-	same(t, "and is not among the missing ones", query(t, l, c.Query{Missing: true}), nil)
+	testkit.Same(t, "a deleted file is left out", query(t, l, c.Query{Order: oldestFirst}), []c.FileID{b, cc})
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{a}))
+	testkit.Same(t, "and is not among the missing ones", query(t, l, c.Query{Missing: true}), nil)
 	files, _ := l.Files(ctx, []c.FileID{a})
 	if len(files) != 1 || !files[0].DeletedAt.Equal(t0.Add(24*time.Hour)) || files[0].Note != "keep me" {
 		t.Fatalf("the deleted row lost something: %+v", files)
 	}
 
 	// Restored from the recycle bin: the next listing finds it at its path.
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0)}))
-	same(t, "a file found again is shown", query(t, l, c.Query{Order: oldestFirst}), []c.FileID{a, b, cc})
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0)}))
+	testkit.Same(t, "a file found again is shown", query(t, l, c.Query{Order: oldestFirst}), []c.FileID{a, b, cc})
 	files, _ = l.Files(ctx, []c.FileID{a})
 	if !files[0].DeletedAt.IsZero() || files[0].Note != "keep me" {
 		t.Errorf("the restored file: %+v", files[0])
@@ -303,9 +288,9 @@ func testSettingsAreKeptByKey(t *testing.T, l Store) {
 	if _, ok, err := l.Setting(ctx, "allowDelete"); ok || err != nil {
 		t.Fatalf("a setting never written: ok=%v err=%v", ok, err)
 	}
-	must(t, l.PutSetting(ctx, "allowDelete", "true"))
-	must(t, l.PutSetting(ctx, "theme", `"dark"`))
-	must(t, l.PutSetting(ctx, "allowDelete", "false"))
+	testkit.Must(t, l.PutSetting(ctx, "allowDelete", "true"))
+	testkit.Must(t, l.PutSetting(ctx, "theme", `"dark"`))
+	testkit.Must(t, l.PutSetting(ctx, "allowDelete", "false"))
 	if v, ok, err := l.Setting(ctx, "allowDelete"); v != "false" || !ok || err != nil {
 		t.Errorf("allowDelete = %q, %v, %v", v, ok, err)
 	}
@@ -323,11 +308,11 @@ func testSuggestionsNeverTouchTheOwnersDecisions(t *testing.T, l Store) {
 	if dup, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "Fresh"}); dup != fresh {
 		t.Errorf("the same name made a second tag")
 	}
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, yes, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{a}, no, c.TagRejected))
-	must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: old}}}))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, yes, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, no, c.TagRejected))
+	testkit.Must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: old}}}))
 
-	must(t, saveMerge(l, a, c.MergeResult{
+	testkit.Must(t, saveMerge(l, a, c.MergeResult{
 		Assignments: []c.TagAssignment{{Tag: yes}, {Tag: no}, {Tag: fresh}},
 		Review:      []c.ReviewItem{{Kind: c.ReviewUnresolved}},
 	}))
@@ -344,17 +329,17 @@ func testSuggestionsNeverTouchTheOwnersDecisions(t *testing.T, l Store) {
 	if len(items) != 1 || items[0].File != a {
 		t.Fatalf("review items: %+v", items)
 	}
-	must(t, l.ResolveReview(ctx, items[0].ID))
+	testkit.Must(t, l.ResolveReview(ctx, items[0].ID))
 }
 
 func testEvidenceIsReplacedByIdentity(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	row := c.Evidence{File: a, Producer: c.ProducerTagger, Model: "m1", Kind: c.EvidenceRawTags, Payload: []byte(`[1]`)}
-	must(t, l.PutEvidence(ctx, []c.Evidence{row}))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{row}))
 	row.Payload = []byte(`[2]`)
 	other := row
 	other.Model = "m2"
-	must(t, l.PutEvidence(ctx, []c.Evidence{row, other}))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{row, other}))
 	ev, _ := l.EvidenceFor(ctx, a)
 	if len(ev) != 2 || string(ev[0].Payload) != `[2]` {
 		t.Errorf("evidence: %+v", ev)
@@ -364,21 +349,21 @@ func testEvidenceIsReplacedByIdentity(t *testing.T, l Store) {
 func testPruneKeepsWhatCannotBeMadeAgain(t *testing.T, l Store) {
 	now := t0
 	l.SetClock(func() time.Time { return now })
-	must(t, l.UpsertScan(ctx, p("/keep/noted"), []c.ScanEntry{entry("n.png", 1, t0)}))
-	must(t, l.UpsertScan(ctx, p("/drop/plain"), []c.ScanEntry{entry("p.png", 1, t0)}))
-	must(t, l.UpsertScan(ctx, p("/lib/x"), []c.ScanEntry{entry("x.png", 1, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/keep/noted"), []c.ScanEntry{entry("n.png", 1, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/drop/plain"), []c.ScanEntry{entry("p.png", 1, t0)}))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/x"), []c.ScanEntry{entry("x.png", 1, t0)}))
 	ids := query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortName, Ascending: true}}}) // n, p, x
-	must(t, l.SetNote(ctx, 0, ids[0], "mine"))
+	testkit.Must(t, l.SetNote(ctx, 0, ids[0], "mine"))
 	lib, _ := l.EnsureDir(ctx, p("/lib"))
-	must(t, l.SetLibrary(ctx, lib.ID, true))
+	testkit.Must(t, l.SetLibrary(ctx, lib.ID, true))
 
 	now = t0.Add(48 * time.Hour)
 	_, err := l.EnsureDir(ctx, p("/recent"))
-	must(t, err)
+	testkit.Must(t, err)
 	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
-	must(t, err)
-	same(t, "removed", removed, []c.FileID{ids[1]})
-	same(t, "left", query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortName, Ascending: true}}}), []c.FileID{ids[0], ids[2]})
+	testkit.Must(t, err)
+	testkit.Same(t, "removed", removed, []c.FileID{ids[1]})
+	testkit.Same(t, "left", query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortName, Ascending: true}}}), []c.FileID{ids[0], ids[2]})
 	if hasDir(t, l, "drop", "plain") {
 		t.Errorf("the pruned folder is still stored")
 	}
@@ -392,35 +377,35 @@ func testSources(t *testing.T, l Store) {
 	markLibrary(t, l, "/lib") // sites and batches cover the library folders only
 
 	sid, err := l.PutSource(ctx, c.Source{Site: "example.test", PostURL: "https://example.test/post/1"})
-	must(t, err)
+	testkit.Must(t, err)
 	if again, _ := l.PutSource(ctx, c.Source{Site: "example.test", PostURL: "https://example.test/post/1", Author: "x"}); again != sid {
 		t.Errorf("the same post was stored twice")
 	}
-	must(t, l.LinkSource(ctx, a, sid))
-	must(t, l.LinkSource(ctx, a, sid))
+	testkit.Must(t, l.LinkSource(ctx, a, sid))
+	testkit.Must(t, l.LinkSource(ctx, a, sid))
 	src, _ := l.SourcesOf(ctx, a)
 	if len(src) != 1 || src[0].Author != "x" {
 		t.Errorf("sources: %+v", src)
 	}
-	same(t, "by site", query(t, l, c.Query{Site: "EXAMPLE.test"}), []c.FileID{a})
+	testkit.Same(t, "by site", query(t, l, c.Query{Site: "EXAMPLE.test"}), []c.FileID{a})
 
 	bid, _ := l.CreateBatch(ctx, c.Batch{Site: "example.test"}, []c.FileID{a, b, 999})
-	must(t, l.LabelBatch(ctx, 0, bid, "trip"))
+	testkit.Must(t, l.LabelBatch(ctx, 0, bid, "trip"))
 	bs, _ := l.Batches(ctx)
 	if len(bs) != 1 || bs[0].FileCount != 2 || bs[0].Label != "trip" {
 		t.Errorf("batches: %+v", bs)
 	}
-	same(t, "by batch", query(t, l, c.Query{Batch: bid, Order: oldestFirst}), []c.FileID{a, b})
+	testkit.Same(t, "by batch", query(t, l, c.Query{Batch: bid, Order: oldestFirst}), []c.FileID{a, b})
 }
 
 // hasDir walks the stored tree from the roots along the given names.
 func hasDir(t *testing.T, l Store, names ...string) bool {
 	t.Helper()
 	at, err := l.EnsureDir(ctx, p("/"))
-	must(t, err)
+	testkit.Must(t, err)
 	for _, name := range names {
 		kids, err := l.ChildDirs(ctx, at.ID)
-		must(t, err)
+		testkit.Must(t, err)
 		next := c.Dir{}
 		for _, k := range kids {
 			if strings.EqualFold(k.Name, name) {
@@ -438,10 +423,10 @@ func hasDir(t *testing.T, l Store, names ...string) bool {
 // testQueryUnprobed: the backlog asks for the files the worker has not read.
 func testQueryUnprobed(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
-	must(t, l.SetProbe(ctx, b, c.ProbeInfo{Width: 10, Format: "png"}))
-	same(t, "unprobed", query(t, l, c.Query{Unprobed: true, Order: oldestFirst}), []c.FileID{a, cc})
-	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0), entry("b.png", 99, t0.Add(time.Hour))}))
-	same(t, "a changed file is unprobed again", query(t, l, c.Query{Unprobed: true, Order: oldestFirst}), []c.FileID{a, b, cc})
+	testkit.Must(t, l.SetProbe(ctx, b, c.ProbeInfo{Width: 10, Format: "png"}))
+	testkit.Same(t, "unprobed", query(t, l, c.Query{Unprobed: true, Order: oldestFirst}), []c.FileID{a, cc})
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0), entry("b.png", 99, t0.Add(time.Hour))}))
+	testkit.Same(t, "a changed file is unprobed again", query(t, l, c.Query{Unprobed: true, Order: oldestFirst}), []c.FileID{a, b, cc})
 }
 
 // sortedFolder makes /sort with files of two kinds and several types, all
@@ -451,7 +436,7 @@ func sortedFolder(t *testing.T, l Store) map[string]c.FileID {
 	file := func(name string, kind c.MediaKind, size int64) c.ScanEntry {
 		return c.ScanEntry{Name: name, Kind: kind, Size: size, CreatedAt: t0, ModifiedAt: t0}
 	}
-	must(t, l.UpsertScan(ctx, p("/sort"), []c.ScanEntry{
+	testkit.Must(t, l.UpsertScan(ctx, p("/sort"), []c.ScanEntry{
 		file("b.PNG", c.KindImage, 30),
 		file("a.jpg", c.KindImage, 10),
 		file("c.mp4", c.KindVideo, 20),
@@ -470,14 +455,14 @@ func sortedFolder(t *testing.T, l Store) map[string]c.FileID {
 func testQueryByKeys(t *testing.T, l Store) {
 	f := sortedFolder(t, l)
 	by := func(order ...c.SortBy) []c.FileID { return query(t, l, c.Query{Order: order}) }
-	same(t, "by file type, A to Z", by(c.SortBy{Key: c.SortExt, Ascending: true}, c.SortBy{Key: c.SortName, Ascending: true}),
+	testkit.Same(t, "by file type, A to Z", by(c.SortBy{Key: c.SortExt, Ascending: true}, c.SortBy{Key: c.SortName, Ascending: true}),
 		[]c.FileID{f["README"], f["a.jpg"], f["c.mp4"], f["b.PNG"], f["d.png"]})
-	same(t, "kind, then largest first", by(c.SortBy{Key: c.SortKind, Ascending: true}, c.SortBy{Key: c.SortSize}),
+	testkit.Same(t, "kind, then largest first", by(c.SortBy{Key: c.SortKind, Ascending: true}, c.SortBy{Key: c.SortSize}),
 		[]c.FileID{f["b.PNG"], f["d.png"], f["a.jpg"], f["README"], f["c.mp4"]})
-	same(t, "a tie falls to the ID, in the last key's direction",
+	testkit.Same(t, "a tie falls to the ID, in the last key's direction",
 		by(c.SortBy{Key: c.SortSize, Ascending: true}),
 		[]c.FileID{f["README"], f["a.jpg"], f["d.png"], f["c.mp4"], f["b.PNG"]})
-	same(t, "a key used twice counts once, and a fourth key is left out",
+	testkit.Same(t, "a key used twice counts once, and a fourth key is left out",
 		by(c.SortBy{Key: c.SortKind, Ascending: true}, c.SortBy{Key: c.SortKind}, c.SortBy{Key: c.SortSize},
 			c.SortBy{Key: c.SortCreated}, c.SortBy{Key: c.SortName}),
 		[]c.FileID{f["b.PNG"], f["d.png"], f["a.jpg"], f["README"], f["c.mp4"]})
@@ -487,7 +472,7 @@ func testQueryByKeys(t *testing.T, l Store) {
 // the order's first key, or none when that key is not a date.
 func testQueryDated(t *testing.T, l Store) {
 	changed := t0.Add(24 * time.Hour)
-	must(t, l.UpsertScan(ctx, p("/dated"), []c.ScanEntry{
+	testkit.Must(t, l.UpsertScan(ctx, p("/dated"), []c.ScanEntry{
 		{Name: "old.png", Kind: c.KindImage, Size: 1, CreatedAt: t0, ModifiedAt: changed},
 		{Name: "new.png", Kind: c.KindImage, Size: 2, CreatedAt: t0.Add(time.Hour), ModifiedAt: t0},
 	}))
@@ -495,7 +480,7 @@ func testQueryDated(t *testing.T, l Store) {
 		t.Helper()
 		q := c.Query{Order: order}
 		got, err := l.QueryDated(ctx, q)
-		must(t, err)
+		testkit.Must(t, err)
 		ids := query(t, l, q)
 		if len(got) != len(ids) || len(got) != len(want) {
 			t.Fatalf("%s: %d dated, %d IDs, want %d", what, len(got), len(ids), len(want))
@@ -513,26 +498,26 @@ func testQueryDated(t *testing.T, l Store) {
 
 func testDirOrder(t *testing.T, l Store) {
 	d, err := l.EnsureDir(ctx, p("/lib/a"))
-	must(t, err)
+	testkit.Must(t, err)
 	if len(d.Order) != 0 {
 		t.Fatalf("a new folder has an order: %v", d.Order)
 	}
 	want := []c.SortBy{{Key: c.SortKind, Ascending: true}, {Key: c.SortCreated}}
-	must(t, l.SetDirOrder(ctx, d.ID, append(want, c.SortBy{Key: "nonsense"})))
+	testkit.Must(t, l.SetDirOrder(ctx, d.ID, append(want, c.SortBy{Key: "nonsense"})))
 	got, err := l.Dir(ctx, d.ID)
-	must(t, err)
+	testkit.Must(t, err)
 	if !reflect.DeepEqual(got.Order, want) {
 		t.Errorf("stored %v, read back %v", want, got.Order)
 	}
 	parent, err := l.EnsureDir(ctx, p("/lib"))
-	must(t, err)
+	testkit.Must(t, err)
 	if kids, _ := l.ChildDirs(ctx, parent.ID); len(kids) != 1 || !reflect.DeepEqual(kids[0].Order, want) {
 		t.Errorf("the folder in its parent's list: %+v", kids)
 	}
 	if len(parent.Order) != 0 {
 		t.Errorf("the parent took the order: %v", parent.Order)
 	}
-	must(t, l.SetDirOrder(ctx, d.ID, nil))
+	testkit.Must(t, l.SetDirOrder(ctx, d.ID, nil))
 	if got, _ := l.Dir(ctx, d.ID); len(got.Order) != 0 {
 		t.Errorf("after giving it back to the default: %v", got.Order)
 	}
@@ -548,7 +533,7 @@ func checkContentEvidence(t *testing.T, l Store, a, b c.FileID) {
 	t.Helper()
 	producers := func(file c.FileID) []string {
 		rows, err := l.EvidenceFor(ctx, file)
-		must(t, err)
+		testkit.Must(t, err)
 		out := make([]string, 0, len(rows))
 		for _, r := range rows {
 			out = append(out, r.Producer)
@@ -574,15 +559,15 @@ func testMissingFilesAreRemovedByHand(t *testing.T, l Store) {
 		t.Fatalf("a listed file has no time it was seen: %+v", files[0])
 	}
 	seen := files[0].SeenAt
-	must(t, l.MarkMissing(ctx, []c.FileID{a}))
-	must(t, l.SetNote(ctx, 0, a, "gone"))
-	must(t, l.PutEvidence(ctx, []c.Evidence{{File: a, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerSidecar, Kind: c.EvidenceRawTags, Payload: []byte(`[]`)}}))
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{a}))
+	testkit.Must(t, l.SetNote(ctx, 0, a, "gone"))
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{{File: a, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerSidecar, Kind: c.EvidenceRawTags, Payload: []byte(`[]`)}}))
 	if f, _ := l.Files(ctx, []c.FileID{a}); !f[0].SeenAt.Equal(seen) {
 		t.Errorf("a missing file lost when it was last seen: %v, want %v", f[0].SeenAt, seen)
 	}
 
 	gone, err := l.RemoveMissing(ctx, []c.FileID{a, b, 9999})
-	must(t, err)
+	testkit.Must(t, err)
 	if !slices.Equal(gone, []c.FileID{a}) {
 		t.Errorf("removed %v, want only the missing file %d", gone, a)
 	}
@@ -605,17 +590,17 @@ func testExistingFilesAreTheRowsThatAreLeft(t *testing.T, l Store) {
 	existing := func(ids ...c.FileID) []c.FileID {
 		t.Helper()
 		got, err := l.ExistingFiles(ctx, ids)
-		must(t, err)
+		testkit.Must(t, err)
 		return got
 	}
-	same(t, "nothing asked", existing(), nil)
-	same(t, "all there, in order of ID", existing(cc, 9999, a, b), []c.FileID{a, b, cc})
-	must(t, l.MarkMissing(ctx, []c.FileID{a, b}))
-	must(t, l.MarkDeleted(ctx, []c.FileID{cc}, t0))
-	same(t, "missing and deleted", existing(a, b, cc), []c.FileID{a, b, cc})
+	testkit.Same(t, "nothing asked", existing(), nil)
+	testkit.Same(t, "all there, in order of ID", existing(cc, 9999, a, b), []c.FileID{a, b, cc})
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{a, b}))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{cc}, t0))
+	testkit.Same(t, "missing and deleted", existing(a, b, cc), []c.FileID{a, b, cc})
 	_, err := l.RemoveMissing(ctx, []c.FileID{a})
-	must(t, err)
-	same(t, "after a removal", existing(a, b, cc), []c.FileID{b, cc})
+	testkit.Must(t, err)
+	testkit.Same(t, "after a removal", existing(a, b, cc), []c.FileID{b, cc})
 }
 
 // testExcludedFolderLeavesTheLibrary: a mark takes a folder and everything
@@ -626,8 +611,8 @@ func testExcludedFolderLeavesTheLibrary(t *testing.T, l Store) {
 	root, _ := l.EnsureDir(ctx, p("/lib/a"))
 	deep, _ := l.EnsureDir(ctx, p("/lib/a/deep"))
 	below, _ := l.EnsureDir(ctx, p("/lib/a/deep/below"))
-	must(t, l.SetLibrary(ctx, root.ID, true))
-	must(t, l.SetExcluded(ctx, deep.ID, c.ExcludedByIgnore))
+	testkit.Must(t, l.SetLibrary(ctx, root.ID, true))
+	testkit.Must(t, l.SetExcluded(ctx, deep.ID, c.ExcludedByIgnore))
 
 	for _, d := range []c.Dir{deep, below} {
 		if got, _ := l.Dir(ctx, d.ID); got.Library {
@@ -651,7 +636,7 @@ func testExcludedFolderLeavesTheLibrary(t *testing.T, l Store) {
 		t.Errorf("excluded folders: %+v", got)
 	}
 
-	must(t, l.SetExcluded(ctx, deep.ID, ""))
+	testkit.Must(t, l.SetExcluded(ctx, deep.ID, ""))
 	if got, _ := l.Dir(ctx, below.ID); !got.Library {
 		t.Errorf("clearing the mark did not bring the folder back")
 	}
@@ -662,18 +647,18 @@ func testExcludedFolderLeavesTheLibrary(t *testing.T, l Store) {
 
 func testDirShows(t *testing.T, l Store) {
 	d, err := l.EnsureDir(ctx, p("/lib/a"))
-	must(t, err)
+	testkit.Must(t, err)
 	if d.Shows != "" {
 		t.Fatalf("a new folder shows %q, want every kind", d.Shows)
 	}
-	must(t, l.SetDirShows(ctx, d.ID, c.ShowsMedia))
+	testkit.Must(t, l.SetDirShows(ctx, d.ID, c.ShowsMedia))
 	got, err := l.Dir(ctx, d.ID)
-	must(t, err)
+	testkit.Must(t, err)
 	if got.Shows != c.ShowsMedia {
 		t.Errorf("stored media, read back %q", got.Shows)
 	}
 	parent, err := l.EnsureDir(ctx, p("/lib"))
-	must(t, err)
+	testkit.Must(t, err)
 	if kids, _ := l.ChildDirs(ctx, parent.ID); len(kids) != 1 || kids[0].Shows != c.ShowsMedia {
 		t.Errorf("the folder in its parent's list: %+v", kids)
 	}
@@ -683,12 +668,12 @@ func testDirShows(t *testing.T, l Store) {
 	if again, _ := l.EnsureDir(ctx, p("/lib/a")); again.Shows != c.ShowsMedia {
 		t.Errorf("opened again: %q", again.Shows)
 	}
-	must(t, l.SetDirShows(ctx, d.ID, "nonsense"))
+	testkit.Must(t, l.SetDirShows(ctx, d.ID, "nonsense"))
 	if got, _ := l.Dir(ctx, d.ID); got.Shows != "" {
 		t.Errorf("an unknown filter is every kind: %q", got.Shows)
 	}
-	must(t, l.SetDirShows(ctx, d.ID, c.ShowsOther))
-	must(t, l.SetDirShows(ctx, d.ID, ""))
+	testkit.Must(t, l.SetDirShows(ctx, d.ID, c.ShowsOther))
+	testkit.Must(t, l.SetDirShows(ctx, d.ID, ""))
 	if got, _ := l.Dir(ctx, d.ID); got.Shows != "" {
 		t.Errorf("after going back to every kind: %q", got.Shows)
 	}
@@ -701,16 +686,16 @@ func testPruneSparesLibraryAndOpenFolders(t *testing.T, l Store) {
 	now := t0
 	l.SetClock(func() time.Time { return now })
 	for _, dir := range []string{"/lib/skip", "/tab/below", "/old"} {
-		must(t, l.UpsertScan(ctx, p(dir), []c.ScanEntry{entry("a.png", 1, t0)}))
+		testkit.Must(t, l.UpsertScan(ctx, p(dir), []c.ScanEntry{entry("a.png", 1, t0)}))
 	}
 	lib, _ := l.EnsureDir(ctx, p("/lib"))
-	must(t, l.SetLibrary(ctx, lib.ID, true))
+	testkit.Must(t, l.SetLibrary(ctx, lib.ID, true))
 	skip, _ := l.EnsureDir(ctx, p("/lib/skip"))
-	must(t, l.SetExcluded(ctx, skip.ID, c.ExcludedByPattern))
+	testkit.Must(t, l.SetExcluded(ctx, skip.ID, c.ExcludedByPattern))
 
 	now = t0.Add(48 * time.Hour)
 	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), []string{p("/TAB")}) // any case
-	must(t, err)
+	testkit.Must(t, err)
 	if len(removed) != 1 {
 		t.Errorf("removed %v, want only the file of /old", removed)
 	}
@@ -726,23 +711,23 @@ func testPruneSparesLibraryAndOpenFolders(t *testing.T, l Store) {
 
 func testSentLog(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
-	must(t, l.RecordSent(ctx, c.SentRecord{File: a, Producer: "tagger", Host: "api.example.test", What: "image", At: t0}))
-	must(t, l.RecordSent(ctx, c.SentRecord{File: b, Producer: "tagger", Host: "api.example.test", What: "md5", At: t0}))
-	must(t, l.RecordSent(ctx, c.SentRecord{File: a, Producer: "sources", Host: "pixiv.net", What: "post url", At: t0.Add(time.Hour)}))
+	testkit.Must(t, l.RecordSent(ctx, c.SentRecord{File: a, Producer: "tagger", Host: "api.example.test", What: "image", At: t0}))
+	testkit.Must(t, l.RecordSent(ctx, c.SentRecord{File: b, Producer: "tagger", Host: "api.example.test", What: "md5", At: t0}))
+	testkit.Must(t, l.RecordSent(ctx, c.SentRecord{File: a, Producer: "sources", Host: "pixiv.net", What: "post url", At: t0.Add(time.Hour)}))
 	if err := l.RecordSent(ctx, c.SentRecord{File: 999, Producer: "tagger", Host: "x", What: "image"}); err == nil {
 		t.Errorf("a record of an unknown file was stored")
 	}
 	got, err := l.SentFor(ctx, a)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 2 || got[0].What != "image" || got[1].Host != "pixiv.net" || !got[1].At.Equal(t0.Add(time.Hour)) || got[0].File != a {
 		t.Errorf("sent for a: %+v", got)
 	}
 	if none, _ := l.SentFor(ctx, 999); len(none) != 0 {
 		t.Errorf("sent for an unknown file: %+v", none)
 	}
-	must(t, l.MarkMissing(ctx, []c.FileID{a}))
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{a}))
 	_, err = l.RemoveMissing(ctx, []c.FileID{a})
-	must(t, err)
+	testkit.Must(t, err)
 	if gone, _ := l.SentFor(ctx, a); len(gone) != 0 {
 		t.Errorf("the log outlived its file: %+v", gone)
 	}
@@ -757,7 +742,7 @@ func testSentLog(t *testing.T, l Store) {
 func testSentManySummaryAndPrune(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
 	day := 24 * time.Hour
-	must(t, l.RecordSents(ctx, []c.SentRecord{
+	testkit.Must(t, l.RecordSents(ctx, []c.SentRecord{
 		{File: a, Producer: "mcp", Host: "Claude Desktop", What: "facts", At: t0},
 		{File: a, Producer: "mcp", Host: "Claude Desktop", What: "thumbnail", At: t0.Add(day)},
 		{File: b, Producer: "mcp", Host: "Claude Desktop", What: "facts", At: t0.Add(day)},
@@ -769,7 +754,7 @@ func testSentManySummaryAndPrune(t *testing.T, l Store) {
 		t.Errorf("sent for a: %+v", got)
 	}
 	sum, err := l.SentSummary(ctx, "mcp", t0)
-	must(t, err)
+	testkit.Must(t, err)
 	want := []c.SentCount{{Host: "Claude Desktop", Files: 2}, {Host: "Claude Code", Files: 1}}
 	if !slices.Equal(sum, want) {
 		t.Errorf("summary: %+v, want %+v", sum, want)
@@ -778,23 +763,23 @@ func testSentManySummaryAndPrune(t *testing.T, l Store) {
 		t.Errorf("summary since the third day: %+v", later)
 	}
 	n, err := l.PruneSent(ctx, t0.Add(day))
-	must(t, err)
+	testkit.Must(t, err)
 	if n != 1 {
 		t.Errorf("pruned %d rows, want the one before the second day", n)
 	}
 	if got, _ := l.SentFor(ctx, a); len(got) != 1 || got[0].What != "thumbnail" {
 		t.Errorf("after the prune, sent for a: %+v", got)
 	}
-	must(t, l.RecordSents(ctx, nil))
+	testkit.Must(t, l.RecordSents(ctx, nil))
 }
 
 // NotUnder leaves out a folder and everything below it, and nothing else.
 func testQueryNotUnder(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
 	top, err := l.DirByPath(ctx, p("/lib/a"))
-	must(t, err)
+	testkit.Must(t, err)
 	deep, err := l.DirByPath(ctx, p("/lib/a/deep"))
-	must(t, err)
+	testkit.Must(t, err)
 	all := c.Query{Dirs: []c.DirID{top.ID}, Recursive: true, InLibrary: true, Order: oldestFirst}
 	if got := query(t, l, all); !slices.Equal(got, []c.FileID{a, b, cc}) {
 		t.Fatalf("every file: %v", got)

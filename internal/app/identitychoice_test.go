@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"path/filepath"
 	"testing"
 	"time"
@@ -87,8 +86,7 @@ func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 	if left, _ := lib.IdentityChoices(); len(left) != 0 {
 		t.Errorf("choices left: %+v", left)
 	}
-	var apiErr *api.APIError
-	if err := lib.ResolveIdentityChoice(int64(found), 0); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonChoiceUnknown {
+	if err := lib.ResolveIdentityChoice(int64(found), 0); reason(err) != api.ReasonChoiceUnknown {
 		t.Errorf("a choice made twice: %v", err)
 	}
 }

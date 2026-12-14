@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -21,7 +23,7 @@ var sequenceLabelTests = map[string]func(*testing.T, Store){
 func labels(t *testing.T, l Store) []c.SequenceLabel {
 	t.Helper()
 	got, err := l.SequenceLabels(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	return got
 }
 
@@ -31,7 +33,7 @@ func testSequenceLabelsAreKeptInOrder(t *testing.T, l Store) {
 		{A: b, B: a, Same: true, Source: c.LabelConfirm, At: t0, Finder: "rules@3", Features: `{"features":[1,0]}`},
 		{A: a, B: cc, Source: c.LabelNotStep, Missed: true, At: t0},
 	}
-	must(t, l.RecordSequenceLabels(ctx, 0, in))
+	testkit.Must(t, l.RecordSequenceLabels(ctx, 0, in))
 	want := []c.SequenceLabel{
 		{A: min(a, b), B: max(a, b), Same: true, Source: c.LabelConfirm, At: t0, Finder: "rules@3", Features: `{"features":[1,0]}`},
 		{A: min(a, cc), B: max(a, cc), Source: c.LabelNotStep, Missed: true, At: t0, Features: "{}"},
@@ -69,20 +71,20 @@ func testSequenceLabelsFollowTheirAnswersUndo(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
 	id := makeSeq(t, l, "s", steps(a, b, cc))
 	step := newStep(t, l, "sequence.not_sequence")
-	must(t, l.RejectSequence(ctx, step, id))
-	must(t, l.RecordSequenceLabels(ctx, step, []c.SequenceLabel{
+	testkit.Must(t, l.RejectSequence(ctx, step, id))
+	testkit.Must(t, l.RecordSequenceLabels(ctx, step, []c.SequenceLabel{
 		{A: a, B: b, Source: c.LabelNotSequence, At: t0}, {A: a, B: cc, Source: c.LabelNotSequence, At: t0},
 	}))
 	if got := labels(t, l); len(got) != 2 {
 		t.Fatalf("labels: %+v", got)
 	}
 	res, err := l.UndoStep(ctx, step)
-	must(t, err)
+	testkit.Must(t, err)
 	if got := labels(t, l); len(got) != 0 || res.State != c.StepUndone {
 		t.Errorf("undone, the labels stay: %+v", got)
 	}
 	_, err = l.RedoStep(ctx, step)
-	must(t, err)
+	testkit.Must(t, err)
 	if got := labels(t, l); len(got) != 2 || got[0].Source != c.LabelNotSequence {
 		t.Errorf("done again: %+v", got)
 	}
@@ -90,12 +92,12 @@ func testSequenceLabelsFollowTheirAnswersUndo(t *testing.T, l Store) {
 
 func testSequenceLabelsGoWithTheirFiles(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
-	must(t, l.RecordSequenceLabels(ctx, 0, []c.SequenceLabel{
+	testkit.Must(t, l.RecordSequenceLabels(ctx, 0, []c.SequenceLabel{
 		{A: a, B: b, Same: true, Source: c.LabelMakeSequence, At: t0}, {A: b, B: cc, Same: true, Source: c.LabelMakeSequence, At: t0},
 	}))
-	must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0))
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0))
 	_, err := l.PurgeDeleted(ctx, t0.Add(time.Hour))
-	must(t, err)
+	testkit.Must(t, err)
 	if got := labels(t, l); len(got) != 1 || got[0].A != min(b, cc) {
 		t.Errorf("after the file went: %+v", got)
 	}

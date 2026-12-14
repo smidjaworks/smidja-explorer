@@ -33,14 +33,10 @@ func TestStandInsGoAfterTheirLastUse(t *testing.T) {
 		t.Fatalf("a stand-in in use was removed: %v", err)
 	}
 	doneAgain()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if _, err := os.Stat(first.Path); errors.Is(err, os.ErrNotExist) {
-			return
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	t.Error("an unused stand-in was kept past its time")
+	apptest.EventuallyWithin(t, 5*time.Second, "an unused stand-in gone past its time", func() bool {
+		_, err := os.Stat(first.Path)
+		return errors.Is(err, os.ErrNotExist)
+	})
 }
 
 func TestStandInsOverTheCapGoOldestFirst(t *testing.T) {

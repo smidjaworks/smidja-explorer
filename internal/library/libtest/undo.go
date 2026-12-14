@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 )
 
@@ -40,17 +42,17 @@ func testAnImportsCopiesWaitForTags(t *testing.T, l Store) {
 	tags := makeTags(t, l, "x", "y", "z")
 	x, y, z := tags[0], tags[1], tags[2]
 	a, b, empty := p("/lib/in/a.png"), p("/lib/in/b.png"), p("/lib/in/c.png")
-	must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: b, Tags: []c.TagID{y, x}}, {Path: a, Tags: []c.TagID{x}}, {Path: empty, Tags: []c.TagID{9999}}}))
-	must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: a, Tags: []c.TagID{z, x}}}))
+	testkit.Must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: b, Tags: []c.TagID{y, x}}, {Path: a, Tags: []c.TagID{x}}, {Path: empty, Tags: []c.TagID{9999}}}))
+	testkit.Must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: a, Tags: []c.TagID{z, x}}}))
 	got, err := l.ImportTaggings(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	want := []c.ImportTagging{{Path: a, Tags: []c.TagID{x, z}}, {Path: b, Tags: []c.TagID{x, y}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("kept\n got %+v\nwant %+v", got, want)
 	}
-	must(t, l.DropImportTaggings(ctx, []string{a, p("/lib/in/never.png")}))
+	testkit.Must(t, l.DropImportTaggings(ctx, []string{a, p("/lib/in/never.png")}))
 	got, err = l.ImportTaggings(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if !reflect.DeepEqual(got, want[1:]) {
 		t.Errorf("after the drop: %+v", got)
 	}
@@ -62,17 +64,17 @@ func testAnImportsCopiesFollowTheirTags(t *testing.T, l Store) {
 	tags := makeTags(t, l, "x", "y", "z")
 	x, y, z := tags[0], tags[1], tags[2]
 	a, b := p("/lib/in/a.png"), p("/lib/in/b.png")
-	must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: a, Tags: []c.TagID{x, y}}, {Path: b, Tags: []c.TagID{x, z}}}))
-	must(t, l.MergeTags(ctx, 0, x, y))
+	testkit.Must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: a, Tags: []c.TagID{x, y}}, {Path: b, Tags: []c.TagID{x, z}}}))
+	testkit.Must(t, l.MergeTags(ctx, 0, x, y))
 	got, err := l.ImportTaggings(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	want := []c.ImportTagging{{Path: a, Tags: []c.TagID{y}}, {Path: b, Tags: []c.TagID{y, z}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("after the merge\n got %+v\nwant %+v", got, want)
 	}
-	must(t, l.DeleteTag(ctx, 0, y))
+	testkit.Must(t, l.DeleteTag(ctx, 0, y))
 	got, err = l.ImportTaggings(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	if want := []c.ImportTagging{{Path: b, Tags: []c.TagID{z}}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("after the delete\n got %+v\nwant %+v", got, want)
 	}
@@ -107,39 +109,39 @@ func stateOf(t *testing.T, l Store, files []c.FileID) libraryState {
 	var s libraryState
 	var err error
 	s.Tags, err = l.Tags(ctx, "")
-	must(t, err)
+	testkit.Must(t, err)
 	s.Aliases, err = l.Aliases(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	s.Links, err = l.TagLinks(ctx, nil)
-	must(t, err)
+	testkit.Must(t, err)
 	s.Pictures = tagPictures(t, l)
 	s.NotDupes, err = l.NotDuplicates(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	s.Ignored, err = l.IgnoredNames(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	s.Answers, err = l.DuplicateAnswers(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	s.Batches, err = l.Batches(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	s.Collections, err = l.Collections(ctx, c.NsfwAll)
-	must(t, err)
+	testkit.Must(t, err)
 	s.Views, err = l.Views(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	s.Apart, err = l.FacesApart(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	s.Hidden, err = l.FacesHidden(ctx)
-	must(t, err)
+	testkit.Must(t, err)
 	s.Marks, err = l.FaceMarks(ctx, files)
-	must(t, err)
+	testkit.Must(t, err)
 	s.Assigned, s.Notes, s.InThem = map[c.FileID][]c.TagAssignment{}, map[c.FileID]string{}, map[c.CollectionID][]c.FileID{}
 	s.Faces = map[c.FileID][]c.TagFace{}
 	for _, f := range files {
 		s.Assigned[f], err = l.Assignments(ctx, f)
-		must(t, err)
+		testkit.Must(t, err)
 		s.Faces[f], err = l.FileTagFaces(ctx, f)
-		must(t, err)
+		testkit.Must(t, err)
 		rows, err := l.Files(ctx, []c.FileID{f})
-		must(t, err)
+		testkit.Must(t, err)
 		for _, r := range rows {
 			s.Notes[f] = r.Note
 		}
@@ -165,7 +167,7 @@ func sequencesOf(t *testing.T, l Store, files []c.FileID) ([]c.Sequence, []c.Dup
 		}
 	}
 	nots, err := l.SequenceNots(ctx, files)
-	must(t, err)
+	testkit.Must(t, err)
 	return out, nots
 }
 
@@ -173,7 +175,7 @@ func sequencesOf(t *testing.T, l Store, files []c.FileID) ([]c.Sequence, []c.Dup
 func newStep(t *testing.T, l Store, action string) c.StepID {
 	t.Helper()
 	id, err := l.NewStep(ctx, c.StepInfo{Action: action, Args: map[string]string{"name": action}, Files: 1})
-	must(t, err)
+	testkit.Must(t, err)
 	return id
 }
 
@@ -183,13 +185,13 @@ func roundTrip(t *testing.T, l Store, files []c.FileID, action string, change fu
 	t.Helper()
 	before := stateOf(t, l, files)
 	step := newStep(t, l, action)
-	must(t, change(step))
+	testkit.Must(t, change(step))
 	after := stateOf(t, l, files)
 	if reflect.DeepEqual(before, after) {
 		t.Fatalf("%s changed nothing", action)
 	}
 	res, err := l.UndoStep(ctx, step)
-	must(t, err)
+	testkit.Must(t, err)
 	if res.State != c.StepUndone {
 		t.Fatalf("%s undone: %+v", action, res)
 	}
@@ -197,7 +199,7 @@ func roundTrip(t *testing.T, l Store, files []c.FileID, action string, change fu
 		t.Errorf("%s undone:\n got %+v\nwant %+v", action, got, before)
 	}
 	res, err = l.RedoStep(ctx, step)
-	must(t, err)
+	testkit.Must(t, err)
 	if res.State != c.StepDone {
 		t.Fatalf("%s done again: %+v", action, res)
 	}
@@ -230,24 +232,24 @@ func undoSetUp(t *testing.T, l Store) undoFixture {
 		name string
 	}{{&f.x, "rim light"}, {&f.y, "rim lite"}, {&f.z, "sketch"}, {&f.w, "lining"}} {
 		*tag.id, err = l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: tag.name})
-		must(t, err)
+		testkit.Must(t, err)
 	}
-	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "rimlight", Tag: f.x}))
+	testkit.Must(t, l.PutAlias(ctx, 0, c.Alias{Text: "rimlight", Tag: f.x}))
 	f.hero, err = l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "hero"})
-	must(t, err)
+	testkit.Must(t, err)
 	for _, name := range []string{"saga", "tales"} {
 		id, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagSeries, Name: name})
-		must(t, err)
+		testkit.Must(t, err)
 		f.sagas = append(f.sagas, id)
 	}
-	must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: f.y, Confidence: 0.8, Producers: []string{"tagger"}}}}))
-	must(t, l.SetState(ctx, 0, []c.FileID{b}, f.y, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, []c.FileID{cc}, f.w, c.TagConfirmed))
+	testkit.Must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: f.y, Confidence: 0.8, Producers: []string{"tagger"}}}}))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{b}, f.y, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{cc}, f.w, c.TagConfirmed))
 	f.batch, err = l.CreateBatch(ctx, c.Batch{Site: "pixiv"}, []c.FileID{a, b})
-	must(t, err)
+	testkit.Must(t, err)
 	f.coll = newCollection(t, l, "Coats").ID
 	_, err = l.AddToCollection(ctx, 0, f.coll, []c.FileID{a, b})
-	must(t, err)
+	testkit.Must(t, err)
 	f.viewSaved = saveView(t, l, "Armour", "")
 	return f
 }
@@ -324,7 +326,7 @@ func testEveryStepIsUndoneAndDoneAgain(t *testing.T, l Store) {
 	}
 	// "Hands" is there, done again; a view after it moves before it.
 	moved, err := l.SaveView(ctx, 0, c.SavedView{Name: "Second"})
-	must(t, err)
+	testkit.Must(t, err)
 	roundTrip(t, l, f.files, "view.move", func(s c.StepID) error { return l.MoveView(ctx, s, moved.ID, 0) })
 	second := newCollection(t, l, "Second")
 	roundTrip(t, l, f.files, "collection.move", func(s c.StepID) error { return l.MoveCollection(ctx, s, second.ID, 1) })
@@ -334,7 +336,7 @@ func testEveryStepIsUndoneAndDoneAgain(t *testing.T, l Store) {
 func sequenceID(t *testing.T, l Store, file c.FileID) c.SequenceID {
 	t.Helper()
 	s, ok, err := l.SequenceOf(ctx, file)
-	must(t, err)
+	testkit.Must(t, err)
 	if !ok {
 		t.Fatalf("file %d is in no sequence", file)
 	}
@@ -344,13 +346,13 @@ func sequenceID(t *testing.T, l Store, file c.FileID) c.SequenceID {
 func testStepsAreListedNewestFirst(t *testing.T, l Store) {
 	f := undoSetUp(t, l)
 	first := newStep(t, l, "file.note")
-	must(t, l.SetNote(ctx, first, f.files[0], "one"))
+	testkit.Must(t, l.SetNote(ctx, first, f.files[0], "one"))
 	empty := newStep(t, l, "file.note")
-	must(t, l.SetNote(ctx, empty, f.files[0], "one")) // writes nothing new
+	testkit.Must(t, l.SetNote(ctx, empty, f.files[0], "one")) // writes nothing new
 	second := newStep(t, l, "tags.add")
-	must(t, l.SetState(ctx, second, f.files, f.x, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, second, f.files, f.x, c.TagConfirmed))
 	steps, err := l.Steps(ctx, 10)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(steps) != 2 || steps[0].ID != second || steps[1].ID != first {
 		t.Fatalf("steps: %+v; a step that wrote nothing is not listed", steps)
 	}
@@ -359,9 +361,9 @@ func testStepsAreListedNewestFirst(t *testing.T, l Store) {
 		t.Errorf("the step: %+v", s)
 	}
 	_, err = l.UndoStep(ctx, second)
-	must(t, err)
+	testkit.Must(t, err)
 	steps, err = l.Steps(ctx, 1)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(steps) != 1 || steps[0].State != c.StepUndone || !steps[0].Undone.Equal(t0) {
 		t.Errorf("after an undo, at most one: %+v", steps)
 	}
@@ -376,12 +378,12 @@ func testStepsAreListedNewestFirst(t *testing.T, l Store) {
 func testANewStepEndsTheRedoLine(t *testing.T, l Store) {
 	f := undoSetUp(t, l)
 	s := newStep(t, l, "file.note")
-	must(t, l.SetNote(ctx, s, f.files[0], "one"))
+	testkit.Must(t, l.SetNote(ctx, s, f.files[0], "one"))
 	_, err := l.UndoStep(ctx, s)
-	must(t, err)
+	testkit.Must(t, err)
 	newStep(t, l, "tags.add")
 	steps, err := l.Steps(ctx, 10)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(steps) != 0 {
 		t.Errorf("the undone step stayed: %+v", steps)
 	}
@@ -396,7 +398,7 @@ func testUndoKeepsFiftyStepsOrThirtyDays(t *testing.T, l Store) {
 	l.SetClock(func() time.Time { return now })
 	note := func(i int) c.StepID {
 		s := newStep(t, l, "file.note")
-		must(t, l.SetNote(ctx, s, f.files[0], time.Duration(i).String()))
+		testkit.Must(t, l.SetNote(ctx, s, f.files[0], time.Duration(i).String()))
 		return s
 	}
 	var ids []c.StepID
@@ -405,7 +407,7 @@ func testUndoKeepsFiftyStepsOrThirtyDays(t *testing.T, l Store) {
 		ids = append(ids, note(i))
 	}
 	steps, err := l.Steps(ctx, 1000)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(steps) != c.UndoKeep || steps[0].ID != ids[len(ids)-1] || steps[c.UndoKeep-1].ID != ids[10] {
 		t.Fatalf("kept %d steps, want the newest %d", len(steps), c.UndoKeep)
 	}
@@ -415,7 +417,7 @@ func testUndoKeepsFiftyStepsOrThirtyDays(t *testing.T, l Store) {
 	now = t0.Add(c.UndoAge + 30*time.Minute)
 	note(0)
 	steps, err = l.Steps(ctx, 1000)
-	must(t, err)
+	testkit.Must(t, err)
 	// Minutes 10 to 29 are older than 30 days now; 30 to 59 and the new one stay.
 	if len(steps) != 31 {
 		t.Errorf("after 30 days %d steps are left, want 31", len(steps))
@@ -426,7 +428,7 @@ func testUndoKeepsFiftyStepsOrThirtyDays(t *testing.T, l Store) {
 		}
 	}
 	n, err := l.DropSteps(ctx, now.Add(time.Hour), 1000)
-	must(t, err)
+	testkit.Must(t, err)
 	if steps, _ := l.Steps(ctx, 1000); len(steps) != 0 || n == 0 {
 		t.Errorf("DropSteps left %d, dropped %d", len(steps), n)
 	}
@@ -435,11 +437,11 @@ func testUndoKeepsFiftyStepsOrThirtyDays(t *testing.T, l Store) {
 func testUndoRefusesAfterAnOutsideChange(t *testing.T, l Store) {
 	f := undoSetUp(t, l)
 	s := newStep(t, l, "tags.add")
-	must(t, l.SetState(ctx, s, f.files, f.x, c.TagConfirmed))
-	must(t, l.SetState(ctx, 0, f.files[:1], f.x, c.TagRejected)) // outside the log
+	testkit.Must(t, l.SetState(ctx, s, f.files, f.x, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, 0, f.files[:1], f.x, c.TagRejected)) // outside the log
 	before := stateOf(t, l, f.files)
 	res, err := l.UndoStep(ctx, s)
-	must(t, err)
+	testkit.Must(t, err)
 	if res.State != c.StepBlocked || res.Reason != c.UndoChanged {
 		t.Errorf("undo after an outside change: %+v", res)
 	}
@@ -447,7 +449,7 @@ func testUndoRefusesAfterAnOutsideChange(t *testing.T, l Store) {
 		t.Errorf("a blocked undo changed rows")
 	}
 	steps, err := l.Steps(ctx, 1)
-	must(t, err)
+	testkit.Must(t, err)
 	if steps[0].State != c.StepBlocked || steps[0].Reason != c.UndoChanged || steps[0].Undoable() {
 		t.Errorf("the step after: %+v", steps[0])
 	}
@@ -459,11 +461,11 @@ func testUndoRefusesAfterAnOutsideChange(t *testing.T, l Store) {
 func testCheckStepWritesNothing(t *testing.T, l Store) {
 	f := undoSetUp(t, l)
 	s := newStep(t, l, "tags.add")
-	must(t, l.SetState(ctx, s, f.files, f.x, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, s, f.files, f.x, c.TagConfirmed))
 	checked := func(back bool, want c.StepState, reason string) {
 		t.Helper()
 		res, err := l.CheckStep(ctx, s, back)
-		must(t, err)
+		testkit.Must(t, err)
 		if res.State != want || res.Reason != reason {
 			t.Errorf("checked (back %v): %+v, want %s %q", back, res, want, reason)
 		}
@@ -472,14 +474,14 @@ func testCheckStepWritesNothing(t *testing.T, l Store) {
 	if _, err := l.CheckStep(ctx, s, false); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("a redo checked of a step done: %v, want ErrNoRow", err)
 	}
-	must(t, l.SetState(ctx, 0, f.files[:1], f.x, c.TagRejected)) // outside the log
+	testkit.Must(t, l.SetState(ctx, 0, f.files[:1], f.x, c.TagRejected)) // outside the log
 	before := stateOf(t, l, f.files)
 	checked(true, c.StepBlocked, c.UndoChanged)
 	if got := stateOf(t, l, f.files); !reflect.DeepEqual(got, before) {
 		t.Errorf("a check changed rows")
 	}
 	steps, err := l.Steps(ctx, 1)
-	must(t, err)
+	testkit.Must(t, err)
 	if steps[0].State != c.StepDone {
 		t.Errorf("the step after a check: %+v", steps[0])
 	}
@@ -489,15 +491,15 @@ func testUndoPassesOverTheMergesRows(t *testing.T, l Store) {
 	f := undoSetUp(t, l)
 	a := f.files[0]
 	s := newStep(t, l, "tag.merge")
-	must(t, l.MergeTags(ctx, s, f.y, f.x)) // a's suggestion of y becomes one of x
-	must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: f.x, Confidence: 0.5, Producers: []string{"tagger"}}}}))
+	testkit.Must(t, l.MergeTags(ctx, s, f.y, f.x)) // a's suggestion of y becomes one of x
+	testkit.Must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: f.x, Confidence: 0.5, Producers: []string{"tagger"}}}}))
 	res, err := l.UndoStep(ctx, s)
-	must(t, err)
+	testkit.Must(t, err)
 	if res.State != c.StepUndone {
 		t.Fatalf("undo after the merge rewrote a suggestion: %+v", res)
 	}
 	got, err := l.Assignments(ctx, a)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 1 || got[0].Tag != f.y || got[0].State != c.TagSuggested {
 		t.Errorf("a's tags after the undo: %+v", got)
 	}
@@ -506,20 +508,20 @@ func testUndoPassesOverTheMergesRows(t *testing.T, l Store) {
 func testUndoLeavesOutFilesGone(t *testing.T, l Store) {
 	f := undoSetUp(t, l)
 	s := newStep(t, l, "tags.add")
-	must(t, l.SetState(ctx, s, f.files, f.z, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, s, f.files, f.z, c.TagConfirmed))
 	gone := f.files[2]
-	must(t, l.MarkMissing(ctx, []c.FileID{gone}))
+	testkit.Must(t, l.MarkMissing(ctx, []c.FileID{gone}))
 	_, err := l.RemoveMissing(ctx, []c.FileID{gone})
-	must(t, err)
+	testkit.Must(t, err)
 	res, err := l.UndoStep(ctx, s)
-	must(t, err)
+	testkit.Must(t, err)
 	if res.State != c.StepUndone || res.Gone != 1 {
 		t.Fatalf("undo with a file gone: %+v", res)
 	}
-	same(t, "files written", res.Files, f.files[:2])
+	testkit.Same(t, "files written", res.Files, f.files[:2])
 	for _, id := range f.files[:2] {
 		as, err := l.Assignments(ctx, id)
-		must(t, err)
+		testkit.Must(t, err)
 		for _, a := range as {
 			if a.Tag == f.z {
 				t.Errorf("file %d keeps the tag undone", id)
@@ -530,33 +532,33 @@ func testUndoLeavesOutFilesGone(t *testing.T, l Store) {
 
 func testFileStepsKeepTheirPaths(t *testing.T, l Store) {
 	s, err := l.NewStep(ctx, c.StepInfo{Action: "file.move", Files: 2})
-	must(t, err)
+	testkit.Must(t, err)
 	when := t0.Add(time.Minute)
 	changes := []c.PathChange{
 		{Kind: c.PathFile, ID: 4, Before: p("/a/x.png"), After: p("/b/x.png"), Size: 10, Modified: when},
 		{Kind: c.PathDir, Before: "", After: p("/b/new")},
 		{Kind: c.PathFile, ID: 5, Before: p("/a/y.png"), At: when},
 	}
-	must(t, l.AddPaths(ctx, s, changes))
+	testkit.Must(t, l.AddPaths(ctx, s, changes))
 	got, err := l.StepPaths(ctx, s)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(got) != 3 || got[0].Before != changes[0].Before || got[0].After != changes[0].After ||
 		got[0].Size != 10 || !got[0].Modified.Equal(when) || got[1].Kind != c.PathDir || got[2].After != "" || !got[2].At.Equal(when) {
 		t.Errorf("paths: %+v", got)
 	}
 	steps, err := l.Steps(ctx, 5)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(steps) != 1 || !steps[0].Paths {
 		t.Fatalf("a file step: %+v", steps)
 	}
-	must(t, l.SetStepState(ctx, s, c.StepUndone))
+	testkit.Must(t, l.SetStepState(ctx, s, c.StepUndone))
 	steps, err = l.Steps(ctx, 5)
-	must(t, err)
+	testkit.Must(t, err)
 	if steps[0].State != c.StepUndone {
 		t.Errorf("after SetStepState: %+v", steps[0])
 	}
 	res, err := l.RedoStep(ctx, s)
-	must(t, err)
+	testkit.Must(t, err)
 	if res.State != c.StepDone || len(res.Files) != 0 {
 		t.Errorf("a file step has no library rows to redo: %+v", res)
 	}
@@ -564,9 +566,9 @@ func testFileStepsKeepTheirPaths(t *testing.T, l Store) {
 
 func testANotUndoableStepIsListed(t *testing.T, l Store) {
 	s, err := l.NewStep(ctx, c.StepInfo{Action: "missing.remove", Files: 12, NotUndoable: c.UndoRemoved})
-	must(t, err)
+	testkit.Must(t, err)
 	steps, err := l.Steps(ctx, 5)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(steps) != 1 || steps[0].ID != s || steps[0].Undoable() || steps[0].Reason != c.UndoRemoved {
 		t.Fatalf("steps: %+v", steps)
 	}
@@ -580,11 +582,11 @@ func testAStepOfSeveralCalls(t *testing.T, l Store) {
 	before := stateOf(t, l, f.files)
 	s := newStep(t, l, "tags.addNew")
 	tag, err := l.PutTag(ctx, s, c.Tag{Type: c.TagGeneral, Name: "coat"})
-	must(t, err)
-	must(t, l.SetState(ctx, s, f.files, tag, c.TagConfirmed))
-	must(t, l.SetState(ctx, s, f.files[:1], tag, c.TagRejected))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetState(ctx, s, f.files, tag, c.TagConfirmed))
+	testkit.Must(t, l.SetState(ctx, s, f.files[:1], tag, c.TagRejected))
 	res, err := l.UndoStep(ctx, s)
-	must(t, err)
+	testkit.Must(t, err)
 	if res.State != c.StepUndone {
 		t.Fatalf("undo: %+v", res)
 	}
@@ -597,9 +599,9 @@ func testAStepOfSeveralCalls(t *testing.T, l Store) {
 func importStep(t *testing.T, l Store, result string) c.StepID {
 	t.Helper()
 	s, err := l.NewStep(ctx, c.StepInfo{Action: "file.import", Files: 1})
-	must(t, err)
-	must(t, l.AddPaths(ctx, s, []c.PathChange{{Kind: c.PathFile, Before: p("/a/x.png"), After: p("/b/x.png")}}))
-	must(t, l.PutImportResult(ctx, s, result))
+	testkit.Must(t, err)
+	testkit.Must(t, l.AddPaths(ctx, s, []c.PathChange{{Kind: c.PathFile, Before: p("/a/x.png"), After: p("/b/x.png")}}))
+	testkit.Must(t, l.PutImportResult(ctx, s, result))
 	return s
 }
 
@@ -610,31 +612,31 @@ func testAnImportsResultGoesWithItsStep(t *testing.T, l Store) {
 		t.Errorf("a result for no step: %v", err)
 	}
 	s := importStep(t, l, `{"copied":1}`)
-	must(t, l.PutImportResult(ctx, s, `{"copied":2}`))
+	testkit.Must(t, l.PutImportResult(ctx, s, `{"copied":2}`))
 	got, ok, err := l.ImportResult(ctx, s)
 	if err != nil || !ok || got != `{"copied":2}` {
 		t.Errorf("the result: %q, %v, %v", got, ok, err)
 	}
 	other, err := l.NewStep(ctx, c.StepInfo{Action: "file.newFolder"})
-	must(t, err)
-	must(t, l.AddPaths(ctx, other, []c.PathChange{{Kind: c.PathDir, After: p("/b/new")}}))
+	testkit.Must(t, err)
+	testkit.Must(t, l.AddPaths(ctx, other, []c.PathChange{{Kind: c.PathDir, After: p("/b/new")}}))
 	steps, err := l.Steps(ctx, 5)
-	must(t, err)
+	testkit.Must(t, err)
 	if len(steps) != 2 || steps[0].HasResult || !steps[1].HasResult {
 		t.Errorf("which steps have a result: %+v", steps)
 	}
 	if _, ok, _ := l.ImportResult(ctx, other); ok {
 		t.Error("a step with no result has one")
 	}
-	must(t, l.SetStepState(ctx, other, c.StepUndone))
-	must(t, l.SetStepState(ctx, s, c.StepUndone))
+	testkit.Must(t, l.SetStepState(ctx, other, c.StepUndone))
+	testkit.Must(t, l.SetStepState(ctx, s, c.StepUndone))
 	importStep(t, l, "{}") // ends the redo line
 	if _, ok, err := l.ImportResult(ctx, s); ok || err != nil {
 		t.Errorf("the result of a step dropped from the redo line: %v, %v", ok, err)
 	}
 	kept := importStep(t, l, "{}")
 	_, err = l.DropSteps(ctx, time.Now().AddDate(100, 0, 0), 1000)
-	must(t, err)
+	testkit.Must(t, err)
 	if _, ok, err := l.ImportResult(ctx, kept); ok || err != nil {
 		t.Errorf("the result of a step pruned: %v, %v", ok, err)
 	}
