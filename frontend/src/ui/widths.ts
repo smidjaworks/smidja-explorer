@@ -8,6 +8,9 @@ export const COLUMN_MD = 320;
 /** column-lg: a popover with a form or a picture, such as Choose tags, the colour, a look-alike group, image and size search. */
 export const COLUMN_LG = 400;
 
+/** column-xl: the tag manager's compact list beside the chosen tag and its files (board 248). */
+export const COLUMN_XL = 560;
+
 /** dialog-wide: a dialog that holds a list rather than a question, such as the copies of the library. */
 export const DIALOG_WIDE = 620;
 
@@ -19,3 +22,6 @@ export const BREAK_MEDIUM = 900;
 
 /** breakpoint wide: under it two columns stand one under the other. */
 export const BREAK_WIDE = 1100;
+
+/** breakpoint broad: from it the window has room for a third region, the tag manager's files of the chosen tag (board 248). */
+export const BREAK_BROAD = 2400;

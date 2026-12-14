@@ -9,6 +9,10 @@ WIDTHS = [1280, 1920, 2560, 3072]
 WIN_H = 960
 PAD, GAP, RAIL = 8, 8, 228
 MEASURE, LIST_MIN, LIST_XL = 820, 400, 560
+# D, chosen 2026-12-14 with the owner's change: from the broad breakpoint (2,400 px of window) the list is a fixed
+# compact column (column-xl) and the files take everything past the panel.
+BROAD = 2400
+CHOSEN_D = "the case with 3070 width should have smaller list of tags, and larger list of items"
 
 ICONS = {"General": "tag", "Subject": "target", "Medium": "brush", "Person": "user", "Artist": "pencil", "Meta": "info",
          "Character": "mask", "Series": "book"}
@@ -78,8 +82,18 @@ def keys_for(w):
     return next(k for at, k in SETS if w >= at)
 
 
-def taglist(w, n=len(TAGS), chosen=CHOSEN):
-    ks = keys_for(w)
+# D as built: Last added needs a field the tag list does not have yet, so it is left out; in the three regions the
+# list is the compact set whatever its width.
+SETS_D = [(1100, "nkmodfs"), (640, "nkofs"), (0, "nfs")]
+COMPACT = "nkfs"
+
+
+def keys_d(w, three):
+    return COMPACT if three else next(k for at, k in SETS_D if w >= at)
+
+
+def taglist(w, n=len(TAGS), chosen=CHOSEN, ks=None):
+    ks = ks or keys_for(w)
     cols = [dict(COLUMNS[k][0]) for k in ks]
     if ks == "nfs":
         cols[0]["width"] = "minmax(0, 1fr)"
@@ -88,8 +102,8 @@ def taglist(w, n=len(TAGS), chosen=CHOSEN):
              sort={"key": "f", "dir": "descending"}, sticky=True)
 
 
-def colnames(w):
-    return ", ".join(COLUMNS[k][0]["label"] for k in keys_for(w))
+def colnames(w, ks=None):
+    return ", ".join(COLUMNS[k][0]["label"] for k in (ks or keys_for(w)))
 
 
 # ---- the bar and the rail ----
@@ -210,9 +224,9 @@ def files_region(w):
     tiles = "".join(c("GridTile", st="display: block; min-width: 0", ratio="3 / 4", tone=("var(--thumb-warm)" if i % 3 else "var(--thumb-cool)"),
                       name=f, title=f, medium="Photo") for i, f in enumerate(FILES[:per * 3]))
     top = row(c("Heading", st="display: block; flex: 1", level="2", title="Its files", count="1,204")
-              + c("SegmentedControl", st="display: flex", aria_label="Which files", options=["On the tag", "Suggested 38"], value="On the tag")
-              + btn("Open in a tab", size="sm", variant="plain", icon="external"), gap=8, st="flex-wrap: wrap")
-    return top + grid(tiles, per, 12) + small("Newest first; a double click opens the file in the viewer, Review 38 suggested is in the panel.")
+              + c("SegmentedControl", st="display: flex", aria_label="Which files", options=["On the tag 1,204", "Suggested 38"], value="On the tag 1,204")
+              + btn("Show all", size="sm", variant="plain"), gap=8, st="flex-wrap: wrap")
+    return top + grid(tiles, per, 12) + small("Newest first, as many rows as fit, scrolled like every grid; a double click or Enter opens the file in the viewer; Show all opens the files view filtered by the tag.")
 
 
 # ---- the directions: widths at a window's width ----
@@ -240,7 +254,15 @@ def widths_c(W):
 
 
 def widths_d(W):
-    if W < 2400:
+    if W < BROAD:
+        return widths_a(W)
+    a = avail(W)
+    return {"rail": RAIL, "list": LIST_XL, "panel": MEASURE, "files": a - 2 * GAP - LIST_XL - MEASURE}
+
+
+def widths_d_drawn(W):
+    """D as first drawn: the list a quarter, at least 560 px."""
+    if W < BROAD:
         return widths_a(W)
     a = avail(W)
     lst = max(LIST_XL, round(a * 0.25))
@@ -266,8 +288,9 @@ def body_c(W):
 
 def body_d(W):
     w = widths_d(W)
-    third = pane(files_region(w["files"]), w["files"]) if "files" in w else ""
-    return bar() + div(rail() + pane(taglist(w["list"]), w["list"]) + pane(form_one(), w["panel"]) + third,
+    three = "files" in w
+    third = pane(files_region(w["files"]), w["files"]) if three else ""
+    return bar() + div(rail() + pane(taglist(w["list"], ks=keys_d(w["list"], three)), w["list"]) + pane(form_one(), w["panel"]) + third,
                        "flex: 1; min-height: 0; display: flex; gap: 8px")
 
 
@@ -303,12 +326,14 @@ def rules_c(W):
 def rules_d(W):
     w = widths_d(W)
     if "files" not in w:
-        return [f"Under 2,400 px of window: as A. Rail {px(RAIL)}; list {px(w['list'])}; panel {px(w['panel'])}",
-                f"List columns: {colnames(w['list'])}", "No third region yet", "Rule: the third region needs 2,400 px of window"]
-    return [f"Rail {px(RAIL)}; list {px(w['list'])}; panel {px(MEASURE)} (the measure); its files {px(w['files'])}",
-            f"List columns: {colnames(w['list'])}",
-            f"Its files: {max(3, (w['files'] - 24) // 180)} tiles across, three rows, then Open in a tab",
-            "Rule: from 2,400 px of window: list a quarter (at least 560 px), panel the measure, files the rest"]
+        return [f"Under 2,400 px of window (the broad breakpoint): as A. Rail {px(RAIL)}; list {px(w['list'])}; panel {px(w['panel'])}",
+                f"List columns: {colnames(w['list'], keys_d(w['list'], False))} (Last added left out: the tag list has no such field yet)",
+                "Panel: one column, at most the measure; no third region yet",
+                "Rule: panel = min(measure, what is left after a list of 400 px); the list takes the rest"]
+    return [f"Rail {px(RAIL)}; list {px(w['list'])} (column-xl, fixed); panel {px(MEASURE)} (the measure); its files {px(w['files'])}, the largest",
+            f"List columns: {colnames(w['list'], COMPACT)}, the compact set",
+            f"Its files: about {max(3, (w['files'] - 24) // 180)} tiles across at the tile size, scrolled; Show all opens the files view",
+            "Rule: from 2,400 px of window: list column-xl, panel the measure, the files everything else"]
 
 
 def frame(W, body, rules):
@@ -364,11 +389,17 @@ DIRECTIONS = [
      "No rail: the kinds go into the Kind menu, Needs attention becomes a menu in the bar. The table takes the window; the chosen tag opens docked at the right, the measure wide, with a cross; Esc closes it and the table takes all the width.",
      "The widest table; reads like Explorer's details with its preview pane; the tag is out of the way while sorting and comparing.",
      "The kinds' counts and the Needs attention lines are a click away instead of always in view; a new habit (open, close) for a page used every day; at 1,280 px the table is half the window."),
-    ("D. List, tag, and the tag's files", "Board 248",
-     "As A under 2,400 px of window. From 2,400 px a third region: the chosen tag's files and its suggested files as tiles, newest first. The list a quarter (at least 560 px), the panel the measure, the files the rest.",
+    ("D. List, tag, and the tag's files (chosen)", "Board 248",
+     "As A under 2,400 px of window. From 2,400 px a third region: the chosen tag's files and its suggested files as tiles, newest first. Chosen with the owner's change: the list a fixed compact column (560 px: Tag, Kind, Files, Suggested), the panel the measure, the files everything else.",
      "Uses a very wide window for what a reference library is about, the pictures: you see what the tag means while editing it.",
      "The list stays narrow-ish (560 to 700 px), so the owner's complaint is only half met; loading thumbnails for every tag chosen costs; the files are already one click away (Show its files)."),
 ]
+
+CHOSEN_WHY = ["Under 2,400 px of window it is A: the panel one column at the measure, the list takes the rest and gains columns by its own width (Kind and Other names from 640 px, Applies to and Description from 1,100). Last added is left out until the tag list has the field.",
+              "From 2,400 px (the broad breakpoint, moved there from 1,800): the list is a fixed compact column, column-xl (560 px), with Tag, Kind, Files and Suggested; the panel the measure (820 px); the chosen tag's files take everything else.",
+              "At 3,072 px: list 560, tag 820, its files 1,424 px, the largest of the three (drawn: list 705, files 1,279).",
+              "The files: On the tag and Suggested, each with its count, in a SegmentedControl; Show all opens the files view filtered by the tag; the grid is the one every result screen uses, its tiles at the tile size, read as they come on screen; NSFW files follow the same filter as every grid.",
+              "The panel's two and three column layouts of board 243 (frames 5 to 7) are gone."]
 
 PROBLEM = ("On a large display the tag list keeps to 400 to 560 px while the window is about 3,072 px, so the list cuts names and shows two counts, and the chosen tag's form spreads into wide sparse columns beside it.")
 
@@ -383,25 +414,28 @@ def body_note():
                 "The four directions", widths=["260px", "minmax(0, 1.4fr)", "minmax(0, 1fr)", "minmax(0, 1fr)"])
     maps = col(cap("The widths at each window, an eighth of their size (the tag shaded)")
                + maprow("Today (board 243)", today) + maprow("A. The list grows", widths_a) + maprow("B. Shared 2 : 3, then 1 : 1", widths_b)
-               + maprow("C. Table first, tag docked", widths_c) + maprow("D. List, tag, its files", widths_d), gap=12)
-    rec = panel(cap("Recommended: A, the list grows and the tag stays at a reading width") + "".join(text(f"{num(i + 1)} {t}") for i, t in enumerate(WHY)),
+               + maprow("C. Table first, tag docked", widths_c) + maprow("D as first drawn", widths_d_drawn)
+               + maprow("D, chosen: list compact, files larger", widths_d), gap=12)
+    chosen = panel(cap("Chosen 2026-12-14: D, with the owner's change") + text(f"The owner: \u201c{CHOSEN_D}\u201d.")
+                   + "".join(text(f"{num(i + 1)} {t}") for i, t in enumerate(CHOSEN_WHY)), gap=6, st="border: 1px solid var(--ok)")
+    rec = panel(cap("Recommended before the choice: A, the list grows and the tag stays at a reading width") + "".join(text(f"{num(i + 1)} {t}") for i, t in enumerate(WHY)),
                 gap=6, st="border: 1px dashed var(--line)")
     common = numbered("The same in every direction", [
         "Windows are drawn at their true widths: 1,280, 1,920, 2,560 and 3,072 px (the owner's 3,826 px screen at 125 %); heights cut to 960 px to save room.",
         "The data is a cosplay and game library like the owner's: photo, Yae Miko, Ganyu, hsin-cosplay; Yae Miko is chosen.",
-        "Breakpoint tokens: narrow 640, medium 900, wide 1,100, broad 1,800; sizes: rail 228, column-lg 400, column-xl 560, measure 820.",
+        "Breakpoint tokens: narrow 640, medium 900, wide 1,100, broad 2,400 (1,800 when these were drawn; moved for D); sizes: rail 228, column-lg 400, column-xl 560, measure 820.",
         "The list's columns follow the list's own width in every direction: under 640 px Tag, Files, Suggested; from 640 Kind and Other names; from 1,100 Applies to and Description; from 1,800 Last added.",
         "Only existing components: Table, SidebarRow, Disclosure, Field, MenuButton, SegmentedControl, Chip, RelationList, Button, Heading, GridTile."])
     intro = panel(head("Tag manager widths: four directions for a large display", PROBLEM)
                   + mute("Each direction is drawn at the same four widths on its own board, one under the other, so a width can be compared down the page. Pick by recommendation, or name another.", "max-width: 980px"))
-    return intro + panel(tbl) + grid(panel(maps) + col(rec + common, gap=8), "minmax(0, 1.25fr) minmax(0, 1fr)", 16)
+    return intro + panel(tbl) + grid(panel(maps) + col(chosen + rec + common, gap=8), "minmax(0, 1.25fr) minmax(0, 1fr)", 16)
 
 
 BOARD_W = sum(WIDTHS) + 24 * 3 + 2 * 12 + 2 * 8 + 16
 BOARD_H = WIN_H + 520
 
 BOARDS = [
-    ("UiTagWidthsNote", "244 Tag manager widths: the problem, four directions, the recommendation", 2000, 2960, body_note),
+    ("UiTagWidthsNote", "244 Tag manager widths: the problem, four directions, D chosen", 2200, 2960, body_note),
     ("UiTagWidthsGrow", "245 Tag manager widths A: the list grows, the tag at a reading width", BOARD_H, BOARD_W,
      lambda: direction("A. The list grows, the tag stays at a reading width", DIRECTIONS[0][2], body_a, rules_a)),
     ("UiTagWidthsShare", "246 Tag manager widths B: list and tag share the width", BOARD_H, BOARD_W,
@@ -409,12 +443,18 @@ BOARDS = [
     ("UiTagWidthsDock", "247 Tag manager widths C: the table first, the tag docked beside it", BOARD_H, BOARD_W,
      lambda: direction("C. The table first, the tag docked beside it", DIRECTIONS[2][2], body_c, rules_c)),
     ("UiTagWidthsFiles", "248 Tag manager widths D: list, tag and the tag's files", BOARD_H, BOARD_W,
-     lambda: direction("D. List, tag, and the tag's files", DIRECTIONS[3][2], body_d, rules_d)),
+     lambda: direction("D. List, tag, and the tag's files: chosen, the list compact and the files larger", DIRECTIONS[3][2], body_d, rules_d)),
 ]
+
+
+DECIDED = "2026-12-14: the owner chose D, with the tag list smaller and the files larger in the three regions (board 248)"
 
 
 def write(out):
     for stem, title, h, w, body in BOARDS:
-        rec = stem == "UiTagWidthsNote" or stem == "UiTagWidthsGrow"
-        board(out, stem, title.split(" ", 1)[1], h, OWNER, "2026-12-14: drawn for the owner to choose; A recommended" if rec else "2026-12-14: drawn for the comparison",
-              body, w=w, tone="warn", state="Proposed")
+        if stem in ("UiTagWidthsNote", "UiTagWidthsFiles"):
+            board(out, stem, title.split(" ", 1)[1], h, OWNER + f" / 2026-12-14: \"{CHOSEN_D}\"", DECIDED + "; built", body, w=w, tone="ok",
+                  state="Decided and built")
+        else:
+            board(out, stem, title.split(" ", 1)[1], h, OWNER, "2026-12-14: drawn for the comparison; D chosen (board 248)", body, w=w,
+                  tone="idle", state="Not chosen")

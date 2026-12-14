@@ -199,7 +199,7 @@ def body_layouts():
                      ("Keep the table's Kind, Applies to and Other names columns as a choice?", "no: the panel shows them and the find searches the other names; one more setting for a column nobody can read at 400 px is not worth it."),
                      ("A minimum for the panel?", "no: as today, the rail, the list and the panel give up room together in a narrow window, and the form is then one column.")],
                     title="Picked by recommendation, 2026-12-13", word="Recommended:")
-    return grid(a + b, 2, 16) + grid(cc + why, 2, 16)
+    return SUPERSEDED() + grid(a + b, 2, 16) + grid(cc + why, 2, 16)
 
 
 def fold(title, summary, body="", open_=False):
@@ -335,11 +335,20 @@ def body_side():
                   + win("", body_wide(form_broad()), w=3072, h=900) + body_breakpoints() + numbered("In a very wide window", BROAD_LINES))
     other = panel(head("6. Another line of the rail in a wide window: Ignored names at 1,920 px", "Its list keeps a width a line can be read at; before, it took all the width and what the line is was a strip at the right.")
                   + win("", body_ignored(), w=1920, h=640))
-    return grid(a + col(long_ + why + rules), "1464px minmax(0, 1fr)", 16) + grid(opened + empty, "760px 760px", 16) + wide + other + broad
+    return SUPERSEDED() + grid(a + col(long_ + why + rules), "1464px minmax(0, 1fr)", 16) + grid(opened + empty, "760px 760px", 16) + wide + other + broad
+
+
+def SUPERSEDED():
+    """The widths of this board, superseded 2026-12-14 by board 248 (direction D of the page Tag manager widths)."""
+    return panel(cap("The widths superseded by board 248 (2026-12-14)")
+                 + text("The owner chose direction D on the page Tag manager widths: under 2,400 px of window the chosen tag is one column at the measure "
+                        "and the list takes the rest, gaining columns by its own width; from 2,400 px the list is a compact column, the tag the measure, and the tag's files the rest. "
+                        "The list growing to a quarter (frame 5) and the panel's two and three columns (frames 5 and 7) are gone. The panel's sections, its folds and its actions stay as drawn here."),
+                 gap=6, st="border: 1px solid var(--warn)")
 
 
 def write(out):
-    board(out, "UiTagManagerLayouts", "Tag manager: three layouts for the list and the panel", 2320, OWNER,
-          "2026-12-13: A recommended and agreed by recommendation (board 243); B and C drawn for the comparison", body_layouts, tone="ok", state="Decided")
-    board(out, "UiTagManagerSide", "Tag manager: a list at the side, the chosen tag large", 5800, OWNER + " / folds: the rarely used sections folded, empty ones short / wide: totally broken on a larger screen / 2026-12-14: some 890 px empty at the right on a 3,826 px screen",
-          "2026-12-13: layout A of board 242; the rarely used sections folded, one column, two in a wide window; agreed by recommendation. 2026-12-14: three columns from the broad breakpoint (frame 7), by recommendation", body_side, w=3200, tone="ok", state="Agreed by recommendation")
+    board(out, "UiTagManagerLayouts", "Tag manager: three layouts for the list and the panel", 2440, OWNER,
+          "2026-12-13: A recommended and agreed by recommendation (board 243); B and C drawn for the comparison. 2026-12-14: the widths superseded by board 248", body_layouts, tone="ok", state="Decided")
+    board(out, "UiTagManagerSide", "Tag manager: a list at the side, the chosen tag large", 5920, OWNER + " / folds: the rarely used sections folded, empty ones short / wide: totally broken on a larger screen / 2026-12-14: some 890 px empty at the right on a 3,826 px screen",
+          "2026-12-13: layout A of board 242; the rarely used sections folded, one column, two in a wide window; agreed by recommendation. 2026-12-14: three columns from the broad breakpoint (frame 7), by recommendation; the same day the widths superseded by board 248 (D): the panel one column at the measure", body_side, w=3200, tone="ok", state="Sections agreed; widths superseded by 248")

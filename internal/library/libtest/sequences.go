@@ -3,6 +3,7 @@ package libtest
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	"reflib/internal/testkit"
@@ -30,6 +31,7 @@ var sequenceTests = map[string]func(*testing.T, Store){
 	"ConfirmedSequencesFoldIntoTheirFirst": testConfirmedSequencesFoldIntoTheirFirst,
 	"AStepLeftAloneIsFoundAgain":           testAStepLeftAloneIsFoundAgain,
 	"SequenceNotsAreListedAndAdded":        testSequenceNotsAreListedAndAdded,
+	"SequencesInAFolderAreThoseWithAStep":  testSequencesInAFolderAreThoseWithAStep,
 }
 
 // steps are the files as steps without roles.
@@ -538,5 +540,32 @@ func testSequenceNotsAreListedAndAdded(t *testing.T, l Store) {
 	}
 	if got := all(); !reflect.DeepEqual(got, want) {
 		t.Errorf("after the undo: %v; want %v", got, want)
+	}
+}
+
+// SequencesIn lists, by ID, the sequences with a step right in the folder:
+// one across two folders is in both, a folder above them has none.
+func testSequencesInAFolderAreThoseWithAStep(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	d := scanOne(t, l, "/other", "d.png", 1, "")
+	across := makeSeq(t, l, "across", steps(a, cc))
+	out := makeSeq(t, l, "out", steps(d, b))
+	for path, want := range map[string][]c.SequenceID{
+		"/lib/a": {across, out}, "/lib/a/deep": {across}, "/other": {out}, "/lib": nil,
+	} {
+		dir, err := l.DirByPath(ctx, p(path))
+		testkit.Must(t, err)
+		got, err := l.SequencesIn(ctx, dir.ID)
+		testkit.Must(t, err)
+		ids := make([]c.SequenceID, 0, len(got))
+		for _, s := range got {
+			ids = append(ids, s.ID)
+			if len(s.Steps) != 2 {
+				t.Errorf("%s: sequence %d has the steps %+v, want both", path, s.ID, s.Steps)
+			}
+		}
+		if !slices.Equal(ids, want) {
+			t.Errorf("sequences in %s: %v, want %v", path, ids, want)
+		}
 	}
 }

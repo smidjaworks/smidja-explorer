@@ -2,7 +2,7 @@ package shell
 
 import (
 	"bytes"
-	"log"
+	"log/slog"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -27,17 +27,16 @@ func TestWithinGivesUpOnAPartThatHangs(t *testing.T) {
 	}
 }
 
-// A slow stop is named in the log, a quick one is not.
+// A slow stop is named in the log, a quick one is not. The log is the
+// test's own: the process's is shared with the tests running beside it.
 func TestTimedNamesASlowStop(t *testing.T) {
 	t.Parallel()
 	var buf bytes.Buffer
-	was := log.Writer()
-	log.SetOutput(&buf)
-	defer log.SetOutput(was)
-	timed("the quick part", func() {})
-	timed("the slow part", func() { time.Sleep(slowStop + 50*time.Millisecond) })
+	log := slog.New(slog.NewTextHandler(&buf, nil)).With("area", "shell")
+	timedTo(log, "the quick part", func() {})
+	timedTo(log, "the slow part", func() { time.Sleep(slowStop + 50*time.Millisecond) })
 	out := buf.String()
-	if strings.Contains(out, "the quick part") || !strings.Contains(out, `slow stop area=shell part="the slow part"`) {
+	if strings.Contains(out, "the quick part") || !strings.Contains(out, `msg="slow stop" area=shell part="the slow part"`) {
 		t.Errorf("the log says %q", out)
 	}
 }

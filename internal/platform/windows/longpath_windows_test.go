@@ -132,7 +132,7 @@ func TestWatchOnALongPath(t *testing.T) {
 	h.waitFor(t, "a new file", func(ch contracts.FolderChange) bool { return same(ch.Dir, deep) })
 	// The watch checks its root after a quiet while; a long root must not
 	// read as moved away.
-	time.Sleep(watchCheck*time.Millisecond + 500*time.Millisecond)
+	time.Sleep(time.Duration(watchCheck)*time.Millisecond + 500*time.Millisecond)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for _, ch := range h.got {

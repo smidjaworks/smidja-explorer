@@ -19,6 +19,7 @@ const faceMarkUndoDates = "20261231000110"
 // and done again after the update: the rows of undo logged then are dated
 // 0, as the mark itself (review 2026-12-11).
 func TestAFaceMarkLoggedBeforeItsDateIsUndone(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "data", FileName)
 	db, err := sqlitedb.Connect(path)
 	testkit.Must(t, err)
@@ -49,9 +50,8 @@ func TestAFaceMarkLoggedBeforeItsDateIsUndone(t *testing.T) {
 // A row of undo that lacks a column added since is written back with the
 // column's default: a mark cleared before it had its date comes back.
 func TestARowLoggedWithoutAColumnComesBack(t *testing.T) {
-	lib, err := Open(ctx, filepath.Join(t.TempDir(), "data", FileName))
-	testkit.Must(t, err)
-	defer lib.Close()
+	t.Parallel()
+	lib := open(t)
 	testkit.Must(t, lib.UpsertScan(ctx, filepath.Join(t.TempDir(), "pics"), []c.ScanEntry{{Name: "a.png", Kind: c.KindImage, Size: 1}}))
 	ids, err := lib.QueryIDs(ctx, c.Query{})
 	testkit.Must(t, err)

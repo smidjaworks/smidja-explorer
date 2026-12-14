@@ -3,7 +3,9 @@
 // against the fake holds for the real store.
 //
 // changes.go is the table of every write of the library and the areas it
-// marks (ADR 0051): a new write method gets a row there.
+// marks (ADR 0051): a new write method gets a row there. A write of no area
+// is also called in quietwrites.go, which checks it moves no count, or
+// listed there in notRun with what it writes.
 package libtest
 
 import (

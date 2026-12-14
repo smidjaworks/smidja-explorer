@@ -95,6 +95,11 @@ export async function folderFiles(dir: number): Promise<number[]> {
   const res = await LibraryService.Query({ ...noFilter, dirs: [dir], recursive: true, order });
   return res.ids ?? [];
 }
+/** The files a tag is on, or only suggested on, across the library, newest first: the tag manager's third region (board 248). The settings' hidden and NSFW filters apply as to every read. */
+export async function tagFiles(tag: number, suggested: boolean): Promise<number[]> {
+  const res = await LibraryService.Query({ ...noFilter, allTags: [tag], tagStates: suggested ? ["suggested"] : [] });
+  return res.ids ?? [];
+}
 /** Shows a file in Explorer. */
 export const reveal = (id: number): Promise<void> => LibraryService.Reveal(id);
 /** Opens a file with the program Windows has for its type. */

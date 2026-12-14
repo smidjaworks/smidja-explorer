@@ -15,6 +15,13 @@ import (
 	"reflib/internal/contracts"
 )
 
+// TestMain shortens how often a quiet watch checks its root, once, before
+// any test runs: the tests that wait for that check wait less.
+func TestMain(m *testing.M) {
+	watchCheck = 200
+	os.Exit(m.Run())
+}
+
 // heard collects what a watch reports, safe to read while it runs.
 type heard struct {
 	mu  sync.Mutex

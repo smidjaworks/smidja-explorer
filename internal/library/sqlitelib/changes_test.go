@@ -29,6 +29,7 @@ func (h cancelAfter) AfterQuery(_ context.Context, e *bun.QueryEvent) {
 // A write whose COMMIT fails tells nothing and leaves the store as it was
 // (ADR 0051 §6).
 func TestAFailedCommitTellsNothing(t *testing.T) {
+	t.Parallel()
 	lib := open(t)
 	file := oneFile(t, lib)
 	tag, err := lib.PutTag(context.Background(), 0, c.Tag{Type: c.TagGeneral, Name: "hands"})

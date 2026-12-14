@@ -3,6 +3,7 @@ package shell
 import (
 	"context"
 	"io"
+	"log/slog"
 	"os"
 	"sync"
 	"time"
@@ -18,11 +19,6 @@ const (
 	// databases are safe either way: SQLite keeps them whole when a process
 	// ends mid-write.
 	shutdownLimit = 10 * time.Second
-	// workerGrace is how long the worker may take to end once its input
-	// closed before it is killed: the jobs with it have stopped already
-	// and go back in the queue, so a model call it is deep in is lost work
-	// only.
-	workerGrace = time.Second
 	// serversLimit is how long the stop of the model servers may take.
 	serversLimit = 3 * time.Second
 	// killLimit is how long the kill of the programs the app started may
@@ -33,6 +29,13 @@ const (
 	// slowStop is how long a part may take to stop before the log says so.
 	slowStop = 500 * time.Millisecond
 )
+
+// workerGrace is how long the worker may take to end once its input
+// closed before it is killed: the jobs with it have stopped already and go
+// back in the queue, so a model call it is deep in is lost work only. A
+// variable only so the tests' TestMain can shorten it, once, before any
+// test runs.
+var workerGrace = time.Second
 
 // quit ends the app. The window and the tray icon go at once; the parts
 // stop off Wails' loop, which stays free for what a stopping part waits
@@ -149,13 +152,16 @@ func within(limit time.Duration, f func()) bool {
 	}
 }
 
-// timed runs the stop of a part and says in the log when it took longer
-// than slowStop, so a slow end names what held it.
-func timed(what string, stop func()) {
+// timed runs the stop of a part and says in the shell's log when it took
+// longer than slowStop, so a slow end names what held it.
+func timed(what string, stop func()) { timedTo(logger, what, stop) }
+
+// timedTo is timed, saying it in log.
+func timedTo(log *slog.Logger, what string, stop func()) {
 	began := time.Now()
 	stop()
 	if took := time.Since(began); took > slowStop {
-		logger.Warn("slow stop", "part", what, "took", took.Round(time.Millisecond))
+		log.Warn("slow stop", "part", what, "took", took.Round(time.Millisecond))
 	}
 }
 
