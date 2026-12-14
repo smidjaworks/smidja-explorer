@@ -76,6 +76,7 @@ export type ViewerFrom =
   | "import"
   | "tagmatch"
   | "descriptions"
+  | "tagmanager"
   | "folder";
 
 /** What the viewer walks and where it goes back to (board 57, rule 7). */

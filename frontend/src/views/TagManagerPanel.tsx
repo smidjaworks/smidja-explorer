@@ -1,7 +1,5 @@
-// The chosen tag in the tag manager (design boards 32, 38 and 243), in one
-// column, from the wide breakpoint in two, what follows the links beside the
-// form (frame 5), and from the broad one in three, the description and the
-// links between them (frame 7): its picture (board 230) and name, its
+// The chosen tag in the tag manager (design boards 32, 38, 243 and 248), in
+// one column at most the measure wide: its picture (board 230) and name, its
 // files and suggested files, kind and which files it applies to (board 59),
 // its other names (TagManagerIdentity.tsx), its description with the hint of
 // why to write one, its links (board 111) and relations; then the rarely used
@@ -43,31 +41,24 @@ export interface TagPanelProps {
 }
 
 /**
- * Everything about one tag (board 243): the form, what it is and is called; its words, what it means; then what it
- * goes with, the rarely used sections folded, and the actions: one column, two in a wide panel (frame 5), three in
- * a broad one (frame 7).
+ * Everything about one tag (boards 243 and 248), in one column at most the measure wide: the form, what it is and is
+ * called; its words, what it means; then what it goes with, the rarely used sections folded, and the actions.
  */
 export function TagPanel({ tag }: TagPanelProps): JSX.Element {
   return (
-    <div class="tagman__tag tagman__tag--columns">
-      <div class="tagman__form">
-        <PanelHead tag={tag} />
-        <Counts tag={tag} />
-        <div class="tagman__choices">
-          <KindPicker tag={tag} />
-          <MediaChoice tag={tag} />
-        </div>
-        <OtherNames tag={tag} />
+    <div class="tagman__tag">
+      <PanelHead tag={tag} />
+      <Counts tag={tag} />
+      <div class="tagman__choices">
+        <KindPicker tag={tag} />
+        <MediaChoice tag={tag} />
       </div>
-      <div class="tagman__words">
-        <Description key={tag.description} tag={tag} />
-        <TagLinks key={tag.id} tag={tag} />
-      </div>
-      <div class="tagman__more">
-        <Relations tag={tag} />
-        <RarelyUsed tag={tag} />
-        <Actions tag={tag} />
-      </div>
+      <OtherNames tag={tag} />
+      <Description key={tag.description} tag={tag} />
+      <TagLinks key={tag.id} tag={tag} />
+      <Relations tag={tag} />
+      <RarelyUsed tag={tag} />
+      <Actions tag={tag} />
     </div>
   );
 }

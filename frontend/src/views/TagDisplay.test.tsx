@@ -181,7 +181,7 @@ describe("Applies to", () => {
     await vi.waitFor(() => expect(tagging.tagById(1)?.media).toBe("video"));
   });
 
-  it("is a choice in the tag manager's panel, and no column of its list (board 243)", async () => {
+  it("is a choice in the tag manager's panel, and no column of a narrow list (board 248)", async () => {
     const { api } = await tagged();
     const tabs = await import("../tabs");
     const { TagManager } = await import("./TagManager");

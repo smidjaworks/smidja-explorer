@@ -20,7 +20,9 @@ Open **Tools** and choose **Tag manager**, or press <kbd>Ctrl</kbd>+<kbd>Shift</
 2. Choose the tag in the table. Its panel opens on the right.
 3. Change its **Name** and press <kbd>Enter</kbd>.
 
-For each tag, the table shows its **Kind**, which files it **Applies to**, its **Other names**, how many **Files** have it and on how many it's **Suggested**. Click a column heading to sort by it. To change a tag's kind, use **Kind** in the panel.
+For each tag, the table shows how many **Files** have it and on how many it's **Suggested**. The wider the table, the more it shows: its **Kind** and **Other names**, then which files it **Applies to** and its **Description**. Click a column heading to sort by it. To change a tag's kind, use **Kind** in the panel.
+
+On a very wide screen, the files of the chosen tag show beside its panel, newest first, with the files it's only suggested on a click away. Double-click a file to open it in the viewer, or press **Show all** to see them all as a folder view filtered by the tag.
 
 ![The tag manager: the kinds on the left, the tags in the table, and the panel for the selected tag, knight.](../img/en/tag-manager.png)
 

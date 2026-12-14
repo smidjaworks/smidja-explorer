@@ -6,7 +6,7 @@
      narrow  640px   below it a tool page stacks its columns into one
      medium  900px   below it a page's side column goes under the main one
      wide   1100px   below it the Queue and Models put their two columns one under the other
-     broad  1800px   from it a panel that measures itself (container) takes a third column */
+     broad  2400px   from it the tag manager shows the chosen tag's files as a third region (board 248) */
 html,
 body,
 #app {
@@ -2275,13 +2275,53 @@ textarea {
   overflow: auto;
 }
 
-/* The tag list (board 243): a column of its own beside the rail, the name
-   and two counts, so a line is never too long; it grows with the window, a
-   quarter of the body between its two widths (frame 5), and the chosen tag
-   takes the rest. */
+/* The tag list (board 248): beside the rail it takes what the chosen tag
+   leaves, at least column-lg, and gains columns by its own width
+   (TagManagerColumns.tsx). */
 .tagman__list--tags {
-  flex: 0 1 clamp(var(--column-lg), 25%, var(--column-xl));
+  flex: 1 1 0;
+  min-width: var(--column-lg);
+  max-width: none;
   padding: var(--space-3);
+}
+
+/* The chosen tag beside the tag list: the measure, giving way first when
+   the list would be narrower than its least width. */
+.tagman__list--tags + .tagman__panel {
+  flex: 0 1 var(--measure);
+}
+
+/* From broad (board 248): the list a compact column, the chosen tag the
+   measure, and its files everything else. */
+@media (min-width: 2400px) {
+  .tagman__body--files > .tagman__list--tags {
+    flex: 0 0 var(--column-xl);
+    min-width: 0;
+  }
+
+  .tagman__body--files > .tagman__list--tags + .tagman__panel {
+    flex: 0 0 var(--measure);
+  }
+}
+
+/* The chosen tag's files: its heading with the two sets and Show all, then the grid. */
+.tagman__files {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  overflow: hidden;
+}
+
+.tagman__grid {
+  min-height: var(--tile);
+}
+
+.tagman__tile {
+  cursor: default;
 }
 
 .tagman__actions,
@@ -2296,14 +2336,12 @@ textarea {
   margin-left: auto;
 }
 
-/* The panel is the container its tag is laid out by (board 243, frame 5). */
 .tagman__panel {
   flex: 1 1 var(--column-md);
   min-width: 0;
   box-sizing: border-box;
   padding: var(--space-3);
   overflow: auto;
-  container: tagman-panel / inline-size;
 }
 
 /* What a line is, in words: a width that reads, however wide the panel. */
@@ -2320,67 +2358,13 @@ textarea {
   gap: var(--space-3);
 }
 
-/* The chosen tag (board 243): one column at most the measure wide: the
-   form, its words (the description and the links), then what the tag goes
-   with, the rarely used sections folded, and the actions. Several tags
+/* The chosen tag (boards 243 and 248): one column at most the measure wide:
+   the form, its words (the description and the links), then what the tag
+   goes with, the rarely used sections folded, and the actions. Several tags
    picked and a pair are laid out the same. */
 .tagman__tag {
   gap: var(--space-4);
   max-width: var(--measure);
-}
-
-.tagman__form,
-.tagman__words,
-.tagman__more {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-/* From the wide breakpoint (board 243, frame 5) what comes after the form
-   stands beside it: the form and its words at the left, the rest at the
-   right, each column at most the measure. The last row takes what the right
-   column is taller by, so the words follow the form with no gap. */
-@container tagman-panel (min-width: 1100px) {
-  .tagman__tag--columns {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    column-gap: var(--space-6);
-    max-width: calc(var(--measure) * 2 + var(--space-6));
-  }
-
-  .tagman__tag--columns > .tagman__words {
-    grid-column: 1;
-  }
-
-  .tagman__tag--columns > .tagman__more {
-    grid-row: 1 / span 2;
-    grid-column: 2;
-  }
-}
-
-/* From the broad breakpoint (board 243, frame 7) the words take a column of
-   their own between the form and the rest: three columns, each at most the
-   measure, so a very wide window has no empty band at the right. */
-@container tagman-panel (min-width: 1800px) {
-  .tagman__tag--columns {
-    grid-template-rows: auto;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-width: calc(var(--measure) * 3 + var(--space-6) * 2);
-  }
-
-  .tagman__tag--columns > .tagman__words {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
-  .tagman__tag--columns > .tagman__more {
-    grid-row: 1;
-    grid-column: 3;
-  }
 }
 
 /* The rarely used sections, folded with a line each (board 243). */

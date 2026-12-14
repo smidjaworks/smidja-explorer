@@ -59,6 +59,7 @@ import "./sources";
 import "./state";
 import "./suggesting";
 import "./suggestions";
+import "./tagfiles";
 import "./tagging";
 import "./tagmanager";
 import "./tagmatch";

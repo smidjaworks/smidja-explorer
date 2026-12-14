@@ -59,17 +59,16 @@ describe("the tag manager", () => {
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light"]));
   });
 
-  it("shows a tag of the list when the list comes back from a line that lists no tags, and lays it out as the form, its words and what stands beside them (board 243)", async () => {
+  it("shows a tag of the list when the list comes back from a line that lists no tags, and lays it out in one column (board 248)", async () => {
     await opened();
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "rim lite", "tmp"]));
     fireEvent.click(row("rim light"));
     await screen.findByRole("region", { name: "rim light" });
-    // The form, its words, then what a wide panel puts beside them: the relations, the folded sections and the actions.
-    const tag = document.querySelector(".tagman__tag--columns");
-    expect(tag?.children).toHaveLength(3);
-    expect(tag?.querySelector(":scope > .tagman__form input")).toBeTruthy();
-    expect(tag?.querySelector(":scope > .tagman__words textarea")).toBeTruthy();
-    expect(tag?.querySelector(":scope > .tagman__more .tagman__tag-actions")).toBeTruthy();
+    // One column: the form, its words, then the relations, the folded sections and the actions last.
+    const tag = document.querySelector(".tagman__tag");
+    expect(tag?.querySelector("input")).toBeTruthy();
+    expect(tag?.querySelector("textarea")).toBeTruthy();
+    expect(tag?.lastElementChild?.classList.contains("tagman__tag-actions")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: /Ignored names/ }));
     await screen.findAllByRole("region", { name: "Ignored names" });
     // On no file lists tmp alone: rim light, on two files, is no longer the tag shown beside it.
@@ -329,5 +328,44 @@ describe("files from Explorer dropped on a tag's row (board 104)", () => {
     expect(row("tmp").getAttribute("data-drop-tag")).toBe("3");
     tagdrop.fromExplorer(null);
     await vi.waitFor(() => expect(row("rim light").hasAttribute("data-file-drop-target")).toBe(false));
+  });
+});
+
+describe("the chosen tag's files from the broad breakpoint (board 248)", () => {
+  /** The window as wide as the media query asks, or narrower. */
+  const windowAt = (broad: boolean): void => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: broad && query === "(min-width: 2400px)",
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  };
+
+  it("shows the tag's files beside a compact list in a broad window, and Show all opens the files view filtered by it", async () => {
+    windowAt(true);
+    const { api } = await opened();
+    await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "rim lite", "tmp"]));
+    fireEvent.click(row("rim light"));
+    const files = within(await screen.findByRole("region", { name: "Its files" }));
+    await vi.waitFor(() => expect(api.tagFiles).toHaveBeenCalledWith(1, false));
+    expect(files.getByRole("radio", { name: "On the tag 2" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(screen.getByRole("grid")).getByRole("columnheader", { name: /Kind/ })).toBeTruthy();
+    fireEvent.click(files.getByRole("radio", { name: "Suggested 0" }));
+    await vi.waitFor(() => expect(api.tagFiles).toHaveBeenCalledWith(1, true));
+    expect(await files.findByText("It is suggested on no file")).toBeTruthy();
+    fireEvent.click(files.getByRole("button", { name: "Show all" }));
+    const filtering = await import("../filtering");
+    await vi.waitFor(() => expect(filtering.filter.value.tags).toContain(1));
+    vi.unstubAllGlobals();
+  });
+
+  it("has no third region in a narrower window", async () => {
+    windowAt(false);
+    await opened();
+    await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "rim lite", "tmp"]));
+    fireEvent.click(row("rim light"));
+    await screen.findByRole("region", { name: "rim light" });
+    expect(screen.queryByRole("region", { name: "Its files" })).toBeNull();
+    vi.unstubAllGlobals();
   });
 });
