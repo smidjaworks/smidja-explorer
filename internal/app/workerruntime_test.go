@@ -14,8 +14,9 @@ import (
 // The owner's "Start again" lets the model runtime load again after the
 // worker kept stopping with it, without waiting for its rest.
 func TestStartAgainLetsTheRuntimeLoadAgain(t *testing.T) {
-	t.Setenv("REFLIB_WORKER", workertest.Exe(t, workertest.ModeScripted))
+	t.Parallel()
 	h := NewWorkerHost(nil, io.Discard)
+	runFake(h, workertest.Exe(t, workertest.ModeScripted))
 	h.Start()
 	t.Cleanup(func() { h.Stop(worker.CloseGrace) })
 	ctx := context.Background()

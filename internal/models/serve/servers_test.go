@@ -242,14 +242,15 @@ func TestTheOwnServerIsOnThisMachineOnly(t *testing.T) {
 // llama-server, and the file its arguments are written to.
 func llama(t *testing.T, mode string) (*LlamaServer, string) {
 	t.Helper()
-	exe, args := modeltest.LlamaExe(t, mode)
-	s := NewLlamaServer(LlamaConfig{Exe: exe, Entry: serverTestEntry(t, "test-captioner-v1"), Dir: `C:\models\cap`, Logs: io.Discard, Ready: 20 * time.Second})
+	f := modeltest.LlamaExe(t, mode)
+	s := NewLlamaServer(LlamaConfig{Exe: f.Exe, Entry: serverTestEntry(t, "test-captioner-v1"), Dir: `C:\models\cap`, Logs: io.Discard, Ready: 20 * time.Second, Prepare: f.Prepare})
 	s.poll = 20 * time.Millisecond
 	t.Cleanup(func() { _ = s.Stop(context.Background()) })
-	return s, args
+	return s, f.Args
 }
 
 func TestTheLlamaServerConforms(t *testing.T) {
+	t.Parallel()
 	modeltest.RunModelServer(t, func(t *testing.T) c.ModelServer {
 		s, _ := llama(t, modeltest.LlamaServe)
 		return s
@@ -257,6 +258,7 @@ func TestTheLlamaServerConforms(t *testing.T) {
 }
 
 func TestTheLlamaServerGetsTheEntrysFilesOnALoopbackPort(t *testing.T) {
+	t.Parallel()
 	s, argsFile := llama(t, modeltest.LlamaServe)
 	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatal(err)
@@ -284,9 +286,10 @@ func TestTheLlamaServerGetsTheEntrysFilesOnALoopbackPort(t *testing.T) {
 // first; the GPU pack's folder comes first on its PATH (the spike of
 // phase 5, sections 2 and 5).
 func TestTheLlamaServerIsLockedDownWithANewKey(t *testing.T) {
-	exe, argsFile := modeltest.LlamaExe(t, modeltest.LlamaServe)
-	lib := t.TempDir()
-	s := NewLlamaServer(LlamaConfig{Exe: exe, Entry: serverTestEntry(t, "test-captioner-v1"), Dir: `C:\models\cap`, Logs: io.Discard, Libs: []string{lib}})
+	t.Parallel()
+	fake := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	argsFile, lib := fake.Args, t.TempDir()
+	s := NewLlamaServer(LlamaConfig{Exe: fake.Exe, Entry: serverTestEntry(t, "test-captioner-v1"), Dir: `C:\models\cap`, Logs: io.Discard, Libs: []string{lib}, Prepare: fake.Prepare})
 	s.poll = 20 * time.Millisecond
 	t.Cleanup(func() { _ = s.Stop(context.Background()) })
 	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
@@ -329,13 +332,14 @@ func TestTheLlamaServerIsLockedDownWithANewKey(t *testing.T) {
 }
 
 func TestTheLlamaServerIsStartedOnceAgainAfterACrash(t *testing.T) {
+	t.Parallel()
 	s, _ := llama(t, modeltest.LlamaServe)
 	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	first := s.PID()
 	crash(t, s)
-	testkit.EventuallyWithin(t, 10*time.Second, "a new llama-server", func() bool { return s.PID() != 0 && s.PID() != first })
+	// Counted, not told by its ID: a process's ID is soon another's.
+	testkit.EventuallyWithin(t, 10*time.Second, "a new llama-server", func() bool { return s.Ended() == 1 && s.PID() != 0 })
 	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatalf("after one crash: %v", err)
 	}
@@ -353,6 +357,7 @@ func TestTheLlamaServerIsStartedOnceAgainAfterACrash(t *testing.T) {
 }
 
 func TestALlamaServerThatDiesAtOnceIsLeftDown(t *testing.T) {
+	t.Parallel()
 	s, _ := llama(t, modeltest.LlamaDies)
 	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); !errors.Is(err, ErrServerCrashed) {
 		t.Errorf("a server that dies: %v", err)
@@ -360,6 +365,7 @@ func TestALlamaServerThatDiesAtOnceIsLeftDown(t *testing.T) {
 }
 
 func TestAStoppedLlamaServerIsNotHealthy(t *testing.T) {
+	t.Parallel()
 	s, _ := llama(t, modeltest.LlamaServe)
 	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatal(err)
@@ -373,6 +379,7 @@ func TestAStoppedLlamaServerIsNotHealthy(t *testing.T) {
 }
 
 func TestTheCaptionerStartsTheLlamaServer(t *testing.T) {
+	t.Parallel()
 	s, _ := llama(t, modeltest.LlamaServe)
 	k := NewServerCaptioner(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), s, modeltest.FileImager{})
 	res, err := k.Describe(testkit.CtxWithin(t, 30*time.Second), modeltest.Inputs(t, k.Info(), false))
@@ -596,6 +603,7 @@ func TestATasksAnswerThatDoesNotReadFailsItsFile(t *testing.T) {
 // A server not healthy in its time to get ready is ended, not left to
 // hold the card, and the next Start launches a new one (review MW-4).
 func TestALlamaServerNeverReadyIsEnded(t *testing.T) {
+	t.Parallel()
 	s, _ := llama(t, modeltest.LlamaLoads)
 	s.cfg.Ready = 300 * time.Millisecond
 	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); !errors.Is(err, ErrServerStopped) || !errors.Is(err, context.DeadlineExceeded) {
@@ -611,6 +619,7 @@ func TestALlamaServerNeverReadyIsEnded(t *testing.T) {
 
 // The server is bound to the app once it starts, so it dies with it.
 func TestTheLlamaServerIsBoundToTheApp(t *testing.T) {
+	t.Parallel()
 	s, _ := llama(t, modeltest.LlamaServe)
 	var bound []int
 	s.cfg.Bind = func(pid int) error { bound = append(bound, pid); return nil }

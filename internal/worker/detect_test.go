@@ -58,6 +58,7 @@ func withModels(t *testing.T, models ...c.LoadModelParams) *watched {
 }
 
 func TestDetectReturnsEveryOutputInBothEncodings(t *testing.T) {
+	t.Parallel()
 	w := withModels(t, detector("d"), detector("named", "kps", "boxes", "scores"))
 	ctx := testkit.CtxWithin(t, 20*time.Second)
 	pic := picFile(t, "faces.png")
@@ -93,6 +94,7 @@ func TestDetectReturnsEveryOutputInBothEncodings(t *testing.T) {
 }
 
 func TestADetectorAndARecogniserAreReplayedAfterARestart(t *testing.T) {
+	t.Parallel()
 	w := withModels(t, detector("d", "boxes"), recogniser("r"))
 	ctx := testkit.CtxWithin(t, 20*time.Second)
 	crash(t, w)
@@ -108,12 +110,13 @@ func TestADetectorAndARecogniserAreReplayedAfterARestart(t *testing.T) {
 		t.Fatalf("a warp after the restart: %v", err)
 	}
 	want := []string{"hello", `load_runtime C:\pack`, "load_model d", "load_model r", "detect " + pic, "embed " + pic}
-	if got := lastLog(t); !slices.Equal(got, want) {
+	if got := lastLog(t, w); !slices.Equal(got, want) {
 		t.Errorf("the new worker was sent %q, want %q", got, want)
 	}
 }
 
 func TestEachWarpOfAPictureHasItsOwnVector(t *testing.T) {
+	t.Parallel()
 	w := withModels(t, recogniser("r"))
 	ctx := testkit.CtxWithin(t, 20*time.Second)
 	pic := picFile(t, "two-faces.png")
@@ -137,6 +140,7 @@ func TestEachWarpOfAPictureHasItsOwnVector(t *testing.T) {
 // A warp is the part round a face the owner drew (ADR 0065 §8): its own
 // outputs, and the whole picture's size.
 func TestADetectOfAWarpHasThePicturesSize(t *testing.T) {
+	t.Parallel()
 	w := withModels(t, detector("d"))
 	ctx := testkit.CtxWithin(t, 20*time.Second)
 	pic := picFile(t, "faces.png")
@@ -154,6 +158,7 @@ func TestADetectOfAWarpHasThePicturesSize(t *testing.T) {
 }
 
 func TestDetectAndWarpRefuseWhatDoesNotFit(t *testing.T) {
+	t.Parallel()
 	w := withModels(t, detector("d"), recogniser("r"), model("text"))
 	ctx := testkit.CtxWithin(t, 20*time.Second)
 	pic := picFile(t, "p.png")
@@ -185,7 +190,9 @@ func TestDetectAndWarpRefuseWhatDoesNotFit(t *testing.T) {
 // A detect waits its turn with the other model work and has the deadline
 // that kills a hung worker.
 func TestDetectIsModelWorkWithADeadline(t *testing.T) {
-	cl, err := Start(fake(t, scripted), io.Discard, nil)
+	t.Parallel()
+	f := fake(t, scripted)
+	cl, err := Start(f.Exe, io.Discard, f.Prepare)
 	if err != nil {
 		t.Fatal(err)
 	}

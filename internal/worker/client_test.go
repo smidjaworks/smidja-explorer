@@ -37,7 +37,7 @@ const (
 )
 
 // fake returns this test program, started as the fake worker in mode.
-func fake(t *testing.T, mode string) string {
+func fake(t *testing.T, mode string) workertest.Fake {
 	t.Helper()
 	return workertest.Exe(t, mode)
 }
@@ -48,7 +48,8 @@ var hangingTag = c.TagParams{Model: "m", Input: c.InputParams{Kind: c.InputImage
 func start(t *testing.T) *Client {
 	t.Helper()
 	prepared := false
-	cl, err := Start(fake(t, scripted), io.Discard, func(*exec.Cmd) { prepared = true })
+	f := fake(t, scripted)
+	cl, err := Start(f.Exe, io.Discard, f.After(func(*exec.Cmd) { prepared = true }))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,6 +60,7 @@ func start(t *testing.T) *Client {
 }
 
 func TestHelloErrorAndClose(t *testing.T) {
+	t.Parallel()
 	cl := start(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -89,13 +91,14 @@ func TestHelloErrorAndClose(t *testing.T) {
 }
 
 func TestWaitingRequestEndsWhenTheWorkerDies(t *testing.T) {
+	t.Parallel()
 	cl := start(t)
 	got := make(chan error, 1)
 	go func() {
 		_, err := cl.Tag(context.Background(), hangingTag)
 		got <- err
 	}()
-	time.Sleep(100 * time.Millisecond)
+	waitFor(t, func() bool { return cl.inFlight() == 1 })
 	_ = cl.cmd.Process.Kill()
 	select {
 	case err := <-got:
@@ -108,6 +111,7 @@ func TestWaitingRequestEndsWhenTheWorkerDies(t *testing.T) {
 }
 
 func TestARequestPastItsDeadlineKillsTheWorker(t *testing.T) {
+	t.Parallel()
 	cl := start(t)
 	cl.deadlines[c.MethodThumbnail] = 200 * time.Millisecond
 	// The caller stops waiting first; the deadline holds all the same.
@@ -134,6 +138,7 @@ func TestARequestPastItsDeadlineKillsTheWorker(t *testing.T) {
 }
 
 func TestCloseWithinKillsAWorkerThatDoesNotEnd(t *testing.T) {
+	t.Parallel()
 	cl := start(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
@@ -159,6 +164,7 @@ func hangingText() c.InputParams {
 }
 
 func TestTextHasTheTimeOfALoadForOpeningTheTextHalf(t *testing.T) {
+	t.Parallel()
 	cl := start(t)
 	cl.deadlines[c.MethodEmbed] = 100 * time.Millisecond
 	cl.deadlines[c.MethodLoadModel] = 800 * time.Millisecond
@@ -181,6 +187,7 @@ func TestTextHasTheTimeOfALoadForOpeningTheTextHalf(t *testing.T) {
 }
 
 func TestThumbnailsAndModelRequestsHaveTheirOwnLimits(t *testing.T) {
+	t.Parallel()
 	cl := start(t)
 	defer func() { _ = cl.Close() }()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -247,7 +254,8 @@ func TestStderrIsLoggedALineAtATimeWithTheProcessID(t *testing.T) {
 }
 
 // Every reply is counted under its method (ADR 0075), an error's too; a
-// request with no reply is not.
+// request with no reply is not. Serial: the counts are the process's, and
+// the parallel tests' calls would move them.
 func TestCallsAreCountedByMethod(t *testing.T) {
 	cl := start(t)
 	defer func() { _ = cl.Close() }()

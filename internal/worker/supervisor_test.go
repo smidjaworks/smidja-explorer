@@ -14,22 +14,39 @@ import (
 	"reflib/internal/worker/workertest"
 )
 
-// watched is a supervisor of the fake worker with the states it reported.
+// watched is a supervisor of the fake worker with the states it reported
+// and the folder its fakes log into.
 type watched struct {
 	*Supervisor
+	dir    string
 	mu     sync.Mutex
 	states []State
 }
 
 func supervise(t *testing.T, mode string) *watched {
 	t.Helper()
-	w := &watched{}
-	w.Supervisor = NewSupervisor(fake(t, mode), io.Discard, func(st State) {
+	return watch(t, mode, 0)
+}
+
+// resting is a supervisor of the fake worker that rests after idle.
+func resting(t *testing.T, idle time.Duration) *watched {
+	t.Helper()
+	return watch(t, scripted, idle)
+}
+
+// watch runs a supervisor of the fake in mode, resting after idle when
+// it is not 0.
+func watch(t *testing.T, mode string, idle time.Duration) *watched {
+	t.Helper()
+	f := fake(t, mode)
+	w := &watched{dir: f.Dir}
+	w.Supervisor = NewSupervisor(f.Exe, io.Discard, func(st State) {
 		w.mu.Lock()
 		w.states = append(w.states, st)
 		w.mu.Unlock()
 	})
-	w.delay = 10 * time.Millisecond
+	w.Prepare = f.Prepare
+	w.delay, w.IdleAfter = 10*time.Millisecond, idle
 	go w.Run()
 	t.Cleanup(w.Stop)
 	return w
@@ -46,6 +63,7 @@ func (w *watched) seen() []string {
 }
 
 func TestAWorkerThatCrashesIsStartedAgain(t *testing.T) {
+	t.Parallel()
 	w := supervise(t, "1")
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -72,6 +90,7 @@ func TestAWorkerThatCrashesIsStartedAgain(t *testing.T) {
 }
 
 func TestAWorkerThatKeepsExitingIsGivenUp(t *testing.T) {
+	t.Parallel()
 	w := supervise(t, fakeDies)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -91,6 +110,7 @@ func TestAWorkerThatKeepsExitingIsGivenUp(t *testing.T) {
 // another version is never used. It is closed, started again as an exit
 // is, and given up with the stop "protocol".
 func TestAWorkerOfAnotherProtocolVersionIsRefused(t *testing.T) {
+	t.Parallel()
 	w := supervise(t, workertest.ModeProtocol)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -104,7 +124,7 @@ func TestAWorkerOfAnotherProtocolVersionIsRefused(t *testing.T) {
 	if got := w.seen(); slices.Contains(got, StateReady) {
 		t.Errorf("states %v: the worker was made ready", got)
 	}
-	for _, sent := range workertest.Log(t) {
+	for _, sent := range workertest.Log(t, w.dir) {
 		if len(sent) != 1 || !strings.HasPrefix(sent[0], c.MethodHello) {
 			t.Errorf("a worker of another version was sent %v, want hello alone", sent)
 		}
@@ -112,6 +132,7 @@ func TestAWorkerOfAnotherProtocolVersionIsRefused(t *testing.T) {
 }
 
 func TestStopEndsTheWorkerAndTheWaiting(t *testing.T) {
+	t.Parallel()
 	w := supervise(t, "1")
 	waitFor(t, func() bool { return w.State().State == StateReady })
 	cl, err := w.Client(context.Background())
@@ -135,6 +156,7 @@ func TestStopEndsTheWorkerAndTheWaiting(t *testing.T) {
 // At the app's end a worker deep in a model call, which would finish it
 // before it reads the end of its input, is killed after the grace.
 func TestStopWithinKillsABusyWorkerAfterTheGrace(t *testing.T) {
+	t.Parallel()
 	w := supervise(t, scripted)
 	waitFor(t, func() bool { return w.State().State == StateReady })
 	cl, err := w.Client(context.Background())
@@ -147,8 +169,8 @@ func TestStopWithinKillsABusyWorkerAfterTheGrace(t *testing.T) {
 		_, err := w.Thumbnail(ctx, c.ThumbnailParams{Path: workertest.Busy})
 		asked <- err
 	}()
-	time.Sleep(100 * time.Millisecond) // the request reaches the fake
-	cancel()                           // the job that asked stopped first
+	waitFor(t, func() bool { return slices.Contains(lastLog(t, w), "thumbnail "+workertest.Busy) })
+	cancel() // the job that asked stopped first
 	if err := <-asked; !errors.Is(err, context.Canceled) {
 		t.Fatalf("the busy request: got %v, want its context's end", err)
 	}
@@ -176,25 +198,10 @@ func TestAWorkerThatCannotBeFoundHasFailed(t *testing.T) {
 	}
 }
 
-// resting is a supervisor of the fake worker that rests after idle.
-func resting(t *testing.T, idle time.Duration) *watched {
-	t.Helper()
-	w := &watched{}
-	w.Supervisor = NewSupervisor(fake(t, scripted), io.Discard, func(st State) {
-		w.mu.Lock()
-		w.states = append(w.states, st)
-		w.mu.Unlock()
-	})
-	w.delay, w.IdleAfter = 10*time.Millisecond, idle
-	go w.Run()
-	t.Cleanup(w.Stop)
-	return w
-}
-
 func TestAnIdleWorkerExitsAndTheNextRequestStartsIt(t *testing.T) {
+	t.Parallel()
 	w := resting(t, 100*time.Millisecond)
 	waitFor(t, func() bool { return w.State().State == StateReady })
-	first := w.PID()
 	waitFor(t, func() bool { return w.State().State == StateResting })
 	if w.PID() != 0 {
 		t.Fatal("a resting supervisor still hands out a worker")
@@ -209,8 +216,8 @@ func TestAnIdleWorkerExitsAndTheNextRequestStartsIt(t *testing.T) {
 	if st := w.State(); st.Restarts != 0 || st.Stop != "" {
 		t.Errorf("a rest counted as a stop: %+v", st)
 	}
-	if w.PID() == first {
-		t.Error("the request was answered by the worker that rested")
+	if n := len(workertest.Log(t, w.dir)); n != 2 { // a process's ID is soon another's: the log counts them
+		t.Errorf("%d workers started, want the one that rested and a new one", n)
 	}
 	want := []string{StateStarting, StateReady, StateResting, StateStarting, StateReady}
 	if got := w.seen(); !equal(got, want) {
@@ -219,6 +226,7 @@ func TestAnIdleWorkerExitsAndTheNextRequestStartsIt(t *testing.T) {
 }
 
 func TestAWorkerAnsweringARequestDoesNotRest(t *testing.T) {
+	t.Parallel()
 	w := resting(t, 50*time.Millisecond)
 	waitFor(t, func() bool { return w.State().State == StateReady })
 	cl, err := w.hold(context.Background(), lane{})
@@ -234,6 +242,7 @@ func TestAWorkerAnsweringARequestDoesNotRest(t *testing.T) {
 }
 
 func TestStopWhileRestingEndsRun(t *testing.T) {
+	t.Parallel()
 	w := resting(t, 20*time.Millisecond)
 	waitFor(t, func() bool { return w.State().State == StateResting })
 	w.Stop()
@@ -255,9 +264,12 @@ func equal(a, b []string) bool {
 }
 
 func TestEachWorkerStartedIsReportedBeforeUse(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	var pids []int
-	s := NewSupervisor(fake(t, scripted), io.Discard, nil)
+	f := fake(t, scripted)
+	s := NewSupervisor(f.Exe, io.Discard, nil)
+	s.Prepare = f.Prepare
 	s.delay = 10 * time.Millisecond
 	s.OnStart = func(pid int) {
 		mu.Lock()
@@ -274,7 +286,7 @@ func TestEachWorkerStartedIsReportedBeforeUse(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(pids) != 2 || pids[1] != s.PID() || pids[0] == pids[1] {
+	if len(pids) != 2 || pids[1] != s.PID() || len(workertest.Log(t, f.Dir)) != 2 {
 		t.Errorf("reported %v; the running worker is %d", pids, s.PID())
 	}
 }

@@ -24,6 +24,7 @@ import (
 // again, holds every field of the transcript's: nothing lost in decoding.
 
 func TestTheClientSpeaksTheGoldenTranscripts(t *testing.T) {
+	t.Parallel()
 	var m struct {
 		Transcripts []struct {
 			File          string `json:"file"`
@@ -59,8 +60,8 @@ func speakTranscript(t *testing.T, file string) int {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(workertest.GoldenEnv, path)
-	cl, err := Start(fake(t, workertest.ModeGolden), io.Discard, nil)
+	f := workertest.Golden(t, path)
+	cl, err := Start(f.Exe, io.Discard, f.Prepare)
 	if err != nil {
 		t.Fatal(err)
 	}
