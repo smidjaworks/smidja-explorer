@@ -549,13 +549,14 @@ The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `
 | Test kit | `internal/extensions/exttest` (tests only, depguard `test-support`; `cmd/extfake` serves it as a program) | A fake extension (`httptest`) scripted per hook point | `workertest`'s scripted fake |
 | Conformance | `internal/extensions/conform` | The conformance checks of [§17](#17-testing) as a library, for `smidja extension check` and the tests | `call` |
 | Feature | `internal/app/feature/extensions` | `Extensions` over `base.Base`: the registry, on and off, the handshake, the switch-off rule, the log, the events' batches and loop guard, `ExtensionService` (Wails) | `job.Parts`, `datafolder.CallLog[T]` (the MCP's call log made generic), the event hub's pattern |
+| Feature | `internal/app/feature/extensionmarket` | `Market` over `base.Base`: the marketplace's sources, Discover, an item's page, the download, the updates, revocations and the daily check, `ExtensionMarketService` (Wails); it reviews, adds and updates through the registry's own calls, handed in as funcs (`Registry`), and hands it what a source revoked (`Marketplace`; `internal/app/extensionmarketuse.go`) | `market`, `market/reach` |
 | Job | same | One job `extensions` in `internal/app/job/jobplan.go`: the handshakes every 10 minutes, and a manager of the background `source.find` lines, one per extension, held by the pause and the light hold | `job.Periodic` |
 | Sources | `internal/sources`, `internal/merge`, `internal/contracts` | `Input.Extra`; `c.ProducerExtension`; its trust row | `Derive`, `trusts` |
 | Stores | `internal/contracts`, `sqlitelib`, `memlib`, `libtest` | `ExtensionStore`, `ExtensionResultStore` | — |
 | Routes | `internal/app/routes.go`, `feature/extensions/pictures.go` | `/ext/<id>/image/<token>`, answered from the view the app keeps (the token is the view's ID and the picture's sum); `/ext/<id>/component/<component>/` and `/ext/<id>/canvas/<token>/` with their headers (stage 6: `feature/extensions/canvas.go`, `internal/extensions/canvas`) | `serveMade` |
 | Assembly | `internal/app/extensionsuse.go`, `extensiongive.go`, `extensionfind.go`, `extensionplace.go`, `commandextensions.go`, `internal/shell` | The feature handed: the given files, the library wrapped for the events (`app.WatchForExtensions`), the results' reader to the sources pass, the files of the background line, `smidja`'s commands | ADR 0069's rules |
 
-Depguard: `internal/app/feature/extensions` imports no other feature; `internal/extensions` and `blocks` are pure; only `call` makes requests.
+Depguard: `internal/app/feature/extensions` and `internal/app/feature/extensionmarket` import no other feature, nor one another; `internal/extensions` and `blocks` are pure; only `call` makes requests.
 
 Frontend:
 

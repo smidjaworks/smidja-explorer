@@ -32,6 +32,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"reflib/cmd/internal/sibling"
 )
 
 // The paths in this module.
@@ -58,13 +60,13 @@ func main() {
 // then puts it in place.
 func sync(root, from, live string) error {
 	if from == "" {
-		found, err := findMarket(root)
+		found, err := sibling.Find(root, marketName)
 		if err != nil {
 			return err
 		}
 		from = found
 	}
-	commit, err := git(from, "rev-parse", "HEAD")
+	commit, err := sibling.Head(from)
 	if err != nil {
 		return err
 	}
@@ -248,29 +250,4 @@ func place(root, out, commit string) error {
 	}
 	fmt.Printf("marketsync: %d files from %s at %s\n", n, marketName, commit[:12])
 	return nil
-}
-
-// git runs git in dir and gives its output.
-func git(dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
-	out, err := cmd.Output()
-	if err != nil {
-		return "", fmt.Errorf("git %s in %s: %w", strings.Join(args, " "), dir, err)
-	}
-	return string(out), nil
-}
-
-// findMarket finds smidja-marketplace beside the module at root, or beside
-// its main checkout when root is a worktree of it.
-func findMarket(root string) (string, error) {
-	tried := []string{filepath.Join(root, "..", marketName)}
-	if common, err := git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"); err == nil {
-		tried = append(tried, filepath.Join(filepath.Dir(strings.TrimSpace(common)), "..", marketName))
-	}
-	for _, dir := range tried {
-		if info, err := os.Stat(dir); err == nil && info.IsDir() {
-			return filepath.Abs(dir)
-		}
-	}
-	return "", errors.New("no " + marketName + " folder at " + strings.Join(tried, " or ") + "; give -from")
 }

@@ -1,4 +1,7 @@
-package market
+// Package docsign is test support: a document signed as the marketplace
+// signs its catalogue and index. It is apart from markettest, which
+// imports package market, so that package market's own tests use it too.
+package docsign
 
 import (
 	"crypto/ed25519"
@@ -11,8 +14,7 @@ import (
 )
 
 // Signed is a document's bytes and its detached signature file's bytes,
-// as a source serves them: ported from smidja-marketplace's index.Sign,
-// for the tests' sources and a local one made by hand.
+// as a source serves them: ported from smidja-marketplace's index.Sign.
 type Signed struct {
 	Body      []byte
 	Signature []byte

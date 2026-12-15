@@ -1,10 +1,12 @@
-package extensions
+package extensionmarket
 
 import (
 	"context"
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
+	"reflib/internal/extensions"
 	"reflib/internal/extensions/market"
 	"reflib/internal/extensions/pack"
 
@@ -16,27 +18,27 @@ import (
 // update is then reviewed and installed as Review and Install do, into the
 // versions' flow (Go back keeps the one before).
 
-// MarketUpdates reads every source an installed extension came from, that
+// Updates reads every source an installed extension came from, that
 // may be reached, and gives the updates each offers for its own.
-func (x *Extensions) MarketUpdates(ctx context.Context) (api.MarketUpdates, error) {
-	rows, err := x.store.Extensions(ctx)
+func (m *Market) Updates(ctx context.Context) (api.MarketUpdates, error) {
+	rows, err := m.store.Extensions(ctx)
 	if err != nil {
 		return api.MarketUpdates{}, storeError(err)
 	}
 	var sources []market.Source
 	for _, id := range sourcesOf(rows) {
-		if s, err := x.reachable(ctx, id); err == nil {
+		if s, err := m.reachable(ctx, id); err == nil {
 			sources = append(sources, s)
 		} else if apiReason(err) == api.ReasonMarketOff {
 			return api.MarketUpdates{}, err
 		}
 	}
-	read, err := x.readSources(ctx, sources)
+	read, err := m.readSources(ctx, sources)
 	if err != nil {
 		return api.MarketUpdates{}, err
 	}
 	out := api.MarketUpdates{Updates: []api.MarketUpdate{}, Read: read}
-	least, err := x.MinLevel(ctx)
+	least, err := m.minLevel(ctx)
 	if err != nil {
 		return out, err
 	}
@@ -45,7 +47,7 @@ func (x *Extensions) MarketUpdates(ctx context.Context) (api.MarketUpdates, erro
 		if !ok {
 			continue
 		}
-		if u, ok := x.updateOf(s, e, least); ok {
+		if u, ok := m.updateOf(s, e, least); ok {
 			out.Updates = append(out.Updates, u)
 		}
 	}
@@ -67,8 +69,8 @@ func sourcesOf(rows []c.Extension) []string {
 // the versions signed by a key that may update it (mayUpdate): the
 // newest version this app runs, waiting when it is below the least level;
 // else the newest that waits for a newer app.
-func (x *Extensions) updateOf(s market.Source, e c.Extension, least string) (api.MarketUpdate, bool) {
-	r, ok := x.readOf(s.ID)
+func (m *Market) updateOf(s market.Source, e c.Extension, least market.Level) (api.MarketUpdate, bool) {
+	r, ok := m.readOf(s.ID)
 	if !ok {
 		return api.MarketUpdate{}, false
 	}
@@ -77,14 +79,14 @@ func (x *Extensions) updateOf(s market.Source, e c.Extension, least string) (api
 		return api.MarketUpdate{}, false
 	}
 	it.Versions = slices.DeleteFunc(slices.Clone(it.Versions), func(v market.Version) bool { return !mayUpdate(s, e, v) })
-	if v, ok := market.UpdateOf(it, e.Version, x.b.Version); ok {
+	if v, ok := market.UpdateOf(it, e.Version, m.b.Version); ok {
 		u := updateView(e, it, v)
-		if below(string(v.Level), least) {
+		if market.Below(v.Level, least) {
 			u.Waits = api.MarketWaitsLevel
 		}
 		return u, true
 	}
-	if v, ok := market.Waiting(it, e.Version, x.b.Version); ok {
+	if v, ok := market.Waiting(it, e.Version, m.b.Version); ok {
 		u := updateView(e, it, v)
 		u.Waits, u.Requires = api.MarketWaitsApp, v.Requires
 		return u, true
@@ -97,7 +99,7 @@ func (x *Extensions) updateOf(s market.Source, e c.Extension, least string) (api
 func updateView(e c.Extension, it market.Item, v market.Version) api.MarketUpdate {
 	return api.MarketUpdate{
 		ID: e.ID, Name: it.Name, Source: e.Source, Installed: e.Version, Version: v.Version, Level: string(v.Level),
-		Title: orTexts(v.Title), AsksMore: strs(added(askedOf(e), attributesOf(v.Attributes).Permissions)),
+		Title: orTexts(v.Title), AsksMore: conv.NotNil(extensions.AsksMore(attributesOf(v.Attributes).Permissions, manifestOf(e).Permissions)),
 		NewKey: e.Signer != "" && v.Key != e.Signer, Notes: notesSince(it, e.Version, v.Version),
 	}
 }

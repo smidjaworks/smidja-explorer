@@ -1,4 +1,4 @@
-package extensions
+package extensionmarket
 
 import (
 	"cmp"
@@ -7,17 +7,13 @@ import (
 	"slices"
 
 	"reflib/internal/api"
-	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/app/setting"
 	"reflib/internal/conv"
 	"reflib/internal/extensions/market"
-	"reflib/internal/extensions/pack"
 
 	c "reflib/internal/contracts"
 )
-
-// cExtension is a row of the store, named for the market's files.
-type cExtension = c.Extension
 
 // Revocation (formats.md §4 step 4; board 211, rule 6 and L3): a version
 // a source revoked switches the extension off however it was installed (a
@@ -46,6 +42,11 @@ type revokedMark struct {
 // the one revoked.
 func (m revokedMark) holds(e market.Installed) bool {
 	return (m.Version != "" && m.Version == e.Version) || (m.Key != "" && m.Key == e.Signer)
+}
+
+// view is the mark of the extension id as the UI and the registry read it.
+func (m revokedMark) view(id string) api.MarketRevoked {
+	return api.MarketRevoked{ID: id, Source: m.Source, Version: m.Version, Key: m.Key, Reason: m.Reason, AtMs: m.AtMs}
 }
 
 // revokedMarks are the marks kept, by extension: one for each source that
@@ -99,34 +100,34 @@ func (ms revokedMarks) put(e market.Installed, mark revokedMark, on bool) bool {
 }
 
 // revokedMarks are the marks kept, by extension.
-func (x *Extensions) revokedMarks(ctx context.Context) (revokedMarks, error) {
-	return setting.Read[revokedMarks](ctx, x.store, keyMarketRevoked)
+func (m *Market) revokedMarks(ctx context.Context) (revokedMarks, error) {
+	return setting.Read[revokedMarks](ctx, m.store, keyMarketRevoked)
 }
 
-// revokedBy is what a source revoked of e, as it is or as it would be
+// RevokedBy is what a source revoked of e, as it is or as it would be
 // installed: the mark kept that holds for it, else what the sources read
 // in this run say. It is the one answer an add, an update, Go back and
-// the switch go by.
-func (x *Extensions) revokedBy(ctx context.Context, e c.Extension) (revokedMark, bool, error) {
-	marks, err := x.revokedMarks(ctx)
+// the switch go by, handed to the registry by the assembly.
+func (m *Market) RevokedBy(ctx context.Context, e c.Extension) (api.MarketRevoked, bool, error) {
+	marks, err := m.revokedMarks(ctx)
 	if err != nil {
-		return revokedMark{}, false, storeError(err)
+		return api.MarketRevoked{}, false, storeError(err)
 	}
-	if m, ok := marks.holding(installedAs(e, "")); ok {
-		return m, true, nil
+	if mark, ok := marks.holding(installedAs(e, "")); ok {
+		return mark.view(e.ID), true, nil
 	}
-	set, err := x.marketSettings(ctx)
+	set, err := m.marketSettings(ctx)
 	if err != nil {
-		return revokedMark{}, false, storeError(err)
+		return api.MarketRevoked{}, false, storeError(err)
 	}
-	for _, s := range x.sources(set) {
-		if r, ok := x.readOf(s.ID); ok {
+	for _, s := range m.sources(set) {
+		if r, ok := m.readOf(s.ID); ok {
 			if rs := revocationsOf(s, r.Index, []c.Extension{e}); len(rs) > 0 {
-				return markOf(s, rs[0]), true, nil
+				return markOf(s, rs[0]).view(e.ID), true, nil
 			}
 		}
 	}
-	return revokedMark{}, false, nil
+	return api.MarketRevoked{}, false, nil
 }
 
 // revocationsOf is what the index idx of s revokes of rows.
@@ -137,18 +138,17 @@ func revocationsOf(s market.Source, idx market.Index, rows []c.Extension) []mark
 
 // markOf is r, of the source s, as it is kept.
 func markOf(s market.Source, r market.Revocation) revokedMark {
-	return revokedMark{Source: s.ID, Version: r.Version, Key: r.Key, Reason: r.Reason, AtMs: msOf(r.At)}
+	return revokedMark{Source: s.ID, Version: r.Version, Key: r.Key, Reason: r.Reason, AtMs: base.Ms(r.At)}
 }
 
 // applyRevoked keeps a mark of each extension the index of s revokes, then
 // switches each off, and gives those newly revoked or found on. The marks
 // are written first: one whose switch-off fails is known as revoked, and
 // switched off at the next read. No install runs meanwhile.
-func (x *Extensions) applyRevoked(ctx context.Context, s market.Source, idx market.Index) ([]api.MarketRevoked, error) {
-	x.installing.Lock()
-	defer x.installing.Unlock()
+func (m *Market) applyRevoked(ctx context.Context, s market.Source, idx market.Index) ([]api.MarketRevoked, error) {
+	defer m.reg.HoldInstalls()()
 	out := []api.MarketRevoked{}
-	rows, err := x.store.Extensions(ctx)
+	rows, err := m.store.Extensions(ctx)
 	if err != nil {
 		return out, storeError(err)
 	}
@@ -156,7 +156,7 @@ func (x *Extensions) applyRevoked(ctx context.Context, s market.Source, idx mark
 	if len(revoked) == 0 {
 		return out, nil
 	}
-	_, err = changeMarket(ctx, x, keyMarketRevoked, func(marks *revokedMarks) (bool, error) {
+	_, err = changeMarket(ctx, m, keyMarketRevoked, func(marks *revokedMarks) (bool, error) {
 		if *marks == nil {
 			*marks = revokedMarks{}
 		}
@@ -167,7 +167,7 @@ func (x *Extensions) applyRevoked(ctx context.Context, s market.Source, idx mark
 			put := marks.put(installedAs(e, s.ID), mark, e.On)
 			changed = changed || put
 			if put || e.On {
-				out = append(out, api.MarketRevoked{ID: r.ID, Source: s.ID, Version: r.Version, Key: r.Key, Reason: r.Reason, AtMs: mark.AtMs})
+				out = append(out, mark.view(r.ID))
 			}
 		}
 		return changed, nil
@@ -175,15 +175,15 @@ func (x *Extensions) applyRevoked(ctx context.Context, s market.Source, idx mark
 	if err != nil {
 		return nil, err
 	}
-	return out, x.switchOffRevoked(ctx, out)
+	return out, m.switchOffRevoked(ctx, out)
 }
 
 // switchOffRevoked switches each of revoked off; one that fails leaves the
 // others theirs, and is the error.
-func (x *Extensions) switchOffRevoked(ctx context.Context, revoked []api.MarketRevoked) error {
+func (m *Market) switchOffRevoked(ctx context.Context, revoked []api.MarketRevoked) error {
 	var failed error
 	for _, r := range revoked {
-		if err := x.Switch(ctx, r.ID, false); err != nil {
+		if err := m.reg.Switch(ctx, r.ID, false); err != nil {
 			failed = cmp.Or(failed, err)
 			continue
 		}
@@ -195,9 +195,9 @@ func (x *Extensions) switchOffRevoked(ctx context.Context, revoked []api.MarketR
 // dropRevoked drops the marks of the source, and switches on again each
 // extension one of them kept off that was on before: the mark held for the
 // version in use, and no other source revokes it.
-func (x *Extensions) dropRevoked(ctx context.Context, source string) error {
+func (m *Market) dropRevoked(ctx context.Context, source string) error {
 	dropped := map[string]revokedMark{}
-	_, err := changeMarket(ctx, x, keyMarketRevoked, func(marks *revokedMarks) (bool, error) {
+	_, err := changeMarket(ctx, m, keyMarketRevoked, func(marks *revokedMarks) (bool, error) {
 		for id, list := range *marks {
 			left := slices.DeleteFunc(slices.Clone(list), func(m revokedMark) bool {
 				if m.Source == source {
@@ -215,35 +215,14 @@ func (x *Extensions) dropRevoked(ctx context.Context, source string) error {
 	if err != nil {
 		return err
 	}
-	for id, m := range dropped {
-		e, err := x.store.Extension(ctx, id)
-		if err != nil || !m.WasOn || !m.holds(installedAs(e, "")) {
+	for id, mark := range dropped {
+		e, err := m.store.Extension(ctx, id)
+		if err != nil || !mark.WasOn || !mark.holds(installedAs(e, "")) {
 			continue // removed, off before, or another version is in use: the owner's to switch
 		}
-		if err := x.Switch(ctx, id, true); err != nil {
+		if err := m.reg.Switch(ctx, id, true); err != nil {
 			logger.Warn("an extension its removed source revoked stays off", "extension", id, "source", source, "err", err)
 		}
 	}
 	return nil
-}
-
-// notRevoked refuses e, as it is or as it would be installed, when a
-// source revoked it.
-func (x *Extensions) notRevoked(ctx context.Context, e c.Extension) error {
-	m, ok, err := x.revokedBy(ctx, e)
-	if err != nil || !ok {
-		return err
-	}
-	return apierr.New(api.APIInvalid, api.ReasonMarketRevoked, "The source revoked "+e.ID+": "+m.Reason,
-		map[string]string{"id": e.ID, "reason": m.Reason})
-}
-
-// packageNotRevoked refuses the package v when a source revoked it.
-func (x *Extensions) packageNotRevoked(ctx context.Context, v pack.Verdict) error {
-	m := v.Manifest.Manifest
-	raw, err := json.Marshal(m)
-	if err != nil {
-		return errRefused(string(v.Reason), "", err.Error())
-	}
-	return x.notRevoked(ctx, c.Extension{ID: m.ID, Version: m.Version, Signer: v.Key, Manifest: raw})
 }

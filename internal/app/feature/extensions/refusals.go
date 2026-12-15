@@ -13,7 +13,7 @@ import (
 // storeError is a store's error as the UI gets it; no row is an unknown
 // extension.
 func storeError(err error) error {
-	return apierr.Store(err, apierr.New(api.APINotFound, api.ReasonExtensionUnknown, "No such extension", nil))
+	return apierr.Store(err, apierr.ExtensionUnknown())
 }
 
 func errAllOff() error {
@@ -44,21 +44,14 @@ func errScope() error {
 	return apierr.New(api.APIInvalid, api.ReasonExtensionScope, "A folder of the scope is not a library folder", nil)
 }
 
-// errRefused refuses a manifest or a package: code is a finding's code or
-// a package's reason.
-func errRefused(code, path, detail string) error {
-	return apierr.New(api.APIInvalid, api.ReasonExtensionRefused, "The extension is refused: "+code+" "+path+" "+detail,
-		map[string]string{valCode: code, "path": path, "detail": detail})
-}
-
 // errFindings refuses a manifest by its first refusing finding.
 func errFindings(findings []extensions.Finding) error {
 	for _, f := range findings {
 		if !f.Warning {
-			return errRefused(f.Code, f.Path, f.Detail)
+			return apierr.ExtensionRefused(f.Code, f.Path, f.Detail)
 		}
 	}
-	return errRefused(extensions.CodeSchema, "", "")
+	return apierr.ExtensionRefused(extensions.CodeSchema, "", "")
 }
 
 // errRuntime refuses to start a tool whose runtime is not ready.
@@ -84,7 +77,7 @@ func errStart(id, why string, cause error) error {
 
 // errUnreachable refuses an add whose handshake failed.
 func errUnreachable(err error) error {
-	values := map[string]string{"kind": string(call.KindInvalid), valCode: ""}
+	values := map[string]string{"kind": string(call.KindInvalid), "code": ""}
 	if f := call.AsFailure(err); f != nil {
 		values["kind"], values["code"] = string(f.Kind), string(f.Code)
 	}

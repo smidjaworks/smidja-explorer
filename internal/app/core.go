@@ -13,6 +13,7 @@ import (
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/duplicates"
 	"reflib/internal/app/feature/exchanges"
+	"reflib/internal/app/feature/extensionmarket"
 	"reflib/internal/app/feature/extensions"
 	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/layouts"
@@ -182,6 +183,9 @@ type Core struct {
 	// Extensions are the extensions the owner added (ADR 0072); nil until
 	// UseExtensions.
 	Extensions *extensions.Extensions
+	// Market is the marketplace's sources the extensions are installed
+	// from (ADR 0076); nil until UseExtensions.
+	Market *extensionmarket.Market
 	// CanvasTokens is the design system's token stylesheet, which the
 	// extensions put first in a canvas component's document (stage 6);
 	// set by the shell before UseExtensions, "" for none.

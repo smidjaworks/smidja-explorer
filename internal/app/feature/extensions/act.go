@@ -319,6 +319,6 @@ func (x *Extensions) patchView(ctx context.Context, d *dialog, scope []c.DirID, 
 		}
 		out.Patch[i] = api.ExtensionPatch{ID: patches[i].ID, Block: raw}
 	}
-	out.KnownTags = strs(got.KnownTags)
+	out.KnownTags = conv.NotNil(got.KnownTags)
 	d.showPatched(got.View, inline)
 }

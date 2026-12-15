@@ -46,19 +46,19 @@ func (x *Extensions) AddFolder(ctx context.Context, path string) (c.Extension, e
 // One add at a time: a second of the same ID never touches the files of
 // the first.
 func (x *Extensions) AddPackage(ctx context.Context, path string) (c.Extension, error) {
-	return x.addPackage(ctx, path, "", "")
+	return x.AddListed(ctx, path, "", "")
 }
 
-// addPackage is AddPackage of a version from a market source, at the level
+// AddListed is AddPackage of a version from a market source, at the level
 // it lists (both "" for a file, whose level is its signature's), held to
 // the least level to install.
-func (x *Extensions) addPackage(ctx context.Context, path, source, listed string) (c.Extension, error) {
+func (x *Extensions) AddListed(ctx context.Context, path, source, listed string) (c.Extension, error) {
 	v, err := x.readVerdict(ctx, path)
 	if err != nil {
 		return c.Extension{}, err
 	}
 	id := v.Manifest.Manifest.ID
-	if err := x.atLeast(ctx, id, v.Manifest.Manifest.Version, verdictLevel(v, listed)); err != nil {
+	if err := x.AtLeast(ctx, id, v.Manifest.Manifest.Version, verdictLevel(v, listed)); err != nil {
 		return c.Extension{}, err
 	}
 	x.installing.Lock()
@@ -105,7 +105,7 @@ func (x *Extensions) AddAddress(ctx context.Context, address string) (c.Extensio
 		return c.Extension{}, errUnreachable(err)
 	}
 	m := hello.Manifest
-	defer x.logCall(Call{At: start, Extension: m.ID, Hook: extensions.Handshake, Result: resultOK, Ms: x.now().Sub(start).Milliseconds(), Got: int64(len(hello.Raw))})
+	defer x.logCall(x.handshakeCall(m.ID, start, hello, nil))
 	findings := extensions.CheckAddressed(m)
 	if extensions.Refusing(findings) {
 		return c.Extension{}, errFindings(findings)

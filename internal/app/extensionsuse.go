@@ -58,8 +58,9 @@ func (k *Core) UseExtensions() {
 	x.ChooserRows = k.extensionChooser
 	x.BridgeRead, x.CanvasTokens = k.extensionBridgeRead, extensions.Tokens(k.CanvasTokens) // the canvas and its bridge (stage 6)
 	x.UseFindHold(k.Runner.Hold(api.JobExtensionFind, false, nil))                          // the pause and the governor's light hold
-	if k.Plat != nil {                                                                      // the marketplace's sources, through the app's client of the internet (ADR 0076)
-		x.UseMarket(&marketreach.Client{HTTP: modelfetch.ExternalClient(k.Plat)}, nil)
+	k.Market = newExtensionMarket(k.Base, k.Lib, x)
+	if k.Plat != nil { // the marketplace's sources, through the app's client of the internet (ADR 0076)
+		k.Market.Use(&marketreach.Client{HTTP: modelfetch.ExternalClient(k.Plat)}, nil)
 	}
 	k.useExtensionEvents(x)
 	k.Extensions = x

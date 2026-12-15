@@ -256,3 +256,22 @@ func MoveMeetsLibrary(path string, libraries []string) error {
 	}
 	return nil
 }
+
+// ExtensionUnknown refuses an extension that is not added.
+func ExtensionUnknown() error {
+	return New(api.APINotFound, api.ReasonExtensionUnknown, "No such extension", nil)
+}
+
+// ExtensionRefused refuses an extension's manifest or package: code is a
+// finding's code or a package's reason.
+func ExtensionRefused(code, path, detail string) error {
+	return New(api.APIInvalid, api.ReasonExtensionRefused, "The extension is refused: "+code+" "+path+" "+detail,
+		map[string]string{"code": code, "path": path, "detail": detail})
+}
+
+// ExtensionSigner refuses a package of id signed by another key, signer,
+// than the one before.
+func ExtensionSigner(id, before, signer string) error {
+	return New(api.APIInvalid, api.ReasonExtensionSigner, "The package of "+id+" is signed by someone else",
+		map[string]string{"id": id, "before": before, "signer": signer})
+}

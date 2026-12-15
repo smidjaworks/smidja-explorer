@@ -1,4 +1,4 @@
-package extensions
+package extensionmarket
 
 import (
 	"context"
@@ -25,31 +25,31 @@ import (
 
 // Review downloads the version of name ("" the one offered) from source
 // and reviews it as a file.
-func (x *Extensions) Review(ctx context.Context, source, name, version string) (api.ExtensionReview, error) {
-	s, err := x.reachable(ctx, source)
+func (m *Market) Review(ctx context.Context, source, name, version string) (api.ExtensionReview, error) {
+	s, err := m.reachable(ctx, source)
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
-	r, err := x.readNow(ctx, s)
+	r, err := m.readNow(ctx, s)
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
-	it, v, err := x.versionToReview(r.Index, source, name, version)
+	it, v, err := m.versionToReview(r.Index, source, name, version)
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
 	id := market.IDOf(it)
-	e, installed, err := x.installedFrom(ctx, id, source) // refused before the package is asked
+	e, installed, err := m.installedFrom(ctx, id, source) // refused before the package is asked
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
 	if installed && !mayUpdate(s, e, v) {
-		return api.ExtensionReview{}, errSigner(e.ID, e.Signer, v.Key)
+		return api.ExtensionReview{}, apierr.ExtensionSigner(e.ID, e.Signer, v.Key)
 	}
-	if err := x.atLeast(ctx, id, v.Version, string(v.Level)); err != nil {
+	if err := m.reg.AtLeast(ctx, id, v.Version, string(v.Level)); err != nil {
 		return api.ExtensionReview{}, err
 	}
-	data, err := x.downloading(ctx, source, r.IndexURL, name, v)
+	data, err := m.downloading(ctx, source, r.IndexURL, name, v)
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
@@ -58,7 +58,7 @@ func (x *Extensions) Review(ctx context.Context, source, name, version string) (
 		vouched = v.Key // a new key of the same publisher, as the source lists it (Q3)
 	}
 	p := marketPending{source: source, name: name, version: v.Version, level: string(v.Level), id: id, isNew: !installed}
-	rev, err := x.reviewDownload(ctx, p, data, vouched)
+	rev, err := m.reviewDownload(ctx, p, data, vouched)
 	if err != nil {
 		return rev, err
 	}
@@ -86,31 +86,31 @@ func mayUpdate(s market.Source, e c.Extension, v market.Version) bool {
 
 // readNow is the last read of s in this run, read now when there is none
 // or its index expired.
-func (x *Extensions) readNow(ctx context.Context, s market.Source) (reach.Read, error) {
-	if r, ok := x.readOf(s.ID); ok && !x.expired(r) {
+func (m *Market) readNow(ctx context.Context, s market.Source) (reach.Read, error) {
+	if r, ok := m.readOf(s.ID); ok && !m.expired(r) {
 		return r, nil
 	}
-	if _, err := x.readSource(ctx, s); err != nil {
+	if _, err := m.readSource(ctx, s); err != nil {
 		return reach.Read{}, err
 	}
-	if r, ok := x.readOf(s.ID); ok && !x.expired(r) {
+	if r, ok := m.readOf(s.ID); ok && !m.expired(r) {
 		return r, nil
 	}
-	x.market.mu.Lock()
-	code := x.market.failed[s.ID]
-	x.market.mu.Unlock()
+	m.mu.Lock()
+	code := m.failed[s.ID]
+	m.mu.Unlock()
 	return reach.Read{}, errRead(s.ID, code)
 }
 
 // versionToReview is the item name of idx at version, "" the one offered.
-func (x *Extensions) versionToReview(idx market.Index, source, name, version string) (market.Item, market.Version, error) {
+func (m *Market) versionToReview(idx market.Index, source, name, version string) (market.Item, market.Version, error) {
 	it, ok := market.Find(idx, name)
 	if !ok {
 		return it, market.Version{}, errItemUnknown(source, name, version)
 	}
 	v, ok := market.VersionOf(it, version)
 	if version == "" {
-		v, ok = market.Offered(it, x.b.Version)
+		v, ok = market.Offered(it, m.b.Version)
 	}
 	if !ok {
 		return it, v, errItemUnknown(source, name, version)
@@ -120,8 +120,8 @@ func (x *Extensions) versionToReview(idx market.Index, source, name, version str
 
 // installedFrom is the extension of id when one is installed: refused when
 // it came from anywhere but source.
-func (x *Extensions) installedFrom(ctx context.Context, id, source string) (c.Extension, bool, error) {
-	e, err := x.store.Extension(ctx, id)
+func (m *Market) installedFrom(ctx context.Context, id, source string) (c.Extension, bool, error) {
+	e, err := m.store.Extension(ctx, id)
 	switch {
 	case errors.Is(err, c.ErrNoRow):
 		return e, false, nil
@@ -136,34 +136,42 @@ func (x *Extensions) installedFrom(ctx context.Context, id, source string) (c.Ex
 
 // download fetches the package of v and checks it is signed by the key
 // the index lists and is the item named.
-func (x *Extensions) download(ctx context.Context, source, indexURL, name string, v market.Version) ([]byte, error) {
-	m := &x.market
+func (m *Market) download(ctx context.Context, source, indexURL, name string, v market.Version) ([]byte, error) {
 	m.reading.Lock()
-	data, err := m.client.Package(ctx, source, indexURL, v, x.takeCut(source, name, v), x.toldDownload(source, name, v.Size))
+	data, err := m.client.Package(ctx, source, indexURL, v, m.takeCut(source, name, v), m.toldDownload(source, name, v.Size))
 	m.reading.Unlock()
 	if err != nil {
 		if errors.Is(context.Cause(ctx), errDownloadCanceled) {
 			return nil, errCanceled(source, name)
 		}
-		x.keepCut(source, name, v, err)
+		m.keepCut(source, name, v, err)
 		code := reach.FailureCode(err)
 		if code == reach.FailedUnreachable || code == reach.FailedStatus {
 			return nil, errRead(source, code)
 		}
 		return nil, errPackage(source, name, code)
 	}
-	verdict := pack.Read(data, pack.DefaultLimits)
+	return data, sameListed(source, name, v, pack.Read(data, pack.DefaultLimits))
+}
+
+// sameListed refuses the package read as verdict unless it passes the
+// check, is signed by the key the index lists for v and is the item named.
+func sameListed(source, name string, v market.Version, verdict pack.Verdict) error {
 	switch {
 	case !verdict.Accepted:
-		return nil, errRefused(string(verdict.Reason), "", errText(verdict.Err))
+		detail := ""
+		if verdict.Err != nil {
+			detail = verdict.Err.Error()
+		}
+		return apierr.ExtensionRefused(string(verdict.Reason), "", detail)
 	case verdict.Key != v.Key:
-		return nil, errPackage(source, name, "signer")
+		return errPackage(source, name, "signer")
 	case fullNameOf(verdict.Manifest.Manifest) != name:
-		return nil, errPackage(source, name, "name")
+		return errPackage(source, name, "name")
 	case verdict.Manifest.Manifest.Version != v.Version:
-		return nil, errPackage(source, name, "version")
+		return errPackage(source, name, "version")
 	}
-	return data, nil
+	return nil
 }
 
 // fullNameOf is the name an index lists the extension of m by.
@@ -176,21 +184,21 @@ func fullNameOf(m extensions.Manifest) string {
 
 // reviewDownload writes data to a scratch file, reviews it as a file and
 // keeps it for Install, in place of what was kept for the item before.
-func (x *Extensions) reviewDownload(ctx context.Context, p marketPending, data []byte, vouched string) (api.ExtensionReview, error) {
-	path, err := x.b.WriteScratch(datafiles.MarketPattern, data)
+func (m *Market) reviewDownload(ctx context.Context, p marketPending, data []byte, vouched string) (api.ExtensionReview, error) {
+	path, err := m.b.WriteScratch(datafiles.MarketPattern, data)
 	if err != nil {
-		return api.ExtensionReview{}, apierr.Disk(x.b.ScratchDir(), err)
+		return api.ExtensionReview{}, apierr.Disk(m.b.ScratchDir(), err)
 	}
-	rev, err := x.reviewPath(ctx, path, vouched, p.level)
+	rev, err := m.reg.Review(ctx, path, vouched, p.level)
 	if err != nil {
 		base.DropScratchFile(path)
 		return rev, err
 	}
 	p.path = path
-	x.dropPending(p.source, p.name)
-	x.market.mu.Lock()
-	x.market.pending[pendingKey(p.source, p.name)] = &p
-	x.market.mu.Unlock()
+	m.dropPending(p.source, p.name)
+	m.mu.Lock()
+	m.pending[pendingKey(p.source, p.name)] = &p
+	m.mu.Unlock()
 	return rev, nil
 }
 
@@ -198,8 +206,7 @@ func (x *Extensions) reviewDownload(ctx context.Context, p marketPending, data [
 func pendingKey(source, name string) string { return source + "\x00" + name }
 
 // dropPending forgets what Review kept of the item and removes its file.
-func (x *Extensions) dropPending(source, name string) *marketPending {
-	m := &x.market
+func (m *Market) dropPending(source, name string) *marketPending {
 	m.mu.Lock()
 	p := m.pending[pendingKey(source, name)]
 	delete(m.pending, pendingKey(source, name))
@@ -214,43 +221,38 @@ func (x *Extensions) dropPending(source, name string) *marketPending {
 // added off, as AddFile does, or the update with the permissions ticked,
 // as Update does and only while it is the update waiting; its source
 // recorded.
-func (x *Extensions) Install(ctx context.Context, source, name string, ticked []string) (c.Extension, error) {
-	x.market.mu.Lock()
-	p := x.market.pending[pendingKey(source, name)]
-	x.market.mu.Unlock()
+func (m *Market) Install(ctx context.Context, source, name string, ticked []string) (c.Extension, error) {
+	m.mu.Lock()
+	p := m.pending[pendingKey(source, name)]
+	m.mu.Unlock()
 	if p == nil {
 		return c.Extension{}, apierr.New(api.APINotFound, api.ReasonMarketNotReviewed, "Review "+name+" first",
 			map[string]string{valSource: source, valName: name})
 	}
-	defer x.dropPending(source, name)
+	defer m.dropPending(source, name)
 	if p.isNew {
-		e, err := x.addPackage(ctx, p.path, source, p.level)
+		e, err := m.reg.Add(ctx, p.path, source, p.level)
 		if err != nil {
 			return e, err
 		}
 		logger.Info("an extension was installed from a market source", "extension", e.ID, "source", source, "version", e.Version)
 		return e, nil
 	}
-	if err := x.update(ctx, p.id, p.path, ticked); err != nil {
+	if err := m.reg.Update(ctx, p.id, p.path, ticked); err != nil {
 		return c.Extension{}, err
 	}
-	return x.store.Extension(ctx, p.id)
+	return m.store.Extension(ctx, p.id)
 }
 
 // Cancel drops what Review read of name from source, and the update it
 // held.
-func (x *Extensions) Cancel(ctx context.Context, source, name string) error {
-	x.stopDownload(source, name)
-	p := x.dropPending(source, name)
+func (m *Market) Cancel(ctx context.Context, source, name string) error {
+	m.stopDownload(source, name)
+	p := m.dropPending(source, name)
 	if p == nil || p.isNew {
 		return nil
 	}
-	var w *waiting
-	x.with(p.id, func(h *held) { w = h.waiting })
-	if w == nil || w.path != p.path {
-		return nil // forgotten already, or another file's update
-	}
-	return x.Forget(ctx, p.id)
+	return m.reg.ForgetUpdate(ctx, p.id, p.path)
 }
 
 func errRead(source, code string) error {

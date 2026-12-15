@@ -1,4 +1,4 @@
-package extensions
+package extensionmarket
 
 import (
 	"context"
@@ -30,21 +30,20 @@ func takesOver(e c.Extension, source string, it market.Item) bool {
 // names gets its updates: refused unless takesOver. When the source lists
 // the version installed, its level becomes the one listed. Nothing is
 // asked of the source; its last read is the one read.
-func (x *Extensions) TakeOver(ctx context.Context, source, name string) (c.Extension, error) {
-	if _, err := x.reachable(ctx, source); err != nil {
+func (m *Market) TakeOver(ctx context.Context, source, name string) (c.Extension, error) {
+	if _, err := m.reachable(ctx, source); err != nil {
 		return c.Extension{}, err
 	}
-	_, it, err := x.listed(ctx, source, name)
+	_, it, err := m.listed(ctx, source, name)
 	if err != nil {
 		return c.Extension{}, err
 	}
-	if r, _ := x.readOf(source); x.expired(r) {
+	if r, _ := m.readOf(source); m.expired(r) {
 		return c.Extension{}, errRead(source, market.RefusedExpired)
 	}
 	id := market.IDOf(it)
-	x.installing.Lock()
-	defer x.installing.Unlock()
-	e, err := x.store.Extension(ctx, id)
+	defer m.reg.HoldInstalls()()
+	e, err := m.store.Extension(ctx, id)
 	switch {
 	case errors.Is(err, c.ErrNoRow):
 		return e, errTakeOver(source, name)
@@ -53,17 +52,17 @@ func (x *Extensions) TakeOver(ctx context.Context, source, name string) (c.Exten
 	case fullName(e) != it.Name || !takesOver(e, source, it):
 		return e, errTakeOver(source, name)
 	}
-	if err := x.store.SetExtensionSource(ctx, id, source, true); err != nil {
+	if err := m.store.SetExtensionSource(ctx, id, source, true); err != nil {
 		return e, storeError(err)
 	}
 	if v, ok := market.VersionOf(it, e.Version); ok && v.Key == e.Signer {
-		if err := x.store.SetExtensionLevel(ctx, id, string(v.Level)); err != nil {
+		if err := m.store.SetExtensionLevel(ctx, id, string(v.Level)); err != nil {
 			return e, storeError(err)
 		}
 	}
-	x.changed(nil)
+	m.reg.Changed()
 	logger.Info("an extension's updates come from a market source now", "extension", id, "source", source, "was", e.Source)
-	return x.store.Extension(ctx, id)
+	return m.store.Extension(ctx, id)
 }
 
 func errTakeOver(source, name string) error {

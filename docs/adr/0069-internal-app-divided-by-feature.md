@@ -60,7 +60,7 @@ internal/app/apptest/    what the tests of all of them share
 internal/app/feature/<name>/   one feature
 ```
 
-A feature's package is named by the owner's word for it, and never by the name of the pure package it uses, since it imports that one: `lookalikes` (over `internal/lookalike`), `duplicates` (over `internal/dupes`), `palettes`, `sequencing`, `origins` (over `internal/sources`), `updates`, `exchanges` (over `internal/exchange`), `thumbwork` (over `internal/thumbs`), `governor`, `window`, `datafolder`, `startup`, `undo`, `metafiles`, `folderimport`, `outside`, `browse`.
+A feature's package is named by the owner's word for it, and never by the name of the pure package it uses, since it imports that one: `lookalikes` (over `internal/lookalike`), `duplicates` (over `internal/dupes`), `palettes`, `sequencing`, `origins` (over `internal/sources`), `updates`, `exchanges` (over `internal/exchange`), `thumbwork` (over `internal/thumbs`), `governor`, `window`, `datafolder`, `startup`, `undo`, `metafiles`, `folderimport`, `outside`, `browse`, `extensionmarket` (over `internal/extensions/market`, apart from `extensions`; [0076](0076-the-marketplaces-sources.md)).
 
 By feature, not by layer. A feature's service and job share state and unexported names (1,136 uses inside the clusters), so a `services` package beside a `jobs` package would cut through the strongest ties and export all of them, and would leave two packages of over 20,000 lines each.
 

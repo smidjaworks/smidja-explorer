@@ -57,9 +57,10 @@ type Extension struct {
 	// fingerprint of the key that signed its package, "" when none did.
 	CallKey string
 	Signer  string
-	// Source is the market source it was installed from (ADR 0076), whose
-	// updates and revocations alone apply to it; "" for one added from a
-	// file, a folder or an address.
+	// Source is the market source it was installed from or that took over
+	// its updates (ADR 0076): its updates come from there alone, while any
+	// source that lists it may revoke it; "" for one added from a file, a
+	// folder or an address.
 	Source string
 	// TakenOver says Source took over its updates from where it was
 	// installed (ADR 0076): that source never changes its key.

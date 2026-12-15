@@ -4,6 +4,8 @@ import (
 	"crypto/ed25519"
 	"strings"
 	"testing"
+
+	"reflib/internal/extensions/market/markettest/docsign"
 )
 
 // goldenIndex is the golden source's index, verified.
@@ -58,7 +60,7 @@ func TestMalformedDocsAreRefused(t *testing.T) {
 		x.Items[0].Versions = append([]Version(nil), idx.Items[0].Versions...)
 		x.Items[0].Versions[0].Checks = append([]Check(nil), idx.Items[0].Versions[0].Checks...)
 		change(&x.Items[0].Versions[0])
-		s, err := Sign(x, priv)
+		s, err := docsign.Sign(x, priv)
 		if err != nil {
 			t.Fatal(err)
 		}

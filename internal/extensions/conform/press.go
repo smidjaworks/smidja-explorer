@@ -40,8 +40,11 @@ func (r *run) command(c extensions.Command) (Result, bool) {
 		res.Detail = "command " + c.ID + " (" + c.Scope + "): " + res.Detail
 		return res, false
 	}
-	if err == nil && len(rep.View) > 0 && r.dialog == nil {
-		r.dialog = &dialog{view: rep.View, refs: refsOf(req)}
+	if err == nil && len(rep.View) > 0 {
+		r.views = append(r.views, returned{from: "the command " + c.ID, in: extensions.PlaceDialog, view: rep.View})
+		if r.dialog == nil {
+			r.dialog = &dialog{view: rep.View, refs: refsOf(req)}
+		}
 	}
 	return Result{}, true
 }

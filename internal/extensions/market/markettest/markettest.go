@@ -1,7 +1,8 @@
 // Package markettest is test support for the market's readers: a source
 // held in memory, its catalogue and index of extensions signed on each
 // request by the source's key, served with its packages by httptest on
-// loopback. Only tests import it.
+// loopback, and the package of the extension "versions" it lists
+// (package.go). docsign, below it, signs the documents. Only tests import it.
 package markettest
 
 import (
@@ -20,6 +21,7 @@ import (
 	"time"
 
 	"reflib/internal/extensions/market"
+	"reflib/internal/extensions/market/markettest/docsign"
 	"reflib/internal/extensions/pack"
 )
 
@@ -220,7 +222,7 @@ func (s *Source) file(path string) ([]byte, bool) {
 }
 
 // Documents are the index and the catalogue as the source signs them now.
-func (s *Source) Documents() (index, catalog market.Signed) {
+func (s *Source) Documents() (index, catalog docsign.Signed) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	h := market.Header{Format: market.Format, Product: market.Product, Serial: s.serial, Generated: s.now.UTC(), Expires: s.now.Add(s.ttl).UTC()}
@@ -229,7 +231,7 @@ func (s *Source) Documents() (index, catalog market.Signed) {
 		idx.Items = append(idx.Items, *it)
 	}
 	slices.SortFunc(idx.Items, func(a, b market.Item) int { return cmp.Compare(a.Name, b.Name) })
-	index, err := market.Sign(idx, s.Key)
+	index, err := docsign.Sign(idx, s.Key)
 	if err != nil {
 		panic(err)
 	}
@@ -237,7 +239,7 @@ func (s *Source) Documents() (index, catalog market.Signed) {
 		Kind: market.Kind, FileExt: ".smidja-extension", Index: IndexPath, Signature: IndexPath + ".sig",
 		SHA256: index.SHA256, Serial: s.serial, Items: len(idx.Items),
 	}}}
-	catalog, err = market.Sign(c, s.Key)
+	catalog, err = docsign.Sign(c, s.Key)
 	if err != nil {
 		panic(err)
 	}

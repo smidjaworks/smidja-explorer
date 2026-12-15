@@ -190,7 +190,7 @@ func TestAnInstallFromASourceKeepsItsSource(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	r.x.store = &failingStore{Library: r.lib, source: true}
-	e, err := r.x.addPackage(tctx, packageFile(t, "0.1.0", keyA), "own", "signed")
+	e, err := r.x.AddListed(tctx, packageFile(t, "0.1.0", keyA), "own", "signed")
 	must(t, err)
 	if e.Source != "own" || e.Level != "signed" {
 		t.Errorf("source %q, level %q", e.Source, e.Level)
