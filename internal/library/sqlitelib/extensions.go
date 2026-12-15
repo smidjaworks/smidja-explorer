@@ -92,13 +92,13 @@ func (l *Library) SetExtensionAgreed(ctx context.Context, id string, a c.Extensi
 	return rowChanged(q.Exec(ctx))
 }
 
-// SetExtensionVersion writes the manifest read and its folder, and the
+// SetExtensionVersion writes the manifest read, its folder and level, and the
 // grant and the signer when given.
 func (l *Library) SetExtensionVersion(ctx context.Context, id string, v c.ExtensionVersion) error {
 	if !v.Valid(v.Granted) {
 		return c.ErrBadExtension
 	}
-	q := setRead(l.db.NewUpdate().Model((*extensionRow)(nil)), v.ExtensionRead).Set("path = ?", v.Path)
+	q := setRead(l.db.NewUpdate().Model((*extensionRow)(nil)), v.ExtensionRead).Set("path = ?", v.Path).Set("market_level = ?", v.Level)
 	if v.Granted != nil {
 		q = q.Set("granted = ?", string(orEmptyList(v.Granted)))
 	}

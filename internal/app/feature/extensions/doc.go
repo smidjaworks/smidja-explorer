@@ -17,7 +17,8 @@
 //     agreed) and the agreed one read from the row.
 //   - add.go: AddFolder, AddPackage and AddAddress: the manifest read and
 //     checked (internal/extensions), the row written, the key made; one
-//     install at a time with Update and GoBack.
+//     install at a time with Update, GoBack, Agree and Remove; a market
+//     source and its level are in the row added.
 //   - dropped.go: Add without typing a path (boards 189, 205): Dragged,
 //     whether what is dragged over the window or dropped on it is one
 //     .smidja-extension or one extension's folder; ChooseAddFile and
@@ -25,8 +26,8 @@
 //   - folder.go: an extension's folder read through contracts.Files (the
 //     owner's), its manifest, texts and hashes.
 //   - extensionfiles.go: a package unpacked into the data folder's
-//     extensions\<id>\<version>\, every path checked, the versions kept
-//     listed, and removed again.
+//     extensions\<id>\<version>\, every path checked, the manifest
+//     last so a part is told from a version, the versions kept listed, and removed again.
 //   - versions.go: a package of an installed ID reviewed as an update
 //     (step 2.6, board 192), the key first installed with required, the
 //     update held until Update or Forget, the previous version kept for
@@ -43,6 +44,9 @@
 //   - underway.go: the hook calls under way by their IDs, and CallOf, the
 //     extension whose call smidja names with SMIDJA_CALL (step 2.4).
 //   - calllog.go: Call, a line of logs\extensions.jsonl, and CallLog; an extension's latest call but the handshakes, for Installed's line (board 224).
+//   - lifecycle.go: turnOff, the one way an extension goes off (its row,
+//     then its commands, tool and views), and holdTool, which keeps its
+//     tool from starting while its version is swapped or it is removed.
 //   - switches.go: on and off, the switch for all, Grant (the page), Scope, Remove.
 //   - reviewnow.go: the review: ReviewNow, the extension as it is now (a
 //     changed folder's manifest, the command it would start with), and

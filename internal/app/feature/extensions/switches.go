@@ -45,12 +45,13 @@ func (x *Extensions) Switch(ctx context.Context, id string, on bool) error {
 			return err
 		}
 	}
-	if err := x.store.SetExtensionOn(ctx, id, on); err != nil {
-		return storeError(err)
+	if on {
+		err = x.store.SetExtensionOn(ctx, id, true)
+	} else {
+		err = x.turnOff(ctx, id)
 	}
-	if !on {
-		x.stopTool(id)
-		x.dialogs.dropOf(id)
+	if err != nil {
+		return storeError(err)
 	}
 	x.answerNotice(id, on)
 	x.with(id, func(h *held) { h.failedOff, h.failures = false, nil })
@@ -66,8 +67,12 @@ func (x *Extensions) SwitchAll(ctx context.Context, on bool) error {
 	if err := setting.Write(ctx, x.store, KeyOn, on); err != nil {
 		return storeError(err)
 	}
-	if !on && x.tools != nil {
-		x.tools.stopEvery()
+	if !on {
+		x.runs.cancelOf("")
+		x.dialogs.dropOf("")
+		if x.tools != nil {
+			x.tools.stopEvery()
+		}
 	}
 	x.answerNotice("", on)
 	x.changed(nil)
@@ -124,13 +129,17 @@ func (x *Extensions) SetScope(ctx context.Context, id string, folders []c.DirID)
 
 // Remove removes the extension id: its row, its archive unpacked, and with
 // dropResults what it found, whose files' sources are then read again.
+// What it answers meanwhile is not kept (writing), and no install of it
+// runs at once (installing).
 func (x *Extensions) Remove(ctx context.Context, id string, dropResults bool) error {
+	x.installing.Lock()
+	defer x.installing.Unlock()
 	e, err := x.store.Extension(ctx, id)
 	if err != nil {
 		return storeError(err)
 	}
-	x.stopToolOf(e)
-	files, err := x.store.RemoveExtension(ctx, id, dropResults)
+	defer x.holdTool(e)()
+	files, err := x.removeRow(ctx, id, dropResults)
 	if err != nil {
 		return storeError(err)
 	}
@@ -139,15 +148,11 @@ func (x *Extensions) Remove(ctx context.Context, id string, dropResults bool) er
 			logger.Error("remove an extension's files", "extension", id, "err", err)
 		}
 	}
-	x.dialogs.dropOf(id)
 	x.mu.Lock()
 	delete(x.held, id)
 	x.mu.Unlock()
 	if err := x.writeBackground(ctx, id, false); err != nil {
 		logger.Error("switch a removed extension's background line off", "extension", id, "err", err)
-	}
-	if err := x.dropEvidence(ctx, id, files); err != nil {
-		logger.Error("drop the evidence of an extension's results", "extension", id, "err", err)
 	}
 	if len(files) > 0 && x.Reread != nil {
 		x.Reread(ctx, files)
@@ -155,4 +160,20 @@ func (x *Extensions) Remove(ctx context.Context, id string, dropResults bool) er
 	logger.Info("an extension was removed", "extension", id, "results dropped", dropResults)
 	x.changed(nil)
 	return nil
+}
+
+// removeRow removes the extension id's row, and with dropResults what it
+// found and its evidence, whose files it gives: no reply is being written
+// meanwhile, and one that comes after finds the row gone (mayWrite).
+func (x *Extensions) removeRow(ctx context.Context, id string, dropResults bool) ([]c.FileID, error) {
+	x.writing.Lock()
+	defer x.writing.Unlock()
+	files, err := x.store.RemoveExtension(ctx, id, dropResults)
+	if err != nil {
+		return nil, err
+	}
+	if err := x.dropEvidence(ctx, id, files); err != nil {
+		logger.Error("drop the evidence of an extension's results", "extension", id, "err", err)
+	}
+	return files, nil
 }

@@ -89,10 +89,12 @@ type ExtensionAgreed struct {
 }
 
 // ExtensionVersion is a version swapped in: the manifest read from Path;
-// Granted nil and Signer "" keep the row's.
+// Granted nil and Signer "" keep the row's. Level is the version's own,
+// "" for none.
 type ExtensionVersion struct {
 	ExtensionRead
 	Path    string
+	Level   string
 	Granted json.RawMessage
 	Signer  string
 }
@@ -161,8 +163,8 @@ type ExtensionStore interface {
 	// no such extension, ErrBadExtension for JSON that is not.
 	SetExtensionAgreed(ctx context.Context, id string, a ExtensionAgreed) error
 	// SetExtensionVersion writes a version swapped in, and only that: the
-	// manifest read and the folder, the grant when not nil and the signer
-	// when not "". ErrNoRow and ErrBadExtension as SetExtensionAgreed.
+	// manifest read, the folder and the level, the grant when not nil and
+	// the signer when not "". ErrNoRow and ErrBadExtension as SetExtensionAgreed.
 	SetExtensionVersion(ctx context.Context, id string, v ExtensionVersion) error
 	// Extension is the extension of the ID; ErrNoRow when there is none.
 	Extension(ctx context.Context, id string) (Extension, error)

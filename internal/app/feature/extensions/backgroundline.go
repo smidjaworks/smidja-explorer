@@ -2,6 +2,7 @@ package extensions
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -190,7 +191,7 @@ func (x *Extensions) askOne(ctx context.Context, s *findState, id c.FileID) (nex
 		logger.Debug("a background source.find failed", "extension", s.plan.e.ID, "file", id, "err", err)
 		s.skip[id] = true
 		s.line.Failed(1)
-		return true, true
+		return true, wait == 0 || x.waitFind(ctx, s, wait)
 	}
 	return false, x.waitFind(ctx, s, wait)
 }
@@ -207,11 +208,15 @@ func (x *Extensions) answeredNow(ctx context.Context, s *findState, id c.FileID)
 }
 
 // findWait is how long the line waits before it asks about the same file
-// again after err; again is false for a failure of the file, passed over.
+// again after err, or, again false for a failure of the file, before it goes
+// on to the next.
 func (x *Extensions) findWait(s *findState, err error) (wait time.Duration, again bool) {
 	t := x.find.times
 	f := call.AsFailure(err)
+	var own *fileError
 	switch {
+	case errors.As(err, &own): // the tool is not to blame: the file is passed over, and the app given time
+		return t.retry, false
 	case f != nil && f.Kind == call.KindError && f.Code == extensions.CodeRateLimited:
 		return orWait(f.RetryAfter, t.unreachable), true
 	case f != nil && f.Kind == call.KindError && f.Code == extensions.CodeUnavailable:

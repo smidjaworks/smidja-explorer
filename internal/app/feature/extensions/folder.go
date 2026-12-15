@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/pack"
 	"reflib/internal/extensions/runtime"
 	"reflib/internal/platform/program"
 
@@ -19,8 +20,8 @@ import (
 )
 
 // maxFolderFile is the most bytes one file of an extension's folder is read
-// with: the package's own limit.
-const maxFolderFile = 256 << 20
+// with: what a package may hold unpacked.
+var maxFolderFile = pack.DefaultLimits.MaxUnpacked
 
 // errTooLarge is a file of an extension's folder past maxFolderFile.
 var errTooLarge = errors.New("the file is too large")
@@ -42,6 +43,12 @@ func (f folderFiles) ReadFile(name string) ([]byte, error) {
 		return err
 	})
 	return data, err
+}
+
+// Present is nil when name is a file that can be opened, without reading
+// it: for the checks that only ask whether it is there.
+func (f folderFiles) Present(name string) error {
+	return f.read(name, func(io.Reader) error { return nil })
 }
 
 // hash is the SHA-256 of name below the folder, in hex, the file streamed

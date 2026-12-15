@@ -109,7 +109,14 @@ type Extensions struct {
 	// dialogs (dialogs.go).
 	dialogs dialogs
 
-	installing sync.Mutex // one add, update or go back at a time (add.go, versions.go)
+	installing sync.Mutex // one add, update, go back, agreement or removal at a time (add.go, versions.go)
+	// writing is held shared while a reply is written, from the look at
+	// what it may write (mayWrite) to the last write, and whole while a row
+	// is removed with what it found.
+	writing sync.RWMutex
+	// lines guards the list of the background lines switched on
+	// (KeyBackground), read, changed and written.
+	lines sync.Mutex
 
 	mu     sync.Mutex
 	held   map[string]*held

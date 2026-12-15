@@ -89,8 +89,8 @@ func checkPermissions(m Manifest) []Finding {
 func checkEntries(m Manifest, files Files) []Finding {
 	var out []Finding
 	need := func(name, path string) {
-		if !has(files, name) {
-			out = append(out, Finding{Code: CodeFileMissing, Path: path, Detail: name})
+		if err := present(files, name); err != nil {
+			out = append(out, Finding{Code: CodeFileMissing, Path: path, Detail: missing(name, err)})
 		}
 	}
 	if m.Run != nil && m.Run.Entry != nil {

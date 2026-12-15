@@ -64,6 +64,8 @@ func (x *Extensions) answer(r *commandRun, i int, a answered) {
 		return
 	}
 	ctx := base.AsExtension(context.WithoutCancel(r.ctx), r.ext.ID, a.call) // a write is never half made
+	x.writing.RLock()
+	defer x.writing.RUnlock()
 	refs := x.mayWrite(ctx, r, given)
 	if rep.Tags != nil {
 		x.writePairs(ctx, r, refs, rep.Tags.Add, extensions.PermTagsAdd)

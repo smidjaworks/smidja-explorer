@@ -204,7 +204,7 @@ The command as it will run (the runtime's program with its path and version, the
 | Layer | Checked by | How | Missing |
 |---|---|---|---|
 | 1. The runtime and the system | The app | An entry for this system; the runtime found, its version within `requires` (`>=`, `<`, and both, on dotted numbers); Docker's engine answering | "Needs Node 18 or later" with the download page from the app's own table of runtimes, never from the manifest; the extension stays off |
-| 2. Programs it calls | The app | `needs.programs`, each found on `PATH` or the path the owner set, without running it | "Needs ffmpeg on PATH" |
+| 2. Programs it calls | The app | `needs.programs`, each found on `PATH` before each start, without running it; one missing refuses the start and is shown as what the tool lacks (a path the owner sets is not built) | "Needs ffmpeg on PATH" |
 | 3. Its packages and anything else | The tool | At its start, `GET /extension` answers `unavailable` with `needs` ([§5.3](#53-the-handshake)) | Its message and each `how`, as text to copy; the app runs none of it |
 
 The app never runs `npm install`, `pip install` or a pull of an image itself: that would be network, a changing environment and failures far from the app. A Python tool uses the standard library, ships as an `exe` (PyInstaller), or, later, runs under a `uv` runtime that reads the dependencies declared inside the script.

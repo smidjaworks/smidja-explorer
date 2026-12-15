@@ -204,14 +204,15 @@ func (ds *dialogs) dropAll() {
 	}
 }
 
-// dropOf forgets the dialogs and places of the extension id, and ends its
-// asks under way: it was removed, switched off or given other folders.
+// dropOf forgets the dialogs and places of the extension id, "" for every
+// one, and ends its asks under way: it was removed, switched off, swapped
+// for another version or given other folders.
 func (ds *dialogs) dropOf(id string) {
 	ds.mu.Lock()
 	defer ds.mu.Unlock()
-	ds.open = slices.DeleteFunc(ds.open, func(d *dialog) bool { return d.ext == id && closeDialog(d) })
+	ds.open = slices.DeleteFunc(ds.open, func(d *dialog) bool { return (id == "" || d.ext == id) && closeDialog(d) })
 	for key, a := range ds.asked {
-		if a.ext == id {
+		if id == "" || a.ext == id {
 			a.cancel()
 			delete(ds.asked, key)
 		}

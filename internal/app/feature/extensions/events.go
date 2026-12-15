@@ -328,7 +328,12 @@ func (x *Extensions) buildListeners(ctx context.Context) {
 	ctx = context.WithoutCancel(ctx)
 	next := map[string]*listener{}
 	wants := map[string]bool{}
-	for _, e := range x.listening(ctx) {
+	on, err := x.listening(ctx)
+	if err != nil {
+		logger.Error("events: read the extensions; those that listened go on", "err", err)
+		return // not built: the next change tries again
+	}
+	for _, e := range on {
 		l := x.listenerOf(e)
 		if len(l.events) == 0 {
 			continue
@@ -355,25 +360,17 @@ func (x *Extensions) buildListeners(ctx context.Context) {
 	x.ev.all, x.ev.wants, x.ev.built = next, wants, true
 }
 
-// listening is the extensions on while the switch for all is; none when
-// the store cannot tell.
-func (x *Extensions) listening(ctx context.Context) []c.Extension {
+// listening is the extensions on while the switch for all is.
+func (x *Extensions) listening(ctx context.Context) ([]c.Extension, error) {
 	all, err := x.AllOn(ctx)
 	if err != nil || !all {
-		return nil
+		return nil, err
 	}
 	list, err := x.store.Extensions(ctx)
 	if err != nil {
-		logger.Error("events: read the extensions", "err", err)
-		return nil
+		return nil, err
 	}
-	var on []c.Extension
-	for _, e := range list {
-		if e.On {
-			on = append(on, e)
-		}
-	}
-	return on
+	return slices.DeleteFunc(list, func(e c.Extension) bool { return !e.On }), nil
 }
 
 // listenerOf is e as a listener: the events its manifest asks for and its

@@ -72,6 +72,7 @@ const (
 	whyStart    = "start"     // it could not be started
 	whyExited   = "exited"    // it exited before it answered
 	whyNotReady = "not_ready" // it did not answer within 15 s
+	whyNeeds    = "needs"     // a program it needs is not there
 	whyPull     = "pull"      // docker could not pull its image
 )
 

@@ -91,6 +91,13 @@ func (x *Extensions) runCalls(r *commandRun) error {
 	return nil
 }
 
+// fileError is an error of the app's own about one file, made or kept: not
+// the tool's, and no reason to ask about the file again at once.
+type fileError struct{ err error }
+
+func (e *fileError) Error() string { return e.err.Error() }
+func (e *fileError) Unwrap() error { return e.err }
+
 // findOne asks the tool where one file came from and keeps its answer. A
 // file outside the scope is passed over; one held back is not sent.
 func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
@@ -98,8 +105,11 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 		return err
 	}
 	given, err := x.given(r, ids)
-	if err != nil || len(given) == 0 {
-		return err
+	if err != nil {
+		return &fileError{err}
+	}
+	if len(given) == 0 {
+		return nil
 	}
 	file := given[0]
 	if file.Held {
@@ -128,13 +138,15 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 // or after sources.claim or the file's folder was taken back, is dropped.
 func (x *Extensions) keepFound(r *commandRun, file c.FileID, rep extensions.SourceFindReply) error {
 	ctx := context.WithoutCancel(r.ctx)
+	x.writing.RLock()
+	defer x.writing.RUnlock()
 	if !x.mayWrite(ctx, r, []c.FileID{file})[file] || !extensions.Allowed(r.grant, extensions.PermClaim) {
 		logger.Info("what an extension found is not kept: no longer allowed", "extension", r.ext.ID, "file", file)
 		return nil
 	}
 	n, err := x.keepResult(ctx, r, extensions.HookSourceFind, file, rep)
 	if err != nil {
-		return storeError(err)
+		return &fileError{storeError(err)}
 	}
 	if n > 0 {
 		r.find.found++

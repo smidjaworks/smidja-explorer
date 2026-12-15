@@ -1,6 +1,7 @@
 package extensions
 
 import (
+	"cmp"
 	"fmt"
 	"io/fs"
 	"os"
@@ -10,6 +11,7 @@ import (
 
 	"reflib/internal/contracts"
 	"reflib/internal/datafiles"
+	"reflib/internal/extensions"
 	"reflib/internal/extensions/pack"
 )
 
@@ -38,7 +40,9 @@ func unpack(dataDir, id, version, active string, files map[string][]byte) (strin
 	for name := range files {
 		names = append(names, name)
 	}
-	slices.Sort(names)
+	slices.SortFunc(names, func(a, b string) int { // a manifest last: without one a version is not whole
+		return cmp.Or(cmp.Compare(manifestLast(a), manifestLast(b)), strings.Compare(a, b))
+	})
 	for _, name := range names {
 		if err := writeInside(dir, name, files[name]); err != nil {
 			removeQuietly(dataDir, dir)
@@ -46,6 +50,23 @@ func unpack(dataDir, id, version, active string, files map[string][]byte) (strin
 		}
 	}
 	return dir, nil
+}
+
+// manifestLast is 1 for a manifest's file, at the package's root, 0 for another.
+func manifestLast(name string) int {
+	if slices.Contains(extensions.ManifestNames(), name) {
+		return 1
+	}
+	return 0
+}
+
+// whole says whether a version's folder was unpacked to its end: its
+// manifest, written last and removed first, is there.
+func whole(dir string) bool {
+	return slices.ContainsFunc(extensions.ManifestNames(), func(name string) bool {
+		_, err := os.Stat(filepath.Join(dir, name))
+		return err == nil
+	})
 }
 
 // versionDir is the folder version is unpacked into: named by it, or by it
@@ -105,11 +126,11 @@ func versionOfFolder(name string) string {
 	return v
 }
 
-// previousFolder is the version kept beside active for Go back; "" for
-// none.
+// previousFolder is the version kept beside active for Go back, unpacked
+// whole; "" for none.
 func previousFolder(dataDir, id, active string) string {
 	for _, dir := range versionFolders(dataDir, id) {
-		if !samePath(dir, active) {
+		if !samePath(dir, active) && whole(dir) {
 			return dir
 		}
 	}
@@ -155,6 +176,9 @@ func removeTree(dataDir, dir string, keep []string) error {
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("remove an extension's files: %w", err)
 	}
+	slices.SortStableFunc(files, func(a, b string) int {
+		return cmp.Compare(manifestLast(filepath.Base(b)), manifestLast(filepath.Base(a)))
+	})
 	for _, f := range files {
 		if err := os.Remove(f); err != nil {
 			return fmt.Errorf("remove an extension's files: %w", err)

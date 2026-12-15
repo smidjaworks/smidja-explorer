@@ -211,15 +211,12 @@ func (x *Extensions) Install(ctx context.Context, source, name string, ticked []
 	}
 	defer x.dropPending(source, name)
 	if p.isNew {
-		e, err := x.addPackage(ctx, p.path, p.level)
+		e, err := x.addPackage(ctx, p.path, source, p.level)
 		if err != nil {
 			return e, err
 		}
-		if err := x.store.SetExtensionSource(ctx, e.ID, source, false); err != nil {
-			return e, storeError(err)
-		}
 		logger.Info("an extension was installed from a market source", "extension", e.ID, "source", source, "version", e.Version)
-		return x.store.Extension(ctx, e.ID)
+		return e, nil
 	}
 	if err := x.Update(ctx, p.id, ticked); err != nil {
 		return c.Extension{}, err

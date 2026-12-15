@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 
 	"reflib/internal/api"
@@ -128,6 +129,18 @@ func (rs *commandRuns) cancel(key string) bool {
 		r.cancel()
 	}
 	return ok
+}
+
+// cancelOf stops the runs of the extension id, "" for every one, without
+// waiting.
+func (rs *commandRuns) cancelOf(id string) {
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+	for key, r := range rs.runs {
+		if id == "" || strings.HasPrefix(key, runKey(id, "")) {
+			r.cancel()
+		}
+	}
 }
 
 // stopAll cancels every run and waits for them to end: the app quits.

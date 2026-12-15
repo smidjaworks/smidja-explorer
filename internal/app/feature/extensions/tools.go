@@ -2,6 +2,7 @@ package extensions
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -54,6 +55,9 @@ type Tools struct {
 	running  map[string]*tool
 	starting map[string]*starting
 	ending   map[*tool]chan struct{} // the tools being ended, closed when each has
+	// holds are the extensions whose tool may not start for now (hold),
+	// each closed when it may again.
+	holds map[string]chan struct{}
 }
 
 // starting is a start under way.
@@ -83,6 +87,7 @@ func (x *Extensions) UseTools() *Tools {
 	t := &Tools{
 		x: x, Minute: time.Minute,
 		running: map[string]*tool{}, starting: map[string]*starting{}, ending: map[*tool]chan struct{}{},
+		holds: map[string]chan struct{}{},
 	}
 	x.tools = t
 	return t
@@ -90,7 +95,8 @@ func (x *Extensions) UseTools() *Tools {
 
 // Launch is the address of the tool of e: the one running, else one
 // started now. Two calls at once start it once; a start stopped is the
-// extension off for both, as is any after the quit.
+// extension off for both, as is any after the quit. While its version is
+// swapped (hold) a call waits.
 func (t *Tools) Launch(ctx context.Context, e c.Extension) (string, error) {
 	for {
 		t.mu.Lock()
@@ -101,6 +107,15 @@ func (t *Tools) Launch(ctx context.Context, e c.Extension) (string, error) {
 		if r, ok := t.running[e.ID]; ok {
 			t.mu.Unlock()
 			return r.address, nil
+		}
+		if held, ok := t.holds[e.ID]; ok {
+			t.mu.Unlock()
+			select {
+			case <-held:
+				continue
+			case <-ctx.Done():
+				return "", ctx.Err()
+			}
 		}
 		wait, busy := t.starting[e.ID]
 		if !busy {
@@ -116,6 +131,35 @@ func (t *Tools) Launch(ctx context.Context, e c.Extension) (string, error) {
 			return "", errOff(e.ID)
 		}
 	}
+}
+
+// hold keeps the tool of id from starting until release. One caller at a
+// time (Extensions.installing).
+func (t *Tools) hold(id string) (release func()) {
+	held := make(chan struct{})
+	t.mu.Lock()
+	t.holds[id] = held
+	t.mu.Unlock()
+	return func() {
+		t.mu.Lock()
+		delete(t.holds, id)
+		t.mu.Unlock()
+		close(held)
+	}
+}
+
+// now is the row of e read again once its start is noted: the caller's may
+// be from before its version was swapped, it was switched off or removed.
+// A hold or a stop from here on ends the start.
+func (t *Tools) now(ctx context.Context, e c.Extension) (c.Extension, error) {
+	cur, err := t.x.store.Extension(ctx, e.ID)
+	if err != nil {
+		return e, storeError(err)
+	}
+	if e.On && !cur.On {
+		return e, errOff(e.ID)
+	}
+	return cur, nil
 }
 
 // startOnce starts the tool of e, noted as starting meanwhile; called
@@ -164,12 +208,8 @@ func (t *Tools) touch(id string) {
 // start checks, starts and waits for the tool of e; a Stop meanwhile (s)
 // ends what it started.
 func (t *Tools) start(ctx context.Context, e c.Extension, s *starting) (string, error) {
-	run, ok := runOf(e)
-	if !ok {
-		return "", errNoAddress(e.ID)
-	}
-	checked, err := t.x.consented(ctx, e, run)
-	if err == nil && t.wasStopped(s) {
+	e, run, checked, err := t.checked(ctx, e)
+	if t.wasStopped(s) && (err == nil || errors.Is(err, context.Canceled)) {
 		err = errOff(e.ID)
 	}
 	if err != nil {
@@ -199,6 +239,28 @@ func (t *Tools) start(ctx context.Context, e c.Extension, s *starting) (string, 
 	go t.watch(r)
 	logger.Info("an extension's tool was started", "extension", e.ID, "address", r.address, "pid", r.proc.PID())
 	return r.address, nil
+}
+
+// checked is e as it is now, its run and its runtime, once its manifest
+// file is the one agreed to and its command may start. A start for an event
+// or a background line reads the folder as an action of its own.
+func (t *Tools) checked(ctx context.Context, e c.Extension) (c.Extension, toolRun, runtime.Result, error) {
+	if _, ok := c.ActorOf(ctx); !ok {
+		ctx = t.x.b.Browsing(ctx)
+	}
+	e, err := t.now(ctx, e)
+	if err != nil {
+		return e, toolRun{}, runtime.Result{}, err
+	}
+	run, ok := runOf(e)
+	if !ok {
+		return e, run, runtime.Result{}, errNoAddress(e.ID)
+	}
+	if err := t.x.checkFile(ctx, e); err != nil {
+		return e, run, runtime.Result{}, err
+	}
+	res, err := t.x.consented(ctx, e, run)
+	return e, run, res, err
 }
 
 // keep notes the tool started as running, unless a Stop came meanwhile.
@@ -342,6 +404,7 @@ func (t *Tools) idleLeft(r *tool) time.Duration {
 }
 
 // lost notes a tool that exited by itself: counted towards the switch-off.
+// Docker's container may outlive its client, so it is stopped too.
 func (t *Tools) lost(r *tool) {
 	t.mu.Lock()
 	if r.stopping {
@@ -349,11 +412,14 @@ func (t *Tools) lost(r *tool) {
 		return
 	}
 	delete(t.running, r.id)
+	done := t.endingLocked(r)
 	t.mu.Unlock()
+	defer t.noted(r, done)
 	writeLine(r.out, "%s exited: %v", t.x.now().Format(time.RFC3339), r.proc.Err())
 	closeQuietly(r.out)
 	logger.Warn("an extension's tool exited", "extension", r.id, "err", r.proc.Err())
 	t.x.exited(context.Background(), r.id)
+	t.stopContainer(r)
 }
 
 // Stop stops the tool of id: one running ends in the background, one
@@ -440,6 +506,11 @@ func (t *Tools) endingLocked(r *tool) chan struct{} {
 // ended ends r, noted as ending, and closes done.
 func (t *Tools) ended(r *tool, done chan struct{}) {
 	t.end(r)
+	t.noted(r, done)
+}
+
+// noted notes r as ended and closes done.
+func (t *Tools) noted(r *tool, done chan struct{}) {
 	t.mu.Lock()
 	delete(t.ending, r)
 	t.mu.Unlock()
@@ -490,13 +561,7 @@ func (t *Tools) end(r *tool) {
 	t.mu.Lock()
 	r.stopping = true
 	t.mu.Unlock()
-	for _, args := range r.launch.Stops {
-		ctx, cancel := context.WithTimeout(context.Background(), stopWithin)
-		if _, err := t.x.b.Plat.ProgramOutput(ctx, r.launch.Program, args...); err != nil {
-			logger.Debug("stop an extension's container", "extension", r.id, "args", args, "err", err)
-		}
-		cancel()
-	}
+	t.stopContainer(r)
 	r.proc.Stop()
 	select {
 	case <-r.proc.Done():
@@ -505,6 +570,18 @@ func (t *Tools) end(r *tool) {
 	}
 	writeLine(r.out, "%s stopped", t.x.now().Format(time.RFC3339))
 	closeQuietly(r.out)
+}
+
+// stopContainer stops the container docker ran r in; nothing for another
+// runtime.
+func (t *Tools) stopContainer(r *tool) {
+	for _, args := range r.launch.Stops {
+		ctx, cancel := context.WithTimeout(context.Background(), stopWithin)
+		if _, err := t.x.b.Plat.ProgramOutput(ctx, r.launch.Program, args...); err != nil {
+			logger.Debug("stop an extension's container", "extension", r.id, "args", args, "err", err)
+		}
+		cancel()
+	}
 }
 
 // exited counts an exit of id's tool towards the switch-off, as a failed
@@ -529,19 +606,6 @@ const failureExited = "exited"
 func (x *Extensions) stopTool(id string) {
 	if x.tools != nil {
 		x.tools.Stop(id)
-	}
-}
-
-// stopToolOf stops e's tool; for an archive, whose program runs from the
-// files about to go, it waits until the tool has ended (at most
-// quitWithin).
-func (x *Extensions) stopToolOf(e c.Extension) {
-	if x.tools == nil {
-		return
-	}
-	x.tools.Stop(e.ID)
-	if e.Form == c.ExtensionArchive {
-		x.tools.wait(e.ID, quitWithin)
 	}
 }
 
