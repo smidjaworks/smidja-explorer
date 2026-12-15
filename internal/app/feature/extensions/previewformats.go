@@ -185,6 +185,13 @@ func (x *Extensions) followKinds(ctx context.Context) error {
 			return err
 		}
 		changed += n
+		if _, drawn := now[ext]; !drawn {
+			// What the extension said of a file went with it: its failed
+			// thumbnail goes back, and is done with nothing to make.
+			if _, err := x.store.RetryFailedByExtension(ctx, []string{ext}); err != nil {
+				return err
+			}
+		}
 	}
 	logger.Info("the formats extensions make pictures of changed", "formats", len(now), "files", changed)
 	if changed > 0 && x.Previews.Changed != nil {

@@ -41,9 +41,18 @@ func (k *Core) useExtensionPreviews(x *extensions.Extensions) {
 	x.Previews = extensions.PreviewParts{
 		Formats: formats.App(), Kept: kept,
 		Files: k.extensionPreviewFiles, Made: k.previewMade, CaughtUp: k.previewsCaughtUp,
-		Changed: func() { k.Scans.Changed(nil, true) },
+		Changed: k.previewFormatsChanged,
 	}
 	k.Scans.OnFound(func(context.Context, string, []c.DirID) { x.WakePreviewers() })
+}
+
+// previewFormatsChanged has the files shown read again, and the backlog take
+// the thumbnails that went back as their format left.
+func (k *Core) previewFormatsChanged() {
+	k.Scans.Changed(nil, true)
+	if k.Backlog != nil {
+		k.Backlog.Kick()
+	}
 }
 
 // LookAtPreviewFormats registers the formats of the extensions installed

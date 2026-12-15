@@ -156,6 +156,10 @@ func TestFormatsComeAndGoWithTheExtension(t *testing.T) {
 		t.Errorf("given %v, refused %v", given, refused)
 	}
 	must(t, r.kept.Put(r.id, r.files[0], previews.Picture{Version: 1, None: previews.NoPreview}, nil))
+	must(t, r.lib.Ensure(tctx, []c.Job{{File: r.files[0], Kind: c.JobThumbnail}}, false))
+	jobs, err := r.lib.Take(tctx, []c.JobKind{c.JobThumbnail}, 1)
+	must(t, err)
+	must(t, r.lib.Fail(tctx, jobs[0].ID, c.ErrDecodeFailed))
 
 	must(t, r.x.Remove(tctx, r.id, false))
 	must(t, r.x.LookAtFormats(tctx))
@@ -164,6 +168,11 @@ func TestFormatsComeAndGoWithTheExtension(t *testing.T) {
 	}
 	if len(r.kept.Owners()) != 0 {
 		t.Error("its pictures stayed")
+	}
+	failed, err := r.lib.FailedOf(tctx, c.JobThumbnail, r.files)
+	must(t, err)
+	if len(failed) != 0 {
+		t.Errorf("still failed by what the extension said: %v", failed)
 	}
 }
 

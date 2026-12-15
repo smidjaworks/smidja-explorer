@@ -43,6 +43,7 @@ type stores interface {
 	tagWriter
 	NewStep(ctx context.Context, info c.StepInfo) (c.StepID, error)
 	SetKindByExtension(ctx context.Context, exts []string, kind c.MediaKind) (int, error)
+	RetryFailedByExtension(ctx context.Context, exts []string) (int, error)
 }
 
 // tagWriter is the part of c.TagStore a reply's tags write through.
