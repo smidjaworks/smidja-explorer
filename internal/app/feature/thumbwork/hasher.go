@@ -6,14 +6,12 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
-	"maps"
-	"slices"
-	"strings"
 	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
 	"reflib/internal/app/job"
+	"reflib/internal/formats"
 
 	c "reflib/internal/contracts"
 )
@@ -82,19 +80,9 @@ func NewHasher(lib hasherStores, files c.Files, run *c.Run) *Hasher {
 // skip are the extensions the hasher leaves to the worker's probe.
 func (h *Hasher) skip() []string {
 	if h.Probing != nil && h.Probing() {
-		return ProbedExts()
+		return formats.App().Drawn()
 	}
 	return nil
-}
-
-// ProbedExts are the extensions the worker's probe reads, as FileExt
-// gives them.
-func ProbedExts() []string {
-	exts := slices.Sorted(maps.Keys(thumbFormats))
-	for i, e := range exts {
-		exts[i] = strings.TrimPrefix(e, ".")
-	}
-	return exts
 }
 
 // Start hashes what the library lacks, then waits for more.

@@ -308,7 +308,9 @@ Designed now so the protocol leaves room; built when a need is agreed.
 
 ### `file.preview`
 
-**Started by**: a file whose kind the extension names in `previews: [".kra", ".clip"]` and the app cannot draw. **Request**: `{"file": GivenFile, "size": 512 | 2048}` with `fullPath` (needs `file.path`). **Reply**: an image (PNG or JPEG, at most the size asked) as the body, `Content-Type` its type. **Into**: a stand-in ([0056](../../adr/0056-stand-in-images-for-more-formats.md)) whose version is `<id>@<version>`. **Timing**: 30 s; held while paused.
+**Started by**: a file whose kind the extension names in `previews: [".kra", ".exr"]` and the app cannot draw. **Request**: `{"file": GivenFile, "size": 512 | 2048}` with `fullPath` (needs `file.path`). **Reply**: an image (PNG or JPEG, at most the size asked) as the body, `Content-Type` its type. **Into**: a stand-in ([0056](../../adr/0056-stand-in-images-for-more-formats.md)) whose version is `<id>@<version>`. **Timing**: 30 s; held while paused.
+
+**Which formats**: the registry the app's own adapters are in (`internal/formats`, [0056](../../adr/0056-stand-in-images-for-more-formats.md)) gives them while the extension is on, and takes them back when it goes off. Refused, each on its own: a format the app reads, PSD, `.clip`, `.pur` and camera raw among them (`built-in`); a video's, a document's or a text's (`other-kind`); one another extension registered first (`taken`). The manifest's check says the first two early, the registry decides. **Still to settle with the hook**: the adapter's `Extract` is handed the file's bytes, and a tool needs its path; what reads `Drawn` once at the start (the describe jobs, the palettes) has to follow an extension going on and off, and the files' stored kinds with it.
 
 ### `tag.view`, `faces.view`
 

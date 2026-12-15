@@ -4,13 +4,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"slices"
-	"strings"
 	"testing"
 	"time"
 
 	"reflib/internal/app/apptest"
-	"reflib/internal/index"
 	"reflib/internal/platform/platformtest"
 
 	c "reflib/internal/contracts"
@@ -50,15 +47,6 @@ func TestStandInsOverTheCapGoOldestFirst(t *testing.T) {
 	s.sweep()
 	if _, err := os.Stat(in.Path); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("an unused stand-in over the cap was kept: %v", err)
-	}
-}
-
-func TestTheAdaptersExtensionsAreImagesWithThumbnails(t *testing.T) {
-	t.Parallel()
-	for _, ext := range []string{"nef", "cr3", "raf", "dng", "pur"} {
-		if !slices.Contains(ProbedExts(), ext) || index.KindOf("x."+strings.ToUpper(ext)) != c.KindImage {
-			t.Errorf(".%s is not read as an image with a thumbnail", ext)
-		}
 	}
 }
 

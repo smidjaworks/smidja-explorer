@@ -8,15 +8,14 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
 	"reflib/internal/app/job"
+	"reflib/internal/formats"
 	"reflib/internal/phash"
-	"reflib/internal/standin"
 	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
@@ -76,24 +75,6 @@ var ErrNoThumb = errors.New("no thumbnail can be made of this file")
 
 // errThumbsClosed says the app is stopping and makes no more thumbnails.
 var errThumbsClosed = errors.New("the thumbnails are closed")
-
-// workerFormats lists the extensions the worker decodes itself.
-var workerFormats = []string{".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".gif", ".webp", ".avif", ".tif", ".tiff", ".svg"}
-
-// thumbFormats lists the extensions that get a thumbnail: the worker's,
-// and those a stand-in adapter reads (ADR 0056), from its registry. An
-// image with another extension gets no thumbnail address, and the UI falls
-// back to the file itself or to a plain tile.
-var thumbFormats = func() map[string]bool {
-	m := map[string]bool{}
-	for _, ext := range workerFormats {
-		m[ext] = true
-	}
-	for _, ext := range standin.Extensions() {
-		m["."+ext] = true
-	}
-	return m
-}()
 
 // Thumbs makes a thumbnail the first time it is asked for and keeps it in
 // the store. The newest request goes to the worker first: after a fast
@@ -198,7 +179,7 @@ func (t *Thumbs) SetSettings(s ThumbSettings) {
 // Version is what goes into a thumbnail's address. It is empty for a file
 // the worker cannot draw.
 func (t *Thumbs) Version(f c.File) string {
-	if t == nil || f.Kind != c.KindImage || !thumbFormats[strings.ToLower(filepath.Ext(f.Name))] {
+	if t == nil || f.Kind != c.KindImage || !formats.App().Draws(f.Name) {
 		return ""
 	}
 	return t.version(f)
@@ -214,7 +195,7 @@ func (t *Thumbs) version(f c.File) string {
 // file's pictures: its name and version, so a better adapter makes them
 // again (ADR 0056); empty for a file the worker reads itself.
 func adapterVersion(name string) string {
-	a, ok := standin.For(c.FileExt(name))
+	a, ok := formats.App().Adapter(name)
 	if !ok {
 		return ""
 	}

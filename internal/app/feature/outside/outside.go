@@ -14,7 +14,7 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/app/event"
 	"reflib/internal/conv"
-	"reflib/internal/index"
+	"reflib/internal/formats"
 
 	c "reflib/internal/contracts"
 )
@@ -166,7 +166,7 @@ func (o *Outside) fromPaths(ctx context.Context, paths []string, origin string) 
 		if !filepath.IsAbs(p) {
 			continue
 		}
-		if index.KindOf(p) != c.KindImage {
+		if formats.App().KindOf(p) != c.KindImage {
 			return api.OutsideImage{}, errNotImage()
 		}
 		clean = append(clean, filepath.Clean(p))

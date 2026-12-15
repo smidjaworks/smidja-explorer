@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
-	"reflib/internal/index"
+	"reflib/internal/formats"
 
 	c "reflib/internal/contracts"
 )
@@ -43,10 +43,10 @@ func draggedType(path string) string {
 		return ""
 	}
 	known, _, _ := strings.Cut(strings.ToLower(mime.TypeByExtension(ext)), ";")
-	if index.KindOf(path) == c.KindImage && !strings.HasPrefix(known, "image/") {
+	if formats.App().KindOf(path) == c.KindImage && !strings.HasPrefix(known, "image/") {
 		return "image/" + ext[1:]
 	}
-	if index.KindOf(path) != c.KindImage && strings.HasPrefix(known, "image/") {
+	if formats.App().KindOf(path) != c.KindImage && strings.HasPrefix(known, "image/") {
 		return "application/octet-stream" // an image the app does not read is not one to search with
 	}
 	return known
