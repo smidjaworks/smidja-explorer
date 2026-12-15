@@ -60,3 +60,42 @@ func TestPackAndKeygen(t *testing.T) {
 		t.Errorf("pack over a file: exit %d", code)
 	}
 }
+
+// A folder with a private key in it is never packed, whatever the key's
+// file is called, and a .git file (a worktree's) is left out.
+func TestPackRefusesAPrivateKey(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	key := filepath.Join(dir, "notes.txt")
+	if code, _, errs := cliLocal("extension", "keygen", key); code != exitOK {
+		t.Fatalf("keygen: exit %d: %s", code, errs)
+	}
+	if _, err := folderFiles(dir); err == nil || !strings.Contains(err.Error(), "notes.txt") {
+		t.Errorf("packed a private key: %v", err)
+	}
+	if err := os.Rename(key, filepath.Join(t.TempDir(), "author.key")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".git"), []byte("gitdir: elsewhere"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	files, err := folderFiles(dir)
+	if _, ok := files[".git"]; err != nil || ok {
+		t.Errorf("the .git file packed %v, %v", ok, err)
+	}
+}
+
+// keygen writes no private key when its public file is there already.
+func TestKeygenLeavesNoHalfPair(t *testing.T) {
+	t.Parallel()
+	key := filepath.Join(t.TempDir(), "author.key")
+	if err := os.WriteFile(key+".pub", []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, _ := cliLocal("extension", "keygen", key); code != exitFailed {
+		t.Errorf("keygen over a public key: exit %d", code)
+	}
+	if _, err := os.Stat(key); err == nil {
+		t.Error("the private key was written")
+	}
+}

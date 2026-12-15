@@ -228,12 +228,13 @@ func (h *held) count(now time.Time) bool {
 }
 
 // switchedOff switches id off after its failures and tells the UI, with
-// the notice.
+// the notice. The row is written first, whatever became of ctx: the stop
+// ends a start under way, whose context this may be.
 func (x *Extensions) switchedOff(ctx context.Context, id string) {
-	x.stopTool(id)
-	if err := x.store.SetExtensionOn(ctx, id, false); err != nil && !errors.Is(err, c.ErrNoRow) {
+	if err := x.store.SetExtensionOn(context.WithoutCancel(ctx), id, false); err != nil && !errors.Is(err, c.ErrNoRow) {
 		logger.Error("switch an extension off after its failures", "extension", id, "err", err)
 	}
+	x.stopTool(id)
 	logger.Warn("an extension was switched off after failing three times within a minute", "extension", id)
 	x.changed(&api.ExtensionNotice{Code: api.ExtensionNoticeSwitchedOff, Extension: id})
 }
