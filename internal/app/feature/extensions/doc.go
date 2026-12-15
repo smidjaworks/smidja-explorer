@@ -174,9 +174,10 @@
 //   - marketread.go: Refresh, a source's catalogue and index read and
 //     verified, its revoked lists applied.
 //   - marketrevoked.go: a source's revocation of an extension however it
-//     was installed (a version revoked; a key revoked of what the source
-//     gave or lists, of everything for the smidja marketplace): switched
-//     off with the reason, kept, Switch on refused.
+//     was installed (a version everywhere, a key of the extensions it
+//     gave or lists, of everything for the smidja marketplace): a mark
+//     kept for each source, then the extension switched off; revokedBy,
+//     the one question an add, an update, Go back and the switch ask.
 //   - marketlevels.go: the least level to install (board 211, 2;
 //     SetMinLevel), each version's and installed extension's level, and
 //     the refusal of an install or update below it, from a source or a

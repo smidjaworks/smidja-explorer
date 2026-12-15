@@ -28,7 +28,8 @@ const (
 	keyMarketSources = "extensionsMarketSources"
 	// keyMarketSerials is the last serials kept, by source.
 	keyMarketSerials = "extensionsMarketSerials"
-	// keyMarketRevoked is the extensions a source revoked, by ID.
+	// keyMarketRevoked is what the sources revoked of the extensions, by
+	// ID (revokedMarks).
 	keyMarketRevoked = "extensionsMarketRevoked"
 )
 
@@ -51,6 +52,9 @@ type marketRun struct {
 	builtin []market.Source
 	// reading holds one read or download at a time.
 	reading sync.Mutex
+	// settings guards the market's settings read, changed and written
+	// (changeMarket).
+	settings sync.Mutex
 
 	mu      sync.Mutex
 	reads   map[string]reach.Read     // each source's last read that passed
@@ -69,6 +73,9 @@ type marketRun struct {
 	daily  *time.Timer
 	closed bool
 	told   []string
+	// checks are the daily checks under way, which stop ends.
+	checks sync.WaitGroup
+	stop   context.CancelFunc
 }
 
 // marketPending is a package Review downloaded and reviewed, kept in the
@@ -126,21 +133,52 @@ func sourceOf(all []market.Source, id string) (market.Source, bool) {
 	return all[i], true
 }
 
-// serials are the last serials kept of every source.
-func (x *Extensions) serials(ctx context.Context) map[string]reach.Serials {
-	m, err := setting.Read[map[string]reach.Serials](ctx, x.store, keyMarketSerials)
-	if err != nil || m == nil {
-		return map[string]reach.Serials{}
+// changeMarket reads the market's setting key, has change change it, and
+// writes it unless change says nothing did; one at a time, so no change is
+// lost. A setting that cannot be read is the error, never taken as empty.
+func changeMarket[T any](ctx context.Context, x *Extensions, key string, change func(*T) (changed bool, err error)) (T, error) {
+	x.market.settings.Lock()
+	defer x.market.settings.Unlock()
+	v, err := setting.Read[T](ctx, x.store, key)
+	if err != nil {
+		return v, storeError(err)
 	}
-	return m
+	changed, err := change(&v)
+	if err != nil || !changed {
+		return v, err
+	}
+	if err := setting.Write(ctx, x.store, key, v); err != nil {
+		return v, storeError(err)
+	}
+	return v, nil
+}
+
+// serials are the last serials kept of every source.
+func (x *Extensions) serials(ctx context.Context) (map[string]reach.Serials, error) {
+	return setting.Read[map[string]reach.Serials](ctx, x.store, keyMarketSerials)
 }
 
 // keepSerials keeps a source's serials, never lower than those kept.
 func (x *Extensions) keepSerials(ctx context.Context, id string, s reach.Serials) error {
-	all := x.serials(ctx)
-	was := all[id]
-	all[id] = reach.Serials{Catalog: max(was.Catalog, s.Catalog), Index: max(was.Index, s.Index)}
-	return setting.Write(ctx, x.store, keyMarketSerials, all)
+	_, err := changeMarket(ctx, x, keyMarketSerials, func(all *map[string]reach.Serials) (bool, error) {
+		if *all == nil {
+			*all = map[string]reach.Serials{}
+		}
+		was := (*all)[id]
+		(*all)[id] = reach.Serials{Catalog: max(was.Catalog, s.Catalog), Index: max(was.Index, s.Index)}
+		return (*all)[id] != was, nil
+	})
+	return err
+}
+
+// expired says whether r's index is past its time: what it lists is shown
+// still, and nothing is installed by it.
+func (x *Extensions) expired(r reach.Read) bool {
+	now := time.Now
+	if c := x.market.client; c != nil && c.Now != nil {
+		now = c.Now
+	}
+	return !now().Before(r.Index.Expires)
 }
 
 // readOf is the last read of source that passed in this run.

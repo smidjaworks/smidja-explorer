@@ -124,7 +124,7 @@ func TestARevocationReachesOneFromAFile(t *testing.T) {
 // what changes says the permissions asked anew and a new key.
 func TestUpdatesSayWhatWaitsAndWhatChanges(t *testing.T) {
 	t.Parallel()
-	src, at := servedSource(t, "own", market.KindStatic)
+	src, at := servedSource(t, "own", market.KindMarketplace) // the kind that vouches for a new key
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
 	r := marketRig(t, marketNow.Add(time.Minute), at)
 	r.installFrom(t, "own", "")

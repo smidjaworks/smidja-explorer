@@ -366,14 +366,14 @@ func TestARemovedSourceTakesItsRevocationsAlong(t *testing.T) {
 		if len(read.Revoked) != 1 || r.view(t).On {
 			t.Fatalf("was on %v: revoked %+v, on %v", wasOn, read.Revoked, r.view(t).On)
 		}
-		if m := r.x.revokedMarks(tctx)["versions"]; m.WasOn != wasOn {
-			t.Errorf("was on %v: the mark %+v", wasOn, m)
+		if ms, _ := r.x.revokedMarks(tctx); len(ms["versions"]) != 1 || ms["versions"][0].WasOn != wasOn {
+			t.Errorf("was on %v: the marks %+v", wasOn, ms)
 		}
 		must(t, r.x.RemoveSource(tctx, added.ID))
 		if v := r.view(t); v.On || v.Revoked != "" {
 			t.Errorf("was on %v: after the source went %+v", wasOn, v)
 		}
-		if _, ok := r.x.revokedMarks(tctx)["versions"]; ok {
+		if ms, _ := r.x.revokedMarks(tctx); len(ms) != 0 {
 			t.Errorf("was on %v: the mark outlived its source", wasOn)
 		}
 		if err := r.x.Switch(tctx, "versions", true); reason(err) == api.ReasonMarketRevoked {

@@ -75,8 +75,12 @@ func (x *Extensions) readSources(ctx context.Context, sources []market.Source) (
 // read that fails is kept as its source's failure, not an error.
 func (x *Extensions) readSource(ctx context.Context, s market.Source) ([]api.MarketRevoked, error) {
 	m := &x.market
+	kept, err := x.serials(ctx)
+	if err != nil {
+		return nil, storeError(err) // without them a rollback would pass
+	}
 	m.reading.Lock()
-	r, err := m.client.Read(ctx, s, x.serials(ctx)[s.ID])
+	r, err := m.client.Read(ctx, s, kept[s.ID])
 	m.reading.Unlock()
 	if err != nil {
 		code := reach.FailureCode(err)
@@ -87,7 +91,7 @@ func (x *Extensions) readSource(ctx context.Context, s market.Source) ([]api.Mar
 		return nil, nil
 	}
 	if err := x.keepSerials(ctx, s.ID, r.Serials); err != nil {
-		return nil, storeError(err)
+		return nil, err
 	}
 	m.mu.Lock()
 	m.reads[s.ID], m.checked[s.ID] = r, x.now()
@@ -97,18 +101,10 @@ func (x *Extensions) readSource(ctx context.Context, s market.Source) ([]api.Mar
 	return x.applyRevoked(ctx, s, r.Index)
 }
 
-// installedFor are the extensions installed, as the plans of source's
-// index read them: Own those installed from it.
-func (x *Extensions) installedFor(ctx context.Context, source string) ([]market.Installed, error) {
-	rows, err := x.store.Extensions(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]market.Installed, 0, len(rows))
-	for _, e := range rows {
-		out = append(out, market.Installed{ID: e.ID, Name: fullName(e), Version: e.Version, Signer: e.Signer, Own: e.Source == source})
-	}
-	return out, nil
+// installedAs is e as the plans of an index of source read it: Own when it
+// came from that source.
+func installedAs(e cExtension, source string) market.Installed {
+	return market.Installed{ID: e.ID, Name: fullName(e), Version: e.Version, Signer: e.Signer, Own: source != "" && e.Source == source}
 }
 
 // fullName is the name an index lists e by: its publisher's ID and its

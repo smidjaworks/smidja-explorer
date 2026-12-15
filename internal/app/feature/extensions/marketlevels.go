@@ -38,12 +38,15 @@ func below(level, least string) bool {
 }
 
 // MinLevel is the least level to install.
-func (x *Extensions) MinLevel(ctx context.Context) string {
+func (x *Extensions) MinLevel(ctx context.Context) (string, error) {
 	l, err := setting.ReadOr(ctx, x.store, keyMinLevel, api.ExtensionLevelAny)
-	if err != nil || (l != api.ExtensionLevelAny && !slices.Contains(levels[1:], l)) {
-		return api.ExtensionLevelAny
+	if err != nil {
+		return l, storeError(err)
 	}
-	return l
+	if l != api.ExtensionLevelAny && !slices.Contains(levels[1:], l) {
+		return api.ExtensionLevelAny, nil
+	}
+	return l, nil
 }
 
 // SetMinLevel sets the least level to install: any, or a level a source
@@ -88,18 +91,23 @@ func verdictLevel(v pack.Verdict, listed string) string {
 // atLeast refuses the version of id at level when it is below the least
 // level to install.
 func (x *Extensions) atLeast(ctx context.Context, id, version, level string) error {
-	least := x.MinLevel(ctx)
-	if !below(level, least) {
-		return nil
+	least, err := x.MinLevel(ctx)
+	if err != nil || !below(level, least) {
+		return err
 	}
 	return apierr.New(api.APIInvalid, api.ReasonMarketBelowLevel, id+" "+version+" is "+level+"; the least level to install is "+least,
 		map[string]string{valName: id, "version": version, "level": level, "min": least})
 }
 
 // reviewLevel gives rev its level, and the least level when it is below.
-func (x *Extensions) reviewLevel(ctx context.Context, rev *api.ExtensionReview, level string) {
+func (x *Extensions) reviewLevel(ctx context.Context, rev *api.ExtensionReview, level string) error {
+	least, err := x.MinLevel(ctx)
+	if err != nil {
+		return err
+	}
 	rev.Level = level
-	if least := x.MinLevel(ctx); below(level, least) {
+	if below(level, least) {
 		rev.MinLevel = least
 	}
+	return nil
 }

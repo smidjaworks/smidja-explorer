@@ -43,12 +43,16 @@ func (s *ExtensionService) List(ctx context.Context) (api.ExtensionList, error) 
 	if err != nil {
 		return api.ExtensionList{}, storeError(err)
 	}
+	least, err := s.x.MinLevel(ctx)
+	if err != nil {
+		return api.ExtensionList{}, err
+	}
 	on := s.x.backgroundOn(ctx)
 	return api.ExtensionList{
 		Rev: rev, On: all, Extensions: conv.Map(rows, func(e c.Extension) api.Extension { return s.x.marketView(ctx, e, s.x.view(e, on)) }),
 		Notice:   s.x.Notice(),
 		Profile:  conv.Map(extensions.Permissions(), profileRow),
-		MinLevel: s.x.MinLevel(ctx),
+		MinLevel: least,
 	}, nil
 }
 
@@ -207,9 +211,17 @@ func (x *Extensions) View(ctx context.Context, e c.Extension) api.Extension {
 // what a source revoked of it, if anything.
 func (x *Extensions) marketView(ctx context.Context, e c.Extension, out api.Extension) api.Extension {
 	out.Level = levelOf(e)
-	out.BelowLevel = below(out.Level, x.MinLevel(ctx))
+	least, err := x.MinLevel(ctx)
+	if err != nil {
+		logger.Error("read the least level to install", "err", err)
+	}
+	out.BelowLevel = below(out.Level, least)
 	out.SourceName = x.sourceName(ctx, e.Source)
-	if m, ok := x.revokedOf(ctx, e); ok {
+	m, ok, err := x.revokedBy(ctx, e)
+	if err != nil {
+		logger.Error("read what the sources revoked", "err", err)
+	}
+	if ok {
 		out.Revoked, out.RevokedKey = m.Reason, m.Key != ""
 		out.RevokedBy = cmp.Or(x.sourceName(ctx, m.Source), m.Source)
 		if !e.On {

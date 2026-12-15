@@ -38,6 +38,9 @@ func (x *Extensions) TakeOver(ctx context.Context, source, name string) (c.Exten
 	if err != nil {
 		return c.Extension{}, err
 	}
+	if r, _ := x.readOf(source); x.expired(r) {
+		return c.Extension{}, errRead(source, market.RefusedExpired)
+	}
 	id := market.IDOf(it)
 	x.installing.Lock()
 	defer x.installing.Unlock()

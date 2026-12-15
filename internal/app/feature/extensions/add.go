@@ -63,6 +63,9 @@ func (x *Extensions) addPackage(ctx context.Context, path, source, listed string
 	}
 	x.installing.Lock()
 	defer x.installing.Unlock()
+	if err := x.packageNotRevoked(ctx, v); err != nil {
+		return c.Extension{}, err
+	}
 	if err := x.free(ctx, id); err != nil {
 		return c.Extension{}, err
 	}
