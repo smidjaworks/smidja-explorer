@@ -45,7 +45,7 @@ var writeAreas = map[string]c.Area{
 	"UpsertScan": aF, "MarkMissing": aF, "RemoveMissing": aF, "MarkDeleted": aF, "MoveFile": aF,
 	"SetFileAside": aF, "MoveDir": aF, "SetLibrary": aF, "SetExcluded": aF, "SetDirHidden": aF,
 	"MarkDirsMissing": aF, "MarkGone": aF, "PruneVisited": aF, "ClaimNew": aF, "AttachFile": aF, "ResolveIdentityChoice": aF,
-	"PurgeDeleted": aF, "SetDirsNsfw": aF,
+	"PurgeDeleted": aF, "SetDirsNsfw": aF, "SetKindByExtension": aF,
 	// tags, suggestions, review; the four that can put the tag NSFW on a file
 	// or take it off mark the files too when they do (ADR 0079)
 	"SetState": aT | aS, "TakeOff": aT | aS, "SettleTags": aT | aS | aR, "MergeTags": aT | aS | aR,
@@ -325,6 +325,12 @@ var fileWrites = []markedWrite{
 		d, _ := s.dir(t, l)
 		s.start()
 		return l.SetDirHidden(ctx, d, true)
+	}},
+	{"SetKindByExtension", func(t *testing.T, l Store, s *marksSeed) error {
+		s.file(t, l)
+		s.start()
+		_, err := l.SetKindByExtension(ctx, []string{"png"}, c.KindOther)
+		return err
 	}},
 	{"SetDirsNsfw", func(t *testing.T, l Store, s *marksSeed) error {
 		d, _ := s.dir(t, l)

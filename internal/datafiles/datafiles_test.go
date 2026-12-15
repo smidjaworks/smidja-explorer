@@ -68,6 +68,11 @@ func TestInNamesOnlyWhatTheAppWrote(t *testing.T) {
 		{"extensions", "source-lookup", Foreign},
 		{"extensions", "notes.txt", Foreign},
 		{"extensions", "My Tools/run.exe", Foreign},
+		{"previews", "pixel-text/812_1a2b_kx3e9f0_1_32x16.png", Preview},
+		{"previews", "pixel-text/812_1a2b_-kx3e9f0_1_0x0.unreadable.new", Preview},
+		{"previews", "pixel-text/holiday.png", Foreign},
+		{"previews", "Mine/812_1a2b_kx3e9f0_1_32x16.png", Foreign},
+		{"previews", "812_1a2b_kx3e9f0_1_32x16.png", Foreign},
 		{"pictures", "cat.png", Foreign},
 	}
 	for _, c := range cases {

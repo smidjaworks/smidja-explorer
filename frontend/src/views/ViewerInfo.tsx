@@ -13,6 +13,7 @@
 import type { JSX } from "preact";
 import { copyFile } from "../actions";
 import type { FileRow, NsfwFolder } from "../api";
+import { nameById } from "../extensionlist";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
 import { hintPartsOf, titleWith } from "../commandtext";
 import * as keyhelp from "../keyhelp";
@@ -99,7 +100,7 @@ function facts(row: FileRow): PropertyItem[] {
   const unknown = row.standIn !== "" && row.width <= 0; // a PureRef board's
   if (row.kind === "image" && !unknown) items.push({ label: t("viewer.fact.dimensions"), value: dimensions(row) });
   const shown = standInOf(row.id);
-  if (shown) items.push({ label: t("standin.shown.label"), value: si.shownText(shown) });
+  if (shown) items.push({ label: t("standin.shown.label"), value: si.shownText(shown, nameById(row.drawnBy)) });
   items.push({ label: t("viewer.fact.created"), value: time(row.createdMs) });
   items.push({ label: t("details.changed"), value: time(row.modifiedMs) });
   const by = v.nsfwBy.value;

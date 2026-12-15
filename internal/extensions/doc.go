@@ -24,6 +24,9 @@
 //     Entry (For, its program on a system), and the generic helper they
 //     share.
 //   - file.go: GivenFile, Folder, Claim, and source.find's request and reply.
+//   - preview.go: Previews, the formats a tool makes the pictures of,
+//     file.preview's request and reply, and CheckPreview, the picture
+//     checked by its bytes.
 //   - command.go: files.command's request (with a folder's Batch) and
 //     reply (Toast, TagWrite, Open, RefClaims), the command scopes, MaxOf.
 //   - action.go: action's request and reply (with Patch), PlaceDialog

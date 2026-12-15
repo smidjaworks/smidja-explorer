@@ -125,9 +125,17 @@
 //     dropped and its sources read again.
 //   - background.go: the background lines of source.find (step 3.4), off
 //     by default and switched on per extension (SetBackground, the setting
-//     extensionsBackground), started and stopped by a manager as the
-//     extensions change, woken when sources were read (WakeFinders), held
+//     extensionsBackground), started and stopped by a manager (lines.go)
+//     as the extensions change, woken when sources were read (WakeFinders), held
 //     by the pause and the light hold.
+//   - lines.go: what starts, stops and wakes the background lines of a
+//     hook point, for source.find's and file.preview's.
+//   - previewformats.go: the formats of file.preview (ADR 0056):
+//     LookAtFormats registers those of the extensions installed, has the
+//     files' kinds follow and removes the pictures of those gone.
+//   - previewline.go: one line of file.preview: the files without a
+//     picture of their state now, asked about a few at once, what is
+//     answered kept (internal/previews).
 //   - backgroundline.go: one line: the files due (those never answered by
 //     the extension, whatever its version), one a call paced by perMinute,
 //     the waits after rate_limited, unavailable and a tool not reachable,

@@ -227,7 +227,7 @@ func TestAnErrorOfTheAppsOwnPassesTheFileOver(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	s := &findState{}
-	if wait, again := r.x.findWait(s, &fileError{errDisk}); again || s.unreachable != 0 || wait != r.x.find.times.retry {
+	if wait, again := r.x.find.times.waitAfter(&s.unreachable, &fileError{errDisk}); again || s.unreachable != 0 || wait != r.x.find.times.retry {
 		t.Errorf("wait %v, again %v, unreachable %d", wait, again, s.unreachable)
 	}
 }

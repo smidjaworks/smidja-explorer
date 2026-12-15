@@ -22,7 +22,8 @@ import (
 // fields (extensionchooser.go), the tools the app starts with
 // their output there, the crash marker read at the start, the sources read
 // again when an extension's results are dropped, the files and the hold of
-// their background lines (step 3.4, extensionfind.go), the reads of a
+// their background lines (step 3.4, extensionfind.go), the pictures they
+// make of files (extensionpreview.go), the reads of a
 // canvas's bridge and the tokens its document starts with (stage 6,
 // extensionbridge.go), the client of the
 // marketplace's sources (ADR 0076), and the job of their handshakes, whose
@@ -58,6 +59,8 @@ func (k *Core) UseExtensions() {
 	x.ChooserRows = k.extensionChooser
 	x.BridgeRead, x.CanvasTokens = k.extensionBridgeRead, extensions.Tokens(k.CanvasTokens) // the canvas and its bridge (stage 6)
 	x.UseFindHold(k.Runner.Hold(api.JobExtensionFind, false, nil))                          // the pause and the governor's light hold
+	x.UsePreviewHold(k.Runner.Hold(api.JobExtensionPreview, false, nil))
+	k.useExtensionPreviews(x)
 	k.Market = newExtensionMarket(k.Base, k.Lib, x)
 	if k.Plat != nil { // the marketplace's sources, through the app's client of the internet (ADR 0076)
 		k.Market.Use(&marketreach.Client{HTTP: modelfetch.ExternalClient(k.Plat)}, nil)

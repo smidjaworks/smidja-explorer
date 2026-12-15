@@ -15,8 +15,8 @@ func at(list string, i int, field string) string {
 	return p
 }
 
-// checkHooks: each hook point a command, a place, sourceFind or an event
-// needs is served, and each event served is wanted.
+// checkHooks: each hook point a command, a place, sourceFind, previews or
+// an event needs is served, and each event served is wanted.
 func checkHooks(m Manifest) []Finding {
 	var out []Finding
 	need := func(hook, path string) {
@@ -37,6 +37,9 @@ func checkHooks(m Manifest) []Finding {
 	if m.SourceFind != nil {
 		need(HookSourceFind, "sourceFind")
 	}
+	if m.Previews != nil {
+		need(HookFilePreview, "previews")
+	}
 	for i, e := range m.Events {
 		need(e, at("events", i, ""))
 	}
@@ -44,6 +47,19 @@ func checkHooks(m Manifest) []Finding {
 		if _, isEvent := eventPermission[h]; isEvent && !slices.Contains(m.Events, h) {
 			out = append(out, Finding{Code: CodeEventNotWanted, Path: at("hooks", i, ""), Detail: h})
 		}
+	}
+	return out
+}
+
+// checkPreviews: file.preview says its formats, and its tool can read the
+// files: docker's is given no folder of the owner's.
+func checkPreviews(m Manifest) []Finding {
+	var out []Finding
+	if i := slices.Index(m.Hooks, HookFilePreview); i >= 0 && m.Previews == nil {
+		out = append(out, Finding{Code: CodePreviewsNone, Path: at("hooks", i, "")})
+	}
+	if m.Previews != nil && m.Run != nil && m.Run.Runtime == "docker" {
+		out = append(out, Finding{Code: CodePreviewsDocker, Path: "previews"})
 	}
 	return out
 }

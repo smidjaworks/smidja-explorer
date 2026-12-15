@@ -7,9 +7,9 @@
 // Two register here. The app's own formats are put in by New: those the
 // worker decodes, those of internal/standin's adapters, and the kinds of
 // the rest. An extension's come while the app runs, by Register, and go
-// when it is switched off. Register holds the rule that the app's formats
-// are the app's: none is ever taken over (ADR 0072). No extension registers
-// yet: the hook point file.preview is not built.
+// when it is removed; their pictures are those it made (internal/previews),
+// not an adapter's. Register holds the rule that the app's formats are the
+// app's: none is ever taken over (ADR 0072).
 //
 // Files:
 //   - formats.go: Registry, New, App and the lookups.
@@ -44,7 +44,7 @@ var known = map[c.MediaKind]string{
 type format struct {
 	kind    c.MediaKind
 	drawn   bool            // it gets a picture
-	adapter standin.Adapter // makes it; nil when the worker decodes the file
+	adapter standin.Adapter // makes it; nil when the worker decodes the file, or an extension makes it
 	owner   string          // the extension that registered it; "" for the app
 }
 
@@ -103,20 +103,35 @@ func (r *Registry) Draws(name string) bool {
 }
 
 // Adapter is what makes the stand-in of a file of this name; false for one
-// the worker decodes itself and one without a picture.
+// the worker decodes itself, one an extension makes the picture of (Owner)
+// and one without a picture.
 func (r *Registry) Adapter(name string) (standin.Adapter, bool) {
 	f, _ := r.of(c.FileExt(name))
 	return f.adapter, f.adapter != nil
 }
 
+// Owner is the ID of the extension that makes the pictures of files of this
+// name; "" for the app's own formats and those without a picture.
+func (r *Registry) Owner(name string) string {
+	f, _ := r.of(c.FileExt(name))
+	return f.owner
+}
+
 // Drawn are the extensions that get a picture, sorted: those the worker's
-// probe reads, itself or through a stand-in.
-func (r *Registry) Drawn() []string {
+// probe reads, itself or through a stand-in or an extension's picture.
+func (r *Registry) Drawn() []string { return r.drawn(func(format) bool { return true }) }
+
+// AppDrawn are those of Drawn the app reads itself, with no extension's
+// help: their files are read whatever is installed.
+func (r *Registry) AppDrawn() []string { return r.drawn(func(f format) bool { return f.owner == "" }) }
+
+// drawn are the extensions that get a picture and that keep takes, sorted.
+func (r *Registry) drawn(keep func(format) bool) []string {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	var out []string
 	for _, ext := range slices.Sorted(maps.Keys(r.byExt)) {
-		if r.byExt[ext].drawn {
+		if f := r.byExt[ext]; f.drawn && keep(f) {
 			out = append(out, ext)
 		}
 	}

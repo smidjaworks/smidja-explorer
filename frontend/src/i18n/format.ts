@@ -90,6 +90,9 @@ export const compareIn = (locale: string, a: string, b: string): number => colla
 /** Names in a row, set apart as the language does it, with no "and". */
 export const listIn = (locale: string, items: readonly string[]): string => lists(locale).format(items);
 
+/** Items joined with "and" as the language does it: "A, B and C". */
+export const andIn = (locale: string, items: readonly string[]): string => ands(locale).format(items);
+
 /** One piece of a list with "and": an item as given, or the words between items. */
 export interface ListPart {
   item: boolean;

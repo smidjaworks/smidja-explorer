@@ -730,6 +730,11 @@ tabs.over({
 live("viewer", {
   readAgain: () => tagsChanged([], true),
   onTags: tagsChanged,
+  onThumbs: (files, all) => {
+    const id = file();
+    if (id === undefined || !(all || files.includes(id)) || !row(id)?.drawnBy) return;
+    readDetail(id); // its extension made the picture while it was open: the File part says so
+  },
   onHiding: (gone) => {
     const id = file();
     if (id === undefined || !gone({ id, nsfw: row(id)?.nsfw ?? "" })) return;

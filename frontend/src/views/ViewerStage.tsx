@@ -10,6 +10,8 @@ import type * as api from "../api";
 import type { FileRow } from "../api";
 import { t } from "../i18n";
 import { titleWith } from "../commandtext";
+import { allOn, byId, nameById } from "../extensionlist";
+import { openPage } from "../extensionsview";
 import { failedFullUrl, failedPictures, fullUrl, pictureFailed } from "../picture";
 import * as pf from "../picturefailure";
 import * as si from "../standin";
@@ -107,6 +109,26 @@ function NoPreview({ row }: NoPreviewProps): JSX.Element {
   );
 }
 
+export interface UndrawnProps {
+  row: FileRow;
+  why: si.Undrawn;
+}
+
+/** A file the extension that draws its format has no picture of (board 249): not reached yet, none in it, or not readable; while the extension is off, the way to its page. */
+function Undrawn({ row, why }: UndrawnProps): JSX.Element {
+  const e = byId(row.drawnBy);
+  const off = why === "waiting" && e !== undefined && !(e.on && allOn.value);
+  const name = nameById(row.drawnBy);
+  const act = off
+    ? { action: t("standin.undrawn.openPage"), onAction: () => openPage(row.drawnBy) }
+    : { action: t("viewer.openExternal"), onAction: () => void shellcalls.openFile(row.id) };
+  return (
+    <EmptyState plain icon="file" title={t(`standin.undrawn.${why}.title`)} {...act}>
+      {t(off ? "standin.undrawn.off" : `standin.undrawn.${why}`, { name })}
+    </EmptyState>
+  );
+}
+
 /** The type of a file as the words of a failure write it: ".jpg", or the tile's type for a name without an extension. */
 const typeOf = (row: FileRow): string => {
   const ext = extension(row.name);
@@ -145,6 +167,8 @@ export function FailedPicture({ row, url }: FailedPictureProps): JSX.Element {
 /** The file itself: its picture, why the picture failed, its type when it has none, or why a file has no embedded preview. */
 function Picture({ row }: PictureProps): JSX.Element {
   if (!row) return <GridTile state="loading" height={PLAIN} />;
+  const undrawn = si.undrawnOf(row);
+  if (undrawn) return <Undrawn row={row} why={undrawn} />;
   if (si.hasNoPreview(row)) return <NoPreview row={row} />;
   const failed = failedFullUrl(row, failedPictures.value);
   if (failed !== undefined) return <FailedPicture row={row} url={failed} />;

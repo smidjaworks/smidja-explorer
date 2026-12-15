@@ -30,6 +30,7 @@ type Manifest struct {
 	Places              []Place       `json:"places,omitempty"`
 	Components          []Component   `json:"components,omitempty"`
 	SourceFind          *SourceFind   `json:"sourceFind,omitempty"`
+	Previews            *Previews     `json:"previews,omitempty"`
 	Concurrency         int           `json:"concurrency,omitzero"`
 	ChecksKey           bool          `json:"checksKey,omitzero"`
 	Run                 *Run          `json:"run,omitempty"`

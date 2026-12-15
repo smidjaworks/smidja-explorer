@@ -15,6 +15,19 @@ public static class LiveCheckNative {
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    [StructLayout(LayoutKind.Sequential)] public struct GuiInfo {
+        public int size; public int flags; public IntPtr active, focus, capture, menuOwner, moveSize, caret; public int l, t, r, b;
+    }
+    [DllImport("user32.dll")] public static extern bool GetGUIThreadInfo(uint thread, ref GuiInfo info);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder name, int max);
+    public static string ClassOf(IntPtr h) { var s = new System.Text.StringBuilder(256); GetClassName(h, s, 256); return h == IntPtr.Zero ? "none" : s.ToString(); }
+    // Where the keyboard is: the window in front, and the one with the focus in it.
+    public static string Keyboard() {
+        IntPtr front = GetForegroundWindow(); uint pid;
+        var i = new GuiInfo(); i.size = Marshal.SizeOf(typeof(GuiInfo));
+        GetGUIThreadInfo(GetWindowThreadProcessId(front, out pid), ref i);
+        return "front " + ClassOf(front) + ", focus " + ClassOf(i.focus);
+    }
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
 }
 '@
@@ -92,18 +105,22 @@ function Set-AppForeground {
     Set-WindowForeground $p.MainWindowHandle
 }
 
-# The window $h is in, in front for keys, unless the keys reach it already.
-# In the sandbox the web view's window stands beside the app's, and the app,
-# in front, hands the keyboard on to its page. Bringing the web view's own
-# window forward then makes the two take the focus from each other, and now
-# and then the page is left without it: UI Automation still tells the
-# control's focus, and the key is lost.
-function Set-TargetForeground([IntPtr] $h) {
+# The app's window in front for keys. In the sandbox the web view's window
+# stands beside the app's. Keys reach the page only while the app's is in
+# front and hands them on; sent to the web view's own they reach nothing,
+# though UI Automation still tells the control's focus. A press or a SetFocus
+# by UI Automation flips which of the two is in front, so this runs after
+# them, right before the keys.
+function Set-KeysForeground {
     $front = [LiveCheckNative]::GetForegroundWindow()
-    if ($front -eq $h) { return }
+    if ((Get-AppProcessIds) -notcontains (Get-WindowProcessId $front)) {
+        Set-AppForeground
+        $front = [LiveCheckNative]::GetForegroundWindow()
+    }
+    if (-not (Test-WebView $front)) { return }
     $script:AppProcess.Refresh()
-    if ($front -eq $script:AppProcess.MainWindowHandle -and (Test-WebView $h)) { return }
-    Set-WindowForeground $h
+    Set-WindowForeground $script:AppProcess.MainWindowHandle
+    Start-Sleep -Milliseconds 150 # the app hands the keyboard on to its page
 }
 
 # Whether $h is the web view's own window.
@@ -144,8 +161,7 @@ function ConvertTo-SendKeys([string] $chord) {
 # has just typed into keeps the focus (Enter after a path); else the app is
 # brought forward first.
 function Send-Chords($chords) {
-    $front = Get-WindowProcessId ([LiveCheckNative]::GetForegroundWindow())
-    if ((Get-AppProcessIds) -notcontains $front) { Set-AppForeground }
+    Set-KeysForeground
     foreach ($c in $chords) {
         [System.Windows.Forms.SendKeys]::SendWait((ConvertTo-SendKeys $c))
         Start-Sleep -Milliseconds 120

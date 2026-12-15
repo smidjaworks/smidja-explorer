@@ -7,6 +7,7 @@ import type {
   ExtensionCall,
   ExtensionCheck,
   ExtensionCommand,
+  ExtensionFormat,
   ExtensionNeed,
   ExtensionNotice,
   ExtensionPermission,
@@ -22,6 +23,7 @@ export type {
   ExtensionCall,
   ExtensionCheck,
   ExtensionCommand,
+  ExtensionFormat,
   ExtensionNeed,
   ExtensionNotice,
   ExtensionPermission,
@@ -49,6 +51,7 @@ export interface Extension extends Omit<
   | "commands"
   | "places"
   | "warnings"
+  | "formats"
 > {
   name: ExtensionText;
   about: ExtensionText;
@@ -63,6 +66,8 @@ export interface Extension extends Omit<
   commands: ExtensionCommand[];
   places: ExtensionPlace[];
   warnings: string[];
+  /** The formats it says it draws, as its manifest names them (".vox"); empty for one that draws none. */
+  formats: string[];
   /** The tags its replies may make when the library lacks them, by name. */
   tags: string[];
   /** It contacts the sites named in the files' sources. */
@@ -102,6 +107,7 @@ export const extensionOf = (e: ExtensionDTO): Extension => ({
   commands: e.commands ?? [],
   places: e.places ?? [],
   warnings: e.warnings ?? [],
+  formats: e.formats ?? [],
   tags: (e.tags ?? []).map((t) => t.name),
   declaresSourceHosts: e.declaresSourceHosts,
 });
@@ -177,6 +183,8 @@ export const forgetExtensionFound = (id: string, file: number): Promise<void> =>
 /** Keeps the extensions on after the notice of a crash. */
 export const dismissExtensionNotice = (): Promise<void> => ExtensionService.DismissNotice();
 /** Its latest calls, newest first. */
+export const extensionFormats = (id: string, formats: readonly string[]): Promise<ExtensionFormat[]> =>
+  ExtensionService.Formats(id, [...formats]).then((f) => f ?? []);
 export const extensionCalls = (id: string): Promise<ExtensionCall[]> => ExtensionService.Calls(id).then((c) => c ?? []);
 
 /** Calls back on extensions.changed with its notice, or null. */

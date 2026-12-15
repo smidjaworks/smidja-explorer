@@ -6,7 +6,7 @@ lead: Rozšíření je složka s manifestem a malým webovým serverem v libovol
 version: 0.1.0
 minutes: 6
 screens: [boards 190, 194]
-translatedFrom: dcbc833abadadf5beab7dd8f2f1dbfb4a2faa9b94407f6d0f7b079afc10bc9b6
+translatedFrom: 5865d3e3ffc4b5b7949126398c4f899ab618b1fe985f10e9cc9934d57bec6020
 ---
 
 # Psaní rozšíření
@@ -71,6 +71,7 @@ Při startu se aplikace zeptá `GET /extension` a čeká, že dostane manifest z
 ```props
 files.command: Vlastník zvolil některý z jeho příkazů, na souborech, na složce (po dávkách o velikosti max) nebo na aplikaci. Nejvýše 10 minut.
 source.find: Aplikace se ptá, odkud obrázek pochází; odpověď jsou tvrzení o příspěvku, webu a autorovi.
+file.preview: Aplikace žádá o obrázek souboru, jehož formát nečte. 30 sekund.
 view, action: Ukazuje se některý z jeho panelů, nebo se v něm použilo tlačítko, řádek či formulář. Pár sekund.
 files.added, files.changed, files.moved, files.removed: Soubory se změnily; posílá se po dávkách, až po změně.
 tags.changed, vocabulary.changed: Změnily se štítky souboru, nebo vznikl, se přejmenoval, sloučil či odstranil štítek.
@@ -120,6 +121,37 @@ view: Panel v dialogu, složený z bloků.
 ```
 
 Vše, co odpověď zapisuje, se nejdřív ověří: štítek, který knihovna nemá, se odmítne, pokud ho manifest neuvádí v `tags`, a soubor, který volání nepředalo, nejde označit.
+
+## Obrázky formátu, který aplikace nečte
+
+Rozšíření umí kreslit soubory formátu, který aplikace nezná. Ty pak mají náhled, zobrazení, štítky i podobné obrázky jako každý jiný obrázek. Manifest jmenuje formáty, bod volání a oprávnění vědět, kde soubor je:
+
+```json
+{
+  "permissions": ["file.facts", "file.path"],
+  "hooks": ["file.preview"],
+  "previews": { "version": 1, "formats": [".vox", ".qb"] },
+  "concurrency": 2
+}
+```
+
+Na každý soubor se aplikace zeptá jednou, na pozadí, nejvýš na čtyři najednou. Volání nese soubor s jeho `fullPath` a `maxSide`, nejdelší stranu, jakou obrázek smí mít. Nástroj soubor přečte a odpoví obrázkem PNG nebo JPEG:
+
+```json
+{
+  "protocol": 1,
+  "ok": {
+    "picture": { "mime": "image/png", "width": 2048, "height": 2048, "data": "iVBORw0KGgo…" },
+    "size": { "width": 4096, "height": 4096 }
+  }
+}
+```
+
+`data` je base64 a `size` je vlastní velikost originálu, pokud nějakou má. Na soubor, ve kterém není co ukázat, nástroj odpoví `{"none": "no-preview"}`, a na soubor, který nedokáže přečíst, `{"none": "unreadable"}`. Obojí je odpověď, ne selhání.
+
+Aplikace si obrázek nechá, takže zůstane, i když rozšíření vypnete. Znovu se zeptá, když se soubor změní, a na všechny soubory, když zvýšíte `previews.version`: udělejte to, když váš nástroj kreslí lépe než dřív. Samotná nová verze rozšíření to nezpůsobí.
+
+Formát, který aplikace čte sama, například `.psd`, rozšíření nedostane, a ani formát videa, dokumentu nebo textu. Formát si nechá první rozšíření, které ho kreslí. Na stránce rozšíření je v části **Soubory, které kreslí** vidět, jak daleko s každým formátem je, a proč některý **Nedostane**.
 
 ## Pohledy a bloky
 

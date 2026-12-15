@@ -506,6 +506,8 @@ linters:
         linters: [forbidigo]
       - path: ^internal/smallfile/ # the one writer of the data folder's small files (ADR 0050 §6)
         linters: [forbidigo]
+      - path: ^internal/previews/ # the pictures extensions made of files, below the data folder's previews folder (ADR 0056, 0072)
+        linters: [forbidigo]
       - path: ^internal/uninstall/ # the uninstaller's removal of the app's own files by name, when the owner ticks them (ADR 0058)
         linters: [forbidigo]
       - path: ^internal/app/(.+/)?(logfile|datafolder|movedata|session|windowplace|lastexport|comparisonrun|importrest|about|startcheck|scratch|storagefiles|updatefile|extensionfiles)\.go$ # in internal/app or a package below it, wherever the file moves (ADR 0069); the data folder; updatefile: an update's download and update.json (ADR 0058); extensionfiles: an extension's archive unpacked into extensions\<id>\ and removed (ADR 0072); storagefiles: its sizes and the models folder's (board 70); scratch: the export's, and a pasted image's and the stand-ins' for the worker (ADR 0055, 0056)

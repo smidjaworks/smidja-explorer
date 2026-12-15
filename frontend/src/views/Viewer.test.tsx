@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "../test/app";
+import { extensionFixture } from "../test/fakeExtensions";
 import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -18,7 +19,7 @@ async function opened(before?: (fake: Awaited<ReturnType<typeof freshApi>>["fake
   v.open(260);
   const view = render(<Viewer />);
   await screen.findByText("file_260.png", { selector: ".viewer__name" });
-  return { api, s, v, view };
+  return { api, fake, s, v, view };
 }
 
 const press = (key: string, target: Element | Window = window): boolean => fireEvent.keyDown(target, { key });
@@ -136,6 +137,42 @@ describe("Viewer", () => {
     fireEvent.click(within(stage).getByRole("button", { name: "Open with the default program" }));
     expect(api.openExternal).toHaveBeenCalledWith(260);
     expect(screen.getByRole("region", { name: "File" })).toBeTruthy();
+  });
+
+  it("says who made a file's picture, and reads it again once made while it is open (board 249)", async () => {
+    const { fake } = await opened((f) => {
+      f.drawn.set(260, { by: "voxels", undrawn: "waiting" });
+      f.extensions([extensionFixture({ id: "voxels", name: { en: "Voxel viewer" } })]);
+    });
+    await (await import("../extensionlist")).load();
+    (await import("../liveevents")).listenToTopics();
+    const stage = document.querySelector<HTMLElement>(".viewer__stage")!;
+    expect(within(stage).getByText("No picture yet")).toBeTruthy();
+    await within(stage).findByText("Voxel viewer draws these files in the background and has not reached this one.");
+    expect(within(stage).getByRole("button", { name: "Open with the default program" })).toBeTruthy();
+    fake.drawn.set(260, { by: "voxels", undrawn: "" });
+    fake.standIns.set(260, { source: "extension", width: 2048, height: 1024, adapter: "extension" });
+    fake.thumbsReady([260]);
+    const part = screen.getByRole("region", { name: "File" });
+    expect(await within(part).findByText("A picture made by Voxel viewer, 2,048 × 1,024")).toBeTruthy();
+    expect(within(stage).queryByText("No picture yet")).toBeNull();
+  });
+
+  it("says that the extension is off, with the way to its page, and what it found in a file (board 249)", async () => {
+    await opened((f) => {
+      f.drawn.set(260, { by: "voxels", undrawn: "waiting" });
+      f.drawn.set(259, { by: "voxels", undrawn: "none" });
+      f.drawn.set(258, { by: "voxels", undrawn: "unreadable" });
+      f.extensions([extensionFixture({ id: "voxels", name: { en: "Voxel viewer" }, on: false })]);
+    });
+    await (await import("../extensionlist")).load();
+    const stage = document.querySelector<HTMLElement>(".viewer__stage")!;
+    await within(stage).findByText("Voxel viewer draws these files, and it is switched off.");
+    expect(within(stage).getByRole("button", { name: "Open its page" })).toBeTruthy();
+    press("ArrowRight");
+    await within(stage).findByText("Voxel viewer opened the file and found nothing to show.");
+    press("ArrowRight");
+    await within(stage).findByText("Voxel viewer could not read it. It may be damaged.");
   });
 
   it("walks with the arrow keys and the round buttons, and stops at the first file", async () => {

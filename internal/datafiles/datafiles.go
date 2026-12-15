@@ -9,7 +9,7 @@
 //
 // The kinds: the databases, every copy, the small files, the scratch files,
 // the logs, the extensions' logs and unpacked archives, and the files of
-// updates, standins and webview. A test in
+// updates, standins, previews and webview. A test in
 // internal/app fails on a constant naming a file this list does not know.
 package datafiles
 
@@ -45,6 +45,7 @@ const (
 	StandIn       Kind = "stand_in"       // standins\: a stand-in for the worker
 	WebView       Kind = "web_view"       // webview\EBWebView\: a background run's web view
 	ExtensionLog  Kind = "extension_log"  // logs\extensions.jsonl, its rotations, and logs\extensions\<id>.log
+	Preview       Kind = "preview"        // previews\<id>\: a picture an extension made of a file
 	Extension     Kind = "extension"      // extensions\<id>\: an extension's archive unpacked
 )
 

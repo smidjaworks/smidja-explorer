@@ -2,6 +2,7 @@ package datafiles
 
 import (
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"reflib/internal/platform/program"
@@ -54,13 +55,16 @@ const (
 	// ExtensionsFolder holds each extension's archive unpacked, in a
 	// folder named by its ID; logs\extensions\ holds each tool's output.
 	ExtensionsFolder = "extensions"
+	// PreviewsFolder holds the pictures extensions made of files, in a
+	// folder named by the extension's ID (internal/previews).
+	PreviewsFolder = "previews"
 	// webViewData is the folder WebView2 keeps its user data in, below
 	// the folder the app gives it: all of it is WebView2's.
 	webViewData = "EBWebView"
 )
 
 // Folders are the app's folders of the data folder.
-var Folders = []string{LogsFolder, UpdatesFolder, StandInsFolder, WebViewFolder, ExtensionsFolder}
+var Folders = []string{LogsFolder, UpdatesFolder, StandInsFolder, WebViewFolder, ExtensionsFolder, PreviewsFolder}
 
 // In is the kind of a file below one of the app's folders, by the folder's
 // name and the file's path below it; Foreign when the app did not write it.
@@ -79,6 +83,9 @@ func In(folder, rel string) Kind {
 	case ExtensionsFolder:
 		first, _, deeper := strings.Cut(rel, "/")
 		return only(deeper && ExtensionID(first), Extension)
+	case PreviewsFolder:
+		first, name, deeper := strings.Cut(rel, "/")
+		return only(deeper && ExtensionID(first) && PreviewFile(strings.TrimSuffix(name, newSuffix)), Preview)
 	}
 	return Foreign
 }
@@ -178,6 +185,14 @@ func InstallerFile(rel string) bool {
 	_, ok := program.InstallerStem(n)
 	return ok
 }
+
+// previewName is a picture's name below previews\<extension>\, as
+// internal/previews makes it.
+var previewName = regexp.MustCompile(`^[0-9]+_[0-9a-z]+_-?[0-9a-z]+_[0-9]+_[0-9]+x[0-9]+\.(png|jpg|none|unreadable)$`)
+
+// PreviewFile says whether a name in an extension's folder of previews\ is
+// a picture the extension made, or its word that there is none.
+func PreviewFile(name string) bool { return previewName.MatchString(name) }
 
 // StandInFile says whether a name at the top of standins\ is a stand-in:
 // <file ID>-<size>-<time>-<adapter><version><extension>, the size and time

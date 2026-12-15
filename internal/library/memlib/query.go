@@ -145,7 +145,7 @@ func (m *matcher) place(f *c.File) bool {
 	case f.Missing != m.q.Missing && m.q.Collection == 0, !f.DeletedAt.IsZero(), f.Hidden && !m.q.ShowHidden:
 	case m.q.Collection != 0 && !m.l.inCollectionNow(m.q.Collection, f.ID):
 	case !m.inFolders(f.Dir), !m.l.takes(m.q.Nsfw, f):
-	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
+	case !m.isOf(f):
 	case m.only != nil && !m.only[f.ID]:
 	case m.q.Unprobed && f.Probed:
 	case !m.q.AppFiles && c.IsAppMetaFile(f.Name):
@@ -153,6 +153,12 @@ func (m *matcher) place(f *c.File) bool {
 		return true
 	}
 	return false
+}
+
+// isOf: of the kinds and the extensions asked for.
+func (m *matcher) isOf(f *c.File) bool {
+	return (len(m.kinds) == 0 || m.kinds[f.Kind]) &&
+		(len(m.q.Exts) == 0 || slices.Contains(m.q.Exts, c.FileExt(f.Name)))
 }
 
 // inFolders: in the folders asked for (outside a collection), and not

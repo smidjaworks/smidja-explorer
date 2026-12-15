@@ -232,6 +232,9 @@ type Extension struct {
 	Run ExtensionRun `json:"run"`
 	// Background is its background line of source.find (step 3.4).
 	Background ExtensionBackground `json:"background"`
+	// Formats are the formats its manifest says it draws (".vox"), empty
+	// for an extension without file.preview.
+	Formats []string `json:"formats"`
 }
 
 // ExtensionRun is how the app starts an extension's tool, for the owner

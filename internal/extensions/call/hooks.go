@@ -21,20 +21,22 @@ const (
 )
 
 // hookSpec is how a hook point is called: its reply's definition in the
-// schema ("" for any object), its time, the most bytes of its reply, and
-// whether it is an event, answered 204 as well.
+// schema ("" for any object), its time, the most bytes of its reply, what
+// is checked of it beyond the schema (nil for nothing), and whether it is an event, answered 204 as well.
 type hookSpec struct {
 	reply   string
 	timeout time.Duration
 	limit   int64
+	check   func(reply []byte) []extensions.Problem
 	event   bool
 }
 
 // hooks are the hook points of profile 1. view, action, files.command and
-// canvas.call may carry an image block or a canvas, so their replies are
-// held to the larger limit.
+// canvas.call may carry an image block or a canvas, and file.preview a
+// picture, so their replies are held to the larger limit.
 var hooks = map[string]hookSpec{
 	extensions.HookSourceFind:         {reply: "sourceFindReply", timeout: 60 * time.Second, limit: SmallReply},
+	extensions.HookFilePreview:        {reply: "filePreviewReply", timeout: 30 * time.Second, limit: LargeReply, check: extensions.CheckPreview},
 	extensions.HookFilesCommand:       {reply: "filesCommandReply", timeout: 10 * time.Minute, limit: LargeReply},
 	extensions.HookView:               {reply: "view", timeout: 5 * time.Second, limit: LargeReply},
 	extensions.HookAction:             {reply: "actionReply", timeout: 15 * time.Second, limit: LargeReply},

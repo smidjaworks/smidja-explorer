@@ -7,6 +7,7 @@ const Handshake = "extension"
 // The hook points of profile 1, by name (docs/design/extensions/hooks.md).
 const (
 	HookSourceFind   = "source.find"
+	HookFilePreview  = "file.preview"
 	HookFilesCommand = "files.command"
 	HookView         = "view"
 	HookAction       = "action"
@@ -36,6 +37,7 @@ var eventPermission = map[string]string{
 // hookPermission is the permission a hook point needs, beyond the events.
 var hookPermission = map[string]string{
 	HookSourceFind:   PermClaim,
+	HookFilePreview:  PermPath,
 	HookFilesCommand: PermCommand,
 }
 

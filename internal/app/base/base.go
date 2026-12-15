@@ -74,6 +74,10 @@ type Base struct {
 	// for none: the thumbnails' (ADR 0069 §2, handed by the assembly); nil
 	// names none.
 	ThumbVersion func(f c.File) string
+	// Drawn is the extension that makes the pictures of a file's format,
+	// and why the file has none of it (api.UndrawnWaiting, ...); both ""
+	// for a file the app reads itself. nil without thumbnails.
+	Drawn func(f c.File) (by, undrawn string)
 	// StepLine writes the file log's line that closes an action with its
 	// undo step (ADR 0050 §3). The shell sets it; nil writes none.
 	StepLine func(ctx context.Context, step int64) error

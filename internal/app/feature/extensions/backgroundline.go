@@ -41,7 +41,7 @@ const findChunk = 500
 
 // findState is one line's run.
 type findState struct {
-	plan findPlan
+	plan linePlan
 	line *job.JobLine
 	run  *commandRun // the calls as Find source online makes them
 	skip map[c.FileID]bool
@@ -53,11 +53,11 @@ type findState struct {
 
 // runFinder is the line of p until ctx ends; wake has it look for files
 // at once.
-func (x *Extensions) runFinder(ctx context.Context, p findPlan, wake <-chan struct{}) {
+func (x *Extensions) runFinder(ctx context.Context, p linePlan, wake <-chan struct{}) {
 	s := &findState{plan: p, line: x.b.Jobs.Line(api.JobExtensionFind, p.e.ID), skip: map[c.FileID]bool{}}
 	s.run = findRun(ctx, p.e, p.m, reasonBackground)
 	defer s.line.End(context.Canceled)
-	for job.Turn(ctx, x.findHeld) {
+	for job.Turn(ctx, x.find.isHeld) {
 		todo, err := x.findTodo(ctx, s)
 		switch {
 		case ctx.Err() != nil:
@@ -68,19 +68,19 @@ func (x *Extensions) runFinder(ctx context.Context, p findPlan, wake <-chan stru
 			job.Sleep(ctx, x.find.times.retry)
 		case len(todo) == 0:
 			s.line.End(nil)
-			if x.find.seen.idle != nil {
-				x.find.seen.idle()
+			if x.find.idle != nil {
+				x.find.idle()
 			}
-			x.idle(ctx, wake)
+			idleFor(ctx, x.find.times.poll, wake)
 		default:
 			x.findPass(ctx, s, todo)
 		}
 	}
 }
 
-// idle waits for a wake, the poll or ctx's end.
-func (x *Extensions) idle(ctx context.Context, wake <-chan struct{}) {
-	timer := time.NewTimer(x.find.times.poll)
+// idleFor waits for a wake, poll or ctx's end.
+func idleFor(ctx context.Context, poll time.Duration, wake <-chan struct{}) {
+	timer := time.NewTimer(poll)
 	defer timer.Stop()
 	select {
 	case <-ctx.Done():
@@ -134,7 +134,7 @@ func (x *Extensions) findPass(ctx context.Context, s *findState, todo []c.FileID
 	s.line.Progress(0, len(todo))
 	defer x.readFound(s, 0)
 	for i := 0; i < len(todo); {
-		if !job.Turn(ctx, x.findHeld) {
+		if !job.Turn(ctx, x.find.isHeld) {
 			return
 		}
 		if x.answeredNow(ctx, s, todo[i]) {
@@ -186,14 +186,14 @@ func (x *Extensions) askOne(ctx context.Context, s *findState, id c.FileID) (nex
 		}
 		return true, true
 	}
-	wait, again := x.findWait(s, err)
+	wait, again := x.find.times.waitAfter(&s.unreachable, err)
 	if !again {
 		logger.Debug("a background source.find failed", "extension", s.plan.e.ID, "file", id, "err", err)
 		s.skip[id] = true
 		s.line.Failed(1)
-		return true, wait == 0 || x.waitFind(ctx, s, wait)
+		return true, wait == 0 || waitLine(ctx, s.line, wait)
 	}
-	return false, x.waitFind(ctx, s, wait)
+	return false, waitLine(ctx, s.line, wait)
 }
 
 // answeredNow says whether the file was answered meanwhile (Find source
@@ -207,11 +207,11 @@ func (x *Extensions) answeredNow(ctx context.Context, s *findState, id c.FileID)
 	return ok
 }
 
-// findWait is how long the line waits before it asks about the same file
-// again after err, or, again false for a failure of the file, before it goes
-// on to the next.
-func (x *Extensions) findWait(s *findState, err error) (wait time.Duration, again bool) {
-	t := x.find.times
+// waitAfter is how long a line waits before it asks about the same file
+// again after err, or, again false for a failure of the file, before it
+// goes on to the next. unreachable counts the tries in a row that found
+// the tool not reachable.
+func (t findTimes) waitAfter(unreachable *int, err error) (wait time.Duration, again bool) {
 	f := call.AsFailure(err)
 	var own *fileError
 	switch {
@@ -222,8 +222,8 @@ func (x *Extensions) findWait(s *findState, err error) (wait time.Duration, agai
 	case f != nil && f.Kind == call.KindError && f.Code == extensions.CodeUnavailable:
 		return orWait(f.RetryAfter, t.unavailable), true
 	case f == nil || f.Kind == call.KindRefused: // not reachable, or refused before the call (its tool not started)
-		s.unreachable++
-		if s.unreachable > unreachableTries {
+		*unreachable++
+		if *unreachable > unreachableTries {
 			return t.unreachableLong, true
 		}
 		return t.unreachable, true
@@ -239,14 +239,13 @@ func orWait(d, otherwise time.Duration) time.Duration {
 	return otherwise
 }
 
-// waitFind has the line wait for d, its next try shown; false once ctx
-// ends.
-func (x *Extensions) waitFind(ctx context.Context, s *findState, d time.Duration) bool {
-	s.line.Wait(api.JobWaitSchedule)
-	job.NextIn(s.line, d)
+// waitLine has line wait for d, its next try shown; false once ctx ends.
+func waitLine(ctx context.Context, line *job.JobLine, d time.Duration) bool {
+	line.Wait(api.JobWaitSchedule)
+	job.NextIn(line, d)
 	ok := job.Sleep(ctx, d)
-	s.line.Set(func(st *api.JobStatus) { st.NextMs = 0 })
-	s.line.Start(0)
+	line.Set(func(st *api.JobStatus) { st.NextMs = 0 })
+	line.Start(0)
 	return ok
 }
 

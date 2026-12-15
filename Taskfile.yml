@@ -280,6 +280,23 @@ tasks:
       - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 4 -prefix s
       - go run ./cmd/livecheck -check m3 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 20m {{.CLI_ARGS}}
 
+  livecheck:drawn:
+    summary: "Runs the live check of the files an extension draws (file.preview, step 9.2, board 249) inside Windows Sandbox: the pixel text sample packed as an exe extension started by this computer's own Node program (cmd/extlive sample; needs ../smidja-extensions and node on PATH) and files of its made-up format (cmd/extlive pixels), then livecheck -check drawn; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
+    deps:
+      - task: portable
+    env:
+      GOARCH: amd64
+      CGO_ENABLED: "0"
+      GOWORK: "off"
+    vars:
+      SAMPLES: '{{.SAMPLES | default (print (dir (dir .MAIN_GIT)) "/smidja-extensions/samples/explorer")}}'
+      OUT: bin/livecheck/drawn
+    cmds:
+      - go run ./cmd/extlive sample -from {{.SAMPLES}}/pixel-text -node windows-amd64=node -out {{.OUT}} -at 'C:\fixture' -var pixelText
+      - go run ./cmd/extlive pixels -out {{.OUT}}/library/drawn
+      - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 2 -prefix s
+      - go run ./cmd/livecheck -check drawn -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
+
   livecheck:frame:
     summary: "Runs the canvas frame's isolation check (ADR 0072, milestone M5) inside Windows Sandbox: Frame check, cmd/extlive's own extension (cmd/extlive frame), whose canvas component, a document, script, style sheet and picture of its own, reaches its tool through the bridge, then tries every way out of its frame towards a trap its tool opens on loopback and on the sandbox's own address (hence -net); Ask the trap's toast says whether anything arrived; then livecheck -check frame; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
     deps:

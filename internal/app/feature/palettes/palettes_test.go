@@ -48,7 +48,7 @@ func newPaletteLib(t *testing.T) *paletteLib {
 	lib, plat := memlib.New(), platformtest.NewFake()
 	p := &paletteLib{dir: filepath.Join(t.TempDir(), "lib"), store: thumbs.NewMemory(), thumbs: aWebP(t)}
 	p.b = apptest.NewBase(lib, plat, plat)
-	p.pals = NewPalettes(lib, p.store, paletteExts)
+	p.pals = NewPalettes(lib, p.store, func() []string { return paletteExts })
 	job.NewJobRunner(job.NewJobBoard(lib), func() (func(string) func() bool, c.Governor) { return nil, nil }).Add(p.pals)
 	p.pals.Held = func() bool { return p.held }
 	d, err := lib.EnsureDir(tctx, p.dir)
@@ -127,7 +127,7 @@ func TestThePaletteJobFillsInTheLibrary(t *testing.T) {
 	if _, ok := p.palette(t, waiting); ok {
 		t.Error("a file with no thumbnail got a palette")
 	}
-	left, err := p.b.Lib.CountUnpaletted(tctx, palette.Version, p.pals.exts)
+	left, err := p.b.Lib.CountUnpaletted(tctx, palette.Version, p.pals.exts())
 	must(t, err)
 	if left != 1 {
 		t.Errorf("%d left, want the one with no thumbnail", left)
@@ -154,7 +154,7 @@ func TestThePaletteJobWaitsWhileHeld(t *testing.T) {
 func TestThePaletteServiceSaysAFilesPaletteAndThoseLikeIt(t *testing.T) {
 	t.Parallel()
 	p := newPaletteLib(t)
-	s := NewPaletteService(p.b, paletteExts)
+	s := NewPaletteService(p.b, func() []string { return paletteExts })
 	red, _ := palette.FromHex("#ff0000")
 	white, _ := palette.FromHex("#ffffff")
 	asked, like, none := p.image(t, "a.png"), p.image(t, "b.png"), p.image(t, "c.png")
@@ -185,7 +185,7 @@ func TestThePaletteServiceSaysAFilesPaletteAndThoseLikeIt(t *testing.T) {
 func TestTheRowsOfAColourSearchComeWithTheirPalettes(t *testing.T) {
 	t.Parallel()
 	p := newPaletteLib(t)
-	s := NewPaletteService(p.b, paletteExts)
+	s := NewPaletteService(p.b, func() []string { return paletteExts })
 	red, _ := palette.FromHex("#ff0000")
 	white, _ := palette.FromHex("#ffffff")
 	a, b := p.image(t, "a.png"), p.image(t, "b.png")

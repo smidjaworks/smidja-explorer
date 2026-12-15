@@ -22,6 +22,7 @@ import {
   underAsks,
 } from "./extensionText";
 import { BelowReview } from "./ExtensionBelow";
+import { RemoveFormats, ReviewFormats } from "./ExtensionFormats";
 import { Contacts, ExtensionTrust, iconOf, WhatItStarts } from "./ExtensionParts";
 import { MarketCameFrom, MarketChecks, sourceNameOf } from "./MarketReviewParts";
 
@@ -132,6 +133,7 @@ function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
       ) : (
         <Banner tone="info">{t("ext.review.notice")}</Banner>
       )}
+      <ReviewFormats e={e} />
       <Heading level={3} flush title={t("ext.review.asks")} />
       <PermissionList
         groups={underAsks(permissionGroups(e, d.ticked))}
@@ -193,6 +195,7 @@ function RemoveDialogView({ d, e }: RemoveDialogViewProps): JSX.Element {
       onCancel={x.closeDialog}
     >
       <p>{t(e.form === "archive" ? "ext.remove.archive" : "ext.remove.kept")}</p>
+      <RemoveFormats e={e} />
       <Checkbox label={t("ext.remove.drop")} checked={d.drop} onChange={x.setDrop} />
     </Dialog>
   );

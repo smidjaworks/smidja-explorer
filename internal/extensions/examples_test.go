@@ -19,10 +19,11 @@ var later = []string{"tag.view", "faces.view", "tags.suggest", "files.create"}
 // exampleDefs maps an example's name to the definition its document (a
 // reply's ok) passes, as check.py maps them; any other is a request.
 var exampleDefs = map[string]string{
-	"manifest":          "manifest",
-	"view-source":       "view",
-	"action-reply":      "actionReply",
-	"source-find-reply": "sourceFindReply",
+	"manifest":           "manifest",
+	"view-source":        "view",
+	"action-reply":       "actionReply",
+	"source-find-reply":  "sourceFindReply",
+	"file-preview-reply": "filePreviewReply",
 }
 
 func TestEveryExamplePassesItsDefinition(t *testing.T) {

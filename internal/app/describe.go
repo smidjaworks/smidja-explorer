@@ -62,7 +62,11 @@ type Describe struct {
 	extract c.Extractor
 	// exts are the extensions the worker decodes (formats.Registry.Drawn): a file of
 	// another gets no describe job.
-	exts []string
+	exts func() []string
+	// HasPicture says whether the worker has something to read of a file of
+	// one of exts now: false while an extension has yet to make its picture
+	// (file.preview). nil says it has. Set it before Start.
+	HasPicture func(c.File) bool
 	// Held says whether background work is held: the owner's pause, the
 	// light hold, a failed write. nil holds never. Set it before Start.
 	Held func() bool
@@ -138,7 +142,7 @@ type Describe struct {
 func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files, run *c.Run) *Describe {
 	d := &Describe{
 		lib: lib, vectors: vectors, files: files, appRun: run, roles: roles, extract: imageExtractor{files: files},
-		exts: formats.App().Drawn(), sent: throttle{Every: progressEvery},
+		exts: formats.App().Drawn, sent: throttle{Every: progressEvery},
 		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{},
 	}
 	d.jobLoop = newLoop(api.JobDescribe, d.loop)

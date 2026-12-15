@@ -88,7 +88,7 @@ func walkLibrary(r *leakRig, ctx context.Context, out map[string]leakCall) {
 	out["Source.BatchList"] = func() (any, error) { v, err := src.BatchList(api.BatchListQuery{}, 0, 10); return v, err }
 	out["Source.Batch"] = each(bats, src.Batch)
 	out["Source.FileSource"] = each(one, src.FileSource)
-	pal := palettes.NewPaletteService(r.core.Base, []string{"png"})
+	pal := palettes.NewPaletteService(r.core.Base, func() []string { return []string{"png"} })
 	out["Palette.Palette"] = each(one, pal.Palette)
 	out["Palette.Palettes"] = func() (any, error) { v, err := pal.Palettes(r.known(one), ""); return v, err }
 	out["Palette.PaletteLike"] = each(one, func(f int64) (api.PaletteResult, error) {

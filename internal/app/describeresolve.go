@@ -79,7 +79,7 @@ func (d *Describe) fillLeftovers(ctx context.Context, running []models.Role) err
 		return err
 	}
 	files, err := d.lib.DescribeDue(ctx, c.DescribeScan{
-		Producer: c.ProducerResolver, Model: role.Info().ID, Kinds: []c.MediaKind{c.KindImage}, Exts: d.exts,
+		Producer: c.ProducerResolver, Model: role.Info().ID, Kinds: []c.MediaKind{c.KindImage}, Exts: d.exts(),
 		After: after, Limit: describeRead, NewNames: true,
 	})
 	if err != nil {

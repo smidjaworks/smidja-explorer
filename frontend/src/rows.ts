@@ -111,9 +111,12 @@ export function thumbsReady(files: readonly number[], all: boolean): void {
   reread(files.filter((id) => staleOnceMade(row(id))));
 }
 
-/** A row that a made thumbnail leaves behind: it says the thumbnail failed, or it may yet be animated. */
+/** A row whose extension has answered about it, or made its thumbnail, since it was read (board 249). */
+const drawnSince = (r: api.FileRow): boolean => r.undrawn !== "" || (r.drawnBy !== "" && r.standIn === "");
+
+/** A row that a made thumbnail leaves behind: it says the thumbnail failed or is not drawn yet, or it may yet be animated. */
 const staleOnceMade = (r: api.FileRow | undefined): boolean =>
-  r !== undefined && (r.thumbFailed !== "" || mayYetAnimate(r));
+  r !== undefined && (r.thumbFailed !== "" || drawnSince(r) || mayYetAnimate(r));
 
 /** The rows wanted now become the newest held; past ROWS_KEPT, the least recently wanted go. */
 function keepRecent(wanted: readonly number[]): void {

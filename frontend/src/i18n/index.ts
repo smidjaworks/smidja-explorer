@@ -22,6 +22,7 @@ import {
   dateTimeIn,
   compareIn,
   listIn,
+  andIn,
   andPartsIn,
   type ListPart,
   monthIn,
@@ -120,6 +121,7 @@ export const formatKey = (binding: string): string => formatKeyParts(binding).jo
 export const formatKeys = (hints: readonly string[]): string =>
   hints.reduce((keys, key) => (keys === "" ? key : t("key.list", { keys, key })), "");
 
+export const formatAnd = (items: readonly string[]): string => andIn(language.value, items);
 export const formatList = (items: readonly string[]): string => listIn(language.value, items);
 /** Items joined with "and" in the app's language, in pieces, each item to be drawn as an element: "A, B and C". */
 export const formatAndParts = (items: readonly string[]): ListPart[] => andPartsIn(language.value, items);

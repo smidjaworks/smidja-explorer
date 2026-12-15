@@ -16,14 +16,14 @@ import (
 // PaletteService is the colour palettes as the UI calls them (ADR 0057).
 type PaletteService struct {
 	b    *base.Base
-	exts []string // the extensions whose images get a palette
+	exts func() []string // the extensions whose images get a palette
 }
 
 var _ api.PaletteAPI = (*PaletteService)(nil)
 
 // NewPaletteService is the palettes of the base's library, of the images
 // of exts.
-func NewPaletteService(b *base.Base, exts []string) *PaletteService {
+func NewPaletteService(b *base.Base, exts func() []string) *PaletteService {
 	return &PaletteService{b: b, exts: exts}
 }
 
@@ -146,11 +146,11 @@ func closeness(distance int) string {
 // without one of it are all of them.
 func (s *PaletteService) Coverage() (api.PaletteCoverage, error) {
 	ctx := context.Background()
-	images, err := s.b.Lib.CountUnpaletted(ctx, 0, s.exts)
+	images, err := s.b.Lib.CountUnpaletted(ctx, 0, s.exts())
 	if err != nil {
 		return api.PaletteCoverage{}, apierr.Store(err, apierr.FileUnknown())
 	}
-	left, err := s.b.Lib.CountUnpaletted(ctx, palette.Version, s.exts)
+	left, err := s.b.Lib.CountUnpaletted(ctx, palette.Version, s.exts())
 	if err != nil {
 		return api.PaletteCoverage{}, apierr.Store(err, apierr.FileUnknown())
 	}

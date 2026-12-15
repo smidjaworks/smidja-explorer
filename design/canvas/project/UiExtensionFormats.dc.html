@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Files an extension draws: its page, the Queue, the viewer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1860px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: 2026-12-15: yes go ahead (docs/design/extensions/file-preview.md), Krita's files later -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-15: the screens of file.preview, agreed with every recommendation and built 2026-12-15" style="display: flex">Built</x-import>
+</div>
+
+<div style="display: flex; gap: 16px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; flex: 0 0 1600px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 An extension&#x27;s page: Files it draws, between About and the permissions</span>
+<div style="position: relative; width: 1600px; height: 880px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v9}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v8}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="flex: 1; min-width: 0; box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 20px 28px; display: flex; flex-direction: column; gap: 20px; overflow: hidden"><div style="display: flex; gap: 16px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="images" size="{{v1}}" style="display: inline-flex"></x-import>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 400px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Voxel viewer" meta="From a folder, 1.2.0" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="k8pd 2wqa" style="display: inline-flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="answered 14:09" style="display: inline-flex">On</x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; align-items: flex-end"><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="On" style="display: inline-flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Remove…</x-import>
+</div>
+</div>
+<div style="display: flex; gap: 40px"><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 3 1 0"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="About" style="display: block"></x-import>
+<p style="margin: 0; max-width: 640px">Draws voxel models, so they have a picture like any other file.</p><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Files it draws" style="display: block">Formats the app does not read. Each file is asked about once, in the background, and the picture is kept.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The formats Voxel viewer draws" columns="{{v2}}" rows="{{v3}}" wrap="{{yes}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Permissions and scope" style="display: block">What it is given and where it may show. A change counts from its next call.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{v4}}" aria-label="What Voxel viewer is given" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><span style="flex: 1 1 240px">Which files <span style="color: var(--mute)">A file outside is never given or named.</span></span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Every library folder,Chosen folders" default-value="Every library folder" aria-label="Which files" style="display: inline-flex"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 2 1 0"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Who made it and where it is" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v5}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What it needs" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v6}}" style="display: block"></x-import>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v7}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Everything made</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Files it draws" style="display: block">Every file has its answer.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The formats Voxel viewer draws" columns="{{v10}}" rows="{{v11}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Switched off</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Files it draws" style="display: block">Switched off: the pictures stay, and new files wait until it is on.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The formats Voxel viewer draws" columns="{{v12}}" rows="{{v13}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without the path</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="It cannot open the files." action="Allow" style="display: block">It draws .vox and .qb files, and needs their path on disk for that.</x-import>
+<span style="color: var(--mute); ">Its formats are not registered: the files keep the system's icon.</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Before adding it: the review says which files it would draw, over what it asks for</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Files it draws" style="display: block">Formats the app does not read. Their files become pictures, with tags and look-alikes.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The formats Voxel viewer draws" columns="{{v14}}" rows="{{v15}}" wrap="{{yes}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What it asks for" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{v16}}" aria-label="What it asks for" style="display: block"></x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">9 Removing it</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove Voxel viewer?" confirm="Remove" cancel="Cancel" style="display: block">Its folder stays where it is; the app forgets it. Its 1,229 pictures are deleted, and .vox and .qb files show their icon again. Their tags stay.</x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 600px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Its line of the Queue, in Elsewhere, beside the other extensions&#x27; lines</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><x-import component-from-global-scope="AtelierPaper.JobCard" name="Voxel viewer: pictures of files" state="working" status="Working" count="1,229 of 1,242" value="{{v17}}" max="{{v18}}" now="Refs\voxels\harbour.qb" actions="{{v19}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Voxel viewer: pictures of files" state="waiting" status="Waiting" reason="Voxel viewer does not answer, tried again 14:20" count="1,229 of 1,242" value="{{v20}}" max="{{v21}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Voxel viewer: pictures of files" state="paused" status="Paused by you" count="1,229 of 1,242" value="{{v22}}" max="{{v23}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Voxel viewer: pictures of files" state="idle" status="Up to date" count="Last finished 14:22" style="display: block"></x-import>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The extension's own name first, as its line for finding sources has it. No estimate of time: how fast a tool draws is the tool's.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 The viewer&#x27;s File part: who made the picture</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v24}}" style="display: block"></x-import>
+</x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The row Shown of board 81 with the extension's name. Dimensions only when the tool gave the original's. Folded, the summary ends with preview.</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Not drawn yet</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="file" title="No picture yet" action="Open with the default program" style="display: block">Voxel viewer draws these files in the background and has not reached this one.</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Not drawn yet, switched off</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="file" title="No picture yet" action="Open its page" style="display: block">Voxel viewer draws these files, and it is switched off.</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">7 The tool found none</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="file" title="No picture in this file" action="Open with the default program" style="display: block">Voxel viewer opened the file and found nothing to show.</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">8 The tool cannot read it</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="file" title="This file cannot be read" action="Open with the default program" style="display: block">Voxel viewer could not read it. It may be damaged.</x-import>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">In the grid</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 2" tone="cool" badge="VOX" name="harbour.vox" title="harbour.vox, picture made by Voxel viewer" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 2" kind="VOX" name="new.vox" title="new.vox, no picture yet" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 2" kind="VOX" name="empty.vox" title="empty.vox, no picture in this file" style="display: block"></x-import>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">As board 81: the format on the badge, nothing else on the tile. Without a picture, the plain tile of its type; its tooltip says why.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> Files it draws shows only for an extension whose manifest names formats. One row a format, in the manifest's order, the ones not given last.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Files counts the library's files of the format that it may be given: its folders, not those held back. Pictures counts its answers; a file it has no picture of is an answer.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Not given always says why: the app reads the format itself, it is a video's, a document's or a text's, or another extension, by name, draws it already.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Nothing on screen waits for the tool. Until a picture is there the file looks as it did before the extension was added.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Switched off, nothing changes on screen. Removed, the pictures go and the tags stay.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> Every call is in Activity and in Privacy, Sent, as any hook's.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Where do the formats stand on the page? <span style="font-weight: 600">Recommended:</span> at the left, after About: they are what the extension does. Not a section of their own under the columns, which are for its settings and its calls.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> A mark on the tile that an extension made the picture? <span style="font-weight: 600">Recommended:</span> no. The format's badge, as for a PSD; who made it is in the tooltip and the File part. The grid is for looking at pictures.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> A way to have every picture made again? <span style="font-weight: 600">Recommended:</span> not now. A new version of the previews does it by itself, and so does a changed file. A button can come with the first need.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> What does a file say while its picture is not there yet? <span style="font-weight: 600">Recommended:</span> “No picture yet”, with the extension's name and, when it is off, a way to its page. Never an error, and it is not counted as failed in the Queue.</span>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1860}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: 64,
+v2: [{"key": "c0", "label": "Format", "width": "96px"}, {"key": "c1", "label": "Files", "width": "96px"}, {"key": "c2", "label": "Pictures", "width": "minmax(0, 1fr)"}],
+v3: [{"key": "r0", "cells": [".vox", "1,204", {"text": el("Status", {"tone": "ok", "detail": "6 files hold no picture"}, "1,198 made")}]}, {"key": "r1", "cells": [".qb", "38", {"text": el("Status", {"tone": "idle", "detail": "7 to go"}, "31 made")}]}, {"key": "r2", "cells": [".psd", "—", {"text": el("Status", {"tone": "warn", "detail": "the app reads this format itself"}, "Not given")}]}, {"key": "r3", "cells": [".obj", "—", {"text": el("Status", {"tone": "warn", "detail": "Model viewer draws it already"}, "Not given")}]}],
+v4: [{"title": "What it may read", "items": [{"id": "file.facts", "label": "The file's facts", "line": "Path from the library folder, name, kind, size, dates, width, height, tags"}, {"id": "file.path", "label": "Its path on disk", "line": "Where the file is on this computer", "warn": true}]}],
+v5: [{"label": "Publisher", "value": "mapmaker"}, {"label": "Folder", "value": "D:\\Tools\\voxel-viewer", "mono": true}, {"label": "Last answered", "value": "Today, 14:09"}],
+v6: [{"label": "Runs as", "value": "A Node.js program, on this computer"}, {"label": "Runtime", "value": "Ready"}],
+v7: [{"key": "q", "tone": "ok", "label": "Drawing 1,229 of 1,242", "detail": "Voxel viewer"}],
+v8: ["Review", "Queue"],
+v9: el("Tabs", {"fit": "shrink", "items": ["Refs", "Extensions"], "value": "Extensions", "aria-label": "Open tabs"}),
+v10: [{"key": "c0", "label": "Format", "width": "96px"}, {"key": "c1", "label": "Files", "width": "96px"}, {"key": "c2", "label": "Pictures", "width": "minmax(0, 1fr)"}],
+v11: [{"key": "r0", "cells": [".vox", "1,204", {"text": el("Status", {"tone": "ok", "detail": "6 files hold no picture"}, "1,198 made")}]}, {"key": "r1", "cells": [".qb", "38", {"text": el("Status", {"tone": "ok", "detail": ""}, "All made")}]}],
+v12: [{"key": "c0", "label": "Format", "width": "96px"}, {"key": "c1", "label": "Files", "width": "96px"}, {"key": "c2", "label": "Pictures", "width": "minmax(0, 1fr)"}],
+v13: [{"key": "r0", "cells": [".vox", "1,204", {"text": el("Status", {"tone": "ok", "detail": "6 files hold no picture"}, "1,198 made")}]}, {"key": "r1", "cells": [".qb", "38", {"text": el("Status", {"tone": "ok", "detail": ""}, "All made")}]}],
+v14: [{"key": "c0", "label": "Format", "width": "96px"}, {"key": "c1", "label": "Files", "width": "96px"}, {"key": "c2", "label": "Pictures", "width": "minmax(0, 1fr)"}],
+v15: [{"key": "r0", "cells": [".vox", "1,204", {"text": el("Status", {"tone": "idle", "detail": ""}, "It will draw them")}]}, {"key": "r1", "cells": [".qb", "38", {"text": el("Status", {"tone": "idle", "detail": ""}, "It will draw them")}]}, {"key": "r2", "cells": [".psd", "—", {"text": el("Status", {"tone": "warn", "detail": "the app reads this format itself"}, "Not given")}]}],
+v16: [{"title": "What it may read", "items": [{"id": "file.facts", "label": "The file's facts", "line": "Path from the library folder, name, kind, size, dates, width, height, tags"}, {"id": "file.path", "label": "Its path on disk", "line": "Where the file is on this computer", "warn": true}]}],
+v17: 1229,
+v18: 1242,
+v19: [{"label": "Pause"}],
+v20: 1229,
+v21: 1242,
+v22: 1229,
+v23: 1242,
+v24: [{"label": "Name", "value": "harbour.vox"}, {"label": "Kind", "value": "VOX"}, {"label": "Size", "value": "4.1 MB"}, {"label": "Dimensions", "value": "4,096 × 4,096"}, {"label": "Shown", "value": "A picture made by Voxel viewer, 2,048 × 2,048"}],
+};
+}
+}
+</script>
+</body>
+</html>

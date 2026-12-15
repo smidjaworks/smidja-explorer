@@ -38,6 +38,7 @@ const KINDS: Readonly<Record<GroupId, readonly api.LineKind[]>> = {
     "compare",
     "extension",
     "extension_find",
+    "extension_preview",
     "pull",
   ],
 };

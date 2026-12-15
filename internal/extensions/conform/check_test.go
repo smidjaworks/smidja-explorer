@@ -3,6 +3,7 @@ package conform
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -24,7 +25,7 @@ func quickTimeouts() map[string]time.Duration {
 	const quick = 30 * time.Second
 	out := map[string]time.Duration{extensions.Handshake: quick}
 	for _, h := range append([]string{
-		extensions.HookSourceFind, extensions.HookFilesCommand, extensions.HookView,
+		extensions.HookSourceFind, extensions.HookFilePreview, extensions.HookFilesCommand, extensions.HookView,
 		extensions.HookAction, extensions.HookCanvasCall,
 	}, extensions.Events()...) {
 		out[h] = quick
@@ -58,6 +59,32 @@ func TestTheFakePassesEveryCheck(t *testing.T) {
 		if r.Status != Pass {
 			t.Errorf("%+v", r)
 		}
+	}
+}
+
+func TestAMakerOfPicturesIsChecked(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		ok   any
+		want map[string]bool
+	}{
+		"a picture":       {exttest.Preview(2, 1), map[string]bool{}},
+		"none":            {extensions.FilePreviewReply{None: extensions.NoPreview}, map[string]bool{}},
+		"one too large":   {exttest.Preview(extensions.PreviewSide+1, 1), map[string]bool{"hook:file.preview": true}},
+		"neither of them": {extensions.FilePreviewReply{}, map[string]bool{"hook:file.preview": true}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := exttest.New()
+			f.SetManifest(exttest.Previewer())
+			b, err := json.Marshal(exttest.OK(c.ok))
+			if err != nil {
+				t.Fatal(err)
+			}
+			f.Script(extensions.HookFilePreview, exttest.Script{Reply: b})
+			if got := failing(Check(context.Background(), f.Serve(t), opts)); !maps.Equal(got, c.want) {
+				t.Errorf("failing %v, want %v", got, c.want)
+			}
+		})
 	}
 }
 

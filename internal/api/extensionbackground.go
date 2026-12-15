@@ -12,6 +12,11 @@ import "context"
 // of those due when the pass began, Pending those left.
 const JobExtensionFind = "extension_find"
 
+// JobExtensionPreview is the Queue's line of an extension that makes the
+// pictures of files (file.preview): its Model the extension's ID, Done of
+// Total the files asked of those due when the pass began.
+const JobExtensionPreview = "extension_preview"
+
 // ReasonExtensionNoBackground: the extension does not offer source.find in
 // the background (its manifest's sourceFind.background); values: id.
 const ReasonExtensionNoBackground = "extension_no_background"

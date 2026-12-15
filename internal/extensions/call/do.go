@@ -116,6 +116,11 @@ func attemptOnce[Req, Rep any](ctx context.Context, c *Client, s hookSpec, in Ca
 		return zero, sizes, err
 	}
 	out, err := decodeReply[Rep](s.reply, b)
+	if err == nil && s.check != nil {
+		if ps := s.check(b); len(ps) > 0 {
+			return zero, sizes, &Failure{Kind: KindInvalid, Problems: ps}
+		}
+	}
 	return out, sizes, err
 }
 

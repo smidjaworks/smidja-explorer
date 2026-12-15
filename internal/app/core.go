@@ -285,6 +285,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Origins.Reclaimed = k.FolderDue
 	k.useExchanges()
 	k.ThumbVersion = func(f c.File) string { return k.Thumbs.Version(f) }
+	k.Drawn = func(f c.File) (by, undrawn string) { return k.Thumbs.Drawn(f) }
 	k.Counts.Hidden, k.Counts.Nsfw = k.ShowsHidden, k.Nsfw
 	k.Jobs.Hides, k.Work.Hidden, scans.Hides = k.hidesPath, k.hiddenIDs, k.hidesPath
 	k.Runner = newJobRunner(k.Jobs, k.holds)

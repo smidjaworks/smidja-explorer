@@ -99,6 +99,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"RetryFailedByExtension":                       testRetryFailedByExtension,
 		"SetDurationOfAFileThatWasRead":                testSetDurationOfAFileThatWasRead,
 		"ProbedByExtensionPagesInOrderOfID":            testProbedByExtensionPagesInOrderOfID,
+		"SetKindByExtension":                           testSetKindByExtension,
 		"DropDescribedByExtension":                     testDropDescribedByExtension,
 		"StandInIsKeptWithTheProbe":                    testStandInIsKeptWithTheProbe,
 		"RenameFileKeepsTheRow":                        testRenameFileKeepsTheRow,

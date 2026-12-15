@@ -4,13 +4,10 @@ import (
 	"context"
 	"slices"
 	"strconv"
-	"sync"
-	"sync/atomic"
 	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
-	"reflib/internal/app/job"
 	"reflib/internal/app/setting"
 	"reflib/internal/extensions"
 
@@ -22,9 +19,8 @@ import (
 // background is asked about the files of its scope with no settled site,
 // one a call, while the owner has its line on (off by default), it is on,
 // the switch for all is, and it is granted sources.claim. One line of the
-// Queue each (api.JobExtensionFind), on the extensions' job: a manager
-// starts and stops the lines as the extensions change (a line whose plan
-// is the same goes on undisturbed), and wakes them when files may have
+// Queue each (api.JobExtensionFind), on the extensions' job, started and
+// stopped by the lines' manager (lines.go) and woken when files may have
 // become due (WakeFinders); each line is held by the pause and the
 // governor's light hold (UseFindHold). The line itself is
 // backgroundline.go.
@@ -39,147 +35,32 @@ const KeyBackground = "extensionsBackground"
 // the assembly; nil asks about none.
 type FindFiles func(ctx context.Context, scope []c.DirID) ([]c.FileID, error)
 
-// finders are the background lines running, by extension, and what wakes
-// their manager: wake to look at the extensions again, due to wake the
-// lines.
+// finders are the background lines of source.find.
 type finders struct {
-	life  job.Group // the manager and the lines; its stop ends them all
-	start sync.Once
-	wake  chan struct{}
-	due   chan struct{}
-	held  atomic.Pointer[func() bool]
+	lines
 	times findTimes
-	// seen is told what the manager and the lines did; the zero value
-	// tells no one. Set before the job starts.
-	seen findSeen
-	// running are the lines by extension ID; only the manager touches it.
-	running map[string]*finder
-}
-
-// findSeen is told of each look of the manager at the extensions after a
-// kick, with the lines it started, and of each look of a line that found
-// nothing due: the tests wait on them, not on a time. A nil func is told
-// nothing.
-type findSeen struct {
-	looked func(started int)
-	idle   func()
-}
-
-// finder is one extension's line running.
-type finder struct {
-	key    string // what it was started for (findPlan.key)
-	cancel context.CancelFunc
-	done   chan struct{}
-	wake   chan struct{}
-}
-
-// findPlan is an extension whose line should run, as it runs.
-type findPlan struct {
-	e   c.Extension
-	m   extensions.Manifest
-	key string // its version, scope, grant and rate: a change starts its line again
+	// idle is told of each look of a line that found nothing due: the
+	// tests wait on it. nil is told nothing. Set before the job starts.
+	idle func()
 }
 
 // UseFindHold has the background lines held while held says so: the pause
 // and the governor's light hold.
-func (x *Extensions) UseFindHold(held func() bool) { x.find.held.Store(&held) }
+func (x *Extensions) UseFindHold(held func() bool) { x.find.useHold(held) }
 
-// findHeld says whether the background lines are held now.
-func (x *Extensions) findHeld() bool {
-	held := x.find.held.Load()
-	return held != nil && *held != nil && (*held)()
+// kickLines has the managers of the background lines look at the
+// extensions again. It never blocks.
+func (x *Extensions) kickLines() {
+	wakeUp(x.find.wake)
+	wakeUp(x.previews.wake)
 }
-
-// kickFinders has the manager look at the extensions again. It never
-// blocks.
-func (x *Extensions) kickFinders() { wakeUp(x.find.wake) }
 
 // WakeFinders has the background lines look for files due at once: the
 // sources were read, so files may have settled no site. It never blocks.
 func (x *Extensions) WakeFinders() { wakeUp(x.find.due) }
 
-// startFinders starts the manager of the background lines, once.
-func (x *Extensions) startFinders() {
-	x.find.start.Do(func() { x.find.life.Go(x.manageFinders) })
-}
-
-// stopFinders ends every background line and waits for them: the app
-// quits, before the tools stop.
-func (x *Extensions) stopFinders() { x.find.life.Stop() }
-
-// manageFinders starts and stops the lines as the extensions change, until
-// ctx ends.
-func (x *Extensions) manageFinders(ctx context.Context) {
-	x.find.running = map[string]*finder{}
-	x.reconcileFinders(ctx)
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-x.find.wake:
-			started := x.reconcileFinders(ctx)
-			if x.find.seen.looked != nil {
-				x.find.seen.looked(started)
-			}
-		case <-x.find.due:
-			for _, f := range x.find.running {
-				wakeUp(f.wake)
-			}
-		}
-	}
-}
-
-// reconcileFinders stops the lines no longer wanted or wanted otherwise
-// and starts those missing; the others go on as they were. It returns how
-// many it started.
-func (x *Extensions) reconcileFinders(ctx context.Context) (started int) {
-	want, err := x.wantedFinders(ctx)
-	if err != nil {
-		if ctx.Err() == nil {
-			logger.Error("read the extensions' background lines", "err", err)
-		}
-		return 0
-	}
-	for id, f := range x.find.running {
-		if p, ok := want[id]; !ok || p.key != f.key {
-			f.cancel()
-			<-f.done
-			delete(x.find.running, id)
-		}
-	}
-	for id, p := range want {
-		if _, ok := x.find.running[id]; !ok {
-			x.startFinder(ctx, p)
-			started++
-		}
-	}
-	return started
-}
-
-// startFinder starts the line of p under ctx.
-func (x *Extensions) startFinder(ctx context.Context, p findPlan) {
-	fctx, cancel := context.WithCancel(ctx)
-	f := &finder{key: p.key, cancel: cancel, done: make(chan struct{}), wake: make(chan struct{}, 1)}
-	if !x.find.life.Go(func(context.Context) {
-		defer close(f.done)
-		x.runFinder(fctx, p, f.wake)
-	}) {
-		cancel()
-		return
-	}
-	x.find.running[p.e.ID] = f
-}
-
-// wakeUp sends a wake on w unless one waits. It never blocks.
-func wakeUp(w chan struct{}) {
-	select {
-	case w <- struct{}{}:
-	default:
-	}
-}
-
 // wantedFinders are the extensions whose line should run now, by ID.
-func (x *Extensions) wantedFinders(ctx context.Context) (map[string]findPlan, error) {
+func (x *Extensions) wantedFinders(ctx context.Context) (map[string]linePlan, error) {
 	all, err := x.AllOn(ctx)
 	if err != nil || !all {
 		return nil, err
@@ -192,12 +73,13 @@ func (x *Extensions) wantedFinders(ctx context.Context) (map[string]findPlan, er
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]findPlan{}
+	out := map[string]linePlan{}
 	for _, e := range rows {
 		m := x.manifestOf(e)
 		if e.On && slices.Contains(ids, e.ID) && offersBackground(m) && extensions.Allowed(grantOf(e.Granted), extensions.PermClaim) {
+			// its version, scope, grant and rate
 			key := m.Version + "|" + string(e.Scope) + "|" + string(e.Granted) + "|" + strconv.Itoa(perMinuteOf(m))
-			out[e.ID] = findPlan{e: e, m: m, key: key}
+			out[e.ID] = linePlan{e: e, m: m, key: key}
 		}
 	}
 	return out, nil

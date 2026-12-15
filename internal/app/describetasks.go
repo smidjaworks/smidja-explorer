@@ -148,7 +148,7 @@ func (d *Describe) SetLibrary(ctx context.Context, on bool) error {
 // names no producer, so every settled library image is in it.
 func (d *Describe) libraryChunk(ctx context.Context, after c.FileID) ([]c.FileID, c.FileID, error) {
 	files, err := d.lib.DescribeDue(ctx, c.DescribeScan{
-		Kinds: []c.MediaKind{c.KindImage}, Exts: d.exts,
+		Kinds: []c.MediaKind{c.KindImage}, Exts: d.exts(),
 		After: after, Limit: describeRead,
 	})
 	if err != nil || len(files) < describeRead {

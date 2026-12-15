@@ -511,7 +511,7 @@ Each a design step in smidja-extensions first (the profile's version 2, its sche
 | #   | Hook point or permission | For                                                                                                   | Size           |
 |-----|--------------------------|-------------------------------------------------------------------------------------------------------|----------------|
 | 9.1 | `tags.suggest`           | An own tagger's suggestions in review, beside the app's models                                        | 400 to 600     |
-| 9.2 | `file.preview`           | Previews of formats the app does not read ([the plan](extensions/file-preview.md))                    | 1,000 to 1,400 |
+| 9.2 | `file.preview`           | Previews of formats the app does not read ([its document](extensions/file-preview.md)); built, its live check passes                  | 1,000 to 1,400 |
 | 9.3 | `tag.view`               | A part in the tag's panel (a wiki, translations)                                                      | 300 to 400     |
 | 9.4 | `faces.view`             | A part in a face group's panel                                                                        | 300 to 400     |
 | 9.5 | `files.create`           | A tool's result as a new file (an upscale, a study sheet), with the file log's actor and its own undo | 500 to 700     |

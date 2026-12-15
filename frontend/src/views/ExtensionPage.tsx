@@ -1,8 +1,8 @@
 // An installed extension's page in the Extensions tab (board 226, frame
 // 3), laid out by ExtensionLayout as Discover's page is: the head with
 // Open, the switch and Remove…; the notice of a state that needs the
-// owner (board 191, states 1 to 5) under it; what it does and its
-// permissions and scope at the left; who made it, what it needs and its
+// owner (board 191, states 1 to 5) under it; what it does, the
+// files it draws (board 249) and its permissions and scope at the left; who made it, what it needs and its
 // version at the right; then its settings, Activity (its latest calls)
 // and Check (Test, board 194) below. The only markup written here is
 // layout.
@@ -23,6 +23,7 @@ import {
   type ExtensionPartProps,
 } from "./ExtensionParts";
 import { ExtensionBackground } from "./ExtensionBackground";
+import { ExtensionFormats } from "./ExtensionFormats";
 import { ExtensionLayout } from "./ExtensionLayout";
 import { ExtensionOpen } from "./ExtensionOpen";
 import { ExtensionScope } from "./ExtensionScope";
@@ -111,12 +112,13 @@ const sourceMeta = (e: Extension): string =>
 const formOf = (e: Extension): "folder" | "archive" | "address" =>
   e.form === "address" ? "address" : e.form === "archive" ? "archive" : "folder";
 
-/** What it does, then its permissions and scope. */
+/** What it does, the files it draws, then its permissions and scope. */
 function PageLeft({ e }: ExtensionPartProps): JSX.Element {
   return (
     <>
       <Heading level={2} title={t("market.item.about")} />
       <p>{x.ownText(e.about)}</p>
+      <ExtensionFormats e={e} />
       <Permissions e={e} />
     </>
   );

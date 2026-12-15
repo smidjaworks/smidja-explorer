@@ -1,0 +1,32 @@
+{
+  "protocol": 1,
+  "app": {
+    "id": "explorer",
+    "name": "smidja explorer",
+    "version": "0.9.0",
+    "profile": 1
+  },
+  "call": {
+    "id": "6f1c2a4e-8b0d-4c39-9e57-2d1f0a6b7c11",
+    "hook": "file.preview",
+    "attempt": 1,
+    "at": "2026-12-08T14:05:00Z"
+  },
+  "language": "en",
+  "data": {
+    "file": {
+      "ref": 57,
+      "path": "Refs/icons/heart.pixels",
+      "name": "heart.pixels",
+      "folder": "Refs/icons",
+      "kind": "image",
+      "size": 412,
+      "added": "2026-12-01T09:30:00Z",
+      "modified": "2026-11-30T18:05:00Z",
+      "tags": [],
+      "fullPath": "D:\\Refs\\icons\\heart.pixels",
+      "fileURL": "file:///D:/Refs/icons/heart.pixels"
+    },
+    "maxSide": 2560
+  }
+}

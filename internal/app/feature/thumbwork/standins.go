@@ -13,6 +13,7 @@ import (
 
 	"reflib/internal/app/base"
 	"reflib/internal/formats"
+	"reflib/internal/previews"
 	"reflib/internal/standin"
 
 	c "reflib/internal/contracts"
@@ -52,6 +53,10 @@ type StandIns struct {
 	files c.Files // the originals are read through it (ADR 0050)
 	keep  time.Duration
 	cap   int64
+	// Kept are the pictures extensions made (file.preview): what is read
+	// of a file whose format is one's. Set before the first Take; nil has
+	// none.
+	Kept *previews.Store
 
 	mu     sync.Mutex
 	made   map[string]*standInEntry // by name: file, size, time and adapter
@@ -81,12 +86,14 @@ func NewStandIns(dataDir string, files c.Files) *StandIns {
 	}
 }
 
-// Reads is the adapter of the file at path, when one reads it.
-func (s *StandIns) Reads(path string) (standin.Adapter, bool) {
+// Reads says whether the file at path is read through a stand-in: one an
+// adapter makes, or the picture an extension made.
+func (s *StandIns) Reads(path string) bool {
 	if s == nil {
-		return nil, false
+		return false
 	}
-	return formats.App().Adapter(path)
+	_, ok := formats.App().Adapter(path)
+	return ok || formats.App().Owner(path) != ""
 }
 
 // Take returns the stand-in of file id at path, making it or joining the
@@ -95,6 +102,10 @@ func (s *StandIns) Reads(path string) (standin.Adapter, bool) {
 // that is not of its format or whose structure breaks the adapter as
 // decode_failed.
 func (s *StandIns) Take(ctx context.Context, id c.FileID, path string) (StandIn, func(), error) {
+	if owner := formats.App().Owner(path); owner != "" {
+		in, err := s.takeKept(ctx, owner, id, path)
+		return in, func() {}, err // kept for good: nothing to release
+	}
 	e, err := s.joinFor(ctx, id, path)
 	if err != nil {
 		return StandIn{}, nil, err
@@ -105,7 +116,7 @@ func (s *StandIns) Take(ctx context.Context, id c.FileID, path string) (StandIn,
 // joinFor joins the making of the file's stand-in, and makes it when no
 // one makes it yet.
 func (s *StandIns) joinFor(ctx context.Context, id c.FileID, path string) (*standInEntry, error) {
-	a, ok := s.Reads(path)
+	a, ok := formats.App().Adapter(path)
 	if !ok {
 		return nil, &c.WorkerError{Code: c.ErrUnsupported, Message: "no stand-in adapter reads this file"}
 	}
@@ -128,6 +139,16 @@ func (s *StandIns) joinFor(ctx context.Context, id c.FileID, path string) (*stan
 		s.make(context.WithoutCancel(ctx), key, e, a, file, info.Size())
 	}
 	return e, nil
+}
+
+// stat is what the disk says of the file at path.
+func (s *StandIns) stat(ctx context.Context, path string) (fs.FileInfo, error) {
+	file, err := s.files.Open(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = file.Close() }() // read only
+	return file.Stat()
 }
 
 // await waits for a stand-in joined, and gives it with its release; an
@@ -277,8 +298,12 @@ func (s *StandIns) Close() {
 }
 
 // AdapterName is the name of the stand-in adapter that reads a file of
-// this name, "" when none does.
+// this name, ByExtension when an extension makes its picture, "" when
+// none does.
 func AdapterName(name string) string {
+	if formats.App().Owner(name) != "" {
+		return ByExtension
+	}
 	if a, ok := formats.App().Adapter(name); ok {
 		return a.Name()
 	}

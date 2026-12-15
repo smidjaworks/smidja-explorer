@@ -279,6 +279,8 @@ export interface Controls {
   thumbFailed: Map<number, string>;
   /** Files shown from a stand-in (board 81), each with what the viewer is told of it. */
   standIns: Map<number, FileDetail["standIn"]>;
+  /** The files of a format an extension draws: its ID, and why a file has no picture of it ("" for one with). */
+  drawn: Map<number, { by: string; undrawn: string }>;
   /** Animated files (board 150), each with how long it plays in ms. */
   animated: Map<number, number>;
   /** Names of files other than the fixed disk's, as a rename gives them. */
@@ -417,6 +419,7 @@ const away = new Map<number, string>();
 const offered = new Set<number>();
 const thumbFailed = new Map<number, string>();
 const standIns = new Map<number, FileDetail["standIn"]>();
+const drawn = new Map<number, { by: string; undrawn: string }>();
 const animated = new Map<number, number>();
 /** Folders a test made library folders. */
 const libraryRoots = new Set<number>();
@@ -542,6 +545,8 @@ export function fileRow(id: number): FileRow {
     review: 0,
     previewed: false,
     standIn: standIns.get(id)?.source ?? "",
+    drawnBy: drawn.get(id)?.by ?? "",
+    undrawn: drawn.get(id)?.undrawn ?? "",
     animMs: animated.get(id) ?? 0,
     tags: [],
     suggested: [],
@@ -743,6 +748,7 @@ function fakeFolders({ act }: Refusals) {
     offered.clear();
     thumbFailed.clear();
     standIns.clear();
+    drawn.clear();
     animated.clear();
     listings.reset();
     walks.reset();
@@ -2283,6 +2289,7 @@ export async function fakeApi() {
     offered,
     thumbFailed,
     standIns,
+    drawn,
     animated,
     fileNames,
     listing: dirs.listing,

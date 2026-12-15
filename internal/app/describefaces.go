@@ -148,7 +148,7 @@ func (d *Describe) facesLeft(ctx context.Context) (facesLeft, error) {
 	}
 	info := detector.Info()
 	look := c.DescribeLeft{
-		Scan: c.DescribeScan{Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, Exts: d.exts},
+		Scan: c.DescribeScan{Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, Exts: d.exts()},
 		Role: detector.Name, Examples: tags,
 	}
 	if detector.When != nil {
@@ -164,7 +164,7 @@ func (d *Describe) facesLeft(ctx context.Context) (facesLeft, error) {
 	}
 	rec := recogniser.Info()
 	out.toRead, err = d.lib.CountDescribeLeft(ctx, c.DescribeLeft{
-		Scan:       c.DescribeScan{Producer: rec.Producer, Model: rec.ID, Kinds: rec.FileKinds, Exts: d.exts, Needs: c.ProducerFaceDetector},
+		Scan:       c.DescribeScan{Producer: rec.Producer, Model: rec.ID, Kinds: rec.FileKinds, Exts: d.exts(), Needs: c.ProducerFaceDetector},
 		NeedsModel: info.ID,
 	})
 	return out, err
