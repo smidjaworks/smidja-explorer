@@ -38,15 +38,15 @@ Each step was one branch in its own worktree and one merge into `main`, with `wa
 
 The owner's choice (2026-12-09): the first extension built is the **dead-link checker** (smidja-extensions, `docs/use-cases/explorer.md`, Dead link checker; its manifest and view in `examples/explorer/use-cases/dead-links.*`). The owner selects a folder and runs Check links. The app sends the files with their sources (`file.sources`), at most the command's `max` a call, and the tool asks each post address with a HEAD request, a few at a time, streaming its progress to the Queue. It answers with a dialog listing the dead links with their pictures, and Tag them tags those pictures as one undo step. It asks for `file.facts`, `file.sources`, `tags.add` and `ui.command`. It is a Go tool that **runs in Docker** (the owner, 2026-12-10), in its own repository beside this one, `../smidja-explorer-extensions` (`extensions/dead-links/`), where the family's extensions live, one folder each under `extensions/`, with the Go code they share in `kit/`; it does not call `smidja`, as a container cannot reach the app's pipe.
 
-| Milestone | The owner gets | Steps | State |
-|---|---|---|---|
-| **M1** | Check links tags the dead links' pictures and says how many, in a toast; the progress is on the Queue line | 2.1, 2.2 with the `docker` runtime, 2.4, 2.5, 3.1, 3.2, then 2.7's live check | **Reached** (2026-12-11): the live check passes in the sandbox, the checker as an `exe`; its image passes the conformance check on the host |
-| **M1b** | The dialog of the dead links, with Tag them | 4.1, 4.2, 4.3, 4.5, 4.6 | Built |
-| **M1c** | Find source online, through the source lookup sample | 2.3, 2.6, the viewer's part (4.7) | Built |
-| **M2** | A rule engine tags new files; commands of extensions in the menus | 3.1 to 3.5 | Built; the live check passes (2026-12-13) |
-| **M3** | An extension's panel in the viewer, its tabs and dialogs | 4.1 to 4.7 | Built; the live check passes (2026-12-13) |
-| **M4** | Maps and charts | 5.1 to 5.3 | Built (2026-12-13); a look at the built app waits |
-| **M5** | The sample's Compare, a gesture timer | 6.1 to 6.3 | Built (2026-12-13); not yet run in the app; the frame's live check is written, not yet run |
+| Milestone | The owner gets                                                                                             | Steps                                                                         | State                                                                                                                                       |
+|-----------|------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
+| **M1**    | Check links tags the dead links' pictures and says how many, in a toast; the progress is on the Queue line | 2.1, 2.2 with the `docker` runtime, 2.4, 2.5, 3.1, 3.2, then 2.7's live check | **Reached** (2026-12-11): the live check passes in the sandbox, the checker as an `exe`; its image passes the conformance check on the host |
+| **M1b**   | The dialog of the dead links, with Tag them                                                                | 4.1, 4.2, 4.3, 4.5, 4.6                                                       | Built                                                                                                                                       |
+| **M1c**   | Find source online, through the source lookup sample                                                       | 2.3, 2.6, the viewer's part (4.7)                                             | Built                                                                                                                                       |
+| **M2**    | A rule engine tags new files; commands of extensions in the menus                                          | 3.1 to 3.5                                                                    | Built; the live check passes (2026-12-13)                                                                                                   |
+| **M3**    | An extension's panel in the viewer, its tabs and dialogs                                                   | 4.1 to 4.7                                                                    | Built; the live check passes (2026-12-13)                                                                                                   |
+| **M4**    | Maps and charts                                                                                            | 5.1 to 5.3                                                                    | Built (2026-12-13); a look at the built app waits                                                                                           |
+| **M5**    | The sample's Compare, a gesture timer                                                                      | 6.1 to 6.3                                                                    | Built (2026-12-13); not yet run in the app; the frame's live check is written, not yet run                                                  |
 
 Each milestone is usable alone: the owner may stop after any of them.
 
@@ -72,21 +72,21 @@ Done and agreed (2026-12-09), on the design system "Atelier Paper", page Compone
 
 Done and agreed (2026-12-09): on the design canvas, page **Extensions**, boards 189 to 201, from the components of 0.3 only. The steps that built each:
 
-| Board | Shows | Built at |
-|---|---|---|
-| 189 | Extensions in Settings: the list, Add, the switch for all | 2.5 |
-| 190 | Adding an extension from a file: the review | 2.6 |
-| 191 | An extension's page: overview, permissions, activity, results, version | 2.5, 2.6 |
-| 192 | Updating, going back and removing | 2.6 |
-| 193 | When an extension fails, changes or asks for more | 2.1, 2.2, 2.5 |
-| 194 | Developer mode: a folder, reload, the log and Check | 2.4, 2.5 |
-| 201 | Many permissions: a summary, groups folded, find | 2.5, 2.6 |
-| 195 | An extension's commands: menus, asking first, the Queue | 3.1, 4.4 |
-| 196 | An extension's part in the viewer: the source lookup | 2.5, 4.7 |
-| 197 | A tool tab of an extension: a map, a chart, a table | 4.6, 5.3 |
-| 198 | A view in a dialog: forms, field errors, patches | 4.4, 4.6 |
-| 199 | An extension's own component: the canvas | 6.2 |
-| 200 | The marketplace: the direction, a catalogue of verified extensions | 10.3, 10.4 (drawn out on 206 to 211) |
+| Board | Shows                                                                  | Built at                             |
+|-------|------------------------------------------------------------------------|--------------------------------------|
+| 189   | Extensions in Settings: the list, Add, the switch for all              | 2.5                                  |
+| 190   | Adding an extension from a file: the review                            | 2.6                                  |
+| 191   | An extension's page: overview, permissions, activity, results, version | 2.5, 2.6                             |
+| 192   | Updating, going back and removing                                      | 2.6                                  |
+| 193   | When an extension fails, changes or asks for more                      | 2.1, 2.2, 2.5                        |
+| 194   | Developer mode: a folder, reload, the log and Check                    | 2.4, 2.5                             |
+| 201   | Many permissions: a summary, groups folded, find                       | 2.5, 2.6                             |
+| 195   | An extension's commands: menus, asking first, the Queue                | 3.1, 4.4                             |
+| 196   | An extension's part in the viewer: the source lookup                   | 2.5, 4.7                             |
+| 197   | A tool tab of an extension: a map, a chart, a table                    | 4.6, 5.3                             |
+| 198   | A view in a dialog: forms, field errors, patches                       | 4.4, 4.6                             |
+| 199   | An extension's own component: the canvas                               | 6.2                                  |
+| 200   | The marketplace: the direction, a catalogue of verified extensions     | 10.3, 10.4 (drawn out on 206 to 211) |
 
 ## Stage 1: foundations
 
@@ -489,32 +489,32 @@ As built (one branch, `feat/ext-m4`), where it differs:
 
 In the `smidja-extensions` repository, published only when the owner says so.
 
-| # | Kit | Holds | Size |
-|---|---|---|---|
+| #   | Kit                              | Holds                                                                                                                                                                                                | Size       |
+|-----|----------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
 | 7.1 | `@smidja/extension` (TypeScript) | Types made from each app's schema; a server with routing by hook point, the key checked, the envelope, progress; `say(key, values)` over `locales/`; a check of its own dependencies; block builders | 500 to 700 |
-| 7.2 | `@smidja/canvas` | The bridge as `smidja.call`, `tool`, `action`, `open`, `resize`, `toast`, `on` | 150 to 250 |
-| 7.3 | `create-smidja-extension` | A new extension's folder from a template per app | 100 to 200 |
-| 7.4 | Python, then Go | The same as 7.1, smaller | 300 to 500 |
+| 7.2 | `@smidja/canvas`                 | The bridge as `smidja.call`, `tool`, `action`, `open`, `resize`, `toast`, `on`                                                                                                                       | 150 to 250 |
+| 7.3 | `create-smidja-extension`        | A new extension's folder from a template per app                                                                                                                                                     | 100 to 200 |
+| 7.4 | Python, then Go                  | The same as 7.1, smaller                                                                                                                                                                             | 300 to 500 |
 
 **Done when** the sample is rewritten with the kit, and `check.py --sample` passes both versions.
 
 ### Stage 8: more runtimes
 
-| # | Runtime | Holds | Size |
-|---|---|---|---|
-| 8.2 | `uv` | A Python tool with its own `pyproject.toml`, run by `uv run`; the app checks `uv` and still installs nothing itself | 100 to 200 |
+| #   | Runtime | Holds                                                                                                               | Size       |
+|-----|---------|---------------------------------------------------------------------------------------------------------------------|------------|
+| 8.2 | `uv`    | A Python tool with its own `pyproject.toml`, run by `uv run`; the app checks `uv` and still installs nothing itself | 100 to 200 |
 
 ### Stage 9: profile 2
 
 Each a design step in smidja-extensions first (the profile's version 2, its schema, examples), then a step here.
 
-| # | Hook point or permission | For | Size |
-|---|---|---|---|
-| 9.1 | `tags.suggest` | An own tagger's suggestions in review, beside the app's models | 400 to 600 |
-| 9.2 | `file.preview` | Previews of formats the app does not read | 300 to 500 |
-| 9.3 | `tag.view` | A part in the tag's panel (a wiki, translations) | 300 to 400 |
-| 9.4 | `faces.view` | A part in a face group's panel | 300 to 400 |
-| 9.5 | `files.create` | A tool's result as a new file (an upscale, a study sheet), with the file log's actor and its own undo | 500 to 700 |
+| #   | Hook point or permission | For                                                                                                   | Size           |
+|-----|--------------------------|-------------------------------------------------------------------------------------------------------|----------------|
+| 9.1 | `tags.suggest`           | An own tagger's suggestions in review, beside the app's models                                        | 400 to 600     |
+| 9.2 | `file.preview`           | Previews of formats the app does not read ([the plan](extensions/file-preview.md))                    | 1,000 to 1,400 |
+| 9.3 | `tag.view`               | A part in the tag's panel (a wiki, translations)                                                      | 300 to 400     |
+| 9.4 | `faces.view`             | A part in a face group's panel                                                                        | 300 to 400     |
+| 9.5 | `files.create`           | A tool's result as a new file (an upscale, a study sheet), with the file log's actor and its own undo | 500 to 700     |
 
 Order: stage 5 and stage 6 each after M3, beside each other; stage 7 after the blocks are settled (its block builders need them); 9 after M3. `docker` (8.1) was built at M1, in 1.6 and 2.2.
 
@@ -524,13 +524,13 @@ Built (2026-12-11), steps 10.1 to 10.5. Open: the marketplace hosted and its key
 
 The service exists in its first phase: `smidja-marketplace`, one marketplace for every smidja product and kind of item, its contract in `docs/openapi.yaml` there and its documents in `docs/formats.md`. For explorer, the product is `explorer` and the kind `extension`; themes or tag sets would be further kinds, each needing its own reader here first. Development runs against a local marketplace on generated packages; the owners reach the public one when it is hosted (the marketplace's phase 5).
 
-| # | Step | Holds | Size |
-|---|---|---|---|
-| 10.1 | `internal/extensions/market` (pure) | The catalogue and the index read and verified as the marketplace's `formats.md` §4 says: the marketplace's key built in, the product, the expiry, the serial never lower than the last one kept, each index's SHA-256 against the catalogue; ported from its `index.VerifyCatalog` and `index.VerifyIndex`, with documents it signed as golden files | 400 to 500 |
-| 10.2 | Reaching it | Through one client beside `internal/models/fetch`, only when the owner opens Browse or checks for updates (off until switched on, as the app's own updates); the request names nothing of the library or of what is installed; the last serials kept in settings; every request in Privacy › Sent | 300 to 400 |
+| #    | Step                                     | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Size         |
+|------|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------|
+| 10.1 | `internal/extensions/market` (pure)      | The catalogue and the index read and verified as the marketplace's `formats.md` §4 says: the marketplace's key built in, the product, the expiry, the serial never lower than the last one kept, each index's SHA-256 against the catalogue; ported from its `index.VerifyCatalog` and `index.VerifyIndex`, with documents it signed as golden files                                                                                                                                                                                                  | 400 to 500   |
+| 10.2 | Reaching it                              | Through one client beside `internal/models/fetch`, only when the owner opens Browse or checks for updates (off until switched on, as the app's own updates); the request names nothing of the library or of what is installed; the last serials kept in settings; every request in Privacy › Sent                                                                                                                                                                                                                                                     | 300 to 400   |
 | 10.3 | Browse, an item's page, Install, Updates | Boards first, from board 200 (D1 decided: build it): drawn on the canvas, page Extensions, flow The marketplace, boards 206 (the switch and the sources: the smidja marketplace and smidja-explorer-extensions, a static source on GitHub Pages), 207 (Browse), 208 (an item's page), 209 (Install), 210 (Updates), with the design system's `ExtensionCard`; built, then moved into the Extensions tab (boards 223 to 227). Install downloads, checks the SHA-256 and size against the index, then the same package check and review as a file (2.6) | 900 to 1,200 |
-| 10.4 | Levels and revocation | Board 211, built. The level of each version (Signed, Verified publisher, Reviewed) through TrustMark wherever an extension is named; the least level to install (any by default); a revoked version or key switches the installed one off with the reason, Remove or Go back offered | 300 to 400 |
-| 10.5 | The live check | A local static source (`marketplace static`) with generated packages: browse, install, an update, a revocation | 100 to 200 |
+| 10.4 | Levels and revocation                    | Board 211, built. The level of each version (Signed, Verified publisher, Reviewed) through TrustMark wherever an extension is named; the least level to install (any by default); a revoked version or key switches the installed one off with the reason, Remove or Go back offered                                                                                                                                                                                                                                                                  | 300 to 400   |
+| 10.5 | The live check                           | A local static source (`marketplace static`) with generated packages: browse, install, an update, a revocation                                                                                                                                                                                                                                                                                                                                                                                                                                        | 100 to 200   |
 
 The marketplace's decisions Q1 to Q6 (its `docs/plan.md`) are accepted. **Q3** changes 2.6: an update signed by another key of the same publisher, when the index lists that key as the publisher's, is accepted with "Signed by a new key of <publisher>".
 
@@ -563,11 +563,11 @@ The marketplace's decisions Q1 to Q6 (its `docs/plan.md`) are accepted. **Q3** c
 
 ## Risks
 
-| Risk | Where | Answer |
-|---|---|---|
-| The job object or the version read behaves differently with a runtime installed by a store (the Windows Store's Python alias) | 1.6, 2.2 | Detect the alias and say so; the test table includes it |
-| Antivirus slows the start of an `exe` tool past 15 s | 2.2 | The first start's limit raised to 30 s, later ones 15 s |
-| WebView2's iframe sandbox differs from Chrome's | 6.2 | The live check `frame` (written): a canvas cannot fetch or leave its frame towards any address, cannot reach `window.parent`'s page, storage or `chrome.webview` |
-| The two repositories drift | 0.2 on | The sync test; the differences file |
-| The app and the marketplace disagree on a package | 1.2, 2.6, 10.3 | The shared package vectors run in both; the container code ported, not rewritten |
-| The marketplace's documents change shape | 10.1 | Their `format` field; the app refuses a format it does not know and says the app needs updating |
+| Risk                                                                                                                          | Where          | Answer                                                                                                                                                           |
+|-------------------------------------------------------------------------------------------------------------------------------|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| The job object or the version read behaves differently with a runtime installed by a store (the Windows Store's Python alias) | 1.6, 2.2       | Detect the alias and say so; the test table includes it                                                                                                          |
+| Antivirus slows the start of an `exe` tool past 15 s                                                                          | 2.2            | The first start's limit raised to 30 s, later ones 15 s                                                                                                          |
+| WebView2's iframe sandbox differs from Chrome's                                                                               | 6.2            | The live check `frame` (written): a canvas cannot fetch or leave its frame towards any address, cannot reach `window.parent`'s page, storage or `chrome.webview` |
+| The two repositories drift                                                                                                    | 0.2 on         | The sync test; the differences file                                                                                                                              |
+| The app and the marketplace disagree on a package                                                                             | 1.2, 2.6, 10.3 | The shared package vectors run in both; the container code ported, not rewritten                                                                                 |
+| The marketplace's documents change shape                                                                                      | 10.1           | Their `format` field; the app refuses a format it does not know and says the app needs updating                                                                  |
