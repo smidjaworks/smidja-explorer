@@ -228,17 +228,6 @@ func TestAnUnchangedFileTakesItsNewKind(t *testing.T) {
 	}
 }
 
-func TestKindOf(t *testing.T) {
-	for name, want := range map[string]c.MediaKind{
-		"a.JPG": c.KindImage, "b.webm": c.KindVideo, "c.pdf": c.KindDocument,
-		"d.md": c.KindText, "f.PUR": c.KindImage, "e.bin": c.KindOther, "noext": c.KindOther,
-	} {
-		if got := KindOf(name); got != want {
-			t.Errorf("KindOf(%s) = %s, want %s", name, got, want)
-		}
-	}
-}
-
 // A folder whose path is longer than Windows' old limit of 260 characters
 // is listed and walked like any other.
 func TestScanALongPath(t *testing.T) {

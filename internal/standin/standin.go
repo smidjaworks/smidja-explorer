@@ -1,13 +1,14 @@
 // Package standin turns a file of a format the worker cannot decode into a
 // stand-in it can: a JPEG or PNG, usually the preview the format embeds
-// (ADR 0056). One adapter per format, registered by extension. It reads
+// (ADR 0056). One adapter per format. It reads
 // bytes through an io.ReaderAt and checks no OS; every offset and length it
 // reads from a file is checked against the file's size, and loops and
 // depth are bounded, since the files are untrusted and are parsed in the
 // app's process. It imports nothing from this module but
 // internal/sqlitedb, which opens the database a .clip file embeds.
 //
-// The registry is For, Extensions and Extract, which catches a panic. Beside
+// Adapters are all of them, registered by extension in internal/formats;
+// Extract runs one and catches a panic. Beside
 // the bounded reader are the JPEG splice (orientation as EXIF, the Adobe RGB
 // profile in profiles/, CC0), the TIFF walker and the encoder of a stand-in
 // drawn in Go (encode.go). The adapters: camera raw (Raw: TIFF-based makes,
@@ -101,38 +102,11 @@ var ErrMalformed = errors.New("the file's structure cannot be read")
 // file.
 const MaxPreview = 64 << 20
 
-// adapters are every registered adapter (ADR 0056).
+// adapters are every adapter of the app (ADR 0056).
 var adapters = []Adapter{Raw{}, PSD{}, Clip{}, PureRef{}}
 
-// byExt is the registry, built once from adapters.
-var byExt = func() map[string]Adapter {
-	m := map[string]Adapter{}
-	for _, a := range adapters {
-		for _, ext := range a.Extensions() {
-			m[ext] = a
-		}
-	}
-	return m
-}()
-
-// For is the adapter of an extension, as contracts.FileExt gives it.
-func For(ext string) (Adapter, bool) {
-	a, ok := byExt[ext]
-	return a, ok
-}
-
-// Adapters are the registered adapters, in their order.
+// Adapters are the app's adapters, in their order.
 func Adapters() []Adapter { return slices.Clone(adapters) }
-
-// Extensions are every extension an adapter reads, sorted.
-func Extensions() []string {
-	out := make([]string, 0, len(byExt))
-	for ext := range byExt {
-		out = append(out, ext)
-	}
-	slices.Sort(out)
-	return out
-}
 
 // Extract runs a's Extract, turning a panic in it into ErrMalformed: a
 // crafted file must cost its own stand-in, never the app.

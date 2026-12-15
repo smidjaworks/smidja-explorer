@@ -25,6 +25,7 @@ import (
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/updates"
 	"reflib/internal/app/job"
+	"reflib/internal/formats"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/sequences"
@@ -59,7 +60,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.UseGovernor(NewGovernor(platformtest.NewFake(), func() []int { return nil }, k.Backlog.Hold))
 	k.UseSources(origins.NewSources(r.lib, k.Files, aRun()))
 	k.UseSearchIndex(browse.NewSearchIndexer(r.lib))
-	k.UsePalettes(palettes.NewPalettes(r.lib, store, thumbwork.ProbedExts()))
+	k.UsePalettes(palettes.NewPalettes(r.lib, store, formats.App().Drawn()))
 	k.UseLayouts(layouts.NewLayouts(r.lib, store, r.vecs))
 	k.UseAnimationSweep(stillHeaders{})
 	k.UseHasher(thumbwork.NewHasher(r.lib, k.Files, aRun()))

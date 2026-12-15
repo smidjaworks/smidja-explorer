@@ -15,6 +15,7 @@ import (
 	guidefiles "reflib/docs/guide"
 	"reflib/frontend"
 	"reflib/internal/app/feature/guidetab"
+	"reflib/internal/formats"
 
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/metafiles"
@@ -558,7 +559,7 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog 
 	core.UseSources(origins.NewSources(core.Lib, sh.gw.files, sh.gw.run))
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(browse.NewSearchIndexer(core.Lib))
-	core.UsePalettes(palettes.NewPalettes(core.Lib, sh.thumbs, thumbwork.ProbedExts()))
+	core.UsePalettes(palettes.NewPalettes(core.Lib, sh.thumbs, formats.App().Drawn()))
 	core.UseLayouts(layouts.NewLayouts(core.Lib, sh.thumbs, sh.vectors))
 	core.UseAnimationSweep(sh.host)
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
@@ -630,7 +631,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(folderimport.NewFolderImportService(core.Importing)),
 		application.NewService(datafolder.NewStorageService(core.Data)),
 		application.NewService(outside.NewOutsideService(core.Outside)),
-		application.NewService(palettes.NewPaletteService(core.Base, thumbwork.ProbedExts())),
+		application.NewService(palettes.NewPaletteService(core.Base, formats.App().Drawn())),
 		application.NewService(sequencing.NewSequenceService(core.Sequencing)),
 		application.NewService(metafiles.NewMetadataService(core.Metafiles)),
 		application.NewService(app.NewDescribeService(core)),

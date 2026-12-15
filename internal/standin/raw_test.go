@@ -7,7 +7,6 @@ import (
 	"errors"
 	"image/jpeg"
 	"io"
-	"slices"
 	"testing"
 )
 
@@ -178,24 +177,7 @@ type panicking struct{ Raw }
 
 func (panicking) Extract(context.Context, io.ReaderAt, int64) (Picture, error) { panic("crafted") }
 
-func TestTheRegistry(t *testing.T) {
-	for _, ext := range []string{"cr2", "cr3", "nef", "arw", "dng", "raf"} {
-		if a, ok := For(ext); !ok || a.Name() != "raw" {
-			t.Errorf("%s: no raw adapter", ext)
-		}
-	}
-	if _, ok := For("jpg"); ok {
-		t.Error("an adapter claims jpg, which the worker reads")
-	}
-	for ext, name := range map[string]string{"psd": "psd", "psb": "psd", "clip": "clip", "pur": "pureref"} {
-		if a, ok := For(ext); !ok || a.Name() != name {
-			t.Errorf("%s: no %s adapter", ext, name)
-		}
-	}
-	exts := Extensions()
-	if !slices.IsSorted(exts) || len(exts) != len(Raw{}.Extensions())+4 {
-		t.Errorf("extensions: %v", exts)
-	}
+func TestEveryAdapterHasANameAndAVersion(t *testing.T) {
 	for _, a := range Adapters() {
 		if a.Version() < 1 || a.Name() == "" {
 			t.Errorf("adapter %T: name %q, version %d", a, a.Name(), a.Version())

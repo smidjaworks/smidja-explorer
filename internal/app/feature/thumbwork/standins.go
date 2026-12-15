@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"reflib/internal/app/base"
+	"reflib/internal/formats"
 	"reflib/internal/standin"
 
 	c "reflib/internal/contracts"
@@ -85,7 +86,7 @@ func (s *StandIns) Reads(path string) (standin.Adapter, bool) {
 	if s == nil {
 		return nil, false
 	}
-	return standin.For(c.FileExt(path))
+	return formats.App().Adapter(path)
 }
 
 // Take returns the stand-in of file id at path, making it or joining the
@@ -278,7 +279,7 @@ func (s *StandIns) Close() {
 // AdapterName is the name of the stand-in adapter that reads a file of
 // this name, "" when none does.
 func AdapterName(name string) string {
-	if a, ok := standin.For(c.FileExt(name)); ok {
+	if a, ok := formats.App().Adapter(name); ok {
 		return a.Name()
 	}
 	return ""

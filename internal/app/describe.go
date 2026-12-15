@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/job"
+	"reflib/internal/formats"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -60,7 +60,7 @@ type Describe struct {
 	appRun  *c.Run        // names the action of each turn in the file log
 	roles   func() *models.Registry
 	extract c.Extractor
-	// exts are the extensions the worker decodes (probedExts): a file of
+	// exts are the extensions the worker decodes (formats.Registry.Drawn): a file of
 	// another gets no describe job.
 	exts []string
 	// Held says whether background work is held: the owner's pause, the
@@ -138,7 +138,7 @@ type Describe struct {
 func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files, run *c.Run) *Describe {
 	d := &Describe{
 		lib: lib, vectors: vectors, files: files, appRun: run, roles: roles, extract: imageExtractor{files: files},
-		exts: thumbwork.ProbedExts(), sent: throttle{Every: progressEvery},
+		exts: formats.App().Drawn(), sent: throttle{Every: progressEvery},
 		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{},
 	}
 	d.jobLoop = newLoop(api.JobDescribe, d.loop)

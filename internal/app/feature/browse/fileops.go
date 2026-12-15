@@ -11,7 +11,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
-	"reflib/internal/index"
+	"reflib/internal/formats"
 	"reflib/internal/transfer"
 
 	c "reflib/internal/contracts"
@@ -128,7 +128,7 @@ func (k *Browser) renameFile(ctx context.Context, f c.File, path, name string) e
 		return k.takenError(ctx, err, f.Name, to)
 	}
 	logger.Info("renamed", "path", path, "name", name)
-	if err := k.Lib.MoveFile(ctx, f.ID, f.Dir, name, index.KindOf(name)); err != nil {
+	if err := k.Lib.MoveFile(ctx, f.ID, f.Dir, name, formats.App().KindOf(name)); err != nil {
 		return k.notRecorded(ctx, filepath.Dir(path), f.Name, err)
 	}
 	k.pinsFollow(ctx)
@@ -166,7 +166,7 @@ func (k *Browser) companionRow(ctx context.Context, dir c.DirID, from, to string
 		return
 	}
 	name := filepath.Base(to)
-	if err := k.Lib.MoveFile(ctx, rows[0].ID, dir, name, index.KindOf(name)); err != nil {
+	if err := k.Lib.MoveFile(ctx, rows[0].ID, dir, name, formats.App().KindOf(name)); err != nil {
 		logger.Error("rename the library row", "path", from, "err", err)
 	}
 }

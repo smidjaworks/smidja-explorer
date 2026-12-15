@@ -11,11 +11,10 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync/atomic"
 
 	"reflib/internal/conv"
-	"reflib/internal/standin"
+	"reflib/internal/formats"
 
 	c "reflib/internal/contracts"
 )
@@ -376,7 +375,7 @@ func sortListing(listing []c.Entry) (files []c.ScanEntry, subdirs []subfolder, o
 		case !e.Link:
 			files = append(files, c.ScanEntry{
 				Name:       e.Name,
-				Kind:       KindOf(e.Name),
+				Kind:       formats.App().KindOf(e.Name),
 				Size:       e.Size,
 				CreatedAt:  e.Created,
 				ModifiedAt: e.Changed,
@@ -416,31 +415,4 @@ func goneFiles(known []c.FileName, onDisk []c.ScanEntry) []c.FileID {
 		}
 	}
 	return gone
-}
-
-var kinds = map[string]c.MediaKind{}
-
-func init() {
-	for kind, exts := range map[c.MediaKind]string{
-		c.KindImage:    "jpg jpeg jpe jfif png gif webp bmp avif heic heif tif tiff jxl svg ico psd tga dds exr hdr raw cr2 cr3 nef arw dng orf rw2",
-		c.KindVideo:    "mp4 m4v mkv webm mov avi wmv flv mpg mpeg ts",
-		c.KindDocument: "pdf epub djvu doc docx odt rtf xls xlsx ppt pptx",
-		c.KindText:     "txt md json yaml yml xml csv log ini toml html htm",
-	} {
-		for _, ext := range strings.Fields(exts) {
-			kinds["."+ext] = kind
-		}
-	}
-	for _, ext := range standin.Extensions() { // what a stand-in adapter reads is an image (ADR 0056)
-		kinds["."+ext] = c.KindImage
-	}
-}
-
-// KindOf sorts a file by its extension. The worker corrects this later from
-// the content of the files it reads.
-func KindOf(name string) c.MediaKind {
-	if k, ok := kinds[strings.ToLower(filepath.Ext(name))]; ok {
-		return k
-	}
-	return c.KindOther
 }

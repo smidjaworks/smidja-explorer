@@ -11,8 +11,8 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/base"
 	"reflib/internal/app/feature/outside"
-	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/conv"
+	"reflib/internal/formats"
 	"reflib/internal/meaning"
 	"reflib/internal/search"
 
@@ -75,7 +75,7 @@ func (k *Core) scanOf(q api.DescriptionQuery) c.DescriptionScan {
 		by = c.ByOwner
 	}
 	return c.DescriptionScan{
-		State: state, Model: k.captionerID(), Exts: thumbwork.ProbedExts(), By: by,
+		State: state, Model: k.captionerID(), Exts: formats.App().Drawn(), By: by,
 		Since: base.TimeOfMs(q.SinceMs), Dir: c.DirID(q.Dir), Nsfw: k.Nsfw(),
 	}
 }
@@ -342,7 +342,7 @@ func (p *dirPaths) of(ctx context.Context, id c.DirID) (string, error) {
 func (s *DescriptionsService) Counts() (api.DescriptionCounts, error) {
 	k := s.core
 	model := k.captionerID()
-	got, err := k.Lib.CountDescriptions(context.Background(), model, thumbwork.ProbedExts(), k.Nsfw())
+	got, err := k.Lib.CountDescriptions(context.Background(), model, formats.App().Drawn(), k.Nsfw())
 	if err != nil {
 		return api.DescriptionCounts{}, storeError(err, errNotBuilt())
 	}

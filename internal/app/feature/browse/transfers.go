@@ -15,7 +15,7 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/app/event"
 	"reflib/internal/conv"
-	"reflib/internal/index"
+	"reflib/internal/formats"
 	"reflib/internal/transfer"
 
 	c "reflib/internal/contracts"
@@ -198,7 +198,7 @@ func (f *follower) FileMoved(ctx context.Context, from, to string) error {
 		return err
 	}
 	name := filepath.Base(to)
-	if err := f.k.Lib.MoveFile(ctx, id, dir.ID, name, index.KindOf(name)); err != nil {
+	if err := f.k.Lib.MoveFile(ctx, id, dir.ID, name, formats.App().KindOf(name)); err != nil {
 		return err
 	}
 	f.k.pinsFollow(ctx)
