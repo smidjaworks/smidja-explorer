@@ -6,6 +6,7 @@
 
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
+import type { ExtensionNow } from "../api";
 import { controlsOf, rejection } from "../test/fakeApi";
 import { openExtensionsTab, openSettingsAt, startedApp } from "../test/app";
 import { extensionFixture, noRun } from "../test/fakeExtensions";
@@ -70,7 +71,11 @@ describe("the Extensions tab's Installed and Settings › Extensions", () => {
     fireEvent.click(within(review).getByRole("switch", { name: "Switch on after installing" }));
     fireEvent.click(within(review).getByRole("button", { name: "Install" }));
     await vi.waitFor(() => expect(api.switchExtension).toHaveBeenCalledWith("dead-links", true));
-    expect(api.agreeExtension).toHaveBeenCalledWith("dead-links", ["file.facts", "tags.add", "ui.command"]);
+    expect(api.agreeExtension).toHaveBeenCalledWith(
+      "dead-links",
+      ["file.facts", "tags.add", "ui.command"],
+      "now:dead-links",
+    );
     const { notice } = await import("../notice");
     await vi.waitFor(() =>
       expect(notice.value).toEqual({ kind: "extensionAdded", id: "dead-links", name: "Dead links", on: true }),
@@ -186,10 +191,29 @@ describe("the Extensions tab's Installed and Settings › Extensions", () => {
     expect(api.grantExtension).not.toHaveBeenCalled();
   });
 
+  it("reviews a changed folder as it is now, and agrees to what it showed", async () => {
+    const { api } = await opened([extensionFixture({ on: false, off: "changed" })]);
+    vi.mocked(api.reviewExtensionNow).mockResolvedValueOnce({
+      extension: extensionFixture({
+        on: false,
+        off: "changed",
+        version: "0.2.0",
+        run: { ...noRun, runtime: "node", status: "ready", command: "node new.js", agreed: "node old.js" },
+      }),
+      agreeing: "shown",
+    });
+    const x = await import("../extensions");
+    await x.startReview(x.byId("dead-links")!);
+    const review = await screen.findByRole("dialog");
+    expect(within(review).getByText("node new.js")).toBeTruthy();
+    expect(within(review).getByText(/0\.2\.0/)).toBeTruthy();
+    fireEvent.click(within(review).getByRole("button", { name: "Agree" }));
+    await vi.waitFor(() => expect(api.agreeExtension).toHaveBeenCalledWith("dead-links", expect.any(Array), "shown"));
+  });
+
   it("keeps Switch on after off, and switches nothing on, while the runtime is not ready", async () => {
     const run = { ...noRun, runtime: "node", status: "missing", command: "node x.js", agreed: "" };
     const { api } = await opened([extensionFixture({ on: true, run })]);
-    vi.mocked(api.checkExtensionRun).mockResolvedValue(run);
     const x = await import("../extensions");
     await x.startReview(x.byId("dead-links")!);
     const review = await screen.findByRole("dialog");
@@ -301,7 +325,7 @@ describe("the Extensions tab's Installed and Settings › Extensions", () => {
     x.closeDialog();
     answer(extensionFixture({ on: false, off: "owner" }));
     await adding;
-    expect(api.removeExtension).toHaveBeenCalledWith("dead-links", true);
+    expect(api.removeExtension).toHaveBeenCalledWith("dead-links", false);
     expect(x.dialog.value).toBeNull();
   });
 
@@ -333,11 +357,11 @@ describe("the Extensions tab's Installed and Settings › Extensions", () => {
     const { api } = await opened([extensionFixture({ run: { ...noRun, runtime: "node", command: "node a.js" } })]);
     await rows();
     const x = await import("../extensions");
-    let checked: (r: typeof noRun) => void = () => undefined;
-    vi.mocked(api.checkExtensionRun).mockImplementationOnce(() => new Promise((done) => (checked = done)));
+    let read: (n: ExtensionNow) => void = () => undefined;
+    vi.mocked(api.reviewExtensionNow).mockImplementationOnce(() => new Promise((done) => (read = done)));
     const reviewing = x.startReview(x.byId("dead-links")!);
     x.startRemove("dead-links");
-    checked(noRun);
+    read({ extension: extensionFixture(), agreeing: "now" });
     await reviewing;
     expect(x.dialog.value?.kind).toBe("remove");
     await x.startReview(x.byId("dead-links")!);
@@ -358,7 +382,7 @@ describe("the Extensions tab's Installed and Settings › Extensions", () => {
     x.startAdd("address");
     answer(extensionFixture({ on: false, off: "owner" }));
     await adding;
-    expect(api.removeExtension).toHaveBeenCalledWith("dead-links", true);
+    expect(api.removeExtension).toHaveBeenCalledWith("dead-links", false);
     expect(x.dialog.value?.kind).toBe("add");
   });
 

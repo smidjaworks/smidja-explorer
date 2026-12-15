@@ -1,6 +1,7 @@
 package extensions
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
 	"reflib/internal/extensions/exttest"
+	"reflib/internal/library/memlib"
 )
 
 // dockerStopped says whether docker stop ran for the i-th job's container.
@@ -144,4 +146,36 @@ func TestADroppedCallDoesNotWaitForTheExit(t *testing.T) {
 		r.x.with(id, func(h *held) { n = len(h.failures) })
 		return n == 1
 	})
+}
+
+// strictStore refuses a write under a context that ended, as SQLite does
+// and the store in memory does not.
+type strictStore struct{ *memlib.Library }
+
+func (s strictStore) SetExtensionOn(ctx context.Context, id string, on bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return s.Library.SetExtensionOn(ctx, id, on)
+}
+
+// Three exits during the start switch the extension off in its row too:
+// the stop that comes with it ends the start's context, never the write.
+func TestThreeExitsDuringTheStartSwitchAToolOff(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	r.x.store = strictStore{r.lib}
+	r.plat.mu.Lock()
+	r.plat.squat = true
+	r.plat.mu.Unlock()
+	for range failuresAllowed {
+		if err := r.action(id); err == nil {
+			t.Fatal("a call of a tool that exited went well")
+		}
+	}
+	e, err := r.lib.Extension(tctx, id)
+	must(t, err)
+	if v := r.x.View(tctx, e); e.On || v.Off != api.ExtensionOffFailures {
+		t.Errorf("on %v, off %q", e.On, v.Off)
+	}
 }

@@ -153,17 +153,23 @@ export const setExtensionBackground = (id: string, on: boolean): Promise<void> =
 /** Grants the permissions ticked among those of the manifest agreed to, from the page; agrees to nothing new. */
 export const grantExtension = (id: string, permissions: readonly string[]): Promise<void> =>
   ExtensionService.Grant(id, [...permissions]);
-/** The review's: grants the permissions ticked among those asked now, and agrees to the manifest and command as they are now. */
-export const agreeExtension = (id: string, permissions: readonly string[]): Promise<void> =>
-  ExtensionService.Agree(id, [...permissions]);
+/** An extension as it is now, for the owner to agree to: a changed folder's manifest and the command it would start with; agreeing names exactly that, for agreeExtension. */
+export interface ExtensionNow {
+  extension: Extension;
+  agreeing: string;
+}
+/** Reads the extension as it is now, its runtime checked: before its review opens. */
+export const reviewExtensionNow = (id: string): Promise<ExtensionNow> =>
+  ExtensionService.ReviewNow(id).then((n) => ({ extension: extensionOf(n.extension), agreeing: n.agreeing }));
+/** The review's: grants the permissions ticked among those asked, and agrees to what reviewExtensionNow showed, named by agreeing; refused when it changed since. */
+export const agreeExtension = (id: string, permissions: readonly string[], agreeing: string): Promise<void> =>
+  ExtensionService.Agree(id, [...permissions], agreeing);
 /** The library folders it may see, by ID; none is all. */
 export const scopeExtension = (id: string, folders: readonly number[]): Promise<void> =>
   ExtensionService.Scope(id, [...folders]);
 /** Removes it; dropResults removes what it found too. */
 export const removeExtension = (id: string, dropResults: boolean): Promise<void> =>
   ExtensionService.Remove(id, dropResults);
-/** Checks the runtime of a tool the app starts, now: before the review shows the command it would agree to. */
-export const checkExtensionRun = (id: string): Promise<ExtensionRun> => ExtensionService.CheckRun(id);
 /** Asks the extension where the file came from again, as Find source online does (board 196's Found by chip): how many claims were kept. */
 export const askExtensionAgain = (id: string, file: number): Promise<number> => ExtensionService.AskAgain(id, file);
 /** Drops what the extension found for the file; its sources are read again. */

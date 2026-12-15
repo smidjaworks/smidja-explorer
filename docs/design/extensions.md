@@ -209,7 +209,7 @@ The command as it will run (the runtime's program with its path and version, the
 
 The app never runs `npm install`, `pip install` or a pull of an image itself: that would be network, a changing environment and failures far from the app. A Python tool uses the standard library, ships as an `exe` (PyInstaller), or, later, runs under a `uv` runtime that reads the dependencies declared inside the script.
 
-The review before Agree and the extension's page show What it starts: the runtime found, its version and the command (a Settings › Extensions › Runtimes list, and a runtime's path set by hand, are not built). What the owner agrees to names it: "Runs server.mjs with Node 20.11 (C:\Program Files\nodejs\node.exe)".
+The review before Agree and the extension's page show What it starts: the runtime found, its version and the command (a Settings › Extensions › Runtimes list, and a runtime's path set by hand, are not built). The review reads the folder as it is now, so a changed manifest's permissions and command are the ones shown, and Agree refuses anything that changed after they were. What the owner agrees to names it: "Runs server.mjs with Node 20.11 (C:\Program Files\nodejs\node.exe)".
 
 **Hashes** ([§4](#4-life-cycle)): for `exe`, the program and the manifest; for `node` and `python`, every file of the folder, as the entry imports the others; for `docker`, the image's digest. A change turns the extension off until the owner agrees again.
 

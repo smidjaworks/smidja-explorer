@@ -183,7 +183,7 @@ func newToolRig(t *testing.T, run *extensions.Run) (*toolRig, string) {
 	r := &toolRig{x: x, lib: lib, plat: plat, dir: dir, data: data}
 	e, err := x.AddFolder(tctx, dir)
 	must(t, err)
-	must(t, x.Agree(tctx, e.ID, nil))
+	agree(t, x, e.ID, nil)
 	must(t, x.Switch(tctx, e.ID, true))
 	return r, e.ID
 }
@@ -271,7 +271,7 @@ func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 	if err := r.x.Switch(tctx, id, true); reason(err) != api.ReasonExtensionChanged {
 		t.Errorf("switched on before agreeing: %v", err)
 	}
-	must(t, r.x.Agree(tctx, id, nil))
+	agree(t, r.x, id, nil)
 	must(t, r.x.Switch(tctx, id, true))
 	must(t, r.action(id))
 }

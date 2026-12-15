@@ -74,7 +74,7 @@ func TestAFolderChangedIsOffUntilAgreed(t *testing.T) {
 	if v := r.x.View(tctx, e); e.On || v.Off != api.ExtensionOffChanged {
 		t.Errorf("on %v, off %q", e.On, v.Off)
 	}
-	must(t, r.x.Agree(tctx, e.ID, nil))
+	agree(t, r.x, e.ID, nil)
 	must(t, r.x.Switch(tctx, e.ID, true))
 	if e, _ = r.lib.Extension(tctx, e.ID); !e.On || e.Version != "1.1.0" {
 		t.Errorf("after agreeing: on %v, version %q", e.On, e.Version)
@@ -93,7 +93,7 @@ func TestGrantDoesNotAgreeToAChange(t *testing.T) {
 	must(t, os.WriteFile(filepath.Join(dir, "dial", "index.html"), []byte("<p>dial</p>"), 0o644))
 	e, err := r.x.AddFolder(tctx, dir)
 	must(t, err)
-	must(t, r.x.Agree(tctx, e.ID, nil))
+	agree(t, r.x, e.ID, nil)
 	m.Version = "1.1.0"
 	m.Permissions = append(m.Permissions, extensions.PermMD5)
 	writeJSON(t, filepath.Join(dir, "extension.json"), m)
@@ -208,7 +208,7 @@ func TestMorePermissionsAskedAreNotGranted(t *testing.T) {
 	if !slices.Equal(v.AsksMore, []string{extensions.PermMD5}) || slices.Contains(v.Granted, extensions.PermMD5) {
 		t.Fatalf("asks more %v, granted %v", v.AsksMore, v.Granted)
 	}
-	must(t, r.x.Agree(tctx, id, []string{extensions.PermMD5}))
+	agree(t, r.x, id, []string{extensions.PermMD5})
 	e, _ = r.lib.Extension(tctx, id)
 	if v = r.x.View(tctx, e); len(v.AsksMore) != 0 || !slices.Contains(v.Granted, extensions.PermMD5) {
 		t.Errorf("after Agree: asks more %v, granted %v", v.AsksMore, v.Granted)

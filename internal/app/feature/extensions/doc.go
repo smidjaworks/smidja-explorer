@@ -43,7 +43,10 @@
 //   - underway.go: the hook calls under way by their IDs, and CallOf, the
 //     extension whose call smidja names with SMIDJA_CALL (step 2.4).
 //   - calllog.go: Call, a line of logs\extensions.jsonl, and CallLog; an extension's latest call but the handshakes, for Installed's line (board 224).
-//   - switches.go: on and off, the switch for all, Grant (the page), Agree (the review), Scope, Remove.
+//   - switches.go: on and off, the switch for all, Grant (the page), Scope, Remove.
+//   - reviewnow.go: the review: ReviewNow, the extension as it is now (a
+//     changed folder's manifest, the command it would start with), and
+//     Agree, which agrees to exactly that, refused when it changed since.
 //   - agreedrow.go: what Agree agreed to written onto the row (only its
 //     columns: SetExtensionAgreed), and the manifest's columns of a row.
 //   - tools.go: Tools, the tools with run started when a call needs them
@@ -136,7 +139,7 @@
 //     as the extension's evidence; Extra and SourceVersions, what the
 //     sources' pass reads of them.
 //   - consent.go: the command agreed to (runtime.Shown) kept with the
-//     program's hash, checked before a start and a switch on; CheckRun.
+//     program's hash, checked before a start and a switch on.
 //   - marker.go: the crash marker, extensions-calling.json, naming the
 //     hook calls under way, written by one writer in the background (tried
 //     again on a failure, empty at the quit) and read at the start (the

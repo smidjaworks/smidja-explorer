@@ -360,21 +360,33 @@ type ExtensionAPI interface {
 	// agreed to (those always given are given), from the page; it agrees to
 	// nothing new.
 	Grant(id string, permissions []string) error
+	// ReviewNow reads the extension as it is now, for the owner to agree
+	// to: a folder's manifest on disk, or what an address served last, and
+	// the command its tool would start with, the runtime checked.
+	ReviewNow(ctx context.Context, id string) (ExtensionNow, error)
 	// Agree is the review's: it grants the permissions ticked among those
-	// asked now, and agrees to the manifest and the command as they are now.
-	Agree(ctx context.Context, id string, permissions []string) error
+	// asked, and agrees to the manifest and the command ReviewNow showed,
+	// named by its Agreeing; refused (ReasonExtensionChanged) when they
+	// changed since.
+	Agree(ctx context.Context, id string, permissions []string, agreeing string) error
 	// Scope sets the library folders it may see; none is all of them.
 	Scope(id string, folders []int64) error
 	// Remove removes it; dropResults removes what it found too.
 	Remove(ctx context.Context, id string, dropResults bool) error
 	// Calls are its latest calls, newest first.
 	Calls(id string) ([]ExtensionCall, error)
-	// CheckRun checks the runtime of a tool the app starts now and gives
-	// the command it would start with, for the owner to agree to (Agree).
-	CheckRun(ctx context.Context, id string) (ExtensionRun, error)
 	// DismissNotice keeps the extensions on after the notice of a crash
 	// during a call (ExtensionList.Notice).
 	DismissNotice() error
+}
+
+// ExtensionNow is an extension as it is now, for the owner to agree to:
+// its manifest, permissions and command as Agree would keep them, beside
+// what its row holds (granted, on, the command agreed before). Agreeing
+// names exactly that, for Agree.
+type ExtensionNow struct {
+	Extension Extension `json:"extension"`
+	Agreeing  string    `json:"agreeing"`
 }
 
 // ExtensionTag is a tag an extension may make: its name and kind.

@@ -122,6 +122,36 @@ describe("a place shown", () => {
     expect(vi.mocked(api.showExtensionPlace).mock.calls[1]?.[0].why).toBe("file");
   });
 
+  it("sends no press of the last file's view while another file's is on its way", async () => {
+    let second: (v: ExtensionShown) => void = () => undefined;
+    answers(shown({ shown: "v1", view: START }), new Promise<ExtensionShown>((r) => (second = r)));
+    const s = shownPlace(SPEC);
+    s.show("shown", 7);
+    await flush();
+    s.show("file", 8);
+    const find = { action: "find", values: {}, key: "find" };
+    vi.mocked(api.extensionAct).mockClear().mockResolvedValue(actReply());
+    s.place.press(find);
+    expect(api.extensionAct).not.toHaveBeenCalled();
+    expect(s.file.value).toBe(7); // the view shown is still file 7's
+    second(shown({ shown: "v2", view: START }));
+    await flush();
+    expect(s.file.value).toBe(8);
+    s.place.press(find);
+    expect(api.extensionAct).toHaveBeenCalledWith(expect.objectContaining({ dialog: "v2" }));
+  });
+
+  it("shows no view of the last file when the ask for another was given up", async () => {
+    answers(shown({ shown: "v1", view: START }), shown({ failure: "cancelled" }));
+    const s = shownPlace(SPEC);
+    s.show("shown", 7);
+    await flush();
+    s.show("file", 8);
+    await flush();
+    expect(s.place.shown.value).toBeNull();
+    expect(s.state.value.kind).toBe("idle");
+  });
+
   it("says a file held back, a tool not reachable, a failure, and the extension off", async () => {
     const off = Promise.reject(new Error("off", { cause: { code: "refused", message: "", reason: "extension_off" } }));
     off.catch(() => undefined); // taken only by the last ask
