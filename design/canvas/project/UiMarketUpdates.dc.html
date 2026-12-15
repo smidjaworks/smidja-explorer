@@ -123,6 +123,24 @@ body{margin:0}
 <span style="color: var(--mute)">The first when the newest listed version needs a newer app; the second when it is below the least level to install (board 211). Neither is counted by Review all.</span>
 </div>
 
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Refused: one banner, over every view of the tab</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The marketplace refused that" action="Close" style="display: block">The package is not the one the source lists. Nothing was installed.</x-import>
+<span style="color: var(--mute)">An install, an update or a switch refused says so at the top of the view shown, whichever it is: Discover, an extension's page, Installed or Updates, and in Settings. One line of banners for the whole tab, so a view never keeps a refusal to itself. It stays until Close or the next change; a list read well meanwhile does not take it away.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The first read failed</span>
+<x-import component-from-global-scope="AtelierPaper.LoadFailed" title="The updates could not be looked for" action="Try again" style="display: block">The app could not read its library.</x-import>
+<span style="color: var(--mute)">In the rows' place, never a Checking that does not end. The same on Discover (The marketplace could not be read) and on an extension's page (This extension's page could not be read). With rows read before, they stay under it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Another download runs</span>
+<span style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" reason="Another extension is being downloaded; one at a time">Review…</x-import></span>
+<span style="color: var(--mute)">One download at a time: while it runs, Install, Update and Review… of the others are off and say why, on the cards, an extension's page, its versions and here; its own button keeps its ring. Open stays.</span>
+</div>
+
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keyboard and focus</span>
 <sc-for list="{{keys}}" as="k" hint-placeholder-count="4"><span>{{k}}</span></sc-for>
@@ -188,7 +206,7 @@ const updColsAll = [
 ];
 const notes = (text) => R ? R.createElement('span', { style: { display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' } }, R.createElement('span', null, text), mk('Button', { size: 'sm', variant: 'plain' }, 'What changed')) : text;
 const updRowsAll = [
-  { key: "u1", cells: [{ text: named('search', 'Source lookup') }, m("0.1.0"), m("0.2.0"), trust("reviewed", "0.2.0"), { text: notes("Asks for 1 more: file.preview"), tone: "warn" }, btn("Review…")] },
+  { key: "u1", cells: [{ text: named('search', 'Source lookup') }, m("0.1.0"), m("0.2.0"), trust("reviewed", "0.2.0"), { text: notes("Asks for 1 more: A preview"), tone: "warn" }, btn("Review…")] },
   { key: "u2", cells: [{ text: named('layers', 'Rule engine') }, m("0.3.2"), m("0.4.0"), trust("reviewed", "0.4.0"), { text: notes("Nothing new asked") }, btn("Review…")] },
   { key: "u3", cells: [{ text: named('book', 'Tag translator') }, m("1.1.2"), m("1.2.0"), trust("signed", "5n7w aqte"), "Nothing new asked; a new key", btn("Review…")] },
   { key: "u4", cells: [{ text: named('palette', 'Palette lab') }, m("1.0.0"), m("2.0.0"), trust("verified-publisher", "mapmaker"), "Nothing new asked", status("warn", "Waiting for a newer smidja explorer", "2.0.0 needs smidja explorer 1.6")] },

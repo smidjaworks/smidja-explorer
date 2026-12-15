@@ -54,11 +54,9 @@ func hookOf(cmd extensions.Command) string {
 }
 
 // prepare fits a run to its hook point: source.find needs sources.claim
-// and takes one file a call; files.command is given no preview (a tool
-// that needs one asks smidja).
+// and takes one file a call.
 func prepare(r *commandRun) error {
 	if r.cmd.Hook != extensions.HookSourceFind {
-		r.grant = slices.DeleteFunc(slices.Clone(r.grant), func(p string) bool { return p == extensions.PermPreview })
 		return nil
 	}
 	if !extensions.Allowed(r.grant, extensions.PermClaim) {
@@ -70,7 +68,7 @@ func prepare(r *commandRun) error {
 			one = append(one, []c.FileID{id})
 		}
 	}
-	r.batches, r.find = one, &finding{reason: reasonAsked}
+	r.batches, r.find, r.needs = one, &finding{reason: reasonAsked}, append(r.needs, extensions.PermClaim)
 	return nil
 }
 
@@ -92,12 +90,25 @@ func (x *Extensions) runCalls(r *commandRun) error {
 	return nil
 }
 
+// fileError is an error of the app's own about one file, made or kept: not
+// the tool's, and no reason to ask about the file again at once.
+type fileError struct{ err error }
+
+func (e *fileError) Error() string { return e.err.Error() }
+func (e *fileError) Unwrap() error { return e.err }
+
 // findOne asks the tool where one file came from and keeps its answer. A
 // file outside the scope is passed over; one held back is not sent.
 func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
-	given, err := x.given(r, ids)
-	if err != nil || len(given) == 0 {
+	if err := x.allowed(r); err != nil {
 		return err
+	}
+	given, err := x.given(r, ids)
+	if err != nil {
+		return &fileError{err}
+	}
+	if len(given) == 0 {
+		return nil
 	}
 	file := given[0]
 	if file.Held {
@@ -108,7 +119,7 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 		Hook: extensions.HookSourceFind, Data: extensions.SourceFindRequest{File: file, Reason: r.find.reason}, Background: r.find.background,
 	}
 	rep, err := Do[extensions.SourceFindRequest, extensions.SourceFindReply](r.ctx, x, r.ext.ID, in, 1)
-	r.files++
+	r.sent++
 	if sent(err) {
 		x.recordGiven(r.ctx, r.ext.ID, given)
 	}
@@ -122,11 +133,19 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 }
 
 // keepFound keeps an answer (keepResult), whole even when the run is
-// cancelled meanwhile.
+// cancelled meanwhile; one that came after the extension was switched off,
+// or after sources.claim or the file's folder was taken back, is dropped.
 func (x *Extensions) keepFound(r *commandRun, file c.FileID, rep extensions.SourceFindReply) error {
-	n, err := x.keepResult(context.WithoutCancel(r.ctx), r, extensions.HookSourceFind, file, rep)
+	ctx := context.WithoutCancel(r.ctx)
+	x.writing.RLock()
+	defer x.writing.RUnlock()
+	if !x.mayWrite(ctx, r.replyWriter, []c.FileID{file})[file] || !extensions.Allowed(r.grant, extensions.PermClaim) {
+		logger.Info("what an extension found is not kept: no longer allowed", "extension", r.ext.ID, "file", file)
+		return nil
+	}
+	n, err := x.keepResult(ctx, r.replyWriter, file, rep)
 	if err != nil {
-		return storeError(err)
+		return &fileError{storeError(err)}
 	}
 	if n > 0 {
 		r.find.found++

@@ -72,6 +72,10 @@ type Extensions struct {
 	// by the assembly; nil gives no file.
 	Give        Give
 	FolderFiles FolderFiles
+	// MayGive and HeldBack say what may be given and told now (access.go):
+	// set by the assembly; nil gives nothing and holds every file.
+	MayGive  MayGive
+	HeldBack HeldBack
 	// FindFiles are the files a background line asks about (step 3.4):
 	// set by the assembly; nil asks about none.
 	FindFiles FindFiles
@@ -92,6 +96,9 @@ type Extensions struct {
 	// ChooserRows are the rows of a folder or file field's chooser (board
 	// 205): set by the assembly; nil opens none.
 	ChooserRows ChooserRows
+	// Market is what the registry asks of the marketplace's sources
+	// (marketplace.go): set by the assembly.
+	Market Marketplace
 
 	look job.Periodic
 	revs event.Sequence
@@ -105,14 +112,18 @@ type Extensions struct {
 	// previews are the formats the extensions make the pictures of, and
 	// their background lines (previewformats.go, previewline.go).
 	previews previewers
-	// market is the marketplace's sources in this run (market.go); its
-	// client is nil before UseMarket, when no source is reached.
-	market marketRun
 	// dialogs are the views of commands' last replies kept for their
 	// dialogs (dialogs.go).
 	dialogs dialogs
 
-	installing sync.Mutex // one add, update or go back at a time (add.go, versions.go)
+	installing sync.Mutex // one add, update, go back, agreement or removal at a time (add.go, versions.go)
+	// writing is held shared while a reply is written, from the look at
+	// what it may write (mayWrite) to the last write, and whole while a row
+	// is removed with what it found.
+	writing sync.RWMutex
+	// lines guards the list of the background lines switched on
+	// (KeyBackground), read, changed and written.
+	lines sync.Mutex
 
 	mu     sync.Mutex
 	held   map[string]*held
@@ -174,7 +185,7 @@ func (j extensionsJob) Start() {
 	j.x.look.Start()
 	j.x.find.begin()
 	j.x.previews.begin()
-	j.x.startDaily()
+	j.x.startMarket()
 }
 func (j extensionsJob) Kick() { j.x.look.Kick() }
 
@@ -185,7 +196,7 @@ func (j extensionsJob) Kick() { j.x.look.Kick() }
 // marker empty, and closes the log.
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
-	j.x.stopDaily()
+	j.x.stopMarket()
 	j.x.find.life.Stop() // before the tools stop
 	j.x.previews.life.Stop()
 	j.x.runs.stopAll()

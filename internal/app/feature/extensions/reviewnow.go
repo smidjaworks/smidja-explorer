@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/extensions"
 
 	c "reflib/internal/contracts"
@@ -55,6 +56,8 @@ func agreeingOf(next c.Extension) string {
 // agreeing is what ReviewNow named: anything changed since is refused, for
 // the owner to review again.
 func (x *Extensions) Agree(ctx context.Context, id string, ticked []string, agreeing string) error {
+	x.installing.Lock() // no version is swapped in meanwhile
+	defer x.installing.Unlock()
 	e, err := x.store.Extension(ctx, id)
 	if err != nil {
 		return storeError(err)
@@ -108,7 +111,7 @@ func (x *Extensions) agreed(ctx context.Context, e c.Extension) (c.Extension, []
 	}
 	r, err := readFolder(ctx, x.b.Files, e.Path)
 	if err != nil {
-		return e, nil, errRefused(extensions.CodeFileMissing, e.Path, err.Error())
+		return e, nil, apierr.ExtensionRefused(extensions.CodeFileMissing, e.Path, err.Error())
 	}
 	if r.checked.Refused() {
 		return e, nil, errFindings(r.checked.Findings)

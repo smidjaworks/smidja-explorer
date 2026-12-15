@@ -113,6 +113,18 @@ var broken = map[string]struct {
 		opts:  func(o *Options) { o.Timeouts = map[string]time.Duration{"view": 50 * time.Millisecond} },
 		want:  []string{"hook:view", "views"},
 	},
+	"a view with a block left out": {
+		setup: func(f *exttest.Fake) {
+			f.Script("view", exttest.Script{Reply: []byte(`{"protocol":1,"ok":{"id":"v","blocks":[{"type":"canvas","component":"nobody"}]}}`)})
+		},
+		want: []string{"views"},
+	},
+	"a command's view with a block left out": {
+		setup: func(f *exttest.Fake) {
+			f.Script("files.command", exttest.Script{Reply: []byte(`{"protocol":1,"ok":{"view":{"id":"v","blocks":[{"type":"canvas","component":"nobody"}]}}}`)})
+		},
+		want: []string{"views"},
+	},
 	"a reply off the schema": {
 		setup: func(f *exttest.Fake) {
 			f.Script("files.command", exttest.Script{Reply: []byte(`{"protocol":1,"ok":{"toast":"Done."}}`)})

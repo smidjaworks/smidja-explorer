@@ -3,8 +3,10 @@ package extensions
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
 
@@ -66,15 +68,21 @@ func (x *Extensions) handshake(ctx context.Context, id string) error {
 	}
 	start := x.now()
 	hello, err := client.Handshake(ctx)
-	x.logCall(Call{
-		At: start, Extension: id, Hook: extensions.Handshake, Result: result(err),
-		Ms: x.now().Sub(start).Milliseconds(), Got: int64(len(hello.Raw)),
-	})
+	x.logCall(x.handshakeCall(id, start, hello, err))
 	if err != nil {
 		x.handshakeFailed(ctx, id, err)
 		return errUnreachable(err)
 	}
 	return x.compare(ctx, e, hello)
+}
+
+// handshakeCall is the call log's line of a handshake with id begun at
+// start, which hello or err ended now.
+func (x *Extensions) handshakeCall(id string, start time.Time, hello call.Hello, err error) Call {
+	return Call{
+		At: start, Extension: id, Hook: extensions.Handshake, Result: result(err),
+		Ms: x.now().Sub(start).Milliseconds(), Got: int64(len(hello.Raw)),
+	}
 }
 
 // handshakeFailed notes a handshake that failed: another app's manifest,
@@ -109,22 +117,22 @@ func (x *Extensions) handshakeFailed(ctx context.Context, id string, err error) 
 // (Agree), and the handshake is not made.
 func (x *Extensions) checkFile(ctx context.Context, e c.Extension) error {
 	raw, err := extensions.ReadManifest(folderFiles{ctx: ctx, files: x.b.Files, dir: e.Path})
+	if ctx.Err() != nil {
+		return ctx.Err() // given up: nothing is known of the file
+	}
 	if err != nil {
 		x.with(e.ID, func(h *held) { h.reach, h.failure, h.code = api.ExtensionNotReachable, extensions.CodeFileMissing, "" })
 		x.changed(nil)
-		return errRefused(extensions.CodeFileMissing, e.Path, err.Error())
+		return apierr.ExtensionRefused(extensions.CodeFileMissing, e.Path, err.Error())
 	}
 	changed := sum(raw) != e.ManifestSHA256
 	x.with(e.ID, func(h *held) { h.changed = changed })
 	if !changed {
 		return nil
 	}
-	if e.On {
-		if err := x.store.SetExtensionOn(ctx, e.ID, false); err != nil {
-			return storeError(err)
-		}
+	if err := x.turnOff(ctx, e.ID); err != nil {
+		return storeError(err)
 	}
-	x.stopTool(e.ID)
 	x.changed(nil)
 	return errChanged(e.ID)
 }
@@ -147,7 +155,7 @@ func (x *Extensions) compare(ctx context.Context, e c.Extension, hello call.Hell
 			h.served, h.servedRaw, h.reach, h.failure, h.code = nil, nil, reach, string(call.KindInvalid), refusal.Code
 		})
 		x.changed(nil)
-		return errRefused(refusal.Code, refusal.Path, refusal.Detail)
+		return apierr.ExtensionRefused(refusal.Code, refusal.Path, refusal.Detail)
 	}
 	x.with(e.ID, func(h *held) {
 		h.served, h.servedRaw = &served, hello.Raw

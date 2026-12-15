@@ -4,9 +4,9 @@
 // permissions already given kept and a new one left unticked (board 192),
 // Cancel drops every download. Nothing updates without it.
 
-import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { ApiError, ExtensionReview, MarketUpdate } from "./api";
+import { dialogSignal, turns } from "./dialogsession";
 import { marketChange } from "./market";
 import { offered, updates } from "./marketupdates";
 
@@ -23,7 +23,7 @@ export interface ReviewAll {
   done: number;
   busy: boolean;
 }
-export const reviewAll = signal<ReviewAll | null>(null);
+export const reviewAll = dialogSignal<ReviewAll>();
 
 /** Downloads one update and reviews it; a refusal stays on its item. */
 async function reviewOne(item: ReviewAllItem): Promise<ReviewAllItem> {
@@ -36,7 +36,7 @@ async function reviewOne(item: ReviewAllItem): Promise<ReviewAllItem> {
 }
 
 /** Which Review all is open: a loop of an earlier one, cancelled meanwhile, writes nothing into a newer one. */
-let session = 0;
+const sessions = turns();
 
 /** Drops a download Go holds; one already gone is no matter. */
 async function drop(u: MarketUpdate): Promise<void> {
@@ -56,47 +56,49 @@ export async function startReviewAll(): Promise<void> {
   if (reviewAll.value !== null) return;
   const list = (updates.value?.updates ?? []).filter(offered);
   if (list.length === 0) return;
-  const mine = ++session;
+  sessions.next();
+  const mine = sessions.mine();
   reviewAll.value = { items: list.map((update) => ({ update, review: null, error: null })), done: 0, busy: true };
   for (const [i, update] of list.entries()) {
     const item: ReviewAllItem = await reviewOne({ update, review: null, error: null });
     const now: ReviewAll | null = reviewAll.value;
-    if (now === null || session !== mine) {
+    if (now === null || !mine()) {
       if (!heldNow(update)) await drop(update); // cancelled meanwhile: its download dropped too
       return;
     }
     reviewAll.value = { ...now, items: now.items.map((x, n) => (n === i ? item : x)), done: i + 1 };
   }
   const end = reviewAll.value;
-  if (end !== null && session === mine) reviewAll.value = { ...end, busy: false };
+  if (end !== null && mine()) reviewAll.value = { ...end, busy: false };
 }
 
 /** The items downloaded and ready to install. */
 export const ready = (r: ReviewAll): ReviewAllItem[] => r.items.filter((x) => x.review !== null);
 
-/** Update: each one reviewed installed, a new permission left unticked. One refused stops the rest, whose downloads are dropped. */
+/** Update: each one reviewed installed, a new permission left unticked. One refused stops the rest, whose downloads are dropped; so does Cancel. */
 export async function confirmReviewAll(): Promise<void> {
   const r = reviewAll.value;
   if (r === null || r.busy) return;
-  const mine = session;
+  const mine = sessions.mine();
   reviewAll.value = { ...r, busy: true };
   const items = ready(r);
   let installed = 0;
   const ok = await marketChange(async () => {
     for (const x of items) {
+      if (!mine()) return; // cancelled meanwhile: Cancel dropped the rest
       await api.installMarketItem(x.update.source, x.update.name, []);
       installed++;
     }
   });
   if (!ok) for (const x of items.slice(installed)) await drop(x.update);
-  if (session === mine) reviewAll.value = null;
+  if (mine()) reviewAll.value = null;
 }
 
 /** Cancel: every download dropped, the updates they held forgotten. */
 export async function cancelReviewAll(): Promise<void> {
   const r = reviewAll.value;
   reviewAll.value = null;
-  session++;
+  sessions.next();
   if (r === null) return;
   await marketChange(async () => {
     for (const x of r.items) await api.cancelMarketItem(x.update.source, x.update.name);

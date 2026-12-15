@@ -14,7 +14,7 @@ import (
 // line spends no call's turn on them. Give checks each file again, as
 // for any call.
 func (k *Core) extensionFindFiles(ctx context.Context, scope []c.DirID) ([]c.FileID, error) {
-	s, err := k.scope(ctx, false)
+	s, err := k.extensionScope(ctx)
 	if err != nil {
 		return nil, err
 	}

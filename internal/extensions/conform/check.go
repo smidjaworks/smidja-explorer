@@ -3,11 +3,14 @@ package conform
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
 
+	"reflib/internal/conv"
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/blocks"
 	"reflib/internal/extensions/call"
 	"reflib/internal/loopback"
 )
@@ -80,7 +83,7 @@ func Check(ctx context.Context, address string, o Options) []Result {
 	out := []Result{handshake(hello.Manifest)}
 	out = append(out, r.hooks()...)
 	out = append(out, r.events()...)
-	return append(out, r.badRequest(), r.unknown(), r.key(), r.retry(), r.views())
+	return append(out, r.badRequest(), r.unknown(), r.key(), r.retry(), r.drawn())
 }
 
 // client is a client of address sending key.
@@ -99,7 +102,8 @@ type run struct {
 	address string
 	o       Options
 	viewErr error
-	dialog  *dialog // the first view a command's reply carried
+	views   []returned // the views the tool returned, to draw
+	dialog  *dialog    // the first view a command's reply carried
 }
 
 // handshake checks what the schema cannot: every text resolved, in English
@@ -150,9 +154,12 @@ func (r *run) hook(h string) Result {
 	if err != nil {
 		return Result{Check: CheckHook, Hook: h, Status: Fail, Detail: err.Error()}
 	}
-	_, err = call.Do[any, json.RawMessage](r.ctx, r.c, call.Call[any]{Hook: h, Data: d})
+	rep, err := call.Do[any, json.RawMessage](r.ctx, r.c, call.Call[any]{Hook: h, Data: d})
 	if h == extensions.HookView {
 		r.viewErr = err
+		if err == nil {
+			r.views = append(r.views, returned{from: "the place " + r.m.Places[0].ID, in: r.m.Places[0].In, view: rep})
+		}
 	}
 	if f := call.AsFailure(err); f != nil && !acceptable(f) {
 		return failed(CheckHook, h, err)
@@ -165,17 +172,44 @@ func acceptable(f *call.Failure) bool {
 	return f.Kind == call.KindError && f.Code != extensions.CodeInternal && f.Code != extensions.CodeUnsupported
 }
 
-// views checks the view the tool returned. The schema has checked it;
-// drawing it, every block known and labelled, is the blocks' package's,
-// added with it (step 4.1).
-func (r *run) views() Result {
-	switch {
-	case !slices.Contains(r.m.Hooks, extensions.HookView):
-		return Result{Check: CheckViews, Status: Skip, Detail: "view is not served"}
-	case r.viewErr != nil:
+// returned is a view the tool returned: from where, and the kind of place
+// it is drawn in.
+type returned struct {
+	from, in string
+	view     json.RawMessage
+}
+
+// drawn checks that every view returned draws whole, as the app draws it
+// (blocks.Check): no block left out and no label missing. The schema has
+// checked each already.
+func (r *run) drawn() Result {
+	if r.viewErr != nil {
 		return failed(CheckViews, extensions.HookView, r.viewErr)
 	}
-	return Result{Check: CheckViews, Status: Pass, Detail: "checked against the schema"}
+	if len(r.views) == 0 {
+		return Result{Check: CheckViews, Status: Skip, Detail: "no view was returned"}
+	}
+	for _, v := range r.views {
+		_, problems, err := blocks.Check(v.view, r.env(v.in))
+		if err == nil && len(problems) > 0 {
+			err = errors.New(problems[0].String())
+		}
+		if err != nil {
+			return Result{Check: CheckViews, Status: Fail, Detail: "the view of " + v.from + ": " + err.Error()}
+		}
+	}
+	return Result{Check: CheckViews, Status: Pass, Detail: "every view returned draws whole"}
+}
+
+// env is what a view in a place of the kind in is checked against: the
+// manifest's components, and a library that has every file and tag the tool
+// names, as there is none here to ask.
+func (r *run) env(in string) blocks.Env {
+	every := func(refs []int64) map[int64]bool { return conv.Set(refs) }
+	return blocks.Env{
+		Place: in, Library: every, Scope: every, Tags: func(names []string) map[string]bool { return conv.Set(names) },
+		Components: conv.Map(r.m.Components, func(k extensions.Component) string { return k.ID }), InlineHTML: true,
+	}
 }
 
 // failed is a failing result of check from err.

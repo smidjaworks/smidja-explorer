@@ -7,6 +7,8 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+
+	"reflib/cmd/internal/sibling"
 )
 
 // moduleRoot is this module's root, seen from the test's folder.
@@ -48,11 +50,11 @@ func TestTheCopiesAreTheSharedFiles(t *testing.T) {
 // saying why.
 func sharedAt(t *testing.T, commit string) string {
 	t.Helper()
-	from, err := findShared(moduleRoot)
+	from, err := sibling.Find(moduleRoot, sharedName)
 	if err != nil {
 		t.Skip(err)
 	}
-	head, err := gitHead(from)
+	head, err := sibling.Head(from)
 	if err != nil {
 		t.Skipf("%s is not a repository git can read: %v", from, err)
 	}

@@ -2,8 +2,12 @@ package extensions
 
 import (
 	"context"
+	"errors"
+	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/conv"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/runtime"
 	"reflib/internal/platform/program"
@@ -54,15 +58,20 @@ func where(e c.Extension) runtime.Where {
 }
 
 // checkRun checks the runtime of e's run now and holds what it found,
-// with the command it would start with ("" when not ready).
-func (x *Extensions) checkRun(ctx context.Context, e c.Extension, run toolRun) (runtime.Result, string) {
+// with the command it would start with ("" when not ready). One given up
+// (ctx ended) is an error and holds nothing: it says nothing of the
+// runtime.
+func (x *Extensions) checkRun(ctx context.Context, e c.Extension, run toolRun) (runtime.Result, string, error) {
 	res := runtime.Check(ctx, x.b.Plat, run.Run, where(e))
+	if err := ctx.Err(); err != nil {
+		return res, "", err
+	}
 	shown := ""
 	if res.OK() {
 		shown, _ = runtime.Shown(run.Run, res, where(e), e.ID) // ready, so it builds
 	}
 	x.with(e.ID, func(h *held) { h.run, h.command = &res, shown })
-	return res, shown
+	return res, shown, nil
 }
 
 // shownOf is the command id's tool was last checked to start with.
@@ -73,31 +82,62 @@ func (x *Extensions) shownOf(id string) string {
 }
 
 // consented checks e's runtime and compares its command and program with
-// those agreed to: a runtime not ready is refused; a change turns e off
+// those agreed to: a runtime not ready, or a program it needs that is not
+// there, is refused; a change turns e off
 // until Agree agrees again.
 func (x *Extensions) consented(ctx context.Context, e c.Extension, run toolRun) (runtime.Result, error) {
-	res, shown := x.checkRun(ctx, e, run)
+	res, shown, err := x.checkRun(ctx, e, run)
+	if err != nil {
+		return res, err
+	}
 	if !res.OK() {
 		x.with(e.ID, func(h *held) { h.reach = api.ExtensionNeedsRuntime })
 		x.changed(nil)
 		return res, errRuntime(e.ID, res)
 	}
+	if err := x.programsThere(e); err != nil {
+		return res, err
+	}
 	sum, err := programSum(ctx, x.b.Files, e.Path, run.manifest)
+	if ctx.Err() != nil {
+		return res, ctx.Err()
+	}
 	if err != nil {
-		return res, errRefused(extensions.CodeFileMissing, e.Path, err.Error())
+		return res, apierr.ExtensionRefused(extensions.CodeFileMissing, e.Path, err.Error())
 	}
 	if shown == e.Command && sum == e.ProgramSHA256 {
 		return res, nil
 	}
 	logger.Warn("an extension's command or program changed: off until agreed again", "extension", e.ID)
-	if e.On {
-		if err := x.store.SetExtensionOn(ctx, e.ID, false); err != nil {
-			return res, storeError(err)
-		}
+	if err := x.turnOff(ctx, e.ID); err != nil {
+		return res, storeError(err)
 	}
 	x.with(e.ID, func(h *held) { h.changed = true })
 	x.changed(nil)
 	return res, errChanged(e.ID)
+}
+
+// programsThere refuses e when a program its manifest needs
+// (needs.programs) is not on PATH; none is run. What is missing is shown
+// as what a tool says it lacks.
+func (x *Extensions) programsThere(e c.Extension) error {
+	m, err := agreedManifest(e)
+	if err != nil {
+		return storeError(err)
+	}
+	if m.Needs == nil {
+		return nil
+	}
+	missing := runtime.MissingPrograms(x.b.Plat, m.Needs.Programs, nil)
+	if len(missing) == 0 {
+		return nil
+	}
+	x.with(e.ID, func(h *held) {
+		h.reach = api.ExtensionUnavailable
+		h.needs = conv.Map(missing, func(p string) extensions.Need { return extensions.Need{What: p} })
+	})
+	x.changed(nil)
+	return errStart(e.ID, whyNeeds, errors.New("not on PATH: "+strings.Join(missing, ", ")))
 }
 
 // agreeCommand sets the command e's tool starts with now as the one
@@ -107,7 +147,7 @@ func (x *Extensions) agreeCommand(ctx context.Context, e c.Extension) c.Extensio
 	if !ok {
 		return e
 	}
-	if res, shown := x.checkRun(ctx, e, run); res.OK() {
+	if res, shown, err := x.checkRun(ctx, e, run); err == nil && res.OK() {
 		e.Command = shown
 	}
 	return e

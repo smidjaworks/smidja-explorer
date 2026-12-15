@@ -27,18 +27,16 @@ import { ExtensionsMore, ExtensionsStarters, startersShown } from "./ExtensionsM
 import { TrustLine } from "./ExtensionsTrust";
 import { installedSummary, rowLine, rowState } from "./installedText";
 import { MenuAt } from "./MenuAt";
-import { RefusedBanner } from "./RefusedBanner";
 import { TabFailed } from "./ToolTab";
 
 /** Under this width a row drops its line (board 227). */
 const NARROW_PX = BREAK_NARROW;
 
-/** Installed: the refusals, the head, and the list or the empty state once the list is read. */
+/** Installed: the head, and the list or the empty state once the list is read. */
 export function ExtensionsInstalled(): JSX.Element {
   const l = x.list.value;
   return (
     <>
-      <RefusedBanner title={t("ext.refused")} error={x.refused.value} onDismiss={x.dismiss} />
       {x.failed.value ? (
         <TabFailed title={t("ext.failed")} error={x.failed.value} onRetry={() => void x.load()} />
       ) : null}
@@ -181,7 +179,7 @@ function InstalledRow({ e, narrow }: InstalledRowProps): JSX.Element {
         checked: e.on,
         label: t("extab.row.switch", { name }),
         onChange: (on) => void x.switchOne(e.id, on),
-        ...(allOn && e.off !== "revoked" ? {} : { disabled: true, reason: t("extab.row.switchLocked") }),
+        ...(switchable(e) ? {} : { disabled: true, reason: t("extab.row.switchLocked") }),
       }}
       action={t("extab.row.open")}
       onAction={() => x.open(e.id)}
@@ -212,7 +210,10 @@ export interface RowMenuViewProps {
   onClose: () => void;
 }
 
-/** A row's menu (board 189, 8): Open, Switch on or off (greyed while all are off), Remove…. */
+/** Whether an extension's own switch may be used: not while all are off, nor once its version or its key was revoked. */
+const switchable = (e: Extension): boolean => x.allOn.value && e.off !== "revoked";
+
+/** A row's menu (board 189, 8): Open, Switch on or off (greyed as the row's switch is), Remove…. */
 function RowMenuView({ menu, onClose }: RowMenuViewProps): JSX.Element {
   const { e } = menu;
   const items: MenuEntry<RowAction>[] = [
@@ -220,14 +221,14 @@ function RowMenuView({ menu, onClose }: RowMenuViewProps): JSX.Element {
     {
       value: "switch",
       label: t(e.on ? "ext.menu.switchOff" : "ext.menu.switchOn"),
-      ...(x.allOn.value ? {} : { disabled: true }),
+      ...(switchable(e) ? {} : { disabled: true }),
     },
     "-",
     { value: "remove", label: t("ext.menu.remove"), danger: true },
   ];
   const act = (a: RowAction): void => {
     if (a === "open") x.open(e.id);
-    else if (a === "switch" && x.allOn.value) void x.switchOne(e.id, !e.on);
+    else if (a === "switch") void x.switchOne(e.id, !e.on);
     else x.startRemove(e.id);
   };
   return <MenuAt at={menu.at} label={x.nameOf(e)} items={items} onSelect={act} onClose={onClose} />;

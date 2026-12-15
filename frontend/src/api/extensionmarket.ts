@@ -15,7 +15,7 @@ import type {
   MarketNotes,
   MarketVersion as MarketVersionDTO,
 } from "../../bindings/reflib/internal/api/models";
-import * as MarketService from "../../bindings/reflib/internal/app/feature/extensions/extensionmarketservice";
+import * as MarketService from "../../bindings/reflib/internal/app/feature/extensionmarket/extensionmarketservice";
 import { extensionOf, reviewOf, textOf, type Extension, type ExtensionReview, type ExtensionText } from "./extensions";
 import { on } from "./internal";
 

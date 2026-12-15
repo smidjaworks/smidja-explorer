@@ -191,7 +191,7 @@ func (x *Extensions) giveShown(ctx context.Context, d *dialog, e c.Extension) ([
 	}
 	grant := grantOf(e.Granted)
 	if !d.place.WantsPreview {
-		grant = slices.DeleteFunc(slices.Clone(grant), func(p string) bool { return p == extensions.PermPreview })
+		grant = withoutPreview(grant)
 	}
 	given, err := x.Give(ctx, ScopeOf(e.Scope).Folders, grant, []c.FileID{d.file})
 	if err != nil || len(given) == 0 || given[0].Held {
@@ -205,40 +205,54 @@ func (x *Extensions) giveShown(ctx context.Context, d *dialog, e c.Extension) ([
 	return given[:1], nil
 }
 
-// stillGiven gives the viewer's file to a place's press again, as the
-// grant, the never-send rules and the extension's folders let it now: a
-// press about a file no longer given is refused, nothing sent. Another
-// place's press needs no file.
+// stillGiven says whether the viewer's file may still be given to a
+// place's press, by the never-send rules and the extension's folders now
+// (MayGive; nothing is made of the file): a press about a file no longer
+// given is refused, nothing sent. Another place's press needs no file.
 func (x *Extensions) stillGiven(ctx context.Context, d *dialog, e c.Extension) error {
 	if d.in != blocks.PlaceViewer {
 		return nil
 	}
-	given, err := x.giveShown(ctx, d, e)
+	ok, err := x.mayBeGiven(ctx, e, d.file)
 	if err != nil {
 		return err
 	}
-	if len(given) == 0 || given[0].Held {
+	if !ok {
+		d.setFiles(nil, nil) // no longer the place's: neither named nor written
 		return errNoFiles(e.ID, d.place.ID)
 	}
+	d.setFiles([]int64{int64(d.file)}, []c.FileID{d.file})
 	return nil
 }
 
-// runFromPlace makes an action's run under ctx, a press's: source.find on
-// the viewer's file, as Find source online asks (sources.claim needed),
-// then the place asked again, its view in out. A file that is no longer
+// takesRun says whether the run an action's reply asks for is made:
+// source.find, served, from the viewer's part, with sources.claim granted.
+// One that is not leaves the rest of the reply as it is; one not granted is
+// among what w refused.
+func (x *Extensions) takesRun(d *dialog, w *replyWriter, run string) bool {
+	if run == "" {
+		return false
+	}
+	if run != extensions.HookSourceFind || d.in != blocks.PlaceViewer || !slices.Contains(w.m.Hooks, extensions.HookSourceFind) {
+		logger.Info("an action's run is not taken", "extension", d.ext, "place", d.in, "run", run)
+		return false
+	}
+	if !extensions.Allowed(w.grant, extensions.PermClaim) {
+		x.denied(w, extensions.PermClaim)
+		return false
+	}
+	return true
+}
+
+// runFromPlace makes an action's run (takesRun) under ctx, a press's:
+// source.find on the viewer's file, as Find source online asks, then the
+// place asked again, its view in out. A file that is no longer
 // given (held back, or outside the extension's folders now) is not asked
 // about, and the view stays.
-func (x *Extensions) runFromPlace(ctx context.Context, d *dialog, e c.Extension, m extensions.Manifest, run string, out *api.ExtensionActReply) error {
-	if run != extensions.HookSourceFind || d.in != blocks.PlaceViewer || !slices.Contains(m.Hooks, extensions.HookSourceFind) {
-		logger.Info("an action's run is not taken", "extension", d.ext, "place", d.in, "run", run)
-		return nil
-	}
+func (x *Extensions) runFromPlace(ctx context.Context, d *dialog, e c.Extension, m extensions.Manifest, out *api.ExtensionActReply) error {
 	r := findRun(ctx, e, m, reasonAsked)
-	if !extensions.Allowed(r.grant, extensions.PermClaim) {
-		return errDenied(e.ID, extensions.PermClaim)
-	}
 	err := x.findOne(r, []c.FileID{d.file})
-	x.readAgain(r)
+	x.readAgain(ctx, r.replyWriter)
 	if err != nil {
 		return actFailed(out, err)
 	}

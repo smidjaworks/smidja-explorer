@@ -2,6 +2,7 @@ package extensions
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -172,7 +173,7 @@ func (x *Extensions) pace(ctx context.Context, s *findState) bool {
 // askOne asks about one file: next says the line goes on to the next file,
 // ok false that ctx ended.
 func (x *Extensions) askOne(ctx context.Context, s *findState, id c.FileID) (next, ok bool) {
-	sentBefore := s.run.files
+	sentBefore := s.run.sent
 	err := x.findOne(s.run, []c.FileID{id})
 	x.readFound(s, rereadEvery)
 	if ctx.Err() != nil {
@@ -180,7 +181,7 @@ func (x *Extensions) askOne(ctx context.Context, s *findState, id c.FileID) (nex
 	}
 	if err == nil {
 		s.unreachable = 0
-		if s.run.files == sentBefore { // held back by the never-send rules, or outside the scope now
+		if s.run.sent == sentBefore { // held back by the never-send rules, or outside the scope now
 			s.skip[id] = true
 		}
 		return true, true
@@ -190,7 +191,7 @@ func (x *Extensions) askOne(ctx context.Context, s *findState, id c.FileID) (nex
 		logger.Debug("a background source.find failed", "extension", s.plan.e.ID, "file", id, "err", err)
 		s.skip[id] = true
 		s.line.Failed(1)
-		return true, true
+		return true, wait == 0 || waitLine(ctx, s.line, wait)
 	}
 	return false, waitLine(ctx, s.line, wait)
 }
@@ -207,11 +208,15 @@ func (x *Extensions) answeredNow(ctx context.Context, s *findState, id c.FileID)
 }
 
 // waitAfter is how long a line waits before it asks about the same file
-// again after err; again is false for a failure of the file, passed over.
-// unreachable counts the tries in a row that found the tool not reachable.
+// again after err, or, again false for a failure of the file, before it
+// goes on to the next. unreachable counts the tries in a row that found
+// the tool not reachable.
 func (t findTimes) waitAfter(unreachable *int, err error) (wait time.Duration, again bool) {
 	f := call.AsFailure(err)
+	var own *fileError
 	switch {
+	case errors.As(err, &own): // the tool is not to blame: the file is passed over, and the app given time
+		return t.retry, false
 	case f != nil && f.Kind == call.KindError && f.Code == extensions.CodeRateLimited:
 		return orWait(f.RetryAfter, t.unreachable), true
 	case f != nil && f.Kind == call.KindError && f.Code == extensions.CodeUnavailable:
@@ -250,6 +255,6 @@ func (x *Extensions) readFound(s *findState, most int) {
 	if len(s.run.reread) == 0 || len(s.run.reread) < most {
 		return
 	}
-	x.readAgain(s.run)
+	x.readAgain(s.run.ctx, s.run.replyWriter)
 	s.run.reread = nil
 }

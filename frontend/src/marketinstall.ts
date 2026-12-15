@@ -12,6 +12,7 @@ import * as api from "./api";
 import type { ExtensionReview, MarketItemDetails } from "./api";
 import { reviewInstalled } from "./extensiondialogs";
 import { openUpdate } from "./extensionupdates";
+import { whenFree } from "./dialogsession";
 import { live } from "./live";
 import { item, marketChange } from "./market";
 
@@ -61,7 +62,7 @@ export const dropFailed = (): void => {
   failed.value = null;
 };
 
-/** Downloads a version ("" the one offered) and opens its review; a refusal shows in the section. */
+/** Downloads a version ("" the one offered) and opens its review; a refusal shows over the tab. One runs at a time: the others are locked meanwhile (otherInstalling). */
 export async function install(source: string, name: string, version = ""): Promise<boolean> {
   if (installing.value !== null) return false;
   const before = failed.value;
@@ -73,6 +74,7 @@ export async function install(source: string, name: string, version = ""): Promi
       const review = await download(source, name, version);
       if (review === null) return;
       if (review.case !== "new") {
+        await whenFree();
         openUpdate(review, { source, name });
         return;
       }
@@ -101,6 +103,10 @@ export async function cancelInstall(): Promise<void> {
 /** Whether this item's package is on its way. */
 export const isInstalling = (source: string, name: string): boolean =>
   installing.value?.source === source && installing.value.name === name;
+
+/** Whether another item's package is on its way: this one cannot be installed until it ends. */
+export const otherInstalling = (source: string, name: string): boolean =>
+  installing.value !== null && !isInstalling(source, name);
 
 /** The bytes of the download under way, as Go tells them. */
 function heard(d: api.MarketDownload): void {

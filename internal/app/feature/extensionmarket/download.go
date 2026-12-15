@@ -1,4 +1,4 @@
-package extensions
+package extensionmarket
 
 import (
 	"context"
@@ -27,10 +27,9 @@ const downloadTellEvery = 150 * time.Millisecond
 var errDownloadCanceled = errors.New("the download was cancelled")
 
 // downloading is download under a context Cancel can stop.
-func (x *Extensions) downloading(ctx context.Context, source, indexURL, name string, v market.Version) ([]byte, error) {
+func (m *Market) downloading(ctx context.Context, source, indexURL, name string, v market.Version) ([]byte, error) {
 	ctx, stop := context.WithCancelCause(ctx)
 	key := pendingKey(source, name)
-	m := &x.market
 	m.mu.Lock()
 	m.downloads[key] = stop
 	m.mu.Unlock()
@@ -40,13 +39,12 @@ func (x *Extensions) downloading(ctx context.Context, source, indexURL, name str
 		m.mu.Unlock()
 		stop(nil)
 	}()
-	return x.download(ctx, source, indexURL, name, v)
+	return m.download(ctx, source, indexURL, name, v)
 }
 
 // stopDownload stops the download of name from source, if one is under
 // way, and drops what one cut short got.
-func (x *Extensions) stopDownload(source, name string) {
-	m := &x.market
+func (m *Market) stopDownload(source, name string) {
 	key := pendingKey(source, name)
 	m.mu.Lock()
 	stop := m.downloads[key]
@@ -69,8 +67,7 @@ type cutDownload struct {
 
 // takeCut is what an earlier try of the same package got, taken; nil for
 // none.
-func (x *Extensions) takeCut(source, name string, v market.Version) []byte {
-	m := &x.market
+func (m *Market) takeCut(source, name string, v market.Version) []byte {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	cut := m.cut
@@ -83,12 +80,11 @@ func (x *Extensions) takeCut(source, name string, v market.Version) []byte {
 
 // keepCut keeps what a download its source stopped answering got, in
 // place of any kept before.
-func (x *Extensions) keepCut(source, name string, v market.Version, err error) {
+func (m *Market) keepCut(source, name string, v market.Version, err error) {
 	var e *reach.Error
 	if !errors.As(err, &e) || e.Code != reach.FailedUnreachable || len(e.Got) == 0 {
 		return
 	}
-	m := &x.market
 	m.mu.Lock()
 	m.cut = &cutDownload{key: pendingKey(source, name), sha256: v.SHA256, got: e.Got}
 	m.mu.Unlock()
@@ -96,7 +92,7 @@ func (x *Extensions) keepCut(source, name string, v market.Version, err error) {
 
 // toldDownload is the progress of a download of size bytes, told to the
 // UI at most every downloadTellEvery, and always at its end.
-func (x *Extensions) toldDownload(source, name string, size int64) reach.Progress {
+func (m *Market) toldDownload(source, name string, size int64) reach.Progress {
 	var mu sync.Mutex
 	var last time.Time
 	return func(got int64) {
@@ -108,7 +104,7 @@ func (x *Extensions) toldDownload(source, name string, size int64) reach.Progres
 		}
 		mu.Unlock()
 		if due {
-			x.b.Send(api.EvMarketDownload, api.MarketDownload{Source: source, Name: name, Got: got, Size: size})
+			m.b.Send(api.EvMarketDownload, api.MarketDownload{Source: source, Name: name, Got: got, Size: size})
 		}
 	}
 }

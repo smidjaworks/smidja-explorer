@@ -158,6 +158,8 @@ describe("weighed", () => {
     ring["self"] = ring;
     expect(weighed({ a: 1 }, 7)).toBe("ok");
     expect(weighed({ a: 1 }, 6)).toBe("limit");
+    expect(weighed("ěě", 5)).toBe("limit"); // six bytes, as Go counts
+    expect(weighed("ěě", 6)).toBe("ok");
     expect(weighed(undefined, 4)).toBe("ok");
     expect(weighed(ring, 100)).toBe("invalid");
     expect(weighed(1n, 100)).toBe("invalid");

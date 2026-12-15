@@ -104,3 +104,11 @@ type Run struct {
 type Needs struct {
 	Programs []string `json:"programs,omitempty"`
 }
+
+// KeptManifest is the manifest the store keeps as raw: checked before it
+// was kept, so it is only read here.
+func KeptManifest(raw json.RawMessage) (Manifest, error) {
+	var m Manifest
+	err := json.Unmarshal(raw, &m)
+	return m, err
+}

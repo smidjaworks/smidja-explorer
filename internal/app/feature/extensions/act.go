@@ -1,6 +1,7 @@
 package extensions
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -24,7 +25,7 @@ import (
 // made first, under base.AsExtension, as one step of undo named after the
 // extension and the action, as a command's replies are (replies.go); then
 // its run (source.find on the viewer's file, then the place shown again),
-// view, patch or close (a dialog's only) taken. A dialog's presses go one
+// or, with none the app takes, its view, patch or close (a dialog's only). A dialog's presses go one
 // at a time, each on the view the one before left; one, waiting or sent,
 // ends when its caller gives up or the dialog closes (the place is
 // hidden), a reply then dropped; the writes, once begun, are made whole,
@@ -50,7 +51,7 @@ func (x *Extensions) Act(ctx context.Context, req api.ExtensionAct) (api.Extensi
 	ctx, cancel := pressContext(ctx, d)
 	defer cancel()
 	scope, view := ScopeOf(e.Scope).Folders, d.current()
-	checks, values := x.checkValues(ctx, d, scope, view, req)
+	checks, values, named := x.checkValues(ctx, d, scope, view, req)
 	if len(checks) > 0 {
 		out.Checks = checks
 		return out, nil
@@ -59,6 +60,9 @@ func (x *Extensions) Act(ctx context.Context, req api.ExtensionAct) (api.Extensi
 		return out, err
 	}
 	a, err := x.callAction(ctx, d, view, pressOf(view, req), values)
+	if sent(err) {
+		x.recordNamed(ctx, d, named)
+	}
 	if err != nil {
 		return out, actFailed(&out, err)
 	}
@@ -67,10 +71,11 @@ func (x *Extensions) Act(ctx context.Context, req api.ExtensionAct) (api.Extensi
 		return out, nil
 	}
 	w := x.actWrite(context.WithoutCancel(ctx), d, e, m, view, req.Action, a)
-	out.Written, out.Refused = x.writtenOf(w)
-	if a.rep.Run != "" && d.in != extensions.PlaceDialog {
-		said(a.rep, &out)
-		return out, x.runFromPlace(ctx, d, e, m, a.rep.Run, &out)
+	runs := x.takesRun(d, w, a.rep.Run)
+	out.Written, out.Refused = w.written(), w.refused
+	said(a.rep, &out)
+	if runs {
+		return out, x.runFromPlace(ctx, d, e, m, &out)
 	}
 	x.takeReply(ctx, d, scope, view, a.rep, &out)
 	return out, nil
@@ -182,47 +187,29 @@ func actFailed(out *api.ExtensionActReply, err error) error {
 }
 
 // actWrite makes the reply's writes under ctx: its tags and claims, each
-// of a file the run gave and still inside the extension's folders, in a
+// of a file the place gave and still inside the extension's folders, in a
 // step of undo named after the extension and the action's label.
-func (x *Extensions) actWrite(ctx context.Context, d *dialog, e c.Extension, m extensions.Manifest, view blocks.View, action string, a acted) *commandRun {
-	en := map[string]string{extensions.English: labelOf(view, action)}
-	r := runFor(ctx, e, m, extensions.HookAction)
-	r.id, r.key, r.cmd = a.call, d.key, extensions.Command{ID: d.cmd.ID, Label: extensions.Localised{Text: en}}
+func (x *Extensions) actWrite(ctx context.Context, d *dialog, e c.Extension, m extensions.Manifest, view blocks.View, action string, a acted) *replyWriter {
 	named := writeRefs(a.rep)
-	given := x.inScopeNow(ctx, e.ID, slices.DeleteFunc(slices.Clone(named), func(f c.FileID) bool { return !d.gave(f) }))
-	r.batches = [][]c.FileID{named}
-	ctx = base.AsExtension(ctx, e.ID, a.call)
-	if t := a.rep.Tags; t != nil {
-		x.writePairs(ctx, r, given, t.Add, extensions.PermTagsAdd)
-		x.writePairs(ctx, r, given, t.Remove, extensions.PermTagsRemove)
-	}
+	w := writerFor(e, m, extensions.HookAction)
+	w.call, w.label, w.planned = a.call, labelOf(view, action), len(named)
+	x.writing.RLock()
+	defer x.writing.RUnlock()
+	given := x.mayWrite(ctx, w, slices.DeleteFunc(slices.Clone(named), func(f c.FileID) bool { return !d.gave(f) }))
+	var claims []extensions.RefClaims
 	if cl := a.rep.Claims; cl != nil {
-		x.keepClaims(ctx, r, given, []extensions.RefClaims{*cl})
+		claims = append(claims, *cl)
 	}
-	x.readAgain(r)
-	x.closeWrite(r)
-	return r
+	x.writeReply(base.AsExtension(ctx, e.ID, a.call), w, given, a.rep.Tags, claims)
+	x.readAgain(ctx, w)
+	x.closeWrite(w)
+	return w
 }
 
-// inScopeNow are those of files inside the extension's folders as its row
-// says now, read again after the call: a scope set or a switch off during
-// it leaves none of the old folders' files to write to. None when the
-// extension is off or the files cannot be read.
-func (x *Extensions) inScopeNow(ctx context.Context, id string, files []c.FileID) map[c.FileID]bool {
-	if len(files) == 0 || x.RefsIn == nil {
-		return map[c.FileID]bool{}
-	}
-	e, err := x.store.Extension(ctx, id)
-	if err != nil || !e.On {
-		logger.Info("an action's writes are not made: the extension is gone or off", "extension", id, "err", err)
-		return map[c.FileID]bool{}
-	}
-	_, in, err := x.RefsIn(ctx, ScopeOf(e.Scope).Folders, files)
-	if err != nil {
-		logger.Error("read the files of an action's writes", "extension", id, "err", err)
-		return map[c.FileID]bool{}
-	}
-	return in
+// labelOf is the label of the action pressed, for the step of undo of its
+// writes; the id itself when no action item says one (a row's choose).
+func labelOf(v blocks.View, id string) string {
+	return cmp.Or(blocks.ActionLabel(v.Blocks, id), id)
 }
 
 // writeRefs are the files a reply's writes name, once each.
@@ -239,18 +226,10 @@ func writeRefs(rep extensions.ActionReply) []c.FileID {
 	return conv.Distinct(conv.Typed[c.FileID](refs))
 }
 
-// writtenOf is what an action's replies wrote and refused, as a run's.
-func (x *Extensions) writtenOf(r *commandRun) (api.ExtensionWritten, []api.ExtensionRefusal) {
-	var ran api.ExtensionRan
-	ran.Refused = []api.ExtensionRefusal{}
-	x.written(r, &ran)
-	return ran.Written, ran.Refused
-}
-
 // said puts what a reply says into out: its errors, its toast, what it
-// opens.
+// opens, the data for the place's canvases (canvas.go).
 func said(rep extensions.ActionReply, out *api.ExtensionActReply) {
-	out.Errors = rep.Errors
+	out.Errors, out.Data = rep.Errors, rep.Data
 	if rep.Toast != nil {
 		out.Toast = rep.Toast.Text
 	}
@@ -259,12 +238,10 @@ func said(rep extensions.ActionReply, out *api.ExtensionActReply) {
 	}
 }
 
-// takeReply takes the reply's view, patch or close, and what it says.
+// takeReply takes the reply's view, patch or close.
 func (x *Extensions) takeReply(ctx context.Context, d *dialog, scope []c.DirID, view blocks.View, rep extensions.ActionReply, out *api.ExtensionActReply) {
-	said(rep, out)
-	out.Data = rep.Data // handed to the place's canvases (canvas.go)
-	if rep.Run != "" || (rep.Close && d.in != extensions.PlaceDialog) {
-		logger.Info("an action's reply asked for what its place does not take", "extension", d.ext, "place", d.in, "run", rep.Run)
+	if rep.Close && d.in != extensions.PlaceDialog {
+		logger.Info("an action's reply closes what is no dialog", "extension", d.ext, "place", d.in)
 	}
 	switch {
 	case rep.Close && d.in == extensions.PlaceDialog:
@@ -342,6 +319,6 @@ func (x *Extensions) patchView(ctx context.Context, d *dialog, scope []c.DirID, 
 		}
 		out.Patch[i] = api.ExtensionPatch{ID: patches[i].ID, Block: raw}
 	}
-	out.KnownTags = strs(got.KnownTags)
+	out.KnownTags = conv.NotNil(got.KnownTags)
 	d.showPatched(got.View, inline)
 }

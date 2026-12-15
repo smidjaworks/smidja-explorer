@@ -17,6 +17,7 @@ import (
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/exchanges"
+	"reflib/internal/app/feature/extensionmarket"
 	"reflib/internal/app/feature/extensions"
 	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/guidetab"
@@ -61,7 +62,7 @@ func leakServices(k *Core) map[string]any {
 		"NewPrivacyService": NewPrivacyService(k), "NewWorkService": NewWorkService(k),
 		"NewUpdatesService":         (*updates.UpdatesService)(nil),
 		"NewExtensionService":       extensions.NewExtensionService(k.Extensions),
-		"NewExtensionMarketService": extensions.NewExtensionMarketService(k.Extensions),
+		"NewExtensionMarketService": extensionmarket.NewExtensionMarketService(k.Market),
 		"NewService":                (*modelmanager.Service)(nil),
 		"NewGuideService":           (*guidetab.GuideService)(nil),
 	}

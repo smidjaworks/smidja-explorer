@@ -10,13 +10,14 @@
 
 import { signal, type ReadonlySignal } from "@preact/signals";
 import * as api from "./api";
-import type { ApiError, ExtensionActReply, ValueCheck } from "./api";
-import { t } from "./i18n";
+import type { ApiError, ExtensionActReply } from "./api";
 import { say } from "./notice";
 import { thumbUrl } from "./picture";
 import * as searchfield from "./searchfield";
+import { checkWords } from "./ui/blocks/formwords";
 import type { FileInfo, Press } from "./ui/blocks/host";
-import type { Block, View } from "./ui/blocks/types";
+import type { Block, FormField, View } from "./ui/blocks/types";
+import { allBlocks, formsOf, isGroup } from "./ui/blocks/walk";
 import * as viewer from "./viewer";
 
 /** A view's copy and link presses, through the app's own clipboard and browser. */
@@ -38,34 +39,26 @@ export interface PlaceShown {
   problem: PlaceProblem | null;
 }
 
-/** The words of Go's own checks under a field. */
-export function checkWords(code: ValueCheck): string {
-  switch (code) {
-    case "pattern":
-      return t("ext.form.pattern");
-    case "unknown_tag":
-      return t("ext.form.unknownTag");
-    case "outside":
-      return t("ext.form.outside");
-    case "required":
-      return t("ext.form.required");
-  }
-}
-
 /** The blocks with those a patch names replaced, wherever they are (inside a section or a card too). */
 export function patched(blocks: readonly Block[], patch: readonly { id: string; block: Block }[]): Block[] {
   return blocks.map((b) => {
     const p = patch.find((x) => x.id === b.id);
     if (p) return p.block;
-    if (b.type === "section" || b.type === "card") return { ...b, blocks: patched(b.blocks, patch) };
+    if (isGroup(b)) return { ...b, blocks: patched(b.blocks, patch) };
     return b;
   });
 }
 
-/** The error lines of a reply: Go's checks in the app's words, the tool's as it wrote them. */
-export function errorsOf(reply: ExtensionActReply): Record<string, string> {
+/** The field of a view's forms named "<form>.<field>", in a section or a card too. */
+const fieldOf = (blocks: readonly Block[], key: string): FormField | undefined =>
+  formsOf(blocks)
+    .flatMap((b) => b.fields.filter((f) => `${b.id}.${f.name}` === key))
+    .at(0);
+
+/** The error lines of a reply to a press in view: Go's checks in the app's words, the tool's as it wrote them. */
+export function errorsOf(reply: ExtensionActReply, view: View): Record<string, string> {
   const out: Record<string, string> = { ...reply.errors };
-  for (const [key, code] of Object.entries(reply.checks)) out[key] = checkWords(code);
+  for (const [key, code] of Object.entries(reply.checks)) out[key] = checkWords(code, fieldOf(view.blocks, key));
   return out;
 }
 
@@ -84,9 +77,9 @@ export function shownAfter(shown: PlaceShown, reply: ExtensionActReply, press: P
     const { failure, code, message } = reply;
     return { ...shown, problem: { kind: "failed", failure, code, message, retry: press } };
   }
-  if (reply.misfit !== "") return { ...shown, errors: errorsOf(reply), problem: { kind: "misfit" } };
+  if (reply.misfit !== "") return { ...shown, errors: errorsOf(reply, shown.view), problem: { kind: "misfit" } };
   const { view, whole } = viewAfter(shown, reply);
-  return { view, viewCount: shown.viewCount + (whole ? 1 : 0), errors: errorsOf(reply), problem: null };
+  return { view, viewCount: shown.viewCount + (whole ? 1 : 0), errors: errorsOf(reply, shown.view), problem: null };
 }
 
 /** Whether a refusal says the tool could not be reached: its runtime missing, its start failed, no address. */
@@ -124,7 +117,7 @@ function tableRefs(b: Extract<Block, { type: "table" }>): number[] {
   return b.rows.flatMap((r) => cols.map((c) => r.cells[c]).filter((v): v is number => typeof v === "number"));
 }
 
-/** The files a block names: a files block's, a row's, a table's ref cells, an image's hotspots (for their previews), inside groups too. */
+/** The files a block names: a files block's, a row's, a table's ref cells, an image's hotspots (for their previews); a group's own blocks are walked apart. */
 function blockRefs(b: Block): number[] {
   switch (b.type) {
     case "files":
@@ -133,9 +126,6 @@ function blockRefs(b: Block): number[] {
       return b.items.flatMap((i) => (i.ref === undefined ? [] : [i.ref]));
     case "table":
       return tableRefs(b);
-    case "section":
-    case "card":
-      return b.blocks.flatMap(blockRefs);
     case "form":
       return b.fields.flatMap((f) => (f.kind === "file" && typeof f.value === "number" ? [f.value] : []));
     case "image":
@@ -146,7 +136,7 @@ function blockRefs(b: Block): number[] {
 }
 
 /** The files a view names, once each. */
-export const refsOf = (view: View): number[] => [...new Set(view.blocks.flatMap(blockRefs))];
+export const refsOf = (view: View): number[] => [...new Set(allBlocks(view.blocks).flatMap(blockRefs))];
 
 /** The names and thumbnails of files, read from the library. */
 export async function filesOf(ids: readonly number[]): Promise<Map<number, FileInfo>> {

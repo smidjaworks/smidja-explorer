@@ -1,9 +1,11 @@
 package extensions
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 
 	"reflib/internal/api"
@@ -32,15 +34,14 @@ type Give func(ctx context.Context, scope []c.DirID, grant extensions.Grant, fil
 // under it within the scope, in path order. Set by the assembly.
 type FolderFiles func(ctx context.Context, scope []c.DirID, dir c.DirID) (extensions.Folder, []c.FileID, error)
 
-// commandRun is one run of a command.
+// commandRun is one run of a command: its calls, and the writer of their
+// replies, which holds the extension as the run goes by it.
 type commandRun struct {
+	*replyWriter
 	id      string // the run's UUID: batch.run
 	key     string // runKey
-	ext     c.Extension
-	m       extensions.Manifest
 	cmd     extensions.Command
-	grant   extensions.Grant
-	scope   []c.DirID
+	needs   []string // the permissions without which no call is made
 	folder  *extensions.Folder
 	search  string
 	batches [][]c.FileID
@@ -48,29 +49,19 @@ type commandRun struct {
 	cancel  context.CancelFunc
 	line    *job.JobLine
 	done    int // the calls answered
-	files   int // the files given
+	sent    int // the files given
 	last    extensions.FilesCommandReply
-	write   *runWrite  // what the replies wrote (replies.go)
 	find    *finding   // a run of source.find (sourcefind.go); nil for files.command
-	reread  []c.FileID // the files whose claims were kept, read again at the end (claims.go)
 	gave    []c.FileID // every file the calls gave: a dialog's reply may write to them (dialogs.go)
-	// hook is the hook point whose replies write: files.command, or
-	// action for a dialog's press (act.go).
-	hook string
-}
-
-// runFor is a run of e's hook under ctx, given what e's grant and folders
-// let it now.
-func runFor(ctx context.Context, e c.Extension, m extensions.Manifest, hook string) *commandRun {
-	return &commandRun{ext: e, m: m, grant: grantOf(e.Granted), scope: ScopeOf(e.Scope).Folders, ctx: ctx, hook: hook}
 }
 
 // findRun is a run of source.find for reason (sourcefind.go): asked from
 // a place, or the background line's.
 func findRun(ctx context.Context, e c.Extension, m extensions.Manifest, reason string) *commandRun {
-	r := runFor(ctx, e, m, extensions.HookSourceFind)
-	r.find = &finding{reason: reason, background: reason == reasonBackground}
-	return r
+	return &commandRun{
+		replyWriter: writerFor(e, m, extensions.HookSourceFind), ctx: ctx,
+		find: &finding{reason: reason, background: reason == reasonBackground}, needs: []string{extensions.PermClaim},
+	}
 }
 
 // commandRuns are the runs under way, by runKey.
@@ -95,11 +86,18 @@ func (rs *commandRuns) add(r *commandRun) bool {
 	return true
 }
 
-// done lets r go.
-func (rs *commandRuns) done(r *commandRun) {
+// leave takes r off the runs under way, so its command may run again.
+func (rs *commandRuns) leave(r *commandRun) {
 	rs.mu.Lock()
-	delete(rs.runs, r.key)
-	rs.mu.Unlock()
+	defer rs.mu.Unlock()
+	if rs.runs[r.key] == r {
+		delete(rs.runs, r.key)
+	}
+}
+
+// done lets r go: stopAll waits for it no longer.
+func (rs *commandRuns) done(r *commandRun) {
+	rs.leave(r)
 	r.cancel()
 	rs.wg.Done()
 }
@@ -123,6 +121,18 @@ func (rs *commandRuns) cancel(key string) bool {
 	return ok
 }
 
+// cancelOf stops the runs of the extension id, "" for every one, without
+// waiting.
+func (rs *commandRuns) cancelOf(id string) {
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+	for key, r := range rs.runs {
+		if id == "" || strings.HasPrefix(key, runKey(id, "")) {
+			r.cancel()
+		}
+	}
+}
+
 // stopAll cancels every run and waits for them to end: the app quits.
 func (rs *commandRuns) stopAll() {
 	rs.mu.Lock()
@@ -141,15 +151,18 @@ func (x *Extensions) RunCommand(ctx context.Context, req api.ExtensionCommandRun
 		return "", err
 	}
 	r := &commandRun{
-		id: call.NewID(), key: runKey(e.ID, cmd.ID), ext: e, m: m, cmd: cmd,
-		grant: grantOf(e.Granted), scope: ScopeOf(e.Scope).Folders, search: req.Search,
+		replyWriter: writerFor(e, m, cmp.Or(hookOf(cmd), extensions.HookFilesCommand)),
+		id:          call.NewID(), key: runKey(e.ID, cmd.ID), cmd: cmd,
+		needs: []string{extensions.PermCommand}, search: req.Search,
 	}
+	r.label = english(cmd.Label)
 	if err := x.plan(ctx, r, req); err != nil {
 		return "", err
 	}
 	if err := prepare(r); err != nil {
 		return "", err
 	}
+	r.planned = len(slices.Concat(r.batches...))
 	r.ctx, r.cancel = context.WithCancel(context.WithoutCancel(ctx)) // the run outlives the call that started it
 	if !x.runs.add(r) {
 		r.cancel()
@@ -207,18 +220,23 @@ func (x *Extensions) planFolder(ctx context.Context, r *commandRun, dir c.DirID)
 }
 
 // runCommand makes the run's calls on its line of the Queue and tells
-// the UI how it ended.
+// the UI how it ended, the run no longer under way then: a command may be
+// run again once its end is told.
 func (x *Extensions) runCommand(r *commandRun) {
 	defer x.runs.done(r)
 	r.line = x.b.Jobs.Line(api.JobExtension, r.key)
 	r.line.Start(len(r.batches))
 	r.line.Progress(0, len(r.batches))
 	err := x.runCalls(r)
-	x.readAgain(r)
-	x.closeWrite(r)
+	x.readAgain(r.ctx, r.replyWriter)
+	x.closeWrite(r.replyWriter)
 	r.line.Doing("", "", 0)
 	r.line.End(err)
-	x.ran(r, err)
+	out := x.ran(r, err)
+	x.runs.leave(r)
+	if x.b.Emit != nil {
+		x.b.Emit(api.EvExtensionRan, out)
+	}
 }
 
 // callAll makes the calls one after another; an error or Cancel stops
@@ -247,13 +265,17 @@ type answered struct {
 	rep   extensions.FilesCommandReply
 }
 
-// callBatch builds and makes one call.
+// callBatch builds and makes one call, by what the extension is allowed
+// then.
 func (x *Extensions) callBatch(r *commandRun, i int, ids []c.FileID) (answered, error) {
+	if err := x.allowed(r); err != nil {
+		return answered{}, err
+	}
 	req, err := x.request(r, i, ids)
 	if err != nil {
 		return answered{}, err
 	}
-	r.files += len(req.Files)
+	r.sent += len(req.Files)
 	in := call.Call[extensions.FilesCommandRequest]{ID: call.NewID(), Hook: extensions.HookFilesCommand, Data: req, Progress: r.progress}
 	rep, err := Do[extensions.FilesCommandRequest, extensions.FilesCommandReply](r.ctx, x, r.ext.ID, in, len(req.Files))
 	if sent(err) {
@@ -304,22 +326,19 @@ func (r *commandRun) progress(p extensions.ProgressState) {
 	})
 }
 
-// ran tells the UI how the run ended, with what its last call said.
-func (x *Extensions) ran(r *commandRun, err error) {
+// ran is how the run ended, with what its last call said.
+func (x *Extensions) ran(r *commandRun, err error) api.ExtensionRan {
 	out := api.ExtensionRan{
 		Run: r.id, Extension: r.ext.ID, Command: r.cmd.ID, State: api.ExtensionRunDone,
-		Done: r.done, Calls: len(r.batches), Files: r.files, Refused: []api.ExtensionRefusal{},
+		Done: r.done, Calls: len(r.batches), Files: r.sent, Written: r.written(), Refused: r.refused,
 	}
 	if err != nil {
 		failed(&out, err)
 	} else {
 		x.lastSaid(r, &out)
 	}
-	x.written(r, &out)
 	foundInto(r, &out)
-	if x.b.Emit != nil {
-		x.b.Emit(api.EvExtensionRan, out)
-	}
+	return out
 }
 
 // lastSaid puts into out what the last call said: its toast, what to

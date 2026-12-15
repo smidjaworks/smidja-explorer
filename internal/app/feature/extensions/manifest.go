@@ -1,8 +1,6 @@
 package extensions
 
 import (
-	"encoding/json"
-
 	"reflib/internal/extensions"
 
 	c "reflib/internal/contracts"
@@ -10,9 +8,7 @@ import (
 
 // agreedManifest is the manifest the owner agreed to, as e's row keeps it.
 func agreedManifest(e c.Extension) (extensions.Manifest, error) {
-	var m extensions.Manifest
-	err := json.Unmarshal(e.Manifest, &m)
-	return m, err
+	return extensions.KeptManifest(e.Manifest)
 }
 
 // manifestOf is the manifest the app goes by for e: the one its tool

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/extensions/market/markettest/docsign"
 	"reflib/internal/extensions/pack"
 )
 
@@ -111,7 +112,7 @@ func TestTheMarketplacesDocumentsAreRefusedWhenTheyShouldBe(t *testing.T) {
 
 // signedIndex is an index of one item at level, its publisher with ids,
 // signed by a new key.
-func signedIndex(t *testing.T, level Level, ids ...Identity) (Signed, Expect) {
+func signedIndex(t *testing.T, level Level, ids ...Identity) (docsign.Signed, Expect) {
 	t.Helper()
 	pub, key, _ := ed25519.GenerateKey(nil)
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
@@ -119,7 +120,7 @@ func signedIndex(t *testing.T, level Level, ids ...Identity) (Signed, Expect) {
 		Header: Header{Format: Format, Product: Product, Serial: 7, Generated: now, Expires: now.Add(time.Hour)}, Kind: Kind,
 		Items: []Item{{Name: "a.b", Publisher: Publisher{ID: "a", Name: "A", Identities: ids}, Versions: []Version{{Version: "1.0.0", Level: level}}}},
 	}
-	s, err := Sign(idx, key)
+	s, err := docsign.Sign(idx, key)
 	if err != nil {
 		t.Fatal(err)
 	}

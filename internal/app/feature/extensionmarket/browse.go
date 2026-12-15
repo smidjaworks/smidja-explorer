@@ -1,4 +1,4 @@
-package extensions
+package extensionmarket
 
 import (
 	"cmp"
@@ -8,6 +8,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/extensions/market"
 	"reflib/internal/extensions/pack"
@@ -20,26 +21,30 @@ import (
 
 // Browse is every item of the sources read in this run, at the version
 // offered, by name, the marketplace's first when two sources list one.
-func (x *Extensions) Browse(ctx context.Context) ([]api.MarketItem, error) {
-	set, err := x.marketSettings(ctx)
+func (m *Market) Browse(ctx context.Context) ([]api.MarketItem, error) {
+	set, err := m.marketSettings(ctx)
 	if err != nil {
 		return nil, storeError(err)
 	}
-	installed, err := x.installedByID(ctx)
+	installed, err := m.installedByID(ctx)
 	if err != nil {
 		return nil, storeError(err)
 	}
 	out := []api.MarketItem{}
-	sources := x.sources(set)
-	least, marks := x.MinLevel(ctx), x.revokedMarks(ctx)
+	sources := m.sources(set)
+	as, err := m.listedNow(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for _, s := range sources {
-		r, ok := x.readOf(s.ID)
+		r, ok := m.readOf(s.ID)
 		if !ok || slices.Contains(set.Off, s.ID) {
 			continue
 		}
+		as.revoked = r.Index.Revoked
 		for _, it := range r.Index.Items {
-			if v, ok := market.Offered(it, x.b.Version); ok {
-				out = append(out, x.itemView(s, it, v, installed, listedAs{least: least, revoked: r.Index.Revoked, marks: marks}))
+			if v, ok := market.Offered(it, m.b.Version); ok {
+				out = append(out, m.itemView(s, it, v, installed, as))
 			}
 		}
 	}
@@ -54,23 +59,27 @@ func (x *Extensions) Browse(ctx context.Context) ([]api.MarketItem, error) {
 
 // Item is the item name of source: at the version offered, and every
 // version listed.
-func (x *Extensions) Item(ctx context.Context, source, name string) (api.MarketItemDetails, error) {
-	s, it, err := x.listed(ctx, source, name)
+func (m *Market) Item(ctx context.Context, source, name string) (api.MarketItemDetails, error) {
+	s, it, err := m.listed(ctx, source, name)
 	if err != nil {
 		return api.MarketItemDetails{}, err
 	}
-	installed, err := x.installedByID(ctx)
+	installed, err := m.installedByID(ctx)
 	if err != nil {
 		return api.MarketItemDetails{}, storeError(err)
 	}
-	v, ok := market.Offered(it, x.b.Version)
+	v, ok := market.Offered(it, m.b.Version)
 	if !ok && len(it.Versions) > 0 {
 		v = it.Versions[0] // none fits this app: the page says so
 	}
-	r, _ := x.readOf(source)
-	as := listedAs{least: x.MinLevel(ctx), revoked: r.Index.Revoked, marks: x.revokedMarks(ctx)}
-	versions := conv.Map(it.Versions, func(v market.Version) api.MarketVersion { return x.versionView(it.Name, v, as) })
-	return api.MarketItemDetails{MarketItem: x.itemView(s, it, v, installed, as), Versions: withRevoked(versions, it.Name, as.revoked)}, nil
+	r, _ := m.readOf(source)
+	as, err := m.listedNow(ctx)
+	if err != nil {
+		return api.MarketItemDetails{}, err
+	}
+	as.revoked = r.Index.Revoked
+	versions := conv.Map(it.Versions, func(v market.Version) api.MarketVersion { return m.versionView(it.Name, v, as) })
+	return api.MarketItemDetails{MarketItem: m.itemView(s, it, v, installed, as), Versions: withRevoked(versions, it.Name, as.revoked)}, nil
 }
 
 // withRevoked is versions with the versions of the item name the revoked
@@ -78,7 +87,7 @@ func (x *Extensions) Item(ctx context.Context, source, name string) (api.MarketI
 func withRevoked(versions []api.MarketVersion, name string, revoked market.Revoked) []api.MarketVersion {
 	for _, r := range revoked.Versions {
 		if r.Name == name && !slices.ContainsFunc(versions, func(v api.MarketVersion) bool { return v.Version == r.Version }) {
-			versions = append(versions, api.MarketVersion{Version: r.Version, Revoked: r.Reason, RevokedMs: msOf(r.At), Checks: []api.MarketCheck{}})
+			versions = append(versions, api.MarketVersion{Version: r.Version, Revoked: r.Reason, RevokedMs: base.Ms(r.At), Checks: []api.MarketCheck{}})
 		}
 	}
 	slices.SortStableFunc(versions, func(a, b api.MarketVersion) int {
@@ -93,16 +102,16 @@ func withRevoked(versions []api.MarketVersion, name string, revoked market.Revok
 }
 
 // listed is the item name of source as its last read lists it.
-func (x *Extensions) listed(ctx context.Context, source, name string) (market.Source, market.Item, error) {
-	set, err := x.marketSettings(ctx)
+func (m *Market) listed(ctx context.Context, source, name string) (market.Source, market.Item, error) {
+	set, err := m.marketSettings(ctx)
 	if err != nil {
 		return market.Source{}, market.Item{}, storeError(err)
 	}
-	s, ok := sourceOf(x.sources(set), source)
+	s, ok := sourceOf(m.sources(set), source)
 	if !ok {
 		return s, market.Item{}, errSourceUnknown(source)
 	}
-	r, _ := x.readOf(source)
+	r, _ := m.readOf(source)
 	it, ok := market.Find(r.Index, name)
 	if !ok {
 		return s, it, errItemUnknown(source, name, "")
@@ -112,8 +121,8 @@ func (x *Extensions) listed(ctx context.Context, source, name string) (market.So
 
 // installedByID are the extensions installed, by the name an index lists
 // each by.
-func (x *Extensions) installedByID(ctx context.Context) (map[string]c.Extension, error) {
-	rows, err := x.store.Extensions(ctx)
+func (m *Market) installedByID(ctx context.Context) (map[string]c.Extension, error) {
+	rows, err := m.store.Extensions(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -128,36 +137,49 @@ func (x *Extensions) installedByID(ctx context.Context) (map[string]c.Extension,
 // install, its source's revoked lists, and the revocations kept of those
 // installed, by extension.
 type listedAs struct {
-	least   string
+	least   market.Level
 	revoked market.Revoked
-	marks   map[string]revokedMark
+	marks   revokedMarks
+}
+
+// listedNow is listedAs as it is now, but a source's revoked lists.
+func (m *Market) listedNow(ctx context.Context) (listedAs, error) {
+	least, err := m.minLevel(ctx)
+	if err != nil {
+		return listedAs{}, err
+	}
+	marks, err := m.revokedMarks(ctx)
+	if err != nil {
+		return listedAs{}, storeError(err)
+	}
+	return listedAs{least: least, marks: marks}, nil
 }
 
 // itemView is it at v, from s, as Browse shows it.
-func (x *Extensions) itemView(s market.Source, it market.Item, v market.Version, installed map[string]c.Extension, as listedAs) api.MarketItem {
+func (m *Market) itemView(s market.Source, it market.Item, v market.Version, installed map[string]c.Extension, as listedAs) api.MarketItem {
 	a := attributesOf(v.Attributes)
 	out := api.MarketItem{
 		Name: it.Name, Source: s.ID, SourceName: s.Name, SourceKind: string(s.Kind),
 		Publisher:     api.ExtensionPublisher{ID: it.Publisher.ID, Name: it.Publisher.Name},
 		Identities:    conv.Map(it.Publisher.Identities, func(i market.Identity) string { return i.Kind + ":" + i.Subject }),
-		MarketVersion: x.versionView(it.Name, v, as), Title: orTexts(v.Title), About: orTexts(v.About), Icon: v.Icon,
+		MarketVersion: m.versionView(it.Name, v, as), Title: orTexts(v.Title), About: orTexts(v.About), Icon: v.Icon,
 		License: v.License, Repository: v.Repository, Homepage: v.Homepage,
-		Permissions: strs(a.Permissions), Hosts: strs(a.Hosts), Hooks: strs(a.Hooks), Runtime: a.Run.Runtime,
+		Permissions: conv.NotNil(a.Permissions), Hosts: conv.NotNil(a.Hosts), Hooks: conv.NotNil(a.Hooks), Runtime: a.Run.Runtime,
 	}
 	if e, ok := installed[it.Name]; ok {
 		out.Installed, out.From = e.Version, e.Source
-		m, revoked := as.marks[e.ID]
-		out.InstalledRevoked = revoked && m.holds(e)
+		out.Update = e.Source == s.ID && market.Later(v, e.Version)
+		_, out.InstalledRevoked = as.marks.holding(installedAs(e, ""))
 		out.TakeOver = takesOver(e, s.ID, it)
 	}
 	return out
 }
 
 // versionView is the version v of the item name as the pages show it.
-func (x *Extensions) versionView(name string, v market.Version, as listedAs) api.MarketVersion {
+func (m *Market) versionView(name string, v market.Version, as listedAs) api.MarketVersion {
 	out := api.MarketVersion{
-		Version: v.Version, Level: string(v.Level), PublishedMs: msOf(v.Published), Size: v.Size, Key: v.Key,
-		Requires: v.Requires, Fits: market.Fits(v.Requires, x.b.Version), BelowLevel: below(string(v.Level), as.least),
+		Version: v.Version, Level: string(v.Level), PublishedMs: base.Ms(v.Published), Size: v.Size, Key: v.Key,
+		Requires: v.Requires, Fits: market.Fits(v.Requires, m.b.Version), BelowLevel: market.Below(v.Level, as.least),
 		Readme: v.ReadmeURL != "", Notes: v.Notes, Checks: checksView(v.Checks),
 	}
 	out.Revoked, out.RevokedKey, _ = as.revoked.Of(name, v)

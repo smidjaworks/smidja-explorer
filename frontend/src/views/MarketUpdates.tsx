@@ -13,7 +13,7 @@ import type { Extension, MarketUpdate } from "../api";
 import * as x from "../extensions";
 import { formatNumber, formatTime, t } from "../i18n";
 import * as m from "../market";
-import { install, isInstalling } from "../marketinstall";
+import { install, isInstalling, otherInstalling } from "../marketinstall";
 import * as mu from "../marketupdates";
 import * as ra from "../marketreviewall";
 import { openSettingsAt } from "../tabs";
@@ -23,12 +23,12 @@ import { MarkdownText } from "./MarkdownText";
 import { SourceBanners } from "./MarketParts";
 import { changesText, levelWord } from "./marketText";
 import { ReviewAllDialog } from "./MarketReviewAll";
-import { RefusedBanner } from "./RefusedBanner";
+import { TabFailed } from "./ToolTab";
 
 /** Updates: the switch's state when off, else the rows or that all is up to date. */
 export function MarketUpdates(): JSX.Element | null {
   const s = m.state.value;
-  if (s === null) return null;
+  if (s === null) return m.stateFailed.value ? <UpdatesUnread /> : null;
   if (!s.on) {
     return (
       <>
@@ -46,6 +46,16 @@ export function MarketUpdates(): JSX.Element | null {
     );
   }
   return <UpdatesList />;
+}
+
+/** The switch and the sources could not be read: why, and Try again. */
+function UpdatesUnread(): JSX.Element {
+  return (
+    <>
+      <Heading level={1} title={t("extab.view.updates")} />
+      <TabFailed title={t("market.failed")} error={m.stateFailed.value} onRetry={() => void mu.checkUpdates()} />
+    </>
+  );
 }
 
 export interface UpdatesHeadEndProps {
@@ -77,13 +87,16 @@ function waitingList(): MarketUpdate[] {
 /** The head with Review all and Check now, the line of when, the failing sources, the rows, Up to date, and where the daily look is. */
 function UpdatesList(): JSX.Element {
   const u = mu.updates.value;
+  const failed = mu.failed.value ?? m.stateFailed.value;
   const list = waitingList();
   const sources = u?.read.sources ?? [];
   const at = mu.checkedMs.value;
   const read = at > 0 ? t("market.updates.read", { time: formatTime(at), count: sources.length }) : "";
   return (
     <>
-      <RefusedBanner title={t("market.refused")} error={m.refused.value} onDismiss={m.dismiss} />
+      {failed ? (
+        <TabFailed title={t("market.updates.failed")} error={failed} onRetry={() => void mu.checkUpdates()} />
+      ) : null}
       <Heading
         level={1}
         title={t("extab.view.updates")}
@@ -93,7 +106,11 @@ function UpdatesList(): JSX.Element {
         {u !== null ? read : ""}
       </Heading>
       <SourceBanners sources={sources} />
-      {u === null ? <TabState state="loading" title={t("market.updates.checking")} /> : <UpdatesBody list={list} />}
+      {u !== null ? (
+        <UpdatesBody list={list} />
+      ) : failed ? null : (
+        <TabState state="loading" title={t("market.updates.checking")} />
+      )}
       <p class="hint">{t("market.updates.note")}</p>
       <div class="extensions__bar">
         <span class="hint">{t("extab.updates.daily")}</span>
@@ -142,7 +159,7 @@ export interface UpdateRowProps {
   u: MarketUpdate;
 }
 
-/** Review…, or off with why the update waits: a newer smidja explorer, or the least level (board 211). */
+/** Review…, or off with why: the update waits for a newer smidja explorer or the least level (board 211), or another package is on its way. */
 function reviewState(u: MarketUpdate): ActionState {
   if (u.waits === "app") {
     return {
@@ -157,6 +174,7 @@ function reviewState(u: MarketUpdate): ActionState {
       reason: t("market.updates.waitsLevel.detail", { version: u.version, level: levelWord(u.level), least }),
     };
   }
+  if (otherInstalling(u.source, u.name)) return { disabled: true, reason: t("market.oneAtATime") };
   return { busy: isInstalling(u.source, u.name) };
 }
 

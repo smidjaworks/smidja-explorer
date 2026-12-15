@@ -1,6 +1,7 @@
 package extensions
 
 import (
+	"cmp"
 	"context"
 	"slices"
 
@@ -41,11 +42,17 @@ func (w *Watched) tagging(ctx context.Context, files []c.FileID, write func() er
 		w.resets(ctx, extensions.EventTagsChanged)
 		return nil
 	}
-	before := w.confirmed(ctx, files)
+	before, errBefore := w.TagsOf(ctx, files)
 	if err := write(); err != nil {
 		return err
 	}
-	w.tell(ctx, w.tagChanges(ctx, files, before, w.confirmed(ctx, files))...)
+	after, errAfter := w.TagsOf(ctx, files)
+	if err := cmp.Or(errBefore, errAfter); err != nil { // what changed is not known: read again
+		logger.Error("events: read the files' tags", "err", err)
+		w.resets(ctx, extensions.EventTagsChanged)
+		return nil
+	}
+	w.tell(ctx, w.tagChanges(ctx, files, before, after)...)
 	return nil
 }
 
@@ -76,16 +83,6 @@ func (w *Watched) tagChanges(ctx context.Context, files []c.FileID, before, afte
 		out = append(out, Change{
 			Event: extensions.EventTagsChanged, Ref: d.file, Path: paths[d.file], Added: named(d.added, names), Removed: named(d.removed, names),
 		})
-	}
-	return out
-}
-
-// confirmed is each file's confirmed tags, read at once; none when they
-// cannot be read.
-func (w *Watched) confirmed(ctx context.Context, files []c.FileID) map[c.FileID][]c.TagID {
-	out, err := w.TagsOf(ctx, files)
-	if err != nil {
-		return map[c.FileID][]c.TagID{}
 	}
 	return out
 }
@@ -135,12 +132,12 @@ func (w *Watched) tagNames(ctx context.Context) map[c.TagID]string {
 	return out
 }
 
-// named is the tags' names; one not known is left out.
-func named(tags []c.TagID, names map[c.TagID]string) []string {
-	out := make([]string, 0, len(tags))
+// named is the tags with their names; one not known is left out.
+func named(tags []c.TagID, names map[c.TagID]string) []TagNamed {
+	out := make([]TagNamed, 0, len(tags))
 	for _, t := range tags {
 		if n, ok := names[t]; ok {
-			out = append(out, n)
+			out = append(out, TagNamed{t, n})
 		}
 	}
 	return out
@@ -159,9 +156,9 @@ func (w *Watched) PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, 
 	}
 	switch {
 	case !existed:
-		w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyMade, Tag: t.Name})
+		w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyMade, Tag: TagNamed{id, t.Name}})
 	case t.ID != 0 && old != t.Name:
-		w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyRenamed, Tag: old, To: t.Name})
+		w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyRenamed, Tag: TagNamed{id, old}, To: TagNamed{id, t.Name}})
 	}
 	return id, nil
 }
@@ -188,8 +185,8 @@ func (w *Watched) MergeTags(ctx context.Context, step c.StepID, from, into c.Tag
 	if err := w.Library.MergeTags(ctx, step, from, into); err != nil {
 		return err
 	}
-	w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyMerged, Tag: names[from], To: names[into]},
-		Change{Event: extensions.EventTagsChanged, Reset: true})
+	w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyMerged, Tag: TagNamed{from, names[from]}, To: TagNamed{into, names[into]}})
+	w.resets(ctx, extensions.EventTagsChanged)
 	return nil
 }
 
@@ -202,8 +199,8 @@ func (w *Watched) DeleteTag(ctx context.Context, step c.StepID, tag c.TagID) err
 	if err := w.Library.DeleteTag(ctx, step, tag); err != nil {
 		return err
 	}
-	w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyRemoved, Tag: names[tag]},
-		Change{Event: extensions.EventTagsChanged, Reset: true})
+	w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyRemoved, Tag: TagNamed{tag, names[tag]}})
+	w.resets(ctx, extensions.EventTagsChanged)
 	return nil
 }
 
@@ -219,7 +216,7 @@ func (w *Watched) DeleteEmptyTags(ctx context.Context, step c.StepID) ([]c.TagID
 	}
 	out := make([]Change, 0, len(ids))
 	for _, id := range ids {
-		out = append(out, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyRemoved, Tag: names[id]})
+		out = append(out, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyRemoved, Tag: TagNamed{id, names[id]}})
 	}
 	w.tell(ctx, out...)
 	return ids, nil

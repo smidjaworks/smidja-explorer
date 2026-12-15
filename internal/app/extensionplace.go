@@ -2,10 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
-	"path/filepath"
-	"slices"
-	"strings"
 
 	"reflib/internal/conv"
 
@@ -14,7 +10,7 @@ import (
 
 // What an extension's view and its form's values are checked against
 // (step 4.6): the files the owner sees and those of the extension's
-// scope, and a folder field's folder inside the scope.
+// scope, and a folder field's folder, one the chooser would list.
 
 // extensionRefs answers which of refs the owner sees in the library
 // (shown) and which of those lie in the extension's scope.
@@ -42,28 +38,15 @@ func (k *Core) extensionRefs(ctx context.Context, scope []c.DirID, refs []c.File
 }
 
 // extensionFolderIn says whether path (its library folder's name, then
-// the folders below it, as a given file's folder) is a folder of the
-// library inside the extension's scope.
+// the folders below it, as a given file's folder) is a folder the
+// extension may see: one its chooser would list.
 func (k *Core) extensionFolderIn(ctx context.Context, scope []c.DirID, path string) (bool, error) {
-	s, err := k.scope(ctx, true)
+	s, err := k.extensionScope(ctx)
 	if err != nil {
 		return false, err
 	}
-	parts := strings.Split(strings.Trim(strings.ReplaceAll(path, `\`, "/"), "/"), "/")
-	root, ok := s.byName[c.NameKey(parts[0])]
-	if !ok || slices.Contains(parts[1:], "..") {
-		return false, nil
-	}
-	dirs, some := extensionDirs(s, scope)
-	if !some || !slices.Contains(dirs, root.ID) {
-		return false, nil
-	}
-	if len(parts) == 1 {
-		return true, nil
-	}
-	_, err = k.Lib.DirByPath(ctx, filepath.Join(append([]string{root.Path}, parts[1:]...)...))
-	if errors.Is(err, c.ErrNoRow) {
-		return false, nil
-	}
-	return err == nil, err
+	ch := &chooser{k: k, s: s}
+	ch.dirs, _ = extensionDirs(s, scope)
+	_, ok, err := ch.folder(ctx, path)
+	return ok, err
 }

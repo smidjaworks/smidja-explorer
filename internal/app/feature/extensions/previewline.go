@@ -212,6 +212,21 @@ func (x *Extensions) passOver(s *previewState, file c.FileID) {
 // extension is granted: the facts and the path.
 var previewGrant = extensions.Grant{extensions.PermFacts, extensions.PermPath}
 
+// mayPreview is the writer of an answer of s's extension, by its row as it
+// is now: refused when it is off or file.path was taken back.
+func (x *Extensions) mayPreview(ctx context.Context, s *previewState) (*replyWriter, error) {
+	e, err := x.callable(ctx, s.plan.e.ID)
+	if err != nil {
+		return nil, err
+	}
+	w := &replyWriter{hook: extensions.HookFilePreview}
+	w.goBy(e)
+	if !extensions.Allowed(w.grant, extensions.PermPath) {
+		return nil, errDenied(e.ID, extensions.PermPath)
+	}
+	return w, nil
+}
+
 // askPreview asks for one file's picture and keeps the answer. A file
 // outside the scope now, held back or gone is passed over.
 func (x *Extensions) askPreview(ctx context.Context, s *previewState, f c.File) error {
@@ -219,9 +234,13 @@ func (x *Extensions) askPreview(ctx context.Context, s *previewState, f c.File) 
 		x.passOver(s, f.ID)
 		return nil
 	}
-	given, err := x.Give(ctx, s.scope, previewGrant, []c.FileID{f.ID})
+	w, err := x.mayPreview(ctx, s)
 	if err != nil {
 		return err
+	}
+	given, err := x.Give(ctx, w.scope, previewGrant, []c.FileID{f.ID})
+	if err != nil {
+		return &fileError{err}
 	}
 	if len(given) == 0 || given[0].Held {
 		x.passOver(s, f.ID)
@@ -242,11 +261,20 @@ func (x *Extensions) askPreview(ctx context.Context, s *previewState, f c.File) 
 	if err != nil {
 		return err
 	}
-	return x.keepPreview(context.WithoutCancel(ctx), s, f, rep)
+	return x.keepPreview(context.WithoutCancel(ctx), s, w, f, rep)
 }
 
-// keepPreview keeps an answer about f and tells the app.
-func (x *Extensions) keepPreview(ctx context.Context, s *previewState, f c.File, rep extensions.FilePreviewReply) error {
+// keepPreview keeps an answer about f and tells the app; one that came
+// after the extension was switched off or removed, or after file.path or
+// the file's folder was taken back, is dropped.
+func (x *Extensions) keepPreview(ctx context.Context, s *previewState, w *replyWriter, f c.File, rep extensions.FilePreviewReply) error {
+	x.writing.RLock()
+	defer x.writing.RUnlock()
+	if !x.mayWrite(ctx, w, []c.FileID{f.ID})[f.ID] || !extensions.Allowed(w.grant, extensions.PermPath) {
+		logger.Info("a picture an extension made is not kept: no longer allowed", "extension", s.plan.e.ID, "file", f.ID)
+		x.passOver(s, f.ID)
+		return nil
+	}
 	p := previews.Picture{Size: f.Size, ModTime: f.ModifiedAt.UnixNano(), Version: s.plan.m.Previews.Version}
 	var data []byte
 	switch {
@@ -261,7 +289,7 @@ func (x *Extensions) keepPreview(ctx context.Context, s *previewState, f c.File,
 		p.Width, p.Height = rep.Size.Width, rep.Size.Height
 	}
 	if err := x.Previews.Kept.Put(s.plan.e.ID, f.ID, p, data); err != nil {
-		return err
+		return &fileError{err}
 	}
 	if x.Previews.Made != nil {
 		x.Previews.Made(ctx, f.ID)

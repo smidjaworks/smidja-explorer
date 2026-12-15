@@ -8,7 +8,7 @@ import { ownText } from "../extensions";
 import { formatList, formatTime, t } from "../i18n";
 import { cardState, listingState, sourceState, trustLevel, type FailedState, type Listing } from "../marketstate";
 import type { ExtensionAsk, IconName, TrustLevel } from "../ui";
-import { permissionLabel } from "./extensionText";
+import { permissionLabel, permissionsText } from "./extensionText";
 
 /** An item's title in the app's language, its name when it has none. */
 export const titleOf = (i: MarketItem): string => ownText(i.title, i.name);
@@ -86,7 +86,7 @@ export function listingAction(i: MarketItem): string {
 export function changesText(u: Pick<MarketUpdate, "asksMore" | "newKey">): string {
   const asks =
     u.asksMore.length > 0
-      ? t("market.updates.asksMore", { count: u.asksMore.length, permissions: formatList(u.asksMore) })
+      ? t("market.updates.asksMore", { count: u.asksMore.length, permissions: permissionsText(u.asksMore) })
       : t("market.updates.nothingNew");
   return u.newKey ? t("market.updates.andNewKey", { changes: asks }) : asks;
 }

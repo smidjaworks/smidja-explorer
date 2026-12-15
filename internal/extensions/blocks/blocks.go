@@ -107,17 +107,17 @@ func appNotice(code, about string) *Notice {
 }
 
 // capNotices keeps the view's first notices of the tool's; the third stands
-// for the rest.
+// for the rest. In a patch the notices of the blocks kept count too (seed):
+// with three of them none of the patch's is taken, as the third is not its.
 func (c *checker) capNotices(bs []Block) []Block {
 	var third *Notice
-	seen := 0
 	var walk func(path string, bs []Block) []Block
 	walk = func(path string, bs []Block) []Block {
 		return keep(bs, func(i int, b *Block) bool {
 			switch v := (*b).(type) {
 			case *Notice:
-				return c.countNotice(at(path, i), v, &seen, &third)
-			case *Section:
+				return c.countNotice(at(path, i), v, &third)
+			case *Section: // in place: the blocks are this check's own
 				v.Blocks = walk(at(path, i)+".blocks", v.Blocks)
 			case *Card:
 				v.Blocks = walk(at(path, i)+".blocks", v.Blocks)
@@ -129,18 +129,22 @@ func (c *checker) capNotices(bs []Block) []Block {
 }
 
 // countNotice counts a notice of the tool's; past the third it is left out
-// and the third counts it.
-func (c *checker) countNotice(path string, n *Notice, seen *int, third **Notice) bool {
+// and the third, when it is one of this check's, counts it.
+func (c *checker) countNotice(path string, n *Notice, third **Notice) bool {
 	if n.Code != "" {
 		return true
 	}
-	*seen++
+	c.notices++
 	switch {
-	case *seen < MaxNotices:
+	case c.notices < MaxNotices:
 		return true
-	case *seen == MaxNotices:
+	case c.notices == MaxNotices:
 		*third = n
 		return true
+	}
+	if *third == nil {
+		c.problem(path, "past the %d notices of a view; left out", MaxNotices)
+		return false
 	}
 	c.problem(path, "past the %d notices of a view; counted in the last", MaxNotices)
 	(*third).More++

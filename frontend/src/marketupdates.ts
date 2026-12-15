@@ -9,8 +9,10 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { MarketUpdate, MarketUpdates } from "./api";
+import { failure } from "./apiError";
+import { dialogSignal } from "./dialogsession";
 import { live } from "./live";
-import { loadState, marketChange, marketFail, sayRevoked, state } from "./market";
+import { loadState, marketChange, sayRevoked, state } from "./market";
 import { say } from "./notice";
 
 /** What the last check found; null before one. */
@@ -20,11 +22,16 @@ export const checkedMs = signal(0);
 /** A check on its way. */
 export const checking = signal(false);
 /** The update whose release notes are open (What changed), null for none. */
-export const notesOpen = signal<MarketUpdate | null>(null);
+export const notesOpen = dialogSignal<MarketUpdate>();
+
+const check = failure();
+/** Why the last check failed; null when it did not. */
+export const failed = check.error;
 
 /** Keeps what a check found. */
 function found(u: MarketUpdates): void {
   updates.value = u;
+  check.dismiss();
   checkedMs.value = Date.now();
   sayRevoked(u.read);
 }
@@ -32,13 +39,13 @@ function found(u: MarketUpdates): void {
 /** Reads the sources again and the updates they offer; asks nothing while the switch is off. */
 export async function checkUpdates(): Promise<void> {
   if (checking.value) return;
-  await loadState();
-  if (state.value?.on !== true) return;
   checking.value = true;
   try {
+    await loadState();
+    if (state.value?.on !== true) return;
     found(await api.marketUpdates());
   } catch (err) {
-    marketFail(err);
+    check.fail(err);
   } finally {
     checking.value = false;
   }
@@ -67,6 +74,7 @@ export function resetUpdates(): void {
   updates.value = null;
   checkedMs.value = 0;
   notesOpen.value = null;
+  check.dismiss();
 }
 
 live("marketupdates", { listen: () => void api.onMarketChecked(heard) });

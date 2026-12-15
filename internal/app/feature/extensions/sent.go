@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"reflib/internal/conv"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
 
@@ -66,4 +67,17 @@ func partsGiven(f extensions.GivenFile) []string {
 	add(f.Preview != nil, "preview")
 	add(f.FullPath != "", "fullPath")
 	return out
+}
+
+// recordNamed notes in Sent the files a press's values named by their refs
+// alone, less those the dialog or the place was given: their rows are
+// there already.
+func (x *Extensions) recordNamed(ctx context.Context, d *dialog, files []c.FileID) {
+	var named []extensions.GivenFile
+	for _, f := range conv.Distinct(files) {
+		if !d.gave(f) {
+			named = append(named, extensions.GivenFile{Ref: int64(f), Held: true}) // "refs" alone
+		}
+	}
+	x.recordGiven(ctx, d.ext, named)
 }

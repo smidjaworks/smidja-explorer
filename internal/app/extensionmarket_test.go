@@ -1,7 +1,6 @@
-package extensions
+package app
 
 import (
-	"crypto/ed25519"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -13,53 +12,96 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/base"
+	"reflib/internal/app/feature/extensionmarket"
+	"reflib/internal/app/feature/extensions"
 	"reflib/internal/datafiles"
-	"reflib/internal/extensions"
+	exts "reflib/internal/extensions"
 	"reflib/internal/extensions/market"
 	"reflib/internal/extensions/market/markettest"
-	"reflib/internal/extensions/market/reach"
-	"reflib/internal/extensions/pack"
+	marketreach "reflib/internal/extensions/market/reach"
+	"reflib/internal/library/memlib"
+	"reflib/internal/platform/platformtest"
 )
+
+// The settings the two features keep, which a test reads or fails.
+const (
+	settingMarketRevoked = "extensionsMarketRevoked"
+	settingMarketSerials = "extensionsMarketSerials"
+	settingMinLevel      = "extensionsMinLevel"
+)
+
+// marketSlow is the time a wait may take: generous, for a machine whose
+// loopback traffic is inspected.
+const marketSlow = 30 * time.Second
 
 // marketNow is the tests' sources' clock.
 var marketNow = time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 
-// marketRig is the rig with the given sources in place of the built-in
-// ones, its client on loopback at now, the sent list kept. The tests of
-// the market run one at a time: this machine's loopback filter holds new
-// flows, more of them the more start together.
-func marketRig(t *testing.T, now time.Time, sources ...market.Source) *rig {
+// marketRig is the extensions and the marketplace's sources on the
+// in-memory library and the fake platform, tied as the assembly ties them.
+type marketRig struct {
+	b      *base.Base
+	x      *extensions.Extensions
+	m      *extensionmarket.Market
+	lib    *memlib.Library
+	store  *settingStore // lib, as both features read it
+	events *apptest.Events
+	// client reaches the sources; its Now is the rig's clock.
+	client *marketreach.Client
+}
+
+// bareMarketRig is the rig before any source is given and with the
+// marketplace off.
+func bareMarketRig(t *testing.T) *marketRig {
 	t.Helper()
-	r := newRig(t)
-	r.x.b.Sent = base.NewSentList(r.lib, nil)
-	client := &reach.Client{HTTP: &http.Client{Timeout: 6 * slow}, Now: func() time.Time { return now }}
-	r.x.UseMarket(client, sources)
-	must(t, r.x.SwitchMarket(tctx, true))
+	lib, plat, events := memlib.New(), platformtest.NewFake(), &apptest.Events{}
+	b := apptest.NewBase(lib, plat, plat)
+	b.DataDir, b.Version, b.Emit, b.Sent = t.TempDir(), "0.1.0", events.Add, base.NewSentList(lib, nil)
+	r := &marketRig{b: b, lib: lib, store: &settingStore{Library: lib}, events: events}
+	r.x = extensions.NewExtensions(b, r.store)
+	r.m = newExtensionMarket(b, r.store, r.x)
+	t.Cleanup(r.x.Job().Stop)
 	return r
 }
 
-// fingerprint is the fingerprint of key's public key.
-func fingerprint(key ed25519.PrivateKey) string {
-	pub, _ := key.Public().(ed25519.PublicKey)
-	return pack.Fingerprint(pub)
+// newMarketRig is the rig with the given sources in place of the built-in
+// ones, its client on loopback at now, the sent list kept. The tests of
+// the market run one at a time: this machine's loopback filter holds new
+// flows, more of them the more start together.
+func newMarketRig(t *testing.T, now time.Time, sources ...market.Source) *marketRig {
+	t.Helper()
+	r := bareMarketRig(t)
+	r.client = &marketreach.Client{HTTP: &http.Client{Timeout: 6 * marketSlow}, Now: func() time.Time { return now }}
+	r.m.Use(r.client, sources)
+	must(t, r.m.SwitchMarket(tctx, true))
+	return r
 }
 
-// item is the name the tests' sources list "versions" by.
-const item = "test.versions"
-
-// packageBytes is a package of the extension "versions" of the publisher
-// "test" at version, signed by key, asking perms.
-func packageBytes(t *testing.T, version string, key ed25519.PrivateKey, perms ...string) []byte {
+// view is the extension "versions" as the UI sees it.
+func (r *marketRig) view(t *testing.T) api.Extension {
 	t.Helper()
-	asked := `"` + strings.Join(append([]string{extensions.PermCommand}, perms...), `","`) + `"`
-	m := `{"protocol":[1],"app":"explorer","profile":[1],"id":"versions","version":"` + version + `",` +
-		`"publisher":{"id":"test","name":"Test publisher"},` +
-		`"name":{"en":"Versions"},"about":{"en":"A test."},"hooks":["files.command"],"permissions":[` + asked + `],` +
-		`"commands":[{"id":"check","scope":"folder","label":{"en":"Check"}}],"run":{"runtime":"node","entry":"server.mjs"}}`
-	data, err := pack.Build(map[string][]byte{"extension.json": []byte(m), "server.mjs": []byte("// " + version + "\n")}, key)
+	e, err := r.lib.Extension(tctx, "versions")
 	must(t, err)
-	return data
+	return r.x.View(tctx, e)
+}
+
+// revokedMark is a mark the market keeps, as it is stored.
+type revokedMark struct {
+	WasOn bool `json:"wasOn"`
+}
+
+// marks are the marks kept, by extension.
+func (r *marketRig) marks(t *testing.T) map[string][]revokedMark {
+	t.Helper()
+	raw, ok, err := r.lib.Setting(tctx, settingMarketRevoked)
+	must(t, err)
+	ms := map[string][]revokedMark{}
+	if ok {
+		must(t, json.Unmarshal([]byte(raw), &ms))
+	}
+	return ms
 }
 
 // served is a source in memory served on loopback, listed as id of kind.
@@ -74,24 +116,24 @@ func servedSource(t *testing.T, id string, kind market.SourceKind) (*markettest.
 func TestTheMarketplaceIsOffUntilSwitchedOn(t *testing.T) {
 	t.Parallel()
 	src, at := servedSource(t, "test", market.KindStatic)
-	r := newRig(t)
-	r.x.UseMarket(&reach.Client{HTTP: http.DefaultClient}, []market.Source{at})
-	st, err := r.x.MarketState(tctx)
+	r := bareMarketRig(t)
+	r.m.Use(&marketreach.Client{HTTP: http.DefaultClient}, []market.Source{at})
+	st, err := r.m.State(tctx)
 	must(t, err)
 	if st.On || len(st.Sources) != 1 || st.Sources[0].Status != api.MarketSourceReady || !st.Sources[0].On {
 		t.Fatalf("state %+v", st)
 	}
-	if _, err := r.x.Refresh(tctx, ""); reason(err) != api.ReasonMarketOff {
+	if _, err := r.m.Refresh(tctx, ""); reason(err) != api.ReasonMarketOff {
 		t.Errorf("Refresh while off: %v", err)
 	}
-	if _, err := r.x.Review(tctx, "test", "versions", ""); reason(err) != api.ReasonMarketOff {
+	if _, err := r.m.Review(tctx, "test", "versions", ""); reason(err) != api.ReasonMarketOff {
 		t.Errorf("Review while off: %v", err)
 	}
 	if got := src.Requests(); len(got) != 0 {
 		t.Errorf("asked %v while off", got)
 	}
-	r.x.UseMarket(&reach.Client{HTTP: http.DefaultClient}, nil)
-	st, _ = r.x.MarketState(tctx)
+	r.m.Use(&marketreach.Client{HTTP: http.DefaultClient}, nil)
+	st, _ = r.m.State(tctx)
 	if len(st.Sources) != 2 || st.Sources[0].Status != api.MarketSourceNotOpen {
 		t.Errorf("the built-in sources %+v", st.Sources)
 	}
@@ -103,37 +145,37 @@ func TestTheMarketplaceIsOffUntilSwitchedOn(t *testing.T) {
 // request in Sent naming the source.
 func TestAnExtensionIsInstalledFromAStaticSource(t *testing.T) {
 	t.Parallel()
-	dir := filepath.Join("..", "..", "..", "extensions", "market", "testdata", "mirror")
+	dir := filepath.Join("..", "extensions", "market", "testdata", "mirror")
 	srv := httptest.NewServer(http.FileServer(http.Dir(dir)))
 	t.Cleanup(srv.Close)
 	key, cat := goldenKey(t, dir)
 	at := market.Source{ID: "mirror", Name: "Mirror", Kind: market.KindStatic, Base: srv.URL + "/", Key: key}
-	r := marketRig(t, cat.Add(time.Hour), at)
-	read, err := r.x.Refresh(tctx, "")
+	r := newMarketRig(t, cat.Add(time.Hour), at)
+	read, err := r.m.Refresh(tctx, "")
 	must(t, err)
 	if len(read.Sources) != 1 || read.Sources[0].Failed != "" || read.Sources[0].Items != 1 {
 		t.Fatalf("read %+v", read)
 	}
-	items, err := r.x.Browse(tctx)
+	items, err := r.m.Browse(tctx)
 	must(t, err)
 	if len(items) != 1 || items[0].Source != "mirror" || items[0].SourceName != "Mirror" || items[0].Level != string(market.LevelSigned) {
 		t.Fatalf("items %+v", items)
 	}
 	name := items[0].Name
-	rev, err := r.x.Review(tctx, "mirror", name, "")
+	rev, err := r.m.Review(tctx, "mirror", name, "")
 	must(t, err)
 	if rev.Case != api.ExtensionCaseNew || rev.Source != "mirror" || "smidja-test."+rev.ID != name {
 		t.Fatalf("review %+v", rev)
 	}
-	e, err := r.x.Install(tctx, "mirror", name, nil)
+	e, err := r.m.Install(tctx, "mirror", name, nil)
 	must(t, err)
 	if e.Source != "mirror" || e.On || e.Form != "archive" {
 		t.Fatalf("installed %+v", e)
 	}
-	if left, _ := filepath.Glob(filepath.Join(r.x.b.ScratchDir(), datafiles.MarketPattern)); len(left) != 0 {
+	if left, _ := filepath.Glob(filepath.Join(r.b.ScratchDir(), datafiles.MarketPattern)); len(left) != 0 {
 		t.Errorf("downloads left %v", left)
 	}
-	sent := r.x.b.Sent.Since(time.Time{})
+	sent := r.b.Sent.Since(time.Time{})
 	if len(sent) != 5 || !slices.ContainsFunc(sent, func(s api.SentRequest) bool { return s.What == api.SentMarketPackage }) {
 		t.Errorf("sent %+v", sent)
 	}
@@ -161,13 +203,13 @@ func goldenKey(t *testing.T, dir string) (string, time.Time) {
 }
 
 // installFrom installs "versions" at version from the source id.
-func (r *rig) installFrom(t *testing.T, id, version string) {
+func (r *marketRig) installFrom(t *testing.T, id, version string) {
 	t.Helper()
-	_, err := r.x.Refresh(tctx, id)
+	_, err := r.m.Refresh(tctx, id)
 	must(t, err)
-	_, err = r.x.Review(tctx, id, item, version)
+	_, err = r.m.Review(tctx, id, markettest.Item, version)
 	must(t, err)
-	_, err = r.x.Install(tctx, id, item, nil)
+	_, err = r.m.Install(tctx, id, markettest.Item, nil)
 	must(t, err)
 }
 
@@ -178,29 +220,29 @@ func TestAnUpdateIsOfferedFromItsOwnSource(t *testing.T) {
 	t.Parallel()
 	src, at := servedSource(t, "own", market.KindStatic)
 	other, otherAt := servedSource(t, "other", market.KindStatic)
-	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
-	other.Add(item, "0.9.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.9.0", keyA))
-	r := marketRig(t, marketNow.Add(time.Minute), at, otherAt)
+	src.Add(markettest.Item, "0.1.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.1.0", markettest.KeyA))
+	other.Add(markettest.Item, "0.9.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.9.0", markettest.KeyA))
+	r := newMarketRig(t, marketNow.Add(time.Minute), at, otherAt)
 	r.installFrom(t, "own", "")
-	src.Add(item, "0.2.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.2.0", keyA, extensions.PermFacts))
+	src.Add(markettest.Item, "0.2.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.2.0", markettest.KeyA, exts.PermFacts))
 	src.SetSerial(101)
-	ups, err := r.x.MarketUpdates(tctx)
+	ups, err := r.m.Updates(tctx)
 	must(t, err)
-	if len(ups.Updates) != 1 || ups.Updates[0].Version != "0.2.0" || ups.Updates[0].Source != "own" || ups.Updates[0].Name != item {
+	if len(ups.Updates) != 1 || ups.Updates[0].Version != "0.2.0" || ups.Updates[0].Source != "own" || ups.Updates[0].Name != markettest.Item {
 		t.Fatalf("updates %+v", ups.Updates)
 	}
 	if slices.ContainsFunc(other.Requests(), func(p string) bool { return strings.HasSuffix(p, "catalog.json") }) {
 		t.Error("Updates asked a source no extension came from")
 	}
-	if _, err := r.x.Review(tctx, "other", item, ""); reason(err) != api.ReasonMarketOtherSource {
+	if _, err := r.m.Review(tctx, "other", markettest.Item, ""); reason(err) != api.ReasonMarketOtherSource {
 		t.Errorf("an update from another source: %v", err)
 	}
-	rev, err := r.x.Review(tctx, "own", item, "")
+	rev, err := r.m.Review(tctx, "own", markettest.Item, "")
 	must(t, err)
-	if rev.Case != api.ExtensionCaseUpdate || !slices.Equal(rev.NewPermissions, []string{extensions.PermFacts}) {
+	if rev.Case != api.ExtensionCaseUpdate || !slices.Equal(rev.NewPermissions, []string{exts.PermFacts}) {
 		t.Fatalf("review %+v", rev)
 	}
-	_, err = r.x.Install(tctx, "own", item, []string{extensions.PermFacts})
+	_, err = r.m.Install(tctx, "own", markettest.Item, []string{exts.PermFacts})
 	must(t, err)
 	if v := r.view(t); v.Version != "0.2.0" || v.Previous != "0.1.0" || v.Source != "own" {
 		t.Fatalf("after the update %+v", v)
@@ -214,25 +256,25 @@ func TestAnUpdateIsOfferedFromItsOwnSource(t *testing.T) {
 func TestTheMarketplaceVouchesForANewKeyButNotForOtherBytes(t *testing.T) {
 	t.Parallel()
 	src, at := servedSource(t, "own", market.KindMarketplace)
-	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
-	r := marketRig(t, marketNow.Add(time.Minute), at)
+	src.Add(markettest.Item, "0.1.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.1.0", markettest.KeyA))
+	r := newMarketRig(t, marketNow.Add(time.Minute), at)
 	r.installFrom(t, "own", "")
-	v := src.Add(item, "0.2.0", market.LevelSigned, fingerprint(keyB), packageBytes(t, "0.2.0", keyB))
+	v := src.Add(markettest.Item, "0.2.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyB), markettest.Package(t, "0.2.0", markettest.KeyB))
 	src.SetSerial(101)
-	_, err := r.x.Refresh(tctx, "own")
+	_, err := r.m.Refresh(tctx, "own")
 	must(t, err)
-	rev, err := r.x.Review(tctx, "own", item, "0.2.0")
+	rev, err := r.m.Review(tctx, "own", markettest.Item, "0.2.0")
 	must(t, err)
-	if rev.NewKeyOf != "Test publisher" || rev.Signer != fingerprint(keyB) {
+	if rev.NewKeyOf != "Test publisher" || rev.Signer != markettest.Fingerprint(markettest.KeyB) {
 		t.Fatalf("review %+v", rev)
 	}
-	_, err = r.x.Install(tctx, "own", item, nil)
+	_, err = r.m.Install(tctx, "own", markettest.Item, nil)
 	must(t, err)
-	if s := r.view(t).Signer; s != fingerprint(keyB) {
+	if s := r.view(t).Signer; s != markettest.Fingerprint(markettest.KeyB) {
 		t.Errorf("signer %s after the new key", s)
 	}
-	src.Replace(v, packageBytes(t, "0.2.0", keyA))
-	if _, err := r.x.Review(tctx, "own", item, "0.2.0"); reason(err) != api.ReasonMarketPackage {
+	src.Replace(v, markettest.Package(t, "0.2.0", markettest.KeyA))
+	if _, err := r.m.Review(tctx, "own", markettest.Item, "0.2.0"); reason(err) != api.ReasonMarketPackage {
 		t.Errorf("other bytes than the index's: %v", err)
 	}
 }
@@ -244,20 +286,20 @@ func TestARevocationSwitchesTheExtensionOff(t *testing.T) {
 	t.Parallel()
 	src, at := servedSource(t, "own", market.KindStatic)
 	other, otherAt := servedSource(t, "other", market.KindStatic)
-	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
-	r := marketRig(t, marketNow.Add(time.Minute), at, otherAt)
+	src.Add(markettest.Item, "0.1.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.1.0", markettest.KeyA))
+	r := newMarketRig(t, marketNow.Add(time.Minute), at, otherAt)
 	r.installFrom(t, "own", "")
 	must(t, r.lib.SetExtensionOn(tctx, "versions", true))
-	other.RevokeKey(fingerprint(keyA), "Stolen elsewhere")
-	read, err := r.x.Refresh(tctx, "")
+	other.RevokeKey(markettest.Fingerprint(markettest.KeyA), "Stolen elsewhere")
+	read, err := r.m.Refresh(tctx, "")
 	must(t, err)
 	if len(read.Revoked) != 0 || !r.view(t).On {
 		t.Fatalf("another source's revocation applied: %+v", read.Revoked)
 	}
-	src.RevokeVersion(item, "0.1.0", "Sends files it should not")
-	src.Add(item, "0.2.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.2.0", keyA))
+	src.RevokeVersion(markettest.Item, "0.1.0", "Sends files it should not")
+	src.Add(markettest.Item, "0.2.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.2.0", markettest.KeyA))
 	src.SetSerial(101)
-	read, err = r.x.Refresh(tctx, "own")
+	read, err = r.m.Refresh(tctx, "own")
 	must(t, err)
 	if len(read.Revoked) != 1 || read.Revoked[0].Reason != "Sends files it should not" {
 		t.Fatalf("revoked %+v", read.Revoked)
@@ -270,7 +312,7 @@ func TestARevocationSwitchesTheExtensionOff(t *testing.T) {
 		t.Errorf("switched on again: %v", err)
 	}
 	// Browse's card says Revoked (board 207).
-	items, err := r.x.Browse(tctx)
+	items, err := r.m.Browse(tctx)
 	must(t, err)
 	if len(items) != 1 || !items[0].InstalledRevoked || items[0].Version != "0.2.0" {
 		t.Errorf("Browse after the revocation %+v", items)
@@ -284,14 +326,14 @@ func TestASourceThatFailsItsCheckIsNotRead(t *testing.T) {
 	t.Parallel()
 	a, atA := servedSource(t, "a", market.KindStatic)
 	b, atB := servedSource(t, "b", market.KindStatic)
-	a.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
-	b.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
+	a.Add(markettest.Item, "0.1.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.1.0", markettest.KeyA))
+	b.Add(markettest.Item, "0.1.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.1.0", markettest.KeyA))
 	b.SetSerial(50)
-	r := marketRig(t, marketNow.Add(time.Minute), atA, atB)
-	_, err := r.x.Refresh(tctx, "")
+	r := newMarketRig(t, marketNow.Add(time.Minute), atA, atB)
+	_, err := r.m.Refresh(tctx, "")
 	must(t, err)
 	a.SetSerial(90)
-	read, err := r.x.Refresh(tctx, "")
+	read, err := r.m.Refresh(tctx, "")
 	must(t, err)
 	failed := map[string]string{}
 	for _, s := range read.Sources {
@@ -300,11 +342,11 @@ func TestASourceThatFailsItsCheckIsNotRead(t *testing.T) {
 	if failed["a"] != market.RefusedSerial || failed["b"] != "" {
 		t.Errorf("after a's rollback: %v", failed)
 	}
-	b.Add(item, "0.2.0", market.LevelReviewed, fingerprint(keyA), packageBytes(t, "0.2.0", keyA))
-	if read, _ = r.x.Refresh(tctx, "b"); read.Sources[0].Failed != market.RefusedLevel {
+	b.Add(markettest.Item, "0.2.0", market.LevelReviewed, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.2.0", markettest.KeyA))
+	if read, _ = r.m.Refresh(tctx, "b"); read.Sources[0].Failed != market.RefusedLevel {
 		t.Errorf("Reviewed from a static source: %+v", read.Sources)
 	}
-	items, err := r.x.Browse(tctx)
+	items, err := r.m.Browse(tctx)
 	must(t, err)
 	if len(items) != 2 || items[0].Source != "a" || items[1].Version != "0.1.0" {
 		t.Errorf("browse keeps each source's last read: %+v", items)
@@ -316,25 +358,25 @@ func TestASourceThatFailsItsCheckIsNotRead(t *testing.T) {
 func TestAnOwnersSourceIsAddedAndRemoved(t *testing.T) {
 	t.Parallel()
 	src, _ := servedSource(t, "x", market.KindStatic)
-	r := marketRig(t, marketNow, market.Builtin()...)
-	check, err := CheckSource("https://example.test/ext", src.Public())
+	r := newMarketRig(t, marketNow, market.Builtin()...)
+	check, err := extensionmarket.CheckSource("https://example.test/ext", src.Public())
 	must(t, err)
-	if _, err := r.x.AddSource(tctx, "Mine", "https://example.test/ext", src.Public(), "ed25519: aaaa"); reason(err) != api.ReasonMarketFingerprint {
+	if _, err := r.m.AddSource(tctx, "Mine", "https://example.test/ext", src.Public(), "ed25519: aaaa"); reason(err) != api.ReasonMarketFingerprint {
 		t.Errorf("a fingerprint not confirmed: %v", err)
 	}
-	s, err := r.x.AddSource(tctx, "Mine", "https://example.test/ext", src.Public(), check.Fingerprint)
+	s, err := r.m.AddSource(tctx, "Mine", "https://example.test/ext", src.Public(), check.Fingerprint)
 	must(t, err)
 	if s.Kind != api.MarketKindStatic || !s.Owner || s.Status != api.MarketSourceReady || s.Fingerprint != check.Fingerprint {
 		t.Fatalf("source %+v", s)
 	}
-	if _, err := r.x.AddSource(tctx, "Again", "https://example.test/other", src.Public(), check.Fingerprint); reason(err) != api.ReasonMarketSourceExists {
+	if _, err := r.m.AddSource(tctx, "Again", "https://example.test/other", src.Public(), check.Fingerprint); reason(err) != api.ReasonMarketSourceExists {
 		t.Errorf("the same key again: %v", err)
 	}
-	if err := r.x.RemoveSource(tctx, "smidja-marketplace"); reason(err) != api.ReasonMarketBuiltIn {
+	if err := r.m.RemoveSource(tctx, "smidja-marketplace"); reason(err) != api.ReasonMarketBuiltIn {
 		t.Errorf("a built-in source removed: %v", err)
 	}
-	must(t, r.x.RemoveSource(tctx, s.ID))
-	if st, _ := r.x.MarketState(tctx); len(st.Sources) != 2 {
+	must(t, r.m.RemoveSource(tctx, s.ID))
+	if st, _ := r.m.State(tctx); len(st.Sources) != 2 {
 		t.Errorf("sources %+v", st.Sources)
 	}
 }
@@ -349,31 +391,31 @@ func TestARemovedSourceTakesItsRevocationsAlong(t *testing.T) {
 	t.Parallel()
 	for _, wasOn := range []bool{true, false} {
 		src, at := servedSource(t, "own", market.KindStatic)
-		src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
+		src.Add(markettest.Item, "0.1.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.1.0", markettest.KeyA))
 		mine := markettest.New(t, marketNow)
 		srv := mine.Serve(t)
-		mine.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
-		r := marketRig(t, marketNow.Add(time.Minute), at)
+		mine.Add(markettest.Item, "0.1.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.1.0", markettest.KeyA))
+		r := newMarketRig(t, marketNow.Add(time.Minute), at)
 		r.installFrom(t, "own", "")
 		must(t, r.lib.SetExtensionOn(tctx, "versions", wasOn))
-		check, err := CheckSource(srv.URL, mine.Public())
+		check, err := extensionmarket.CheckSource(srv.URL, mine.Public())
 		must(t, err)
-		added, err := r.x.AddSource(tctx, "Mine", srv.URL, mine.Public(), check.Fingerprint)
+		added, err := r.m.AddSource(tctx, "Mine", srv.URL, mine.Public(), check.Fingerprint)
 		must(t, err)
-		mine.RevokeKey(fingerprint(keyA), "Stolen")
-		read, err := r.x.Refresh(tctx, added.ID)
+		mine.RevokeKey(markettest.Fingerprint(markettest.KeyA), "Stolen")
+		read, err := r.m.Refresh(tctx, added.ID)
 		must(t, err)
 		if len(read.Revoked) != 1 || r.view(t).On {
 			t.Fatalf("was on %v: revoked %+v, on %v", wasOn, read.Revoked, r.view(t).On)
 		}
-		if m := r.x.revokedMarks(tctx)["versions"]; m.WasOn != wasOn {
-			t.Errorf("was on %v: the mark %+v", wasOn, m)
+		if ms := r.marks(t); len(ms["versions"]) != 1 || ms["versions"][0].WasOn != wasOn {
+			t.Errorf("was on %v: the marks %+v", wasOn, ms)
 		}
-		must(t, r.x.RemoveSource(tctx, added.ID))
+		must(t, r.m.RemoveSource(tctx, added.ID))
 		if v := r.view(t); v.On || v.Revoked != "" {
 			t.Errorf("was on %v: after the source went %+v", wasOn, v)
 		}
-		if _, ok := r.x.revokedMarks(tctx)["versions"]; ok {
+		if ms := r.marks(t); len(ms) != 0 {
 			t.Errorf("was on %v: the mark outlived its source", wasOn)
 		}
 		if err := r.x.Switch(tctx, "versions", true); reason(err) == api.ReasonMarketRevoked {

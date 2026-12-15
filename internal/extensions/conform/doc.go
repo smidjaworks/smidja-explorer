@@ -7,7 +7,8 @@
 //
 // Files:
 //   - check.go: Check, Options, Result and the names of the checks; the
-//     handshake, each hook point, the views.
+//     handshake, each hook point, and every view returned drawn whole
+//     (internal/extensions/blocks).
 //   - press.go: files.command, every command with its scope's request;
 //     action with no place, pressed in the view a command returned.
 //   - rules.go: the rules every tool keeps: a bad request answered

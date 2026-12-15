@@ -58,9 +58,9 @@ func (k *Core) LookAtPreviewFormats(ctx context.Context) error {
 
 // extensionPreviewFiles are the files an extension's line of file.preview
 // asks about: those of exts in its scope's library folders, newest first,
-// less those the never-send rules hold back.
+// less those the never-send rules hold back or the window hides as NSFW.
 func (k *Core) extensionPreviewFiles(ctx context.Context, scope []c.DirID, exts []string) ([]c.File, error) {
-	s, err := k.scope(ctx, false)
+	s, err := k.extensionScope(ctx)
 	if err != nil {
 		return nil, err
 	}

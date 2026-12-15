@@ -19,23 +19,6 @@ type PatchBlock struct {
 // IDOf is a block's id, "" for none.
 func IDOf(b Block) string { return b.base().ID }
 
-// Forms are the forms of a view, also those in a section or a card, in
-// order.
-func Forms(bs []Block) []*Form {
-	var out []*Form
-	for _, b := range bs {
-		switch v := b.(type) {
-		case *Form:
-			out = append(out, v)
-		case *Section:
-			out = append(out, Forms(v.Blocks)...)
-		case *Card:
-			out = append(out, Forms(v.Blocks)...)
-		}
-	}
-	return out
-}
-
 // Patched is a view with a patch in place: the view, the patch's blocks as
 // checked in its order, the names of their tags the library has, and what
 // the check left out or mended.
@@ -49,11 +32,12 @@ type Patched struct {
 // Patch checks a patch's blocks against env and puts them in place in v,
 // one after the other. A block keeps the id it replaces when it gives none.
 // Each is checked as part of the view it goes into: the view's count of
-// blocks, its ids and its images' bytes go on from the blocks it keeps,
-// and a block inside a section or a card is checked at that depth. An
+// blocks, its ids, its images' bytes, its one primary button and its three
+// notices go on from the blocks it keeps, and a block inside a section or a
+// card is checked at that depth. An
 // error (ErrRefused) is a patch the app does not take, the view staying as
 // it was: an id the view lacks, a block left out by its check (or given
-// as more than one), no id, or the view patched past MaxViewBytes.
+// as more than one), a fourth notice, no id, or the view patched past MaxViewBytes.
 func Patch(v View, patches []PatchBlock, env Env) (Patched, error) {
 	out := Patched{View: v, Blocks: make([]Block, len(patches))}
 	var known []string
@@ -102,7 +86,8 @@ func patchOne(v View, p PatchBlock, env Env, path string) (Block, *checker, erro
 }
 
 // seeded is a checker that goes on from the blocks of bs a patch of id
-// keeps: their count, their ids, their images' bytes.
+// keeps: their count, their ids, their images' bytes, their primary button,
+// their notices.
 func seeded(env Env, a *answers, bs []Block, id string) *checker {
 	c := newChecker(env, a)
 	c.seed(bs, id)
@@ -121,8 +106,16 @@ func (c *checker) seed(bs []Block, id string) {
 		if base.ID != "" {
 			c.ids[base.ID] = true
 		}
-		if img, ok := b.(*Image); ok {
-			c.images += base64.StdEncoding.DecodedLen(len(img.Data))
+		switch v := b.(type) {
+		case *Image:
+			c.images += base64.StdEncoding.DecodedLen(len(v.Data))
+		case *Notice:
+			if v.Code == "" {
+				c.notices++
+			}
+		}
+		if slices.ContainsFunc(ownActions(b), func(a Action) bool { return a.Variant == primaryVariant }) {
+			c.primary = true
 		}
 		c.seed(innerOf(b), id)
 	}
@@ -156,24 +149,10 @@ func wireSize(v View) int {
 // imageText is the length of the images' data in bs.
 func imageText(bs []Block) int {
 	n := 0
-	for _, b := range bs {
-		if img, ok := b.(*Image); ok {
-			n += len(img.Data)
-		}
-		n += imageText(innerOf(b))
+	for _, img := range Of[*Image](bs) {
+		n += len(img.Data)
 	}
 	return n
-}
-
-// innerOf are the blocks a group holds, nil for another block.
-func innerOf(b Block) []Block {
-	switch v := b.(type) {
-	case *Section:
-		return v.Blocks
-	case *Card:
-		return v.Blocks
-	}
-	return nil
 }
 
 // replaced is bs with the block of id, wherever it is, replaced by nb; a
@@ -184,17 +163,8 @@ func replaced(bs []Block, id string, nb Block) []Block {
 	for i, b := range out {
 		if IDOf(b) == id {
 			out[i] = nb
-			continue
-		}
-		switch v := b.(type) {
-		case *Section:
-			c := *v
-			c.Blocks = replaced(v.Blocks, id, nb)
-			out[i] = &c
-		case *Card:
-			c := *v
-			c.Blocks = replaced(v.Blocks, id, nb)
-			out[i] = &c
+		} else if inner := innerOf(b); inner != nil {
+			out[i] = withInner(b, replaced(inner, id, nb))
 		}
 	}
 	return out

@@ -44,7 +44,8 @@ type RefsIn func(ctx context.Context, scope []c.DirID, refs []c.FileID) (shown, 
 
 // FolderIn says whether a folder, as a form's folder field names it (the
 // path from its library folder's name down), is a folder of the library
-// inside the extension's scope. Set by the assembly; nil says no.
+// the extension may see: inside its scope, not hidden, not under a
+// never-send folder. Set by the assembly; nil says no.
 type FolderIn func(ctx context.Context, scope []c.DirID, path string) (bool, error)
 
 // dialog is a view kept for its dialog, or for a place shown.
@@ -203,14 +204,15 @@ func (ds *dialogs) dropAll() {
 	}
 }
 
-// dropOf forgets the dialogs and places of the extension id, and ends its
-// asks under way: it was removed, switched off or given other folders.
+// dropOf forgets the dialogs and places of the extension id, "" for every
+// one, and ends its asks under way: it was removed, switched off, swapped
+// for another version or given other folders.
 func (ds *dialogs) dropOf(id string) {
 	ds.mu.Lock()
 	defer ds.mu.Unlock()
-	ds.open = slices.DeleteFunc(ds.open, func(d *dialog) bool { return d.ext == id && closeDialog(d) })
+	ds.open = slices.DeleteFunc(ds.open, func(d *dialog) bool { return (id == "" || d.ext == id) && closeDialog(d) })
 	for key, a := range ds.asked {
-		if a.ext == id {
+		if id == "" || a.ext == id {
 			a.cancel()
 			delete(ds.asked, key)
 		}
@@ -323,12 +325,12 @@ func (k *refsKnown) answer(of map[c.FileID]bool) func([]int64) map[int64]bool {
 // name, as a reply's tags are matched. The tags are read once, at the
 // first ask, for all the asks of the func given.
 func (x *Extensions) tagsKnown(ctx context.Context) func(names []string) map[string]bool {
-	w := &runWrite{}
 	var once sync.Once
+	var known map[string][]c.Tag
 	var err error
 	return func(names []string) map[string]bool {
 		once.Do(func() {
-			if err = x.readNames(ctx, w); err != nil {
+			if known, err = x.tagNames(ctx); err != nil {
 				logger.Error("read the tags for an extension's view", "err", err)
 			}
 		})
@@ -337,7 +339,7 @@ func (x *Extensions) tagsKnown(ctx context.Context) func(names []string) map[str
 			return out
 		}
 		for _, n := range names {
-			out[n] = len(w.names[tagkey.Alias(n)]) > 0
+			out[n] = len(known[tagkey.Alias(n)]) > 0
 		}
 		return out
 	}

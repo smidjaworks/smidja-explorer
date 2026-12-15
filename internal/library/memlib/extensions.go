@@ -59,7 +59,7 @@ func (l *Library) SetExtensionVersion(_ context.Context, id string, v c.Extensio
 	}
 	return l.editExtension(id, func(e *c.Extension) {
 		setRead(e, v.ExtensionRead)
-		e.Path = v.Path
+		e.Path, e.Level = v.Path, v.Level
 		if v.Granted != nil {
 			e.Granted = orEmptyList(v.Granted)
 		}

@@ -13,7 +13,7 @@ import type {
 } from "../../bindings/reflib/internal/api/models";
 import * as ExtensionService from "../../bindings/reflib/internal/app/feature/extensions/extensionservice";
 import type { Block, View } from "../ui/blocks/types";
-import type { ExtensionRan } from "./extensioncommands";
+import { writesOf, type ExtensionRefusal, type ExtensionWritten } from "./extensionwrites";
 
 /** A dialog a command's last reply opened, with its view as Go checked it. */
 export interface ExtensionDialogOpen {
@@ -24,7 +24,19 @@ export interface ExtensionDialogOpen {
 }
 
 /** Go's own refusal of a value, before anything was sent: the words are the UI's. */
-export type ValueCheck = "required" | "pattern" | "unknown_tag" | "outside";
+export const VALUE_CHECKS = [
+  "required",
+  "number",
+  "range",
+  "step",
+  "length",
+  "option",
+  "tags",
+  "pattern",
+  "unknown_tag",
+  "outside",
+] as const;
+export type ValueCheck = (typeof VALUE_CHECKS)[number];
 
 /** How an action ended: Go's checks, a failure, a reply that did not fit, or what the reply changes. */
 export interface ExtensionActReply {
@@ -44,8 +56,8 @@ export interface ExtensionActReply {
   openSearch: string;
   openFile: number;
   knownTags: readonly string[];
-  written: ExtensionRan["written"];
-  refused: ExtensionRan["refused"];
+  written: ExtensionWritten;
+  refused: readonly ExtensionRefusal[];
   /** What the reply hands the place's canvases (any JSON); null for none. */
   data: unknown;
 }
@@ -65,8 +77,7 @@ const jsonOf = (v: unknown): unknown => v ?? null;
 
 const viewOf = (v: unknown): View | null => (isView(v) ? v : null);
 
-const checkOf = (code: string): ValueCheck =>
-  code === "pattern" || code === "unknown_tag" || code === "outside" ? code : "required";
+const checkOf = (code: string): ValueCheck => VALUE_CHECKS.find((c) => c === code) ?? "required";
 
 const misfitOf = (m: string): ExtensionActReply["misfit"] => (m === "view" || m === "patch" ? m : "");
 
@@ -93,8 +104,7 @@ function replyOf(r: ReplyDTO): ExtensionActReply {
     errors: textsOf(r.errors),
     data: jsonOf(r.data),
     knownTags: r.knownTags ?? [],
-    written: { ...r.written, made: r.written.made ?? [] },
-    refused: (r.refused ?? []).map((x) => ({ ...x, names: x.names ?? [] })),
+    ...writesOf(r),
   };
 }
 

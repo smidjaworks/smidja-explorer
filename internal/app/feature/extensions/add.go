@@ -46,23 +46,26 @@ func (x *Extensions) AddFolder(ctx context.Context, path string) (c.Extension, e
 // One add at a time: a second of the same ID never touches the files of
 // the first.
 func (x *Extensions) AddPackage(ctx context.Context, path string) (c.Extension, error) {
-	return x.addPackage(ctx, path, "")
+	return x.AddListed(ctx, path, "", "")
 }
 
-// addPackage is AddPackage of a version at the level listed by its market
-// source ("" for a file: its signature's), held to the least level to
-// install.
-func (x *Extensions) addPackage(ctx context.Context, path, listed string) (c.Extension, error) {
+// AddListed is AddPackage of a version from a market source, at the level
+// it lists (both "" for a file, whose level is its signature's), held to
+// the least level to install.
+func (x *Extensions) AddListed(ctx context.Context, path, source, listed string) (c.Extension, error) {
 	v, err := x.readVerdict(ctx, path)
 	if err != nil {
 		return c.Extension{}, err
 	}
 	id := v.Manifest.Manifest.ID
-	if err := x.atLeast(ctx, id, v.Manifest.Manifest.Version, verdictLevel(v, listed)); err != nil {
+	if err := x.AtLeast(ctx, id, v.Manifest.Manifest.Version, verdictLevel(v, listed)); err != nil {
 		return c.Extension{}, err
 	}
 	x.installing.Lock()
 	defer x.installing.Unlock()
+	if err := x.packageNotRevoked(ctx, v); err != nil {
+		return c.Extension{}, err
+	}
 	if err := x.free(ctx, id); err != nil {
 		return c.Extension{}, err
 	}
@@ -74,7 +77,7 @@ func (x *Extensions) addPackage(ctx context.Context, path, listed string) (c.Ext
 		return c.Extension{}, err
 	}
 	row := x.rowOf(r, c.ExtensionArchive, dir)
-	row.Signer, row.Level = v.Key, listed
+	row.Signer, row.Source, row.Level = v.Key, source, listed
 	e, err := x.register(ctx, row, r.checked.Findings)
 	if err != nil {
 		removeQuietly(x.b.DataDir, dir)
@@ -102,7 +105,7 @@ func (x *Extensions) AddAddress(ctx context.Context, address string) (c.Extensio
 		return c.Extension{}, errUnreachable(err)
 	}
 	m := hello.Manifest
-	defer x.logCall(Call{At: start, Extension: m.ID, Hook: extensions.Handshake, Result: resultOK, Ms: x.now().Sub(start).Milliseconds(), Got: int64(len(hello.Raw))})
+	defer x.logCall(x.handshakeCall(m.ID, start, hello, nil))
 	findings := extensions.CheckAddressed(m)
 	if extensions.Refusing(findings) {
 		return c.Extension{}, errFindings(findings)

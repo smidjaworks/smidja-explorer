@@ -25,10 +25,23 @@ func (m FileMap) ReadFile(name string) ([]byte, error) {
 	return b, nil
 }
 
-// has says whether files holds name.
-func has(files Files, name string) bool {
+// present is nil when files holds name: asked of files that can tell
+// without reading it (Present), else read.
+func present(files Files, name string) error {
+	if p, ok := files.(interface{ Present(name string) error }); ok {
+		return p.Present(name)
+	}
 	_, err := files.ReadFile(name)
-	return err == nil
+	return err
+}
+
+// missing is what a finding says of name, which could not be opened: its
+// name, and why when it is there.
+func missing(name string, err error) string {
+	if errors.Is(err, fs.ErrNotExist) {
+		return name
+	}
+	return name + ": " + err.Error()
 }
 
 // Locales are locales/<language>.json of the profile's languages: flat keys

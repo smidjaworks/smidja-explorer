@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Values } from "./host";
 import { checkForm, shownValue, type FieldError, type FieldValue } from "./formvalues";
 import type { Block, FormBlock, FormField } from "./types";
+import { formsOf } from "./walk";
 
 /** The key of a field in a view: its form's id and its name, as values and errors name it. */
 export const fieldKey = (form: string, name: string): string => `${form}.${name}`;
@@ -33,15 +34,6 @@ export interface FormsAccess {
   focus: FocusAsk | null;
   /** The focus was taken. */
   focused: () => void;
-}
-
-/** Every form of a view, in order, also those in a section or a card. */
-export function formsOf(blocks: readonly Block[]): FormBlock[] {
-  return blocks.flatMap((b): FormBlock[] => {
-    if (b.type === "form") return [b];
-    if (b.type === "section" || b.type === "card") return formsOf(b.blocks);
-    return [];
-  });
 }
 
 /** The first of the keys in the forms' order, or undefined. */

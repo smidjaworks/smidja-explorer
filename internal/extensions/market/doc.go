@@ -16,8 +16,6 @@
 //     notes and checks, and the level cap (Expect.MaxLevel); each refusal
 //     with a code (Refusal). CheckReadme, a README's bytes against its
 //     version.
-//   - sign.go: Sign, the marketplace's signing of a document, for the
-//     tests' sources.
 //   - sources.go: Source, the built-in list (sources.json, embedded; a key
 //     empty until its owner makes it), a source the owner adds (static,
 //     its key confirmed by its fingerprint), the base checked and every

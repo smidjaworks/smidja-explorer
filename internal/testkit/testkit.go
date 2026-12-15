@@ -2,8 +2,9 @@
 // share, standard library and contracts only: a context with a test's
 // actor and one with a bound (testkit.go), the check of an error and the
 // comparison of two values with empty equal to nil (testkit.go), a wait
-// for a condition with an explicit bound (wait.go), and the events a test
-// is sent (events.go). Only a _test file or a package of test support
+// for a condition with an explicit bound (wait.go), the events a test is
+// sent (events.go), and a constant of the UI's to compare with Go's
+// (tsconst.go). Only a _test file or a package of test support
 // imports it (depguard test-support); the packages of internal/app below
 // apptest (job, scans, counts, event) use it for the helpers apptest
 // cannot give them. golden/ compares a test's output with its golden file.

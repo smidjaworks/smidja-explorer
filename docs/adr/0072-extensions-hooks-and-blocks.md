@@ -45,7 +45,7 @@ The manifest asks, the owner grants all, some or none when adding it, and Go che
 - **Given**: `file.facts` (always: the public file shape, its path relative to its library folder), `file.md5`, `file.sources`, `file.metadata`, `file.location` (apart, as it is sensitive), `file.description`, `file.note`, `file.thumbnail` (512 px), `file.preview` (2048 px), `file.path` (the full path, the tool reads the file itself), `file.bytes` (the original, in a multipart request, with a warning), `library.read` (search, tags, similar, for a canvas).
 - **Taken**: `sources.claim`, `tags.add` and `tags.remove` (tags the library has, one step of undo), later `tags.suggest` (evidence for the merge) and `files.create` (a new file beside the original through `Files.CreateNew` and the file log, never over one).
 - **Shown and told**: `ui.viewer`, `ui.tab`, `ui.command`, `ui.settings`, `events.files`, `events.tags`.
-- **Scope**: every library folder or those the owner picks; the never-send rules of Settings › Privacy applied unless the owner turns them off for that extension.
+- **Scope**: every library folder or those the owner picks; the never-send rules of Settings › Privacy applied unless the owner turns them off for that extension, to its events as to what it is given; a file the window hides as NSFW is held back too, whatever those rules say, as for the assistants ([ADR 0079](0079-files-and-folders-marked-nsfw.md)). Folders named of which none is a library folder any more are no folder, not every one.
 - **What permissions are**: the owner's consent and a record of what the app gave; a limit on mistakes. They are not a wall against a hostile tool, which runs as the owner and could read the disk or use `smidja` itself ([trusted](#an-extension-is-trusted-as-a-plugin-of-an-ide-is)).
 
 ### Hook points: the app calls the tool at fixed moments
@@ -80,7 +80,8 @@ An extension's UI is a **view**: a list of blocks the app draws with its own com
 - **Undo**: every write a reply asks for is one step of undo named after the extension, and marks its counts ([0046](0046-phase-3b-views-undo-export-and-update-path.md), [0051](0051-keep-the-last-count-recount-in-the-background.md)).
 - **Never a file**: no hook point and no reply moves, renames, copies, writes or trashes a file of the owner's ([0033](0033-deleting-is-an-option-with-guards.md), [0050](0050-one-gateway-for-file-operations.md)).
 - **Seen**: one Queue line per extension; every call, and every call of a canvas through the bridge, in `logs/extensions.jsonl` (rotated at 10 MB, ten kept); what each file was given, by permission, in Privacy › Sent ("given to extension …").
-- **The switch-off rule**: three failed calls within a minute turn the extension off with a notice, as the worker's supervisor counts exits.
+- **The switch-off rule**: three failed calls within a minute turn the extension off with a notice, as the worker's supervisor counts exits. However an extension goes off (the owner's switch, failures, a changed file or command), the same happens: its row is off first, then its commands end, its tool stops and its views go.
+- **No version starts from an old row**: while a version is swapped or an extension removed, its tool does not start; a call waits, then goes by the row as it is then. A start checks the manifest file, the runtime, the programs the manifest needs and the command, each time.
 
 ### What it changes in other records
 

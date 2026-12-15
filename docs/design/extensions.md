@@ -204,7 +204,7 @@ The command as it will run (the runtime's program with its path and version, the
 | Layer | Checked by | How | Missing |
 |---|---|---|---|
 | 1. The runtime and the system | The app | An entry for this system; the runtime found, its version within `requires` (`>=`, `<`, and both, on dotted numbers); Docker's engine answering | "Needs Node 18 or later" with the download page from the app's own table of runtimes, never from the manifest; the extension stays off |
-| 2. Programs it calls | The app | `needs.programs`, each found on `PATH` or the path the owner set, without running it | "Needs ffmpeg on PATH" |
+| 2. Programs it calls | The app | `needs.programs`, each found on `PATH` before each start, without running it; one missing refuses the start and is shown as what the tool lacks (a path the owner sets is not built) | "Needs ffmpeg on PATH" |
 | 3. Its packages and anything else | The tool | At its start, `GET /extension` answers `unavailable` with `needs` ([§5.3](#53-the-handshake)) | Its message and each `how`, as text to copy; the app runs none of it |
 
 The app never runs `npm install`, `pip install` or a pull of an image itself: that would be network, a changing environment and failures far from the app. A Python tool uses the standard library, ships as an `exe` (PyInstaller), or, later, runs under a `uv` runtime that reads the dependencies declared inside the script.
@@ -420,8 +420,8 @@ The reply `ok` holds one or more of these; `view`, `patch` and `close` exclude o
 | `tags` | As `files.command`'s; one step of undo named "<extension>: <action's label>" |
 | `claims` | `{"ref", "claims": [Claim]}`: as `source.find`'s, saved for that file (Use this source) |
 | `open` | `{"search"}` or `{"file"}` |
-| `data` | Handed to the place's canvas ([§10.3](#103-canvas)) |
-| `run` | A hook point the app runs on the place's files with what the permissions give (`source.find`), then the place is shown again |
+| `data` | Handed to the place's canvas ([§10.3](#103-canvas)), beside any other of these |
+| `run` | A hook point the app runs on the place's files with what the permissions give (`source.find`), then the place is shown again, in place of a `view` or `patch` beside it. One the app does not take (elsewhere than the viewer's part, a hook point not served, `sources.claim` not granted, which is told as a refusal) leaves the rest of the reply as it is |
 | `errors` | `{"<form>.<field>": text}`: shown under those fields, the typed values kept ([components §11](extensions/components.md#11-changing-a-view)) |
 
 While an action waits, its control shows the system's busy state; the rest of the view stays usable.
@@ -480,7 +480,7 @@ As built (stage 6): a reply's `error` is one code, `denied`, `not_found`, `limit
 
 ## 11. Results and the pipeline
 
-- **`extension_results`** keeps each `source.find` answer (and an action's `claims`): file, extension, hook point, the extension's version, the claims, when.
+- **`extension_results`** keeps each `source.find` answer, and the `claims` of a `files.command`'s and an action's reply, each under its own hook point: file, extension, hook point, the extension's version, the claims, when.
 - **In the sources**: the sources pass reads a file's results (`Reader.Extra`) and adds them to `Derive` as `Input.Extra`, model `<id>@<version>`. The extension's evidence is one row a file of producer `extension` (`c.ProducerExtension`), not one of `c.SourceProducers`, so `SaveSourceRead` never touches it; the reads' version folds in each extension's `id@version` (`sources.VersionWith`), so adding, updating or removing one has the library read again.
 - **Weight**: trust rank 3 in the merge ([0012](../adr/0012-evidence-and-merge-pipeline.md)); a claim's confidence is capped at 0.75, below a sidecar's 0.8, unless the owner raises the cap for that extension (at most 0.9; the row's `cap`, with no control for it yet). A site settles by `sites.Combine` with the other claims, as today.
 - **Sites**: a claim's `site` must be in the site list; otherwise the site is found from `postURL` (`sites.OnSite`); otherwise the claim keeps its post address and artist with no site, shown as a link.
@@ -492,7 +492,7 @@ As built (stage 6): a reply's `error` is one code, `denied`, `not_found`, `limit
 - **Nothing leaves the machine through the app**: loopback only, checked when registered and on every call (the name is resolved again).
 - **What a call sends** is listed per hook point ([§6](#6-hook-points)) and governed by the permissions granted ([§4.2](#42-permissions)); a canvas's calls through the bridge are checked against the same grant.
 - **The Sent record**: each file a call names goes into `sent_log` with producer `extension`, host the extension's ID, and what was sent (`facts`, `thumbnail`, `fullPath`, …), so the viewer's Sent shows "given to <name>" with the parts given. Events (refs only) are not recorded yet.
-- **Scope**: library folders only, all or those the owner picks, hidden files as the browser shows them; the never-send rules of Settings › Privacy apply (the switch that turns them off for one extension is not built, so they always apply).
+- **Scope**: library folders only, all or those the owner picks, hidden files as the browser shows them; what may be given is asked again at each call and each write (`feature/extensions/access.go`); the never-send rules of Settings › Privacy apply (the switch that turns them off for one extension is not built, so they always apply).
 - **What is never offered**: moving, renaming, copying, writing over or trashing a file (`files.create`, later, only makes a new one); new folders, imports, exports; settings, models, roles, library folders, exclusions; the tag manager's edits; collections and saved views; duplicates' and look-alikes' answers; undo itself. The tool may reach the rest of what `smidja` offers through `smidja`.
 - **The owner's tool is the owner's**: what it sends to the internet the app cannot see; the settings page says so in one line.
 
@@ -549,13 +549,14 @@ The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `
 | Test kit | `internal/extensions/exttest` (tests only, depguard `test-support`; `cmd/extfake` serves it as a program) | A fake extension (`httptest`) scripted per hook point | `workertest`'s scripted fake |
 | Conformance | `internal/extensions/conform` | The conformance checks of [§17](#17-testing) as a library, for `smidja extension check` and the tests | `call` |
 | Feature | `internal/app/feature/extensions` | `Extensions` over `base.Base`: the registry, on and off, the handshake, the switch-off rule, the log, the events' batches and loop guard, `ExtensionService` (Wails) | `job.Parts`, `datafolder.CallLog[T]` (the MCP's call log made generic), the event hub's pattern |
+| Feature | `internal/app/feature/extensionmarket` | `Market` over `base.Base`: the marketplace's sources, Discover, an item's page, the download, the updates, revocations and the daily check, `ExtensionMarketService` (Wails); it reviews, adds and updates through the registry's own calls, handed in as funcs (`Registry`), and hands it what a source revoked (`Marketplace`; `internal/app/extensionmarketuse.go`) | `market`, `market/reach` |
 | Job | same | One job `extensions` in `internal/app/job/jobplan.go`: the handshakes every 10 minutes, and a manager of the background `source.find` lines, one per extension, held by the pause and the light hold | `job.Periodic` |
 | Sources | `internal/sources`, `internal/merge`, `internal/contracts` | `Input.Extra`; `c.ProducerExtension`; its trust row | `Derive`, `trusts` |
 | Stores | `internal/contracts`, `sqlitelib`, `memlib`, `libtest` | `ExtensionStore`, `ExtensionResultStore` | — |
 | Routes | `internal/app/routes.go`, `feature/extensions/pictures.go` | `/ext/<id>/image/<token>`, answered from the view the app keeps (the token is the view's ID and the picture's sum); `/ext/<id>/component/<component>/` and `/ext/<id>/canvas/<token>/` with their headers (stage 6: `feature/extensions/canvas.go`, `internal/extensions/canvas`) | `serveMade` |
 | Assembly | `internal/app/extensionsuse.go`, `extensiongive.go`, `extensionfind.go`, `extensionplace.go`, `commandextensions.go`, `internal/shell` | The feature handed: the given files, the library wrapped for the events (`app.WatchForExtensions`), the results' reader to the sources pass, the files of the background line, `smidja`'s commands | ADR 0069's rules |
 
-Depguard: `internal/app/feature/extensions` imports no other feature; `internal/extensions` and `blocks` are pure; only `call` makes requests.
+Depguard: `internal/app/feature/extensions` and `internal/app/feature/extensionmarket` import no other feature, nor one another; `internal/extensions` and `blocks` are pure; only `call` makes requests.
 
 Frontend:
 

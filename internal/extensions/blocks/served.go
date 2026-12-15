@@ -39,23 +39,14 @@ func Served(v View, src func(sum string) string) View {
 
 // ServedBlock is one block as the UI takes it, as Served gives a view's.
 func ServedBlock(b Block, src func(sum string) string) Block {
-	switch b := b.(type) {
-	case *Image:
-		out := *b
-		out.Data, out.Src = "", src(b.Sum())
+	if img, ok := b.(*Image); ok {
+		out := *img
+		out.Data, out.Src = "", src(img.Sum())
 		return &out
-	case *Section:
-		if inner := servedBlocks(b.Blocks, src); !sameBlocks(inner, b.Blocks) {
-			out := *b
-			out.Blocks = inner
-			return &out
-		}
-	case *Card:
-		if inner := servedBlocks(b.Blocks, src); !sameBlocks(inner, b.Blocks) {
-			out := *b
-			out.Blocks = inner
-			return &out
-		}
+	}
+	from := innerOf(b)
+	if inner := servedBlocks(from, src); !sameBlocks(inner, from) {
+		return withInner(b, inner)
 	}
 	return b
 }
@@ -99,22 +90,11 @@ func Picture(v View, sum string) (mime string, data []byte, ok bool) {
 	return img.Mime, data, true
 }
 
-// imageOf finds the image named sum, also inside a section or a card.
+// imageOf finds the image named sum.
 func imageOf(bs []Block, sum string) *Image {
-	for _, b := range bs {
-		switch b := b.(type) {
-		case *Image:
-			if b.Sum() == sum {
-				return b
-			}
-		case *Section:
-			if img := imageOf(b.Blocks, sum); img != nil {
-				return img
-			}
-		case *Card:
-			if img := imageOf(b.Blocks, sum); img != nil {
-				return img
-			}
+	for b := range Walk(bs) {
+		if img, ok := b.(*Image); ok && img.Sum() == sum {
+			return img
 		}
 	}
 	return nil
