@@ -142,7 +142,7 @@ def body():
 
 def write(out):
     board(out, "UiExtensionFormats", "Files an extension draws: its page, the Queue, the viewer", 1860, OWNER,
-          "2026-12-15: the screens of file.preview, agreed and built", body)
+          "2026-12-15: the screens of file.preview, agreed with every recommendation and built 2026-12-15", body, tone="ok", state="Built")
 
 
 if __name__ == "__main__":
