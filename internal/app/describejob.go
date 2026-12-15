@@ -317,7 +317,7 @@ type imageExtractor struct {
 func (x imageExtractor) Kinds() []c.MediaKind { return []c.MediaKind{c.KindImage} }
 
 func (x imageExtractor) Extract(ctx context.Context, path string, f c.File) (c.Extracted, error) {
-	if _, ok := x.standIns.Reads(path); ok {
+	if x.standIns.Reads(path) {
 		in, done, err := x.standIns.Take(ctx, f.ID, path)
 		if err != nil {
 			return c.Extracted{}, err

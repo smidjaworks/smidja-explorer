@@ -33,16 +33,14 @@ func newBackgroundRig(t *testing.T, held *atomic.Bool) *findRig {
 	r.x.FindFiles = func(_ context.Context, _ []c.DirID) ([]c.FileID, error) { return slices.Clone(r.files), nil }
 	r.x.UseFindHold(held.Load)
 	r.watch = &lineWatch{}
-	r.x.find.seen = findSeen{
-		looked: func(started int) { r.watch.looked(started, len(r.x.find.wake) == 0) },
-		idle:   r.watch.idle,
-	}
+	r.x.find.looked = func(started int) { r.watch.looked(started, len(r.x.find.wake) == 0) }
+	r.x.find.idle = r.watch.idle
 	r.x.Job().Start()
 	return r
 }
 
 // lineWatch is what the background lines and their manager told the rig
-// (findSeen).
+// (lines.looked, finders.idle).
 type lineWatch struct {
 	mu      sync.Mutex
 	idles   int // looks of a line that found nothing due
@@ -230,8 +228,7 @@ func TestTheBackgroundLineWaitsWhenRateLimited(t *testing.T) {
 // file over.
 func TestTheBackgroundLinesWaits(t *testing.T) {
 	t.Parallel()
-	x := &Extensions{find: finders{times: defaultFindTimes}}
-	s := &findState{}
+	unreachable := 0
 	cases := []struct {
 		err   error
 		wait  time.Duration
@@ -243,15 +240,15 @@ func TestTheBackgroundLinesWaits(t *testing.T) {
 		{&call.Failure{Kind: call.KindRefused}, time.Minute, true},
 	}
 	for _, tc := range cases {
-		if wait, again := x.findWait(s, tc.err); wait != tc.wait || again != tc.again {
+		if wait, again := defaultFindTimes.waitAfter(&unreachable, tc.err); wait != tc.wait || again != tc.again {
 			t.Errorf("%v: %v %v", tc.err, wait, again)
 		}
 	}
 	for range unreachableTries {
-		x.findWait(s, &call.Failure{Kind: call.KindRefused})
+		defaultFindTimes.waitAfter(&unreachable, &call.Failure{Kind: call.KindRefused})
 	}
-	if wait, _ := x.findWait(s, &call.Failure{Kind: call.KindRefused}); wait != 10*time.Minute {
-		t.Errorf("after %d tries: %v", s.unreachable, wait)
+	if wait, _ := defaultFindTimes.waitAfter(&unreachable, &call.Failure{Kind: call.KindRefused}); wait != 10*time.Minute {
+		t.Errorf("after %d tries: %v", unreachable, wait)
 	}
 }
 

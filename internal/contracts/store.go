@@ -111,6 +111,7 @@ type Query struct {
 	FaceUnsure  []TagID
 	NeedsReview bool // only files with suggestions or review items
 	Kinds       []MediaKind
+	Exts        []string // only files of these extensions, as FileExt gives them
 	Site        string
 	Batch       BatchID // 0 = any
 	// Sequences are the sequence: terms of a search (ADR 0061 §4): a file
@@ -259,6 +260,11 @@ type FileStore interface {
 	// animations again (ADR 0068). A file not known, or not read yet, is
 	// ErrNoRow: its probe will say.
 	SetDuration(ctx context.Context, id FileID, ms int64) error
+	// SetKindByExtension makes the files of these extensions (as FileExt
+	// gives them) of kind, whatever they were, and says how many changed:
+	// a format an extension of the app makes the pictures of came or went
+	// (ADR 0072). No extensions change nothing.
+	SetKindByExtension(ctx context.Context, exts []string, kind MediaKind) (int, error)
 	// ProbedByExtension lists the files of these extensions (as FileExt
 	// gives them) the worker has read, in order of ID after the given
 	// one, at most limit of them; deleted ones are left out.

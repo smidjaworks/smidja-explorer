@@ -61,7 +61,7 @@ func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) e
 		return err
 	}
 	files, err := d.lib.DescribeDue(ctx, c.DescribeScan{
-		Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, Exts: d.exts,
+		Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, Exts: d.exts(),
 		After: after, Limit: describeRead, Needs: needs(role),
 	})
 	if err != nil {
@@ -104,7 +104,8 @@ func (d *Describe) ensure(ctx context.Context, role models.Role, cond string, fi
 
 // decodable are the files of an extension the worker decodes: libvips
 // reads a camera raw as its small preview or not at all, and a describe
-// job would store that poor reading as the file's evidence.
+// job would store that poor reading as the file's evidence. A file an
+// extension makes the picture of waits until it has.
 func (d *Describe) decodable(ctx context.Context, ids []c.FileID) ([]c.FileID, error) {
 	if len(ids) == 0 {
 		return ids, nil
@@ -114,8 +115,9 @@ func (d *Describe) decodable(ctx context.Context, ids []c.FileID) ([]c.FileID, e
 		return nil, err
 	}
 	var out []c.FileID
+	exts := d.exts()
 	for _, f := range files {
-		if slices.Contains(d.exts, c.FileExt(f.Name)) {
+		if slices.Contains(exts, c.FileExt(f.Name)) && (d.HasPicture == nil || d.HasPicture(f)) {
 			out = append(out, f.ID)
 		}
 	}

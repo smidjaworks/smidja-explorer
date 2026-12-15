@@ -28,7 +28,7 @@ const palettePage = 500
 type Palettes struct {
 	lib    c.PaletteStore
 	thumbs c.ThumbStore
-	exts   []string // the extensions the worker draws, as FileExt gives them
+	exts   func() []string // the extensions the worker draws, as FileExt gives them
 
 	job.Parts
 	job.Loop
@@ -36,14 +36,14 @@ type Palettes struct {
 
 // NewPalettes makes the palettes of the images of exts, the extensions
 // the worker draws as FileExt gives them, from their thumbnails in thumbs.
-func NewPalettes(lib c.PaletteStore, thumbs c.ThumbStore, exts []string) *Palettes {
+func NewPalettes(lib c.PaletteStore, thumbs c.ThumbStore, exts func() []string) *Palettes {
 	p := &Palettes{lib: lib, thumbs: thumbs, exts: exts}
 	p.Loop = job.NewLoop(api.JobPalette, p.loop)
 	return p
 }
 
 // Exts are the extensions whose images get a palette.
-func (p *Palettes) Exts() []string { return p.exts }
+func (p *Palettes) Exts() []string { return p.exts() }
 
 // Start fills in what the library lacks, then waits for a kick.
 func (p *Palettes) Start() {
@@ -59,14 +59,14 @@ func (p *Palettes) loop(ctx context.Context) {
 // time from the newest. A file whose thumbnail is not stored now is left
 // for the next pass; its palette is made with its thumbnail.
 func (p *Palettes) pass(ctx context.Context) error {
-	left, err := p.lib.CountUnpaletted(ctx, palette.Version, p.exts)
+	left, err := p.lib.CountUnpaletted(ctx, palette.Version, p.exts())
 	if err != nil {
 		return err
 	}
 	p.Line.Begin(left)
 	later := 0
 	for before := c.FileID(0); ; {
-		page, err := p.lib.Unpaletted(ctx, palette.Version, p.exts, before, palettePage)
+		page, err := p.lib.Unpaletted(ctx, palette.Version, p.exts(), before, palettePage)
 		if err != nil {
 			return err
 		}

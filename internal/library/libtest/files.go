@@ -242,6 +242,8 @@ func testQuery(t *testing.T, l Store) {
 	testkit.Same(t, "by size", query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortSize, Ascending: true}}}), []c.FileID{b, cc, a})
 	testkit.Same(t, "by text", query(t, l, c.Query{Words: words("B.PN")}), []c.FileID{b})
 	testkit.Same(t, "by kind", query(t, l, c.Query{Kinds: []c.MediaKind{c.KindVideo}}), nil)
+	testkit.Same(t, "by extension", query(t, l, c.Query{Exts: []string{"png", "kra"}, Order: oldestFirst}), []c.FileID{a, b, cc})
+	testkit.Same(t, "by another extension", query(t, l, c.Query{Exts: []string{"kra"}}), nil)
 
 	tag, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "tree"})
 	testkit.Must(t, err)

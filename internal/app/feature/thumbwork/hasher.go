@@ -80,7 +80,7 @@ func NewHasher(lib hasherStores, files c.Files, run *c.Run) *Hasher {
 // skip are the extensions the hasher leaves to the worker's probe.
 func (h *Hasher) skip() []string {
 	if h.Probing != nil && h.Probing() {
-		return formats.App().Drawn()
+		return formats.App().AppDrawn() // an extension's may never get a picture, nor a probe
 	}
 	return nil
 }

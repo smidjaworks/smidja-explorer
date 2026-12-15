@@ -215,6 +215,7 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 // Queue (one per model in a role), the stand-ins and the governor.
 func (k *Core) wireDescribe(d *Describe) {
 	d.Hides = k.hidesPath
+	d.HasPicture = func(f c.File) bool { return k.Thumbs == nil || k.Thumbs.HasPicture(f) }
 	d.Emit = k.Send
 	d.embedded.Add(k.Embedded.Call)
 	d.textsRead.Add(k.textsRead.Call)

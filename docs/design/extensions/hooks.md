@@ -14,7 +14,7 @@ The detailed design of every hook point, the moments the app calls an extension:
 8. [`view`](#8-view)
 9. [`action`](#9-action)
 10. [`canvas.call`](#10-canvascall)
-11. [Later hook points](#11-later-hook-points): `tags.suggest`, `file.preview`, `tag.view`, `faces.view`
+11. [Later hook points](#11-later-hook-points): `tags.suggest`, `tag.view`, `faces.view`; `file.preview`, built
 12. [What `smidja extension check` tests](#12-what-smidja-extension-check-tests)
 13. [What is not a hook point, and why](#13-what-is-not-a-hook-point-and-why)
 14. [A new hook point](#14-a-new-hook-point)
@@ -36,7 +36,7 @@ The detailed design of every hook point, the moments the app calls an extension:
 | `action` | A press in a view | The owner | the place's | A view, patch, close, toast, tags, claims, open, run, data, errors | Tags as one undo step; claims | Yes |
 | `canvas.call` | A canvas component's `smidja.tool` | The component | the place's | Any JSON | — | Stage 6 |
 | `tags.suggest` | The tagging pass, a command | No one | `tags.suggest` | Raw tags | Evidence | Later |
-| `file.preview` | A file of a kind the app cannot draw | The browser and viewer | `file.path` | An image | A stand-in | Later |
+| `file.preview` | A file of a format the app does not read | The background line | `file.path` | JSON: a picture, or why there is none | A kept stand-in | Built, its screens not yet |
 | `tag.view`, `faces.view` | A tag's panel, a face group's panel | The owner | `ui.viewer` | A view | — | Later |
 
 Every call is `POST {base}/hooks/{hook point}` with the envelope of [design §5.2](../extensions.md#52-envelope); the handshake alone is a `GET`.
@@ -45,7 +45,7 @@ Every call is `POST {base}/hooks/{hook point}` with the envelope of [design §5.
 
 | | Asked | Background | Shown |
 |---|---|---|---|
-| Hook points | `files.command`, `source.find` on demand | The events, `source.find`'s background line, `tags.suggest` | `view`, `action`, `canvas.call`, `tag.view`, `faces.view` |
+| Hook points | `files.command`, `source.find` on demand | The events, `source.find`'s background line, `file.preview`, `tags.suggest` | `view`, `action`, `canvas.call`, `tag.view`, `faces.view` |
 | Who waits | The owner, with a Queue line | No one | The owner, looking at a place |
 | Retried by the app | Never: Try again | After 2 s, 10 s, 60 s with the same `call.id`, then given up and logged | Never: Try again |
 | While paused, or the governor holds | Runs: the owner asked | Held, then resumed in order | Runs |
@@ -300,7 +300,7 @@ A canvas component asks its own tool.
 
 ## 11. Later hook points
 
-Designed now so the protocol leaves room; built when a need is agreed.
+Designed now so the protocol leaves room; built when a need is agreed. `file.preview` is the one built.
 
 ### `tags.suggest`
 
@@ -308,11 +308,11 @@ Designed now so the protocol leaves room; built when a need is agreed.
 
 ### `file.preview`
 
-The sketch; [the plan](file-preview.md) changes it in places and replaces it when it is agreed.
+The whole of it, with why it is so, is in [its document](file-preview.md).
 
-**Started by**: a file whose kind the extension names in `previews: [".kra", ".exr"]` and the app cannot draw. **Request**: `{"file": GivenFile, "size": 512 | 2048}` with `fullPath` (needs `file.path`). **Reply**: an image (PNG or JPEG, at most the size asked) as the body, `Content-Type` its type. **Into**: a stand-in ([0056](../../adr/0056-stand-in-images-for-more-formats.md)) whose version is `<id>@<version>`. **Timing**: 30 s; held while paused.
+**Started by**: a background line of the Queue, one per extension, for each file of the formats in `previews: {"version": 1, "formats": [".kra"]}` without a picture of its state now. **Request**: `{"file": GivenFile, "maxSide": 2560}` with `fullPath` (needs `file.path`). **Reply**: `{"picture": {"mime", "width", "height", "data"}, "size"?: {"width", "height"}}`, a PNG or a JPEG, or `{"none": "no-preview" | "unreadable"}`. **Into**: a kept stand-in ([0056](../../adr/0056-stand-in-images-for-more-formats.md)). **Timing**: 30 s a call, at most four at once (the manifest's `concurrency`); held while paused.
 
-**Which formats**: the registry the app's own adapters are in (`internal/formats`, [0056](../../adr/0056-stand-in-images-for-more-formats.md)) gives them while the extension is on, and takes them back when it goes off. Refused, each on its own: a format the app reads, PSD, `.clip`, `.pur` and camera raw among them (`built-in`); a video's, a document's or a text's (`other-kind`); one another extension registered first (`taken`). The manifest's check says the first two early, the registry decides. **Still to settle with the hook**: the adapter's `Extract` is handed the file's bytes, and a tool needs its path; what reads `Drawn` once at the start (the describe jobs, the palettes) has to follow an extension going on and off, and the files' stored kinds with it.
+**Which formats**: the registry the app's own adapters are in (`internal/formats`) gives them while the extension is installed. Refused, each on its own: a format the app reads, PSD, `.clip`, `.pur` and camera raw among them (`built-in`); a video's, a document's or a text's (`other-kind`); one an extension added earlier has (`taken`). The manifest's check says the first two early, the registry decides.
 
 ### `tag.view`, `faces.view`
 

@@ -177,10 +177,16 @@ func (t *Thumbs) SetSettings(s ThumbSettings) {
 }
 
 // Version is what goes into a thumbnail's address. It is empty for a file
-// the worker cannot draw.
+// the worker cannot draw, and for one whose picture an extension has yet
+// to make (keptpreviews.go).
 func (t *Thumbs) Version(f c.File) string {
 	if t == nil || f.Kind != c.KindImage || !formats.App().Draws(f.Name) {
 		return ""
+	}
+	if owner := formats.App().Owner(f.Name); owner != "" {
+		if _, ok := t.keptVersion(owner, f); !ok {
+			return ""
+		}
 	}
 	return t.version(f)
 }
@@ -188,7 +194,17 @@ func (t *Thumbs) Version(f c.File) string {
 // version is the current version of a file's thumbnail.
 func (t *Thumbs) version(f c.File) string {
 	s := t.Settings()
-	return c.ThumbVersion(f, s.Size, s.Quality) + adapterVersion(f.Name)
+	return c.ThumbVersion(f, s.Size, s.Quality) + t.sourceVersion(f)
+}
+
+// sourceVersion is what the maker of f's stand-in adds to the version of
+// its pictures: the adapter, or the extension.
+func (t *Thumbs) sourceVersion(f c.File) string {
+	if owner := formats.App().Owner(f.Name); owner != "" {
+		v, _ := t.keptVersion(owner, f)
+		return v
+	}
+	return adapterVersion(f.Name)
 }
 
 // adapterVersion is what a stand-in adapter adds to the version of a
@@ -206,7 +222,7 @@ func adapterVersion(name string) string {
 // or the file itself, which is noted as handed over. done says the worker
 // has read it.
 func (t *Thumbs) source(ctx context.Context, id c.FileID, path string) (src StandIn, done func(), err error) {
-	if _, ok := t.StandIns.Reads(path); ok {
+	if t.StandIns.Reads(path) {
 		return t.StandIns.Take(ctx, id, path)
 	}
 	t.Files.HandOver(ctx, path)
@@ -468,6 +484,9 @@ func (t *Thumbs) original(ctx context.Context, info c.ProbeInfo, src StandIn, pa
 		func(ctx context.Context) bool { return ctx.Err() == nil })
 	if err != nil {
 		return info, err
+	}
+	if src.PreviewWidth == 0 { // an extension's: the stand-in's size is what the worker read
+		src.PreviewWidth, src.PreviewHeight = info.Width, info.Height
 	}
 	info.MD5, info.Width, info.Height, info.Format = sum, src.Width, src.Height, src.Format
 	info.StandIn = c.StandIn{Source: string(src.Source), Width: src.PreviewWidth, Height: src.PreviewHeight}

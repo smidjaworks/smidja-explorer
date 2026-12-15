@@ -38,6 +38,20 @@ func (l *Library) RetryFailedByExtension(ctx context.Context, exts []string) (in
 	return int(n), err
 }
 
+func (l *Library) SetKindByExtension(ctx context.Context, exts []string, kind c.MediaKind) (n int, err error) {
+	if len(exts) == 0 {
+		return 0, nil
+	}
+	defer l.changes.Told(c.AreaFiles, &err)
+	res, err := l.db.NewUpdate().Model((*fileRow)(nil)).Set("kind = ?", kind).
+		Where("ext IN (?)", bun.List(exts)).Where("kind <> ?", kind).Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+	rows, err := res.RowsAffected()
+	return int(rows), err
+}
+
 func (l *Library) DropDescribedByExtension(ctx context.Context, exts []string) (int, error) {
 	if len(exts) == 0 {
 		return 0, nil

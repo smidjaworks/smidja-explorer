@@ -46,7 +46,7 @@ func newPaletteLib(t *testing.T) *paletteLib {
 	p := &paletteLib{dir: filepath.Join(t.TempDir(), "lib"), thumbs: aWebP(t)}
 	p.core = newBareCore(t)
 	p.store = memThumbs(p.core, webpMaker{p.thumbs})
-	p.pals = palettes.NewPalettes(p.core.Lib, p.store, formats.App().Drawn())
+	p.pals = palettes.NewPalettes(p.core.Lib, p.store, formats.App().Drawn)
 	p.core.UsePalettes(p.pals)
 	p.pals.Held = func() bool { return p.held }
 	d, err := p.core.Lib.EnsureDir(tctx, p.dir)

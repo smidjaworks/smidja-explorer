@@ -559,7 +559,7 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog 
 	core.UseSources(origins.NewSources(core.Lib, sh.gw.files, sh.gw.run))
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(browse.NewSearchIndexer(core.Lib))
-	core.UsePalettes(palettes.NewPalettes(core.Lib, sh.thumbs, formats.App().Drawn()))
+	core.UsePalettes(palettes.NewPalettes(core.Lib, sh.thumbs, formats.App().Drawn))
 	core.UseLayouts(layouts.NewLayouts(core.Lib, sh.thumbs, sh.vectors))
 	core.UseAnimationSweep(sh.host)
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
@@ -631,7 +631,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(folderimport.NewFolderImportService(core.Importing)),
 		application.NewService(datafolder.NewStorageService(core.Data)),
 		application.NewService(outside.NewOutsideService(core.Outside)),
-		application.NewService(palettes.NewPaletteService(core.Base, formats.App().Drawn())),
+		application.NewService(palettes.NewPaletteService(core.Base, formats.App().Drawn)),
 		application.NewService(sequencing.NewSequenceService(core.Sequencing)),
 		application.NewService(metafiles.NewMetadataService(core.Metafiles)),
 		application.NewService(app.NewDescribeService(core)),
@@ -656,6 +656,11 @@ func (sh *shell) ownPIDs() []int { return append(sh.own.PIDs(), sh.servers.PIDs(
 // runner's plan (internal/app/job/jobplan.go), and walks every library folder
 // again, as at each start.
 func (sh *shell) start() {
+	// First the formats the extensions make the pictures of: the scan gives
+	// each file its kind by them (ADR 0072).
+	if err := sh.core.LookAtPreviewFormats(context.Background()); err != nil {
+		logger.Error("the formats of the extensions", "err", err)
+	}
 	// Before the backlog and the scan: the files a new stand-in adapter
 	// reads are marked unread, and the scan's backlog takes them (ADR 0056).
 	if err := sh.core.SweepStandIns(context.Background()); err != nil {

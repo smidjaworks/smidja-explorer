@@ -36,6 +36,22 @@ func (l *Library) RetryFailedByExtension(_ context.Context, exts []string) (int,
 	return n, nil
 }
 
+func (l *Library) SetKindByExtension(_ context.Context, exts []string, kind c.MediaKind) (n int, err error) {
+	if len(exts) == 0 {
+		return 0, nil
+	}
+	defer l.changes.Told(c.AreaFiles, &err)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for id, f := range l.files {
+		if f.Kind != kind && l.ofExts(id, exts) {
+			f.Kind = kind
+			n++
+		}
+	}
+	return n, nil
+}
+
 func (l *Library) DropDescribedByExtension(_ context.Context, exts []string) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

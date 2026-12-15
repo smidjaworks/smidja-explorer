@@ -42,6 +42,7 @@ type stores interface {
 	c.TagNames
 	tagWriter
 	NewStep(ctx context.Context, info c.StepInfo) (c.StepID, error)
+	SetKindByExtension(ctx context.Context, exts []string, kind c.MediaKind) (int, error)
 }
 
 // tagWriter is the part of c.TagStore a reply's tags write through.
@@ -74,6 +75,9 @@ type Extensions struct {
 	// FindFiles are the files a background line asks about (step 3.4):
 	// set by the assembly; nil asks about none.
 	FindFiles FindFiles
+	// Previews says what of the app file.preview goes by: set by the
+	// assembly; its zero value makes no picture.
+	Previews PreviewParts
 	// RefsIn and FolderIn answer what a dialog's view and its values are
 	// checked against (step 4.6): set by the assembly; nil shows no file
 	// and takes no folder.
@@ -98,6 +102,9 @@ type Extensions struct {
 	ev    events // the extensions that listen to events, and their batches (events.go)
 	runs  commandRuns
 	find  finders // the background lines of source.find (background.go)
+	// previews are the formats the extensions make the pictures of, and
+	// their background lines (previewformats.go, previewline.go).
+	previews previewers
 	// market is the marketplace's sources in this run (market.go); its
 	// client is nil before UseMarket, when no source is reached.
 	market marketRun
@@ -148,7 +155,8 @@ type held struct {
 func NewExtensions(b *base.Base, store stores) *Extensions {
 	x := &Extensions{b: b, store: store, held: map[string]*held{}, calls: calls{dataDir: b.DataDir}}
 	x.look = job.NewPeriodic(KindExtensions, firstLook, lookEvery, x.lookAll)
-	x.find.wake, x.find.due, x.find.times = make(chan struct{}, 1), make(chan struct{}, 1), defaultFindTimes
+	x.find.lines, x.find.times = newLines("source.find", x.wantedFinders, x.runFinder), defaultFindTimes
+	x.previews.lines, x.previews.times = newLines("file.preview", x.wantedPreviewers, x.runPreviewer), defaultPreviewTimes
 	return x
 }
 
@@ -164,7 +172,8 @@ type extensionsJob struct{ x *Extensions }
 func (j extensionsJob) Kind() string { return j.x.look.Kind() }
 func (j extensionsJob) Start() {
 	j.x.look.Start()
-	j.x.startFinders()
+	j.x.find.begin()
+	j.x.previews.begin()
 	j.x.startDaily()
 }
 func (j extensionsJob) Kick() { j.x.look.Kick() }
@@ -177,7 +186,8 @@ func (j extensionsJob) Kick() { j.x.look.Kick() }
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
 	j.x.stopDaily()
-	j.x.stopFinders()
+	j.x.find.life.Stop() // before the tools stop
+	j.x.previews.life.Stop()
 	j.x.runs.stopAll()
 	j.x.dialogs.dropAll()
 	j.x.closeEvents()
@@ -221,7 +231,7 @@ func (x *Extensions) AllOn(ctx context.Context) (bool, error) {
 // one.
 func (x *Extensions) changed(notice *api.ExtensionNotice) {
 	x.ev.stale()
-	x.kickFinders()
+	x.kickLines()
 	x.revs.Send(x.b.Emit, api.EvExtensionsChanged, func(rev api.Rev) (any, bool) {
 		return api.ExtensionsChanged{Rev: rev, Notice: notice}, true
 	})

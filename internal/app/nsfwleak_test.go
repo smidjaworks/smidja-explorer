@@ -53,7 +53,7 @@ func leakServices(k *Core) map[string]any {
 		"NewRoleService": NewRoleService(k), "NewFileLogService": undo.NewFileLogService(k.Undoing),
 		"NewFolderImportService": folderimport.NewFolderImportService(k.Importing),
 		"NewStorageService":      datafolder.NewStorageService(k.Data), "NewOutsideService": outside.NewOutsideService(k.Outside),
-		"NewPaletteService":  palettes.NewPaletteService(k.Base, []string{"png"}),
+		"NewPaletteService":  palettes.NewPaletteService(k.Base, func() []string { return []string{"png"} }),
 		"NewSequenceService": sequencing.NewSequenceService(k.Sequencing),
 		"NewMetadataService": metafiles.NewMetadataService(k.Metafiles), "NewDescribeService": NewDescribeService(k),
 		"NewDescriptionsService": NewDescriptionsService(k), "NewSuggestService": NewSuggestService(k),

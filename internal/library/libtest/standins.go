@@ -53,6 +53,34 @@ func testRetryFailedByExtension(t *testing.T, l Store) {
 	}
 }
 
+func testSetKindByExtension(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
+	a := scanOne(t, l, "/lib", "a.KRA", 1, "")
+	b := scanOne(t, l, "/lib", "b.exr", 2, "")
+	other := scanOne(t, l, "/lib", "c.png", 3, "")
+	kinds := func(want ...c.MediaKind) {
+		t.Helper()
+		for i, id := range []c.FileID{a, b, other} {
+			if got := fileOf(t, l, id).Kind; got != want[i] {
+				t.Errorf("file %d is %s, want %s", id, got, want[i])
+			}
+		}
+	}
+	n, err := l.SetKindByExtension(ctx, []string{"kra", "exr"}, c.KindOther)
+	testkit.Must(t, err)
+	if n != 2 {
+		t.Errorf("%d files changed, want 2", n)
+	}
+	kinds(c.KindOther, c.KindOther, c.KindImage)
+	if n, err = l.SetKindByExtension(ctx, []string{"kra"}, c.KindImage); err != nil || n != 1 {
+		t.Errorf("%d changed, %v, want the one", n, err)
+	}
+	kinds(c.KindImage, c.KindOther, c.KindImage)
+	if n, err = l.SetKindByExtension(ctx, nil, c.KindOther); err != nil || n != 0 {
+		t.Errorf("no extensions: %d, %v", n, err)
+	}
+}
+
 func testDropDescribedByExtension(t *testing.T, l Store) {
 	markLibrary(t, l, "/lib")
 	raw := scanOne(t, l, "/lib", "a.dng", 1, "md5-a")
