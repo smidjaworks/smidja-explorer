@@ -92,6 +92,25 @@ function Set-AppForeground {
     Set-WindowForeground $p.MainWindowHandle
 }
 
+# The window $h is in, in front for keys, unless the keys reach it already.
+# In the sandbox the web view's window stands beside the app's, and the app,
+# in front, hands the keyboard on to its page. Bringing the web view's own
+# window forward then makes the two take the focus from each other, and now
+# and then the page is left without it: UI Automation still tells the
+# control's focus, and the key is lost.
+function Set-TargetForeground([IntPtr] $h) {
+    $front = [LiveCheckNative]::GetForegroundWindow()
+    if ($front -eq $h) { return }
+    $script:AppProcess.Refresh()
+    if ($front -eq $script:AppProcess.MainWindowHandle -and (Test-WebView $h)) { return }
+    Set-WindowForeground $h
+}
+
+# Whether $h is the web view's own window.
+function Test-WebView([IntPtr] $h) {
+    return $h -ne [IntPtr]::Zero -and $A::FromHandle($h).Current.ClassName -eq 'Chrome_WidgetWin_1'
+}
+
 function Set-WindowForeground([IntPtr] $h) {
     if ($h -ne [IntPtr]::Zero) { [void][LiveCheckNative]::SetForegroundWindow($h) }
 }

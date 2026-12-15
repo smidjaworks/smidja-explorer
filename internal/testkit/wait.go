@@ -8,15 +8,21 @@ import (
 // poll is how often a wait asks again.
 const poll = 5 * time.Millisecond
 
-// Eventually fails unless ok says true within three seconds.
+// Patience is how long a test waits for what must happen before it says it
+// never will. It bounds a hang and measures nothing: the suites run side
+// by side, and a machine busy with them has held a test still for more
+// than ten seconds. A wait that passes ends at once, whatever its bound.
+const Patience = 30 * time.Second
+
+// Eventually fails unless ok says true within Patience.
 func Eventually(t testing.TB, what string, ok func() bool) {
 	t.Helper()
-	EventuallyWithin(t, 3*time.Second, what, ok)
+	EventuallyWithin(t, Patience, what, ok)
 }
 
-// EventuallyWithin is Eventually with a wait of its own: a test whose
-// condition takes a program's start waits longer. The bound is explicit:
-// with no -timeout set, a failing test would otherwise hang for minutes.
+// EventuallyWithin is Eventually with a wait of its own, for what may take
+// longer than Patience. The bound is explicit: with no -timeout set, a
+// failing test would otherwise hang for minutes.
 func EventuallyWithin(t testing.TB, wait time.Duration, what string, ok func() bool) {
 	t.Helper()
 	WaitFor(t, wait, what, func() (struct{}, bool) { return struct{}{}, ok() })

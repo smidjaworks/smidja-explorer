@@ -56,6 +56,10 @@ type LlamaConfig struct {
 	// Bind is told the process ID once it started: the platform's
 	// BindLifetime, so it dies with the app. nil binds none.
 	Bind func(pid int) error
+	// Listener says which process listens on a port of this computer: the
+	// platform's ListenerOn, so another program that took the port is never
+	// taken for the server. nil, or an error, believes whoever answers.
+	Listener func(port int) (pid int, err error)
 	// Ready is how long it may take to load the model and say it is
 	// healthy; 0 is two minutes.
 	Ready time.Duration
@@ -76,9 +80,12 @@ type LlamaServer struct {
 	cfg    LlamaConfig
 	client *http.Client
 	poll   time.Duration // between two health checks while it starts
+	// freePort finds the port of each launch: loopback.FreePort.
+	freePort func() (int, error)
 
 	mu      sync.Mutex
 	proc    *worker.Process
+	port    int       // proc's, on loopbackHost
 	base    string    // "http://127.0.0.1:port", while proc runs
 	key     string    // the API key proc was started with
 	since   time.Time // when proc started, then when it got ready
@@ -98,7 +105,7 @@ func NewLlamaServer(cfg LlamaConfig) *LlamaServer {
 	if cfg.Logs == nil {
 		cfg.Logs = io.Discard
 	}
-	return &LlamaServer{cfg: cfg, client: loopbackClient(healthLimit), poll: 100 * time.Millisecond}
+	return &LlamaServer{cfg: cfg, client: loopbackClient(healthLimit), poll: 100 * time.Millisecond, freePort: loopback.FreePort}
 }
 
 // Start starts the server unless it runs, and waits until it is healthy.
@@ -113,12 +120,11 @@ func (s *LlamaServer) Start(ctx context.Context) error {
 	if err == nil && s.proc == nil {
 		err = s.launch()
 	}
-	p := s.proc
 	s.mu.Unlock()
 	if err != nil {
 		return err
 	}
-	err = s.waitHealthy(ctx)
+	p, err := s.waitHealthy(ctx)
 	if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
 		s.end(p)
 		return fmt.Errorf("%w: %w", ErrServerStopped, err)
@@ -167,7 +173,7 @@ func (s *LlamaServer) end(p *worker.Process) {
 
 // launch starts the process on a free port and watches it. s.mu is held.
 func (s *LlamaServer) launch() error {
-	port, err := loopback.FreePort()
+	port, err := s.freePort()
 	if err != nil {
 		return err
 	}
@@ -186,7 +192,7 @@ func (s *LlamaServer) launch() error {
 		}
 	}
 	s.proc, s.base, s.key = p, "http://"+net.JoinHostPort(loopbackHost, strconv.Itoa(port)), key
-	s.since, s.ready = time.Now(), false
+	s.port, s.since, s.ready = port, time.Now(), false
 	go s.watch(p)
 	s.changed()
 	return nil
@@ -244,24 +250,61 @@ func (s *LlamaServer) watch(p *worker.Process) {
 	}
 }
 
+// errNotOurs: another program answers on the port the server was given;
+// the server, which could not take it, is about to exit.
+var errNotOurs = errors.New("models: another program answers on the model server's port")
+
 // waitHealthy asks the server's health until it answers, it fails, or
-// the time to get ready runs out.
-func (s *LlamaServer) waitHealthy(ctx context.Context) error {
+// the time to get ready runs out. The process is the one asked last: one
+// that went away meanwhile was started once again.
+func (s *LlamaServer) waitHealthy(ctx context.Context) (*worker.Process, error) {
 	ctx, cancel := context.WithTimeout(ctx, s.cfg.Ready)
 	defer cancel()
 	tick := time.NewTicker(s.poll)
 	defer tick.Stop()
 	for {
-		err := s.Health(ctx)
+		p, err := s.healthy(ctx)
 		if err == nil || errors.Is(err, ErrServerStopped) || errors.Is(err, ErrServerCrashed) {
-			return err
+			return p, err
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("models: the model server did not get ready: %w (%w)", ctx.Err(), err)
+			return p, fmt.Errorf("models: the model server did not get ready: %w (%w)", ctx.Err(), err)
 		case <-tick.C:
 		}
 	}
+}
+
+// healthy is Health of the process that runs now, its answer taken only
+// when that process is the one listening on the port.
+func (s *LlamaServer) healthy(ctx context.Context) (*worker.Process, error) {
+	s.mu.Lock()
+	p, port := s.proc, s.port
+	s.mu.Unlock()
+	if err := s.Health(ctx); err != nil {
+		return p, err
+	}
+	s.mu.Lock()
+	same := p != nil && s.proc == p
+	s.mu.Unlock()
+	if !same || !s.listens(p, port) {
+		return p, errNotOurs
+	}
+	return p, nil
+}
+
+// listens says whether p is who listens on port, as far as the system
+// tells.
+func (s *LlamaServer) listens(p *worker.Process, port int) bool {
+	if s.cfg.Listener == nil {
+		return true
+	}
+	pid, err := s.cfg.Listener(port)
+	if err != nil {
+		logger.Warn("who listens on llama-server's port", "port", port, "err", err)
+		return true
+	}
+	return pid == p.PID()
 }
 
 // Health asks llama-server's /health: 200 once the model is loaded.

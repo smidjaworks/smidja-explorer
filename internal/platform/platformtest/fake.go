@@ -85,7 +85,9 @@ type Fake struct {
 	Lowered  []int
 	Icons    []string // the names FileIcon was asked for, with the size: ".psd 48"
 	Bound    []int
-	Started  [][]string // the programs StartApart was asked to start, each with its arguments
+	// Listeners is the process ListenerOn names for a port.
+	Listeners map[int]int
+	Started   [][]string // the programs StartApart was asked to start, each with its arguments
 	// Jobs are the programs StartInJob started, which run until a test
 	// ends them.
 	Jobs []*FakeJob
@@ -554,6 +556,13 @@ func (f *Fake) BindLifetime(pid int) error {
 	defer f.mu.Unlock()
 	f.Bound = append(f.Bound, pid)
 	return f.Err
+}
+
+// ListenerOn returns Listeners' process for the port, and Err.
+func (f *Fake) ListenerOn(port int) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.Listeners[port], f.Err
 }
 
 var onePixelPNG = func() []byte {

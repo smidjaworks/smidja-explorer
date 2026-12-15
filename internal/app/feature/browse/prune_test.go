@@ -22,7 +22,7 @@ func TestThePrunerRunsAfterTheStartAndStops(t *testing.T) {
 	p := NewPruner(k)
 	p.First, p.Every = time.Millisecond, time.Hour
 	p.Start()
-	pass := testkit.WaitFor(t, 3*time.Second, "the first prune", func() (api.Activity, bool) {
+	pass := testkit.WaitFor(t, testkit.Patience, "the first prune", func() (api.Activity, bool) {
 		for _, a := range k.Jobs.Activity(5) {
 			if a.Kind == api.JobPrune {
 				return a, true

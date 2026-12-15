@@ -31,7 +31,7 @@ func TestStandInsGoAfterTheirLastUse(t *testing.T) {
 		t.Fatalf("a stand-in in use was removed: %v", err)
 	}
 	doneAgain()
-	apptest.EventuallyWithin(t, 5*time.Second, "an unused stand-in gone past its time", func() bool {
+	apptest.Eventually(t, "an unused stand-in gone past its time", func() bool {
 		_, err := os.Stat(first.Path)
 		return errors.Is(err, os.ErrNotExist)
 	})

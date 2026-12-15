@@ -55,6 +55,10 @@ type ModelServers struct {
 	// Bind is told each server's process ID once it started: the
 	// platform's BindLifetime, so it dies with the app. nil binds none.
 	Bind func(pid int) error
+	// Listener says which process listens on a port: the platform's
+	// ListenerOn, so no other program is taken for a server. nil believes
+	// whoever answers.
+	Listener func(port int) (pid int, err error)
 	// CanLoad is the governor's word on the card's memory before a server
 	// loads its model; nil lets it load.
 	CanLoad func(needMB int) (bool, string)
@@ -253,7 +257,7 @@ func (s *ModelServers) llamaConfig(e models.CatalogueEntry, dir string) serve.Ll
 		logs = io.Discard
 	}
 	return serve.LlamaConfig{
-		Entry: e, Dir: dir, Logs: logs, Prepare: s.Prepare, Bind: s.Bind,
+		Entry: e, Dir: dir, Logs: logs, Prepare: s.Prepare, Bind: s.Bind, Listener: s.Listener,
 		OnChange: func() {
 			if s.OnChange != nil {
 				s.OnChange()

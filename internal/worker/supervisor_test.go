@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	c "reflib/internal/contracts"
 	"reflib/internal/worker/workertest"
 )
@@ -142,7 +144,7 @@ func TestStopEndsTheWorkerAndTheWaiting(t *testing.T) {
 	w.Stop()
 	select {
 	case <-cl.Done():
-	case <-time.After(10 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the worker still runs after Stop")
 	}
 	if _, err := w.Client(context.Background()); !errors.Is(err, ErrStopped) {

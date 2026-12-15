@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/library/memlib"
 	"reflib/internal/vectors"
 
@@ -189,7 +191,7 @@ func TestStopEndsTheRepairStartedTwice(t *testing.T) {
 	}()
 	select {
 	case <-stopped:
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("Stop did not end the repair")
 	}
 	r.Start() // after Stop: nothing

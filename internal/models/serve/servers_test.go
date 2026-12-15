@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -18,8 +20,10 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/loopback"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
+	"reflib/internal/platform"
 	"reflib/internal/testkit"
 )
 
@@ -244,7 +248,7 @@ func TestTheOwnServerIsOnThisMachineOnly(t *testing.T) {
 func llama(t *testing.T, mode string) (*LlamaServer, string) {
 	t.Helper()
 	f := modeltest.LlamaExe(t, mode)
-	s := NewLlamaServer(LlamaConfig{Exe: f.Exe, Entry: serverTestEntry(t, "test-captioner-v1"), Dir: `C:\models\cap`, Logs: io.Discard, Ready: 20 * time.Second, Prepare: f.Prepare})
+	s := NewLlamaServer(LlamaConfig{Exe: f.Exe, Entry: serverTestEntry(t, "test-captioner-v1"), Dir: `C:\models\cap`, Logs: io.Discard, Ready: 20 * time.Second, Prepare: f.Prepare, Listener: platform.New().ListenerOn})
 	s.poll = 20 * time.Millisecond
 	t.Cleanup(func() { _ = s.Stop(context.Background()) })
 	return s, f.Args
@@ -340,12 +344,12 @@ func TestTheLlamaServerIsStartedOnceAgainAfterACrash(t *testing.T) {
 	}
 	crash(t, s)
 	// Counted, not told by its ID: a process's ID is soon another's.
-	testkit.EventuallyWithin(t, 10*time.Second, "a new llama-server", func() bool { return s.Ended() == 1 && s.PID() != 0 })
+	testkit.Eventually(t, "a new llama-server", func() bool { return s.Ended() == 1 && s.PID() != 0 })
 	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); err != nil {
 		t.Fatalf("after one crash: %v", err)
 	}
 	crash(t, s)
-	testkit.EventuallyWithin(t, 10*time.Second, "the crash told", func() bool { return errors.Is(s.Health(testkit.CtxWithin(t, 30*time.Second)), ErrServerCrashed) })
+	testkit.Eventually(t, "the crash told", func() bool { return errors.Is(s.Health(testkit.CtxWithin(t, 30*time.Second)), ErrServerCrashed) })
 	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); !errors.Is(err, ErrServerCrashed) {
 		t.Errorf("started after two crashes: %v", err)
 	}
@@ -362,6 +366,52 @@ func TestALlamaServerThatDiesAtOnceIsLeftDown(t *testing.T) {
 	s, _ := llama(t, modeltest.LlamaDies)
 	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); !errors.Is(err, ErrServerCrashed) {
 		t.Errorf("a server that dies: %v", err)
+	}
+}
+
+// onPorts gives the server's launches these ports in their order, then free ones.
+func onPorts(s *LlamaServer, ports ...int) {
+	s.freePort = func() (int, error) {
+		if len(ports) == 0 {
+			return loopback.FreePort()
+		}
+		p := ports[0]
+		ports = ports[1:]
+		return p, nil
+	}
+}
+
+// takenPort is a port another program took after it was found free: it
+// answers every request with 200, /health too.
+func takenPort(t *testing.T) int {
+	t.Helper()
+	hs := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(hs.Close)
+	return hs.Listener.Addr().(*net.TCPAddr).Port
+}
+
+// Another program that answers on the port is never taken for the
+// server: the test above once failed so, the port gone to another test's.
+func TestAnotherProgramsAnswerIsNotTheLlamaServers(t *testing.T) {
+	t.Parallel()
+	s, _ := llama(t, modeltest.LlamaDies)
+	onPorts(s, takenPort(t), takenPort(t))
+	if err := s.Start(testkit.CtxWithin(t, 30*time.Second)); !errors.Is(err, ErrServerCrashed) {
+		t.Errorf("another program taken for the server: %v", err)
+	}
+}
+
+// A server that could not take its port is started again on another, and
+// that one is the one said to be ready.
+func TestALlamaServerWhosePortWasTakenGetsAnother(t *testing.T) {
+	t.Parallel()
+	s, _ := llama(t, modeltest.LlamaServe)
+	taken := takenPort(t)
+	onPorts(s, taken)
+	testkit.Must(t, s.Start(testkit.CtxWithin(t, 30*time.Second)))
+	f := s.Facts()
+	if strings.HasSuffix(f.Base, ":"+strconv.Itoa(taken)) || !f.Ready || f.Ended != 1 {
+		t.Errorf("facts %+v with port %d taken", f, taken)
 	}
 }
 

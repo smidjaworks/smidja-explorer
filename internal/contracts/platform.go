@@ -297,6 +297,10 @@ type Platform interface {
 	// one ends: on Windows a job object that kills its processes when the
 	// app's handle to it closes. Elsewhere it does nothing yet.
 	BindLifetime(pid int) error
+	// ListenerOn is the process that listens on a TCP port of 127.0.0.1,
+	// 0 when none does: whether the server the app started took its port,
+	// or another program was there first.
+	ListenerOn(port int) (pid int, err error)
 	// ProcessMemory says how much memory a process holds: this app or its
 	// worker, for the measured targets (cmd/measure).
 	ProcessMemory(pid int) (MemoryUse, error)

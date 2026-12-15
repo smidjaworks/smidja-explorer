@@ -167,7 +167,7 @@ func (r *rig) read(path string) string {
 // takes, however briefly it lasted: a state a poll of States could miss.
 func (r *rig) told(id int64, ok func(State) bool) State {
 	r.t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(testkit.Patience)
 	for time.Now().Before(deadline) {
 		r.mu.Lock()
 		for _, s := range r.sent {
@@ -185,7 +185,7 @@ func (r *rig) told(id int64, ok func(State) bool) State {
 
 func (r *rig) wait(id int64, ok func(State) bool) State {
 	r.t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(testkit.Patience)
 	for time.Now().Before(deadline) {
 		for _, s := range r.e.States() {
 			if s.ID == id && ok(s) {

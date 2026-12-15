@@ -105,7 +105,7 @@ func TestWaitingRequestEndsWhenTheWorkerDies(t *testing.T) {
 		if !errors.Is(err, ErrStopped) {
 			t.Errorf("got %v, want ErrStopped", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the request was still waiting after the worker died")
 	}
 }
@@ -122,7 +122,7 @@ func TestARequestPastItsDeadlineKillsTheWorker(t *testing.T) {
 	}
 	select {
 	case <-cl.Done():
-	case <-time.After(10 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the worker was not killed for a request past its deadline")
 	}
 
@@ -227,7 +227,7 @@ func (cl *Client) inFlight() int {
 // a process of its own.
 func waitFor(t *testing.T, ok func() bool) {
 	t.Helper()
-	testkit.EventuallyWithin(t, 10*time.Second, "the condition", ok)
+	testkit.Eventually(t, "the condition", ok)
 }
 
 func TestStderrIsLoggedALineAtATimeWithTheProcessID(t *testing.T) {

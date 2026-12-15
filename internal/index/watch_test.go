@@ -9,6 +9,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform"
 	"reflib/internal/platform/platformtest"
@@ -36,7 +38,7 @@ func next(t *testing.T, got chan Refresh) Refresh {
 	select {
 	case r := <-got:
 		return r
-	case <-time.After(2 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("no batch")
 		return Refresh{}
 	}

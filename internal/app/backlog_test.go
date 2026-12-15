@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/thumbwork"
@@ -72,7 +74,7 @@ func (bt *backlogTest) startHeld(t *testing.T) {
 	bt.start(t)
 	select {
 	case <-waits:
-	case <-time.After(10 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the backlog never looked at its turn")
 	}
 }

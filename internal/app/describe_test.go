@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/library/memlib"
 	"reflib/internal/merge"
 	"reflib/internal/models"
@@ -714,7 +716,7 @@ func TestAHaltEndsTheBatchOnTheModelAtOnce(t *testing.T) {
 	t.Cleanup(r.describe.Stop)
 	select {
 	case <-asked:
-	case <-time.After(10 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("no batch reached the model")
 	}
 	began := time.Now()
