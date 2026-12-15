@@ -147,3 +147,11 @@ func (l *memLog) Latest() []Call {
 	slices.Reverse(out)
 	return out
 }
+
+// agree reviews the extension id as it is now and agrees to it.
+func agree(t *testing.T, x *Extensions, id string, ticked []string) {
+	t.Helper()
+	now, err := x.ReviewNow(tctx, id)
+	must(t, err)
+	must(t, x.Agree(tctx, id, ticked, now.Agreeing))
+}

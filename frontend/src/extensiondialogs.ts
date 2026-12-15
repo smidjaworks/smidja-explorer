@@ -32,17 +32,20 @@ export interface AddDialog {
 }
 
 /**
- * The review (board 190): the extension added, what is ticked, Switch on
+ * The review (board 190): the extension as it is now (`now`: a changed
+ * folder's manifest, not the one agreed before), what is ticked, Switch on
  * after; `fresh` for a new add, whose Cancel removes it; `run` the command
  * it starts and its runtime as checked just now (null for a tool not
- * started by the app). Agree agrees to that command too; Switch on after
- * stays off while the runtime is not ready. `checks` are what its source
+ * started by the app). Agree agrees to exactly what is shown, named by
+ * `agreeing`; Switch on after stays off while the runtime is not ready. `checks` are what its source
  * says was checked, when it was just downloaded from one (board 209); null
  * otherwise.
  */
 export interface ReviewDialog {
   kind: "review";
   id: string;
+  now: Extension;
+  agreeing: string;
   run: ExtensionRun | null;
   ticked: string[];
   switchOn: boolean;
@@ -69,9 +72,8 @@ export const dialog = signal<Dialog | null>(null);
 /** Whether the runtime checked for the review is ready, or the app starts no tool: only then may it be switched on. */
 export const runReady = (run: ExtensionRun | null): boolean => run === null || run.status === "ready";
 
-/** The runtime and command checked now, for the review; null for a tool not started by the app, or a check refused. */
-const runOf = (e: Extension): Promise<ExtensionRun | null> =>
-  e.run.runtime === "" ? Promise.resolve(null) : api.checkExtensionRun(e.id).catch(() => null);
+/** The runtime and command of the extension reviewed; null for a tool not started by the app. */
+const runOf = (e: Extension): ExtensionRun | null => (e.run.runtime === "" ? null : e.run);
 
 /** Counts the Add dialogs opened: an add on its way belongs to the one it was started in. */
 let adds = 0;
@@ -107,23 +109,38 @@ async function updated(path: string, add: number): Promise<boolean> {
   return true;
 }
 
+/** Takes a fresh add back: its files go, and what an earlier install of it found stays, as the owner chose when removing that one. */
+const takeBack = (id: string): Promise<boolean> => change(() => api.removeExtension(id, false));
+
+/** One just added as it is now, for its review; one that cannot be read is taken back, with the refusal thrown. */
+async function addedNow(e: Extension): Promise<api.ExtensionNow> {
+  try {
+    return await api.reviewExtensionNow(e.id);
+  } catch (err) {
+    await takeBack(e.id);
+    throw err;
+  }
+}
+
 /** The review of one just added, unless Add was cancelled meanwhile: then it is taken back, as Cancel of its review would. */
 async function reviewAdded(e: Extension, add: number): Promise<void> {
   await load();
-  const run = await runOf(e);
+  const now = await addedNow(e);
   if (!adding(add)) {
-    await change(() => api.removeExtension(e.id, true));
+    await takeBack(e.id);
     return;
   }
-  dialog.value = freshReview(e, run, null);
+  dialog.value = freshReview(now, null);
 }
 
 /** The review of one just added: nothing ticked beyond what the profile offers, Switch on after off. */
-const freshReview = (e: Extension, run: ExtensionRun | null, checks: api.MarketCheck[] | null): ReviewDialog => ({
+const freshReview = ({ extension, agreeing }: api.ExtensionNow, checks: api.MarketCheck[] | null): ReviewDialog => ({
   kind: "review",
-  id: e.id,
-  run,
-  ticked: reviewTicks(profile.value, e),
+  id: extension.id,
+  now: extension,
+  agreeing,
+  run: runOf(extension),
+  ticked: reviewTicks(profile.value, extension),
   switchOn: false,
   fresh: true,
   checks,
@@ -132,8 +149,7 @@ const freshReview = (e: Extension, run: ExtensionRun | null, checks: api.MarketC
 /** The review of one installed from a source (board 209), as a file's, with what the source says was checked: it came in off, and Cancel takes it back. */
 export async function reviewInstalled(e: Extension, checks: api.MarketCheck[]): Promise<void> {
   await load();
-  const run = await runOf(e);
-  dialog.value = freshReview(e, run, checks);
+  dialog.value = freshReview(await addedNow(e), checks);
 }
 
 /** Adds by the way chosen: the extension comes in off, and the review follows; a refusal stays in the dialog. */
@@ -185,17 +201,28 @@ export function addDropped(way: Exclude<AddWay, "address">, path: string): boole
   return true;
 }
 
-/** Opens the review of an extension added, unless a dialog was opened while its runtime was checked: Review on its page, when it changed, its command changed or it asks for more. */
+/** The extension as it is now; null when it could not be read, its refusal shown in the section. */
+async function nowOf(id: string): Promise<api.ExtensionNow | null> {
+  const got: api.ExtensionNow[] = [];
+  await change(async () => got.push(await api.reviewExtensionNow(id)));
+  return got[0] ?? null;
+}
+
+/** Opens the review of an extension added, as it is now, unless a dialog was opened while it was read; one that cannot be read (its folder gone, its manifest refused) says why instead: Review on its page, when it changed, its command changed or it asks for more. */
 export async function startReview(e: Extension): Promise<void> {
   const before = dialog.value;
-  const run = await runOf(e);
-  if (dialog.value !== before) return; // another dialog was opened meanwhile: it stays
+  const now = await nowOf(e.id);
+  if (now === null || dialog.value !== before) return; // another dialog was opened meanwhile: it stays
+  const { extension, agreeing } = now;
+  const run = runOf(extension);
   dialog.value = {
     kind: "review",
     id: e.id,
+    now: extension,
+    agreeing,
     run,
-    ticked: reviewTicks(profile.value, e),
-    switchOn: e.on && runReady(run),
+    ticked: reviewTicks(profile.value, extension),
+    switchOn: extension.on && runReady(run),
     fresh: false,
     checks: null,
   };
@@ -215,7 +242,7 @@ export async function confirmReview(): Promise<void> {
   dialog.value = null;
   const on = d.switchOn && runReady(d.run);
   const done = await change(async () => {
-    await api.agreeExtension(d.id, d.ticked);
+    await api.agreeExtension(d.id, d.ticked, d.agreeing);
     if (on) await api.switchExtension(d.id, true);
   });
   const e = byId(d.id);
@@ -226,7 +253,7 @@ export async function confirmReview(): Promise<void> {
 export async function cancelReview(): Promise<void> {
   const d = dialog.value;
   dialog.value = null;
-  if (d?.kind === "review" && d.fresh) await change(() => api.removeExtension(d.id, true));
+  if (d?.kind === "review" && d.fresh) await takeBack(d.id);
 }
 
 /** A review or Remove of an extension no longer in the list (removed elsewhere): it closes, and a fresh add is taken back. */
@@ -234,7 +261,7 @@ export async function dropLost(): Promise<void> {
   const d = dialog.value;
   if (d === null || d.kind === "add" || d.kind === "below" || list.value === null || byId(d.id)) return;
   dialog.value = null;
-  if (d.kind === "review" && d.fresh) await change(() => api.removeExtension(d.id, true));
+  if (d.kind === "review" && d.fresh) await takeBack(d.id);
 }
 
 /** Asks before removing; what it found stays unless ticked. */

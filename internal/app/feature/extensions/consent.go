@@ -124,23 +124,6 @@ func (x *Extensions) switchOnRun(ctx context.Context, e c.Extension) error {
 	return err
 }
 
-// CheckRun checks the runtime of id's tool now and gives how the app
-// starts it; the zero value for a tool the owner runs.
-func (x *Extensions) CheckRun(ctx context.Context, id string) (api.ExtensionRun, error) {
-	e, err := x.store.Extension(ctx, id)
-	if err != nil {
-		return api.ExtensionRun{}, storeError(err)
-	}
-	run, ok := runOf(e)
-	if !ok {
-		return api.ExtensionRun{}, nil
-	}
-	x.checkRun(ctx, e, run)
-	var h held
-	x.with(id, func(held *held) { h = *held })
-	return x.runView(e, run, h), nil
-}
-
 // runView is how the app starts e's tool as Settings shows it.
 func (x *Extensions) runView(e c.Extension, run toolRun, h held) api.ExtensionRun {
 	v := api.ExtensionRun{

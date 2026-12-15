@@ -61,7 +61,7 @@ export interface ShownPlace {
   state: ReadonlySignal<ShownState>;
   /** The view's ID as Go keeps it, "" for none: what its canvases' bridge names (stage 6). */
   id: () => string;
-  /** The viewer's file the view is of; 0 for another place. */
+  /** The viewer's file the view shown is of, which an ask under way for another does not change; 0 for another place. */
   file: ReadonlySignal<number>;
   /** Asks the view; the viewer's file with it. */
   show: (why: ShowWhy, file?: number) => void;
@@ -180,8 +180,10 @@ function shownWays(
   kept: () => { id: string; view: View | undefined },
   replan: () => void,
   again: () => void,
+  stale: () => boolean,
 ): PlaceWays {
   return {
+    stale,
     send: (press) => {
       const { id, view } = kept();
       return api.extensionAct({ dialog: id, view: view?.id ?? "", ...sent(press) });
@@ -235,6 +237,7 @@ function keptView(p: Place): { id: () => string; keep: (id: string, view: View) 
 export function shownPlace(spec: ShownSpec): ShownPlace {
   const state = signal<ShownState>({ kind: "idle" });
   const file = signal(0);
+  let asked = 0; // the file last asked for: the view shown is still the one before's until its answer
   const calls = oneAtATime();
   const view = (): View | undefined => p.shown.value?.view;
   const busy = (): boolean => p.busy.value.size > 0;
@@ -245,22 +248,25 @@ export function shownPlace(spec: ShownSpec): ShownPlace {
       () => ({ id: kept.id(), view: view() }),
       () => !busy() && refresh.plan(view()),
       () => show("again"),
+      () => asked !== file.value,
     ),
   );
   const kept = keptView(p);
   const take = (got: ExtensionShown): void => {
     const after = stateAfter(got);
-    if (after?.kind === "held" || after?.kind === "outside") kept.forget();
+    const givenUp = !after && !got.view;
+    if (after?.kind === "held" || after?.kind === "outside" || (givenUp && asked !== file.value)) kept.forget();
     if (after) state.value = after;
     else if (!got.view) state.value = p.shown.peek() ? { kind: "ready" } : { kind: "idle" }; // given up: the view before, or none
     if (after || !got.view) return;
+    file.value = asked;
     kept.keep(got.shown, got.view);
     state.value = { kind: "ready" };
     refresh.plan(got.view);
   };
-  const show = (why: ShowWhy, f = file.value): void => {
+  const show = (why: ShowWhy, f = asked): void => {
     refresh.stop();
-    file.value = f;
+    asked = f;
     state.value = { kind: "loading" };
     calls.run(askView(spec, why, f), take, (err) => (state.value = refusedState(api.toApiError(err))));
   };

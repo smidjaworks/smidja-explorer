@@ -62,9 +62,9 @@ var leftOut = map[string]string{
 		Privacy.RemoveNeverSendTag Privacy.SentSummary`,
 	"extensions: what one is given and shows goes through the assistants' scope (extensionplace.go)": `
 		Extension.Act Extension.AddAddress Extension.AddFile Extension.AddFolder Extension.Agree Extension.AskAgain Extension.Bridge Extension.Calls
-		Extension.CancelCommand Extension.CanvasCall Extension.CanvasGrew Extension.CanvasOpens Extension.CheckRun Extension.ChooseAddFile Extension.ChooseAddFolder Extension.CloseDialog
+		Extension.CancelCommand Extension.CanvasCall Extension.CanvasGrew Extension.CanvasOpens Extension.ChooseAddFile Extension.ChooseAddFolder Extension.CloseDialog
 		Extension.Commands Extension.Dialog Extension.DismissNotice Extension.Forget Extension.ForgetFound Extension.GoBack
-		Extension.Grant Extension.List Extension.PendingUpdate Extension.Reach Extension.Remove Extension.ReviewFile
+		Extension.Grant Extension.List Extension.PendingUpdate Extension.Reach Extension.Remove Extension.ReviewFile Extension.ReviewNow
 		Extension.RunCommand Extension.Scope Extension.SetBackground Extension.SetMinLevel Extension.ShowPlace Extension.Switch
 		Extension.SwitchAll Extension.Test Extension.Update`,
 	"the marketplace: extensions to add, no file": `

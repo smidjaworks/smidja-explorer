@@ -187,6 +187,8 @@ export interface PlaceWays {
   told?: (reply: ExtensionActReply) => void;
   /** Go no longer keeps the view pressed (extension_dialog_gone): the place asks its view again instead of showing the problem. Without it the problem is shown. */
   gone?: () => void;
+  /** Whether the view shown is no longer what the place is for (the viewer moved to another file, its view on the way): a press is then not sent, as it would act on the file before. */
+  stale?: () => boolean;
   /** The ID Go keeps the place's view by now (a dialog's, a place's shown); "" for none. */
   kept?: () => string;
 }
@@ -246,7 +248,7 @@ export function place(ways: PlaceWays): Place {
     busy.value = new Set();
   };
   const act = async (p: Press): Promise<ExtensionActReply | null> => {
-    if (busy.value.has(p.key) || shown.value === null) return null;
+    if (busy.value.has(p.key) || shown.value === null || ways.stale?.()) return null;
     busy.value = new Set(busy.value).add(p.key);
     const mine = turn;
     try {
