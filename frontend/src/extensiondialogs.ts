@@ -7,14 +7,14 @@
 // level to install gets its review with Install off (board 211), never
 // added.
 
-import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { Extension, ExtensionRun } from "./api";
 import { patchDialog } from "./dialogpatch";
+import { dialogOpen, dialogSignal, turns, unchanged, whenFree } from "./dialogsession";
 import { byId, change, list, load, nameOf, profile } from "./extensionlist";
 import { shown } from "./extensionpage";
 import { reviewTicks, tick } from "./extensionstate";
-import { openUpdate, versionDialog } from "./extensionupdates";
+import { openUpdate } from "./extensionupdates";
 import { t } from "./i18n";
 import { say } from "./notice";
 
@@ -67,7 +67,7 @@ export interface RemoveDialog {
 }
 
 export type Dialog = AddDialog | ReviewDialog | RemoveDialog | BelowDialog;
-export const dialog = signal<Dialog | null>(null);
+export const dialog = dialogSignal<Dialog>();
 
 /** Whether the runtime checked for the review is ready, or the app starts no tool: only then may it be switched on. */
 export const runReady = (run: ExtensionRun | null): boolean => run === null || run.status === "ready";
@@ -75,12 +75,18 @@ export const runReady = (run: ExtensionRun | null): boolean => run === null || r
 /** The runtime and command of the extension reviewed; null for a tool not started by the app. */
 const runOf = (e: Extension): ExtensionRun | null => (e.run.runtime === "" ? null : e.run);
 
-/** Counts the Add dialogs opened: an add on its way belongs to the one it was started in. */
-let adds = 0;
+/** The Add dialogs opened: an add on its way belongs to the one it was started in. */
+const adds = turns();
+
+/** Asks whether the Add dialog open now is still open: Cancel while an add runs takes it away, and another Add is another. */
+function addOpen(): () => boolean {
+  const mine = adds.mine();
+  return () => dialog.value?.kind === "add" && mine();
+}
 
 /** Opens Add's dialog for one way in; the folder's field starts with the folder open in the browser. */
 export function startAdd(way: AddWay, openFolder = ""): void {
-  adds += 1;
+  adds.next();
   dialog.value = { kind: "add", way, value: way === "folder" ? openFolder : "", error: null, busy: false };
 }
 
@@ -92,14 +98,11 @@ const ADDS: Readonly<Record<AddWay, (value: string) => Promise<Extension>>> = {
   address: api.addExtensionAddress,
 };
 
-/** Whether the Add dialog an add was started in (by its count) is still open: Cancel while it runs takes it away, and another Add is another. */
-const adding = (add: number): boolean => dialog.value?.kind === "add" && adds === add;
-
 /** A file of an extension installed already: its update review (board 192) in place of Add's; a new one below the least level, its review with Install off (board 211); false for a new one to add. */
-async function updated(path: string, add: number): Promise<boolean> {
+async function updated(path: string, adding: () => boolean): Promise<boolean> {
   const review = await api.reviewExtensionFile(path);
   if (review.case === "new" && review.minLevel === "") return false;
-  if (!adding(add)) return true;
+  if (!adding()) return true;
   if (review.case === "new") {
     dialog.value = { kind: "below", review };
     return true;
@@ -123,10 +126,10 @@ async function addedNow(e: Extension): Promise<api.ExtensionNow> {
 }
 
 /** The review of one just added, unless Add was cancelled meanwhile: then it is taken back, as Cancel of its review would. */
-async function reviewAdded(e: Extension, add: number): Promise<void> {
+async function reviewAdded(e: Extension, adding: () => boolean): Promise<void> {
   await load();
   const now = await addedNow(e);
-  if (!adding(add)) {
+  if (!adding()) {
     await takeBack(e.id);
     return;
   }
@@ -146,10 +149,12 @@ const freshReview = ({ extension, agreeing }: api.ExtensionNow, checks: api.Mark
   checks,
 });
 
-/** The review of one installed from a source (board 209), as a file's, with what the source says was checked: it came in off, and Cancel takes it back. */
+/** The review of one installed from a source (board 209), as a file's, with what the source says was checked: it came in off, and Cancel takes it back. It waits while another dialog is open. */
 export async function reviewInstalled(e: Extension, checks: api.MarketCheck[]): Promise<void> {
   await load();
-  dialog.value = freshReview(await addedNow(e), checks);
+  const now = await addedNow(e);
+  await whenFree();
+  dialog.value = freshReview(now, checks);
 }
 
 /** Adds by the way chosen: the extension comes in off, and the review follows; a refusal stays in the dialog. */
@@ -157,13 +162,13 @@ export async function confirmAdd(): Promise<void> {
   const d = dialog.value;
   if (d?.kind !== "add" || d.busy || d.value.trim() === "") return;
   const path = d.value.trim();
-  const add = adds;
+  const adding = addOpen();
   patchDialog(dialog, "add", () => ({ busy: true }));
   try {
-    if (d.way === "file" && (await updated(path, add))) return;
-    await reviewAdded(await ADDS[d.way](path), add);
+    if (d.way === "file" && (await updated(path, adding))) return;
+    await reviewAdded(await ADDS[d.way](path), adding);
   } catch (err) {
-    if (adding(add)) patchDialog(dialog, "add", () => ({ busy: false, error: api.toApiError(err) }));
+    if (adding()) patchDialog(dialog, "add", () => ({ busy: false, error: api.toApiError(err) }));
   }
 }
 
@@ -177,25 +182,25 @@ const CHOOSES: Readonly<Record<Exclude<AddWay, "address">, () => Promise<string>
 export async function chooseAdd(): Promise<void> {
   const d = dialog.value;
   if (d?.kind !== "add" || d.busy || d.way === "address") return;
-  const add = adds;
+  const adding = addOpen();
   try {
     const path = await CHOOSES[d.way]();
-    if (path !== "" && adding(add)) typeAdd(path);
+    if (path !== "" && adding()) typeAdd(path);
   } catch (err) {
-    if (adding(add)) patchDialog(dialog, "add", () => ({ error: api.toApiError(err) }));
+    if (adding()) patchDialog(dialog, "add", () => ({ error: api.toApiError(err) }));
   }
 }
 
-/** Whether a drop may open Add now: no dialog of the section open, or Add's not running, and no update review. */
+/** Whether a drop may open Add now: no dialog open, or Add's not running. */
 const free = (): boolean => {
   const d = dialog.value;
-  return (d === null || (d.kind === "add" && !d.busy)) && versionDialog.value === null;
+  return !dialogOpen() || (d?.kind === "add" && !d.busy);
 };
 
 /** One extension dropped on the window (board 189, 3): Add's dialog with its path, reviewed at once as Review would; false while another dialog is open, which stays. */
 export function addDropped(way: Exclude<AddWay, "address">, path: string): boolean {
   if (!free()) return false;
-  adds += 1;
+  adds.next();
   dialog.value = { kind: "add", way, value: path, error: null, busy: false };
   void confirmAdd();
   return true;
@@ -210,9 +215,9 @@ async function nowOf(id: string): Promise<api.ExtensionNow | null> {
 
 /** Opens the review of an extension added, as it is now, unless a dialog was opened while it was read; one that cannot be read (its folder gone, its manifest refused) says why instead: Review on its page, when it changed, its command changed or it asks for more. */
 export async function startReview(e: Extension): Promise<void> {
-  const before = dialog.value;
+  const same = unchanged();
   const now = await nowOf(e.id);
-  if (now === null || dialog.value !== before) return; // another dialog was opened meanwhile: it stays
+  if (now === null || !same()) return; // another dialog was opened meanwhile: it stays
   const { extension, agreeing } = now;
   const run = runOf(extension);
   dialog.value = {

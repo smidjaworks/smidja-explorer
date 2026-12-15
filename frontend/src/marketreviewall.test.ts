@@ -3,7 +3,8 @@
 // writes nothing into the one opened after it.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ExtensionReview, MarketUpdate } from "./api";
+import type { Extension, ExtensionReview, MarketUpdate } from "./api";
+import { extensionFixture } from "./test/fakeExtensions";
 import { reviewFixture } from "./test/fakeMarket";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -67,5 +68,17 @@ describe("Review all", () => {
     await fresh;
     expect(ra.reviewAll.value?.done).toBe(3);
     expect(ra.reviewAll.value?.busy).toBe(false);
+  });
+
+  it("installs no more once it was cancelled while it installed", async () => {
+    await ra.startReviewAll();
+    const first = held<Extension>();
+    vi.mocked(api.installMarketItem).mockClear();
+    vi.mocked(api.installMarketItem).mockReturnValueOnce(first.promise);
+    const done = ra.confirmReviewAll();
+    await ra.cancelReviewAll();
+    first.answer(extensionFixture());
+    await done;
+    expect(vi.mocked(api.installMarketItem).mock.calls.map((c) => c[1])).toEqual(["a"]);
   });
 });

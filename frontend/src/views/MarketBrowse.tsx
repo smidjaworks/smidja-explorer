@@ -28,8 +28,8 @@ import { ListingCard } from "./MarketCard";
 import { MarketItemPage } from "./MarketItem";
 import { ReachSwitch, SourceBanners } from "./MarketParts";
 import { aboutOf, titleOf } from "./marketText";
-import { RefusedBanner } from "./RefusedBanner";
 import { TrustLine } from "./ExtensionsTrust";
+import { TabFailed } from "./ToolTab";
 
 /** Discover, or an extension's page in its place. */
 export function MarketBrowse(): JSX.Element | null {
@@ -38,7 +38,9 @@ export function MarketBrowse(): JSX.Element | null {
   if (p.kind === "item") return <MarketItemPage source={p.source} name={p.name} />;
   return (
     <>
-      <RefusedBanner title={t("market.refused")} error={m.refused.value} onDismiss={m.dismiss} />
+      {m.failed.value ? (
+        <TabFailed title={t("market.failed")} error={m.failed.value} onRetry={() => void m.openSegment("discover")} />
+      ) : null}
       {s === null ? null : s.on ? <BrowseList state={s} /> : <ReachIntro />}
     </>
   );
@@ -118,7 +120,7 @@ export interface BrowseBodyProps {
 }
 
 /** The cards, or why there are none: every source off, none open, the first read, none reached, nothing matches. */
-function BrowseBody({ state, all, shown, named }: BrowseBodyProps): JSX.Element {
+function BrowseBody({ state, all, shown, named }: BrowseBodyProps): JSX.Element | null {
   if (shown.length === 0) return <BrowseNone state={state} all={all} />;
   return <BrowseCards shown={shown} named={named} />;
 }
@@ -174,7 +176,7 @@ export interface BrowseNoneProps {
 }
 
 /** No card to show, and why. */
-function BrowseNone({ state, all }: BrowseNoneProps): JSX.Element {
+function BrowseNone({ state, all }: BrowseNoneProps): JSX.Element | null {
   const ready = state.sources.filter(readable);
   if (!state.sources.some((s) => s.on)) {
     return (
@@ -202,6 +204,7 @@ function BrowseNone({ state, all }: BrowseNoneProps): JSX.Element {
       </TabState>
     );
   }
+  if (m.items.value === null && m.failed.value && !m.reading.value) return null; // why stands over the view
   if (m.items.value === null || (m.reading.value && all.length === 0)) {
     return <TabState state="loading" title={t("market.reading", { count: ready.length })} />;
   }

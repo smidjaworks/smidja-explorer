@@ -4,9 +4,9 @@
 // in a dialog naming the source, its address and the key. Go checks the
 // key again and refuses anything else.
 
-import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { MarketItemDetails } from "./api";
+import { dialogSignal } from "./dialogsession";
 import { byId } from "./extensionlist";
 import { marketChange, reloadItem, state } from "./market";
 import { idOf } from "./marketstate";
@@ -19,7 +19,7 @@ export interface TakeOverDialog {
   address: string;
   key: string;
 }
-export const takeOverDialog = signal<TakeOverDialog | null>(null);
+export const takeOverDialog = dialogSignal<TakeOverDialog>();
 
 /** Opens the confirmation for the page's item; the key is the installed copy's. */
 export function startTakeOver(i: MarketItemDetails): void {

@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import type { MarketItemDetails, MarketVersion } from "../api";
 import { formatDate, formatNumber, formatSize, t } from "../i18n";
-import { install } from "../marketinstall";
+import { install, installing } from "../marketinstall";
 import { Disclosure, Heading, Table, TrustMark, type TableColumn, type TableRow } from "../ui";
 import { MarkdownText } from "./MarkdownText";
 import { levelText } from "./marketText";
@@ -71,13 +71,14 @@ export function MarketVersions({ i }: MarketVersionsProps): JSX.Element {
       <Heading level={2} title={t("market.versions")} count={formatNumber(i.versions.length)}>
         {t("market.versions.lead")}
       </Heading>
+      {installing.value !== null ? <p class="hint">{t("market.oneAtATime")}</p> : null}
       <Table
         aria-label={t("market.versions.label")}
         columns={columns()}
         rows={i.versions}
         draw={draw}
         onOpen={(v) => {
-          if (reviewable(v, i)) void install(i.source, i.name, v.version);
+          if (reviewable(v, i) && installing.value === null) void install(i.source, i.name, v.version);
         }}
       />
       <VersionNotes i={i} />

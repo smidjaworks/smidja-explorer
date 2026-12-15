@@ -197,6 +197,9 @@ type MarketItem struct {
 	// the source it came from, "" for a file, a folder or an address.
 	Installed string `json:"installed"`
 	From      string `json:"from"`
+	// Update says it would update the one installed: installed from this
+	// source, at an earlier version than the one listed here.
+	Update bool `json:"update"`
 	// InstalledRevoked says a source revoked the version installed, or its
 	// key: it is switched off, and Browse's card says Revoked (board 207).
 	InstalledRevoked bool `json:"installedRevoked"`

@@ -2,13 +2,13 @@
 // an installed extension, the update waiting after Cancel (Review again,
 // Forget), and Go back to the version kept. Go holds the package checked
 // and swaps the versions; this shows the review and sends the owner's
-// choice. A refusal is shown in the section as every change's
+// choice. A refusal is shown over the tab as every change's
 // (extensionlist.ts); extensions.changed brings the list up to date.
 
-import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { ExtensionReview } from "./api";
 import { patchDialog } from "./dialogpatch";
+import { dialogSignal, unchanged } from "./dialogsession";
 import { change, ownText, profile } from "./extensionlist";
 import { offeredTicks, tick } from "./extensionstate";
 import { say } from "./notice";
@@ -37,7 +37,7 @@ export interface BackDialog {
   to: string;
 }
 
-export const versionDialog = signal<UpdateDialog | BackDialog | null>(null);
+export const versionDialog = dialogSignal<UpdateDialog | BackDialog>();
 
 /** The new permissions the review ticks at first: those the profile offers ticked, as Install's review ticks what is new. */
 export const updateTicks = (r: ExtensionReview): string[] => offeredTicks(profile.value, r.newPermissions);
@@ -53,21 +53,29 @@ const installUpdate = (d: UpdateDialog): Promise<unknown> =>
     ? api.updateExtension(d.review.id, d.ticked)
     : api.installMarketItem(d.market.source, d.market.name, d.ticked);
 
-/** Review on the page or in the row: the update waiting, read again from Go. */
+/** Review on the page or in the row: the update waiting, read again from Go; a dialog opened while it was read stays. */
 export const reviewWaiting = (id: string): Promise<boolean> =>
-  change(async () => openUpdate(await api.pendingExtensionUpdate(id)));
+  change(async () => {
+    const same = unchanged();
+    const review = await api.pendingExtensionUpdate(id);
+    if (same()) openUpdate(review);
+  });
+
+/** Whether the update review open is of this package. */
+const reviews = (r: ExtensionReview): boolean =>
+  versionDialog.value?.kind === "update" && versionDialog.value.review === r;
 
 /** Ticks a new permission in the update review, or unticks it. */
 export const tickUpdate = (name: string, on: boolean): void =>
   patchDialog(versionDialog, "update", (d) => ({ ticked: tick(profile.value, d.ticked, name, on) }));
 
-/** Update: installs the package held, and says so; a refusal is shown in the section. */
+/** Update: installs the package held, and says so; a refusal is shown over the tab. */
 export async function confirmUpdate(): Promise<void> {
   const d = versionDialog.value;
   if (d?.kind !== "update" || d.busy) return;
   versionDialog.value = { ...d, busy: true };
   const done = await change(() => installUpdate(d));
-  versionDialog.value = null;
+  if (reviews(d.review)) versionDialog.value = null; // another opened meanwhile stays
   if (done)
     say({
       kind: "extensionVersion",

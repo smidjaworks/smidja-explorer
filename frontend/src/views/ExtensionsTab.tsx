@@ -19,6 +19,7 @@ import { BREAK_MEDIUM, useNarrow } from "../ui";
 import { cx } from "../ui/cx";
 import { ExtensionDialogs } from "./ExtensionDialogs";
 import { ExtensionPage } from "./ExtensionPage";
+import { ExtensionRefusals } from "./ExtensionRefusals";
 import { ExtensionsInstalled } from "./ExtensionsInstalled";
 import { ExtensionsNav, ExtensionsSegments } from "./ExtensionsNav";
 import { VersionDialogs } from "./ExtensionVersions";
@@ -76,6 +77,7 @@ function OpenExtensions(): JSX.Element {
         {narrow ? null : <ExtensionsNav />}
         <main class="panel extab__main">
           {narrow ? <ExtensionsSegments /> : null}
+          <ExtensionRefusals />
           <ExtensionsView />
         </main>
       </div>

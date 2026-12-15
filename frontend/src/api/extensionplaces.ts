@@ -13,7 +13,7 @@ import type {
 } from "../../bindings/reflib/internal/api/models";
 import * as ExtensionService from "../../bindings/reflib/internal/app/feature/extensions/extensionservice";
 import type { Block, View } from "../ui/blocks/types";
-import type { ExtensionRan } from "./extensioncommands";
+import { writesOf, type ExtensionRefusal, type ExtensionWritten } from "./extensionwrites";
 
 /** A dialog a command's last reply opened, with its view as Go checked it. */
 export interface ExtensionDialogOpen {
@@ -56,8 +56,8 @@ export interface ExtensionActReply {
   openSearch: string;
   openFile: number;
   knownTags: readonly string[];
-  written: ExtensionRan["written"];
-  refused: ExtensionRan["refused"];
+  written: ExtensionWritten;
+  refused: readonly ExtensionRefusal[];
   /** What the reply hands the place's canvases (any JSON); null for none. */
   data: unknown;
 }
@@ -104,8 +104,7 @@ function replyOf(r: ReplyDTO): ExtensionActReply {
     errors: textsOf(r.errors),
     data: jsonOf(r.data),
     knownTags: r.knownTags ?? [],
-    written: { ...r.written, made: r.written.made ?? [] },
-    refused: (r.refused ?? []).map((x) => ({ ...x, names: x.names ?? [] })),
+    ...writesOf(r),
   };
 }
 

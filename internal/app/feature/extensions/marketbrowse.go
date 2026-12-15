@@ -167,6 +167,7 @@ func (x *Extensions) itemView(s market.Source, it market.Item, v market.Version,
 	}
 	if e, ok := installed[it.Name]; ok {
 		out.Installed, out.From = e.Version, e.Source
+		out.Update = e.Source == s.ID && market.Later(v, e.Version)
 		_, out.InstalledRevoked = as.marks.holding(installedAs(e, ""))
 		out.TakeOver = takesOver(e, s.ID, it)
 	}

@@ -104,7 +104,7 @@ describe("Updates", () => {
     });
     await extensionsView("Updates");
     const table = await screen.findByRole("list", { name: "Updates" });
-    expect(within(table).getByText("Asks for 1 more: file.preview; a new key")).toBeTruthy();
+    expect(within(table).getByText("Asks for 1 more: A preview; a new key")).toBeTruthy();
     expect(within(table).getByText("Waiting for a newer smidja explorer")).toBeTruthy();
     const reviews = within(table).getAllByRole("button", { name: "Review…" });
     expect(reviews.map((b) => b.hasAttribute("disabled") || b.getAttribute("aria-disabled") === "true")).toEqual([
@@ -163,7 +163,7 @@ describe("Install, sources and versions", () => {
     api.reviewMarketItem.mockImplementationOnce(
       () =>
         new Promise((_, reject) => {
-          release = () => reject({ code: "invalid", reason: "market_canceled", message: "cancelled" });
+          release = () => reject({ cause: { code: "invalid", reason: "market_canceled", message: "cancelled" } });
         }),
     );
     await extensionsView("Discover");

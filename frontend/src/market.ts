@@ -3,10 +3,11 @@
 // (the list or an item's page), the switch and the sources, and the lists
 // read. Nothing is asked of a source until the owner opens Discover with
 // the switch on, presses Read again, or checks for updates; Go checks
-// every rule, and a refusal is shown in the tab. The sources and the
+// every rule; a change refused is shown over the tab, whichever view is
+// shown, and a read that failed in the place of what it read. The sources and the
 // switches over all extensions are in Settings › Extensions.
 
-import { signal } from "@preact/signals";
+import { computed, signal } from "@preact/signals";
 import * as api from "./api";
 import type { MarketItem, MarketItemDetails, MarketRead, MarketState } from "./api";
 import { failure } from "./apiError";
@@ -15,11 +16,11 @@ import { say } from "./notice";
 import { nameById } from "./extensionlist";
 import { back, open } from "./extensionpage";
 import type { BrowseQuery } from "./marketstate";
-import { openSettingsAt } from "./tabs";
+import { ordered } from "./ordered";
+import { openSettingsAt, type ExtensionsView } from "./tabs";
 
-/** The views of the Extensions tab, in its column's order (board 223). */
-export type Segment = "discover" | "installed" | "updates";
-export const segment = signal<Segment>("installed");
+/** The view of the Extensions tab shown. */
+export const segment = signal<ExtensionsView>("installed");
 
 /** Discover's page: the list, or one extension's page. */
 export type BrowsePage = { kind: "list" } | { kind: "item"; source: string; name: string };
@@ -45,15 +46,29 @@ let readmeFor = "";
 const itemReads = latest();
 
 const refusal = failure();
-/** Why the last change or read was refused; null when none was. */
+/** Why the last change was refused; null when none was. A read that works leaves it: only the next change or the owner puts it away. */
 export const refused = refusal.error;
 export const dismiss = refusal.dismiss;
+
+const stateReads = ordered();
+const sourceReads = ordered();
+const listReads = ordered();
+const itemReading = failure();
+/** Why the switch and the sources could not be read; null when they were. */
+export const stateFailed = stateReads.failed;
+/** Why Discover could not be read (the sources, or what they list); null when it was. */
+export const failed = computed(() => stateFailed.value ?? sourceReads.failed.value ?? listReads.failed.value);
+/** Why the page open could not be read; null when it was. */
+export const itemFailed = itemReading.error;
 
 /** Whether the sources were read in this run: Browse reads them the first time it opens. */
 let read = false;
 
 /** Reads the switch and the sources; asks nothing of them. */
-export const loadState = (): Promise<boolean> => refusal.read(state, api.marketState);
+export const loadState = (): Promise<boolean> => stateReads.read(state, api.marketState);
+
+/** Reads what the lists read in this run hold; asks nothing of a source. */
+const loadItems = (): Promise<boolean> => listReads.read(items, api.browseMarket);
 
 /** Runs a change, then reads the state again. */
 const change = (run: () => Promise<unknown>): Promise<boolean> => refusal.run(run, loadState);
@@ -78,9 +93,10 @@ export async function readSources(source = ""): Promise<void> {
   if (reading.value) return;
   reading.value = true;
   try {
-    await refusal.run(async () => sayRevoked(await api.refreshMarket(source)));
-    read = true;
-    await refusal.read(items, api.browseMarket);
+    const got: { value: MarketRead | null } = { value: null };
+    if (await sourceReads.read(got, () => api.refreshMarket(source))) read = true;
+    if (got.value !== null) sayRevoked(got.value);
+    await loadItems();
     await loadState();
   } finally {
     reading.value = false;
@@ -90,23 +106,24 @@ export async function readSources(source = ""): Promise<void> {
 /** Installed and Updates: the switch and the sources, and what the lists read in this run hold (Installed's first extensions); nothing is asked of a source. */
 async function loadHeld(): Promise<void> {
   await loadState();
-  if (state.value?.on === true) await refusal.read(items, api.browseMarket);
+  if (state.value?.on === true) await loadItems();
 }
 
 /** Opens a view; Discover reads the sources the first time in this run, when the switch is on; the others ask nothing. */
-export async function openSegment(next: Segment): Promise<void> {
+export async function openSegment(next: ExtensionsView): Promise<void> {
   segment.value = next;
   if (next !== "discover") return loadHeld();
   page.value = { kind: "list" };
   await loadState();
   if (state.value?.on !== true) return;
-  if (read) await refusal.read(items, api.browseMarket);
+  if (read) await loadItems();
   else await readSources();
 }
 
 /** Opens an extension's page (board 208), then reads its README apart when the list gives one. */
 export async function openItem(source: string, name: string): Promise<void> {
   item.value = null;
+  itemReading.dismiss();
   readme.value = { kind: "none" };
   readmeFor = "";
   page.value = { kind: "item", source, name };
@@ -128,11 +145,11 @@ async function readItem(source: string, name: string): Promise<MarketItemDetails
     (details) => {
       if (!isOpen(source, name)) return;
       item.value = details;
-      refusal.dismiss();
+      itemReading.dismiss();
       taken = details;
     },
     (err) => {
-      if (isOpen(source, name)) refusal.fail(err);
+      if (isOpen(source, name)) itemReading.fail(err);
     },
   );
   return taken;
@@ -162,7 +179,8 @@ export async function backToList(): Promise<void> {
   item.value = null;
   readme.value = { kind: "none" };
   readmeFor = "";
-  if (state.value?.on === true) await refusal.read(items, api.browseMarket);
+  itemReading.dismiss();
+  if (state.value?.on === true) await loadItems();
 }
 
 /** Opens an installed extension's own page, on Installed (Open on a card, Open on Installed). */
@@ -193,9 +211,9 @@ export function resetMarket(): void {
   readmeFor = "";
   query.value = { text: "", sort: "name", from: "", installable: false };
   refusal.dismiss();
+  itemReading.dismiss();
+  for (const reads of [stateReads, sourceReads, listReads]) reads.drop();
 }
 
-/** Runs a market change from elsewhere (the sources' dialogs, Install): its refusal shows in the section. */
+/** Runs a market change from elsewhere (the sources' dialogs, Install): its refusal shows over the tab. */
 export const marketChange = change;
-/** Keeps why a call failed, to show in the section. */
-export const marketFail = refusal.fail;

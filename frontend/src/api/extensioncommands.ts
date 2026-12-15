@@ -9,6 +9,7 @@ import type {
 } from "../../bindings/reflib/internal/api/models";
 import * as ExtensionService from "../../bindings/reflib/internal/app/feature/extensions/extensionservice";
 import { textOf, type ExtensionText } from "./extensions";
+import { writesOf, type ExtensionRefusal, type ExtensionWritten } from "./extensionwrites";
 import { on } from "./internal";
 
 /** A command of an extension the owner may run now: of a selection (files), a folder, or the app. */
@@ -29,18 +30,10 @@ export interface ExtensionMenuCommand {
   hook: string;
 }
 
-/** A write of a reply the app refused, and why: a permission not granted, names the library lacks, files the call did not give. */
-export interface ExtensionRefusal {
-  why: string;
-  permission: string;
-  names: readonly string[];
-  count: number;
-}
-
 /** How a command's run ended (extensions.ran). */
 export interface ExtensionRan extends Omit<RanDTO, "refused" | "written" | "state"> {
   state: "done" | "failed" | "cancelled";
-  written: { added: number; removed: number; files: number; made: readonly string[]; claims: number; step: number };
+  written: ExtensionWritten;
   refused: readonly ExtensionRefusal[];
 }
 
@@ -58,8 +51,7 @@ const stateOf = (s: string): ExtensionRan["state"] => (s === "failed" || s === "
 const ranOf = (r: RanDTO): ExtensionRan => ({
   ...r,
   state: stateOf(r.state),
-  written: { ...r.written, made: r.written.made ?? [] },
-  refused: (r.refused ?? []).map((x) => ({ ...x, names: x.names ?? [] })),
+  ...writesOf(r),
 });
 
 /** The commands the owner may run now. */

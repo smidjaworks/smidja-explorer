@@ -91,18 +91,17 @@ export function trustLevel(level: string): TrustLevel {
   return "signed";
 }
 
-/** How a listed extension stands here, as the card's one Status (ExtensionCard's state). */
-export type ListingState = "none" | "installed" | "update";
+/** How a listed extension stands here, as the card's one Status: some of its states. */
+export type Standing = "none" | "installed" | "update";
 
-/** Installed at that version, or an update to review from the source it came from; else nothing drawn. */
-export function listingState(i: MarketItem): ListingState {
+/** Installed, or an update to review (Go says whether it is later, and from the source installed from); else nothing drawn. */
+export function listingState(i: MarketItem): Standing {
   if (i.installed === "") return "none";
-  if (i.installed !== i.version && i.from === i.source) return "update";
-  return "installed";
+  return i.update ? "update" : "installed";
 }
 
 /** A card's one Status (board 207, ExtensionCard): the first of revoked, below the least level, needs a newer app, update, installed. */
-export type CardState = ListingState | "revoked" | "below" | "needs";
+export type CardState = Standing | "revoked" | "below" | "needs";
 
 /** How a card stands: the version installed revoked; else what it would install below the least level or not fitting this app; else as listingState. */
 export function cardState(i: MarketItem): CardState {

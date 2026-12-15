@@ -2,7 +2,7 @@
 // or older than the newest read of it, is dropped with its README.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { MarketItemDetails } from "./api";
+import type { MarketItemDetails, MarketState } from "./api";
 import { itemFixture } from "./test/fakeMarket";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -60,5 +60,44 @@ describe("market page", () => {
     late.answer(details("alpha"));
     await open;
     expect(m.item.value).toBeNull();
+  });
+});
+
+describe("market refusals and reads", () => {
+  it("keeps a change's refusal while the lists are read well, until it is closed", async () => {
+    vi.mocked(api.switchMarketSource).mockRejectedValueOnce(new Error("refused"));
+    await m.switchSource("s", true);
+    expect(m.refused.value?.message).toBe("refused");
+    await m.openSegment("installed");
+    await m.openItem("s", "alpha");
+    expect(m.refused.value?.message).toBe("refused");
+    m.dismiss();
+    expect(m.refused.value).toBeNull();
+  });
+
+  it("keeps why a read failed apart from the refusals, until that read works", async () => {
+    vi.mocked(api.marketState).mockRejectedValueOnce(new Error("no library"));
+    await m.loadState();
+    expect(m.refused.value).toBeNull();
+    expect(m.failed.value?.message).toBe("no library");
+    await m.loadState();
+    expect(m.failed.value).toBeNull();
+    vi.mocked(api.marketItem).mockRejectedValueOnce(new Error("no item"));
+    await m.openItem("s", "alpha");
+    expect(m.itemFailed.value?.message).toBe("no item");
+    expect(m.refused.value).toBeNull();
+  });
+
+  it("takes the newest read of the switch and the sources, whichever answers last", async () => {
+    const first = held<MarketState>();
+    const second = held<MarketState>();
+    vi.mocked(api.marketState).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const a = m.loadState();
+    const b = m.loadState();
+    second.answer({ on: true, daily: false, sources: [] });
+    await b;
+    first.answer({ on: false, daily: false, sources: [] });
+    await a;
+    expect(m.state.value?.on).toBe(true);
   });
 });

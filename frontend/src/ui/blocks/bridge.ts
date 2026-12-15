@@ -85,12 +85,12 @@ const isOp = (v: unknown): v is BridgeOp => OPS.some((op) => op === v);
 const isAskId = (v: unknown): v is AskId =>
   typeof v === "string" ? v.length > 0 && v.length <= MAX_ID : typeof v === "number" && Number.isSafeInteger(v);
 
-/** Whether a value is JSON of at most max characters: "limit" past it, "invalid" for what JSON cannot say. */
+/** Whether a value is JSON of at most max bytes, as Go counts them: "limit" past it, "invalid" for what JSON cannot say. */
 export function weighed(value: unknown, max: number): "ok" | "limit" | "invalid" {
   try {
     const text: unknown = JSON.stringify(value ?? null);
     if (typeof text !== "string") return "invalid";
-    return text.length > max ? "limit" : "ok";
+    return new TextEncoder().encode(text).length > max ? "limit" : "ok";
   } catch {
     return "invalid";
   }

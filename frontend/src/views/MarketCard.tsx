@@ -4,11 +4,12 @@
 // least level to install, the button is off with the reason (board 211).
 
 import type { JSX } from "preact";
+import type { MarketItem } from "../api";
 import * as m from "../market";
-import { install, isInstalling } from "../marketinstall";
-import { cardState, idOf, listingState, type Listing } from "../marketstate";
+import { install, isInstalling, otherInstalling } from "../marketinstall";
+import { cardState, idOf, listingState, type CardState, type Listing } from "../marketstate";
 import { t } from "../i18n";
-import { ExtensionCard, isIconName } from "../ui";
+import { ExtensionCard, isIconName, type ActionState } from "../ui";
 import { aboutOf, asksOf, levelText, listedBy, listingAction, listingLabel, titleOf } from "./marketText";
 
 export interface ListingCardProps {
@@ -19,6 +20,15 @@ export interface ListingCardProps {
   layout?: "card" | "row";
   /** lg in Discover's gallery and under Installed, with what it asks for (board 225). Default md. */
   size?: "md" | "lg";
+}
+
+/** Its button: off with why below the least level, when it needs a newer app, or while another is downloaded (Open is never). */
+function actionState(i: MarketItem, shown: CardState): ActionState {
+  if (shown === "below") return { disabled: true, reason: t("market.card.belowLevel") };
+  if (shown === "needs") return { disabled: true, reason: t("market.item.needsApp.detail") };
+  if (listingState(i) !== "installed" && otherInstalling(i.source, i.name))
+    return { disabled: true, reason: t("market.oneAtATime") };
+  return { busy: isInstalling(i.source, i.name) };
 }
 
 /** A listing's card: the version it would install, how it stands here, one button. */
@@ -45,11 +55,7 @@ export function ListingCard({ l, named, layout = "card", size = "md" }: ListingC
       state={shown}
       stateLabel={listingLabel(i)}
       action={listingAction(i)}
-      actionState={{
-        busy: isInstalling(i.source, i.name),
-        ...(shown === "below" ? { disabled: true, reason: t("market.card.belowLevel") } : {}),
-        ...(shown === "needs" ? { disabled: true, reason: t("market.item.needsApp.detail") } : {}),
-      }}
+      actionState={actionState(i, shown)}
       onAction={act}
       onOpen={() => void m.openItem(i.source, i.name)}
       muted={shown === "needs" || shown === "below"}
