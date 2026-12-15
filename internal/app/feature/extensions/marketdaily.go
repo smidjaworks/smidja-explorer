@@ -57,16 +57,38 @@ func (x *Extensions) startDaily() {
 	x.scheduleDaily(context.Background())
 }
 
-// stopDaily stops the daily check's timer at the job's stop.
+// stopDaily stops the daily check's timer at the job's stop, and ends a
+// check under way, waiting for it.
 func (x *Extensions) stopDaily() {
 	m := &x.market
 	m.mu.Lock()
-	defer m.mu.Unlock()
 	m.closed = true
 	if m.daily != nil {
 		m.daily.Stop()
 		m.daily = nil
 	}
+	stop := m.stop
+	m.mu.Unlock()
+	if stop != nil {
+		stop()
+	}
+	m.checks.Wait()
+}
+
+// run runs check in the background under a context the stop ends; none
+// after the stop.
+func (m *marketRun) run(check func(context.Context)) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.closed {
+		return
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	m.stop = stop
+	m.checks.Go(func() {
+		defer stop()
+		check(ctx)
+	})
 }
 
 // scheduleDaily sets the timer a day after the last check, never sooner
@@ -85,7 +107,7 @@ func (x *Extensions) scheduleDaily(ctx context.Context) {
 		return
 	}
 	wait := max(time.UnixMilli(last).Add(dailyEvery).Sub(x.now()), dailyFirst)
-	m.daily = time.AfterFunc(wait, func() { x.dailyCheck(context.Background()) })
+	m.daily = time.AfterFunc(wait, func() { m.run(x.dailyCheck) })
 }
 
 // dailyCheck reads the sources as Updates does while the marketplace is
@@ -96,6 +118,9 @@ func (x *Extensions) dailyCheck(ctx context.Context) {
 		return
 	}
 	u, err := x.MarketUpdates(ctx)
+	if ctx.Err() != nil {
+		return // the app quits: no check was made
+	}
 	if err := setting.Write(ctx, x.store, keyMarketDailyMs, x.now().UnixMilli()); err != nil {
 		logger.Warn("keep the daily check's time", "err", err)
 	}

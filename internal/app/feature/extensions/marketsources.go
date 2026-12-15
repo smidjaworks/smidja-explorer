@@ -68,25 +68,29 @@ func (x *Extensions) sourceName(ctx context.Context, id string) string {
 
 // RenameSource names a source the owner added.
 func (x *Extensions) RenameSource(ctx context.Context, id, name string) error {
-	set, err := x.marketSettings(ctx)
+	_, err := changeMarket(ctx, x, keyMarketSources, func(set *marketSettings) (bool, error) {
+		return true, x.renameIn(set, id, strings.TrimSpace(name))
+	})
 	if err != nil {
-		return storeError(err)
-	}
-	i := slices.IndexFunc(set.Added, func(o market.Source) bool { return o.ID == id })
-	switch {
-	case i < 0 && slices.ContainsFunc(x.sources(set), func(o market.Source) bool { return o.ID == id }):
-		return errBuiltIn(id)
-	case i < 0:
-		return errSourceUnknown(id)
-	case strings.TrimSpace(name) == "":
-		return apierr.New(api.APIInvalid, api.ReasonMarketSourceName, "A source needs a name", map[string]string{valSource: id})
-	}
-	set.Added[i].Name = strings.TrimSpace(name)
-	if err := setting.Write(ctx, x.store, keyMarketSources, set); err != nil {
-		return storeError(err)
+		return err
 	}
 	logger.Info("a market source was renamed", "source", id)
 	x.changed(nil)
+	return nil
+}
+
+// renameIn names the source id of set, one the owner added.
+func (x *Extensions) renameIn(set *marketSettings, id, name string) error {
+	i := slices.IndexFunc(set.Added, func(o market.Source) bool { return o.ID == id })
+	switch {
+	case i < 0 && slices.ContainsFunc(x.sources(*set), func(o market.Source) bool { return o.ID == id }):
+		return errBuiltIn(id)
+	case i < 0:
+		return errSourceUnknown(id)
+	case name == "":
+		return apierr.New(api.APIInvalid, api.ReasonMarketSourceName, "A source needs a name", map[string]string{valSource: id})
+	}
+	set.Added[i].Name = name
 	return nil
 }
 
@@ -102,19 +106,18 @@ func (x *Extensions) SwitchMarket(ctx context.Context, on bool) error {
 
 // SwitchSource switches the source id on or off.
 func (x *Extensions) SwitchSource(ctx context.Context, id string, on bool) error {
-	set, err := x.marketSettings(ctx)
+	_, err := changeMarket(ctx, x, keyMarketSources, func(set *marketSettings) (bool, error) {
+		if _, ok := sourceOf(x.sources(*set), id); !ok {
+			return false, errSourceUnknown(id)
+		}
+		set.Off = slices.DeleteFunc(set.Off, func(s string) bool { return s == id })
+		if !on {
+			set.Off = append(set.Off, id)
+		}
+		return true, nil
+	})
 	if err != nil {
-		return storeError(err)
-	}
-	if _, ok := sourceOf(x.sources(set), id); !ok {
-		return errSourceUnknown(id)
-	}
-	set.Off = slices.DeleteFunc(set.Off, func(s string) bool { return s == id })
-	if !on {
-		set.Off = append(set.Off, id)
-	}
-	if err := setting.Write(ctx, x.store, keyMarketSources, set); err != nil {
-		return storeError(err)
+		return err
 	}
 	x.changed(nil)
 	return nil
@@ -145,16 +148,16 @@ func (x *Extensions) AddSource(ctx context.Context, name, base, key, fingerprint
 	} else if err != nil {
 		return api.MarketSource{}, errSourceKey()
 	}
-	set, err := x.marketSettings(ctx)
+	set, err := changeMarket(ctx, x, keyMarketSources, func(set *marketSettings) (bool, error) {
+		all := x.sources(*set)
+		if i := slices.IndexFunc(all, func(o market.Source) bool { return o.Key == s.Key || o.Base == s.Base }); i >= 0 {
+			return false, errSourceExists(all[i].ID)
+		}
+		set.Added = append(set.Added, s)
+		return true, nil
+	})
 	if err != nil {
-		return api.MarketSource{}, storeError(err)
-	}
-	if i := slices.IndexFunc(x.sources(set), func(o market.Source) bool { return o.Key == s.Key || o.Base == s.Base }); i >= 0 {
-		return api.MarketSource{}, errSourceExists(x.sources(set)[i].ID)
-	}
-	set.Added = append(set.Added, s)
-	if err := setting.Write(ctx, x.store, keyMarketSources, set); err != nil {
-		return api.MarketSource{}, storeError(err)
+		return api.MarketSource{}, err
 	}
 	logger.Info("a market source was added", "source", s.ID, "base", s.Base)
 	x.changed(nil)
@@ -164,31 +167,30 @@ func (x *Extensions) AddSource(ctx context.Context, name, base, key, fingerprint
 // RemoveSource removes a source the owner added; its extensions stay, and
 // its revocations go (dropRevoked).
 func (x *Extensions) RemoveSource(ctx context.Context, id string) error {
-	set, err := x.marketSettings(ctx)
+	_, err := changeMarket(ctx, x, keyMarketSources, func(set *marketSettings) (bool, error) {
+		s, ok := sourceOf(x.sources(*set), id)
+		switch {
+		case !ok:
+			return false, errSourceUnknown(id)
+		case !s.Owner:
+			return false, errBuiltIn(id)
+		}
+		set.Added = slices.DeleteFunc(set.Added, func(o market.Source) bool { return o.ID == id })
+		set.Off = slices.DeleteFunc(set.Off, func(o string) bool { return o == id })
+		return true, nil
+	})
 	if err != nil {
-		return storeError(err)
-	}
-	s, ok := sourceOf(x.sources(set), id)
-	switch {
-	case !ok:
-		return errSourceUnknown(id)
-	case !s.Owner:
-		return errBuiltIn(id)
-	}
-	set.Added = slices.DeleteFunc(set.Added, func(o market.Source) bool { return o.ID == id })
-	set.Off = slices.DeleteFunc(set.Off, func(o string) bool { return o == id })
-	if err := setting.Write(ctx, x.store, keyMarketSources, set); err != nil {
-		return storeError(err)
-	}
-	if err := x.dropRevoked(ctx, id); err != nil {
 		return err
 	}
 	m := &x.market
 	m.mu.Lock()
-	delete(m.reads, id)
+	delete(m.reads, id) // before its marks go: what it revoked holds no more
 	delete(m.checked, id)
 	delete(m.failed, id)
 	m.mu.Unlock()
+	if err := x.dropRevoked(ctx, id); err != nil {
+		return err
+	}
 	x.changed(nil)
 	return nil
 }

@@ -43,6 +43,9 @@ func (x *Extensions) Review(ctx context.Context, source, name, version string) (
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
+	if installed && !mayUpdate(s, e, v) {
+		return api.ExtensionReview{}, errSigner(e.ID, e.Signer, v.Key)
+	}
 	if err := x.atLeast(ctx, id, v.Version, string(v.Level)); err != nil {
 		return api.ExtensionReview{}, err
 	}
@@ -51,7 +54,7 @@ func (x *Extensions) Review(ctx context.Context, source, name, version string) (
 		return api.ExtensionReview{}, err
 	}
 	vouched := ""
-	if installed && e.Signer != "" && e.Signer != v.Key && vouchesForKeys(s, e) {
+	if installed && e.Signer != "" && e.Signer != v.Key {
 		vouched = v.Key // a new key of the same publisher, as the source lists it (Q3)
 	}
 	p := marketPending{source: source, name: name, version: v.Version, level: string(v.Level), id: id, isNew: !installed}
@@ -75,15 +78,22 @@ func vouchesForKeys(s market.Source, e c.Extension) bool {
 	return s.Kind == market.KindMarketplace && !s.Owner && !e.TakenOver
 }
 
-// readNow is the last read of s in this run, read now when there is none.
+// mayUpdate says whether s may update e to v: signed by the key e was, or
+// by a new one s vouches for.
+func mayUpdate(s market.Source, e c.Extension, v market.Version) bool {
+	return e.Signer == "" || v.Key == e.Signer || vouchesForKeys(s, e)
+}
+
+// readNow is the last read of s in this run, read now when there is none
+// or its index expired.
 func (x *Extensions) readNow(ctx context.Context, s market.Source) (reach.Read, error) {
-	if r, ok := x.readOf(s.ID); ok {
+	if r, ok := x.readOf(s.ID); ok && !x.expired(r) {
 		return r, nil
 	}
 	if _, err := x.readSource(ctx, s); err != nil {
 		return reach.Read{}, err
 	}
-	if r, ok := x.readOf(s.ID); ok {
+	if r, ok := x.readOf(s.ID); ok && !x.expired(r) {
 		return r, nil
 	}
 	x.market.mu.Lock()
@@ -150,6 +160,8 @@ func (x *Extensions) download(ctx context.Context, source, indexURL, name string
 		return nil, errPackage(source, name, "signer")
 	case fullNameOf(verdict.Manifest.Manifest) != name:
 		return nil, errPackage(source, name, "name")
+	case verdict.Manifest.Manifest.Version != v.Version:
+		return nil, errPackage(source, name, "version")
 	}
 	return data, nil
 }
@@ -200,7 +212,8 @@ func (x *Extensions) dropPending(source, name string) *marketPending {
 
 // Install installs what Review read of name from source: a new extension
 // added off, as AddFile does, or the update with the permissions ticked,
-// as Update does; its source recorded.
+// as Update does and only while it is the update waiting; its source
+// recorded.
 func (x *Extensions) Install(ctx context.Context, source, name string, ticked []string) (c.Extension, error) {
 	x.market.mu.Lock()
 	p := x.market.pending[pendingKey(source, name)]
@@ -218,7 +231,7 @@ func (x *Extensions) Install(ctx context.Context, source, name string, ticked []
 		logger.Info("an extension was installed from a market source", "extension", e.ID, "source", source, "version", e.Version)
 		return e, nil
 	}
-	if err := x.Update(ctx, p.id, ticked); err != nil {
+	if err := x.update(ctx, p.id, p.path, ticked); err != nil {
 		return c.Extension{}, err
 	}
 	return x.store.Extension(ctx, p.id)

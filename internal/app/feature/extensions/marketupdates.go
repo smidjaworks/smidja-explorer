@@ -36,9 +36,16 @@ func (x *Extensions) MarketUpdates(ctx context.Context) (api.MarketUpdates, erro
 		return api.MarketUpdates{}, err
 	}
 	out := api.MarketUpdates{Updates: []api.MarketUpdate{}, Read: read}
-	least := x.MinLevel(ctx)
+	least, err := x.MinLevel(ctx)
+	if err != nil {
+		return out, err
+	}
 	for _, e := range rows {
-		if u, ok := x.updateOf(e, least); ok {
+		s, ok := sourceOf(sources, e.Source)
+		if !ok {
+			continue
+		}
+		if u, ok := x.updateOf(s, e, least); ok {
 			out.Updates = append(out.Updates, u)
 		}
 	}
@@ -56,14 +63,12 @@ func sourcesOf(rows []c.Extension) []string {
 	return out
 }
 
-// updateOf is the update e's source offers, from its last read: the
+// updateOf is the update e's source s offers, from its last read, among
+// the versions signed by a key that may update it (mayUpdate): the
 // newest version this app runs, waiting when it is below the least level;
 // else the newest that waits for a newer app.
-func (x *Extensions) updateOf(e c.Extension, least string) (api.MarketUpdate, bool) {
-	if e.Source == "" {
-		return api.MarketUpdate{}, false
-	}
-	r, ok := x.readOf(e.Source)
+func (x *Extensions) updateOf(s market.Source, e c.Extension, least string) (api.MarketUpdate, bool) {
+	r, ok := x.readOf(s.ID)
 	if !ok {
 		return api.MarketUpdate{}, false
 	}
@@ -71,6 +76,7 @@ func (x *Extensions) updateOf(e c.Extension, least string) (api.MarketUpdate, bo
 	if !ok {
 		return api.MarketUpdate{}, false
 	}
+	it.Versions = slices.DeleteFunc(slices.Clone(it.Versions), func(v market.Version) bool { return !mayUpdate(s, e, v) })
 	if v, ok := market.UpdateOf(it, e.Version, x.b.Version); ok {
 		u := updateView(e, it, v)
 		if below(string(v.Level), least) {

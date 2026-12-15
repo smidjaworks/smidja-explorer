@@ -123,12 +123,14 @@ func (x *Extensions) reviewPath(ctx context.Context, path, vouched, listed strin
 	}
 	w := waitingFor(v, path, x.now())
 	w.vouched, w.level = vouched, listed
+	if err := x.packageNotRevoked(ctx, v); err != nil {
+		return api.ExtensionReview{}, err
+	}
 	e, err := x.store.Extension(ctx, v.Manifest.Manifest.ID)
 	if err != nil {
 		if errors.Is(err, c.ErrNoRow) {
 			rev := reviewOf(nil, w)
-			x.reviewLevel(ctx, &rev, verdictLevel(v, listed))
-			return rev, nil
+			return rev, x.reviewLevel(ctx, &rev, verdictLevel(v, listed))
 		}
 		return api.ExtensionReview{}, storeError(err)
 	}
@@ -138,8 +140,7 @@ func (x *Extensions) reviewPath(ctx context.Context, path, vouched, listed strin
 	x.with(e.ID, func(h *held) { h.waiting = w })
 	x.changed(nil)
 	rev := reviewOf(&e, w)
-	x.reviewLevel(ctx, &rev, verdictLevel(v, listed))
-	return rev, nil
+	return rev, x.reviewLevel(ctx, &rev, verdictLevel(v, listed))
 }
 
 // updatable refuses a package that may not update e: e not a package, or
@@ -162,8 +163,7 @@ func (x *Extensions) PendingUpdate(ctx context.Context, id string) (api.Extensio
 		return api.ExtensionReview{}, err
 	}
 	rev := reviewOf(&e, w)
-	x.reviewLevel(ctx, &rev, verdictLevel(w.verdict, w.level))
-	return rev, nil
+	return rev, x.reviewLevel(ctx, &rev, verdictLevel(w.verdict, w.level))
 }
 
 // waitingOf is the extension id and its update waiting.
@@ -198,14 +198,26 @@ func (x *Extensions) Forget(ctx context.Context, id string) error {
 // version's columns are written: a switch changed meanwhile stays. One
 // install at a time (installing): a second Update finds none waiting.
 func (x *Extensions) Update(ctx context.Context, id string, ticked []string) error {
+	return x.update(ctx, id, "", ticked)
+}
+
+// update is Update of the package at path alone: another waiting is no
+// update of it; "" for whichever waits.
+func (x *Extensions) update(ctx context.Context, id, path string, ticked []string) error {
 	x.installing.Lock()
 	defer x.installing.Unlock()
 	e, w, err := x.waitingOf(ctx, id)
 	if err != nil {
 		return err
 	}
+	if path != "" && w.path != path {
+		return errNoUpdate(id)
+	}
 	v, err := x.readWaiting(ctx, id, w)
 	if err != nil {
+		return err
+	}
+	if err := x.packageNotRevoked(ctx, v); err != nil {
 		return err
 	}
 	if err := updatable(e, v, w.vouched); err != nil {
@@ -265,7 +277,8 @@ func grantAfter(e c.Extension, ticked []string) []string {
 
 // GoBack swaps the version of id in use and the previous one kept: what is
 // granted stays as it is (a permission the older one asks and lacks stays
-// not granted until the owner grants it). One install at a time
+// not granted until the owner grants it). A version a source revoked is
+// refused. One install at a time
 // (installing).
 func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	x.installing.Lock()
@@ -281,7 +294,6 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	if prev == "" {
 		return errNoBack(id)
 	}
-	defer x.holdTool(e)()
 	r, err := readFolder(ctx, x.b.Files, prev)
 	if err == nil && r.checked.Refused() {
 		err = errFindings(r.checked.Findings)
@@ -289,7 +301,14 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	if err := x.store.SetExtensionVersion(ctx, id, x.versionOf(r, prev)); err != nil { // with no level: the one listed was the later version's
+	next := x.versionOf(r, prev)
+	older := e
+	older.Version, older.Manifest = next.Version, next.Manifest
+	if err := x.notRevoked(ctx, older); err != nil {
+		return err
+	}
+	defer x.holdTool(e)()
+	if err := x.store.SetExtensionVersion(ctx, id, next); err != nil { // with no level: the one listed was the later version's
 		return storeError(err)
 	}
 	x.settled(id, e.Path, prev, r.checked.Findings)
