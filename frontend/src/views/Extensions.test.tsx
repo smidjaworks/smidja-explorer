@@ -111,7 +111,7 @@ describe("the Extensions tab's Installed and Settings › Extensions", () => {
     const row = within(await rows()).getByRole("article", { name: "Dead links" });
     expect(row.textContent).toMatch(/Shows in the viewer\. Last used /);
     fireEvent.click(within(row).getByRole("switch", { name: "Dead links on" }));
-    await vi.waitFor(() => expect(api.switchExtension).toHaveBeenCalledWith("dead-links", true));
+    await vi.waitFor(() => expect(api.switchExtension).toHaveBeenCalledWith("dead-links", false));
   });
 
   it("opens a page with its permissions, grants one more, and removes it after asking", async () => {
@@ -125,7 +125,7 @@ describe("the Extensions tab's Installed and Settings › Extensions", () => {
     const remove = await screen.findByRole("dialog", { name: "Remove Dead links?" });
     fireEvent.click(within(remove).getByRole("checkbox", { name: "Also remove what it found" }));
     fireEvent.click(within(remove).getByRole("button", { name: "Remove" }));
-    await vi.waitFor(() => expect(api.removeExtension).toHaveBeenCalledWith("dead-links", false));
+    await vi.waitFor(() => expect(api.removeExtension).toHaveBeenCalledWith("dead-links", true));
   });
 
   it("offers Open on the page only for a tab of its own, and opens it in a tab (board 226)", async () => {
