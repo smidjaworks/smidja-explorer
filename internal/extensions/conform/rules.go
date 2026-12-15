@@ -144,11 +144,14 @@ func (r *run) retry() Result {
 	return Result{Check: CheckRetry, Hook: h, Status: Pass}
 }
 
-// backgroundHook is source.find when it runs in the background, else the
-// first event served, else "".
+// backgroundHook is source.find when it runs in the background, else
+// file.preview, else the first event served, else "".
 func (r *run) backgroundHook() string {
 	if sf := r.m.SourceFind; sf != nil && sf.Background && slices.Contains(r.m.Hooks, extensions.HookSourceFind) {
 		return extensions.HookSourceFind
+	}
+	if slices.Contains(r.m.Hooks, extensions.HookFilePreview) {
+		return extensions.HookFilePreview
 	}
 	if evs := r.eventNames(); len(evs) > 0 {
 		return evs[0]

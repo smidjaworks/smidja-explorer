@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// png is a PNG's header of w by h pixels: what the check reads.
-func png(w, h uint32) []byte {
+// pngHeader is a PNG's header of w by h pixels: what the check reads.
+func pngHeader(w, h uint32) []byte {
 	b := append([]byte("\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR"), make([]byte, 8)...)
 	binary.BigEndian.PutUint32(b[16:], w)
 	binary.BigEndian.PutUint32(b[20:], h)
@@ -24,10 +24,10 @@ func TestAnIconPictureIsCheckedAsTheMarketplaceDoes(t *testing.T) {
 	}{
 		{"icon.svg", []byte(clean), ""},
 		{"icon.svg", []byte(`<?xml version="1.0"?><!-- a mark --><svg></svg>`), ""},
-		{"Icon.PNG", png(128, 128), ""},
-		{"icon.png", png(512, 512), ""},
-		{"icon.png", png(128, 96), IconNotSquare},
-		{"icon.png", png(64, 64), IconTooSmall},
+		{"Icon.PNG", pngHeader(128, 128), ""},
+		{"icon.png", pngHeader(512, 512), ""},
+		{"icon.png", pngHeader(128, 96), IconNotSquare},
+		{"icon.png", pngHeader(64, 64), IconTooSmall},
 		{"icon.png", []byte("not a png at all, not at all"), IconNotPicture},
 		{"icon.svg", []byte("<html></html>"), IconNotPicture},
 		{"icon.svg", []byte{0xff, 0xfe}, IconNotPicture},

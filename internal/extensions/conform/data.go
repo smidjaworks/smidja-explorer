@@ -7,6 +7,8 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"os"
+	"path/filepath"
 
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
@@ -33,6 +35,20 @@ func file() extensions.GivenFile {
 	}
 }
 
+// previewed is a file of the first format m makes pictures of, at a path
+// that is not there: a tool answers not_found, or why it has no picture.
+func previewed(m extensions.Manifest) extensions.GivenFile {
+	ending := ".generated"
+	if m.Previews != nil && len(m.Previews.Formats) > 0 {
+		ending = m.Previews.Formats[0]
+	}
+	f := file()
+	f.Name, f.Thumbnail = id+ending, nil
+	f.Path = folder + "/" + f.Name
+	f.FullPath = filepath.Join(os.TempDir(), "smidja-"+call.NewID(), f.Name)
+	return f
+}
+
 // thumbnail is a 16 px grey square as PNG.
 func thumbnail() []byte {
 	img := image.NewGray(image.Rect(0, 0, 16, 16))
@@ -49,6 +65,8 @@ func data(m extensions.Manifest, hook string) (any, error) {
 	switch hook {
 	case extensions.HookSourceFind:
 		return extensions.SourceFindRequest{File: file(), Reason: "asked"}, nil
+	case extensions.HookFilePreview:
+		return extensions.FilePreviewRequest{File: previewed(m), MaxSide: extensions.PreviewSide}, nil
 	case extensions.HookFilesCommand:
 		return commandData(m)
 	case extensions.HookView:

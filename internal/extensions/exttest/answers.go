@@ -1,7 +1,10 @@
 package exttest
 
 import (
+	"bytes"
 	"encoding/json"
+	"image"
+	"image/png"
 
 	"reflib/internal/extensions"
 )
@@ -19,7 +22,7 @@ func toast(text string) map[string]any {
 const DefaultKey = "fake-key"
 
 // Manifest is the fake's default manifest: every hook point and event of
-// profile 1, a command, a place, a component, source.find in the
+// profile 1 but file.preview (Previewer), a command, a place, a component, source.find in the
 // background, and the key checked.
 func Manifest() extensions.Manifest {
 	en := func(s string) extensions.Localised { return extensions.Localised{Text: map[string]string{"en": s}} }
@@ -36,18 +39,41 @@ func Manifest() extensions.Manifest {
 	}
 }
 
+// Previewer is the manifest of a fake that makes the pictures of
+// PreviewFormat and serves nothing else.
+func Previewer() extensions.Manifest {
+	m := Manifest()
+	m.Hooks, m.Events, m.Commands, m.Places, m.Components, m.SourceFind = []string{extensions.HookFilePreview}, nil, nil, nil, nil, nil
+	m.Permissions = []string{extensions.PermFacts, extensions.PermPath}
+	m.Previews = &extensions.Previews{Version: 1, Formats: []string{PreviewFormat}}
+	return m
+}
+
 // replies are the default ok of each hook point but the events, which are
 // answered 204.
 var replies = map[string]any{
 	extensions.HookSourceFind: map[string]any{"claims": []any{map[string]any{
 		"site": "example", "postURL": "https://example.org/post/1", "artist": "generated", "confidence": 0.5,
 	}}},
+	extensions.HookFilePreview:  Preview(2, 1),
 	extensions.HookFilesCommand: toast("Done."),
 	extensions.HookView: json.RawMessage(`{"id": "` + place + `", "blocks": [
 		{"type": "heading", "text": "Generated"},
 		{"type": "text", "text": "A fake view."}]}`),
 	extensions.HookAction:     toast("Done."),
 	extensions.HookCanvasCall: map[string]any{"echo": true},
+}
+
+// PreviewFormat is the format the fake makes the pictures of.
+const PreviewFormat = ".fake"
+
+// Preview is file.preview's ok with a grey picture of w x h.
+func Preview(w, h int) extensions.FilePreviewReply {
+	var b bytes.Buffer
+	_ = png.Encode(&b, image.NewGray(image.Rect(0, 0, w, h)))
+	return extensions.FilePreviewReply{
+		Picture: &extensions.Picture{MIME: "image/png", Width: w, Height: h, Data: b.Bytes()},
+	}
 }
 
 // okBody is a reply carrying ok.

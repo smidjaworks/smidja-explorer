@@ -36,9 +36,11 @@ const (
 	CodeVersions       = "versions"         // no protocol or profile version shared with the app
 	CodeIDTwice        = "id-twice"         // two commands, places or components with one id
 	CodeTagTwice       = "tag-twice"        // two declared tags with one name, letter case ignored
-	CodeHookNotServed  = "hook-not-served"  // a command, place, sourceFind or event needs a hook point not in hooks
+	CodeHookNotServed  = "hook-not-served"  // a command, place, sourceFind, previews or event needs a hook point not in hooks
 	CodeEventNotWanted = "event-not-wanted" // an event in hooks that events does not name
 	CodeNotAsked       = "not-asked"        // a hook point, place or command needs a permission not asked
+	CodePreviewsNone   = "previews-none"    // file.preview served with no previews to say which formats
+	CodePreviewsDocker = "previews-docker"  // previews by a docker tool, which sees no file of the owner's
 	CodeLater          = "later"            // a permission only a later app gives (a warning)
 	CodeHost           = "host"             // a declared host that is not a host name
 	CodeFileMissing    = "file-missing"     // run.entry or a component's entry not in the files
@@ -99,6 +101,7 @@ func Check(m Manifest, files Files) Checked {
 	out.Findings = append(out.Findings, checkVersions(m)...)
 	out.Findings = append(out.Findings, checkIDs(m)...)
 	out.Findings = append(out.Findings, checkHooks(m)...)
+	out.Findings = append(out.Findings, checkPreviews(m)...)
 	out.Findings = append(out.Findings, checkPermissions(m)...)
 	out.Findings = append(out.Findings, checkHosts(m)...)
 	if files == nil {

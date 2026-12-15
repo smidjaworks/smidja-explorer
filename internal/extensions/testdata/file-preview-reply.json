@@ -1,0 +1,15 @@
+{
+  "protocol": 1,
+  "ok": {
+    "picture": {
+      "mime": "image/png",
+      "width": 2,
+      "height": 1,
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DA8J8BAAf/Af8Bf4mnAAAAAElFTkSuQmCC"
+    },
+    "size": {
+      "width": 2,
+      "height": 1
+    }
+  }
+}

@@ -8029,6 +8029,8 @@ export const en = defineMessages({
   "ext.finding.hook-not-served": "It needs a hook point it does not serve.",
   "ext.finding.event-not-wanted": "It serves an event it does not ask for.",
   "ext.finding.not-asked": "It needs a permission it does not ask for.",
+  "ext.finding.previews-none": "It serves file.preview but names no formats.",
+  "ext.finding.previews-docker": "It makes previews but runs in Docker, where it sees none of your files.",
   "ext.finding.later": "It asks for a permission only a later app gives.",
   "ext.finding.host": "A service it names is not a host name.",
   "ext.finding.file-missing": "A file it runs is missing.",

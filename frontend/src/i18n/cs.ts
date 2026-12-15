@@ -10076,6 +10076,8 @@ export const cs = defineLanguage({
   "ext.finding.hook-not-served": "Potřebuje bod napojení, který neobsluhuje.",
   "ext.finding.event-not-wanted": "Obsluhuje událost, o kterou nežádá.",
   "ext.finding.not-asked": "Potřebuje oprávnění, o které nežádá.",
+  "ext.finding.previews-none": "Obsluhuje file.preview, ale neuvádí žádné formáty.",
+  "ext.finding.previews-docker": "Vytváří náhledy, ale běží v Dockeru, kde vaše soubory nevidí.",
   "ext.finding.later": "Žádá o oprávnění, které dává až novější aplikace.",
   "ext.finding.host": "Služba, kterou uvádí, není název serveru.",
   "ext.finding.file-missing": "Chybí soubor, který spouští.",

@@ -3,6 +3,7 @@ package extensions
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -84,6 +85,10 @@ func TestEachCheckFindsItsFault(t *testing.T) {
 		"a preview not asked":    {set(set(set(base(), "places", []map[string]any{{"id": "p", "in": "viewer", "title": map[string]string{"en": "P"}, "wantsPreview": true}}), "hooks", []string{"files.command", "view"}), "permissions", []string{"ui.command", "ui.viewer"}), goodFiles(), []string{"warning places[0].wantsPreview: not-asked (file.preview)"}},
 		"source.find not asked":  {set(set(base(), "hooks", []string{"files.command", "source.find"}), "sourceFind", map[string]any{"onDemand": true, "background": false}), goodFiles(), []string{"hooks[1]: not-asked (sources.claim)"}},
 		"sourceFind not served":  {set(base(), "sourceFind", map[string]any{"onDemand": true, "background": false}), goodFiles(), []string{"sourceFind: hook-not-served (source.find)"}},
+		"previews not served":    {set(base(), "previews", map[string]any{"version": 1, "formats": []string{".kra"}}), goodFiles(), []string{"previews: hook-not-served (file.preview)"}},
+		"previews not asked":     {set(set(base(), "previews", map[string]any{"version": 1, "formats": []string{".kra"}}), "hooks", []string{"files.command", "file.preview"}), goodFiles(), []string{"hooks[1]: not-asked (file.path)"}},
+		"no formats":             {set(set(base(), "hooks", []string{"files.command", "file.preview"}), "permissions", []string{"ui.command", "file.path"}), goodFiles(), []string{"hooks[1]: previews-none"}},
+		"previews by docker":     {set(set(set(set(base(), "previews", map[string]any{"version": 1, "formats": []string{".kra"}}), "hooks", []string{"files.command", "file.preview"}), "permissions", []string{"ui.command", "file.path"}), "run", map[string]any{"runtime": "docker", "image": "ghcr.io/example/tool@sha256:" + strings.Repeat("0", 64), "port": 8080}), goodFiles(), []string{"previews: previews-docker"}},
 		"an event not served":    {set(set(base(), "events", []string{"files.added"}), "permissions", []string{"ui.command", "events.files"}), goodFiles(), []string{"events[0]: hook-not-served (files.added)"}},
 		"an event not wanted":    {set(set(base(), "hooks", []string{"files.command", "tags.changed"}), "permissions", []string{"ui.command", "events.tags"}), goodFiles(), []string{"hooks[1]: event-not-wanted (tags.changed)"}},
 		"an event not asked":     {set(set(base(), "hooks", []string{"files.command", "files.moved"}), "events", []string{"files.moved"}), goodFiles(), []string{"hooks[1]: not-asked (events.files)"}},
