@@ -83,7 +83,7 @@ func newCheckWindow(t *testing.T, dir, path string, update bool) checkWindow {
 // waitCheck waits until the check is in a state it stays in.
 func waitCheck(t *testing.T, s *StartupService, state string) api.LibraryCheck {
 	t.Helper()
-	return testkit.WaitFor(t, 10*time.Second, "the check to be "+state, func() (api.LibraryCheck, bool) {
+	return testkit.WaitFor(t, testkit.Patience, "the check to be "+state, func() (api.LibraryCheck, bool) {
 		p := s.CheckProgress()
 		return p, p.State == state
 	})

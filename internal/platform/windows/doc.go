@@ -3,7 +3,8 @@
 // desktop (contracts.Desktop), handed over whole by System. Processes are
 // bound to job objects: the app's own (lifetime_windows.go) and one per
 // extension's tool, capped and started suspended so nothing escapes it
-// (jobs_windows.go); programs are found with the Store's stand-ins told
+// (jobs_windows.go); who listens on a port is read from the system's table
+// (listener_windows.go); programs are found with the Store's stand-ins told
 // apart (programs_windows.go, appexeclink.go). Only
 // internal/platform imports it, and it is the only package that may import
 // golang.org/x/sys/windows and go-ole (depguard in .golangci.yml).

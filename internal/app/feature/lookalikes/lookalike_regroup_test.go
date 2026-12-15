@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/lookalike"
 
@@ -84,7 +86,7 @@ func within(t *testing.T, what string, f func()) {
 	}()
 	select {
 	case <-done:
-	case <-time.After(10 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatalf("%s waited on the build", what)
 	}
 }

@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
 	"reflib/internal/library/memlib"
@@ -446,7 +448,7 @@ func waitFreed(t *testing.T, freed <-chan struct{}) {
 	t.Helper()
 	select {
 	case <-freed:
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the worker was not asked to free the card")
 	}
 }

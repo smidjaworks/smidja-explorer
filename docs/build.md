@@ -361,7 +361,7 @@ The exit code is 0 when every step passed, 1 when one failed and 2 when the run 
 | `wait` | `name`, `role`, `timeout` (30 s by default) | Waits until the control is there |
 | `invoke` | `name`, `role`, `timeout` | Presses, selects or toggles it, else clicks its middle; a control drawn off is waited for 5 s |
 | `type` | `name`, `text` | Types the text into the field, key by key, and reads it back; `${name}` is a value of the fixture's `vars.json` |
-| `keys` | `keys`, a list of chords such as `"ctrl+f"` or `"esc"`; `name`, `role` | Presses the keys on the app; with a name, on that control, focused first (after a menu closes the web view may hold the keyboard nowhere) |
+| `keys` | `keys`, a list of chords such as `"ctrl+f"` or `"esc"`; `name`, `role` | Presses the keys on the app; with a name, on that control, focused first (after a menu closes the web view may hold the keyboard nowhere). The web view's window is brought forward only when the app's is not in front already: forced, the two take the focus from each other and a key is now and then lost |
 | `shot` | `file`: `a`–`z`, `0`–`9`, `-`, `_` | Saves a picture of the app's windows |
 | `tree` | `file` | Saves what UI Automation sees, the app's controls by kind and name, as `<file>.txt` |
 | `pause` | `for`, such as `"2s"` | Waits, so the video shows what happened |

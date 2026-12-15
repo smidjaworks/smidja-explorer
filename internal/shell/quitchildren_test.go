@@ -81,7 +81,7 @@ func busyWorker(t *testing.T) *app.WorkerHost {
 	host.Prepare = fake.After(host.Prepare) // a preparation the host has runs first
 	host.Start()
 	t.Cleanup(func() { host.Stop(0) })
-	testkit.EventuallyWithin(t, 10*time.Second, "the fake worker started", func() bool { return host.Supervisor().State().State == worker.StateReady })
+	testkit.Eventually(t, "the fake worker started", func() bool { return host.Supervisor().State().State == worker.StateReady })
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	if _, err := host.Supervisor().Thumbnail(ctx, c.ThumbnailParams{Path: workertest.Busy}); !errors.Is(err, context.DeadlineExceeded) {

@@ -155,6 +155,8 @@ func (machine) StartInJob(contracts.JobStart) (contracts.JobProcess, error) {
 // deferred); the worker still exits when its stdin closes.
 func (machine) BindLifetime(int) error { return nil }
 
+func (machine) ListenerOn(int) (int, error) { return 0, ErrNotImplemented }
+
 func (machine) ProcessMemory(int) (contracts.MemoryUse, error) {
 	return contracts.MemoryUse{}, ErrNotImplemented
 }

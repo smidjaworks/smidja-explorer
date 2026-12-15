@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/job"
@@ -78,7 +80,7 @@ func (r *compareRig) answer(t *testing.T, typ c.TagType, name string, from, to i
 // finished waits for the comparison to end and returns its last state.
 func (r *compareRig) finished(t *testing.T) api.ComparisonProgress {
 	t.Helper()
-	apptest.EventuallyWithin(t, 10*time.Second, "the comparison ended", func() bool { return !r.cmp.state.Run.Running() })
+	apptest.Eventually(t, "the comparison ended", func() bool { return !r.cmp.state.Run.Running() })
 	return r.cmp.State()
 }
 
@@ -309,7 +311,7 @@ func TestTheComparisonIsHeldLikeAnyGPUWork(t *testing.T) {
 	r := scriptedRigWithFakes(t)
 	r.gov.hold()
 	must(t, r.cmp.Start(tctx, wdID))
-	apptest.EventuallyWithin(t, 5*time.Second, "the comparison held", func() bool { return r.cmp.State().State == api.ComparisonHeld })
+	apptest.Eventually(t, "the comparison held", func() bool { return r.cmp.State().State == api.ComparisonHeld })
 	if st := r.cmp.State(); st.State != api.ComparisonHeld || st.Reason != reasonGPU {
 		t.Fatalf("state %+v, want held for the card", st)
 	}
@@ -333,7 +335,7 @@ func TestTheOwnersPauseHoldsTheComparison(t *testing.T) {
 	paused := true
 	r.cmp.Held = func() bool { return paused }
 	must(t, r.cmp.Start(tctx, wdID))
-	apptest.EventuallyWithin(t, 5*time.Second, "the comparison held", func() bool { return r.cmp.State().State == api.ComparisonHeld })
+	apptest.Eventually(t, "the comparison held", func() bool { return r.cmp.State().State == api.ComparisonHeld })
 	if st := r.cmp.State(); st.Reason != api.ReasonUserPause {
 		t.Errorf("state %+v, want held by the pause", st)
 	}
@@ -362,7 +364,7 @@ func TestACancelledComparisonKeepsTheLastReport(t *testing.T) {
 	if err := r.cmp.Start(tctx, wdID); reason(err) != api.ReasonCompareRunning {
 		t.Errorf("a second start: got %v", err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(testkit.Patience)
 	for len(r.taggers[wdID].Batches()) < ran+3 && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
 	}

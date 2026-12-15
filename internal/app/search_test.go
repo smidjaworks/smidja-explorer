@@ -228,7 +228,7 @@ func TestTheIndexerRunsAndStops(t *testing.T) {
 		t.Fatalf("held, it wrote: %+v", cover)
 	}
 	held.Store(false)
-	apptest.EventuallyWithin(t, 5*time.Second, "the file indexed", func() bool {
+	apptest.Eventually(t, "the file indexed", func() bool {
 		status, err := r.svc.SearchIndex()
 		must(t, err)
 		return status.Indexed == 1 && status.Files == 1

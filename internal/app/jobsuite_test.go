@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/datafolder"
@@ -260,7 +262,7 @@ func settledGoroutines(t *testing.T) int {
 func goroutinesDownTo(t *testing.T, want int) int {
 	t.Helper()
 	n := suiteGoroutines(t)
-	for deadline := time.Now().Add(5 * time.Second); n > want && time.Now().Before(deadline); n = suiteGoroutines(t) {
+	for deadline := time.Now().Add(testkit.Patience); n > want && time.Now().Before(deadline); n = suiteGoroutines(t) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	return n

@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/contracts"
 )
 
@@ -53,7 +55,7 @@ func TestThePipeCarriesBothWaysAtOnce(t *testing.T) {
 		if line != "hello\n" {
 			t.Errorf("echoed %q", line)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("no echo")
 	}
 	_ = conn.Close()
@@ -114,7 +116,7 @@ func TestThePipeIsOneServerAndCloses(t *testing.T) {
 		if !errors.Is(err, contracts.ErrListenerClosed) {
 			t.Errorf("Accept after Close: %v", err)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("Close did not end Accept")
 	}
 	if _, err := l.Accept(); !errors.Is(err, contracts.ErrListenerClosed) {

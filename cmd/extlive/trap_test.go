@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/canvas"
 	"reflib/internal/extensions/fixture"
@@ -114,7 +116,7 @@ func TestAHitFailsTheCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = conn.Close()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(testkit.Patience)
 	for {
 		got := verdictNow(t, tr, time.Now().Add(settle))
 		if strings.HasPrefix(got, "Requests reached the trap: 1,") && strings.Contains(got, "GET /image") {

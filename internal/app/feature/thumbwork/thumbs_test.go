@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
 	"reflib/internal/worker"
@@ -71,7 +73,7 @@ func TestAWaiterThatGoesAwayLeavesTheQueue(t *testing.T) {
 		if !errors.Is(err, context.Canceled) {
 			t.Errorf("take gave %v, want the context's error", err)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("a request that went away kept waiting for its turn")
 	}
 	q.give()
@@ -99,7 +101,7 @@ func TestAPreviewHasItsOwnLane(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the preview waited for a thumbnail turn")
 	}
 }
@@ -251,7 +253,7 @@ func TestClosingTheThumbnailsWaitsForARunAndStartsNoMore(t *testing.T) {
 	close(maker.Hold)
 	select {
 	case <-closed:
-	case <-time.After(3 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("Close did not return once the run ended")
 	}
 

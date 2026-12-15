@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"sync"
 	"testing"
-	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
@@ -52,7 +51,7 @@ func newTransferRig(t *testing.T) (*transferRig, func(id int64, phase string) ap
 // waitTransfer waits until the transfer id is in phase, and returns it.
 func waitTransfer(t *testing.T, ops *browse.FileOpsService, id int64, phase string) api.Transfer {
 	t.Helper()
-	return testkit.WaitFor(t, 5*time.Second, fmt.Sprintf("transfer %d to be %s", id, phase), func() (api.Transfer, bool) {
+	return testkit.WaitFor(t, testkit.Patience, fmt.Sprintf("transfer %d to be %s", id, phase), func() (api.Transfer, bool) {
 		all, err := ops.Transfers()
 		if err != nil {
 			t.Fatal(err)
@@ -70,7 +69,7 @@ func waitTransfer(t *testing.T, ops *browse.FileOpsService, id int64, phase stri
 // its event, so a test reading the events waits for them, not the list.
 func (r *transferRig) events(t *testing.T, id int64, phase string) []api.Transfer {
 	t.Helper()
-	return testkit.WaitFor(t, 5*time.Second, fmt.Sprintf("the %s event of transfer %d", phase, id), func() ([]api.Transfer, bool) {
+	return testkit.WaitFor(t, testkit.Patience, fmt.Sprintf("the %s event of transfer %d", phase, id), func() ([]api.Transfer, bool) {
 		r.mu.Lock()
 		evs := slices.Clone(r.evs)
 		r.mu.Unlock()

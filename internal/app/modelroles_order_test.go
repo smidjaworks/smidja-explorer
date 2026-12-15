@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 
@@ -44,7 +46,7 @@ func TestAnOlderBuildFinishingLastIsNotShown(t *testing.T) {
 	select {
 	case err := <-first:
 		must(t, err)
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the first build did not end")
 	}
 	if roles.Registry() != newer {

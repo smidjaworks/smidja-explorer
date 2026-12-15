@@ -413,7 +413,7 @@ func (sh *shell) modelServers(plat contracts.Platform, manager *modelmanager.Man
 	s.Program = func() (string, []string) { return manager.LlamaProgram(context.Background()) }
 	s.Logs = applog.Sink
 	s.Prepare = windowless(plat)
-	s.Bind = plat.BindLifetime
+	s.Bind, s.Listener = plat.BindLifetime, plat.ListenerOn
 	s.Imager = sh.host
 	s.FreeCard = sh.host.FreeCard // the worker's idle models make room for a server's
 	if err := s.Load(context.Background()); err != nil {

@@ -89,14 +89,14 @@ func (w *wakeTest) sent(t *testing.T, name string) bool {
 // eventually: the fake worker is a process of its own.
 func (w *wakeTest) waitState(t *testing.T, want string) {
 	t.Helper()
-	apptest.EventuallyWithin(t, 10*time.Second, "the worker "+want, func() bool { return w.state() == want })
+	apptest.Eventually(t, "the worker "+want, func() bool { return w.state() == want })
 }
 
 func TestANewFileAfterTheWorkerRestedGetsItsThumbnail(t *testing.T) {
 	t.Parallel()
 	w := newWakeTest(t, 100*time.Millisecond)
 	w.bt.addLibrary(t)
-	apptest.EventuallyWithin(t, 10*time.Second, "the first thumbnails", func() bool { return w.bt.idle(t) })
+	apptest.Eventually(t, "the first thumbnails", func() bool { return w.bt.idle(t) })
 	w.waitState(t, worker.StateResting)
 
 	if err := os.WriteFile(filepath.Join(w.bt.root, "copied.png"), []byte("a copy"), 0o644); err != nil {
@@ -105,7 +105,7 @@ func TestANewFileAfterTheWorkerRestedGetsItsThumbnail(t *testing.T) {
 	if !w.bt.plat.Change(w.bt.root, c.FolderChange{Dir: w.bt.root}) {
 		t.Fatal("no watch of the library folder")
 	}
-	apptest.EventuallyWithin(t, 10*time.Second, "the copied file's thumbnail", func() bool {
+	apptest.Eventually(t, "the copied file's thumbnail", func() bool {
 		f, ok := w.bt.files(t)["copied.png"]
 		return ok && f.Probed && w.bt.idle(t)
 	})
@@ -159,8 +159,8 @@ func TestAHaltedBacklogDoesNotWaitForTheThumbnailInHand(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.bt.addLibrary(t)
-	apptest.EventuallyWithin(t, 10*time.Second, "the thumbnail with the worker", func() bool { return w.bt.counts(t).Running == 1 })
-	apptest.EventuallyWithin(t, 10*time.Second, "the request reached the fake", func() bool { return w.sent(t, workertest.Busy) })
+	apptest.Eventually(t, "the thumbnail with the worker", func() bool { return w.bt.counts(t).Running == 1 })
+	apptest.Eventually(t, "the request reached the fake", func() bool { return w.sent(t, workertest.Busy) })
 	began := time.Now()
 	w.b.Halt()
 	w.b.Stop()

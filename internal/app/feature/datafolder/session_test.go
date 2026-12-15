@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/job"
@@ -114,7 +116,7 @@ func TestTheBackgroundCheckFindsADamagedLibraryAndPausesTheWork(t *testing.T) {
 	defer g.Stop()
 	select {
 	case <-damaged:
-	case <-time.After(10 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the background check did not find the damage")
 	}
 	h := g.Health()
@@ -137,7 +139,7 @@ func TestTheFullCheckOnRequestPassesAWholeLibrary(t *testing.T) {
 	g.Damaged = func() { t.Error("a whole library was found damaged") }
 	g.CheckNow()
 	g.CheckNow() // one runs: left to run
-	apptest.EventuallyWithin(t, 10*time.Second, "the check to end", func() bool { return !g.Health().Running })
+	apptest.Eventually(t, "the check to end", func() bool { return !g.Health().Running })
 	g.Stop()
 	h := g.Health()
 	if h.Running || !h.CheckOK || h.CheckKind != api.CheckFull || h.Done != h.Total || h.Total == 0 {
