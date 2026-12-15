@@ -23,6 +23,7 @@ function Invoke-OneStep($step) {
 function Send-StepKeys($step) {
     if ($step.name) {
         Set-ControlFocus (Find-Control $step.name $step.role $step.timeoutMs)
+        Write-Keyboard $step
         foreach ($c in $step.keys) {
             [System.Windows.Forms.SendKeys]::SendWait((ConvertTo-SendKeys $c))
             Start-Sleep -Milliseconds 120
@@ -30,6 +31,14 @@ function Send-StepKeys($step) {
         return
     }
     Send-Chords $step.keys
+    Write-Keyboard $step
+}
+
+# Where the keys of a step went, in driver.log: a key lost is told from one
+# the page did nothing with.
+function Write-Keyboard($step) {
+    $on = try { $A::FocusedElement.Current.Name } catch { '?' }
+    Write-DriverNote "keys $($step.keys -join ' '): $([LiveCheckNative]::Keyboard()), on '$on'"
 }
 
 function Invoke-Steps($steps) {
