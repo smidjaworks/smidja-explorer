@@ -114,7 +114,7 @@ function Open-ControlMenu($el) {
 function Invoke-ClickOn($el) {
     $r = $el.Current.BoundingRectangle
     if ($r.IsEmpty) { throw "the control has no place on the screen" }
-    Set-WindowForeground (Get-TopWindow $el)
+    Set-TargetForeground (Get-TopWindow $el)
     Invoke-Click ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height / 2))
 }
 
@@ -145,14 +145,15 @@ function Send-ControlText($el, [string] $text) {
 
 # Keys reach a field only when its window is in front and the field has the
 # keyboard's focus. The web view's window is a top-level window of its own in
-# the sandbox, so the field's own window is brought forward; when UI
+# the sandbox, so the field's own window is brought forward unless the app's,
+# in front, hands it the keys (Set-TargetForeground); when UI
 # Automation's SetFocus leaves the focus elsewhere, the field is clicked, as
 # a person would. The focus is waited for up to a second first: a control
 # below the fold is scrolled to as it takes the focus, and a click made
 # while it still moves lands where it was, on nothing, and takes the focus
 # from the page. A click made is written to driver.log.
 function Set-ControlFocus($el) {
-    Set-WindowForeground (Get-TopWindow $el)
+    Set-TargetForeground (Get-TopWindow $el)
     $el.SetFocus()
     $until = (Get-Date).AddSeconds(1)
     do {
