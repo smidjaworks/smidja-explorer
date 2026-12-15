@@ -36,7 +36,7 @@ The detailed design of every hook point, the moments the app calls an extension:
 | `action` | A press in a view | The owner | the place's | A view, patch, close, toast, tags, claims, open, run, data, errors | Tags as one undo step; claims | Yes |
 | `canvas.call` | A canvas component's `smidja.tool` | The component | the place's | Any JSON | — | Stage 6 |
 | `tags.suggest` | The tagging pass, a command | No one | `tags.suggest` | Raw tags | Evidence | Later |
-| `file.preview` | A file of a format the app does not read | The background line | `file.path` | JSON: a picture, or why there is none | A kept stand-in | Built, its screens not yet |
+| `file.preview` | A file of a format the app does not read | The background line | `file.path` | JSON: a picture, or why there is none | A kept stand-in | Yes |
 | `tag.view`, `faces.view` | A tag's panel, a face group's panel | The owner | `ui.viewer` | A view | — | Later |
 
 Every call is `POST {base}/hooks/{hook point}` with the envelope of [design §5.2](../extensions.md#52-envelope); the handshake alone is a `GET`.

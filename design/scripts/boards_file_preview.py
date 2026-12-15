@@ -31,8 +31,8 @@ def formats_part(rows, lead, extra=""):
 
 PERMS = [
     {"title": "What it may read", "items": [
-        {"id": "file.facts", "label": "The facts of a file", "line": "Name, size, date"},
-        {"id": "file.path", "label": "Where the file is", "line": "Its whole path, so the tool can open it", "warn": True}]},
+        {"id": "file.facts", "label": "The file's facts", "line": "Path from the library folder, name, kind, size, dates, width, height, tags"},
+        {"id": "file.path", "label": "Its path on disk", "line": "Where the file is on this computer", "warn": True}]},
 ]
 
 
@@ -66,7 +66,7 @@ def states():
     return grid(
         one("Everything made", formats_part(DONE, "Every file has its answer.")) +
         one("Switched off", formats_part(DONE, "Switched off: the pictures stay, and new files wait until it is on.")) +
-        one("Without the path", c("Banner", "It draws .vox and .qb files, and needs Where the file is for that.", tone="warn", title="It cannot open the files.", action="Allow") +
+        one("Without the path", c("Banner", "It draws .vox and .qb files, and needs their path on disk for that.", tone="warn", title="It cannot open the files.", action="Allow") +
             mute("Its formats are not registered: the files keep the system's icon.")), 3)
 
 
@@ -142,7 +142,7 @@ def body():
 
 def write(out):
     board(out, "UiExtensionFormats", "Files an extension draws: its page, the Queue, the viewer", 1860, OWNER,
-          "2026-12-15: the screens of file.preview; the Go side is built, these wait for the owner", body)
+          "2026-12-15: the screens of file.preview, agreed and built", body)
 
 
 if __name__ == "__main__":
