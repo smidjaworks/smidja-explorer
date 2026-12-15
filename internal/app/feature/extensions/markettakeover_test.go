@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/extensions/market"
+	"reflib/internal/extensions/market/reach"
 )
 
 // The golden package installed from a file is offered to the mirror that
@@ -94,12 +95,36 @@ func TestOnlyTheSameKeyTakesOverAFilesUpdates(t *testing.T) {
 	if len(ups.Updates) != 1 || ups.Updates[0].Source != "own" || ups.Updates[0].Version != "0.2.0" {
 		t.Fatalf("updates %+v", ups.Updates)
 	}
+	if d, err := r.x.Item(tctx, "own", item); err != nil || !d.Update {
+		t.Errorf("0.2.0 listed over 0.1.0 is no update: %+v %v", d.MarketItem, err)
+	}
 	_, err = r.x.Review(tctx, "own", item, "")
 	must(t, err)
 	_, err = r.x.Install(tctx, "own", item, nil)
 	must(t, err)
 	if v := r.view(t); v.Version != "0.2.0" || v.Source != "own" {
 		t.Errorf("after the update %+v", v)
+	}
+}
+
+// A source that lists only an older version than the one installed from it
+// offers no update, on the card as on Updates (U7).
+func TestAnOlderVersionListedIsNoUpdate(t *testing.T) {
+	t.Parallel()
+	src, at := servedSource(t, "own", market.KindStatic)
+	src.Add(item, "0.2.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.2.0", keyA))
+	r := marketRig(t, marketNow.Add(time.Minute), at)
+	r.installFrom(t, "own", "")
+	older, at := servedSource(t, "own", market.KindStatic)
+	older.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
+	older.SetSerial(101)
+	r.x.UseMarket(&reach.Client{HTTP: http.DefaultClient}, []market.Source{at})
+	_, err := r.x.Refresh(tctx, "own")
+	must(t, err)
+	d, err := r.x.Item(tctx, "own", item)
+	must(t, err)
+	if d.Installed != "0.2.0" || d.Version != "0.1.0" || d.Update {
+		t.Errorf("an older one listed: %+v", d.MarketItem)
 	}
 }
 

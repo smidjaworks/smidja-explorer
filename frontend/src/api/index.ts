@@ -19,6 +19,7 @@ export * from "./extensionmarket";
 export * from "./extensioncanvas";
 export * from "./extensionplaces";
 export * from "./extensions";
+export type { ExtensionRefusal, ExtensionWritten } from "./extensionwrites";
 export * from "./faces";
 export * from "./faceview";
 export * from "./filelog";

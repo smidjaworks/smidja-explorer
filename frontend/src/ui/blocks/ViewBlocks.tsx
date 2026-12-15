@@ -5,6 +5,7 @@ import { valuesWithPicks, type BlockEnv } from "./env";
 import { useForms, useHeldFor, type FocusAsk } from "./forms";
 import type { BlockHost, Press } from "./host";
 import type { ActionsBlock, Block } from "./types";
+import { allBlocks, formsOf } from "./walk";
 
 /** A block's key among its siblings: its id when it has one, so a patch keeps its state, else its place. */
 export const blockKey = (block: Block, i: number): string => (block.id === undefined ? `#${i}` : `id:${block.id}`);
@@ -21,29 +22,19 @@ export interface Pickable {
 }
 
 /** The files and rows a view's blocks can tick, also inside a section or a card. */
-export function pickable(
-  blocks: readonly Block[],
-  into: { files: Set<number>; items: Set<string> } = { files: new Set(), items: new Set() },
-): Pickable {
-  for (const b of blocks) {
-    if (b.type === "files" && b.select === "many") b.refs.forEach((r) => into.files.add(r));
-    else if (b.type === "table" && b.select === "many") b.rows.forEach((r) => into.items.add(r.id));
-    else if (b.type === "section" || b.type === "card") pickable(b.blocks, into);
-  }
-  return into;
+export function pickable(blocks: readonly Block[]): Pickable {
+  const all = allBlocks(blocks);
+  return {
+    files: new Set(all.flatMap((b) => (b.type === "files" && b.select === "many" ? b.refs : []))),
+    items: new Set(all.flatMap((b) => (b.type === "table" && b.select === "many" ? b.rows.map((r) => r.id) : []))),
+  };
 }
 
 /** The ids of the sections that hold the form, outermost first; empty when it is in none. */
-export function sectionsHolding(blocks: readonly Block[], form: string): string[] {
-  for (const b of blocks) {
-    if (b.type === "form" && b.id === form) return [];
-    if (b.type !== "section" && b.type !== "card") continue;
-    const inner = sectionsHolding(b.blocks, form);
-    const found = inner.length > 0 || b.blocks.some((x) => x.type === "form" && x.id === form);
-    if (found) return b.type === "section" ? [b.id, ...inner] : inner;
-  }
-  return [];
-}
+export const sectionsHolding = (blocks: readonly Block[], form: string): string[] =>
+  allBlocks(blocks).flatMap((b) =>
+    b.type === "section" && formsOf(b.blocks).some((f) => f.id === form) ? [b.id] : [],
+  );
 
 /** The ticks of a view: what the owner ticked, less what a patch took away; dropped from the state as well. */
 function usePicks<T>(picked: readonly T[], live: ReadonlySet<T>, set: (next: readonly T[]) => void): readonly T[] {

@@ -50,18 +50,23 @@ describe("marketstate", () => {
     expect(all[0]?.also.map((i) => i.sourceName)).toEqual(["smidja-explorer-extensions"]);
     expect(idOf(c)).toBe("tags");
     expect(listingState(a)).toBe("none");
-    expect(listingState(itemFixture({ installed: "0.1.0", from: "smidja-explorer-extensions" }))).toBe("update");
+    const own = { from: "smidja-explorer-extensions" };
+    expect(listingState(itemFixture({ installed: "0.1.0", update: true, ...own }))).toBe("update");
+    // Go says what is later: a source listing an older one offers no update.
+    expect(listingState(itemFixture({ installed: "0.3.0", update: false, ...own }))).toBe("installed");
     expect(listingState(itemFixture({ installed: "0.2.0", from: "smidja-explorer-extensions" }))).toBe("installed");
     expect(listingState(itemFixture({ installed: "0.1.0", from: "" }))).toBe("installed");
     // A card's Status (board 207): revoked first, then below the least level, a newer app needed, as listingState.
     const from = "smidja-explorer-extensions";
-    expect(cardState(itemFixture({ installed: "0.1.0", from, installedRevoked: true, belowLevel: true }))).toBe(
-      "revoked",
+    expect(
+      cardState(itemFixture({ installed: "0.1.0", update: true, from, installedRevoked: true, belowLevel: true })),
+    ).toBe("revoked");
+    expect(cardState(itemFixture({ installed: "0.1.0", update: true, from, belowLevel: true, fits: false }))).toBe(
+      "below",
     );
-    expect(cardState(itemFixture({ installed: "0.1.0", from, belowLevel: true, fits: false }))).toBe("below");
     expect(cardState(itemFixture({ fits: false }))).toBe("needs");
     expect(cardState(itemFixture({ installed: "0.2.0", from, belowLevel: true }))).toBe("installed");
-    expect(cardState(itemFixture({ installed: "0.1.0", from }))).toBe("update");
+    expect(cardState(itemFixture({ installed: "0.1.0", update: true, from }))).toBe("update");
     const q = { text: "", sort: "name" as const, from: "", installable: false };
     expect(shownListings(all, q, words, compare).map((l) => l.item.name)).toEqual(["smidja.dead-links", "kana.tags"]);
     expect(shownListings(all, { ...q, sort: "publisher" }, words, compare)[0]?.item.name).toBe("kana.tags");

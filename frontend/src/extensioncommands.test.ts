@@ -1,7 +1,15 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionMenuCommand } from "./api";
-import { entries, extensionsSubmenu, fullName, isExtensionPick, pickedCommand } from "./extensioncommands";
 import type { MenuEntry, MenuSubmenu } from "./ui";
+
+vi.mock("./api", async () => ({
+  ...(await import("./test/fakeApi")).fakeApi(),
+  extensionCommands: vi.fn(),
+}));
+
+const api = await import("./api");
+const { entries, extensionsSubmenu, fullName, isExtensionPick, load, pickedCommand } =
+  await import("./extensioncommands");
 
 const command = (over: Partial<ExtensionMenuCommand>): ExtensionMenuCommand => ({
   extension: "dead-links",
@@ -76,5 +84,17 @@ describe("the extensions' commands in a menu", () => {
     expect(pickedCommand("ext:dead-links/check-links")?.scope).toBe("folder");
     expect(fullName("dead-links/check-links")).toBe("Dead link checker: Check links");
     expect(fullName("gone/cmd")).toBe("gone/cmd");
+  });
+
+  it("takes the newest read, whichever answers last", async () => {
+    const answers: ((list: ExtensionMenuCommand[]) => void)[] = [];
+    vi.mocked(api.extensionCommands).mockImplementation(() => new Promise((done) => answers.push(done)));
+    const first = load();
+    const second = load();
+    answers[1]?.([command({ id: "newer" })]);
+    await second;
+    answers[0]?.([command({ id: "older" })]);
+    await first;
+    expect(entries.value.map((c) => c.id)).toEqual(["newer"]);
   });
 });

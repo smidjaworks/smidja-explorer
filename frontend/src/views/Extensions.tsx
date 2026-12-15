@@ -16,7 +16,8 @@ import { Button, Heading, SettingRow, Switch } from "../ui";
 import { LeastLevel } from "./LeastLevel";
 import { ReachSwitch } from "./MarketParts";
 import { MarketSources } from "./MarketSources";
-import { RefusedBanner } from "./RefusedBanner";
+import { ExtensionRefusals } from "./ExtensionRefusals";
+import { TabFailed } from "./ToolTab";
 import { SectionGuide } from "./LearnMore";
 
 /** The section: the heading with Open Extensions, the switches, the sources. */
@@ -37,8 +38,10 @@ export function ExtensionsSection(): JSX.Element {
         {t("ext.lead")}
       </Heading>
       <SectionGuide section="extensions" />
-      <RefusedBanner title={t("ext.refused")} error={x.refused.value} onDismiss={x.dismiss} />
-      <RefusedBanner title={t("market.refused")} error={m.refused.value} onDismiss={m.dismiss} />
+      <ExtensionRefusals />
+      {m.stateFailed.value ? (
+        <TabFailed title={t("market.failed")} error={m.stateFailed.value} onRetry={() => void m.loadState()} />
+      ) : null}
       {l !== null ? <AllSwitch on={l.on} /> : null}
       <ReachSwitch on={m.state.value?.on === true} hint={t("market.reach.hint")} />
       {l !== null ? <LeastLevel least={l.minLevel} list={l.extensions} /> : null}

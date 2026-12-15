@@ -82,6 +82,7 @@ export function itemFixture(over: Partial<MarketItem> = {}): MarketItem {
     runtime: "docker",
     installed: "",
     from: "",
+    update: false,
     installedRevoked: false,
     takeOver: false,
     ...over,

@@ -6,9 +6,9 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { Extension, ExtensionCall, ExtensionCheck } from "./api";
-import { failure } from "./apiError";
 import { change, list, profile } from "./extensionlist";
 import { needsReview, tick } from "./extensionstate";
+import { ordered } from "./ordered";
 import { wanted } from "./wanted";
 
 /** The extension whose page is shown, by ID; null for the list, and while Settings is not shown. */
@@ -20,16 +20,15 @@ export const checks = signal<ExtensionCheck[] | null>(null);
 /** The extensions whose Test runs, by ID. */
 export const testing = signal<ReadonlySet<string>>(new Set());
 
-const callsReading = failure();
+const callReads = ordered();
 /** Why the calls of the page shown could not be read; null when they were. */
-export const callsFailed = callsReading.error;
+export const callsFailed = callReads.failed;
 
-/** Reads the latest calls of the page shown, if one is; a reply after its page was left is dropped. */
+/** Reads the latest calls of the page shown, if one is; the newest read is taken, and none after its page was left. */
 export async function readCalls(): Promise<void> {
   const id = shown.value;
   if (id === null) return;
-  const got: { value: ExtensionCall[] } = { value: [] };
-  if ((await callsReading.read(got, () => api.extensionCalls(id))) && shown.value === id) calls.value = got.value;
+  await callReads.read(calls, () => api.extensionCalls(id));
 }
 
 /** A part of the page to scroll to once it is drawn: Activity, for Open log; null for the top. */
@@ -43,13 +42,14 @@ export function open(id: string, at: PagePart | null = null): void {
   shown.value = id;
   calls.value = [];
   checks.value = null;
-  callsReading.dismiss();
+  callReads.drop();
   void readCalls();
 }
 
 /** Back to the list. */
 export function back(): boolean {
   if (shown.value === null) return false;
+  callReads.drop();
   shown.value = null;
   return true;
 }

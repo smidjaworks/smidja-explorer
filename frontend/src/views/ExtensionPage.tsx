@@ -30,7 +30,6 @@ import { ExtensionSettingsPlace } from "./ExtensionSettingsPlace";
 import { ExtensionStateBanner } from "./ExtensionStateBanner";
 import { ExtensionVersion } from "./ExtensionVersions";
 import { FOLD_AT, permissionGroups, permissionSummary, permissionWords } from "./extensionText";
-import { RefusedBanner } from "./RefusedBanner";
 
 export interface ExtensionPageProps {
   e: Extension;
@@ -97,7 +96,6 @@ function PageAction({ e }: ExtensionPartProps): JSX.Element {
 function Notices({ e }: ExtensionPartProps): JSX.Element {
   return (
     <>
-      <RefusedBanner title={t("ext.refused")} error={x.refused.value} onDismiss={x.dismiss} />
       <ExtensionStateBanner e={e} />
     </>
   );

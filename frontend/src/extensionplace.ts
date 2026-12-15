@@ -17,6 +17,7 @@ import * as searchfield from "./searchfield";
 import { checkWords } from "./ui/blocks/formwords";
 import type { FileInfo, Press } from "./ui/blocks/host";
 import type { Block, FormField, View } from "./ui/blocks/types";
+import { allBlocks, formsOf, isGroup } from "./ui/blocks/walk";
 import * as viewer from "./viewer";
 
 /** A view's copy and link presses, through the app's own clipboard and browser. */
@@ -43,24 +44,16 @@ export function patched(blocks: readonly Block[], patch: readonly { id: string; 
   return blocks.map((b) => {
     const p = patch.find((x) => x.id === b.id);
     if (p) return p.block;
-    if (b.type === "section" || b.type === "card") return { ...b, blocks: patched(b.blocks, patch) };
+    if (isGroup(b)) return { ...b, blocks: patched(b.blocks, patch) };
     return b;
   });
 }
 
 /** The field of a view's forms named "<form>.<field>", in a section or a card too. */
-function fieldOf(blocks: readonly Block[], key: string): FormField | undefined {
-  for (const b of blocks) {
-    const group = b.type === "section" || b.type === "card";
-    const found = group
-      ? fieldOf(b.blocks, key)
-      : b.type === "form"
-        ? b.fields.find((f) => `${b.id}.${f.name}` === key)
-        : undefined;
-    if (found) return found;
-  }
-  return undefined;
-}
+const fieldOf = (blocks: readonly Block[], key: string): FormField | undefined =>
+  formsOf(blocks)
+    .flatMap((b) => b.fields.filter((f) => `${b.id}.${f.name}` === key))
+    .at(0);
 
 /** The error lines of a reply to a press in view: Go's checks in the app's words, the tool's as it wrote them. */
 export function errorsOf(reply: ExtensionActReply, view: View): Record<string, string> {
@@ -124,7 +117,7 @@ function tableRefs(b: Extract<Block, { type: "table" }>): number[] {
   return b.rows.flatMap((r) => cols.map((c) => r.cells[c]).filter((v): v is number => typeof v === "number"));
 }
 
-/** The files a block names: a files block's, a row's, a table's ref cells, an image's hotspots (for their previews), inside groups too. */
+/** The files a block names: a files block's, a row's, a table's ref cells, an image's hotspots (for their previews); a group's own blocks are walked apart. */
 function blockRefs(b: Block): number[] {
   switch (b.type) {
     case "files":
@@ -133,9 +126,6 @@ function blockRefs(b: Block): number[] {
       return b.items.flatMap((i) => (i.ref === undefined ? [] : [i.ref]));
     case "table":
       return tableRefs(b);
-    case "section":
-    case "card":
-      return b.blocks.flatMap(blockRefs);
     case "form":
       return b.fields.flatMap((f) => (f.kind === "file" && typeof f.value === "number" ? [f.value] : []));
     case "image":
@@ -146,7 +136,7 @@ function blockRefs(b: Block): number[] {
 }
 
 /** The files a view names, once each. */
-export const refsOf = (view: View): number[] => [...new Set(view.blocks.flatMap(blockRefs))];
+export const refsOf = (view: View): number[] => [...new Set(allBlocks(view.blocks).flatMap(blockRefs))];
 
 /** The names and thumbnails of files, read from the library. */
 export async function filesOf(ids: readonly number[]): Promise<Map<number, FileInfo>> {

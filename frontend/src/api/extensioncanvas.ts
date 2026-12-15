@@ -8,15 +8,15 @@
 
 import type { ExtensionBridgeReply as ReplyDTO } from "../../bindings/reflib/internal/api/models";
 import * as ExtensionService from "../../bindings/reflib/internal/app/feature/extensions/extensionservice";
-import type { ExtensionRan } from "./extensioncommands";
+import { writesOf, type ExtensionRefusal, type ExtensionWritten } from "./extensionwrites";
 
 /** How a bridge call ended: its value, or one of the bridge's codes with the permission a denied call lacks; what a write wrote and what was refused, as an action's reply says it. */
 export interface ExtensionBridgeReply {
   value: unknown;
   error: string;
   permission: string;
-  written: ExtensionRan["written"];
-  refused: ExtensionRan["refused"];
+  written: ExtensionWritten;
+  refused: readonly ExtensionRefusal[];
 }
 
 const isObject = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === "object" && v !== null;
@@ -43,8 +43,7 @@ const replyOf = (r: ReplyDTO): ExtensionBridgeReply => {
     value: value ?? null,
     error: r.error,
     permission: r.permission,
-    written: { ...r.written, made: r.written.made ?? [] },
-    refused: (r.refused ?? []).map((x) => ({ ...x, names: x.names ?? [] })),
+    ...writesOf(r),
   };
 };
 

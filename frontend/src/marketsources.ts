@@ -3,10 +3,10 @@
 // trusted), and Rename and Remove a source the owner added. Go checks the address and
 // the key; a refusal stays in the dialog.
 
-import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { ApiError } from "./api";
 import { patchDialog } from "./dialogpatch";
+import { dialogSignal } from "./dialogsession";
 import { loadState, marketChange } from "./market";
 
 /** Add's first step: the address and the key typed, why they were refused, whether the check runs. */
@@ -47,7 +47,7 @@ export interface RenameSourceDialog {
 }
 
 export type SourceDialog = AddSourceDialog | TrustSourceDialog | RemoveSourceDialog | RenameSourceDialog;
-export const sourceDialog = signal<SourceDialog | null>(null);
+export const sourceDialog = dialogSignal<SourceDialog>();
 
 export function startAddSource(): void {
   sourceDialog.value = { kind: "add", base: "", key: "", error: null, busy: false };

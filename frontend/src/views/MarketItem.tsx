@@ -12,7 +12,7 @@ import type { MarketItemDetails } from "../api";
 import * as x from "../extensions";
 import { formatList, formatSize, t } from "../i18n";
 import * as m from "../market";
-import { downloadOf, dropFailed, failed, install, installing, isInstalling } from "../marketinstall";
+import { downloadOf, dropFailed, failed, install, installing, isInstalling, otherInstalling } from "../marketinstall";
 import { idOf, listingState, trustLevel } from "../marketstate";
 import {
   Banner,
@@ -35,7 +35,7 @@ import { MarketElsewhere, MarketTakeOverDialog } from "./MarketTakeOver";
 import { MarketVersions } from "./MarketVersions";
 import { ExtensionLayout } from "./ExtensionLayout";
 import { aboutOf, levelText, levelWord, titleOf } from "./marketText";
-import { RefusedBanner } from "./RefusedBanner";
+import { TabFailed } from "./ToolTab";
 
 export interface MarketItemPageProps {
   source: string;
@@ -57,8 +57,18 @@ export function MarketItemPage({ source, name }: MarketItemPageProps): JSX.Eleme
           {t("extab.view.discover")}
         </Button>
       </div>
-      <RefusedBanner title={t("market.refused")} error={m.refused.value} onDismiss={m.dismiss} />
-      {i === null ? <TabState state="loading" title={t("market.item.reading")} /> : <ItemBody i={i} />}
+      {m.itemFailed.value ? (
+        <TabFailed
+          title={t("market.item.failed")}
+          error={m.itemFailed.value}
+          onRetry={() => void m.openItem(source, name)}
+        />
+      ) : null}
+      {i !== null ? (
+        <ItemBody i={i} />
+      ) : m.itemFailed.value ? null : (
+        <TabState state="loading" title={t("market.item.reading")} />
+      )}
     </div>
   );
 }
@@ -228,9 +238,15 @@ function actionOf(i: MarketItemDetails): JSX.Element {
     );
   }
   const update = state === "update";
+  const waits = otherInstalling(i.source, i.name);
   return (
     <>
-      <Button variant="primary" icon="download" disabled={i.belowLevel} onClick={() => void install(i.source, i.name)}>
+      <Button
+        variant="primary"
+        icon="download"
+        {...(i.belowLevel ? { disabled: true } : waits ? { disabled: true, reason: t("market.oneAtATime") } : {})}
+        onClick={() => void install(i.source, i.name)}
+      >
         {t(update ? "market.item.update" : "market.item.install", { version: i.version })}
       </Button>
       <span class="hint">{t("market.item.size", { size: formatSize(i.size) })}</span>

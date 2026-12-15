@@ -10,19 +10,22 @@ import { useEffect } from "preact/hooks";
 import * as api from "./api";
 import { ownText } from "./extensionlist";
 import { t } from "./i18n";
+import { latest } from "./latest";
 import type { MenuEntry } from "./ui";
 
 /** The commands the owner may run now; empty until read. */
 export const entries = signal<readonly api.ExtensionMenuCommand[]>([]);
 
-/** Reads the commands again: at the start, when a menu opens, after a run. A failure keeps the last. */
-export async function load(): Promise<void> {
-  try {
-    entries.value = await api.extensionCommands();
-  } catch {
-    // the menus keep the commands they had
-  }
-}
+const reads = latest();
+
+/** Reads the commands again: at the start, when a menu opens, after a run; the newest answer is taken, and a failure keeps the commands the menus had. */
+export const load = (): Promise<void> =>
+  reads.read(
+    async () => api.extensionCommands(),
+    (got) => {
+      entries.value = got;
+    },
+  );
 
 /** Reads the commands again each time a menu opens: one switched on since shows in it. */
 export function useCommandsOnOpen(open: unknown): void {

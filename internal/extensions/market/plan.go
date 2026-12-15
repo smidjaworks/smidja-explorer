@@ -109,10 +109,14 @@ func UpdateOf(it Item, installed, appVersion string) (Version, bool) {
 	if !ok {
 		return Version{}, false
 	}
-	if older, cmp := pack.Older(installed, v.Version); !cmp || !older {
-		return Version{}, false
-	}
-	return v, true
+	return v, Later(v, installed)
+}
+
+// Later says whether v is a later version than the one installed; never
+// for two that cannot be compared.
+func Later(v Version, installed string) bool {
+	older, cmp := pack.Older(installed, v.Version)
+	return cmp && older
 }
 
 // Waiting is the newest version of it later than installed that this
@@ -123,7 +127,7 @@ func Waiting(it Item, installed, appVersion string) (Version, bool) {
 		return Version{}, false
 	}
 	v := it.Versions[0] // highest first
-	if older, cmp := pack.Older(installed, v.Version); !cmp || !older || Fits(v.Requires, appVersion) {
+	if !Later(v, installed) || Fits(v.Requires, appVersion) {
 		return Version{}, false
 	}
 	return v, true
