@@ -170,6 +170,11 @@ var ranks = map[Level]int{LevelSigned: 1, LevelVerifiedPublisher: 2, LevelReview
 // Known says whether l is a level this app knows.
 func Known(l Level) bool { return ranks[l] > 0 }
 
+// Below says whether l is below least. A level this app does not know
+// ranks lowest, as an unsigned package does; so does a least of "any",
+// which nothing is below.
+func Below(l, least Level) bool { return ranks[l] < ranks[least] }
+
 // capped refuses an index that claims more than most: a version above it,
 // or a publisher with identities (what Verified publisher rests on). No cap
 // when most is empty.

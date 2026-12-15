@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/extensions"
 
 	c "reflib/internal/contracts"
@@ -110,7 +111,7 @@ func (x *Extensions) agreed(ctx context.Context, e c.Extension) (c.Extension, []
 	}
 	r, err := readFolder(ctx, x.b.Files, e.Path)
 	if err != nil {
-		return e, nil, errRefused(extensions.CodeFileMissing, e.Path, err.Error())
+		return e, nil, apierr.ExtensionRefused(extensions.CodeFileMissing, e.Path, err.Error())
 	}
 	if r.checked.Refused() {
 		return e, nil, errFindings(r.checked.Findings)

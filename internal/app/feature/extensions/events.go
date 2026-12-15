@@ -256,7 +256,7 @@ func payload(ch Change, shown func(string) string) any {
 
 // tagNamesOf are the tags' names; never nil.
 func tagNamesOf(tags []TagNamed) []string {
-	return strs(conv.Map(tags, func(t TagNamed) string { return t.Name }))
+	return conv.NotNil(conv.Map(tags, func(t TagNamed) string { return t.Name }))
 }
 
 type fileChange struct {

@@ -4,9 +4,9 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/conform"
@@ -246,12 +246,12 @@ func (x *Extensions) viewAs(e c.Extension, m extensions.Manifest, h held, bg []s
 		Path: e.Path, Address: e.Address, Icon: iconName(m.Icon), Homepage: m.Homepage,
 		On: e.On, Off: offReason(e.On, h), Reach: h.reach, Failure: h.failure, FailureCode: h.code,
 		Needs: conv.Map(h.needs, func(n extensions.Need) api.ExtensionNeed { return api.ExtensionNeed{What: n.What, How: n.How} }),
-		Asked: strs(m.Permissions), Granted: strs(grantOf(e.Granted)), AsksMore: strs(h.asksMore),
-		Scope: conv.Plain(ScopeOf(e.Scope).Folders), Hooks: strs(m.Hooks), Events: strs(m.Events),
-		Commands: conv.Map(m.Commands, command), Places: conv.Map(m.Places, place), DeclaresHosts: strs(m.DeclaresHosts),
+		Asked: conv.NotNil(m.Permissions), Granted: conv.NotNil(grantOf(e.Granted)), AsksMore: conv.NotNil(h.asksMore),
+		Scope: conv.Plain(ScopeOf(e.Scope).Folders), Hooks: conv.NotNil(m.Hooks), Events: conv.NotNil(m.Events),
+		Commands: conv.Map(m.Commands, command), Places: conv.Map(m.Places, place), DeclaresHosts: conv.NotNil(m.DeclaresHosts),
 		DeclaresSourceHosts: m.DeclaresSourceHosts, Tags: declaredTags(m.Tags), Publisher: publisherOf(m.Publisher),
-		Key: e.CallKey, Signer: e.Signer, Source: e.Source, AddedMs: msOf(e.Added), SeenMs: msOf(e.Seen), LastCall: x.lastCall(e.ID),
-		Warnings: strs(h.warnings),
+		Key: e.CallKey, Signer: e.Signer, Source: e.Source, AddedMs: base.Ms(e.Added), SeenMs: base.Ms(e.Seen), LastCall: x.lastCall(e.ID),
+		Warnings: conv.NotNil(h.warnings),
 		Run:      x.runOfView(e, h), Background: backgroundView(e, m, bg),
 	}
 	out.Previous, out.Waiting = x.versionsOf(e, h)
@@ -266,14 +266,6 @@ func (x *Extensions) runOfView(e c.Extension, h held) api.ExtensionRun {
 		return api.ExtensionRun{}
 	}
 	return x.runView(e, run, h)
-}
-
-// msOf is t in Unix milliseconds; 0 for the zero time.
-func msOf(t time.Time) int64 {
-	if t.IsZero() {
-		return 0
-	}
-	return t.UnixMilli()
 }
 
 // offReason is why an extension is off; "" while it is on.
@@ -294,7 +286,7 @@ func command(cmd extensions.Command) api.ExtensionCommand {
 }
 
 func place(p extensions.Place) api.ExtensionPlace {
-	return api.ExtensionPlace{ID: p.ID, In: p.In, Title: texts(p.Title), Kinds: strs(p.Kinds)}
+	return api.ExtensionPlace{ID: p.ID, In: p.In, Title: texts(p.Title), Kinds: conv.NotNil(p.Kinds)}
 }
 
 // texts are a resolved text's words by language; never nil.
@@ -323,14 +315,6 @@ func grantOf(raw json.RawMessage) extensions.Grant {
 	var g extensions.Grant
 	_ = json.Unmarshal(raw, &g)
 	return g
-}
-
-// strs is s, never nil: the schema and the UI want a list.
-func strs(s []string) []string {
-	if s == nil {
-		return []string{}
-	}
-	return s
 }
 
 // declaredTags are the tags m may make, each with its kind ("general" when

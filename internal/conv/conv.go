@@ -1,6 +1,6 @@
 // Package conv holds the small generic helpers over slices and sets that
 // the standard library lacks, shared by the stores and the app: a slice
-// mapped or keyed, IDs as plain numbers and back, a set of a slice, a
+// mapped, keyed or never nil (NotNil), IDs as plain numbers and back, a set of a slice, a
 // slice without its repeats (Distinct), a page
 // of a slice or a set, the runs of a sorted slice (Runs), a caller's
 // limit bounded (Limit), a queue taken from the front (Queue), and the n
@@ -8,7 +8,7 @@
 // classifier's rankings, the look-alike and face neighbours, find similar
 // by layout). It imports nothing from this module.
 //
-// Map, Keyed, Plain and Typed, Set, Distinct, First and Window, PageOf, Runs, Limit,
+// Map, NotNil, Keyed, Plain and Typed, Set, Distinct, First and Window, PageOf, Runs, Limit,
 // Queue and TopN are the names.
 package conv
 
@@ -16,6 +16,14 @@ import (
 	"cmp"
 	"slices"
 )
+
+// NotNil is s, an empty slice for nil: the UI and the schemas want a list.
+func NotNil[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+	return s
+}
 
 // Map applies f to every element. It never returns nil.
 func Map[A, B any](in []A, f func(A) B) []B {

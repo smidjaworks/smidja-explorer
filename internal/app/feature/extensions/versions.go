@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/pack"
@@ -82,7 +83,7 @@ func (x *Extensions) readVerdict(ctx context.Context, path string) (pack.Verdict
 	}
 	v := pack.Read(data, pack.DefaultLimits)
 	if !v.Accepted {
-		return v, errRefused(string(v.Reason), "", errText(v.Err))
+		return v, apierr.ExtensionRefused(string(v.Reason), "", errText(v.Err))
 	}
 	return v, nil
 }
@@ -111,12 +112,12 @@ func (x *Extensions) unpackRead(ctx context.Context, path string, v pack.Verdict
 // must be the one remembered, and the package is held as the update
 // waiting.
 func (x *Extensions) ReviewFile(ctx context.Context, path string) (api.ExtensionReview, error) {
-	return x.reviewPath(ctx, path, "", "")
+	return x.ReviewListed(ctx, path, "", "")
 }
 
-// reviewPath is ReviewFile with the key a market source vouches for
+// ReviewListed is ReviewFile with the key a market source vouches for
 // (waiting.vouched); "" for a file.
-func (x *Extensions) reviewPath(ctx context.Context, path, vouched, listed string) (api.ExtensionReview, error) {
+func (x *Extensions) ReviewListed(ctx context.Context, path, vouched, listed string) (api.ExtensionReview, error) {
 	v, err := x.readVerdict(ctx, path)
 	if err != nil {
 		return api.ExtensionReview{}, err
@@ -151,7 +152,7 @@ func updatable(e c.Extension, v pack.Verdict, vouched string) error {
 		return errNotPackage(e)
 	}
 	if e.Signer != "" && v.Key != e.Signer && (vouched == "" || v.Key != vouched) {
-		return errSigner(e.ID, e.Signer, v.Key)
+		return apierr.ExtensionSigner(e.ID, e.Signer, v.Key)
 	}
 	return nil
 }
@@ -198,12 +199,12 @@ func (x *Extensions) Forget(ctx context.Context, id string) error {
 // version's columns are written: a switch changed meanwhile stays. One
 // install at a time (installing): a second Update finds none waiting.
 func (x *Extensions) Update(ctx context.Context, id string, ticked []string) error {
-	return x.update(ctx, id, "", ticked)
+	return x.UpdateListed(ctx, id, "", ticked)
 }
 
-// update is Update of the package at path alone: another waiting is no
+// UpdateListed is Update of the package at path alone: another waiting is no
 // update of it; "" for whichever waits.
-func (x *Extensions) update(ctx context.Context, id, path string, ticked []string) error {
+func (x *Extensions) UpdateListed(ctx context.Context, id, path string, ticked []string) error {
 	x.installing.Lock()
 	defer x.installing.Unlock()
 	e, w, err := x.waitingOf(ctx, id)
@@ -223,7 +224,7 @@ func (x *Extensions) update(ctx context.Context, id, path string, ticked []strin
 	if err := updatable(e, v, w.vouched); err != nil {
 		return err
 	}
-	if err := x.atLeast(ctx, id, v.Manifest.Manifest.Version, verdictLevel(v, w.level)); err != nil {
+	if err := x.AtLeast(ctx, id, v.Manifest.Manifest.Version, verdictLevel(v, w.level)); err != nil {
 		return err
 	}
 	defer x.holdTool(e)()
@@ -266,7 +267,7 @@ func (x *Extensions) updatedVersion(ctx context.Context, id string, r read, dir,
 // the permissions new to it.
 func grantAfter(e c.Extension, ticked []string) []string {
 	before := askedOf(e)
-	out := strs(grantOf(e.Granted))
+	out := conv.NotNil(grantOf(e.Granted))
 	for _, p := range ticked {
 		if !slices.Contains(before, p) {
 			out = append(out, p)
@@ -348,14 +349,14 @@ func reviewOf(e *c.Extension, w *waiting) api.ExtensionReview {
 	shown := resolved(m, w.verdict.Manifest.Locales)
 	out := api.ExtensionReview{
 		ID: m.ID, Name: texts(shown.Name), About: texts(shown.About), Version: m.Version, Case: api.ExtensionCaseNew,
-		File: w.file, OpenedMs: msOf(w.opened), Signer: w.verdict.Key, IconFallback: w.verdict.IconFallback,
+		File: w.file, OpenedMs: base.Ms(w.opened), Signer: w.verdict.Key, IconFallback: w.verdict.IconFallback,
 	}
 	var was extensions.Manifest // nothing installed: all it asks is new
 	if e != nil {
 		was, _ = agreedManifest(*e) // the store keeps what was checked
 	}
-	out.NewPermissions = added(was.Permissions, m.Permissions)
-	out.NewHosts = added(was.DeclaresHosts, m.DeclaresHosts)
+	out.NewPermissions = conv.NotNil(extensions.AsksMore(m.Permissions, was.Permissions))
+	out.NewHosts = conv.NotNil(extensions.AsksMore(m.DeclaresHosts, was.DeclaresHosts))
 	out.NewSourceHosts = m.DeclaresSourceHosts && !was.DeclaresSourceHosts
 	out.NewCommands = conv.Map(slices.DeleteFunc(slices.Clone(m.Commands), func(cmd extensions.Command) bool {
 		return slices.ContainsFunc(was.Commands, func(o extensions.Command) bool { return o.ID == cmd.ID })
@@ -385,17 +386,6 @@ func caseOf(installed, version string) string {
 	return api.ExtensionCaseSame
 }
 
-// added are the names of now not in before.
-func added(before, now []string) []string {
-	out := []string{}
-	for _, n := range now {
-		if !slices.Contains(before, n) {
-			out = append(out, n)
-		}
-	}
-	return out
-}
-
 // askedOf is what e's manifest asks.
 func askedOf(e c.Extension) []string {
 	m, _ := agreedManifest(e) // the store keeps what was checked
@@ -414,11 +404,6 @@ func (x *Extensions) versionsOf(e c.Extension, h held) (previous, waitingVersion
 		waitingVersion = h.waiting.verdict.Manifest.Manifest.Version
 	}
 	return previous, waitingVersion
-}
-
-func errSigner(id, before, signer string) error {
-	return apierr.New(api.APIInvalid, api.ReasonExtensionSigner, "The package of "+id+" is signed by someone else",
-		map[string]string{"id": id, "before": before, "signer": signer})
 }
 
 func errNoUpdate(id string) error {

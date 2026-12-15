@@ -27,6 +27,7 @@ The owner accepted the marketplace's Q1 to Q6 (its `docs/plan.md`). The formats 
 - **Bytes, not types.** No route's `Content-Type` is read: GitHub Pages serves some of them as `application/octet-stream`.
 - **Each source keeps its own last serials** (catalogue and index), in the setting `extensionsMarketSerials`. A document with a lower serial than the one kept is refused as a rollback.
 - **Every check `formats.md` §4 asks is made**: the signature by the pinned key, the format (a format the app does not know says the app needs updating), the product, the expiry, the serial, and the index's SHA-256 against the catalogue.
+- **The sources are a feature of their own**, `internal/app/feature/extensionmarket`, apart from the registry of the extensions (`feature/extensions`), as [0069](0069-internal-app-divided-by-feature.md) asks: it says what a source lists, and the registry reviews, adds, updates and switches, a package from a source the same way as a file. Neither imports the other; the assembly hands each the other's calls (`internal/app/extensionmarketuse.go`). What holds for a file too, the least level to install and the refusal of what is revoked, is the registry's.
 - **The code is ported, not rewritten.** `internal/extensions/market` ports the marketplace's checks and gives each refusal a code the UI words. Its golden documents are a static source written by the marketplace's own `marketplace static` (`testdata/mirror`; `wails3 task ext:market-sync`, `testdata/SOURCE`).
 
 ### Installing, updating and revoking

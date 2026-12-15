@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/runtime"
@@ -102,7 +103,7 @@ func (x *Extensions) consented(ctx context.Context, e c.Extension, run toolRun) 
 		return res, ctx.Err()
 	}
 	if err != nil {
-		return res, errRefused(extensions.CodeFileMissing, e.Path, err.Error())
+		return res, apierr.ExtensionRefused(extensions.CodeFileMissing, e.Path, err.Error())
 	}
 	if shown == e.Command && sum == e.ProgramSHA256 {
 		return res, nil

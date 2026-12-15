@@ -4,10 +4,10 @@
 // over the base, with the stores it uses, the registry of the extensions
 // the owner added, their handshakes, on and off, the call log, and the
 // tools the app starts; ExtensionService,
-// Settings › Extensions as the UI calls it, and the marketplace's sources
-// (ExtensionMarketService, ADR 0076). It imports no other feature;
+// Settings › Extensions as the UI calls it. It imports no other feature;
 // the assembly (internal/app/extensionsuse.go) hands it the call log, the
-// tools' output files and the sources read again.
+// tools' output files, the sources read again and the marketplace's sources
+// (extensionmarketuse.go), which are a feature of their own (ADR 0076).
 //
 // Files:
 //   - extensions.go: Extensions and its settings, the stores it takes, what
@@ -163,47 +163,15 @@
 //   - eventlib.go, eventtags.go: Watched, the library as the events see
 //     it: the writes of the files and the tags told after they commit.
 //   - service.go: ExtensionService and the DTOs.
-//   - market.go: the marketplace's sources in this run (ADR 0076, stage
-//     10): the switch for reaching them (off by default), the sources'
-//     settings, the serials kept per source, UseMarket (the client of
-//     internal/extensions/market/reach, every request in Sent with its
-//     source's name).
-//   - marketsources.go: MarketState, SwitchMarket, SwitchSource,
-//     CheckSource, AddSource (the owner's, static, the key's fingerprint
-//     confirmed), RenameSource, RemoveSource, and reachable.
-//   - marketread.go: Refresh, a source's catalogue and index read and
-//     verified, its revoked lists applied.
-//   - marketrevoked.go: a source's revocation of an extension however it
-//     was installed (a version everywhere, a key of the extensions it
-//     gave or lists, of everything for the smidja marketplace): a mark
-//     kept for each source, then the extension switched off; revokedBy,
-//     the one question an add, an update, Go back and the switch ask.
-//   - marketlevels.go: the least level to install (board 211, 2;
-//     SetMinLevel), each version's and installed extension's level, and
-//     the refusal of an install or update below it, from a source or a
-//     file.
-//   - marketbrowse.go: Browse and Item, from the reads of this run: each
-//     version's level against the least, its release notes and checks,
-//     and the versions revoked.
-//   - marketreadme.go: Readme, a version's README read apart, checked
-//     against the index and kept for the run.
-//   - marketinstall.go: Review (the package downloaded, checked against
-//     the index, written to a scratch file, then ReviewFile's review),
-//     Install (AddPackage or Update, the source and level recorded) and
-//     Cancel.
-//   - marketdownload.go: a download's bytes told to the UI as they come
-//     (api.EvMarketDownload) and its stop by Cancel.
-//   - marketupdates.go: MarketUpdates, each extension's update from its
-//     own source: offered, or waiting for a newer app or below the least
-//     level; what changes (permissions asked anew, a new key, the release
-//     notes of each version since the installed one).
-//   - markettakeover.go: TakeOver, the updates of one installed from a
-//     file or another source got from a source that lists it signed by
-//     the same key, after the owner confirms (board 208).
-//   - marketdaily.go: the daily check of updates (off by default; only
-//     while the marketplace is on), told with what is new
-//     (api.EvMarketChecked).
-//   - marketservice.go: ExtensionMarketService.
+//   - levels.go: the least level to install (board 211, 2; SetMinLevel),
+//     an installed extension's level, and the refusal of an install or an
+//     update below it, from a source or a file.
+//   - marketplace.go: the two ends of the tie to the marketplace's
+//     sources (feature/extensionmarket): Marketplace, what the registry
+//     asks of them (what a source revoked, its name, the daily check's
+//     start and stop), with the refusal of what is revoked; and what they
+//     ask of the registry beside its own calls (ForgetListed,
+//     HoldInstalls, Changed, Rev).
 package extensions
 
 import "reflib/internal/applog"

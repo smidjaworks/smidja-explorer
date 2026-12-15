@@ -1,4 +1,4 @@
-package extensions
+package extensionmarket
 
 import (
 	"context"
@@ -8,9 +8,14 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/app/setting"
+	"reflib/internal/extensions"
 	"reflib/internal/extensions/market"
 	"reflib/internal/extensions/market/reach"
+
+	c "reflib/internal/contracts"
 )
 
 // The marketplace's sources as the extensions hold them (ADR 0076): the
@@ -46,8 +51,50 @@ type marketSettings struct {
 	Added []market.Source `json:"added"` // the owner's, after the built-in ones
 }
 
-// marketRun is what the app holds of the marketplace in this run.
-type marketRun struct {
+// stores are what the market reads and writes: the extensions' rows and
+// its settings.
+type stores interface {
+	c.ExtensionStore
+	c.SettingsStore
+}
+
+// Registry is what the market asks of the extensions' registry, handed in
+// by the assembly (ADR 0069): the registry adds, updates and switches, and
+// the market only says what a source lists.
+type Registry struct {
+	// Review reviews the package at path as a file is, vouched a new key
+	// its source vouches for ("" none), at the level listed.
+	Review func(ctx context.Context, path, vouched, level string) (api.ExtensionReview, error)
+	// Add adds the package at path, off, from source at the level listed.
+	Add func(ctx context.Context, path, source, level string) (c.Extension, error)
+	// Update installs the update of id reviewed from path, and no other.
+	Update func(ctx context.Context, id, path string, ticked []string) error
+	// ForgetUpdate drops the update of id reviewed from path, if it waits.
+	ForgetUpdate func(ctx context.Context, id, path string) error
+	// Switch switches id on or off.
+	Switch func(ctx context.Context, id string, on bool) error
+	// HoldInstalls keeps every add, update and removal waiting until the
+	// func it gives is called.
+	HoldInstalls func() (release func())
+	// MinLevel is the least level to install, and AtLeast refuses a
+	// version of id below it.
+	MinLevel func(ctx context.Context) (string, error)
+	AtLeast  func(ctx context.Context, id, version, level string) error
+	// View is e as the UI shows it; Changed tells the UI the extensions
+	// changed, and Rev is the last such change.
+	View    func(ctx context.Context, e c.Extension) api.Extension
+	Changed func()
+	Rev     func() api.Rev
+}
+
+// Market is the marketplace's sources in this run of the app. Safe for
+// concurrent use.
+type Market struct {
+	b     *base.Base // the events, the scratch folder, the sent list, the version
+	store stores
+	reg   Registry
+
+	// client reaches the sources; nil before Use, when none is reached.
 	client  *reach.Client
 	builtin []market.Source
 	// reading holds one read or download at a time.
@@ -88,18 +135,22 @@ type marketPending struct {
 	isNew                 bool   // no extension had its ID: Install adds it
 }
 
-// UseMarket gives the extensions the client of the market sources;
+// New is the marketplace over the base and store, installing through reg.
+func New(b *base.Base, store stores, reg Registry) *Market {
+	return &Market{b: b, store: store, reg: reg}
+}
+
+// Use gives the market the client of its sources;
 // builtin replaces the built-in list (tests), nil keeps it. Each request
 // goes into Privacy › Sent with its source's name unless the client
 // records them itself.
-func (x *Extensions) UseMarket(client *reach.Client, builtin []market.Source) {
+func (m *Market) Use(client *reach.Client, builtin []market.Source) {
 	if builtin == nil {
 		builtin = market.Builtin()
 	}
 	if client != nil && client.Record == nil {
-		client.Record = func(r reach.Request) { x.b.Sent.RecordFrom(r.What, r.Source, r.Asked, r.Answered, r.Got) }
+		client.Record = func(r reach.Request) { m.b.Sent.RecordFrom(r.What, r.Source, r.Asked, r.Answered, r.Got) }
 	}
-	m := &x.market
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.client, m.builtin = client, builtin
@@ -108,20 +159,20 @@ func (x *Extensions) UseMarket(client *reach.Client, builtin []market.Source) {
 }
 
 // marketOn says whether the owner switched reaching the marketplace on.
-func (x *Extensions) marketOn(ctx context.Context) (bool, error) {
-	return setting.Read[bool](ctx, x.store, KeyMarketOn)
+func (m *Market) marketOn(ctx context.Context) (bool, error) {
+	return setting.Read[bool](ctx, m.store, KeyMarketOn)
 }
 
 // marketSettings is the sources as the owner set them.
-func (x *Extensions) marketSettings(ctx context.Context) (marketSettings, error) {
-	return setting.Read[marketSettings](ctx, x.store, keyMarketSources)
+func (m *Market) marketSettings(ctx context.Context) (marketSettings, error) {
+	return setting.Read[marketSettings](ctx, m.store, keyMarketSources)
 }
 
 // sources is every source: the built-in ones, then the owner's.
-func (x *Extensions) sources(set marketSettings) []market.Source {
-	x.market.mu.Lock()
-	defer x.market.mu.Unlock()
-	return append(slices.Clone(x.market.builtin), set.Added...)
+func (m *Market) sources(set marketSettings) []market.Source {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append(slices.Clone(m.builtin), set.Added...)
 }
 
 // sourceOf is the source id of all; not ok for none.
@@ -136,10 +187,10 @@ func sourceOf(all []market.Source, id string) (market.Source, bool) {
 // changeMarket reads the market's setting key, has change change it, and
 // writes it unless change says nothing did; one at a time, so no change is
 // lost. A setting that cannot be read is the error, never taken as empty.
-func changeMarket[T any](ctx context.Context, x *Extensions, key string, change func(*T) (changed bool, err error)) (T, error) {
-	x.market.settings.Lock()
-	defer x.market.settings.Unlock()
-	v, err := setting.Read[T](ctx, x.store, key)
+func changeMarket[T any](ctx context.Context, m *Market, key string, change func(*T) (changed bool, err error)) (T, error) {
+	m.settings.Lock()
+	defer m.settings.Unlock()
+	v, err := setting.Read[T](ctx, m.store, key)
 	if err != nil {
 		return v, storeError(err)
 	}
@@ -147,20 +198,20 @@ func changeMarket[T any](ctx context.Context, x *Extensions, key string, change 
 	if err != nil || !changed {
 		return v, err
 	}
-	if err := setting.Write(ctx, x.store, key, v); err != nil {
+	if err := setting.Write(ctx, m.store, key, v); err != nil {
 		return v, storeError(err)
 	}
 	return v, nil
 }
 
 // serials are the last serials kept of every source.
-func (x *Extensions) serials(ctx context.Context) (map[string]reach.Serials, error) {
-	return setting.Read[map[string]reach.Serials](ctx, x.store, keyMarketSerials)
+func (m *Market) serials(ctx context.Context) (map[string]reach.Serials, error) {
+	return setting.Read[map[string]reach.Serials](ctx, m.store, keyMarketSerials)
 }
 
 // keepSerials keeps a source's serials, never lower than those kept.
-func (x *Extensions) keepSerials(ctx context.Context, id string, s reach.Serials) error {
-	_, err := changeMarket(ctx, x, keyMarketSerials, func(all *map[string]reach.Serials) (bool, error) {
+func (m *Market) keepSerials(ctx context.Context, id string, s reach.Serials) error {
+	_, err := changeMarket(ctx, m, keyMarketSerials, func(all *map[string]reach.Serials) (bool, error) {
 		if *all == nil {
 			*all = map[string]reach.Serials{}
 		}
@@ -173,19 +224,19 @@ func (x *Extensions) keepSerials(ctx context.Context, id string, s reach.Serials
 
 // expired says whether r's index is past its time: what it lists is shown
 // still, and nothing is installed by it.
-func (x *Extensions) expired(r reach.Read) bool {
+func (m *Market) expired(r reach.Read) bool {
 	now := time.Now
-	if c := x.market.client; c != nil && c.Now != nil {
+	if c := m.client; c != nil && c.Now != nil {
 		now = c.Now
 	}
 	return !now().Before(r.Index.Expires)
 }
 
 // readOf is the last read of source that passed in this run.
-func (x *Extensions) readOf(source string) (reach.Read, bool) {
-	x.market.mu.Lock()
-	defer x.market.mu.Unlock()
-	r, ok := x.market.reads[source]
+func (m *Market) readOf(source string) (reach.Read, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r, ok := m.reads[source]
 	return r, ok
 }
 
@@ -197,3 +248,20 @@ func apiReason(err error) string {
 	}
 	return ""
 }
+
+// minLevel is the least level to install.
+func (m *Market) minLevel(ctx context.Context) (market.Level, error) {
+	l, err := m.reg.MinLevel(ctx)
+	return market.Level(l), err
+}
+
+// manifestOf is the manifest the owner agreed to, as e's row keeps it; the
+// store keeps what was checked.
+func manifestOf(e c.Extension) extensions.Manifest {
+	m, _ := extensions.KeptManifest(e.Manifest)
+	return m
+}
+
+// storeError is a store's error as the UI gets it; no row is an unknown
+// extension.
+func storeError(err error) error { return apierr.Store(err, apierr.ExtensionUnknown()) }

@@ -23,6 +23,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"reflib/cmd/internal/sibling"
 )
 
 func main() {
@@ -39,13 +41,13 @@ func main() {
 // SOURCE.
 func run(root, from string) error {
 	if from == "" {
-		found, err := findShared(root)
+		found, err := sibling.Find(root, sharedName)
 		if err != nil {
 			return err
 		}
 		from = found
 	}
-	commit, err := gitHead(from)
+	commit, err := sibling.Head(from)
 	if err != nil {
 		return err
 	}

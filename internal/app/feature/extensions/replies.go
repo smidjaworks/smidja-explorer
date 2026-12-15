@@ -331,6 +331,6 @@ func (x *Extensions) closeWrite(w *replyWriter) {
 // written is what w wrote, for the UI.
 func (w *replyWriter) written() api.ExtensionWritten {
 	return api.ExtensionWritten{
-		Added: w.added, Removed: w.removed, Files: len(w.files), Made: strs(w.made), Claims: w.claims, Step: int64(w.step),
+		Added: w.added, Removed: w.removed, Files: len(w.files), Made: conv.NotNil(w.made), Claims: w.claims, Step: int64(w.step),
 	}
 }

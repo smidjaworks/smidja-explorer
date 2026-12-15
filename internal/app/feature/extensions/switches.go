@@ -33,7 +33,7 @@ func (x *Extensions) Switch(ctx context.Context, id string, on bool) error {
 		return storeError(err)
 	}
 	if on {
-		if err := x.notRevoked(ctx, e); err != nil { // its source revoked it (marketrevoked.go)
+		if err := x.notRevoked(ctx, e); err != nil { // its source revoked it (marketplace.go)
 			return err
 		}
 	}

@@ -92,6 +92,9 @@ type Extensions struct {
 	// ChooserRows are the rows of a folder or file field's chooser (board
 	// 205): set by the assembly; nil opens none.
 	ChooserRows ChooserRows
+	// Market is what the registry asks of the marketplace's sources
+	// (marketplace.go): set by the assembly.
+	Market Marketplace
 
 	look job.Periodic
 	revs event.Sequence
@@ -102,9 +105,6 @@ type Extensions struct {
 	ev    events // the extensions that listen to events, and their batches (events.go)
 	runs  commandRuns
 	find  finders // the background lines of source.find (background.go)
-	// market is the marketplace's sources in this run (market.go); its
-	// client is nil before UseMarket, when no source is reached.
-	market marketRun
 	// dialogs are the views of commands' last replies kept for their
 	// dialogs (dialogs.go).
 	dialogs dialogs
@@ -176,7 +176,7 @@ func (j extensionsJob) Kind() string { return j.x.look.Kind() }
 func (j extensionsJob) Start() {
 	j.x.look.Start()
 	j.x.startFinders()
-	j.x.startDaily()
+	j.x.startMarket()
 }
 func (j extensionsJob) Kick() { j.x.look.Kick() }
 
@@ -187,7 +187,7 @@ func (j extensionsJob) Kick() { j.x.look.Kick() }
 // marker empty, and closes the log.
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
-	j.x.stopDaily()
+	j.x.stopMarket()
 	j.x.stopFinders()
 	j.x.runs.stopAll()
 	j.x.dialogs.dropAll()

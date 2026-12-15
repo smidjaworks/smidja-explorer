@@ -1,4 +1,4 @@
-package extensions
+package extensionmarket
 
 import (
 	"context"
@@ -14,32 +14,32 @@ import (
 
 // Readme is the README the source lists for version of the item name ("" the
 // one offered); "" when it lists none.
-func (x *Extensions) Readme(ctx context.Context, source, name, version string) (string, error) {
-	_, it, err := x.listed(ctx, source, name)
+func (m *Market) Readme(ctx context.Context, source, name, version string) (string, error) {
+	_, it, err := m.listed(ctx, source, name)
 	if err != nil {
 		return "", err
 	}
-	v, ok := versionOf(it, version, x.b.Version)
+	v, ok := versionOf(it, version, m.b.Version)
 	if !ok {
 		return "", errItemUnknown(source, name, version)
 	}
 	if v.ReadmeURL == "" {
 		return "", nil
 	}
-	if text, ok := x.keptReadme(v.ReadmeSHA256); ok {
+	if text, ok := m.keptReadme(v.ReadmeSHA256); ok {
 		return text, nil
 	}
-	if _, err := x.reachable(ctx, source); err != nil {
+	if _, err := m.reachable(ctx, source); err != nil {
 		return "", err
 	}
-	r, _ := x.readOf(source)
-	text, err := x.market.client.Readme(ctx, source, r.IndexURL, v)
+	r, _ := m.readOf(source)
+	text, err := m.client.Readme(ctx, source, r.IndexURL, v)
 	if err != nil {
 		return "", errRead(source, reach.FailureCode(err))
 	}
-	x.market.mu.Lock()
-	x.market.readmes[v.ReadmeSHA256] = text
-	x.market.mu.Unlock()
+	m.mu.Lock()
+	m.readmes[v.ReadmeSHA256] = text
+	m.mu.Unlock()
 	return text, nil
 }
 
@@ -64,9 +64,9 @@ func versionOf(it market.Item, version, appVersion string) (market.Version, bool
 }
 
 // keptReadme is a README read in this run, by its SHA-256.
-func (x *Extensions) keptReadme(sum string) (string, bool) {
-	x.market.mu.Lock()
-	defer x.market.mu.Unlock()
-	text, ok := x.market.readmes[sum]
+func (m *Market) keptReadme(sum string) (string, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	text, ok := m.readmes[sum]
 	return text, ok
 }

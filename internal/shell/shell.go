@@ -21,6 +21,7 @@ import (
 	"reflib/internal/app/feature/metafiles"
 
 	"reflib/internal/app/feature/exchanges"
+	"reflib/internal/app/feature/extensionmarket"
 	"reflib/internal/app/feature/extensions"
 
 	"reflib/internal/api"
@@ -643,7 +644,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewWorkService(core)),
 		application.NewService(updates.NewUpdatesService(core.Updates)),
 		application.NewService(extensions.NewExtensionService(core.Extensions)),
-		application.NewService(extensions.NewExtensionMarketService(core.Extensions)),
+		application.NewService(extensionmarket.NewExtensionMarketService(core.Market)),
 	}
 }
 

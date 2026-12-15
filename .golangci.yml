@@ -363,7 +363,7 @@ linters:
             - pkg: reflib/internal/platform
               desc: "internal/extensions knows nothing of the machine."
         # Only the extensions' client makes requests to an extension (ADR
-        # 0072): below internal/extensions and in the feature, net/http is
+        # 0072): below internal/extensions and in the two features, net/http is
         # the client's (internal/extensions/call) and the fake's (exttest),
         # and the market sources' client's (market/reach, ADR 0076) and its
         # test source's (market/markettest).
@@ -371,6 +371,7 @@ linters:
           files:
             - "**/internal/extensions/**"
             - "**/internal/app/feature/extensions/**"
+            - "**/internal/app/feature/extensionmarket/**"
             - "!**/internal/extensions/call/**"
             - "!**/internal/extensions/exttest/**"
             - "!**/internal/extensions/market/reach/**"
