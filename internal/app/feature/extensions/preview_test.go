@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/job"
 	"reflib/internal/extensions"
@@ -308,5 +309,66 @@ func TestThePreviewLineIsHeldAndSwitchedOff(t *testing.T) {
 	must(t, r.x.LookAtFormats(tctx))
 	if _, ok := r.kept.Of(r.id, r.files[0]); !ok || r.reg.Owner("x.fake") != r.id {
 		t.Error("switched off, its picture or its format went")
+	}
+}
+
+// The page says how far each format is, and why one is not given; before
+// the extension may read the files too.
+func TestHowFarEachFormatIs(t *testing.T) {
+	t.Parallel()
+	m := exttest.Previewer()
+	m.Previews.Formats = []string{".psd", exttest.PreviewFormat}
+	r := newPreviewRig(t, m, false)
+	formatsNow := func() []api.ExtensionFormat {
+		t.Helper()
+		e, err := r.lib.Extension(tctx, r.id)
+		must(t, err)
+		got, err := r.x.Formats(tctx, r.id, r.x.View(tctx, e).Formats)
+		must(t, err)
+		return got
+	}
+	psd := api.ExtensionFormat{Format: ".psd", Refused: string(formats.ReasonBuiltIn)}
+	want := []api.ExtensionFormat{psd, {Format: ".fake", Files: 3}}
+	if got := formatsNow(); !slices.Equal(got, want) {
+		t.Errorf("before file.path: %+v", got)
+	}
+	must(t, r.x.Grant(tctx, r.id, []string{extensions.PermPath}))
+	must(t, r.x.LookAtFormats(tctx))
+	f, err := r.lib.Files(tctx, r.files)
+	must(t, err)
+	state := func(i, version int, none previews.None) previews.Picture {
+		return previews.Picture{Size: f[i].Size, ModTime: f[i].ModifiedAt.UnixNano(), Version: version, None: none}
+	}
+	must(t, r.kept.Put(r.id, f[0].ID, state(0, 1, previews.NoPreview), nil))
+	must(t, r.kept.Put(r.id, f[1].ID, state(1, 1, ""), []byte("\x89PNG\r\n\x1a\n")))
+	must(t, r.kept.Put(r.id, f[2].ID, state(2, 7, previews.NoPreview), nil)) // another version's
+	want[1].Made, want[1].None = 1, 1
+	if got := formatsNow(); !slices.Equal(got, want) {
+		t.Errorf("as it goes: %+v", got)
+	}
+}
+
+// file.path taken back while the tool draws: its answer is not kept.
+func TestAnAnswerAfterThePathWasTakenBackIsDropped(t *testing.T) {
+	t.Parallel()
+	r := newPreviewRig(t, exttest.Previewer(), true)
+	give, taken := r.x.Give, sync.Once{}
+	r.x.Give = func(ctx context.Context, scope []c.DirID, g extensions.Grant, ids []c.FileID) ([]extensions.GivenFile, error) {
+		out, err := give(ctx, scope, g, ids)
+		taken.Do(func() { must(t, r.x.Grant(tctx, r.id, nil)) }) // between the look at the row and the call
+		return out, err
+	}
+	must(t, r.x.LookAtFormats(tctx))
+	e, err := r.lib.Extension(tctx, r.id)
+	must(t, err)
+	must(t, r.x.Switch(tctx, r.id, true))
+	m, err := agreedManifest(e)
+	must(t, err)
+	files, err := r.lib.Files(tctx, r.files[:1])
+	must(t, err)
+	s := &previewState{plan: linePlan{e: e, m: m}, skip: map[c.FileID]bool{}}
+	must(t, r.x.askPreview(tctx, s, files[0]))
+	if _, ok := r.kept.Of(r.id, r.files[0]); ok || !s.skip[r.files[0]] {
+		t.Error("kept")
 	}
 }

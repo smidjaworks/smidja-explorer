@@ -306,6 +306,14 @@ Both need `../smidja-extensions` (`SAMPLES=<its samples/explorer>` for another c
 - **`m2`** (`bin/livecheck/m2`): commands and events. The sandbox maps the library read only, and files must arrive in a library folder, so the check's first `start` step runs `extlive copy C:\library C:\Refs` and the check makes `C:\Refs` the library folder; the sample's own `rules.json` names `Refs/anatomy`. The four tags the rules name are made in the tag manager (`smidja`, which the sample writes with, never makes a tag). Then: Extensions › Check links in the menu of the files picked in `fake-sites` and its line of the Queue (board 195); `extlive run C:\app\smidja.exe tag add …` tags two pictures `hands` and `feet`, and the rule gives them `extremities` (`tags.changed`); the checker's tag on the pictures with a dead link; History; and last `extlive copy C:\fixture\arrivals C:\Refs\anatomy`, three pictures the rule gives `anatomy` (`files.added`). The check's `env` gives the sample `SMIDJA_CLI=C:\app\smidja.exe`.
 - **`m3`** (`bin/livecheck/m3`): blocks and places. The source lookup's part of the viewer's panel opened on a picture of `library\studies`, Find source, Use this source and its toast (board 196); the dead-link checker with `DEAD_LINKS_DIALOG=1`, so Check links on the library folder ends with its dialog, Tag them and its toast (board 198); and Places check, `cmd/extlive`'s own extension (`cmd/extlive/places`, packed by `extlive places` with `extlive` itself as its tool, `extlive serve`): its tool tab from Tools › Extension tabs with a press in it (board 197), and from the tab's menu its page with Its settings and a press there (board 191), then the form's folder field and the app's Chooser (board 205). No sample has a tab or a settings place, which is why the check brings one; `smidja extension check` passes it.
 
+**The files an extension draws** (`file.preview`, step 9.2, board 249) need `../smidja-extensions` and `node`, as `m2`:
+
+```
+wails3 task livecheck:drawn CLI_ARGS="-record"
+```
+
+`extlive sample` packs the pixel text sample with this computer's Node, and `extlive pixels` writes four files of its made-up format: two pictures, one that holds none, one that is broken. The check (`drawn`) adds the package without the path on disk, gives it with Allow on the extension's page, waits until every file has its answer, opens each file in the viewer, switches the extension off (the pictures stay) and removes it (the icons are back).
+
 **The canvas frame's isolation check** (milestone M5, [ADR 0072](adr/0072-extensions-hooks-and-blocks.md)) needs nothing but this repository:
 
 ```

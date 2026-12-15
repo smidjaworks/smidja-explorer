@@ -24,6 +24,7 @@ var (
 	_ api.ExtensionAPI           = (*ExtensionService)(nil)
 	_ api.ExtensionCommandAPI    = (*ExtensionService)(nil)
 	_ api.ExtensionBackgroundAPI = (*ExtensionService)(nil)
+	_ api.ExtensionPreviewAPI    = (*ExtensionService)(nil)
 	_ api.ExtensionPlaceAPI      = (*ExtensionService)(nil)
 	_ api.ExtensionFoundAPI      = (*ExtensionService)(nil)
 	_ api.ExtensionCanvasAPI     = (*ExtensionService)(nil)
@@ -252,7 +253,7 @@ func (x *Extensions) viewAs(e c.Extension, m extensions.Manifest, h held, bg []s
 		DeclaresSourceHosts: m.DeclaresSourceHosts, Tags: declaredTags(m.Tags), Publisher: publisherOf(m.Publisher),
 		Key: e.CallKey, Signer: e.Signer, Source: e.Source, AddedMs: base.Ms(e.Added), SeenMs: base.Ms(e.Seen), LastCall: x.lastCall(e.ID),
 		Warnings: conv.NotNil(h.warnings),
-		Run:      x.runOfView(e, h), Background: backgroundView(e, m, bg),
+		Run:      x.runOfView(e, h), Background: backgroundView(e, m, bg), Formats: drawsOf(m),
 	}
 	out.Previous, out.Waiting = x.versionsOf(e, h)
 	return out

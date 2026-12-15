@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strconv"
 
+	"reflib/internal/api"
 	"reflib/internal/formats"
 	"reflib/internal/previews"
 	"reflib/internal/standin"
@@ -73,6 +74,26 @@ func (t *Thumbs) HasPicture(f c.File) bool {
 	}
 	p, ok := t.StandIns.kept(owner, f)
 	return ok && p.None == ""
+}
+
+// Drawn is the extension that makes the pictures of files of f's format,
+// "" for none, and why f has none of it now (api.UndrawnWaiting, ...), ""
+// when it has one.
+func (t *Thumbs) Drawn(f c.File) (by, undrawn string) {
+	owner := formats.App().Owner(f.Name)
+	if owner == "" {
+		return "", ""
+	}
+	p, ok := t.StandIns.kept(owner, f)
+	switch {
+	case !ok:
+		return owner, api.UndrawnWaiting
+	case p.None == previews.Unreadable:
+		return owner, api.UndrawnUnreadable
+	case p.None != "":
+		return owner, api.UndrawnNone
+	}
+	return owner, ""
 }
 
 // keptVersion is what the picture owner made adds to the version of f's

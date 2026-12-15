@@ -49,7 +49,13 @@ var shownByWebview = map[string]bool{
 }
 
 func (k *Base) FileRow(f c.File) api.FileRow {
+	var drawnBy, undrawn string
+	if k.Drawn != nil {
+		drawnBy, undrawn = k.Drawn(f)
+	}
 	return api.FileRow{
+		DrawnBy:    drawnBy,
+		Undrawn:    undrawn,
 		Tags:       []int64{},
 		Suggested:  []int64{},
 		ID:         int64(f.ID),

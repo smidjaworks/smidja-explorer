@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"reflib/internal/api"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/formats"
 	"reflib/internal/library/memlib"
@@ -67,11 +68,17 @@ func TestAThumbnailIsMadeOfTheKeptPicture(t *testing.T) {
 	if core.Thumbs.Version(f) != "" || core.Thumbs.HasPicture(f) {
 		t.Fatal("a picture before the extension made one")
 	}
+	if r := core.FileRow(f); r.DrawnBy != "maker" || r.Undrawn != api.UndrawnWaiting {
+		t.Errorf("the row before: %q, %q", r.DrawnBy, r.Undrawn)
+	}
 	p := previews.Picture{Size: f.Size, ModTime: f.ModifiedAt.UnixNano(), Version: 2, Width: 4000, Height: 3000}
 	must(t, kept.Put("maker", f.ID, p, aPNG(t)))
 	v := core.Thumbs.Version(f)
 	if v == "" || !core.Thumbs.HasPicture(f) {
 		t.Fatal("no picture once it was made")
+	}
+	if r := core.FileRow(f); r.DrawnBy != "maker" || r.Undrawn != "" {
+		t.Errorf("the row with one: %q, %q", r.DrawnBy, r.Undrawn)
 	}
 	_, err := core.Thumbs.Get(tctx, f, path, c.ThumbNormal)
 	must(t, err)
@@ -98,8 +105,10 @@ func TestAFileTheExtensionHasNoPictureOf(t *testing.T) {
 	for ext, tc := range map[string]struct {
 		none previews.None
 		code string
+		row  string
 	}{
-		"madeup2": {previews.NoPreview, c.ErrNoPreview}, "madeup3": {previews.Unreadable, c.ErrDecodeFailed},
+		"madeup2": {previews.NoPreview, c.ErrNoPreview, api.UndrawnNone},
+		"madeup3": {previews.Unreadable, c.ErrDecodeFailed, api.UndrawnUnreadable},
 	} {
 		core, kept, f, path := previewCore(t, ext)
 		must(t, kept.Put("maker", f.ID, previews.Picture{Size: f.Size, ModTime: f.ModifiedAt.UnixNano(), Version: 1, None: tc.none}, nil))
@@ -110,6 +119,9 @@ func TestAFileTheExtensionHasNoPictureOf(t *testing.T) {
 		}
 		if core.Thumbs.HasPicture(f) {
 			t.Errorf("%s: the models may read it", tc.none)
+		}
+		if r := core.FileRow(f); r.Undrawn != tc.row {
+			t.Errorf("%s: the row says %q", tc.none, r.Undrawn)
 		}
 	}
 }

@@ -28,6 +28,7 @@ export function lineName(l: api.JobStatus): string {
   if (kind === "update") return t("lines.name.update", { version: l.model });
   if (kind === "extension") return fullName(l.model);
   if (kind === "extension_find") return t("lines.name.extension_find", { name: nameById(l.model) });
+  if (kind === "extension_preview") return t("lines.name.extension_preview", { name: nameById(l.model) });
   if (kind === "pull") return t("lines.name.pull", { name: l.model });
   return t(`lines.name.${kind}`);
 }

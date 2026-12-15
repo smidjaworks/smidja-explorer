@@ -70,6 +70,7 @@ At start, the app asks `GET /extension` and expects the manifest back, without `
 ```props
 files.command: The owner picked one of its commands, on files, a folder (in batches of max) or the app. Up to 10 minutes.
 source.find: The app asks where a picture came from; the answer is claims of a post, site and artist.
+file.preview: The app asks for the picture of a file whose format it doesn't read. 30 seconds.
 view, action: One of its panels is shown, or a button, row or form in it is used. A few seconds.
 files.added, files.changed, files.moved, files.removed: Files changed; sent in batches, after the change.
 tags.changed, vocabulary.changed: A file's tags changed, or a tag was made, renamed, merged or removed.
@@ -119,6 +120,37 @@ view: A panel in a dialog, made of blocks.
 ```
 
 Everything a reply writes is checked first: a tag the library lacks is refused unless the manifest names it in `tags`, and a file the call didn't give can't be tagged.
+
+## Pictures of a format the app doesn't read
+
+An extension can draw files of a format the app doesn't know. They then have a thumbnail, a preview, tags and look-alikes, like any picture. The manifest names the formats, the hook and the permission to know where the file is:
+
+```json
+{
+  "permissions": ["file.facts", "file.path"],
+  "hooks": ["file.preview"],
+  "previews": { "version": 1, "formats": [".vox", ".qb"] },
+  "concurrency": 2
+}
+```
+
+The app asks about each file once, in the background, at most four at a time. The call's data is the file with its `fullPath`, and `maxSide`, the longest side the picture may have. The tool reads the file and answers with a PNG or a JPEG:
+
+```json
+{
+  "protocol": 1,
+  "ok": {
+    "picture": { "mime": "image/png", "width": 2048, "height": 2048, "data": "iVBORw0KGgo…" },
+    "size": { "width": 4096, "height": 4096 }
+  }
+}
+```
+
+`data` is base64, and `size` is the original's own size, if it has one. A file with nothing to show is answered `{"none": "no-preview"}`, and one the tool can't read `{"none": "unreadable"}`. Both are answers, not failures.
+
+The app keeps the picture, so it stays when the extension is switched off. It asks again when the file changes, and about every file when you raise `previews.version`: do that when your tool draws better than before. A new version of the extension alone doesn't.
+
+A format the app reads itself, such as `.psd`, isn't given to an extension, nor is one of a video, a document or a text. The first extension that draws a format keeps it. Its page says how far it is with each format under **Files it draws**, and why one was **Not given**.
 
 ## Views and blocks
 

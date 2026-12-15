@@ -9,8 +9,16 @@ import { formatNumber, t, textFor } from "./i18n";
 /** What the viewer is told of the picture it shows: a source code, empty for a file the worker read, and its size. */
 export type StandIn = api.FileDetail["standIn"];
 
-/** Whether a file of a format read through its embedded preview turned out to carry none (board 81, rule 6). */
-export const hasNoPreview = (r: Pick<api.FileRow, "thumbFailed">): boolean => r.thumbFailed === api.THUMB_NO_PREVIEW;
+/** Whether a file of a format read through its embedded preview turned out to carry none (board 81, rule 6), or the extension that draws its format has no picture of it, yet or at all (board 249). */
+export const hasNoPreview = (r: Pick<api.FileRow, "thumbFailed" | "undrawn">): boolean =>
+  r.undrawn !== "" || r.thumbFailed === api.THUMB_NO_PREVIEW;
+
+/** Why the extension that draws a file's format has no picture of it (api.UndrawnWaiting, ...). */
+export type Undrawn = "waiting" | "none" | "unreadable";
+
+/** The row's reason; undefined for a file with its picture, or of a format no extension draws. */
+export const undrawnOf = (r: Pick<api.FileRow, "undrawn">): Undrawn | undefined =>
+  (["waiting", "none", "unreadable"] as const).find((u) => u === r.undrawn);
 
 /** Why a file has no embedded preview, in its format's words, by the adapter Go named (StandIn.adapter). */
 export const noPreviewText = (adapter: string): string => textFor(`standin.none.${adapter}`) ?? t("standin.none.other");
@@ -33,9 +41,14 @@ const size = (s: StandIn): { width: string; height: string } => ({
   height: formatNumber(s.height),
 });
 
-/** The row Shown: the source in its own words, and the preview's size. */
-export const shownText = (s: StandIn): string =>
-  textFor(`standin.shown.${s.source}`, size(s)) ?? t("standin.shown.other", size(s));
+/** The source of a picture an extension made. */
+export const BY_EXTENSION = "extension";
+
+/** The row Shown: the source in its own words, with `maker`, the extension's name, for one's picture, and the preview's size. */
+export const shownText = (s: StandIn, maker: string): string =>
+  s.source === BY_EXTENSION
+    ? t("standin.shown.extension", { name: maker, ...size(s) })
+    : (textFor(`standin.shown.${s.source}`, size(s)) ?? t("standin.shown.other", size(s)));
 
 /** The last word of the folded File part: "preview", or "small preview". */
 export const summaryWord = (s: StandIn): string => t(isSmall(s) ? "standin.summary.small" : "standin.summary");

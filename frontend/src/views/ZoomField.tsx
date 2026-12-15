@@ -8,7 +8,7 @@ import { useRef, useState } from "preact/hooks";
 import { t } from "../i18n";
 import { hintOf } from "../commandtext";
 import { Field, Floating, Menu, type MenuEntry } from "../ui";
-import { isStandIn } from "../standin";
+import { BY_EXTENSION, isStandIn } from "../standin";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import { percentOf } from "../zoom";
@@ -43,7 +43,8 @@ function current(): string {
 function previewTitle(): { title?: string } {
   const now = v.standIn.value;
   if (!now || now.file !== v.file() || !isStandIn(now.shown)) return {};
-  return { title: t("viewer.zoom.ofPreview", { value: current() }) };
+  const of = now.shown.source === BY_EXTENSION ? "viewer.zoom.ofExtension" : "viewer.zoom.ofPreview";
+  return { title: t(of, { value: current() }) };
 }
 
 /** A choice of the list: a mode, or a step. */

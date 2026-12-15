@@ -8,6 +8,7 @@ import {
   shownText,
   smallText,
   summaryWord,
+  undrawnOf,
 } from "./standin";
 
 describe("a stand-in in words (board 81)", () => {
@@ -29,18 +30,23 @@ describe("a stand-in in words (board 81)", () => {
   });
 
   it("names each source in its own words, with the preview's size", () => {
-    expect(shownText(raw)).toBe("The camera's embedded preview, 1,620 × 1,080. The raw data is not decoded.");
-    expect(shownText(thumb)).toBe("The file's thumbnail, 113 × 160");
-    expect(shownText({ source: "canvas-preview", width: 1448, height: 2048, adapter: "" })).toBe(
+    expect(shownText(raw, "")).toBe("The camera's embedded preview, 1,620 × 1,080. The raw data is not decoded.");
+    expect(shownText(thumb, "")).toBe("The file's thumbnail, 113 × 160");
+    expect(shownText({ source: "canvas-preview", width: 1448, height: 2048, adapter: "" }, "")).toBe(
       "The canvas preview, 1,448 × 2,048",
     );
-    expect(shownText({ source: "merged-image", width: 2048, height: 1024, adapter: "" })).toBe(
+    expect(shownText({ source: "merged-image", width: 2048, height: 1024, adapter: "" }, "")).toBe(
       "The file's merged image, 2,048 × 1,024",
     );
-    expect(shownText({ source: "board-thumbnail", width: 256, height: 256, adapter: "" })).toBe(
+    expect(shownText({ source: "board-thumbnail", width: 256, height: 256, adapter: "" }, "")).toBe(
       "The board's thumbnail, 256 × 256",
     );
-    expect(shownText({ source: "new-kind", width: 10, height: 20, adapter: "" })).toBe("An embedded preview, 10 × 20");
+    expect(shownText({ source: "new-kind", width: 10, height: 20, adapter: "" }, "")).toBe(
+      "An embedded preview, 10 × 20",
+    );
+    expect(shownText({ source: "extension", width: 2048, height: 1024, adapter: "extension" }, "Voxel viewer")).toBe(
+      "A picture made by Voxel viewer, 2,048 × 1,024",
+    );
   });
 
   it("never tells the preview's size as the file's", () => {
@@ -62,9 +68,15 @@ describe("a stand-in in words (board 81)", () => {
 
 describe("a file without an embedded preview (board 81, rule 6)", () => {
   it("is one whose thumbnail failed with no_preview, not with any other code", () => {
-    expect(hasNoPreview({ thumbFailed: "no_preview" })).toBe(true);
-    expect(hasNoPreview({ thumbFailed: "unsupported" })).toBe(false);
-    expect(hasNoPreview({ thumbFailed: "" })).toBe(false);
+    expect(hasNoPreview({ undrawn: "", thumbFailed: "no_preview" })).toBe(true);
+    expect(hasNoPreview({ undrawn: "", thumbFailed: "unsupported" })).toBe(false);
+    expect(hasNoPreview({ undrawn: "", thumbFailed: "" })).toBe(false);
+  });
+
+  it("is one its extension has no picture of, whatever its thumbnail said (board 249)", () => {
+    expect(hasNoPreview({ undrawn: "waiting", thumbFailed: "" })).toBe(true);
+    expect(undrawnOf({ undrawn: "unreadable" })).toBe("unreadable");
+    expect(undrawnOf({ undrawn: "" })).toBeUndefined();
   });
 
   it("is said in its format's words, or in plain ones for a format the screen does not know", () => {

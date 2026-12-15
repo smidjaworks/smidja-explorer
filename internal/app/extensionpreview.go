@@ -84,8 +84,12 @@ func (k *Core) extensionPreviewFiles(ctx context.Context, scope []c.DirID, exts 
 }
 
 // previewMade has the thumbnail of a file made, or failed with the reason,
-// now that an extension answered about it.
+// now that an extension answered about it. Its row is read again at once:
+// an answer that there is none stores no thumbnail that would say so.
 func (k *Core) previewMade(ctx context.Context, file c.FileID) {
+	if k.ThumbsReady != nil {
+		k.ThumbsReady.Add(int64(file))
+	}
 	if err := k.queueThumbnails(ctx, []c.FileID{file}, c.PriorityNew); err != nil {
 		logger.Error("the thumbnail of a picture an extension made", "file", file, "err", err)
 	}

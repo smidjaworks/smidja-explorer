@@ -8,6 +8,7 @@ import type {
   ExtensionCall,
   ExtensionCheck,
   ExtensionDrop,
+  ExtensionFormat,
   ExtensionList,
   ExtensionReview,
   ExtensionNotice,
@@ -107,6 +108,7 @@ export function extensionFixture(over: Partial<Extension> = {}): Extension {
     publisher: { id: "smidja", name: "smidja" },
     run: noRun,
     background: { offered: false, on: false, perMinute: 6 },
+    formats: [],
     ...over,
   };
 }
@@ -194,6 +196,9 @@ export function fakeExtensions() {
     ),
     removeExtension: vi.fn(async (id: string, _drop: boolean): Promise<void> =>
       change((l) => ({ ...l, extensions: l.extensions.filter((e) => e.id !== id) })),
+    ),
+    extensionFormats: vi.fn(async (_id: string, formats: readonly string[]): Promise<ExtensionFormat[]> =>
+      formats.map((format) => ({ format, refused: "", takenBy: "", files: 0, made: 0, none: 0 })),
     ),
     extensionCalls: vi.fn(async (_id: string): Promise<ExtensionCall[]> => CALLS),
     reviewExtensionNow: vi.fn(async (id: string): Promise<ExtensionNow> => ({

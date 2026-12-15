@@ -117,6 +117,11 @@ type FileRow struct {
 	// file the worker read itself. The tile shows the format on its badge
 	// (board 81, ADR 0056).
 	StandIn string `json:"standIn"`
+	// DrawnBy is the ID of the extension that makes the pictures of the
+	// file's format (file.preview), "" for none; Undrawn is why the file
+	// has no picture of it (UndrawnWaiting, ...), "" when it has one.
+	DrawnBy string `json:"drawnBy"`
+	Undrawn string `json:"undrawn"`
 	// Sequence is the file's step of a sequence (ADR 0061); nil for none.
 	Sequence *SequenceMark `json:"sequence"`
 	// AnimMs is how long an animated image plays, in milliseconds, as the

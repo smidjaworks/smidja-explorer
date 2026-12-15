@@ -52,6 +52,17 @@ func (r *Registry) Register(owner string, exts []string) (remove func(), refused
 	return sync.OnceFunc(func() { r.restore(before) }), refused
 }
 
+// Refused is why owner would not be given ext, as contracts.FileExt gives
+// it; false for one it has or would be given.
+func (r *Registry) Refused(owner, ext string) (Refusal, bool) {
+	f, ok := r.of(ext)
+	if ok && f.owner != "" && f.owner == owner {
+		return Refusal{}, false
+	}
+	reason := refusal(ext, f, ok)
+	return Refusal{Ext: ext, Reason: reason, Owner: f.owner}, reason != ""
+}
+
 // refusal is why ext, which is f when known, is not given; "" when it is.
 func refusal(ext string, f format, known bool) Reason {
 	switch {
