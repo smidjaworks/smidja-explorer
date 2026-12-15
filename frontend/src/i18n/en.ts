@@ -5948,6 +5948,7 @@ export const en = defineMessages({
   "standin.shown.merged-image": "The file's merged image, {width} × {height}",
   "standin.shown.embedded-thumbnail": "The file's thumbnail, {width} × {height}",
   "standin.shown.canvas-preview": "The canvas preview, {width} × {height}",
+  "standin.shown.board-thumbnail": "The board's thumbnail, {width} × {height}",
   "standin.shown.embedded-jpeg": "The camera's embedded preview, {width} × {height}. The raw data is not decoded.",
   "standin.shown.other": "An embedded preview, {width} × {height}",
   "standin.summary": "preview",
@@ -5955,11 +5956,14 @@ export const en = defineMessages({
   "standin.small.title": "Only a small preview.",
   "standin.small.embedded-thumbnail":
     "This file was saved without maximum compatibility, so it carries a {size}-pixel thumbnail. Tags and find similar read that. Saved again with maximum compatibility, it shows in full.",
+  "standin.small.board-thumbnail":
+    "PureRef keeps a {size}-pixel thumbnail of the board in the file. Tags and find similar read that. Open the board in PureRef to see it in full.",
   "standin.small.other": "The file carries only a {size}-pixel preview. Tags and find similar read that.",
   "standin.kind.embedded-jpeg": "Camera raw ({type})",
   "standin.kind.merged-image": "Photoshop ({type})",
   "standin.kind.embedded-thumbnail": "Photoshop ({type})",
   "standin.kind.canvas-preview": "Clip Studio Paint ({type})",
+  "standin.kind.board-thumbnail": "PureRef ({type})",
   "standin.tile": "{name}, from the file's embedded preview",
   // A file of such a format that carries no embedded preview (board 81, rule 6): the viewer's stage, the tile's tooltip
   "standin.none.title": "No embedded preview",
@@ -5967,6 +5971,8 @@ export const en = defineMessages({
   "standin.none.psd":
     "This file carries neither its merged image nor a thumbnail the app can read. Saved again with maximum compatibility, it shows in full.",
   "standin.none.clip": "This file carries no canvas preview, and the app does not read its layers.",
+  "standin.none.pureref":
+    "This board carries no thumbnail. Saved again in PureRef 2 with scene thumbnails on, it shows here.",
   "standin.none.other": "This file carries no picture of itself that the app can show.",
   "standin.none.tile": "{name}, no embedded preview",
   "palette.title": "Colours",

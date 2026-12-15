@@ -9,7 +9,7 @@ import (
 
 // The fuzzers run their seeds, the generated files, in every go test; a
 // longer run is `go test -fuzz FuzzRaw ./internal/standin` by hand (and
-// FuzzPSD, FuzzClip). They
+// FuzzPSD, FuzzClip, FuzzPureRef). They
 // call the adapter itself, not Extract, so a panic fails them instead of
 // being turned into ErrMalformed.
 
@@ -84,6 +84,22 @@ func FuzzClip(f *testing.F) {
 		p, err := Clip{}.Extract(ctx, bytes.NewReader(data), int64(len(data)))
 		if err == nil {
 			checkDrawn(t, p)
+		}
+	})
+}
+
+func FuzzPureRef(f *testing.F) {
+	for _, s := range boardSeeds(f) {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, data []byte) {
+		p, err := PureRef{}.Extract(ctx, bytes.NewReader(data), int64(len(data)))
+		if err != nil {
+			return
+		}
+		w, h, ok := pictureSize(p.Data)
+		if !ok || w != p.PreviewWidth || h != p.PreviewHeight {
+			t.Fatalf("sizes: %+v, the picture %dx%d", p.About, w, h)
 		}
 	})
 }

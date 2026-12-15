@@ -134,11 +134,11 @@
           "card": "works",
           "plan": "Real sample files",
           "en": {
-            "name": "Photoshop, Clip Studio Paint and camera raw",
+            "name": "Photoshop, Clip Studio Paint, PureRef and camera raw",
             "what": "Their previews, without opening the program; some kinds of file not checked yet"
           },
           "cs": {
-            "name": "Photoshop, Clip Studio Paint a raw z fotoaparátu",
+            "name": "Photoshop, Clip Studio Paint, PureRef a raw z fotoaparátu",
             "what": "Jejich náhledy bez otevírání programu; některé druhy souborů zatím nejsou ověřené"
           }
         },

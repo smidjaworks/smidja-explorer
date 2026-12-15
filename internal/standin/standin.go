@@ -14,7 +14,8 @@
 // CR3, RAF); PSD and PSB (PSD: the merged image decoded row by row and
 // box-sampled, merged.go, colour.go, else the thumbnail resource); Clip
 // Studio Paint (Clip: the CanvasPreview of its SQLite chunk through
-// sqlitedb.OpenEmbedded). Every adapter is fuzzed. The stand-in files and
+// sqlitedb.OpenEmbedded); PureRef's boards (PureRef: the thumbnail in the
+// header, pureref.go). Every adapter is fuzzed. The stand-in files and
 // their sweep per adapter version are internal/app/feature/thumbwork.
 package standin
 
@@ -56,6 +57,9 @@ const (
 	// SourceCanvasPreview is the preview of the canvas a Clip Studio Paint
 	// file keeps in its database.
 	SourceCanvasPreview Source = "canvas-preview"
+	// SourceBoardThumbnail is the thumbnail of the whole board a PureRef
+	// file keeps, 256 pixels a side.
+	SourceBoardThumbnail Source = "board-thumbnail"
 )
 
 // Picture is a stand-in and what the adapter knows of the original.
@@ -71,7 +75,9 @@ type Picture struct {
 // About is what a stand-in says of the original. Sizes are as the picture
 // is shown: turned by its orientation, as the worker reports a JPEG's.
 type About struct {
-	Width, Height int // of the original: the camera's image
+	// Width and Height are the original's: the camera's image. 0 when the
+	// adapter does not know them (a PureRef board).
+	Width, Height int
 	Source        Source
 	// PreviewWidth and PreviewHeight are the stand-in's, to tell a small
 	// preview from the original.
@@ -80,7 +86,8 @@ type About struct {
 
 // ErrNoPreview says the file is of its format but carries no picture an
 // adapter can use: a raw file without a JPEG preview, a PSD without its
-// merged image or a thumbnail, a .clip without a CanvasPreview. The app
+// merged image or a thumbnail, a .clip without a CanvasPreview, a .pur
+// saved without its thumbnail or by PureRef 1. The app
 // records it as the code no_preview (board 81).
 var ErrNoPreview = errors.New("no embedded preview")
 
@@ -95,7 +102,7 @@ var ErrMalformed = errors.New("the file's structure cannot be read")
 const MaxPreview = 64 << 20
 
 // adapters are every registered adapter (ADR 0056).
-var adapters = []Adapter{Raw{}, PSD{}, Clip{}}
+var adapters = []Adapter{Raw{}, PSD{}, Clip{}, PureRef{}}
 
 // byExt is the registry, built once from adapters.
 var byExt = func() map[string]Adapter {

@@ -150,12 +150,13 @@ const srcRows = [
   { key: 'b', cells: ['embedded-thumbnail', 'PSD, PSB', 'The file\'s thumbnail, {w} × {h}', '160, small'] },
   { key: 'c', cells: ['canvas-preview', 'CLIP', 'The canvas preview, {w} × {h}', 'about 2048'] },
   { key: 'd', cells: ['embedded-jpeg', 'CR2, CR3, NEF, ARW, DNG, RAF and others', 'The camera\'s embedded preview, {w} × {h}. The raw data is not decoded.', '256 to full size'] },
+  { key: 'e', cells: ['board-thumbnail', 'PUR', 'The board\'s thumbnail, {w} × {h}', '256, small'] },
 ];
 const rules = [
   { n: '1', text: 'A file shown from a stand-in says so in the File part: the row Shown names the source and the preview\'s size, beside the original\'s dimensions; the folded summary ends with "preview", or "small preview".' },
   { n: '2', text: 'A preview under 512 pixels on its long side is small: a warn Banner in the File part says why and what helps, in the source\'s words. Nothing else warns.' },
   { n: '3', text: 'The stage shows the preview as it shows any picture; 100% is the preview\'s own pixels, and the zoom\'s tooltip says "of the embedded preview". Fit never blows a preview past 100%.' },
-  { n: '4', text: 'Dimensions, the details view and the sort by size are the original\'s, never the preview\'s.' },
+  { n: '4', text: 'Dimensions, the details view and the sort by size are the original\'s, never the preview\'s. Where the app does not know the original\'s (a PureRef board), the row Dimensions is left out and nothing tells the preview\'s in its place.' },
   { n: '5', text: 'In the grid, the tile\'s badge shows the format, as GIF\'s does; the tooltip adds "from the file\'s embedded preview".' },
   { n: '6', text: 'No embedded preview: the plain tile with its kind, its tooltip "name, no embedded preview"; the viewer\'s stage an EmptyState "No embedded preview" in the format\'s words with Open with the default program; the Queue\'s reason the same words (built 2026-12-03).' },
   { n: '7', text: 'Metadata for a raw stand-in: the raw\'s own EXIF, read by the TIFF walker (built 2026-12-03).' },
@@ -164,7 +165,7 @@ const rules = [
 const goSide = [
   { n: '1', text: 'FileDetail.StandIn {Source, Width, Height} (built): the adapter\'s source code (merged-image, embedded-thumbnail, canvas-preview, embedded-jpeg) and the preview\'s size, an empty source for a file the worker reads itself.' },
   { n: '2', text: 'FileRow.StandIn (built) is the same source code on the listing row, so the badge and Kind need nothing more; "small" is decided in the screen from the long side.' },
-  { n: '3', text: 'The reason code no_preview (built) on the failed job, so FileRow.ThumbFailed and the Queue\'s JobFailure.Code carry it, worded by the screen; only for a file of its format without a preview: one that is not of its format, or is cut short, is decode_failed (Damaged). FileDetail.StandIn.Adapter (raw, psd, clip) names the format for the viewer\'s words, also without a source.' },
+  { n: '3', text: 'The reason code no_preview (built) on the failed job, so FileRow.ThumbFailed and the Queue\'s JobFailure.Code carry it, worded by the screen; only for a file of its format without a preview: one that is not of its format, or is cut short, is decode_failed (Damaged). FileDetail.StandIn.Adapter (raw, psd, clip, pureref) names the format for the viewer\'s words, also without a source.' },
 ];
 const questions = [
   { n: 'Q1', text: 'A tile drawn from a preview carries its format on the badge, as GIF does: it tells at a glance that the picture is not the file itself.' },
@@ -176,6 +177,7 @@ const asBuilt = [
   { n: '2', text: 'The EmptyState\'s text is the format\'s: raw as drawn; PSD "This file carries neither its merged image nor a thumbnail the app can read. Saved again with maximum compatibility, it shows in full."; CLIP "This file carries no canvas preview, and the app does not read its layers."; any other "This file carries no picture of itself that the app can show." In the stage its words wrap at 440 pixels, the measure of TabState and Dialog, clear of previous and next.' },
   { n: '3', text: 'A file that is not of its extension\'s format, or is cut short, is Damaged (decode_failed), not No embedded preview: the words are kept for a file its format\'s reader understood.' },
   { n: '4', text: 'About\'s problems say it too: "name: no embedded preview". Files that failed as Not supported before keep it until Retry in the Queue; no adapter version was raised for it.' },
+  { n: '5', text: '2026-12-15, PureRef boards (PUR): Kind "PureRef (PUR)", the badge PUR, Shown "The board\'s thumbnail, 256 × 256", no Dimensions. The Banner: "PureRef keeps a 256-pixel thumbnail of the board in the file. Tags and find similar read that. Open the board in PureRef to see it in full." The EmptyState: "This board carries no thumbnail. Saved again in PureRef 2 with scene thumbnails on, it shows here."' },
 ];
 return { yes: true, rawFacts, psdFacts, clipFacts, tiles, srcCols, srcRows, rules, goSide, questions, asBuilt };
 }

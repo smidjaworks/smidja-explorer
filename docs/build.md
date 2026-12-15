@@ -424,7 +424,7 @@ Any step may also take a `label` for the report. The first failed step ends the 
   import-<time>-unmatched.jsonl   the lines an import of the export could not match to a file (ADR 0046 §5)
   reflib-export-<digits>.scratch, reflib-pasted-<digits>.png, reflib-web-<digits>.scratch   scratch files of an export, of an image pasted into find similar and of a picture dragged from a web browser (board 136); cleared at start
   extensions/<id>/           an extension's package unpacked (ADR 0072); one kept in a folder of the owner's stays there
-  standins/                  the stand-in images the worker reads for PSD, .clip and camera raw (ADR 0056); the stand-ins removed at start, by name
+  standins/                  the stand-in images the worker reads for PSD, .clip, .pur and camera raw (ADR 0056); the stand-ins removed at start, by name
   updates/                   an update's downloaded installer (ADR 0058); the installers removed at start, by name, the folder when left empty
   webview/                   the web view's own data during a REFLIB_BACKGROUND run (WebView2's EBWebView folder)
   installer-result.json      after an update the app started: the installer's exit code, read at the next start (ADR 0058)

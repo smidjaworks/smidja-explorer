@@ -65,9 +65,10 @@ export interface FilePartProps {
   actions?: boolean;
 }
 
-/** The size of the picture in pixels, once it has loaded; a stand-in's is the original's, never the preview's (board 81). */
+/** The size of the picture in pixels, once it has loaded; a stand-in's is the original's, never the preview's, and empty where the app does not know it (board 81). */
 function dimensions(row: FileRow): string {
-  const size = standInOf(row.id) && row.width > 0 ? { width: row.width, height: row.height } : v.natural.value;
+  const original = row.standIn !== "" && row.width > 0 ? { width: row.width, height: row.height } : undefined;
+  const size = original ?? si.loadedSize(row, v.natural.value);
   if (!size || size.width === 0) return "";
   return t("viewer.dimensions", { width: formatNumber(size.width), height: formatNumber(size.height) });
 }
@@ -95,7 +96,8 @@ function facts(row: FileRow): PropertyItem[] {
     { label: t("details.kind"), value: kindText(row) },
     { label: t("details.size"), value: formatSize(row.size) },
   ];
-  if (row.kind === "image") items.push({ label: t("viewer.fact.dimensions"), value: dimensions(row) });
+  const unknown = row.standIn !== "" && row.width <= 0; // a PureRef board's
+  if (row.kind === "image" && !unknown) items.push({ label: t("viewer.fact.dimensions"), value: dimensions(row) });
   const shown = standInOf(row.id);
   if (shown) items.push({ label: t("standin.shown.label"), value: si.shownText(shown) });
   items.push({ label: t("viewer.fact.created"), value: time(row.createdMs) });

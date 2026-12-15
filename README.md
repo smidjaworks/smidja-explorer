@@ -19,7 +19,7 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 - **Suggested tags** from local models (SigLIP 2, PixAI, JoyTag for photos) and from what you confirm, a review screen, search with its own syntax, and a tag manager.
 - **Find similar** from any picture, from an image pasted or dropped in from outside, or from a sentence; groups of look-alikes.
 - **Saved views, collections, undo** and an export of your work.
-- **PSD, Clip Studio Paint and camera raw** shown through their embedded previews; **colour palettes** and search by colour.
+- **PSD, Clip Studio Paint, PureRef and camera raw** shown through their embedded previews; **colour palettes** and search by colour.
 - **Descriptions** of every image by a local model in `llama-server`, searchable by words and by meaning; sequences of one drawing's steps.
 - **A command line and an MCP server** (`smidja`), so a script or an assistant can search, read and tag the library.
 - **Faces**: a person tag can recognise its person in photos by face, and a Faces view groups the faces no one is named for.

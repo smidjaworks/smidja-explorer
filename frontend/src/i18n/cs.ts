@@ -7349,6 +7349,7 @@ export const cs = defineLanguage({
   "standin.shown.merged-image": "Sloučený obrázek souboru, {width} × {height}",
   "standin.shown.embedded-thumbnail": "Náhled uložený v souboru, {width} × {height}",
   "standin.shown.canvas-preview": "Náhled plátna, {width} × {height}",
+  "standin.shown.board-thumbnail": "Náhled nástěnky, {width} × {height}",
   "standin.shown.embedded-jpeg": "Náhled vložený fotoaparátem, {width} × {height}. Data raw se nedekódují.",
   "standin.shown.other": "Vložený náhled, {width} × {height}",
   "standin.summary": "náhled",
@@ -7356,17 +7357,22 @@ export const cs = defineLanguage({
   "standin.small.title": "Jen malý náhled.",
   "standin.small.embedded-thumbnail":
     "Tento soubor byl uložen bez maximální kompatibility, takže obsahuje náhled o velikosti {size} pixelů. Štítky i hledání podobných čtou ten. Po uložení s maximální kompatibilitou se zobrazí celý.",
+  "standin.small.board-thumbnail":
+    "PureRef ukládá do souboru náhled nástěnky o velikosti {size} pixelů. Štítky i hledání podobných čtou ten. Celou nástěnku uvidíte v PureRefu.",
   "standin.small.other": "Soubor obsahuje jen náhled o velikosti {size} pixelů. Štítky i hledání podobných čtou ten.",
   "standin.kind.embedded-jpeg": "Raw z fotoaparátu ({type})",
   "standin.kind.merged-image": "Photoshop ({type})",
   "standin.kind.embedded-thumbnail": "Photoshop ({type})",
   "standin.kind.canvas-preview": "Clip Studio Paint ({type})",
+  "standin.kind.board-thumbnail": "PureRef ({type})",
   "standin.tile": "{name}, z náhledu vloženého v souboru",
   "standin.none.title": "Žádný vložený náhled",
   "standin.none.raw": "Tento soubor obsahuje jen data raw z fotoaparátu a aplikace data raw nedekóduje.",
   "standin.none.psd":
     "Tento soubor neobsahuje sloučený obrázek ani náhled, který by aplikace uměla přečíst. Po uložení s maximální kompatibilitou se zobrazí celý.",
   "standin.none.clip": "Tento soubor neobsahuje náhled plátna a aplikace nečte jeho vrstvy.",
+  "standin.none.pureref":
+    "Tato nástěnka neobsahuje náhled. Po uložení v PureRefu 2 se zapnutými náhledy scén se tu zobrazí.",
   "standin.none.other": "Tento soubor neobsahuje žádný svůj obrázek, který by aplikace mohla zobrazit.",
   "standin.none.tile": "{name}, žádný vložený náhled",
   "palette.title": "Barvy",
