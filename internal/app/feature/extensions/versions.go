@@ -214,17 +214,15 @@ func (x *Extensions) Update(ctx context.Context, id string, ticked []string) err
 	if err := x.atLeast(ctx, id, v.Manifest.Manifest.Version, verdictLevel(v, w.level)); err != nil {
 		return err
 	}
-	x.stopToolOf(e)
+	defer x.holdTool(e)()
 	r, dir, err := x.unpackRead(ctx, w.file, v, e.Path)
 	if err != nil {
 		return err
 	}
 	next, err := x.updatedVersion(ctx, id, r, dir, v.Key, w.vouched, ticked)
 	if err == nil {
+		next.Level = w.level
 		err = x.store.SetExtensionVersion(ctx, id, next)
-	}
-	if err == nil {
-		err = x.store.SetExtensionLevel(ctx, id, w.level)
 	}
 	if err != nil {
 		removeQuietly(x.b.DataDir, dir)
@@ -283,7 +281,7 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	if prev == "" {
 		return errNoBack(id)
 	}
-	x.stopToolOf(e)
+	defer x.holdTool(e)()
 	r, err := readFolder(ctx, x.b.Files, prev)
 	if err == nil && r.checked.Refused() {
 		err = errFindings(r.checked.Findings)
@@ -291,10 +289,7 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	if err := x.store.SetExtensionVersion(ctx, id, x.versionOf(r, prev)); err != nil {
-		return storeError(err)
-	}
-	if err := x.store.SetExtensionLevel(ctx, id, ""); err != nil { // the level listed was the later version's
+	if err := x.store.SetExtensionVersion(ctx, id, x.versionOf(r, prev)); err != nil { // with no level: the one listed was the later version's
 		return storeError(err)
 	}
 	x.settled(id, e.Path, prev, r.checked.Findings)
@@ -324,6 +319,7 @@ func (x *Extensions) settled(id, was, now string, found []extensions.Finding) {
 		h.waiting, h.served, h.asksMore, h.changed = nil, nil, nil, false
 		h.warnings = warnings(found)
 	})
+	x.dialogs.dropOf(id) // a view shown meanwhile is the version's before
 	x.changed(nil)
 }
 

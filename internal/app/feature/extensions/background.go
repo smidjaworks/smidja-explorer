@@ -245,6 +245,8 @@ func (x *Extensions) SetBackground(ctx context.Context, id string, on bool) erro
 
 // writeBackground keeps id among the lines switched on, or not.
 func (x *Extensions) writeBackground(ctx context.Context, id string, on bool) error {
+	x.lines.Lock()
+	defer x.lines.Unlock()
 	ids, err := setting.Read[[]string](ctx, x.store, KeyBackground)
 	if err != nil {
 		return err

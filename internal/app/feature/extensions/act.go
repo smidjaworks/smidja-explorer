@@ -191,6 +191,8 @@ func (x *Extensions) actWrite(ctx context.Context, d *dialog, e c.Extension, m e
 	en := map[string]string{extensions.English: labelOf(view, action)}
 	r := runFor(ctx, e, m, extensions.HookAction)
 	r.id, r.key, r.cmd = a.call, d.key, extensions.Command{ID: d.cmd.ID, Label: extensions.Localised{Text: en}}
+	x.writing.RLock()
+	defer x.writing.RUnlock()
 	named := writeRefs(a.rep)
 	given := x.mayWrite(ctx, r, slices.DeleteFunc(slices.Clone(named), func(f c.FileID) bool { return !d.gave(f) }))
 	r.batches = [][]c.FileID{named}

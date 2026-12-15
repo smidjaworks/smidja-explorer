@@ -109,6 +109,9 @@ func (x *Extensions) handshakeFailed(ctx context.Context, id string, err error) 
 // (Agree), and the handshake is not made.
 func (x *Extensions) checkFile(ctx context.Context, e c.Extension) error {
 	raw, err := extensions.ReadManifest(folderFiles{ctx: ctx, files: x.b.Files, dir: e.Path})
+	if ctx.Err() != nil {
+		return ctx.Err() // given up: nothing is known of the file
+	}
 	if err != nil {
 		x.with(e.ID, func(h *held) { h.reach, h.failure, h.code = api.ExtensionNotReachable, extensions.CodeFileMissing, "" })
 		x.changed(nil)
@@ -119,12 +122,9 @@ func (x *Extensions) checkFile(ctx context.Context, e c.Extension) error {
 	if !changed {
 		return nil
 	}
-	if e.On {
-		if err := x.store.SetExtensionOn(ctx, e.ID, false); err != nil {
-			return storeError(err)
-		}
+	if err := x.turnOff(ctx, e.ID); err != nil {
+		return storeError(err)
 	}
-	x.stopTool(e.ID)
 	x.changed(nil)
 	return errChanged(e.ID)
 }

@@ -80,7 +80,8 @@ An extension's UI is a **view**: a list of blocks the app draws with its own com
 - **Undo**: every write a reply asks for is one step of undo named after the extension, and marks its counts ([0046](0046-phase-3b-views-undo-export-and-update-path.md), [0051](0051-keep-the-last-count-recount-in-the-background.md)).
 - **Never a file**: no hook point and no reply moves, renames, copies, writes or trashes a file of the owner's ([0033](0033-deleting-is-an-option-with-guards.md), [0050](0050-one-gateway-for-file-operations.md)).
 - **Seen**: one Queue line per extension; every call, and every call of a canvas through the bridge, in `logs/extensions.jsonl` (rotated at 10 MB, ten kept); what each file was given, by permission, in Privacy › Sent ("given to extension …").
-- **The switch-off rule**: three failed calls within a minute turn the extension off with a notice, as the worker's supervisor counts exits.
+- **The switch-off rule**: three failed calls within a minute turn the extension off with a notice, as the worker's supervisor counts exits. However an extension goes off (the owner's switch, failures, a changed file or command), the same happens: its row is off first, then its commands end, its tool stops and its views go.
+- **No version starts from an old row**: while a version is swapped or an extension removed, its tool does not start; a call waits, then goes by the row as it is then. A start checks the manifest file, the runtime, the programs the manifest needs and the command, each time.
 
 ### What it changes in other records
 

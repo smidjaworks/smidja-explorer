@@ -55,6 +55,8 @@ func agreeingOf(next c.Extension) string {
 // agreeing is what ReviewNow named: anything changed since is refused, for
 // the owner to review again.
 func (x *Extensions) Agree(ctx context.Context, id string, ticked []string, agreeing string) error {
+	x.installing.Lock() // no version is swapped in meanwhile
+	defer x.installing.Unlock()
 	e, err := x.store.Extension(ctx, id)
 	if err != nil {
 		return storeError(err)

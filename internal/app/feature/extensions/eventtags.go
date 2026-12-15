@@ -1,6 +1,7 @@
 package extensions
 
 import (
+	"cmp"
 	"context"
 	"slices"
 
@@ -41,11 +42,17 @@ func (w *Watched) tagging(ctx context.Context, files []c.FileID, write func() er
 		w.resets(ctx, extensions.EventTagsChanged)
 		return nil
 	}
-	before := w.confirmed(ctx, files)
+	before, errBefore := w.TagsOf(ctx, files)
 	if err := write(); err != nil {
 		return err
 	}
-	w.tell(ctx, w.tagChanges(ctx, files, before, w.confirmed(ctx, files))...)
+	after, errAfter := w.TagsOf(ctx, files)
+	if err := cmp.Or(errBefore, errAfter); err != nil { // what changed is not known: read again
+		logger.Error("events: read the files' tags", "err", err)
+		w.resets(ctx, extensions.EventTagsChanged)
+		return nil
+	}
+	w.tell(ctx, w.tagChanges(ctx, files, before, after)...)
 	return nil
 }
 
@@ -76,16 +83,6 @@ func (w *Watched) tagChanges(ctx context.Context, files []c.FileID, before, afte
 		out = append(out, Change{
 			Event: extensions.EventTagsChanged, Ref: d.file, Path: paths[d.file], Added: named(d.added, names), Removed: named(d.removed, names),
 		})
-	}
-	return out
-}
-
-// confirmed is each file's confirmed tags, read at once; none when they
-// cannot be read.
-func (w *Watched) confirmed(ctx context.Context, files []c.FileID) map[c.FileID][]c.TagID {
-	out, err := w.TagsOf(ctx, files)
-	if err != nil {
-		return map[c.FileID][]c.TagID{}
 	}
 	return out
 }
