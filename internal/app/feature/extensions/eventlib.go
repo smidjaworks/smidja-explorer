@@ -43,13 +43,6 @@ func (w *Watched) listens(ctx context.Context, events ...string) bool {
 	return x != nil && x.Listening(ctx, events...)
 }
 
-// tell tells the extensions the changes.
-func (w *Watched) tell(ctx context.Context, changes ...Change) {
-	if x := w.x.Load(); x != nil {
-		x.Tell(ctx, changes)
-	}
-}
-
 // resets tells each event as a reset.
 func (w *Watched) resets(ctx context.Context, events ...string) {
 	out := make([]Change, 0, len(events))
@@ -194,27 +187,31 @@ func (w *Watched) ClaimNew(ctx context.Context, id c.FileID) ([]c.File, error) {
 	return twins, nil
 }
 
+// moves are the events a move may be told as: one out of an extension's
+// folders is a removal, one into them an addition.
+var moves = []string{extensions.EventFilesMoved, extensions.EventFilesAdded, extensions.EventFilesRemoved}
+
 // AttachFile tells a file moved outside the app: the row of the one that
 // went, now where the new one is.
 func (w *Watched) AttachFile(ctx context.Context, found, missing c.FileID) error {
-	if !w.listens(ctx, extensions.EventFilesMoved, extensions.EventFilesAdded) {
+	if !w.listens(ctx, moves...) {
 		return w.Library.AttachFile(ctx, found, missing)
 	}
-	from, to := w.path(ctx, missing), w.path(ctx, found)
+	from, to, held := w.path(ctx, missing), w.path(ctx, found), w.heldNow(ctx, []c.FileID{missing})
 	if err := w.Library.AttachFile(ctx, found, missing); err != nil {
 		return err
 	}
 	w.takeFresh(found)
-	w.tell(ctx, Change{Event: extensions.EventFilesMoved, Ref: missing, From: from, Path: to})
+	w.tell(ctx, Change{Event: extensions.EventFilesMoved, Ref: missing, From: from, Path: to, WasHeld: held[missing]})
 	return nil
 }
 
 // ResolveIdentityChoice tells the owner's choice: a move, or a new file.
 func (w *Watched) ResolveIdentityChoice(ctx context.Context, found, chosen c.FileID) error {
-	if !w.listens(ctx, extensions.EventFilesMoved, extensions.EventFilesAdded) {
+	if !w.listens(ctx, moves...) {
 		return w.Library.ResolveIdentityChoice(ctx, found, chosen)
 	}
-	from, to := w.path(ctx, chosen), w.path(ctx, found)
+	from, to, held := w.path(ctx, chosen), w.path(ctx, found), w.heldNow(ctx, []c.FileID{chosen})
 	if err := w.Library.ResolveIdentityChoice(ctx, found, chosen); err != nil {
 		return err
 	}
@@ -223,32 +220,46 @@ func (w *Watched) ResolveIdentityChoice(ctx context.Context, found, chosen c.Fil
 		w.tell(ctx, Change{Event: extensions.EventFilesAdded, Ref: found, Path: to})
 		return nil
 	}
-	w.tell(ctx, Change{Event: extensions.EventFilesMoved, Ref: chosen, From: from, Path: to})
+	w.tell(ctx, Change{Event: extensions.EventFilesMoved, Ref: chosen, From: from, Path: to, WasHeld: held[chosen]})
 	return nil
 }
 
 // MoveFile tells a file moved or renamed.
 func (w *Watched) MoveFile(ctx context.Context, id c.FileID, dir c.DirID, name string, kind c.MediaKind) error {
-	if !w.listens(ctx, extensions.EventFilesMoved) {
+	if !w.listens(ctx, moves...) {
 		return w.Library.MoveFile(ctx, id, dir, name, kind)
 	}
-	from := w.path(ctx, id)
+	from, held := w.path(ctx, id), w.heldNow(ctx, []c.FileID{id})
 	if err := w.Library.MoveFile(ctx, id, dir, name, kind); err != nil {
 		return err
 	}
-	w.tell(ctx, Change{Event: extensions.EventFilesMoved, Ref: id, From: from, Path: w.path(ctx, id)})
+	w.tell(ctx, Change{Event: extensions.EventFilesMoved, Ref: id, From: from, Path: w.path(ctx, id), WasHeld: held[id]})
 	return nil
 }
 
-// MoveDir tells a folder moved: every file below it, as a reset.
+// MoveDir tells a folder moved: every file below it, as a reset, of
+// files.removed or files.added where it left or entered an extension's
+// folders. One moved under or out of a never-send folder is told as any
+// other: a reset names nothing.
 func (w *Watched) MoveDir(ctx context.Context, id, parent c.DirID, name string) error {
+	if !w.listens(ctx, moves...) {
+		return w.Library.MoveDir(ctx, id, parent, name)
+	}
+	from := w.dirPath(ctx, id)
 	if err := w.Library.MoveDir(ctx, id, parent, name); err != nil {
 		return err
 	}
-	if w.listens(ctx, extensions.EventFilesMoved) {
-		w.resets(ctx, extensions.EventFilesMoved)
-	}
+	w.tell(ctx, Change{Event: extensions.EventFilesMoved, Reset: true, From: from, Path: w.dirPath(ctx, id)})
 	return nil
+}
+
+// dirPath is a folder's path, "" when it cannot be read.
+func (w *Watched) dirPath(ctx context.Context, id c.DirID) string {
+	d, err := w.Dir(ctx, id)
+	if err != nil {
+		return ""
+	}
+	return d.Path
 }
 
 // MarkDeleted tells files gone to the recycle bin.
@@ -281,8 +292,9 @@ func (w *Watched) removing(ctx context.Context, files []c.FileID, dirs []c.DirID
 	}
 	wide := len(dirs) > 0 || len(files) > eventCap
 	var paths map[c.FileID]string
+	var held map[c.FileID]bool
 	if !wide {
-		paths = w.paths(ctx, files)
+		paths, held = w.paths(ctx, files), w.heldNow(ctx, files)
 	}
 	if err := write(); err != nil {
 		return err
@@ -293,7 +305,7 @@ func (w *Watched) removing(ctx context.Context, files []c.FileID, dirs []c.DirID
 	}
 	out := make([]Change, 0, len(files))
 	for _, id := range files {
-		out = append(out, Change{Event: extensions.EventFilesRemoved, Ref: id, Path: paths[id], Trashed: trashed})
+		out = append(out, Change{Event: extensions.EventFilesRemoved, Ref: id, Path: paths[id], Trashed: trashed, Held: held[id]})
 	}
 	w.tell(ctx, out...)
 	return nil

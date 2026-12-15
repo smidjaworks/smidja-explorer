@@ -53,6 +53,7 @@ func (k *Core) UseExtensions() {
 		}
 	}
 	x.Give, x.FolderFiles, x.FindFiles = k.giveExtension, k.extensionFolder, k.extensionFindFiles
+	x.MayGive, x.HeldBack = k.extensionMayGive, k.extensionHeldBack
 	x.RefsIn, x.FolderIn = k.extensionRefs, k.extensionFolderIn
 	x.ChooserRows = k.extensionChooser
 	x.BridgeRead, x.CanvasTokens = k.extensionBridgeRead, extensions.Tokens(k.CanvasTokens) // the canvas and its bridge (stage 6)

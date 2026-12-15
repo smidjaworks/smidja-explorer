@@ -34,13 +34,17 @@ type FolderFiles func(ctx context.Context, scope []c.DirID, dir c.DirID) (extens
 
 // commandRun is one run of a command.
 type commandRun struct {
-	id      string // the run's UUID: batch.run
-	key     string // runKey
-	ext     c.Extension
-	m       extensions.Manifest
-	cmd     extensions.Command
+	id  string // the run's UUID: batch.run
+	key string // runKey
+	ext c.Extension
+	m   extensions.Manifest
+	cmd extensions.Command
+	// grant and scope are what the extension's row says, read again before
+	// each call and each reply's writes (access.go); needs the permissions
+	// without which no call is made.
 	grant   extensions.Grant
 	scope   []c.DirID
+	needs   []string
 	folder  *extensions.Folder
 	search  string
 	batches [][]c.FileID
@@ -62,14 +66,17 @@ type commandRun struct {
 // runFor is a run of e's hook under ctx, given what e's grant and folders
 // let it now.
 func runFor(ctx context.Context, e c.Extension, m extensions.Manifest, hook string) *commandRun {
-	return &commandRun{ext: e, m: m, grant: grantOf(e.Granted), scope: ScopeOf(e.Scope).Folders, ctx: ctx, hook: hook}
+	r := &commandRun{m: m, ctx: ctx, hook: hook}
+	r.goBy(e)
+	return r
 }
 
 // findRun is a run of source.find for reason (sourcefind.go): asked from
 // a place, or the background line's.
 func findRun(ctx context.Context, e c.Extension, m extensions.Manifest, reason string) *commandRun {
 	r := runFor(ctx, e, m, extensions.HookSourceFind)
-	r.find = &finding{reason: reason, background: reason == reasonBackground}
+	r.find, r.needs = &finding{reason: reason, background: reason == reasonBackground}, []string{extensions.PermClaim}
+	r.goBy(e) // source.find may be given the preview
 	return r
 }
 
@@ -141,9 +148,10 @@ func (x *Extensions) RunCommand(ctx context.Context, req api.ExtensionCommandRun
 		return "", err
 	}
 	r := &commandRun{
-		id: call.NewID(), key: runKey(e.ID, cmd.ID), ext: e, m: m, cmd: cmd,
-		grant: grantOf(e.Granted), scope: ScopeOf(e.Scope).Folders, search: req.Search,
+		id: call.NewID(), key: runKey(e.ID, cmd.ID), m: m, cmd: cmd,
+		needs: []string{extensions.PermCommand}, search: req.Search,
 	}
+	r.goBy(e)
 	if err := x.plan(ctx, r, req); err != nil {
 		return "", err
 	}
@@ -247,8 +255,12 @@ type answered struct {
 	rep   extensions.FilesCommandReply
 }
 
-// callBatch builds and makes one call.
+// callBatch builds and makes one call, by what the extension is allowed
+// then.
 func (x *Extensions) callBatch(r *commandRun, i int, ids []c.FileID) (answered, error) {
+	if err := x.allowed(r); err != nil {
+		return answered{}, err
+	}
 	req, err := x.request(r, i, ids)
 	if err != nil {
 		return answered{}, err

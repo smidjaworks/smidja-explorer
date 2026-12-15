@@ -49,7 +49,8 @@ func (r *commandRun) writeOf() *runWrite {
 }
 
 // answer takes in call i's reply: its tags and claims written, the last
-// call's toast, open and view kept. The writes are the extension's, in
+// call's toast, open and view kept. They go by what the extension is
+// allowed once the answer came (mayWrite). The writes are the extension's, in
 // that call (base.AsExtension), so the loop guard of the events never
 // sends them back to it.
 func (x *Extensions) answer(r *commandRun, i int, a answered) {
@@ -57,11 +58,13 @@ func (x *Extensions) answer(r *commandRun, i int, a answered) {
 	if i == len(r.batches)-1 {
 		r.last = rep
 	}
-	refs := conv.Set(conv.Map(a.given, func(f extensions.GivenFile) c.FileID { return c.FileID(f.Ref) }))
-	for _, f := range a.given {
-		r.gave = append(r.gave, c.FileID(f.Ref))
+	given := conv.Map(a.given, func(f extensions.GivenFile) c.FileID { return c.FileID(f.Ref) })
+	r.gave = append(r.gave, given...)
+	if rep.Tags == nil && len(rep.Claims) == 0 {
+		return
 	}
 	ctx := base.AsExtension(context.WithoutCancel(r.ctx), r.ext.ID, a.call) // a write is never half made
+	refs := x.mayWrite(ctx, r, given)
 	if rep.Tags != nil {
 		x.writePairs(ctx, r, refs, rep.Tags.Add, extensions.PermTagsAdd)
 		x.writePairs(ctx, r, refs, rep.Tags.Remove, extensions.PermTagsRemove)

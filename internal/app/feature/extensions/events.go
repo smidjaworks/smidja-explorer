@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/app/base"
+	"reflib/internal/conv"
 	"reflib/internal/extensions"
 
 	c "reflib/internal/contracts"
@@ -16,7 +17,9 @@ import (
 
 // The events (docs/design/extensions/hooks.md §7, step 3.3): what changed
 // in the library, sent to each extension on that asked for the event and
-// was granted it, batched per extension (eventhub.go). Nothing is kept
+// was granted it, batched per extension (eventhub.go), less what is
+// outside its folders (sight) and what the never-send rules hold back
+// (eventheld.go). Nothing is kept
 // across a quit, and nothing is told after it: a write then reads no
 // extension and starts no tool.
 
@@ -48,12 +51,23 @@ type Change struct {
 	Path    string
 	From    string // files.moved: where it was
 	Trashed bool   // files.removed: to the recycle bin, not gone by itself
-	// Added and Removed are a tags.changed change's tag names.
-	Added, Removed []string
+	// Added and Removed are a tags.changed change's tags.
+	Added, Removed []TagNamed
 	// Kind, Tag and To are a vocabulary.changed change's.
-	Kind, Tag, To string
+	Kind    string
+	Tag, To TagNamed
 	// Reset is a change too wide to name: the event says "read again".
+	// A folder's move carries its path before and after.
 	Reset bool
+	// Held is a file the never-send rules hold back: it is not told.
+	// WasHeld, a move's, that they did before it.
+	Held, WasHeld bool
+}
+
+// TagNamed is a tag a change names.
+type TagNamed struct {
+	ID   c.TagID
+	Name string
 }
 
 // eventEvery is how often an extension gets a batch at most.
@@ -80,13 +94,35 @@ type events struct {
 // closeWithin is how long the quit waits for the hubs to close.
 const closeWithin = 5 * time.Second
 
-// listener is an extension that listens: its events, its scope's folders
-// (none is every library folder), and its hub.
+// listener is an extension that listens: its events, its scope and its
+// hub.
 type listener struct {
 	id     string
 	events map[string]bool
-	scope  []string
+	scope  Scope
 	hub    *hub
+}
+
+// sight is where an extension sees changes: every library folder (all), or
+// below dirs alone. With folders named of which none is a library folder
+// now it sees nothing.
+type sight struct {
+	all  bool
+	dirs []string
+}
+
+// sightOf is the sight of a scope over the library folders as they are.
+func sightOf(s Scope, roots func() []c.Dir) sight {
+	if len(s.Folders) == 0 {
+		return sight{all: true}
+	}
+	var out sight
+	for _, d := range roots() {
+		if slices.Contains(s.Folders, d.ID) {
+			out.dirs = append(out.dirs, d.Path)
+		}
+	}
+	return out
 }
 
 // stale has the listeners built again at the next change.
@@ -124,28 +160,33 @@ func (x *Extensions) Tell(ctx context.Context, changes []Change) {
 	x.ev.mu.Lock()
 	defer x.ev.mu.Unlock()
 	x.buildListeners(ctx)
-	shown := x.shownPaths(ctx)
+	roots := x.libraryRoots(ctx)
 	for _, l := range x.ev.all {
 		if l.id == from {
 			continue
 		}
+		see := sightOf(l.scope, roots)
 		for _, ch := range changes {
-			l.tell(ch, by, from, shown)
+			l.tell(ch, see, by, from, shownPaths(roots))
 		}
 	}
 }
 
-// shownPaths names a full path as an event sends it: the library path
-// (c.LibraryPath), as a given file's path and smidja --json's. The library
-// folders are read once, at the first path asked.
-func (x *Extensions) shownPaths(ctx context.Context) func(path string) string {
-	roots := sync.OnceValue(func() []c.Dir {
+// libraryRoots are the library folders, read once, at the first ask.
+func (x *Extensions) libraryRoots(ctx context.Context) func() []c.Dir {
+	return sync.OnceValue(func() []c.Dir {
 		dirs, err := x.store.LibraryDirs(ctx)
 		if err != nil {
-			return nil // no folder known: a file is named by its name alone
+			logger.Error("events: read the library folders", "err", err)
+			return nil // no folder known: a file is named by its name alone, and one of a scope not told
 		}
 		return dirs
 	})
+}
+
+// shownPaths names a full path as an event sends it: the library path
+// (c.LibraryPath), as a given file's path and smidja --json's.
+func shownPaths(roots func() []c.Dir) func(path string) string {
 	return func(path string) string {
 		if path == "" {
 			return ""
@@ -155,50 +196,45 @@ func (x *Extensions) shownPaths(ctx context.Context) func(path string) string {
 }
 
 // tell gathers one change if l listens to it and may see it.
-func (l *listener) tell(ch Change, by, from string, shown func(string) string) {
-	if ch.Reset {
-		if l.events[ch.Event] {
-			l.hub.reset(ch.Event, by, from)
-		}
-		return
-	}
-	for _, ch := range l.scoped(ch) {
-		if l.events[ch.Event] {
-			l.hub.add(ch.Event, by, from, payload(ch, shown))
-		}
+func (l *listener) tell(ch Change, see sight, by, from string, shown func(string) string) {
+	got, ok := see.of(ch)
+	switch {
+	case !ok || !l.events[got.Event]:
+	case got.Reset:
+		l.hub.reset(got.Event, by, from)
+	default:
+		l.hub.add(got.Event, by, from, payload(got, shown))
 	}
 }
 
-// scoped is ch as l may see it: none for a file outside its scope, a move
-// out of it as a removal and one into it as an addition.
-func (l *listener) scoped(ch Change) []Change {
-	if ch.Event == extensions.EventVocabularyChanged || len(l.scope) == 0 {
-		return []Change{ch}
+// of is ch as it is seen; false for what is not: a file outside the
+// folders or held back. A move out of sight is a removal and one into it
+// an addition, a folder's as a file's.
+func (s sight) of(ch Change) (Change, bool) {
+	switch {
+	case ch.Event == extensions.EventVocabularyChanged, ch.Reset && ch.From == "":
+		return ch, true
+	case ch.Event != extensions.EventFilesMoved:
+		return ch, !ch.Held && s.sees(ch.Path)
 	}
-	if ch.Event != extensions.EventFilesMoved {
-		if l.sees(ch.Path) {
-			return []Change{ch}
-		}
-		return nil
-	}
-	was, is := l.sees(ch.From), l.sees(ch.Path)
+	was, is := !ch.WasHeld && s.sees(ch.From), !ch.Held && s.sees(ch.Path)
 	switch {
 	case was && is:
-		return []Change{ch}
+		return ch, true
 	case is:
-		return []Change{{Event: extensions.EventFilesAdded, Ref: ch.Ref, Path: ch.Path}}
+		return Change{Event: extensions.EventFilesAdded, Ref: ch.Ref, Path: ch.Path, Reset: ch.Reset}, true
 	case was:
-		return []Change{{Event: extensions.EventFilesRemoved, Ref: ch.Ref, Path: ch.From}}
+		return Change{Event: extensions.EventFilesRemoved, Ref: ch.Ref, Path: ch.From, Reset: ch.Reset}, true
 	}
-	return nil
+	return ch, false
 }
 
-// sees says whether path lies in one of l's folders.
-func (l *listener) sees(path string) bool {
-	if path == "" {
-		return false
+// sees says whether path is in sight.
+func (s sight) sees(path string) bool {
+	if s.all {
+		return true
 	}
-	return slices.ContainsFunc(l.scope, func(dir string) bool { return c.Within(path, dir) })
+	return path != "" && slices.ContainsFunc(s.dirs, func(dir string) bool { return c.Within(path, dir) })
 }
 
 // payload is ch as the event's changes name it, a file by what shown
@@ -211,11 +247,16 @@ func payload(ch Change, shown func(string) string) any {
 	case extensions.EventFilesRemoved:
 		return removedChange{Ref: ch.Ref, Path: shown(ch.Path), Trashed: ch.Trashed}
 	case extensions.EventTagsChanged:
-		return tagsChange{Ref: ch.Ref, Added: strs(ch.Added), Removed: strs(ch.Removed)}
+		return tagsChange{Ref: ch.Ref, Added: tagNamesOf(ch.Added), Removed: tagNamesOf(ch.Removed)}
 	case extensions.EventVocabularyChanged:
-		return vocabularyChange{Kind: ch.Kind, Tag: ch.Tag, To: ch.To}
+		return vocabularyChange{Kind: ch.Kind, Tag: ch.Tag.Name, To: ch.To.Name}
 	}
 	return fileChange{Ref: ch.Ref, Path: shown(ch.Path)}
+}
+
+// tagNamesOf are the tags' names; never nil.
+func tagNamesOf(tags []TagNamed) []string {
+	return strs(conv.Map(tags, func(t TagNamed) string { return t.Name }))
 }
 
 type fileChange struct {
@@ -288,7 +329,7 @@ func (x *Extensions) buildListeners(ctx context.Context) {
 	next := map[string]*listener{}
 	wants := map[string]bool{}
 	for _, e := range x.listening(ctx) {
-		l := x.listenerOf(ctx, e)
+		l := x.listenerOf(e)
 		if len(l.events) == 0 {
 			continue
 		}
@@ -336,19 +377,15 @@ func (x *Extensions) listening(ctx context.Context) []c.Extension {
 }
 
 // listenerOf is e as a listener: the events its manifest asks for and its
-// grant allows, and the paths of its scope's folders.
-func (x *Extensions) listenerOf(ctx context.Context, e c.Extension) *listener {
+// grant allows, and its scope, whose folders are read at each change
+// (sightOf), as the library may lose one meanwhile.
+func (x *Extensions) listenerOf(e c.Extension) *listener {
 	m := x.manifestOf(e)
 	grant := grantOf(e.Granted)
-	l := &listener{id: e.ID, events: map[string]bool{}}
+	l := &listener{id: e.ID, events: map[string]bool{}, scope: ScopeOf(e.Scope)}
 	for _, ev := range m.Events {
 		if p, ok := extensions.EventPermission(ev); ok && extensions.Allowed(grant, p) {
 			l.events[ev] = true
-		}
-	}
-	for _, id := range ScopeOf(e.Scope).Folders {
-		if d, err := x.store.Dir(ctx, id); err == nil {
-			l.scope = append(l.scope, d.Path)
 		}
 	}
 	return l

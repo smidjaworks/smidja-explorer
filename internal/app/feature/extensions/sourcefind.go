@@ -54,11 +54,9 @@ func hookOf(cmd extensions.Command) string {
 }
 
 // prepare fits a run to its hook point: source.find needs sources.claim
-// and takes one file a call; files.command is given no preview (a tool
-// that needs one asks smidja).
+// and takes one file a call.
 func prepare(r *commandRun) error {
 	if r.cmd.Hook != extensions.HookSourceFind {
-		r.grant = slices.DeleteFunc(slices.Clone(r.grant), func(p string) bool { return p == extensions.PermPreview })
 		return nil
 	}
 	if !extensions.Allowed(r.grant, extensions.PermClaim) {
@@ -70,7 +68,8 @@ func prepare(r *commandRun) error {
 			one = append(one, []c.FileID{id})
 		}
 	}
-	r.batches, r.find = one, &finding{reason: reasonAsked}
+	r.batches, r.find, r.needs = one, &finding{reason: reasonAsked}, append(r.needs, extensions.PermClaim)
+	r.goBy(r.ext) // source.find may be given the preview
 	return nil
 }
 
@@ -95,6 +94,9 @@ func (x *Extensions) runCalls(r *commandRun) error {
 // findOne asks the tool where one file came from and keeps its answer. A
 // file outside the scope is passed over; one held back is not sent.
 func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
+	if err := x.allowed(r); err != nil {
+		return err
+	}
 	given, err := x.given(r, ids)
 	if err != nil || len(given) == 0 {
 		return err
@@ -122,9 +124,15 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 }
 
 // keepFound keeps an answer (keepResult), whole even when the run is
-// cancelled meanwhile.
+// cancelled meanwhile; one that came after the extension was switched off,
+// or after sources.claim or the file's folder was taken back, is dropped.
 func (x *Extensions) keepFound(r *commandRun, file c.FileID, rep extensions.SourceFindReply) error {
-	n, err := x.keepResult(context.WithoutCancel(r.ctx), r, extensions.HookSourceFind, file, rep)
+	ctx := context.WithoutCancel(r.ctx)
+	if !x.mayWrite(ctx, r, []c.FileID{file})[file] || !extensions.Allowed(r.grant, extensions.PermClaim) {
+		logger.Info("what an extension found is not kept: no longer allowed", "extension", r.ext.ID, "file", file)
+		return nil
+	}
+	n, err := x.keepResult(ctx, r, extensions.HookSourceFind, file, rep)
 	if err != nil {
 		return storeError(err)
 	}

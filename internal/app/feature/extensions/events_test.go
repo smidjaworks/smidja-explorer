@@ -148,7 +148,7 @@ func TestADroppedBatchMakesTheNextAReset(t *testing.T) {
 	r := newRig(t)
 	f, _, _ := r.listened(t, 20*time.Millisecond)
 	f.Script(extensions.EventTagsChanged, exttest.Script{Status: 500})
-	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"cat"}}})
+	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []TagNamed{{1, "cat"}}}})
 	apptest.EventuallyWithin(t, slow, "the reset", func() bool {
 		return slices.ContainsFunc(sentEvents(f), func(e eventRequest) bool { return e.Reset })
 	})
@@ -169,11 +169,11 @@ func TestTheLoopGuardLeavesOutItsOwnWrites(t *testing.T) {
 	r := newRig(t)
 	f, id, _ := r.listened(t, 20*time.Millisecond)
 	own := base.AsExtension(tctx, id, "call-1")
-	r.x.Tell(own, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"own"}}})
-	r.x.Tell(FromCLI(tctx), []Change{{Event: extensions.EventTagsChanged, Ref: 2, Path: `C:\lib\b.png`, Added: []string{"hands"}}})
+	r.x.Tell(own, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []TagNamed{{1, "own"}}}})
+	r.x.Tell(FromCLI(tctx), []Change{{Event: extensions.EventTagsChanged, Ref: 2, Path: `C:\lib\b.png`, Added: []TagNamed{{1, "hands"}}}})
 	// The owner's change after them: sent in order, it comes after any
 	// batch of its own would have.
-	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 3, Path: `C:\lib\c.png`, Added: []string{"owner"}}})
+	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 3, Path: `C:\lib\c.png`, Added: []TagNamed{{1, "owner"}}}})
 	got := waitEvents(t, f, 2)
 	if len(got) != 2 || got[0].By != byCLI || len(got[0].Changes) != 1 || got[1].By != byOwner {
 		t.Errorf("events %+v", got)
@@ -184,7 +184,7 @@ func TestTheLoopGuardLeavesOutItsOwnWrites(t *testing.T) {
 // removal, one into it an addition.
 func TestTheScopeDecidesWhatIsNamed(t *testing.T) {
 	t.Parallel()
-	l := &listener{scope: []string{`C:\lib`}}
+	see := sight{dirs: []string{`C:\lib`}}
 	cases := []struct {
 		ch   Change
 		want string
@@ -194,11 +194,11 @@ func TestTheScopeDecidesWhatIsNamed(t *testing.T) {
 		{Change{Event: extensions.EventFilesMoved, From: `C:\lib\a.png`, Path: `D:\a.png`}, extensions.EventFilesRemoved},
 		{Change{Event: extensions.EventFilesMoved, From: `D:\a.png`, Path: `C:\LIB\x\a.png`}, extensions.EventFilesAdded},
 		{Change{Event: extensions.EventFilesMoved, From: `D:\a.png`, Path: `D:\b.png`}, ""},
-		{Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyMade, Tag: "cat"}, extensions.EventVocabularyChanged},
+		{Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyMade, Tag: TagNamed{1, "cat"}}, extensions.EventVocabularyChanged},
 	}
 	for _, tc := range cases {
-		got := l.scoped(tc.ch)
-		if (tc.want == "") != (len(got) == 0) || (len(got) == 1 && got[0].Event != tc.want) {
+		got, ok := see.of(tc.ch)
+		if (tc.want == "") == ok || (ok && got.Event != tc.want) {
 			t.Errorf("%+v: %+v", tc.ch, got)
 		}
 	}
@@ -271,7 +271,7 @@ func TestNothingIsToldAfterTheQuit(t *testing.T) {
 	if r.x.Listening(tctx, extensions.EventTagsChanged) {
 		t.Error("listening after the quit")
 	}
-	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"late"}}})
+	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []TagNamed{{1, "late"}}}})
 	r.x.ev.mu.Lock()
 	n := len(r.x.ev.all)
 	r.x.ev.mu.Unlock()
@@ -373,7 +373,7 @@ func TestARefusedEventCallDropsWhatWaits(t *testing.T) {
 	r.plat.mu.Lock()
 	r.plat.missing = true
 	r.plat.mu.Unlock()
-	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"cat"}}})
+	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []TagNamed{{1, "cat"}}}})
 	needs := func() bool {
 		var reach string
 		r.x.with(id, func(h *held) { reach = h.reach })

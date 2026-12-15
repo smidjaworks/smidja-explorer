@@ -74,6 +74,10 @@ func newRig(t *testing.T) *rig {
 	x.RefsIn = func(ctx context.Context, scope []c.DirID, refs []c.FileID) (shown, inScope map[c.FileID]bool, err error) {
 		return refsIn(ctx, lib, scope, refs)
 	}
+	x.MayGive = func(ctx context.Context, scope []c.DirID, files []c.FileID) (map[c.FileID]bool, error) {
+		return mayGive(ctx, x, lib, scope, files)
+	}
+	x.HeldBack = func(context.Context, []c.FileID) (map[c.FileID]bool, map[c.TagID]bool, error) { return nil, nil, nil }
 	r := &rig{x: x, lib: lib, events: events, log: log}
 	t.Cleanup(r.stop)
 	return r
@@ -89,6 +93,21 @@ func refsIn(ctx context.Context, lib *memlib.Library, scope []c.DirID, refs []c.
 		inScope[f.ID] = len(scope) == 0 || slices.Contains(scope, f.Dir)
 	}
 	return shown, inScope, err
+}
+
+// mayGive answers as the assembly's MayGive does, by what the rig's Give
+// holds back, or by the scope alone without one.
+func mayGive(ctx context.Context, x *Extensions, lib *memlib.Library, scope []c.DirID, files []c.FileID) (map[c.FileID]bool, error) {
+	if x.Give == nil {
+		_, in, err := refsIn(ctx, lib, scope, files)
+		return in, err
+	}
+	given, err := x.Give(ctx, scope, nil, files)
+	out := map[c.FileID]bool{}
+	for _, f := range given {
+		out[c.FileID(f.Ref)] = !f.Held
+	}
+	return out, err
 }
 
 // stop stops the rig's job, once: before the fakes it calls are closed

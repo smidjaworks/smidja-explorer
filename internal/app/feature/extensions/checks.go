@@ -38,9 +38,9 @@ type fieldValue struct {
 const valuesFiles = "files"
 
 // checkValues checks the values of a press against the view's forms, the
-// extension's folders being scope: the codes of those that fail, and the
-// values to send.
-func (x *Extensions) checkValues(ctx context.Context, d *dialog, scope []c.DirID, v blocks.View, req api.ExtensionAct) (checks map[string]string, values map[string]any) {
+// extension's folders being scope: the codes of those that fail, the
+// values to send, and the files those name.
+func (x *Extensions) checkValues(ctx context.Context, d *dialog, scope []c.DirID, v blocks.View, req api.ExtensionAct) (checks map[string]string, values map[string]any, named []c.FileID) {
 	checks, values = map[string]string{}, map[string]any{}
 	ck := &pressCheck{x: x, ctx: ctx, d: d, scope: scope, tags: x.tagsKnown(ctx)}
 	fields, submit := pressed(v, req)
@@ -55,7 +55,7 @@ func (x *Extensions) checkValues(ctx context.Context, d *dialog, scope []c.DirID
 		}
 	}
 	if submit {
-		return checks, values // a submit sends its form's fields alone
+		return checks, values, ck.named // a submit sends its form's fields alone
 	}
 	for name, value := range req.Values {
 		if strings.Contains(name, ".") {
@@ -67,7 +67,7 @@ func (x *Extensions) checkValues(ctx context.Context, d *dialog, scope []c.DirID
 		}
 		values[name] = value
 	}
-	return checks, values
+	return checks, values, ck.named
 }
 
 // pressed are the fields a press gives values of, and whether it is a
@@ -113,6 +113,7 @@ type pressCheck struct {
 	d     *dialog
 	scope []c.DirID
 	tags  func(names []string) map[string]bool
+	named []c.FileID // the files the values name
 }
 
 // fileID is a value as a file's ID: a whole number from 1, as JSON holds
@@ -144,6 +145,7 @@ func (ck *pressCheck) filesIn(v any) bool {
 		logger.Error("read the files of an extension's press", "extension", ck.d.ext, "err", err)
 		return false
 	}
+	ck.named = append(ck.named, refs...)
 	return !slices.ContainsFunc(refs, func(r c.FileID) bool { return !in[r] })
 }
 
@@ -202,7 +204,7 @@ func checkPattern(ext, pattern string, v any) string {
 	return api.CheckPattern
 }
 
-// checkTags checks that a tag field names tags the library has, unless it
+// knownTags checks that a tag field names tags the library has, unless it
 // may make new ones.
 func (ck *pressCheck) knownTags(field blocks.FormField, v any) string {
 	if field.Create {
@@ -220,7 +222,8 @@ func (ck *pressCheck) knownTags(field blocks.FormField, v any) string {
 	return ""
 }
 
-// checkFolder checks that a folder lies inside the extension's folders.
+// folder checks that a folder is one the extension may see, as its chooser
+// lists them.
 func (ck *pressCheck) folder(v any) string {
 	path, ok := v.(string)
 	if !ok || ck.x.FolderIn == nil {
@@ -236,20 +239,21 @@ func (ck *pressCheck) folder(v any) string {
 	return ""
 }
 
-// checkFileRef checks that a file is shown and inside the extension's
-// folders.
+// fileRef checks that a file is one the extension may be given, as its
+// chooser lists them.
 func (ck *pressCheck) fileRef(v any) string {
 	ref, ok := fileID(v)
-	if !ok || ck.x.RefsIn == nil {
+	if !ok || ck.x.MayGive == nil {
 		return api.CheckOutside
 	}
-	_, in, err := ck.x.RefsIn(ck.ctx, ck.scope, []c.FileID{ref})
+	may, err := ck.x.MayGive(ck.ctx, ck.scope, []c.FileID{ref})
 	if err != nil {
 		logger.Error("read a file of an extension's form", "extension", ck.d.ext, "err", err)
 	}
-	if !in[ref] {
+	if !may[ref] {
 		return api.CheckOutside
 	}
+	ck.named = append(ck.named, ref)
 	return ""
 }
 
