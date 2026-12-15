@@ -316,7 +316,7 @@ func (x *Extensions) bridgeWrite(ctx context.Context, d *dialog, e c.Extension, 
 		return 0, &BridgeFailure{canvas.CodeNotFound, "a write names only the files the place was given"}
 	}
 	w := x.actWrite(context.WithoutCancel(ctx), d, e, x.manifestOf(e), d.current(), op.Name, acted{call: id, rep: rep})
-	out.Written, out.Refused = x.writtenOf(w)
+	out.Written, out.Refused = w.written(), w.refused
 	n := out.Written.Files + out.Written.Claims
 	if n == 0 && len(out.Refused) > 0 && out.Refused[0].Permission != "" {
 		out.Permission = out.Refused[0].Permission
@@ -329,29 +329,31 @@ func (x *Extensions) bridgeWrite(ctx context.Context, d *dialog, e c.Extension, 
 // CanvasCall asks the extension's own tool (canvas.call) for a component
 // of the place's view, with the place's files, and hands its reply back.
 // The tool's error and a call that failed are the reply's error, with the
-// tool's code as the message's start.
+// tool's code as the message's start. A call refused before it leaves is
+// in the call log with its code.
 func (x *Extensions) CanvasCall(ctx context.Context, req api.ExtensionCanvasCall) (api.ExtensionBridgeReply, error) {
 	out := emptyReply()
 	d, e, err := x.canvasPlace(ctx, req.Shown)
 	if err != nil {
 		return out, err
 	}
-	if err := x.canvasCallable(d, e, req); err != nil {
+	refused := func(err error) (api.ExtensionBridgeReply, error) {
 		bridgeFailed(&out, err)
 		x.logCall(Call{At: x.now(), Extension: e.ID, Hook: extensions.HookCanvasCall, ID: call.NewID(), Result: bridgeResult(out), Sent: int64(len(req.Payload))})
 		return out, nil
 	}
+	if err := x.canvasCallable(d, e, req); err != nil {
+		return refused(err)
+	}
 	land, ok := d.fly()
 	if !ok {
-		bridgeFailed(&out, &BridgeFailure{canvas.CodeLimit, "8 calls are under way"})
-		return out, nil
+		return refused(&BridgeFailure{canvas.CodeLimit, "8 calls are under way"})
 	}
 	defer land()
 	ctx, cancel := pressContext(ctx, d)
 	defer cancel()
 	if err := x.stillGiven(ctx, d, e); err != nil {
-		bridgeFailed(&out, &BridgeFailure{canvas.CodeNotFound, "the place's file is no longer given"})
-		return out, nil
+		return refused(&BridgeFailure{canvas.CodeNotFound, "the place's file is no longer given"})
 	}
 	refs := d.picked()
 	data := extensions.CanvasCallRequest{Component: req.Component, Name: req.Name, Payload: req.Payload, Refs: refs}
@@ -370,8 +372,7 @@ func (x *Extensions) CanvasCall(ctx context.Context, req api.ExtensionCanvasCall
 // extension added by address: canvas.call's request then names no
 // component, and the call goes to that extension's own tool, as every
 // canvas's does), the name is a name of at most canvas.MaxName characters
-// and the payload within its limit. A call refused here is in the call log
-// with its code.
+// and the payload within its limit.
 func (x *Extensions) canvasCallable(d *dialog, e c.Extension, req api.ExtensionCanvasCall) error {
 	if !slices.Contains(x.manifestOf(e).Hooks, extensions.HookCanvasCall) {
 		return &BridgeFailure{canvas.CodeInvalid, "the extension does not serve canvas.call"}

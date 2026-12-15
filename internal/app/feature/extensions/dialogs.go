@@ -325,12 +325,12 @@ func (k *refsKnown) answer(of map[c.FileID]bool) func([]int64) map[int64]bool {
 // name, as a reply's tags are matched. The tags are read once, at the
 // first ask, for all the asks of the func given.
 func (x *Extensions) tagsKnown(ctx context.Context) func(names []string) map[string]bool {
-	w := &runWrite{}
 	var once sync.Once
+	var known map[string][]c.Tag
 	var err error
 	return func(names []string) map[string]bool {
 		once.Do(func() {
-			if err = x.readNames(ctx, w); err != nil {
+			if known, err = x.tagNames(ctx); err != nil {
 				logger.Error("read the tags for an extension's view", "err", err)
 			}
 		})
@@ -339,7 +339,7 @@ func (x *Extensions) tagsKnown(ctx context.Context) func(names []string) map[str
 			return out
 		}
 		for _, n := range names {
-			out[n] = len(w.names[tagkey.Alias(n)]) > 0
+			out[n] = len(known[tagkey.Alias(n)]) > 0
 		}
 		return out
 	}

@@ -93,7 +93,7 @@ Replies of `files.command` and `action` may write tags; `action` may also keep c
 | By name | `{"add": [{"refs": [int], "names": [string]}], "remove": [...]}`; at most 5,000 pairs a reply |
 | Names the library has | A name is matched as the library matches one (its other names too); a name the vocabulary lacks is made only under `add` when the manifest's `tags` declares it, else refused (`unknown_tag`; its closest names, as for MCP, [0028](../../adr/0028-command-line-and-mcp-server.md), are not given yet); the rest is written; the toast says what was refused |
 | Files the call named | A ref the call did not give (or out of scope) is refused; a tool cannot tag what it was not shown |
-| Granted | `tags.add` for `add`, `tags.remove` for `remove`; else `denied`, naming the permission |
+| Granted | `tags.add` for `add`, `tags.remove` for `remove`; else `denied`, naming the permission, and in the call log under the call's ID |
 | One step of undo | Named "<extension>: <command or action's label>"; counts marked (0051) |
 | Before the view | Writes are made before a `view` or `patch` of the same reply is drawn, so the view may show them |
 | Toast | "Source lookup added 3 tags to 12 files", with Undo |

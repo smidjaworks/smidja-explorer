@@ -420,8 +420,8 @@ The reply `ok` holds one or more of these; `view`, `patch` and `close` exclude o
 | `tags` | As `files.command`'s; one step of undo named "<extension>: <action's label>" |
 | `claims` | `{"ref", "claims": [Claim]}`: as `source.find`'s, saved for that file (Use this source) |
 | `open` | `{"search"}` or `{"file"}` |
-| `data` | Handed to the place's canvas ([§10.3](#103-canvas)) |
-| `run` | A hook point the app runs on the place's files with what the permissions give (`source.find`), then the place is shown again |
+| `data` | Handed to the place's canvas ([§10.3](#103-canvas)), beside any other of these |
+| `run` | A hook point the app runs on the place's files with what the permissions give (`source.find`), then the place is shown again, in place of a `view` or `patch` beside it. One the app does not take (elsewhere than the viewer's part, a hook point not served, `sources.claim` not granted, which is told as a refusal) leaves the rest of the reply as it is |
 | `errors` | `{"<form>.<field>": text}`: shown under those fields, the typed values kept ([components §11](extensions/components.md#11-changing-a-view)) |
 
 While an action waits, its control shows the system's busy state; the rest of the view stays usable.
@@ -480,7 +480,7 @@ As built (stage 6): a reply's `error` is one code, `denied`, `not_found`, `limit
 
 ## 11. Results and the pipeline
 
-- **`extension_results`** keeps each `source.find` answer (and an action's `claims`): file, extension, hook point, the extension's version, the claims, when.
+- **`extension_results`** keeps each `source.find` answer, and the `claims` of a `files.command`'s and an action's reply, each under its own hook point: file, extension, hook point, the extension's version, the claims, when.
 - **In the sources**: the sources pass reads a file's results (`Reader.Extra`) and adds them to `Derive` as `Input.Extra`, model `<id>@<version>`. The extension's evidence is one row a file of producer `extension` (`c.ProducerExtension`), not one of `c.SourceProducers`, so `SaveSourceRead` never touches it; the reads' version folds in each extension's `id@version` (`sources.VersionWith`), so adding, updating or removing one has the library read again.
 - **Weight**: trust rank 3 in the merge ([0012](../adr/0012-evidence-and-merge-pipeline.md)); a claim's confidence is capped at 0.75, below a sidecar's 0.8, unless the owner raises the cap for that extension (at most 0.9; the row's `cap`, with no control for it yet). A site settles by `sites.Combine` with the other claims, as today.
 - **Sites**: a claim's `site` must be in the site list; otherwise the site is found from `postURL` (`sites.OnSite`); otherwise the claim keeps its post address and artist with no site, shown as a link.

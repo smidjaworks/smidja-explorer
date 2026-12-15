@@ -104,6 +104,17 @@ function checkNumber(field: FormField, v: FieldValue): FieldProblem | null {
   return onStep(n, field) ? null : { code: "step", step: field.step ?? 1 };
 }
 
+/** The limit of a field a number did not keep, as Go names it ("range"): both its ends, or the one it has. */
+export function rangeOf(field: FormField): FieldProblem {
+  const { min, max } = field;
+  if (min !== undefined && max !== undefined) return { code: "range", min, max };
+  if (min !== undefined) return { code: "atLeast", min };
+  return max !== undefined ? { code: "atMost", max } : { code: "number" };
+}
+
+/** The most tags a tag field takes. */
+export const mostTags = (field: FormField): number => Math.min(field.max ?? MOST_TAGS, MOST_TAGS);
+
 /** The check of a text's length, in characters. */
 function checkLength(field: FormField, v: FieldValue): FieldProblem | null {
   const most = field.maxLength;
@@ -112,7 +123,7 @@ function checkLength(field: FormField, v: FieldValue): FieldProblem | null {
 
 /** The check of a tag field's count. */
 function checkTags(field: FormField, v: FieldValue): FieldProblem | null {
-  const most = Math.min(field.max ?? MOST_TAGS, MOST_TAGS);
+  const most = mostTags(field);
   return isNames(v) && v.length > most ? { code: "tags", count: most } : null;
 }
 

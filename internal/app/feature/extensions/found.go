@@ -37,14 +37,14 @@ func (x *Extensions) AskAgain(ctx context.Context, id string, file c.FileID) (in
 		return 0, errDenied(id, extensions.PermClaim)
 	}
 	err = x.findOne(r, []c.FileID{file})
-	x.readAgain(r)
+	x.readAgain(ctx, r.replyWriter)
 	if _, refusal := failureOf(err); refusal != nil {
 		return 0, refusal
 	}
 	if err != nil {
 		return 0, errUnreachable(err)
 	}
-	if r.files == 0 {
+	if r.sent == 0 {
 		return 0, errNoFiles(id, "")
 	}
 	return r.find.found, nil

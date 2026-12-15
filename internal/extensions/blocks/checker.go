@@ -39,7 +39,8 @@ type checker struct {
 	problems  []extensions.Problem
 	ids       map[string]bool
 	count     int
-	primary   bool
+	primary   bool // the view has its one primary button
+	notices   int  // the tool's notices, those of the app's own apart
 	imageText int
 	images    int
 }

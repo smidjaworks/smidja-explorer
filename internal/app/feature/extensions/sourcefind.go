@@ -69,7 +69,6 @@ func prepare(r *commandRun) error {
 		}
 	}
 	r.batches, r.find, r.needs = one, &finding{reason: reasonAsked}, append(r.needs, extensions.PermClaim)
-	r.goBy(r.ext) // source.find may be given the preview
 	return nil
 }
 
@@ -120,7 +119,7 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 		Hook: extensions.HookSourceFind, Data: extensions.SourceFindRequest{File: file, Reason: r.find.reason}, Background: r.find.background,
 	}
 	rep, err := Do[extensions.SourceFindRequest, extensions.SourceFindReply](r.ctx, x, r.ext.ID, in, 1)
-	r.files++
+	r.sent++
 	if sent(err) {
 		x.recordGiven(r.ctx, r.ext.ID, given)
 	}
@@ -140,11 +139,11 @@ func (x *Extensions) keepFound(r *commandRun, file c.FileID, rep extensions.Sour
 	ctx := context.WithoutCancel(r.ctx)
 	x.writing.RLock()
 	defer x.writing.RUnlock()
-	if !x.mayWrite(ctx, r, []c.FileID{file})[file] || !extensions.Allowed(r.grant, extensions.PermClaim) {
+	if !x.mayWrite(ctx, r.replyWriter, []c.FileID{file})[file] || !extensions.Allowed(r.grant, extensions.PermClaim) {
 		logger.Info("what an extension found is not kept: no longer allowed", "extension", r.ext.ID, "file", file)
 		return nil
 	}
-	n, err := x.keepResult(ctx, r, extensions.HookSourceFind, file, rep)
+	n, err := x.keepResult(ctx, r.replyWriter, file, rep)
 	if err != nil {
 		return &fileError{storeError(err)}
 	}

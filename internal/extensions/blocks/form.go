@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 // fieldKinds check a form field of each kind, its settings and its value;
@@ -168,9 +169,9 @@ func boolField(c *checker, p string, f *FormField) bool {
 }
 
 func tagField(c *checker, p string, f *FormField) bool {
-	limit := 50
+	limit := MaxTags
 	if f.Max != nil {
-		limit = int(clamp(c, p+".max", *f.Max, 1, 50))
+		limit = int(clamp(c, p+".max", *f.Max, 1, MaxTags))
 		m := float64(limit)
 		f.Max = &m
 	}
@@ -194,11 +195,23 @@ func tagField(c *checker, p string, f *FormField) bool {
 	return true
 }
 
-var relPath = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_./-]*$`)
+// maxFolderPath is the most characters of a folder field's value.
+const maxFolderPath = 1024
+
+// folderPath says whether s is a path from a library folder's name down,
+// by the names a folder may have: any characters but control ones and a
+// backslash, no part empty, "." or "..". Whether the folder is there, and the
+// extension's to see, is asked when the value is sent.
+func folderPath(s string) bool {
+	if utf8.RuneCountInString(s) > maxFolderPath || s != clean(s, false) || strings.Contains(s, `\`) {
+		return false
+	}
+	return !slices.ContainsFunc(strings.Split(s, "/"), func(part string) bool { return part == "" || part == "." || part == ".." })
+}
 
 func folderField(c *checker, p string, f *FormField) bool {
 	s, ok := value[string](c, p, f)
-	if ok && (len(s) > 260 || !relPath.MatchString(s) || slices.Contains(strings.Split(s, "/"), "..")) {
+	if ok && !folderPath(s) {
 		c.problem(p+".value", "not a path inside the library folder; dropped")
 		f.Value = nil
 	}

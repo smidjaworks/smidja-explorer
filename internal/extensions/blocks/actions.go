@@ -2,6 +2,9 @@ package blocks
 
 import "encoding/json"
 
+// primaryVariant is the filled button, one a view.
+const primaryVariant = "primary"
+
 // action checks an action item; false leaves it out. row: a list's or a
 // table's row, the only place for iconOnly and keys.
 func (c *checker) action(p string, a *Action, row bool) bool {
@@ -9,7 +12,7 @@ func (c *checker) action(p string, a *Action, row bool) bool {
 		return false
 	}
 	a.Label = c.text(p+".label", a.Label, 60, false)
-	a.Variant = c.enum(p+".variant", a.Variant, "primary", "secondary", "danger", "plain")
+	a.Variant = c.enum(p+".variant", a.Variant, primaryVariant, "secondary", "danger", "plain")
 	a.Icon = c.icon(p+".icon", a.Icon)
 	a.Why = c.text(p+".why", a.Why, 200, false)
 	if !row && (a.IconOnly || a.Keys != "") {
@@ -43,7 +46,7 @@ func (c *checker) oneAction(p string, a *Action) *Action {
 
 // onePrimary keeps the view's first primary; a later one is drawn secondary.
 func (c *checker) onePrimary(p string, a *Action) {
-	if a.Variant != "primary" {
+	if a.Variant != primaryVariant {
 		return
 	}
 	if c.primary {
@@ -67,7 +70,7 @@ func (c *checker) actions(p string, xs []Action, maxLen int, row bool) []Action 
 		switch {
 		case !row:
 			c.onePrimary(ip, a)
-		case a.Variant == "primary" && !first:
+		case a.Variant == primaryVariant && !first:
 			c.problem(ip+".variant", "only a row's first action may be primary; drawn secondary")
 			a.Variant = "secondary"
 		}

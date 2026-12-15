@@ -15,7 +15,7 @@ import (
 )
 
 // The claims of source.find (step 2.3; docs/design/extensions.md §11),
-// and those a files.command reply makes (step 3.2): checked when they
+// and those a files.command's or an action's reply makes: checked when they
 // come, kept as the extension's results in one shape (keepResult), read
 // by the sources' pass as sources.Extra, and written as the extension's
 // evidence for the merge.
@@ -44,43 +44,44 @@ func checkClaims(in []extensions.Claim) []extensions.Claim {
 	return out
 }
 
-// keepResult keeps the answer rep of hook (source.find, or a
-// files.command reply's claims) about file, for the run r: its claims
+// keepResult keeps the answer rep of w's hook point (source.find's, or
+// the claims of a files.command's or an action's reply) about file: its claims
 // checked (checkClaims) and stored as a source.find reply stamped with the
-// version of the manifest the run goes by, the extension's evidence of
-// the file written with its claims at either hook, and the file queued
-// for its sources to be read again when the run ends. It gives how many
+// version of the manifest w goes by, the extension's evidence of
+// the file written with its claims at every hook, and the file queued
+// for its sources to be read again (readAgain). It gives how many
 // claims were kept.
-func (x *Extensions) keepResult(ctx context.Context, r *commandRun, hook string, file c.FileID, rep extensions.SourceFindReply) (int, error) {
+func (x *Extensions) keepResult(ctx context.Context, w *replyWriter, file c.FileID, rep extensions.SourceFindReply) (int, error) {
 	rep.Claims = checkClaims(rep.Claims)
 	payload, err := json.Marshal(rep)
 	if err != nil {
 		return 0, err
 	}
-	res := c.ExtensionResult{File: file, Extension: r.ext.ID, Hook: hook, Version: r.m.Version, Payload: payload, At: x.now()}
+	res := c.ExtensionResult{File: file, Extension: w.ext.ID, Hook: w.hook, Version: w.m.Version, Payload: payload, At: x.now()}
 	if err := x.store.PutExtensionResult(ctx, res); err != nil {
 		return 0, err
 	}
 	extra, err := x.evidenceExtra(ctx, res)
 	if err == nil {
-		err = x.writeEvidence(ctx, r.ext.ID, file, extra)
+		err = x.writeEvidence(ctx, w.ext.ID, file, extra)
 	}
 	if err != nil {
 		return 0, err
 	}
-	r.reread = append(r.reread, file)
+	w.reread = append(w.reread, file)
 	return len(rep.Claims), nil
 }
 
 // claimsHook says whether a result of hook holds claims: source.find's,
-// or those of a files.command reply.
+// or those of a files.command's or an action's reply (a canvas's write is an
+// action's).
 func claimsHook(hook string) bool {
-	return hook == extensions.HookSourceFind || hook == extensions.HookFilesCommand
+	return hook == extensions.HookSourceFind || hook == extensions.HookFilesCommand || hook == extensions.HookAction
 }
 
 // evidenceExtra is the result res as the sources weigh it, with the
-// claims of its extension's result of the file at the other hook: the
-// extension's one row of evidence of the file holds both.
+// claims of its extension's results of the file at the other hooks: the
+// extension's one row of evidence of the file holds them all.
 func (x *Extensions) evidenceExtra(ctx context.Context, res c.ExtensionResult) (sources.Extra, error) {
 	out := extraOf(res)
 	all, err := x.store.ExtensionResultsFor(ctx, []c.FileID{res.File})
@@ -95,11 +96,11 @@ func (x *Extensions) evidenceExtra(ctx context.Context, res c.ExtensionResult) (
 	return out, nil
 }
 
-// readAgain has the sources of the files whose results the run kept read
-// again, the run cancelled or not.
-func (x *Extensions) readAgain(r *commandRun) {
-	if len(r.reread) > 0 && x.Reread != nil {
-		x.Reread(context.WithoutCancel(r.ctx), slices.Compact(slices.Sorted(slices.Values(r.reread))))
+// readAgain has the sources of the files whose results w kept read again,
+// ctx cancelled or not.
+func (x *Extensions) readAgain(ctx context.Context, w *replyWriter) {
+	if len(w.reread) > 0 && x.Reread != nil {
+		x.Reread(context.WithoutCancel(ctx), slices.Compact(slices.Sorted(slices.Values(w.reread))))
 	}
 }
 
@@ -164,7 +165,7 @@ func extraOf(r c.ExtensionResult) sources.Extra {
 }
 
 // Extra are the extensions' claims of the files, kept as their results of
-// source.find and of files.command, by file: what the sources' pass
+// source.find, files.command and action, by file: what the sources' pass
 // weighs (sources.Reader's Extra), each at the default cap.
 func (x *Extensions) Extra(ctx context.Context, files []c.FileID) (map[c.FileID][]sources.Extra, error) {
 	results, err := x.store.ExtensionResultsFor(ctx, files)
