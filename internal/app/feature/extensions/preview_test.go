@@ -247,6 +247,25 @@ func TestThePreviewLineAsksEachFileOnce(t *testing.T) {
 	}
 }
 
+// A pass too short for its line to be sent still ends with the UI told, so
+// the counts on the extension's page are read once all is answered.
+func TestTheEndOfAPreviewPassIsTold(t *testing.T) {
+	t.Parallel()
+	r := newPreviewRig(t, exttest.Previewer(), true)
+	must(t, r.x.Switch(tctx, r.id, true))
+	var atLast atomic.Int32
+	emit := r.x.b.Emit
+	r.x.b.Emit = func(name string, data any) {
+		if name == api.EvExtensionsChanged {
+			atLast.Store(int32(len(r.kept.Files(r.id))))
+		}
+		emit(name, data)
+	}
+	r.x.Job().Start()
+	r.caughtUp(t, 1)
+	apptest.EventuallyWithin(t, slow, "the UI told with both files answered", func() bool { return atLast.Load() == 2 })
+}
+
 // The tool's word that there is none is an answer: kept, not asked again;
 // an answer that is not one passes the file over, with nothing kept.
 func TestWhatThePreviewLineKeeps(t *testing.T) {

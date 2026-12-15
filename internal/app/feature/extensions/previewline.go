@@ -167,6 +167,7 @@ func (x *Extensions) previewPass(ctx context.Context, s *previewState, todo []c.
 		}
 	}
 	s.line.Progress(done, done)
+	x.tell(nil) // a short pass can end before its line was ever sent: the counts are read again
 }
 
 // askPreviews asks about files at once: again are those to ask about again

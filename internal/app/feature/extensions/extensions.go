@@ -243,6 +243,11 @@ func (x *Extensions) AllOn(ctx context.Context) (bool, error) {
 func (x *Extensions) changed(notice *api.ExtensionNotice) {
 	x.ev.stale()
 	x.kickLines()
+	x.tell(notice)
+}
+
+// tell has the UI read the extensions again, with notice when there is one.
+func (x *Extensions) tell(notice *api.ExtensionNotice) {
 	x.revs.Send(x.b.Emit, api.EvExtensionsChanged, func(rev api.Rev) (any, bool) {
 		return api.ExtensionsChanged{Rev: rev, Notice: notice}, true
 	})
