@@ -224,6 +224,9 @@ func (h *hub) sendAll(queue []*batch) (left []*batch, err error) {
 // send makes one batch's call with the next seq, retried in the
 // background by the client.
 func (h *hub) send(b *batch) error {
+	if !h.x.grantedEvent(h.ctx, h.id, b.event) {
+		return nil // taken back while the batch waited
+	}
 	h.mu.Lock()
 	h.seq++
 	req := eventRequest{Event: b.event, Seq: h.seq, Reset: b.reset, By: b.by, Extension: b.from}

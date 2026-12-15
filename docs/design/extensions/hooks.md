@@ -76,7 +76,7 @@ Every hook point that names files gives each as one object: the public `File` of
 | `preview` | `file.preview` | The same, at most 2,048 px, made by the worker on demand (slower: asked only by the hook points that say so) |
 | `fullPath`, `fileURL` | `file.path` | The path on disk and its `file:///` address |
 
-A file outside the extension's scope ([design §4.2](../extensions.md#42-permissions)) is never given or named; a file the never-send rules hold back is given as its `ref` and `kind` alone, with `"held": true`, so the tool can say why it has nothing. What each call gave is recorded in Sent, per file, with the permissions used.
+A file outside the extension's scope ([design §4.2](../extensions.md#42-permissions)) is never given or named; a file the never-send rules hold back is given as its `ref` and `kind` alone, with `"held": true`, so the tool can say why it has nothing. Both are asked again for each call of a run and for each reply's writes, with the permissions as they are then. What each call gave is recorded in Sent, per file, with the permissions used.
 
 Which parts a hook point fills: `source.find` all granted; `files.command` all granted but `preview` (a command of 500 files would make 500 previews; a tool that needs one asks with `smidja preview`); `view` and `action` all granted for the place's one file, facts alone for more; events none (refs only, [§7](#7-events)).
 
@@ -232,7 +232,7 @@ A file event's `path`, `from` and `to` are the file's library path, as a given f
 | `reset` | True instead of `changes` when more than 2,000 changes came in one batch, or batches were dropped: "read again what you need" |
 | `by` | `owner` (the window), `cli` (the command line, `smidja`), `mcp`, `scan` (found on disk), `job` (the app's own work), or `extension` with `"extension": "<id>"` for another one's write |
 
-**Scope**: a file outside the extension's scope is never named; a move out of scope is sent as `files.removed`, a move into it as `files.added`.
+**Scope**: a file outside the extension's scope is never named; a move out of scope is sent as `files.removed`, a move into it as `files.added`, also to an extension that does not listen to `files.moved`. What the never-send rules hold back, or the window hides as NSFW, is out of scope in the same way: the file is not named, nor is a never-send tag. When the rules cannot be read the event is a `reset`.
 
 ### 7.3 Delivery
 

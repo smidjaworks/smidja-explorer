@@ -44,7 +44,8 @@ type RefsIn func(ctx context.Context, scope []c.DirID, refs []c.FileID) (shown, 
 
 // FolderIn says whether a folder, as a form's folder field names it (the
 // path from its library folder's name down), is a folder of the library
-// inside the extension's scope. Set by the assembly; nil says no.
+// the extension may see: inside its scope, not hidden, not under a
+// never-send folder. Set by the assembly; nil says no.
 type FolderIn func(ctx context.Context, scope []c.DirID, path string) (bool, error)
 
 // dialog is a view kept for its dialog, or for a place shown.

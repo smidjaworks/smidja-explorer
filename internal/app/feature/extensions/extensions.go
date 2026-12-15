@@ -71,6 +71,10 @@ type Extensions struct {
 	// by the assembly; nil gives no file.
 	Give        Give
 	FolderFiles FolderFiles
+	// MayGive and HeldBack say what may be given and told now (access.go):
+	// set by the assembly; nil gives nothing and holds every file.
+	MayGive  MayGive
+	HeldBack HeldBack
 	// FindFiles are the files a background line asks about (step 3.4):
 	// set by the assembly; nil asks about none.
 	FindFiles FindFiles

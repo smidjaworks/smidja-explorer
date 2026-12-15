@@ -191,7 +191,7 @@ func (x *Extensions) giveShown(ctx context.Context, d *dialog, e c.Extension) ([
 	}
 	grant := grantOf(e.Granted)
 	if !d.place.WantsPreview {
-		grant = slices.DeleteFunc(slices.Clone(grant), func(p string) bool { return p == extensions.PermPreview })
+		grant = withoutPreview(grant)
 	}
 	given, err := x.Give(ctx, ScopeOf(e.Scope).Folders, grant, []c.FileID{d.file})
 	if err != nil || len(given) == 0 || given[0].Held {
@@ -205,21 +205,23 @@ func (x *Extensions) giveShown(ctx context.Context, d *dialog, e c.Extension) ([
 	return given[:1], nil
 }
 
-// stillGiven gives the viewer's file to a place's press again, as the
-// grant, the never-send rules and the extension's folders let it now: a
-// press about a file no longer given is refused, nothing sent. Another
-// place's press needs no file.
+// stillGiven says whether the viewer's file may still be given to a
+// place's press, by the never-send rules and the extension's folders now
+// (MayGive; nothing is made of the file): a press about a file no longer
+// given is refused, nothing sent. Another place's press needs no file.
 func (x *Extensions) stillGiven(ctx context.Context, d *dialog, e c.Extension) error {
 	if d.in != blocks.PlaceViewer {
 		return nil
 	}
-	given, err := x.giveShown(ctx, d, e)
+	ok, err := x.mayBeGiven(ctx, e, d.file)
 	if err != nil {
 		return err
 	}
-	if len(given) == 0 || given[0].Held {
+	if !ok {
+		d.setFiles(nil, nil) // no longer the place's: neither named nor written
 		return errNoFiles(e.ID, d.place.ID)
 	}
+	d.setFiles([]int64{int64(d.file)}, []c.FileID{d.file})
 	return nil
 }
 

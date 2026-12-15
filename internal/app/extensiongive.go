@@ -28,7 +28,7 @@ import (
 // giveExtension builds the given files of ids for an extension of scope
 // and grant, in the order of ids.
 func (k *Core) giveExtension(ctx context.Context, scope []c.DirID, grant extensions.Grant, ids []c.FileID) ([]extensions.GivenFile, error) {
-	s, err := k.scope(ctx, false)
+	s, err := k.extensionScope(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -46,6 +46,77 @@ func (k *Core) giveExtension(ctx context.Context, scope []c.DirID, grant extensi
 	}
 	g := &giving{k: k, s: s, grant: grant, free: conv.Set(free), pass: sources.Reader{Lib: k.Lib, Files: k.Files}.NewPass()}
 	return g.files(ctx, ids, conv.Set(inScope))
+}
+
+// extensionScope is what extensions see: the assistants' scope, and, as
+// for them, nothing the window does not show marked NSFW, whatever the
+// never-send rules say (ADR 0072).
+func (k *Core) extensionScope(ctx context.Context) (*assistantScope, error) {
+	s, err := k.scope(ctx, false)
+	if err != nil || !k.HidesNsfw() {
+		return s, err
+	}
+	return s, s.withoutNsfw(ctx)
+}
+
+// extensionMayGive answers which of ids an extension of scope may be given
+// now (extensions.MayGive): giveExtension's files not held back, with
+// nothing made of them.
+func (k *Core) extensionMayGive(ctx context.Context, scope []c.DirID, ids []c.FileID) (map[c.FileID]bool, error) {
+	s, err := k.extensionScope(ctx)
+	if err != nil || len(ids) == 0 {
+		return nil, err
+	}
+	dirs, some := extensionDirs(s, scope)
+	if !some {
+		return nil, nil // none of its folders is a library folder now
+	}
+	free, err := k.Lib.QueryIDs(ctx, withOnly(s.limited(c.Query{Dirs: dirs, Recursive: true}), ids))
+	return conv.Set(free), err
+}
+
+// extensionHeldBack answers which of ids no extension is told of
+// (extensions.HeldBack), whatever its folders, and the tags never named. A
+// file missing on disk is judged as it was before it went.
+func (k *Core) extensionHeldBack(ctx context.Context, ids []c.FileID) (map[c.FileID]bool, map[c.TagID]bool, error) {
+	s, err := k.extensionScope(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(ids) == 0 {
+		return nil, s.tags, nil
+	}
+	held := conv.Set(ids)
+	for _, missing := range []bool{false, true} {
+		q := withOnly(s.limited(c.Query{}), ids)
+		q.Missing = missing
+		free, err := k.Lib.QueryIDs(ctx, q)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, id := range free {
+			delete(held, id)
+		}
+	}
+	return held, s.tags, nil
+}
+
+// neverUnder says whether a folder is a never-send folder or lies below
+// one.
+func (s *assistantScope) neverUnder(ctx context.Context, d c.Dir) (bool, error) {
+	for up := d; len(s.never) > 0; {
+		if slices.Contains(s.never, up.ID) {
+			return true, nil
+		}
+		if up.Parent == 0 {
+			return false, nil
+		}
+		var err error
+		if up, err = s.k.Lib.Dir(ctx, up.Parent); err != nil {
+			return false, noRowIsNone(err)
+		}
+	}
+	return false, nil
 }
 
 // withOnly is q kept to ids.
@@ -167,9 +238,10 @@ func fileURL(path string) string {
 }
 
 // extensionFolder is a folder as a folder command gives it, and the files
-// under it within the scope, in path order.
+// under it within the scope, in path order. A never-send folder, or one
+// below it, is not named.
 func (k *Core) extensionFolder(ctx context.Context, scope []c.DirID, dir c.DirID) (extensions.Folder, []c.FileID, error) {
-	s, err := k.scope(ctx, false)
+	s, err := k.extensionScope(ctx)
 	if err != nil {
 		return extensions.Folder{}, nil, err
 	}
@@ -179,7 +251,11 @@ func (k *Core) extensionFolder(ctx context.Context, scope []c.DirID, dir c.DirID
 	}
 	root, ok := s.rootOf(d.Path)
 	dirs, _ := extensionDirs(s, scope) // none when nothing is in scope
-	if !ok || !slices.Contains(dirs, root.ID) || s.noNsfw && d.NsfwBy != 0 {
+	never, err := s.neverUnder(ctx, d)
+	if err != nil {
+		return extensions.Folder{}, nil, err
+	}
+	if !ok || never || !slices.Contains(dirs, root.ID) || s.noNsfw && d.NsfwBy != 0 {
 		return extensions.Folder{}, nil, errOutsideScope(d.Path)
 	}
 	under, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir}, Recursive: true, InLibrary: true})

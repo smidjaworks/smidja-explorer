@@ -50,7 +50,7 @@ func (x *Extensions) Act(ctx context.Context, req api.ExtensionAct) (api.Extensi
 	ctx, cancel := pressContext(ctx, d)
 	defer cancel()
 	scope, view := ScopeOf(e.Scope).Folders, d.current()
-	checks, values := x.checkValues(ctx, d, scope, view, req)
+	checks, values, named := x.checkValues(ctx, d, scope, view, req)
 	if len(checks) > 0 {
 		out.Checks = checks
 		return out, nil
@@ -59,6 +59,9 @@ func (x *Extensions) Act(ctx context.Context, req api.ExtensionAct) (api.Extensi
 		return out, err
 	}
 	a, err := x.callAction(ctx, d, view, pressOf(view, req), values)
+	if sent(err) {
+		x.recordNamed(ctx, d, named)
+	}
 	if err != nil {
 		return out, actFailed(&out, err)
 	}
@@ -189,7 +192,7 @@ func (x *Extensions) actWrite(ctx context.Context, d *dialog, e c.Extension, m e
 	r := runFor(ctx, e, m, extensions.HookAction)
 	r.id, r.key, r.cmd = a.call, d.key, extensions.Command{ID: d.cmd.ID, Label: extensions.Localised{Text: en}}
 	named := writeRefs(a.rep)
-	given := x.inScopeNow(ctx, e.ID, slices.DeleteFunc(slices.Clone(named), func(f c.FileID) bool { return !d.gave(f) }))
+	given := x.mayWrite(ctx, r, slices.DeleteFunc(slices.Clone(named), func(f c.FileID) bool { return !d.gave(f) }))
 	r.batches = [][]c.FileID{named}
 	ctx = base.AsExtension(ctx, e.ID, a.call)
 	if t := a.rep.Tags; t != nil {
@@ -202,27 +205,6 @@ func (x *Extensions) actWrite(ctx context.Context, d *dialog, e c.Extension, m e
 	x.readAgain(r)
 	x.closeWrite(r)
 	return r
-}
-
-// inScopeNow are those of files inside the extension's folders as its row
-// says now, read again after the call: a scope set or a switch off during
-// it leaves none of the old folders' files to write to. None when the
-// extension is off or the files cannot be read.
-func (x *Extensions) inScopeNow(ctx context.Context, id string, files []c.FileID) map[c.FileID]bool {
-	if len(files) == 0 || x.RefsIn == nil {
-		return map[c.FileID]bool{}
-	}
-	e, err := x.store.Extension(ctx, id)
-	if err != nil || !e.On {
-		logger.Info("an action's writes are not made: the extension is gone or off", "extension", id, "err", err)
-		return map[c.FileID]bool{}
-	}
-	_, in, err := x.RefsIn(ctx, ScopeOf(e.Scope).Folders, files)
-	if err != nil {
-		logger.Error("read the files of an action's writes", "extension", id, "err", err)
-		return map[c.FileID]bool{}
-	}
-	return in
 }
 
 // writeRefs are the files a reply's writes name, once each.

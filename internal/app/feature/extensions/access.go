@@ -1,0 +1,102 @@
+package extensions
+
+import (
+	"context"
+	"slices"
+
+	"reflib/internal/extensions"
+
+	c "reflib/internal/contracts"
+)
+
+// What an extension may be given and may write, asked each time it
+// matters (ADR 0072: a permission or a folder taken back takes effect at
+// once). A run reads its grant and its folders from the row again before
+// each call (allowed) and before each reply's writes (mayWrite); a press
+// asks whether its file may still be given (MayGive); an event leaves out
+// what the never-send rules hold back (HeldBack). Which files those are
+// the assembly says, by the one scope every way out of the library uses.
+
+// MayGive answers which of files an extension of scope may be given now:
+// in its library folders, and held back by no never-send rule nor hidden
+// in the window as NSFW. Set by the assembly; nil gives none.
+type MayGive func(ctx context.Context, scope []c.DirID, files []c.FileID) (map[c.FileID]bool, error)
+
+// HeldBack answers which of files are held back from every extension,
+// whatever its folders, and the tags that are never named. A file missing
+// on disk is judged as it was. Set by the assembly; nil holds every file.
+type HeldBack func(ctx context.Context, files []c.FileID) (held map[c.FileID]bool, tags map[c.TagID]bool, err error)
+
+// goBy has r go by e: its grant, less the preview for files.command (a
+// tool that needs one asks smidja), and its folders.
+func (r *commandRun) goBy(e c.Extension) {
+	r.ext, r.grant, r.scope = e, grantOf(e.Granted), ScopeOf(e.Scope).Folders
+	if r.find == nil {
+		r.grant = withoutPreview(r.grant)
+	}
+}
+
+// withoutPreview is g without the preview's permission.
+func withoutPreview(g extensions.Grant) extensions.Grant {
+	return slices.DeleteFunc(slices.Clone(g), func(p string) bool { return p == extensions.PermPreview })
+}
+
+// allowed has r go by its extension's row as it is now, before a call:
+// refused when the extension is off or what the run needs was taken back.
+func (x *Extensions) allowed(r *commandRun) error {
+	e, err := x.callable(r.ctx, r.ext.ID)
+	if err != nil {
+		return err
+	}
+	r.goBy(e)
+	for _, p := range r.needs {
+		if !extensions.Allowed(r.grant, p) {
+			return errDenied(e.ID, p)
+		}
+	}
+	return nil
+}
+
+// mayWrite has r go by its extension's row as it is after a call, and
+// gives those of files a reply may write to: inside the extension's
+// folders now. None when the extension is gone or off, or the files
+// cannot be read.
+func (x *Extensions) mayWrite(ctx context.Context, r *commandRun, files []c.FileID) map[c.FileID]bool {
+	none := map[c.FileID]bool{}
+	if len(files) == 0 || x.RefsIn == nil {
+		return none
+	}
+	e, err := x.store.Extension(ctx, r.ext.ID)
+	if err != nil || !e.On {
+		logger.Info("a reply's writes are not made: the extension is gone or off", "extension", r.ext.ID, "err", err)
+		return none
+	}
+	r.goBy(e)
+	_, in, err := x.RefsIn(ctx, r.scope, files)
+	if err != nil {
+		logger.Error("read the files of a reply's writes", "extension", e.ID, "err", err)
+		return none
+	}
+	return in
+}
+
+// mayBeGiven says whether e may be given file now.
+func (x *Extensions) mayBeGiven(ctx context.Context, e c.Extension, file c.FileID) (bool, error) {
+	if x.MayGive == nil || file == 0 {
+		return false, nil
+	}
+	ok, err := x.MayGive(ctx, ScopeOf(e.Scope).Folders, []c.FileID{file})
+	return ok[file], err
+}
+
+// grantedEvent says whether the extension id is granted event now: a batch
+// may wait while its permission is taken back. True when the row cannot be
+// read, as the call then refuses itself (callable).
+func (x *Extensions) grantedEvent(ctx context.Context, id, event string) bool {
+	e, err := x.store.Extension(ctx, id)
+	if err != nil {
+		return true
+	}
+	p, ok := extensions.EventPermission(event)
+	return ok && extensions.Allowed(grantOf(e.Granted), p)
+}

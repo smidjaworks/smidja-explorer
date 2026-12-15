@@ -66,6 +66,9 @@
 //   - replies.go: what a run's replies write (step 3.2): their tags, in
 //     one step of undo a run, a declared tag made on first use, each
 //     write checked against the grant; claims as results.
+//   - access.go: what an extension may be given and may write now: a run's
+//     grant and folders read again before each call and each reply's
+//     writes, MayGive and HeldBack, handed in by the assembly.
 //   - dialogs.go: a command's dialog (step 4.6): the last reply's view
 //     checked (internal/extensions/blocks) and kept, at most one a command
 //     and maxDialogs in all (places shown counted), each at most
@@ -146,6 +149,8 @@
 //     made a change (by) and the loop guard; a file is named by its library
 //     path (c.LibraryPath), its path on disk deciding the scope only;
 //     FromCLI marks smidja's commands.
+//   - eventheld.go: what the events leave out: files the never-send rules
+//     hold back and the tags they name.
 //   - eventhub.go: one extension's batches, sent through Do at most every
 //     2 s (longer after failures in a row, up to a minute), one at a time
 //     with seq, folded into resets past 2,000 or after a batch dropped,
