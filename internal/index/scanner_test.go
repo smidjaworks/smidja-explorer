@@ -8,6 +8,7 @@ import (
 
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -197,10 +198,40 @@ func TestHiddenIsMarkedNotMissing(t *testing.T) {
 	}
 }
 
+// A format the app learns to read: its files were stored as other, and the
+// next listing makes them images though nothing on disk changed.
+func TestAnUnchangedFileTakesItsNewKind(t *testing.T) {
+	root := t.TempDir()
+	write(t, filepath.Join(root, "board.pur"), "board")
+	lib := memlib.New()
+	asLibrary(t, lib, root)
+	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
+	dir, err := s.ScanDir(bg, root)
+	testkit.Must(t, err)
+	ids, err := lib.QueryIDs(bg, c.Query{Dirs: []c.DirID{dir.ID}})
+	testkit.Must(t, err)
+	files, err := lib.Files(bg, ids)
+	testkit.Must(t, err)
+	if len(files) != 1 {
+		t.Fatalf("%d files, want 1", len(files))
+	}
+	was := files[0]
+	testkit.Must(t, lib.UpsertScan(bg, root, []c.ScanEntry{{
+		Name: was.Name, Kind: c.KindOther, Size: was.Size, CreatedAt: was.CreatedAt, ModifiedAt: was.ModifiedAt,
+	}}))
+	_, err = s.ScanDir(bg, root)
+	testkit.Must(t, err)
+	files, err = lib.Files(bg, ids)
+	testkit.Must(t, err)
+	if len(files) != 1 || files[0].Kind != c.KindImage {
+		t.Errorf("after the listing: %+v, want an image", files)
+	}
+}
+
 func TestKindOf(t *testing.T) {
 	for name, want := range map[string]c.MediaKind{
 		"a.JPG": c.KindImage, "b.webm": c.KindVideo, "c.pdf": c.KindDocument,
-		"d.md": c.KindText, "e.bin": c.KindOther, "noext": c.KindOther,
+		"d.md": c.KindText, "f.PUR": c.KindImage, "e.bin": c.KindOther, "noext": c.KindOther,
 	} {
 		if got := KindOf(name); got != want {
 			t.Errorf("KindOf(%s) = %s, want %s", name, got, want)

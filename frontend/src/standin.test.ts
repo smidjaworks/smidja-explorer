@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { hasNoPreview, isSmall, isStandIn, noPreviewText, shownText, smallText, summaryWord } from "./standin";
+import {
+  hasNoPreview,
+  isSmall,
+  isStandIn,
+  loadedSize,
+  noPreviewText,
+  shownText,
+  smallText,
+  summaryWord,
+} from "./standin";
 
 describe("a stand-in in words (board 81)", () => {
   const raw = { source: "embedded-jpeg", width: 1620, height: 1080, adapter: "" };
@@ -28,11 +37,23 @@ describe("a stand-in in words (board 81)", () => {
     expect(shownText({ source: "merged-image", width: 2048, height: 1024, adapter: "" })).toBe(
       "The file's merged image, 2,048 × 1,024",
     );
+    expect(shownText({ source: "board-thumbnail", width: 256, height: 256, adapter: "" })).toBe(
+      "The board's thumbnail, 256 × 256",
+    );
     expect(shownText({ source: "new-kind", width: 10, height: 20, adapter: "" })).toBe("An embedded preview, 10 × 20");
+  });
+
+  it("never tells the preview's size as the file's", () => {
+    const loaded = { width: 256, height: 256 };
+    expect(loadedSize({ standIn: "board-thumbnail" }, loaded)).toBeUndefined();
+    expect(loadedSize({ standIn: "" }, loaded)).toBe(loaded);
   });
 
   it("says why a preview is small and what helps", () => {
     expect(smallText(thumb)).toMatch(/^This file was saved without maximum compatibility, so it carries a 160-pixel/);
+    expect(smallText({ source: "board-thumbnail", width: 256, height: 256, adapter: "" })).toMatch(
+      /^PureRef keeps a 256-pixel thumbnail/,
+    );
     expect(smallText({ source: "embedded-jpeg", width: 256, height: 170, adapter: "" })).toBe(
       "The file carries only a 256-pixel preview. Tags and find similar read that.",
     );
@@ -52,6 +73,7 @@ describe("a file without an embedded preview (board 81, rule 6)", () => {
     );
     expect(noPreviewText("psd")).toMatch(/^This file carries neither its merged image nor a thumbnail/);
     expect(noPreviewText("clip")).toBe("This file carries no canvas preview, and the app does not read its layers.");
+    expect(noPreviewText("pureref")).toMatch(/^This board carries no thumbnail\./);
     expect(noPreviewText("")).toBe("This file carries no picture of itself that the app can show.");
   });
 });

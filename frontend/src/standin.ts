@@ -21,6 +21,10 @@ export const SMALL_SIDE = 512;
 /** Whether the picture shown stands in for the file. */
 export const isStandIn = (s: StandIn | undefined): s is StandIn => s !== undefined && s.source !== "";
 
+/** The size the picture loaded with, when that is the file's own: a stand-in's is the preview's, never told as the original's (board 81, rule 4). */
+export const loadedSize = <T>(r: Pick<api.FileRow, "standIn">, loaded: T): T | undefined =>
+  r.standIn === "" ? loaded : undefined;
+
 /** Whether a stand-in is small: under 512 pixels on its long side. */
 export const isSmall = (s: StandIn): boolean => Math.max(s.width, s.height) < SMALL_SIDE;
 

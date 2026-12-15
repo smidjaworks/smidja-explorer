@@ -55,7 +55,7 @@ func TestStandInsOverTheCapGoOldestFirst(t *testing.T) {
 
 func TestTheAdaptersExtensionsAreImagesWithThumbnails(t *testing.T) {
 	t.Parallel()
-	for _, ext := range []string{"nef", "cr3", "raf", "dng"} {
+	for _, ext := range []string{"nef", "cr3", "raf", "dng", "pur"} {
 		if !slices.Contains(ProbedExts(), ext) || index.KindOf("x."+strings.ToUpper(ext)) != c.KindImage {
 			t.Errorf(".%s is not read as an image with a thumbnail", ext)
 		}

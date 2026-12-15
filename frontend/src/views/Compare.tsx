@@ -14,6 +14,7 @@ import * as cmp from "../compare";
 import { factRows, type Compared, type FactRow } from "../comparefacts";
 import { commandFor, isTyping } from "../keymap";
 import { formatNumber, t } from "../i18n";
+import { loadedSize } from "../standin";
 import * as s from "../state";
 import {
   Button,
@@ -184,9 +185,9 @@ function MoreMenu(): JSX.Element {
   );
 }
 
-/** A row's size in pixels, or the picture's as it loaded where the row does not know it yet. */
+/** A row's size in pixels, or the picture's as it loaded where the row does not know it yet; a preview's size is not the file's. */
 function sizedRow(row: FileRow): FileRow {
-  const natural = cmp.naturals.value.get(row.id);
+  const natural = loadedSize(row, cmp.naturals.value.get(row.id));
   return row.width > 0 || !natural ? row : { ...row, width: natural.width, height: natural.height };
 }
 
