@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"reflib/internal/api"
 	"reflib/internal/extensions/blocks"
@@ -15,10 +16,11 @@ import (
 )
 
 // Go's own checks of a press's values before an action leaves (step 4.6;
-// components §3, board 198, rule 6): what the UI does not check itself, a
-// required field of the form sent, a text's pattern, the tags the library
-// has (a tag field without create), a folder or a file inside the
-// extension's folders now. A value that fails is named by
+// components §3, §8, board 198, rule 6): a required field of the form sent,
+// the limits a field states (its numbers, its length, its options, its most
+// tags; the UI checks these too, as they are typed), and what the UI cannot
+// check: a text's pattern, the tags the library has (a tag field without
+// create), a folder or a file inside the extension's folders now. A value that fails is named by
 // "<form>.<field>" with its code (api.Check*); nothing is sent then. Only
 // what is checked is sent: an enabled field's value, and a press's own
 // (a row's item, a chip's tag, the files ticked in the scope; components
@@ -159,7 +161,15 @@ func (ck *pressCheck) field(fv fieldValue) string {
 	}
 	switch fv.field.Kind {
 	case "text", "textarea":
-		return checkPattern(ck.d.ext, fv.field.Pattern, fv.value)
+		return checkText(ck.d.ext, fv.field, fv.value)
+	case "number", "slider":
+		return checkNumber(fv.field, fv.value)
+	case "select", "segmented":
+		return checkOption(fv.field, fv.value)
+	case "checkbox", "switch":
+		if _, ok := fv.value.(bool); !ok {
+			return api.CheckRequired
+		}
 	case "tag":
 		return ck.knownTags(fv.field, fv.value)
 	case "folder":
@@ -183,14 +193,60 @@ func empty(v any) bool {
 	return false
 }
 
-// checkPattern checks a text against its pattern, the whole text. The
-// pattern is the view's, written for the UI's JavaScript; Go reads it as
-// RE2, which lacks lookaround and backreferences. One RE2 cannot read is
-// not checked here (the UI checks it), and logged for the extension's
-// author.
-func checkPattern(ext, pattern string, v any) string {
+// checkText checks a text's length, in characters, and its pattern; what
+// is no text gives the field nothing.
+func checkText(ext string, f blocks.FormField, v any) string {
 	s, ok := v.(string)
-	if pattern == "" || !ok {
+	switch {
+	case !ok:
+		return api.CheckRequired
+	case f.MaxLength > 0 && utf8.RuneCountInString(s) > f.MaxLength:
+		return api.CheckLength
+	}
+	return checkPattern(ext, f.Pattern, s)
+}
+
+// onStep is how far from a whole number of steps a number may lie: a step
+// of 0.1 is none exactly.
+const onStep = 1e-9
+
+// checkNumber checks a number against its field's min, max and step, the
+// steps counted from min (or 0), as the UI does.
+func checkNumber(f blocks.FormField, v any) string {
+	n, ok := v.(float64)
+	if !ok || math.IsNaN(n) || math.IsInf(n, 0) {
+		return api.CheckNumber
+	}
+	if (f.Min != nil && n < *f.Min) || (f.Max != nil && n > *f.Max) {
+		return api.CheckRange
+	}
+	if f.Step == nil || *f.Step <= 0 {
+		return ""
+	}
+	from := 0.0
+	if f.Min != nil {
+		from = *f.Min
+	}
+	if steps := (n - from) / *f.Step; math.Abs(steps-math.Round(steps)) >= onStep {
+		return api.CheckStep
+	}
+	return ""
+}
+
+// checkOption checks that a value is one of its field's options.
+func checkOption(f blocks.FormField, v any) string {
+	s, ok := v.(string)
+	if !ok || !slices.ContainsFunc(f.Options, func(o blocks.Option) bool { return o.Value == s }) {
+		return api.CheckOption
+	}
+	return ""
+}
+
+// checkPattern checks a text against its pattern, the whole text, as RE2.
+// A pattern Go cannot read never gets here: the view's check dropped it and
+// said so (blocks).
+func checkPattern(ext, pattern, s string) string {
+	if pattern == "" {
 		return ""
 	}
 	re, err := regexp.Compile(`^(?:` + pattern + `)$`)
@@ -204,15 +260,22 @@ func checkPattern(ext, pattern string, v any) string {
 	return api.CheckPattern
 }
 
-// knownTags checks that a tag field names tags the library has, unless it
-// may make new ones.
+// knownTags checks that a tag field names no more tags than it may, and
+// tags the library has, unless it may make new ones.
 func (ck *pressCheck) knownTags(field blocks.FormField, v any) string {
-	if field.Create {
-		return ""
-	}
 	var names []string
 	if b, err := json.Marshal(v); err != nil || json.Unmarshal(b, &names) != nil {
 		return api.CheckUnknownTag
+	}
+	most := blocks.MaxTags
+	if field.Max != nil {
+		most = min(most, int(*field.Max))
+	}
+	if len(names) > most {
+		return api.CheckTags
+	}
+	if field.Create {
+		return ""
 	}
 	for _, known := range ck.tags(names) {
 		if !known {
@@ -254,47 +317,5 @@ func (ck *pressCheck) fileRef(v any) string {
 		return api.CheckOutside
 	}
 	ck.named = append(ck.named, ref)
-	return ""
-}
-
-// labelOf is the label of the item whose action is id, for the step of
-// undo of its writes; the id itself when no item says one (a row's
-// choose).
-func labelOf(v blocks.View, id string) string {
-	b, err := json.Marshal(v.Blocks)
-	if err != nil {
-		return id
-	}
-	var tree any
-	if json.Unmarshal(b, &tree) != nil {
-		return id
-	}
-	if label := findLabel(tree, id); label != "" {
-		return label
-	}
-	return id
-}
-
-// findLabel walks a view's JSON for an object with the id and a label.
-func findLabel(node any, id string) string {
-	switch t := node.(type) {
-	case map[string]any:
-		if t["id"] == id {
-			if label, ok := t["label"].(string); ok && label != "" {
-				return label
-			}
-		}
-		for _, child := range t {
-			if label := findLabel(child, id); label != "" {
-				return label
-			}
-		}
-	case []any:
-		for _, child := range t {
-			if label := findLabel(child, id); label != "" {
-				return label
-			}
-		}
-	}
 	return ""
 }

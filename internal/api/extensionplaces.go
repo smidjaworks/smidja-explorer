@@ -35,7 +35,13 @@ const (
 // Go's own checks of a press's values, by "<form>.<field>"
 // (ExtensionActReply.Checks); the words are the UI's.
 const (
-	CheckRequired   = "required"    // a required field is empty
+	CheckRequired   = "required"    // a required field is empty, or a value is not of its field's kind
+	CheckNumber     = "number"      // a number field's value is no number
+	CheckRange      = "range"       // a number below its min or above its max
+	CheckStep       = "step"        // a number between its steps
+	CheckLength     = "length"      // a text longer than its maxLength
+	CheckOption     = "option"      // a value that is none of the options
+	CheckTags       = "tags"        // more tags than the field takes
 	CheckPattern    = "pattern"     // a text does not match its pattern
 	CheckUnknownTag = "unknown_tag" // a tag field names a tag the library lacks (without create)
 	CheckOutside    = "outside"     // a folder or a file outside the extension's folders

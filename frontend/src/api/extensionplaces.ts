@@ -24,7 +24,19 @@ export interface ExtensionDialogOpen {
 }
 
 /** Go's own refusal of a value, before anything was sent: the words are the UI's. */
-export type ValueCheck = "required" | "pattern" | "unknown_tag" | "outside";
+export const VALUE_CHECKS = [
+  "required",
+  "number",
+  "range",
+  "step",
+  "length",
+  "option",
+  "tags",
+  "pattern",
+  "unknown_tag",
+  "outside",
+] as const;
+export type ValueCheck = (typeof VALUE_CHECKS)[number];
 
 /** How an action ended: Go's checks, a failure, a reply that did not fit, or what the reply changes. */
 export interface ExtensionActReply {
@@ -65,8 +77,7 @@ const jsonOf = (v: unknown): unknown => v ?? null;
 
 const viewOf = (v: unknown): View | null => (isView(v) ? v : null);
 
-const checkOf = (code: string): ValueCheck =>
-  code === "pattern" || code === "unknown_tag" || code === "outside" ? code : "required";
+const checkOf = (code: string): ValueCheck => VALUE_CHECKS.find((c) => c === code) ?? "required";
 
 const misfitOf = (m: string): ExtensionActReply["misfit"] => (m === "view" || m === "patch" ? m : "");
 

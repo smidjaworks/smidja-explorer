@@ -14,35 +14,9 @@ import { SegmentedControl } from "../SegmentedControl";
 import { Slider } from "../Slider";
 import { Switch } from "../Switch";
 import type { BlockEnv } from "./env";
-import type { FieldError, FieldValue } from "./formvalues";
+import type { FieldValue } from "./formvalues";
 import { FileValueField, FolderValueField, TagValueField } from "./LibraryFields";
 import type { FormField } from "./types";
-
-/** An error line's words: the app's own for its checks, the tool's as it sent them. */
-export function errorWords(e: FieldError): string {
-  switch (e.code) {
-    case "tool":
-      return e.text;
-    case "required":
-      return t("ext.form.required");
-    case "number":
-      return t("ext.form.number");
-    case "range":
-      return t("ext.form.range", { min: e.min, max: e.max });
-    case "atLeast":
-      return t("ext.form.atLeast", { min: e.min });
-    case "atMost":
-      return t("ext.form.atMost", { max: e.max });
-    case "step":
-      return t("ext.form.step", { step: e.step });
-    case "length":
-      return t("ext.form.length", { count: e.count });
-    case "option":
-      return t("ext.form.option");
-    case "tags":
-      return t("ext.form.tags", { count: e.count });
-  }
-}
 
 export interface FormFieldProps {
   /** The id of the field's form. */

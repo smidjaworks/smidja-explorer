@@ -10,13 +10,13 @@
 
 import { signal, type ReadonlySignal } from "@preact/signals";
 import * as api from "./api";
-import type { ApiError, ExtensionActReply, ValueCheck } from "./api";
-import { t } from "./i18n";
+import type { ApiError, ExtensionActReply } from "./api";
 import { say } from "./notice";
 import { thumbUrl } from "./picture";
 import * as searchfield from "./searchfield";
+import { checkWords } from "./ui/blocks/formwords";
 import type { FileInfo, Press } from "./ui/blocks/host";
-import type { Block, View } from "./ui/blocks/types";
+import type { Block, FormField, View } from "./ui/blocks/types";
 import * as viewer from "./viewer";
 
 /** A view's copy and link presses, through the app's own clipboard and browser. */
@@ -38,20 +38,6 @@ export interface PlaceShown {
   problem: PlaceProblem | null;
 }
 
-/** The words of Go's own checks under a field. */
-export function checkWords(code: ValueCheck): string {
-  switch (code) {
-    case "pattern":
-      return t("ext.form.pattern");
-    case "unknown_tag":
-      return t("ext.form.unknownTag");
-    case "outside":
-      return t("ext.form.outside");
-    case "required":
-      return t("ext.form.required");
-  }
-}
-
 /** The blocks with those a patch names replaced, wherever they are (inside a section or a card too). */
 export function patched(blocks: readonly Block[], patch: readonly { id: string; block: Block }[]): Block[] {
   return blocks.map((b) => {
@@ -62,10 +48,24 @@ export function patched(blocks: readonly Block[], patch: readonly { id: string; 
   });
 }
 
-/** The error lines of a reply: Go's checks in the app's words, the tool's as it wrote them. */
-export function errorsOf(reply: ExtensionActReply): Record<string, string> {
+/** The field of a view's forms named "<form>.<field>", in a section or a card too. */
+function fieldOf(blocks: readonly Block[], key: string): FormField | undefined {
+  for (const b of blocks) {
+    const group = b.type === "section" || b.type === "card";
+    const found = group
+      ? fieldOf(b.blocks, key)
+      : b.type === "form"
+        ? b.fields.find((f) => `${b.id}.${f.name}` === key)
+        : undefined;
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** The error lines of a reply to a press in view: Go's checks in the app's words, the tool's as it wrote them. */
+export function errorsOf(reply: ExtensionActReply, view: View): Record<string, string> {
   const out: Record<string, string> = { ...reply.errors };
-  for (const [key, code] of Object.entries(reply.checks)) out[key] = checkWords(code);
+  for (const [key, code] of Object.entries(reply.checks)) out[key] = checkWords(code, fieldOf(view.blocks, key));
   return out;
 }
 
@@ -84,9 +84,9 @@ export function shownAfter(shown: PlaceShown, reply: ExtensionActReply, press: P
     const { failure, code, message } = reply;
     return { ...shown, problem: { kind: "failed", failure, code, message, retry: press } };
   }
-  if (reply.misfit !== "") return { ...shown, errors: errorsOf(reply), problem: { kind: "misfit" } };
+  if (reply.misfit !== "") return { ...shown, errors: errorsOf(reply, shown.view), problem: { kind: "misfit" } };
   const { view, whole } = viewAfter(shown, reply);
-  return { view, viewCount: shown.viewCount + (whole ? 1 : 0), errors: errorsOf(reply), problem: null };
+  return { view, viewCount: shown.viewCount + (whole ? 1 : 0), errors: errorsOf(reply, shown.view), problem: null };
 }
 
 /** Whether a refusal says the tool could not be reached: its runtime missing, its start failed, no address. */

@@ -225,22 +225,34 @@ func (x *Extensions) stillGiven(ctx context.Context, d *dialog, e c.Extension) e
 	return nil
 }
 
-// runFromPlace makes an action's run under ctx, a press's: source.find on
-// the viewer's file, as Find source online asks (sources.claim needed),
-// then the place asked again, its view in out. A file that is no longer
+// takesRun says whether the run an action's reply asks for is made:
+// source.find, served, from the viewer's part, with sources.claim granted.
+// One that is not leaves the rest of the reply as it is; one not granted is
+// among what w refused.
+func (x *Extensions) takesRun(d *dialog, w *replyWriter, run string) bool {
+	if run == "" {
+		return false
+	}
+	if run != extensions.HookSourceFind || d.in != blocks.PlaceViewer || !slices.Contains(w.m.Hooks, extensions.HookSourceFind) {
+		logger.Info("an action's run is not taken", "extension", d.ext, "place", d.in, "run", run)
+		return false
+	}
+	if !extensions.Allowed(w.grant, extensions.PermClaim) {
+		x.denied(w, extensions.PermClaim)
+		return false
+	}
+	return true
+}
+
+// runFromPlace makes an action's run (takesRun) under ctx, a press's:
+// source.find on the viewer's file, as Find source online asks, then the
+// place asked again, its view in out. A file that is no longer
 // given (held back, or outside the extension's folders now) is not asked
 // about, and the view stays.
-func (x *Extensions) runFromPlace(ctx context.Context, d *dialog, e c.Extension, m extensions.Manifest, run string, out *api.ExtensionActReply) error {
-	if run != extensions.HookSourceFind || d.in != blocks.PlaceViewer || !slices.Contains(m.Hooks, extensions.HookSourceFind) {
-		logger.Info("an action's run is not taken", "extension", d.ext, "place", d.in, "run", run)
-		return nil
-	}
+func (x *Extensions) runFromPlace(ctx context.Context, d *dialog, e c.Extension, m extensions.Manifest, out *api.ExtensionActReply) error {
 	r := findRun(ctx, e, m, reasonAsked)
-	if !extensions.Allowed(r.grant, extensions.PermClaim) {
-		return errDenied(e.ID, extensions.PermClaim)
-	}
 	err := x.findOne(r, []c.FileID{d.file})
-	x.readAgain(r)
+	x.readAgain(ctx, r.replyWriter)
 	if err != nil {
 		return actFailed(out, err)
 	}

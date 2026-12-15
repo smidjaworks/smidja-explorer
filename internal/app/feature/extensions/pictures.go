@@ -82,25 +82,16 @@ func (x *Extensions) pictureOf(path string) (mime, sum string, data []byte, ok b
 }
 
 // pointIn is the point a press gave, for the action request: only of a
-// press whose action is the clickable of an image among bs (also inside a
-// section or a card), and inside that picture; nil otherwise, so a tool is
-// never sent a point the view did not ask for.
+// press whose action is the clickable of an image among bs, and inside that
+// picture; nil otherwise, so a tool is never sent a point the view did not
+// ask for.
 func pointIn(bs []blocks.Block, req api.ExtensionAct) *extensions.Point {
 	if req.Point == nil {
 		return nil
 	}
-	for _, b := range bs {
-		var found *extensions.Point
-		switch b := b.(type) {
-		case *blocks.Image:
-			found = pointOn(b, req)
-		case *blocks.Section:
-			found = pointIn(b.Blocks, req)
-		case *blocks.Card:
-			found = pointIn(b.Blocks, req)
-		}
-		if found != nil {
-			return found
+	for _, img := range blocks.Of[*blocks.Image](bs) {
+		if at := pointOn(img, req); at != nil {
+			return at
 		}
 	}
 	return nil

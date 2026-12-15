@@ -173,7 +173,7 @@ func (x *Extensions) pace(ctx context.Context, s *findState) bool {
 // askOne asks about one file: next says the line goes on to the next file,
 // ok false that ctx ended.
 func (x *Extensions) askOne(ctx context.Context, s *findState, id c.FileID) (next, ok bool) {
-	sentBefore := s.run.files
+	sentBefore := s.run.sent
 	err := x.findOne(s.run, []c.FileID{id})
 	x.readFound(s, rereadEvery)
 	if ctx.Err() != nil {
@@ -181,7 +181,7 @@ func (x *Extensions) askOne(ctx context.Context, s *findState, id c.FileID) (nex
 	}
 	if err == nil {
 		s.unreachable = 0
-		if s.run.files == sentBefore { // held back by the never-send rules, or outside the scope now
+		if s.run.sent == sentBefore { // held back by the never-send rules, or outside the scope now
 			s.skip[id] = true
 		}
 		return true, true
@@ -256,6 +256,6 @@ func (x *Extensions) readFound(s *findState, most int) {
 	if len(s.run.reread) == 0 || len(s.run.reread) < most {
 		return
 	}
-	x.readAgain(s.run)
+	x.readAgain(s.run.ctx, s.run.replyWriter)
 	s.run.reread = nil
 }

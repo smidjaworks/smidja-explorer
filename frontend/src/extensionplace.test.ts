@@ -80,6 +80,30 @@ describe("a place's replies", () => {
     expect(shownAfter(SHOWN, reply({ misfit: "patch" }), PRESS).problem).toEqual({ kind: "misfit" });
   });
 
+  it("says each limit Go checked in the field's own numbers, inside a group too", () => {
+    const form: Block = {
+      type: "form",
+      id: "f",
+      fields: [
+        { name: "both", kind: "number", label: "A", min: 50, max: 100 },
+        { name: "least", kind: "number", label: "B", min: 2 },
+        { name: "most", kind: "number", label: "C", max: 9, step: 3 },
+        { name: "text", kind: "text", label: "D", maxLength: 4 },
+        { name: "tags", kind: "tag", label: "E", max: 2 },
+      ],
+    };
+    const view: View = { id: "v", blocks: [{ type: "card", id: "c", blocks: [form] }] };
+    const words = (key: string, code: ExtensionActReply["checks"][string]): string | undefined =>
+      shownAfter({ ...SHOWN, view }, reply({ checks: { [key]: code } }), PRESS).errors[key];
+    expect(words("f.both", "range")).toBe("Enter a number from 50 to 100.");
+    expect(words("f.least", "range")).toBe("Enter a number of 2 or more.");
+    expect(words("f.most", "range")).toBe("Enter a number of 9 or less.");
+    expect(words("f.most", "step")).toBe("Enter a number in steps of 3.");
+    expect(words("f.text", "length")).toBe("Use at most 4 characters.");
+    expect(words("f.tags", "tags")).toBe("Choose at most 2 tags.");
+    expect(words("f.both", "number")).toBe("Enter a number.");
+  });
+
   it("names the files of a view", () => {
     expect(refsOf(VIEW)).toEqual([7]);
   });

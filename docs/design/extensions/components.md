@@ -381,7 +381,7 @@ Fields and one submit.
 
 | Kind | Value | More fields | Drawn by |
 |---|---|---|---|
-| `text` | string | `maxLength` (≤ 2,000), `pattern` (checked in Go, RE2) | `Field` |
+| `text` | string | `maxLength` (≤ 2,000), `pattern` (the whole text, checked in Go as RE2, so no lookaround or backreference; one Go cannot read is dropped and logged) | `Field` |
 | `textarea` | string | `maxLength` (≤ 20,000), `rows` (2 to 12) | `Field`'s multi-line well |
 | `number` | number | `min`, `max`, `step` | `Field`, numbers only |
 | `select` | string | `options: [{value, label}]` (100) | `MenuButton` with `value`, which looks like a `Picker` |
@@ -393,7 +393,7 @@ Fields and one submit.
 | `folder` | string | — | `Picker` opening the app's folder chooser, limited to the extension's folders; the value is the path from its library folder's name down; the chooser is board 205's |
 | `file` | ref | — | `Picker` opening the app's file chooser of the library (never the system's dialog); the value is a ref; the chooser is board 205's |
 
-**Checks**: Go checks every value before the action is sent (required, kinds, `min`, `max`, `step`, `maxLength`, `pattern`, an option's membership, a tag's and a folder's existence); a field that fails shows `Field`'s error ("Enter a number from 50 to 100") and nothing is sent. The tool may answer an action with `errors` ([§11](#11-changing-a-view)): `{"<field>": "<text>"}`, shown the same way.
+**Checks**: Go checks every value before the action is sent, also those the interface checked as they were typed (required, kinds, `min`, `max`, `step`, `maxLength`, `pattern`, an option's membership, a tag's and a folder's existence); a field that fails shows `Field`'s error ("Enter a number from 50 to 100") and nothing is sent. The tool may answer an action with `errors` ([§11](#11-changing-a-view)): `{"<field>": "<text>"}`, shown the same way.
 
 **Keys**: Enter in a single-line field sends the submit; Ctrl+Enter in a `textarea`.
 
@@ -512,7 +512,7 @@ The reply to an action changes the view in one of three ways ([design §9](../ex
 | `errors: {"<form>.<field>": text}` | The fields' error lines | Everything, the typed values above all |
 | nothing of these | — | Everything |
 
-A patch naming an `id` the view does not have fails the reply ("The extension's answer did not fit its view"), and the view stays as it was. A block given an `id` keeps its form values only while its `id` and its fields' `name`s stay the same.
+A patch naming an `id` the view does not have fails the reply ("The extension's answer did not fit its view"), and the view stays as it was; so does a block its check leaves out. The view's limits ([§13](#13-limits)) count over the patched view: blocks past its 200 are left out, a second `primary` is drawn `secondary`, and with three notices kept a fourth is not taken. A block given an `id` keeps its form values only while its `id` and its fields' `name`s stay the same.
 
 ## 12. Places and widths
 

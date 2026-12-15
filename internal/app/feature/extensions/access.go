@@ -27,12 +27,23 @@ type MayGive func(ctx context.Context, scope []c.DirID, files []c.FileID) (map[c
 // on disk is judged as it was. Set by the assembly; nil holds every file.
 type HeldBack func(ctx context.Context, files []c.FileID) (held map[c.FileID]bool, tags map[c.TagID]bool, err error)
 
-// goBy has r go by e: its grant, less the preview for files.command (a
-// tool that needs one asks smidja), and its folders.
-func (r *commandRun) goBy(e c.Extension) {
-	r.ext, r.grant, r.scope = e, grantOf(e.Granted), ScopeOf(e.Scope).Folders
-	if r.find == nil {
-		r.grant = withoutPreview(r.grant)
+// caller is an extension as a run or a reply's writes go by it: its row
+// as last read, with the grant and the folders it says.
+type caller struct {
+	ext   c.Extension
+	m     extensions.Manifest
+	grant extensions.Grant
+	scope []c.DirID
+	// preview says the extension may be given the preview, as source.find
+	// is; a tool that needs one for files.command asks smidja.
+	preview bool
+}
+
+// goBy has w go by e.
+func (w *caller) goBy(e c.Extension) {
+	w.ext, w.grant, w.scope = e, grantOf(e.Granted), ScopeOf(e.Scope).Folders
+	if !w.preview {
+		w.grant = withoutPreview(w.grant)
 	}
 }
 
@@ -57,22 +68,22 @@ func (x *Extensions) allowed(r *commandRun) error {
 	return nil
 }
 
-// mayWrite has r go by its extension's row as it is after a call, and
+// mayWrite has w go by its extension's row as it is after a call, and
 // gives those of files a reply may write to: inside the extension's
 // folders now. None when the extension is gone or off, or the files
 // cannot be read.
-func (x *Extensions) mayWrite(ctx context.Context, r *commandRun, files []c.FileID) map[c.FileID]bool {
+func (x *Extensions) mayWrite(ctx context.Context, w *replyWriter, files []c.FileID) map[c.FileID]bool {
 	none := map[c.FileID]bool{}
 	if len(files) == 0 || x.RefsIn == nil {
 		return none
 	}
-	e, err := x.store.Extension(ctx, r.ext.ID)
+	e, err := x.store.Extension(ctx, w.ext.ID)
 	if err != nil || !e.On {
-		logger.Info("a reply's writes are not made: the extension is gone or off", "extension", r.ext.ID, "err", err)
+		logger.Info("a reply's writes are not made: the extension is gone or off", "extension", w.ext.ID, "err", err)
 		return none
 	}
-	r.goBy(e)
-	_, in, err := x.RefsIn(ctx, r.scope, files)
+	w.goBy(e)
+	_, in, err := x.RefsIn(ctx, w.scope, files)
 	if err != nil {
 		logger.Error("read the files of a reply's writes", "extension", e.ID, "err", err)
 		return none

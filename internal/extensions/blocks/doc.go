@@ -32,14 +32,14 @@
 //   - served.go: Served, a view as the UI takes it (an image by an address
 //     of the app's in place of its bytes), Picture, an image of a view by
 //     its sum, for the route that answers the address.
-//   - canvases.go: Canvases, the canvas blocks of a checked view, for the
-//     place that serves them (Canvas.Src, the app's).
+//   - walk.go: the one walk of a view's blocks, also those in a section
+//     or a card: Walk, Of one type, Forms and Canvases, ActionLabel.
 //   - library.go: the profile's files, tags and swatches.
 //   - markdown.go: the Markdown subset parsed to Nodes.
 //   - icons.go: the design system's icon names.
 //   - patch.go: Patch, a patch reply's blocks checked as part of the view
-//     they go into (its count, ids, images and depth) and put in place by
-//     id; IDOf and Forms, what the app reads of a checked view.
+//     they go into (its count, ids, images, depth, one primary button and
+//     three notices) and put in place by id; IDOf.
 //
 // testdata/golden holds each use-case view of internal/extensions/testdata
 // as checked, with its problems (go test -update writes them).

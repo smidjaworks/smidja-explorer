@@ -67,9 +67,10 @@
 //     FolderFiles, handed in by the assembly), a folder in batches of the
 //     command's max, one line of the Queue with the tool's progress, the
 //     event extensions.ran (a last call's view kept for its dialog).
-//   - replies.go: what a run's replies write (step 3.2): their tags, in
-//     one step of undo a run, a declared tag made on first use, each
-//     write checked against the grant; claims as results.
+//   - replies.go: replyWriter, what the replies of a command's run or an
+//     action's press write (step 3.2): their tags, in one step of undo, a
+//     declared tag made on first use, each write checked against the
+//     grant; claims as results of the hook point that answered.
 //   - access.go: what an extension may be given and may write now: a run's
 //     grant and folders read again before each call and each reply's
 //     writes, MayGive and HeldBack, handed in by the assembly.
@@ -111,10 +112,9 @@
 //     place's files, for a component the view shows or an inline one;
 //     CanvasOpens; at most eight calls of a place at once, ended with
 //     the place.
-//   - checks.go: Go's own checks of a press's values (required, pattern,
-//     the library's tags, a folder or a file in the folders the row names
-//     now), only the values checked sent, and the action's label for its
-//     step of undo.
+//   - checks.go: Go's own checks of a press's values (required, a
+//     field's limits and pattern, the library's tags, a folder or a file in
+//     the folders the row names now), only the values checked sent.
 //   - sourcefind.go: Find source online, a command whose hook is
 //     source.find: one file a call, a file held back not sent, what was
 //     given recorded in Sent (sent.go), the answer kept, the sources read

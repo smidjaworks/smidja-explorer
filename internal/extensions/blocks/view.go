@@ -18,6 +18,7 @@ const (
 	MaxLongText    = 20000     // a text block's, a snippet's
 	MaxState       = 8 << 10   // the view's state
 	MinRefresh     = 5         // seconds
+	MaxTags        = 50        // the tags of a tag field
 	MaxNotices     = 3         // the rest drawn as one, "and N more"
 	MaxImageBytes  = 4 << 20   // an image, decoded
 	MaxImagesBytes = 16 << 20  // a view's images, decoded
