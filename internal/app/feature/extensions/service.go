@@ -121,8 +121,8 @@ func (s *ExtensionService) Grant(id string, permissions []string) error {
 
 // Agree is the review's: grants the permissions ticked and agrees to the
 // manifest and the command as they are now.
-func (s *ExtensionService) Agree(ctx context.Context, id string, permissions []string) error {
-	return s.x.Agree(ctx, id, permissions)
+func (s *ExtensionService) Agree(ctx context.Context, id string, permissions []string, agreeing string) error {
+	return s.x.Agree(ctx, id, permissions, agreeing)
 }
 
 // Scope sets the library folders the extension may see; none is all.
@@ -140,10 +140,10 @@ func (s *ExtensionService) Calls(id string) ([]api.ExtensionCall, error) {
 	return conv.Map(s.x.Calls(id), callView), nil
 }
 
-// CheckRun checks the runtime of a tool the app starts now and gives the
-// command it would start with, for Agree to agree to.
-func (s *ExtensionService) CheckRun(ctx context.Context, id string) (api.ExtensionRun, error) {
-	return s.x.CheckRun(ctx, id)
+// ReviewNow is the extension as it is now, its manifest and the command
+// it would start with, for Agree to agree to.
+func (s *ExtensionService) ReviewNow(ctx context.Context, id string) (api.ExtensionNow, error) {
+	return s.x.ReviewNow(ctx, id)
 }
 
 // Commands are the extensions' commands the owner may run now.
@@ -224,7 +224,11 @@ func (x *Extensions) marketView(ctx context.Context, e c.Extension, out api.Exte
 func (x *Extensions) view(e c.Extension, bg []string) api.Extension {
 	var h held
 	x.with(e.ID, func(held *held) { h = *held })
-	m := servedOr(h.served, e)
+	return x.viewAs(e, servedOr(h.served, e), h, bg)
+}
+
+// viewAs is e as view shows it by the manifest m and what is held, h.
+func (x *Extensions) viewAs(e c.Extension, m extensions.Manifest, h held, bg []string) api.Extension {
 	out := api.Extension{
 		ID: e.ID, Name: texts(m.Name), About: texts(m.About), Version: e.Version, Form: string(e.Form),
 		Path: e.Path, Address: e.Address, Icon: iconName(m.Icon), Homepage: m.Homepage,

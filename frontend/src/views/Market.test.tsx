@@ -98,7 +98,7 @@ describe("the Extensions tab's Discover", () => {
     expect(within(review).getByRole("heading", { name: "What was checked" })).toBeTruthy();
     expect(within(review).getByText("Its files and their hashes")).toBeTruthy();
     fireEvent.click(within(review).getByRole("button", { name: "Cancel" }));
-    await vi.waitFor(() => expect(api.removeExtension).toHaveBeenCalledWith("dead-links", true));
+    await vi.waitFor(() => expect(api.removeExtension).toHaveBeenCalledWith("dead-links", false));
   });
 
   it("says no time before any source was read", async () => {

@@ -47,7 +47,7 @@ func TestAgreeKeepsWhatChangedMeanwhile(t *testing.T) {
 		t.Errorf("on %v, command %q", e.On, e.Command)
 	}
 	must(t, r.x.handshake(tctx, id))
-	must(t, r.x.Agree(tctx, id, nil))
+	agree(t, r.x, id, nil)
 	var served []byte
 	r.x.with(id, func(h *held) { served = h.servedRaw })
 	e, err = r.lib.Extension(tctx, id)

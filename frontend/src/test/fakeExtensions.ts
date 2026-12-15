@@ -12,6 +12,7 @@ import type {
   ExtensionReview,
   ExtensionNotice,
   ExtensionPermission,
+  ExtensionNow,
   ExtensionRun,
 } from "../api";
 
@@ -185,7 +186,7 @@ export function fakeExtensions() {
     grantExtension: vi.fn(async (id: string, granted: readonly string[]): Promise<void> =>
       edit(id, { granted: [...granted] }),
     ),
-    agreeExtension: vi.fn(async (id: string, granted: readonly string[]): Promise<void> =>
+    agreeExtension: vi.fn(async (id: string, granted: readonly string[], _agreeing: string): Promise<void> =>
       edit(id, { granted: [...granted], off: "", asksMore: [] }),
     ),
     scopeExtension: vi.fn(async (id: string, scope: readonly number[]): Promise<void> =>
@@ -195,7 +196,10 @@ export function fakeExtensions() {
       change((l) => ({ ...l, extensions: l.extensions.filter((e) => e.id !== id) })),
     ),
     extensionCalls: vi.fn(async (_id: string): Promise<ExtensionCall[]> => CALLS),
-    checkExtensionRun: vi.fn(async (_id: string): Promise<ExtensionRun> => noRun),
+    reviewExtensionNow: vi.fn(async (id: string): Promise<ExtensionNow> => ({
+      extension: list.extensions.find((e) => e.id === id) ?? extensionFixture({ id }),
+      agreeing: `now:${id}`,
+    })),
     dismissExtensionNotice: vi.fn(async (): Promise<void> => change((l) => ({ ...l, notice: null }))),
     askExtensionAgain: vi.fn(async (_id: string, _file: number): Promise<number> => 1),
     forgetExtensionFound: vi.fn(async (_id: string, _file: number): Promise<void> => {}),

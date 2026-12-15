@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"reflib/internal/contracts"
 	"reflib/internal/extensions/pack"
@@ -72,7 +73,8 @@ func packFolder(dir string, key ed25519.PrivateKey) ([]byte, string, error) {
 	return data, m.ID + "-" + m.Version + ".smidja-extension", nil
 }
 
-// folderFiles are dir's files by path with /, but those left out.
+// folderFiles are dir's files by path with /, but those left out. A
+// private key among them refuses the folder: a package is for everyone.
 func folderFiles(dir string) (map[string][]byte, error) {
 	files := map[string][]byte{}
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
@@ -86,18 +88,38 @@ func folderFiles(dir string) (map[string][]byte, error) {
 		switch {
 		case d.IsDir() && rel != "." && isLeftOut(rel):
 			return filepath.SkipDir
-		case !d.Type().IsRegular():
+		case !d.Type().IsRegular() || isLeftOut(rel):
 			return nil
 		}
 		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if isPrivateKey(rel, data) {
+			return fmt.Errorf("%s is a private key: keep it outside the extension's folder", rel)
+		}
 		files[filepath.ToSlash(rel)] = data
-		return err
+		return nil
 	})
 	return files, err
 }
 
+// isPrivateKey says whether the file rel holds a key as keygen writes it.
+// A public key reads the same, so one named .pub is taken at its name.
+func isPrivateKey(rel string, data []byte) bool {
+	if strings.EqualFold(filepath.Ext(rel), ".pub") {
+		return false
+	}
+	_, err := pack.ParsePrivate(string(data))
+	return err == nil
+}
+
 func runExtensionKeygen(c *call) int {
 	path := c.words[0]
+	if _, err := os.Lstat(path + ".pub"); err == nil { // before the private key is written: never half a pair
+		c.say("smidja: %s is there already\n", path+".pub")
+		return exitFailed
+	}
 	_, key, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		c.say("smidja: %v\n", err)
@@ -133,8 +155,9 @@ func writeNew(path string, data []byte) error {
 	return f.Close()
 }
 
-// isLeftOut says whether the folder rel, below the extension's, is left
-// out of its package: .git anywhere, and META, which the packer writes. A
+// isLeftOut says whether rel, below the extension's folder, is left out of
+// its package: .git anywhere (a file in a worktree), and META, which the
+// packer writes. A
 // tool's node_modules goes with it: the app installs nothing.
 func isLeftOut(rel string) bool {
 	rel = filepath.ToSlash(rel)

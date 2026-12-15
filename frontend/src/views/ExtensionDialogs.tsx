@@ -37,7 +37,7 @@ export function ExtensionDialogs(): JSX.Element | null {
   if (d.kind === "add") return <AddDialogView d={d} />;
   if (d.kind === "below") return <BelowReview r={d.review} />;
   if (!e) return null;
-  return d.kind === "review" ? <ReviewDialogView d={d} e={e} /> : <RemoveDialogView d={d} e={e} />;
+  return d.kind === "review" ? <ReviewDialogView d={d} e={d.now} /> : <RemoveDialogView d={d} e={e} />;
 }
 
 export interface AddDialogViewProps {
