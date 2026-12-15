@@ -334,7 +334,7 @@ func TestStoppingCancelsTheRecount(t *testing.T) {
 	r.k.clock = wallClock{}
 	r.k.Start()
 	<-r.lib.entered
-	returnsWithin(t, 3*time.Second, "Counts.Stop", r.k.Stop)
+	returnsWithin(t, testkit.Patience, "Counts.Stop", r.k.Stop)
 	r.lib.mu.Lock()
 	cancels := r.lib.cancels
 	r.lib.mu.Unlock()
@@ -451,7 +451,7 @@ func TestTheStartAsksForHiddenFilesOutsideItsLock(t *testing.T) {
 	}()
 	select {
 	case <-told:
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Error("a write under the scanner's lock waited for the start")
 	}
 	scanMu.Unlock()

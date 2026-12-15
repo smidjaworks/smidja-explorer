@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/library/memlib"
 
@@ -69,7 +71,7 @@ func openWithin(t *testing.T, nav *browse.NavService, path string) int64 {
 			t.Fatal(o.err)
 		}
 		return o.dir
-	case <-time.After(time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("opening by path waited for a write")
 	}
 	return 0

@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/feature/lookalikes"
@@ -95,7 +97,7 @@ func TestTheJobRunsAfterTheEmbedderAndWaitsWhileHeld(t *testing.T) {
 		t.Fatalf("%d cells made while heavy work was held", n)
 	}
 	held.Store(false)
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(testkit.Patience)
 	for cells() == 0 {
 		if time.Now().After(deadline) {
 			t.Fatal("the job did not run after the embedder wrote vectors")

@@ -57,7 +57,7 @@ func received[T any](t *testing.T, ch <-chan T, what string) T {
 	select {
 	case v := <-ch:
 		return v
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatalf("%s did not happen", what)
 	}
 	var zero T
@@ -67,7 +67,7 @@ func received[T any](t *testing.T, ch <-chan T, what string) T {
 // copiesSay waits for the status to say what ok wants.
 func copiesSay(t *testing.T, svc *Data, ok func(api.LibraryCopies) bool) api.LibraryCopies {
 	t.Helper()
-	return testkit.WaitFor(t, 5*time.Second, "the status", func() (api.LibraryCopies, bool) {
+	return testkit.WaitFor(t, testkit.Patience, "the status", func() (api.LibraryCopies, bool) {
 		st, err := svc.LibraryCopies()
 		return st, err == nil && ok(st)
 	})

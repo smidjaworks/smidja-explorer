@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
@@ -66,7 +68,7 @@ func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	eventually(t, "the refill is under way", lib.waiting.Load)
-	returnsWithin(t, 3*time.Second, "Core.Stop", core.Stop)
+	returnsWithin(t, testkit.Patience, "Core.Stop", core.Stop)
 	if err := core.PutThumbSettings(ctx, api.Settings{ThumbSize: 256}); err != nil {
 		t.Fatal(err)
 	}

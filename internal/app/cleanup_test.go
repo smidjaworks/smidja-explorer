@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/app/base"
 	"reflib/internal/app/feature/thumbwork"
@@ -91,7 +93,7 @@ func TestCleanUpNowRunsAndRecordsTheRun(t *testing.T) {
 		if st.LastMs == 0 || st.Files != 2 || st.Bytes != 2000 {
 			t.Errorf("after the run: %+v; want 2 files, 2000 bytes", st)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the run did not end")
 	}
 	if st, err := svc.ThumbCleanup(); err != nil || st.Running || st.Files != 2 {

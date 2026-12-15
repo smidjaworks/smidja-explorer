@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/contracts"
 )
 
@@ -37,7 +39,7 @@ func (h *heard) add(ch contracts.FolderChange) {
 // waitFor returns the first change that matches, or fails after a while.
 func (h *heard) waitFor(t *testing.T, what string, match func(contracts.FolderChange) bool) contracts.FolderChange {
 	t.Helper()
-	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+	for end := time.Now().Add(testkit.Patience); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
 		h.mu.Lock()
 		for _, ch := range h.got {
 			if match(ch) {

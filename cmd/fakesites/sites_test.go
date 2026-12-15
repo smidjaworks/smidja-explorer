@@ -128,7 +128,7 @@ func TestServeStopsWithTheContext(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("serve did not stop")
 	}
 }

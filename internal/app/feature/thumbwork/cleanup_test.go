@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/app/job"
 	"reflib/internal/library/memlib"
@@ -196,7 +198,7 @@ func TestACompactionThatGivesNothingBackEnds(t *testing.T) {
 		if err != nil || store.steps != 1 {
 			t.Errorf("compaction: %v after %d steps; want it to end after the first", err, store.steps)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the compaction still runs")
 	}
 }

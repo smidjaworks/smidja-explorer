@@ -61,7 +61,7 @@ func TestTheExpandedViewOutsideTheLibraryWalksWhatIsBelow(t *testing.T) {
 	if err := nav.Walk(loc.Dir.ID); err != nil {
 		t.Fatal(err)
 	}
-	end := walkEnd(t, ev, loc.Dir.ID, 5*time.Second)
+	end := walkEnd(t, ev, loc.Dir.ID, testkit.Patience)
 	// a.png, b.tif, notes.txt, sub/c.jpg and sub/deeper/d.png; not the
 	// excluded folder nor the data folder.
 	if end.Files != 5 || end.Folders != 3 {

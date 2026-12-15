@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/app/feature/folderimport"
 
@@ -52,7 +54,7 @@ func newImportRig(t *testing.T) *importRig {
 // phase waits until the import is in phase.
 func (r *importRig) phase(t *testing.T, phase string) api.FolderImport {
 	t.Helper()
-	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+	for end := time.Now().Add(testkit.Patience); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
 		now, _ := r.svc.State()
 		if now.Phase == phase {
 			return now

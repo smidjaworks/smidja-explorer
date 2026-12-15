@@ -30,7 +30,7 @@ var Ctx = testkit.Ctx
 // Must fails the test at once on an error.
 var Must = testkit.Must
 
-// Eventually fails unless ok says true within three seconds.
+// Eventually fails unless ok says true within testkit.Patience.
 var Eventually = testkit.Eventually
 
 // EventuallyWithin is Eventually with a wait of its own: a test whose

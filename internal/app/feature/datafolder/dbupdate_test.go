@@ -16,7 +16,7 @@ import (
 // waitFor waits until the update has stopped: done or failed.
 func waitFor(t *testing.T, s *StartupService, stopped func(api.UpdateProgress) bool) api.UpdateProgress {
 	t.Helper()
-	return testkit.WaitFor(t, 5*time.Second, "the update to stop", func() (api.UpdateProgress, bool) {
+	return testkit.WaitFor(t, testkit.Patience, "the update to stop", func() (api.UpdateProgress, bool) {
 		p := s.UpdateProgress()
 		return p, stopped(p)
 	})

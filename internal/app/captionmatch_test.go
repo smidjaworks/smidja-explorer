@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/testkit"
+
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/modeltest"
@@ -221,13 +223,13 @@ func TestTheRunnersHaltEndsTheCaptionMatchInABatch(t *testing.T) {
 	runner.Start()
 	select {
 	case <-in:
-	case <-time.After(10 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the matching took no batch")
 	}
 	runner.Halt()
 	select {
 	case <-ended:
-	case <-time.After(5 * time.Second):
+	case <-time.After(testkit.Patience):
 		t.Fatal("the runner's halt left the matching in its batch")
 	}
 	if n := batches.Load(); n != 1 {
