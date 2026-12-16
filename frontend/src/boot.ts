@@ -7,7 +7,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { setPathRule } from "./folderpath";
-import { complain } from "./problem";
+import { attempt, complain } from "./problem";
 import { applyTheme, asTheme } from "./theme";
 
 /** What Boot answered; null until it has. */
@@ -25,6 +25,14 @@ export function roots(): readonly api.DirNode[] {
 
 /** The start folder: the first standard folder (pictures), or the first drive. */
 export const startDir = (): api.DirNode | undefined => roots()[0];
+
+/** Shows settings as changed at once, then keeps them with `save`; a failure to keep them shows as the window's problem. Nothing before the settings have been read. */
+export async function keep(changed: Partial<api.Settings>, save: () => Promise<unknown>): Promise<void> {
+  const held = info.value;
+  if (!held) return;
+  info.value = { ...held, settings: { ...held.settings, ...changed } };
+  await attempt(save);
+}
 
 /** The worker's state follows what is newer than what is held. */
 function workerNow(next: api.WorkerState): void {

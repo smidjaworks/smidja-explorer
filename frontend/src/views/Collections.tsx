@@ -144,16 +144,6 @@ export const nameOf = (c: Collection): string => (coll.isFavourites(c) ? t("coll
 
 /** One collection: a click opens it in the tab, a middle click in a new one, a right click its menu; a drop adds to it. */
 function CollectionLine({ collection: c }: CollectionLineProps): JSX.Element {
-  if (coll.renaming.value === c.id) {
-    return (
-      <SidebarNameField
-        name={c.name}
-        label={t("collections.rename.label")}
-        onKeep={(name) => void coll.rename(c.id, name)}
-        onCancel={() => (coll.renaming.value = 0)}
-      />
-    );
-  }
   return (
     <div
       class="sidebar__line"
@@ -166,7 +156,7 @@ function CollectionLine({ collection: c }: CollectionLineProps): JSX.Element {
       }}
     >
       <SidebarRow
-        icon={coll.isFavourites(c) ? "heart" : "images"}
+        icon="heart"
         label={nameOf(c)}
         count={formatNumber(c.files)}
         current={coll.dropOn.value === c.id || coll.shown()?.id === c.id}

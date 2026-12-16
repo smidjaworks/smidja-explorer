@@ -5,7 +5,6 @@
 
 import * as api from "./api";
 import * as boot from "./boot";
-import * as problem from "./problem";
 
 /** The folders the banner is hidden for, by path; none until the settings have been read. */
 export const hiddenFolders = (): readonly string[] => boot.info.value?.settings?.notInLibraryHidden ?? [];
@@ -21,11 +20,5 @@ export const hide = (path: string): Promise<void> =>
 export const showAgain = (path: string): Promise<void> => keep(hiddenFolders().filter((p) => p !== path));
 
 /** Shows the list at once and keeps it; a failure to keep it shows as the window's problem. */
-async function keep(next: string[]): Promise<void> {
-  const held = boot.info.value;
-  if (!held) return;
-  boot.info.value = { ...held, settings: { ...held.settings, notInLibraryHidden: next } };
-  await problem.attempt(async () => {
-    await api.saveNotInLibraryHidden(next);
-  });
-}
+const keep = (next: string[]): Promise<void> =>
+  boot.keep({ notInLibraryHidden: next }, () => api.saveNotInLibraryHidden(next));
