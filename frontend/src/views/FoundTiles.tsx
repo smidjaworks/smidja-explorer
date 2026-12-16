@@ -145,7 +145,7 @@ export function FoundTiles({
         role="listbox"
         option={(i) => ({ selected: sel.has(selection, i) })}
         aria-label={ariaLabel}
-        ring
+        ring={!sel.cursorAlone(selection)}
         renderItem={(r, i) => (
           <FoundTile
             row={r}

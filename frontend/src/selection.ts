@@ -46,6 +46,12 @@ export function size(selection: Selection): number {
   return selection.ranges.reduce((sum, range) => sum + range.to - range.from + 1, 0);
 }
 
+/** Whether the item under the cursor is the only one selected: its own mark says where the keys are, and the grid draws no ring on it (board 250). */
+export function cursorAlone({ ranges, cursor }: Selection): boolean {
+  const [range] = ranges;
+  return ranges.length === 1 && range?.from === cursor && range.to === cursor;
+}
+
 /** The ranges with one more range in them, joined to those it touches. */
 function withRange(ranges: readonly Range[], add: Range): Range[] {
   const before = ranges.filter((r) => r.to < add.from - 1);

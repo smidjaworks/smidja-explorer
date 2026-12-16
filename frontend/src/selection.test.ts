@@ -4,6 +4,7 @@ import {
   all,
   carried,
   clear,
+  cursorAlone,
   extendTo,
   has,
   moveTo,
@@ -202,6 +203,16 @@ describe("selection of a large list", () => {
     expect(has(s, 1998)).toBe(true);
     expect(has(s, 1999)).toBe(false);
     expect(has(s, 0)).toBe(true);
+  });
+});
+
+describe("cursorAlone", () => {
+  it("is the cursor on the only item selected, not on one of several nor on one not selected", () => {
+    expect(cursorAlone(only(4))).toBe(true);
+    expect(cursorAlone(extendTo(only(4), 5))).toBe(false);
+    expect(cursorAlone(toggle(only(4), 9))).toBe(false);
+    expect(cursorAlone({ ...only(4), cursor: 5 })).toBe(false);
+    expect(cursorAlone(none)).toBe(false);
   });
 });
 

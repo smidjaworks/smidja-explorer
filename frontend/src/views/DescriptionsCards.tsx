@@ -98,6 +98,12 @@ function isPicked(place: number): boolean {
   return file !== undefined && dv.picked.value.has(file);
 }
 
+/** Whether the card under the cursor is the only one ringed as picked, so the grid draws no ring of its own on it (board 250). */
+function cursorAlone(): boolean {
+  const { size } = dv.picked.value;
+  return size === 0 || (size === 1 && isPicked(dv.cursor.value));
+}
+
 export interface DescriptionsCardsProps {
   total: number;
 }
@@ -128,7 +134,7 @@ export function DescriptionsCards({ total }: DescriptionsCardsProps): JSX.Elemen
         role="listbox"
         option={(place) => ({ selected: isPicked(place), label: rows.get(place)?.name })}
         aria-label={t("descriptions.list")}
-        ring
+        ring={!cursorAlone()}
         renderItem={(place) => <DescriptionCard place={place} onPress={(held) => keys.click(place, held)} />}
       />
     </div>

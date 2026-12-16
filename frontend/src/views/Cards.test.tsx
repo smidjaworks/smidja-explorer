@@ -46,6 +46,21 @@ describe("Cards view", () => {
     expect(view.container.querySelectorAll(".ap-tile--selected")).toHaveLength(0);
   });
 
+  it("draws no cursor's ring on the only picked item, and one among several picked (board 250)", async () => {
+    await startedApp();
+    const { Folder } = await import("./Folder");
+    const view = render(<Folder />);
+    await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile")).toHaveLength(3));
+    const [first, second] = view.container.querySelectorAll(".entry:has(.ap-tile)");
+    if (!first || !second) throw new Error("no entries");
+    fireEvent.click(first);
+    await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--selected")).toHaveLength(1));
+    expect(view.container.querySelector(".ap-vgrid--ring")).toBeNull();
+    fireEvent.click(second, { ctrlKey: true });
+    await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--selected")).toHaveLength(2));
+    expect(view.container.querySelector(".ap-vgrid--ring")).not.toBeNull();
+  });
+
   it("is a fourth choice in View, kept for the folder, and Ctrl+4 chooses it", async () => {
     await startedApp();
     const viewmode = await import("../viewmode");

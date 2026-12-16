@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One border for a picked item and the cursor</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1440px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: 2026-12-16: there is a bug when selecting items in the view, two borders, sometimes each is visible; add some loading bar when opening the application -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-16: the ring of VirtualGrid, GridTile and the cards; agreed by recommendation" style="display: flex">Proposed</x-import>
+</div>
+
+<div style="display: flex; gap: 16px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 1700px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Before: a click draws two borders, one round the picture and one round the picture with its name</span>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4dd36cda58aba45ef79d9f4756a0566f" name="portrait-of-tieleman-roosterman_160885.jpg" title="portrait-of-tieleman-roosterman_160885.jpg" state="selected" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" name="portrait-of-lisa-colt-curtis_160289.jpg" title="portrait-of-lisa-colt-curtis_160289.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" name="portrait-of-a-man_167142.jpg" title="portrait-of-a-man_167142.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/93fdd3e2fe0bbb95d03872888cd5c3b0" name="head-of-a-boy-singing-study-for-music_166681.jpg" title="head-of-a-boy-singing-study-for-music_166681.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" name="saddled-arabian-horse-in-courtyard_166685.jpg" title="saddled-arabian-horse-in-courtyard_166685.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The inner border means picked. The outer one means the keys are here, and it goes when the focus leaves the grid, so now one shows and now both.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 One picked: one border, round the picture. It stays the same wherever the focus is</span>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4dd36cda58aba45ef79d9f4756a0566f" name="portrait-of-tieleman-roosterman_160885.jpg" title="portrait-of-tieleman-roosterman_160885.jpg" state="selected" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" name="portrait-of-lisa-colt-curtis_160289.jpg" title="portrait-of-lisa-colt-curtis_160289.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" name="portrait-of-a-man_167142.jpg" title="portrait-of-a-man_167142.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/93fdd3e2fe0bbb95d03872888cd5c3b0" name="head-of-a-boy-singing-study-for-music_166681.jpg" title="head-of-a-boy-singing-study-for-music_166681.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" name="saddled-arabian-horse-in-courtyard_166685.jpg" title="saddled-arabian-horse-in-courtyard_166685.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The picked item is where the keys are, so nothing more is drawn.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Several picked, the cursor on the fourth: the same border with a gap</span>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4dd36cda58aba45ef79d9f4756a0566f" name="portrait-of-tieleman-roosterman_160885.jpg" title="portrait-of-tieleman-roosterman_160885.jpg" state="selected" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" name="portrait-of-lisa-colt-curtis_160289.jpg" title="portrait-of-lisa-colt-curtis_160289.jpg" state="selected" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" name="portrait-of-a-man_167142.jpg" title="portrait-of-a-man_167142.jpg" state="focus" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/93fdd3e2fe0bbb95d03872888cd5c3b0" name="head-of-a-boy-singing-study-for-music_166681.jpg" title="head-of-a-boy-singing-study-for-music_166681.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" name="saddled-arabian-horse-in-courtyard_166685.jpg" title="saddled-arabian-horse-in-courtyard_166685.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The gap marks the cursor while the grid has the focus. Without the focus all three look alike.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 The cursor on an item that is not picked</span>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4dd36cda58aba45ef79d9f4756a0566f" name="portrait-of-tieleman-roosterman_160885.jpg" title="portrait-of-tieleman-roosterman_160885.jpg" state="selected" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" name="portrait-of-lisa-colt-curtis_160289.jpg" title="portrait-of-lisa-colt-curtis_160289.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" name="portrait-of-a-man_167142.jpg" title="portrait-of-a-man_167142.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/93fdd3e2fe0bbb95d03872888cd5c3b0" name="head-of-a-boy-singing-study-for-music_166681.jpg" title="head-of-a-boy-singing-study-for-music_166681.jpg" state="focus" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style="padding: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" name="saddled-arabian-horse-in-courtyard_166685.jpg" title="saddled-arabian-horse-in-courtyard_166685.jpg" state="default" style="display: block; min-width: 0; "></x-import>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Moved there with the keys while another stays picked, and in grids where a tick picks: Tag match, a tag's files.</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 1000px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 Cards: the border is round the card, never round its picture</span>
+<div style="padding: 6px"><div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: start; "><div style="border-radius: 10px; "><x-import component-from-global-scope="AtelierPaper.Card" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" title="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0; "></x-import>
+<div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 500">dora.jpg</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,600 × 1,200 · JPEG · 412 KB</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Added today</span>
+</div>
+</x-import>
+</div>
+<div style="border-radius: 10px; box-shadow: 0 0 0 3px var(--accent)"><x-import component-from-global-scope="AtelierPaper.Card" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" title="portrait-of-lisa-colt-curtis_160289.jpg" style="display: block; min-width: 0; "></x-import>
+<div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 500">lisa.jpg</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,600 × 1,200 · JPEG · 412 KB</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Added today</span>
+</div>
+</x-import>
+</div>
+<div style="border-radius: 10px; box-shadow: 0 0 0 3px var(--accent)"><x-import component-from-global-scope="AtelierPaper.Card" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" title="portrait-of-a-man_167142.jpg" style="display: block; min-width: 0; "></x-import>
+<div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 500">caille.jpg</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,600 × 1,200 · JPEG · 412 KB</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Added today</span>
+</div>
+</x-import>
+</div>
+<div style="border-radius: 10px; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent)"><x-import component-from-global-scope="AtelierPaper.Card" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block; min-width: 0; "></x-import>
+<div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 500">arabian.jpg</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1,600 × 1,200 · JPEG · 412 KB</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Added today</span>
+</div>
+</x-import>
+</div>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Two picked, the cursor on the last card.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Folders: the same two borders, round the folder&#x27;s tile</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; padding: 6px"><div style="min-width: 0"><x-import component-from-global-scope="AtelierPaper.FolderTile" name="Anatomy" count="214 files" selected="{{yes}}" style="display: block"></x-import>
+</div>
+<div style="min-width: 0; border-radius: 8px; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent)"><x-import component-from-global-scope="AtelierPaper.FolderTile" name="Costumes" count="1,032 files" style="display: block"></x-import>
+</div>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> An item has one border at a time, always on the same box: the picture in a grid, the card in Cards, the tile of a folder.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Picked is 3px accent. The cursor is a 2px gap and 2px accent (the ring token), as on a face's cut-out.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> The cursor is drawn only while the grid has the focus, and not on the only picked item.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> List and Details keep the picked row's fill and bar. The cursor's line inside the row is left out when that row is the only one picked.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> The grid itself is never ringed, as before.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> The same in Browse, Find similar, look-alikes, Tag match, a tag's files and Descriptions.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Should the only picked item show that the grid has the focus? <span style="font-weight: 600">Recommended:</span> no. A border that changes when the focus moves is what looked like a bug. The arrow keys still start from it.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Round the picture, or round the picture with its name? <span style="font-weight: 600">Recommended:</span> the picture: that is the border of every other grid, and it does not grow with the tags under a tile.</span>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Pictures: The Cleveland Museum of Art, Open Access, CC0.</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+
+};
+}
+}
+</script>
+</body>
+</html>

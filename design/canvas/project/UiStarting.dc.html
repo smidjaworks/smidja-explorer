@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The window while the app starts</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 980px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: 2026-12-16: there is a bug when selecting items in the view, two borders, sometimes each is visible; add some loading bar when opening the application -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-16: a bar while the app opens; agreed by recommendation" style="display: flex">Proposed</x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; "><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 From the window&#x27;s first paint: the app&#x27;s name and a bar that moves</span>
+<div style="width: 100%; height: 600px; box-sizing: border-box; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column; overflow: hidden; "><div style="flex: 1; display: flex; align-items: center; justify-content: center"><div style="display: flex; flex-direction: column; gap: 24px; min-width: 0; align-items: center"><x-import component-from-global-scope="AtelierPaper.Wordmark" size="lg" style="display: flex"></x-import>
+<div style="width: 240px; --chip: var(--line)"><x-import component-from-global-scope="AtelierPaper.Progress" aria-label="Starting" style="display: block"></x-import>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 In Graphite, or while Windows is dark</span>
+<div style="width: 100%; height: 600px; box-sizing: border-box; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column; overflow: hidden; --bg: #101010; --panel: #1a1a1a; --raised: #232323; --chip: #2d2d2d; --line: #474747; --text: #eeeeee; --mute: #a6a6a6; --accent: #f2f2f2; color: var(--text); "><div style="flex: 1; display: flex; align-items: center; justify-content: center"><div style="display: flex; flex-direction: column; gap: 24px; min-width: 0; align-items: center"><x-import component-from-global-scope="AtelierPaper.Wordmark" size="lg" ground="dark" style="display: flex"></x-import>
+<div style="width: 240px; --chip: var(--line)"><x-import component-from-global-scope="AtelierPaper.Progress" aria-label="Starting" style="display: block"></x-import>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 The first folder is read: the window, at once, with no fade</span>
+<div style="width: 100%; height: 600px; box-sizing: border-box; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column; overflow: hidden; "><div style="flex: 1; min-height: 0; padding: 8px; display: flex; gap: 8px"><div style="width: 240px; border-radius: 10px; background: var(--panel)"></div>
+<div style="flex: 1; min-width: 0; border-radius: 10px; background: var(--panel); padding: 16px; box-sizing: border-box; overflow: hidden"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4dd36cda58aba45ef79d9f4756a0566f" name="portrait-of-tieleman-roosterman_160885.jpg" title="portrait-of-tieleman-roosterman_160885.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" name="portrait-of-lisa-colt-curtis_160289.jpg" title="portrait-of-lisa-colt-curtis_160289.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" name="portrait-of-a-man_167142.jpg" title="portrait-of-a-man_167142.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/93fdd3e2fe0bbb95d03872888cd5c3b0" name="head-of-a-boy-singing-study-for-music_166681.jpg" title="head-of-a-boy-singing-study-for-music_166681.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" name="saddled-arabian-horse-in-courtyard_166685.jpg" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block; min-width: 0; "></x-import>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The name and the bar are in the page itself, so they show before any of the app's code has run.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> The bar is the Progress of unknown length: no percentage, as none is known. Its track is line here, as chip cannot be seen on the window's ground. With reduced motion it stands still.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> They stay until the first folder's list is there, or until there is something to say: the start failed, no folder yet, the first start.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> No words under the bar, so nothing has to wait for the language. A screen reader hears “Starting”.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> The window can be moved by its top edge and closed from the taskbar meanwhile.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> Opening the window from the tray shows it too, as its page starts again.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">7</span> The start-up window (board 16) does not show it: it has its own dialog and bar.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> The bare frame of the window, with empty places, instead? <span style="font-weight: 600">Recommended:</span> no. An empty toolbar and tree look like a library with nothing in it.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Show it only after a short wait, as a folder's tiles still to come? <span style="font-weight: 600">Recommended:</span> no. The wait at a start is always longer than that, and the window would open blank first.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> A window of its own before the app's? <span style="font-weight: 600">Recommended:</span> not now. The start's steps that need no window move behind it first; the log says how long what is left takes.</span>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Pictures: The Cleveland Museum of Art, Open Access, CC0.</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":980}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+
+};
+}
+}
+</script>
+</body>
+</html>

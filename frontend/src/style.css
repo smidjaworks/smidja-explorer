@@ -2534,6 +2534,11 @@ textarea {
   outline: var(--bar) solid var(--accent);
 }
 
+/* The cursor on a picked card: the grid's ring in place of the picked one, never both (board 250). */
+.ap-vgrid--ring:focus-within .is-cursor .file-card {
+  outline: 0;
+}
+
 .file-card__words {
   display: flex;
   flex-direction: column;
