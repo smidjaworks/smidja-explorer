@@ -1,6 +1,6 @@
 # 0082: Video: thumbnails, playing and hover
 
-Status: Proposed (the owner asked for the capability on 2026-12-16; nothing is built, and the screens need boards first). The subtitles of a video are a file group, [0083](0083-file-groups.md).
+Status: Accepted in principle (the owner asked for the capability on 2026-12-16 and chose where ffmpeg comes from, §1; the rest is a proposal). Nothing is built, and the screens need boards first. The subtitles of a video are a file group, [0083](0083-file-groups.md).
 
 ## Context
 
@@ -26,11 +26,19 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 
 ## Decision
 
-### 1. The thumbnail comes from Windows, then from the owner's ffmpeg
+### 1. The thumbnail comes from Windows, then from ffmpeg
 
 1. **Windows' own thumbnail** (`IShellItemImageFactory`, thumbnail only), behind a method of `contracts.Platform`. Nothing to ship, and it uses the codecs the machine has.
-2. **ffmpeg when the owner has it** on `PATH` (`Programs.FindProgram`), for files Windows refuses. The app does not ship or download it: that keeps its size, its licence and the codecs' patents out of the app.
-3. With neither, the tile stays plain and says why.
+2. **ffmpeg, for files Windows refuses**: the app's video pack when it was fetched, else the one on `PATH` (`Programs.FindProgram`). It writes one frame as a JPEG to its output.
+3. With neither, the tile stays plain, says why and offers the video pack.
+
+**The video pack** (the owner's choice, 2026-12-16) is a ready-made LGPL build of ffmpeg, BtbN's shared one, as an optional download in the app. It is not in the installer.
+
+- Fetched only when the owner asks, pinned by version, size and SHA-256 as the GPU pack is. Only `ffmpeg.exe`, the DLLs it needs and the licence are kept.
+- Served from a copy on the app's own GitHub releases, with the matching source beside it, as BtbN's older builds are understood not to stay up (to check). It gets its rows in `THIRD-PARTY-NOTICES.md` and `docs/build.md`.
+- Always run as a separate program, never linked into the worker.
+- **Not published before the patent question is settled**: hosting a build with H.264 and HEVC decoders makes the app's publisher its distributor.
+- A smaller build of our own can take its place later; only the download changes.
 
 - **In a process of its own.** Codecs reading an untrusted file can crash or hang. Either way runs in a short-lived process through `Programs.StartInJob`, with a memory cap and a time limit, never in the app's process.
 - **The frame becomes a stand-in** ([0056](0056-stand-in-images-for-more-formats.md)), so the thumbnail and the palette need no new path. `standin.Adapter` reads bytes through an `io.ReaderAt`; this source needs the path, so it is a second kind of source in `formats`, as an extension's pictures are. Its name and version are in the thumbnail's version, so installing ffmpeg or a codec can have the failed ones tried again.
@@ -54,7 +62,9 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 
 ## Alternatives considered
 
-- **ffmpeg shipped with the app**: covers the most formats and works the same on Linux, but adds the size, the LGPL's duties and an open patent question for H.264 and HEVC decoders. A download the owner asks for stays possible later.
+- **ffmpeg in the installer**: works at once and offline, but every copy of the app then has its size and its decoders.
+- **A small build of our own from the start**: a smaller download, for a build script to maintain.
+- **ffmpeg's libraries in the worker**: quicker for many frames of one video, but a C shim with seeking and a decode loop to write, and a bad video restarts the worker. To look at again if videos are tagged by many frames.
 - **Media Foundation directly**: more control over the frame, much more code, for the codecs Windows' thumbnails already use.
 - **The web view draws the frame**: nothing for AVI, WMV, MPG, TS, HEVC and ProRes, and it ties background work to an open window.
 - **Clips made ahead for hover**, as for GIF: a decoder, a cache and minutes of work, where the engine can play the file.
@@ -62,7 +72,7 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 ## Consequences
 
 - On another system the thumbnails start from ffmpeg alone, until its own way is written.
-- HEVC, common from phones, has neither thumbnail nor picture on this machine without a codec or ffmpeg.
+- HEVC, common from phones, has neither thumbnail nor picture on this machine without a codec; the video pack gives it the thumbnail, not the playing.
 
 ## To check before building
 
