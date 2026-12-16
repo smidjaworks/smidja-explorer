@@ -1,8 +1,8 @@
 // Command site builds the product's static site from site/ and docs/guide into a folder (bin/site by default):
 // the pages in English and Czech, the guide, the design system's stylesheet and fonts, and the extension pages'
-// scripts from design/extensions-page. Every link is relative, so the folder can be published as it is: CI builds it
-// and publishes it on GitHub Pages (.github/workflows/site.yml, docs/build.md "The site"). With -serve it then shows
-// the folder on a local address to look at it; it never publishes.
+// scripts from design/extensions-page. Every link is relative, so the folder can be published as it is. With
+// -serve it then shows the folder on a local address to look at it; with -publish it builds the committed site and
+// pushes it to a remote's gh-pages branch, which GitHub Pages serves (docs/build.md "The site").
 package main
 
 import (
@@ -22,7 +22,14 @@ func main() {
 	out := flag.String("out", filepath.Join("bin", "site"), "the folder to write the site into; its old files are left alone")
 	root := flag.String("root", ".", "the repository's root")
 	serve := flag.String("serve", "", "after the build, serve the folder on this address (such as localhost:8080) to look at it")
+	to := flag.String("publish", "", "build the site and push it to this Git remote's gh-pages branch (such as origin), and nothing else")
 	flag.Parse()
+	if *to != "" {
+		if err := publish(*root, *to); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if err := run(*root, *out); err != nil {
 		log.Fatal(err)
 	}

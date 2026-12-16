@@ -35,7 +35,8 @@ wails3 task worker:deps   fetch libvips into worker/deps (the build runs it when
 wails3 task models:docs   docs/models.md from the catalogue (the build runs it)
 wails3 task ext:sync      the extensions' schema, examples and package vectors copied from ../smidja-extensions
 wails3 task ext:market-sync  the market's golden documents, a static source built by ../smidja-marketplace's marketplace static
-wails3 task site:serve    the product's site built and served on http://localhost:8080; CI publishes it (.github/workflows/site.yml)
+wails3 task site:serve    the product's site built and served on http://localhost:8080
+wails3 task site:publish  the site built from the last commit and pushed to origin's gh-pages branch, which GitHub Pages serves; only when the owner asks
 wails3 task installer     the secret scan, the portable folder, then the installer (needs makensis, NSIS 3)
 wails3 task livecheck CLI_ARGS="-check smoke -record"   a live check inside Windows Sandbox
 wails3 task livecheck:market CLI_ARGS="-record"         the marketplace's live check, against a local static source

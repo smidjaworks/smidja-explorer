@@ -204,11 +204,19 @@ tasks:
       - go run ./cmd/site -out {{.BIN_DIR}}/site
 
   site:serve:
-    summary: "Builds the site into bin/site and serves it on http://localhost:8080 to look at it, as GitHub Pages will show it; Ctrl+C stops it. Publishing is CI's (.github/workflows/site.yml)"
+    summary: "Builds the site into bin/site and serves it on http://localhost:8080 to look at it, as GitHub Pages will show it; Ctrl+C stops it. Publishing is wails3 task site:publish"
     env:
       GOARCH: amd64
     cmds:
       - go run ./cmd/site -out {{.BIN_DIR}}/site -serve localhost:8080
+
+  site:publish:
+    summary: "Tests the site, builds it from the last commit and pushes it to origin's gh-pages branch, which GitHub Pages serves (docs/build.md, The site). It refuses with uncommitted changes; CLI_ARGS names another remote"
+    env:
+      GOARCH: amd64
+    cmds:
+      - go test ./internal/site/...
+      - go run ./cmd/site -publish {{.CLI_ARGS | default "origin"}}
 
   synthlib:
     summary: "Writes the synthetic library, the same files for the same seed and count: wails3 task synthlib CLI_ARGS=\"-out <folder> -n 150000\""
