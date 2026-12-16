@@ -7,7 +7,8 @@
 // closing, and the viewer is look-only: nothing there changes the file.
 // Views and the viewer's keys call the actions here.
 
-import { baseName, folderPath } from "./folderpath";
+import { folderPathOf } from "./filefolder";
+import { baseName } from "./folderpath";
 import { batch, effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import * as coll from "./collections";
@@ -612,22 +613,26 @@ export function useAsTagPicture(): void {
   if (shownRow) tagpicture.ask(shownRow, menuAt);
 }
 
-/** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. From another screen the scope's folder is the file's own (board 71). */
+/** The folder a search from the viewer looks in: the one open; from another screen none, so the file's own is taken (board 71). */
+function scopeFolder(): api.SimilarFolder | undefined {
+  const dir = list.value.from === undefined ? s.location.value?.dir : undefined;
+  return dir && { dir: dir.id, name: dir.name };
+}
+
+/** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. */
 export function findSimilar(): void {
   const id = file();
   if (id === undefined) return;
-  const dir = list.value.from === undefined ? s.location.value?.dir : undefined;
   const found = row(id);
-  if (found) void findSimilarOf([found], dir ? { dir: dir.id, name: dir.name } : undefined);
+  if (found) void findSimilarOf([found], scopeFolder());
 }
 
 /** Shift+C and the Colours' button (board 80): Like this palette for the file shown, in a new tab, as Find similar opens its own. */
 export function likePalette(): void {
   const id = file();
   if (id === undefined) return;
-  const dir = list.value.from === undefined ? s.location.value?.dir : undefined;
   const found = row(id);
-  if (found) void likePaletteOf([found], dir ? { dir: dir.id, name: dir.name } : undefined);
+  if (found) void likePaletteOf([found], scopeFolder());
 }
 
 /** Escape: a face being drawn stops first (board 156), then out of full screen, then back to the folder or the screen. */
@@ -706,9 +711,7 @@ export async function untag(tagId: number): Promise<void> {
 
 /** Opens a file in the viewer from a tool: a new tab on its folder, then the viewer on it; look only when the folder does not show it. */
 export async function showFile(id: number): Promise<void> {
-  let path = "";
-  if (!(await problem.attempt(async () => (path = (await api.detail(id)).path)))) return;
-  const dir = folderPath(path); // a file at the top of a drive: "D:\"
+  const dir = await folderPathOf(id);
   if (dir === "") return;
   await tabs.openFolder(dir, baseName(dir));
   openInItsFolder(id);

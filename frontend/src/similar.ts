@@ -132,6 +132,13 @@ const reads = new Map<number, Latest>();
 /** The search of a tab, if it is one. */
 export const searchOf = (tab: number): SimilarSearch | undefined => searches.value.get(tab);
 
+/** Puts a new search in a tab: the whole library, nothing found or picked yet, and what it says of itself over that. */
+function put(tab: number, search: Asked & Partial<SimilarSearch>): void {
+  const next = new Map(searches.value);
+  next.set(tab, { scope: "library", found: null, failed: "", selection: sel.none, group: false, ...search });
+  searches.value = next;
+}
+
 /** Changes a tab's search; nothing when the tab has none. */
 function change(tab: number, edit: (now: SimilarSearch) => SimilarSearch): void {
   const now = searches.value.get(tab);
@@ -214,17 +221,7 @@ function lookByFace(tab: number, read: Latest, query: api.SimilarQuery, face: nu
 
 /** Opens Find pictures with this face in a new tab: the face asked about, then the pictures with a face like it in the whole library. */
 export function beginFace(tab: number, asked: Asked, face: Omit<FaceLook, "boxes">): Promise<void> {
-  const next = new Map(searches.value);
-  next.set(tab, {
-    ...asked,
-    scope: "library",
-    found: null,
-    failed: "",
-    selection: sel.none,
-    group: false,
-    face: { ...face, boxes: [] },
-  });
-  searches.value = next;
+  put(tab, { ...asked, face: { ...face, boxes: [] } });
   return Promise.all([readAsked(tab, asked), look(tab)]).then(() => undefined);
 }
 
@@ -240,17 +237,7 @@ async function readOwn(tab: number, file: number): Promise<void> {
 
 /** Opens Like this palette in a new tab (board 80): the picture's palette, then the files like it in the whole library. */
 export function beginPalette(tab: number, asked: Asked): Promise<void> {
-  const next = new Map(searches.value);
-  next.set(tab, {
-    ...asked,
-    scope: "library",
-    found: null,
-    failed: "",
-    selection: sel.none,
-    group: false,
-    palette: noPalette,
-  });
-  searches.value = next;
+  put(tab, { ...asked, palette: noPalette });
   const file = asked.files[0] ?? 0;
   return Promise.all([readAsked(tab, asked), readOwn(tab, file), look(tab)]).then(() => undefined);
 }
@@ -303,18 +290,8 @@ export function beginOutside(
   img: api.OutsideImage,
   from: { dir: number; dirName: string },
 ): Promise<void> {
-  const next = new Map(searches.value);
   const asked: Asked = { files: img.files, name: img.name, rows: [], ...from };
-  next.set(tab, {
-    ...asked,
-    scope: "library",
-    found: null,
-    failed: "",
-    selection: sel.none,
-    group: false,
-    outside: img,
-  });
-  searches.value = next;
+  put(tab, { ...asked, outside: img });
   return Promise.all([readAsked(tab, asked), look(tab)]).then(() => undefined);
 }
 
@@ -333,39 +310,15 @@ async function readAsked(tab: number, asked: Asked): Promise<void> {
 
 /** Starts the search of a new tab, in the whole library. */
 export function begin(tab: number, asked: Asked): Promise<void> {
-  const next = new Map(searches.value);
-  next.set(tab, {
-    ...asked,
-    by: asked.by ?? "content",
-    scope: "library",
-    found: null,
-    failed: "",
-    selection: sel.none,
-    group: false,
-  });
-  searches.value = next;
+  put(tab, { ...asked, by: asked.by ?? "content" });
   return Promise.all([readAsked(tab, asked), look(tab)]).then(() => undefined);
 }
 
 /** Shows a look-alike group's files in a new tab, as a view of their own (board 11), or other files under a view's own title. */
 export function showGroup(tab: number, rows: readonly api.FileRow[], view?: GroupView): void {
-  const next = new Map(searches.value);
   const found: api.Similar = { files: [...rows], similarity: [], inScope: rows.length, read: rows.length };
   const files = rows.map((r) => r.id);
-  next.set(tab, {
-    files,
-    name: "",
-    dir: 0,
-    dirName: "",
-    rows: [],
-    scope: "library",
-    found,
-    failed: "",
-    selection: sel.none,
-    group: true,
-    ...(view ? { view } : {}),
-  });
-  searches.value = next;
+  put(tab, { files, name: "", dir: 0, dirName: "", rows: [], found, group: true, ...(view ? { view } : {}) });
 }
 
 /** Looks in another scope; one the search does not offer is not taken. */

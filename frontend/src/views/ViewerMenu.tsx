@@ -5,8 +5,8 @@
 import type { JSX } from "preact";
 import type { FileRow } from "../api";
 import type { CommandId } from "../commands";
+import { offered } from "../findsimilar";
 import { t } from "../i18n";
-import { paletteOffered } from "../palettelike";
 import { canGive } from "../tagpictureedit";
 import type { MenuEntry } from "../ui";
 import * as v from "../viewer";
@@ -28,7 +28,7 @@ function items(id: number): MenuEntry<CommandId<"viewer">>[] {
     commandItem("viewer", command, look);
   return [
     ...(row.kind === "image" ? [line("similar")] : []),
-    ...(paletteOffered(row) ? [line("palette")] : []),
+    ...(offered(row) ? [line("palette")] : []),
     ...(row.kind === "image" ? (["-"] as const) : []),
     line("tag"),
     line("favourite"),

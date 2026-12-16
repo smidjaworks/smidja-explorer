@@ -9,7 +9,6 @@ import type * as api from "../api";
 import { isCommand, run, type CommandId } from "../commands";
 import * as fs from "../findsimilar";
 import { t } from "../i18n";
-import { paletteOffered } from "../palettelike";
 import type { PictureScreen, PictureTarget } from "../picturemenu";
 import type { MenuEntry } from "../ui";
 import { hintOf } from "../commandtext";
@@ -45,7 +44,7 @@ function paletteLine(
   keys: PictureKeys,
 ): MenuEntry<PictureCommand>[] {
   const row = asked.length === 1 ? rows.find((r) => r.id === asked[0]) : undefined;
-  return row && paletteOffered(row) ? [firstLine("palette", keys)] : [];
+  return row && fs.offered(row) ? [firstLine("palette", keys)] : [];
 }
 
 /** Find similar as the menu and the selection bar offer it: its label by the images among the files. It runs on every computer, on Layout while the image model cannot (board 221). */
