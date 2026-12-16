@@ -10,7 +10,7 @@ import * as dv from "../descriptionsview";
 import { formatNumber, t } from "../i18n";
 import { openModels } from "../tabs";
 import { Button, Heading, Icon, Status } from "../ui";
-import { GroupRow, GroupSide, type TauBar } from "./GroupSide";
+import { barOf, GroupRow, GroupSide } from "./GroupSide";
 import { alikeText } from "./similarText";
 
 /** The side at the left of the tab. */
@@ -26,7 +26,7 @@ export function DescriptionGroupSide(): JSX.Element {
         files: t("descgroups.pictures", { count: dg.filesInGroups.value }),
       })}
       lead={t("descgroups.body")}
-      bar={bar()}
+      bar={barOf(dg.alike)}
       order={dg.order.value}
       onOrder={(o) => void dg.setOrder(o)}
       listLabel={t("descgroups.list")}
@@ -44,16 +44,6 @@ export function DescriptionGroupSide(): JSX.Element {
     </GroupSide>
   );
 }
-
-/** Tighter and Looser on the description groups. */
-const bar = (): TauBar => ({
-  tau: dg.tau.value,
-  moving: dg.moving.value,
-  tightest: dg.atTightest(),
-  loosest: dg.atLoosest(),
-  onTighter: () => void dg.tighter(),
-  onLooser: () => void dg.looser(),
-});
 
 /** All descriptions: the list without a group. */
 function AllRow(): JSX.Element {

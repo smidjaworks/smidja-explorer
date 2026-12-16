@@ -1,7 +1,8 @@
 // The one sort, find and choice of a row every list uses (board 50).
 
+import { signal } from "@preact/signals";
 import { describe, expect, it, vi } from "vitest";
-import { compareValues, holds, onListKey, sortRows } from "./listview";
+import { compareValues, holds, relister, sortRows } from "./listview";
 import type { TableSort } from "./ui/tableSort";
 import { startedApp } from "./test/app";
 
@@ -39,17 +40,25 @@ describe("the find", () => {
   });
 });
 
-describe("the keys of a list", () => {
-  it("choose a row, open it with Enter, and leave Ctrl alone", () => {
-    const choose = vi.fn();
-    const open = vi.fn();
-    const key = (k: string, ctrlKey = false): boolean =>
-      onListKey(new KeyboardEvent("keydown", { key: k, ctrlKey, cancelable: true }), rows, 1, choose, open);
-    expect(key("ArrowDown")).toBe(true);
-    expect(choose).toHaveBeenLastCalledWith(rows[2]);
-    expect(key("Enter")).toBe(true);
-    expect(open).toHaveBeenLastCalledWith(rows[1]);
-    expect(key("ArrowDown", true)).toBe(false);
+describe("a list read again", () => {
+  it("is read once the typing pauses, at once for a filter, and says which read was for that", () => {
+    vi.useFakeTimers();
+    const find = signal("");
+    const load = vi.fn(async () => undefined);
+    const list = relister(load, () => find);
+    expect(list.took()).toBe(false);
+    list.findText("sa");
+    list.findText("sab");
+    expect(find.value).toBe("sab");
+    expect(load).not.toHaveBeenCalled();
+    void list.relist(); // takes the wait's place
+    vi.advanceTimersByTime(1000);
+    expect(load).toHaveBeenCalledOnce();
+    list.findText("sabe");
+    vi.advanceTimersByTime(1000);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(list.took()).toBe(true);
+    expect(list.took()).toBe(false);
   });
 });
 

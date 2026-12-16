@@ -10,9 +10,9 @@
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import * as dv from "./descriptionsview";
+import { likeness } from "./likeness";
 import { live } from "./live";
 import { pagedGroups } from "./pagedgroups";
-import * as problem from "./problem";
 import { descriptionsShown } from "./tabs";
 
 /** How many groups "Show 20 more" adds, and how many are read first. */
@@ -22,12 +22,6 @@ const CALL_MAX = 100;
 
 /** How many pictures the groups hold in all. */
 export const filesInGroups = signal(0);
-/** The likeness two descriptions need to be joined, from 0 to 1. */
-export const tau = signal(0);
-/** The bounds Looser and Tighter stop at, from 0 to 1. */
-export const bounds = signal({ min: 0, max: 1 });
-/** Tighter or Looser is making the groups again: both wait. */
-export const moving = signal(false);
 /** The order of the groups. */
 export const order = signal<api.LookalikeOrder>("largest");
 /** Why there are no groups to show: no_text_model; empty otherwise. */
@@ -52,8 +46,7 @@ function took(page: api.DescriptionGroupPage): void {
     groups.value = page.groups;
     total.value = page.total;
     filesInGroups.value = page.files;
-    tau.value = page.tau;
-    bounds.value = { min: page.minTau, max: page.maxTau };
+    alike.took(page);
     failed.value = "";
   });
 }
@@ -99,30 +92,14 @@ export function setOrder(next: api.LookalikeOrder): Promise<void> {
   return load();
 }
 
-/** Half a point: a likeness this near a bound is at it. */
-const NEAR = 0.005;
-
-/** Whether Tighter can move the likeness up, and Looser down. */
-export const atTightest = (): boolean => tau.value >= bounds.value.max - NEAR;
-export const atLoosest = (): boolean => tau.value <= bounds.value.min + NEAR;
-
-/** Moves the likeness a step, then reads the groups, and the list when a group is chosen; a press while one moves, or at the bound, does nothing. */
-async function move(call: () => Promise<number>, tighter: boolean): Promise<void> {
-  if (moving.value || (tighter ? atTightest() : atLoosest())) return;
-  moving.value = true;
-  try {
-    if (!(await problem.attempt(async () => (tau.value = await call())))) return;
-    await reread();
-  } finally {
-    moving.value = false;
-  }
-}
-
-/** Tighter: descriptions must be more alike to be joined. */
-export const tighter = (): Promise<void> => move(api.descriptionGroupsTighter, true);
-
-/** Looser: descriptions less alike are joined too. */
-export const looser = (): Promise<void> => move(api.descriptionGroupsLooser, false);
+/** The likeness two descriptions need to be joined; a step reads the groups again, and the list when a group is chosen. */
+export const alike = likeness({
+  tighter: api.descriptionGroupsTighter,
+  looser: api.descriptionGroupsLooser,
+  moved: reread,
+});
+/** The likeness now, its bounds, whether it is moving, and the two buttons on it (likeness.ts). */
+export const { tau, bounds, moving, atTightest, atLoosest, tighter, looser } = alike;
 
 /** Reads the groups again, and the list while a group is chosen: a group gone lists every description again. */
 async function reread(): Promise<void> {

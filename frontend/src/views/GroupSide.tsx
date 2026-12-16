@@ -7,6 +7,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import type { FileRow, LookalikeOrder } from "../api";
 import { t } from "../i18n";
+import type { Likeness } from "../likeness";
 import { pictureProps } from "../picture";
 import { Button, GridTile, Heading, SegmentedControl, type SegmentOption } from "../ui";
 import { ShowMore } from "./ShowMore";
@@ -23,6 +24,16 @@ export interface TauBar {
   onTighter: () => void;
   onLooser: () => void;
 }
+
+/** The bar of a tool's likeness, as it is now. */
+export const barOf = (alike: Likeness): TauBar => ({
+  tau: alike.tau.value,
+  moving: alike.moving.value,
+  tightest: alike.atTightest(),
+  loosest: alike.atLoosest(),
+  onTighter: () => void alike.tighter(),
+  onLooser: () => void alike.looser(),
+});
 
 export interface GroupSideProps {
   title: string;

@@ -31,7 +31,7 @@ import * as problem from "./problem";
 import { shownTagName } from "./shipped";
 import { tagById } from "./tagging";
 import { isKind, kindRank } from "./kinds";
-import { listState, type ListState } from "./listview";
+import { listState, relister, type ListState } from "./listview";
 import { pagedGroups } from "./pagedgroups";
 import { ROWS_KEPT } from "./rows";
 import * as own from "./reviewcounts";
@@ -178,8 +178,6 @@ export function inKindOrder(list: readonly api.ReviewGroup[]): api.ReviewGroup[]
 
 // ---- reading ----
 
-/** Set while the groups are read again for a change of the find, a filter or the sort: the group shown stays if it is still listed, else the first is shown (board 50). */
-let relisting = false;
 const fileReads = latest();
 const reviewReads = latest();
 
@@ -192,13 +190,12 @@ function follow(before: string, at: number, list: readonly api.ReviewGroup[]): s
 /** Takes a read of the groups from their start; the group shown stays while it is there. */
 function tookGroups(page: api.ReviewGroupPage): void {
   const before = current()?.key ?? chosen.value; // before the first read, the group asked for
-  const at = relisting
+  const at = relisting.took()
     ? 0
     : Math.max(
         0,
         (groups.value ?? []).findIndex((g) => g.key === before),
       );
-  relisting = false;
   stale = false;
   forgetArrivals(true);
   const list = inKindOrder(onceEach(page.groups));
@@ -354,8 +351,7 @@ export function needRows(ids: readonly number[]): Promise<void> {
 
 /** The tab was closed: the groups past the first page go, but for those up to the group shown, and the rows but those of its files. */
 export function closed(): void {
-  const shown = current();
-  paged.trim(shown ? (groups.value ?? []).indexOf(shown) : -1);
+  paged.trim(current());
   rows.keepOnly(fileIds());
 }
 
@@ -670,23 +666,11 @@ export function query(): api.ReviewQuery {
   };
 }
 
-/** How long the find waits for more typing before the groups are read. */
-const FIND_WAIT_MS = 200;
-let finding: ReturnType<typeof setTimeout> | undefined;
-
-/** The groups are read again from the first, after a change of the sort or a filter. */
-export function relist(): Promise<void> {
-  clearTimeout(finding);
-  relisting = true;
-  return load();
-}
-
+const relisting = relister(load, () => listShown().find);
+/** Reads the groups again from the first, after a change of the sort or a filter. */
+export const relist = relisting.relist;
 /** The find text changed: the groups are read again once the typing pauses. */
-export function findText(text: string): void {
-  listShown().find.value = text;
-  clearTimeout(finding);
-  finding = setTimeout(() => void relist(), FIND_WAIT_MS);
-}
+export const findText = relisting.findText;
 
 /** Sets a filter of the kind shown's list and reads the groups again. */
 export function setFilter(which: ReviewFilterName, value: string): Promise<void> {

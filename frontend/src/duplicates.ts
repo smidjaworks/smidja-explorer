@@ -15,7 +15,7 @@
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
-import { listState, type ListState } from "./listview";
+import { listState, type ListState, relister } from "./listview";
 import { pagedGroups } from "./pagedgroups";
 import { allowDelete } from "./settings";
 import * as sel from "./selection";
@@ -130,8 +130,7 @@ function follow(before: api.DuplicateGroup | undefined, at: number, list: readon
 /** Takes a read of the list from its start: the groups shown so far, read again. */
 function took(page: api.DuplicatePage): void {
   const before = current();
-  const at = before && !relisting ? (groups.value ?? []).indexOf(before) : 0;
-  relisting = false;
+  const at = !relisting.took() && before ? (groups.value ?? []).indexOf(before) : 0;
   batch(() => {
     groups.value = page.groups;
     total.value = page.total;
@@ -184,8 +183,7 @@ export const more = (): Promise<void> => paged.more();
 
 /** The tab was closed: the groups shown past the first page go, but for those up to the group shown, which stays. */
 export function closed(): void {
-  const shown = current();
-  paged.trim(shown ? (groups.value ?? []).indexOf(shown) : -1);
+  paged.trim(current());
 }
 
 /** Shows a group on the right; what was chosen or asked about the one before is dropped. */
@@ -296,25 +294,11 @@ export function query(): api.DuplicateQuery {
 export const narrowed = (): boolean =>
   list.find.value.trim() !== "" || kindShown() !== "" || list.filters.value.folder !== "";
 
-/** Set while the groups are read again for a change of the find, a filter or the sort: the group shown stays if listed, else the first is shown. */
-let relisting = false;
-/** How long the find waits for more typing before the groups are read. */
-const FIND_WAIT_MS = 200;
-let finding: ReturnType<typeof setTimeout> | undefined;
-
+const relisting = relister(load, () => list.find);
 /** Reads the groups again from the first, after a change of the sort or a filter. */
-export function relist(): Promise<void> {
-  clearTimeout(finding);
-  relisting = true;
-  return load();
-}
-
+export const relist = relisting.relist;
 /** The find text changed: the groups are read again once the typing pauses. */
-export function findText(text: string): void {
-  list.find.value = text;
-  clearTimeout(finding);
-  finding = setTimeout(() => void relist(), FIND_WAIT_MS);
-}
+export const findText = relisting.findText;
 
 /** Sets the kind or the folder and reads the groups again. */
 export function setFilter(which: "kind" | "folder", value: string): Promise<void> {

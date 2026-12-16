@@ -96,10 +96,10 @@ export interface PagedGroups<G> {
   /** Runs an answer, then reads the list again; a refusal shows as the window's problem. Resolves to whether it worked. */
   answer(call: () => Promise<unknown>): Promise<boolean>;
   /**
-   * Its tab was closed: the groups read past the first page go, but for those up to the place `through`, the
+   * Its tab was closed: the groups read past the first page go, but for those up to `shown`, the
    * group shown. The first page stays, so the tab opened again shows it at once and reads it afresh as before.
    */
-  trim(through: number): void;
+  trim(shown: G | undefined): void;
   /** Lets the groups go until the next read: files in them are hidden this moment. */
   forget(): void;
 }
@@ -151,10 +151,11 @@ export function pagedGroups<P extends GroupPage<unknown>, Q>(o: PagedGroupsOptio
       await load();
       return done;
     },
-    trim(through) {
+    trim(shown) {
       const held = groups.value;
-      const keep = Math.max(o.page, through + 1);
-      if (held && held.length > keep) groups.value = held.slice(0, keep);
+      if (held === null) return;
+      const keep = Math.max(o.page, shown === undefined ? 0 : held.indexOf(shown) + 1);
+      if (held.length > keep) groups.value = held.slice(0, keep);
     },
     forget: () => void (groups.value = null),
   };

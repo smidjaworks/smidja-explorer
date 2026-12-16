@@ -19,7 +19,7 @@ import { lookInLookalikes } from "../looks";
 import * as picked from "../pickedfiles";
 import { closeLookalikes, lookalikesShown } from "../tabs";
 import { Disclosure, Table, type TableColumn } from "../ui";
-import { GroupRow, GroupSide } from "./GroupSide";
+import { barOf, GroupRow, GroupSide } from "./GroupSide";
 import { GroupPanel } from "./LookalikeGroup";
 import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
@@ -169,20 +169,12 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
     groups: t("lookalikes.groups", { count: lk.total.value }),
     files: t("lookalikes.files", { count: lk.filesInGroups.value }),
   };
-  const bar = {
-    tau: lk.tau.value,
-    moving: lk.moving.value,
-    tightest: lk.atTightest(),
-    loosest: lk.atLoosest(),
-    onTighter: () => void lk.tighter(),
-    onLooser: () => void lk.looser(),
-  };
   return (
     <GroupSide
       title={t("lookalikes.title")}
       count={t("lookalikes.count", counts)}
       lead={t("lookalikes.body")}
-      bar={bar}
+      bar={barOf(lk.alike)}
       order={lk.order.value}
       onOrder={(o) => void lk.setOrder(o)}
       listLabel={t("lookalikes.list")}
