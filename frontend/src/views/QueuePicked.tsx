@@ -65,6 +65,14 @@ export function QueuePickedBar({
 /** A command both of the Queue's lists have (commands.ts), on one row or on the rows picked. */
 export type PickedCommand = CommandId<"queueFailed">;
 
+/** A command on the rows picked (or the one row), the first of them named; nothing while none is. */
+export const onRows =
+  <R,>(act: (rows: readonly R[], first: R) => unknown) =>
+  (rows: readonly R[]): void => {
+    const [first] = rows;
+    if (first !== undefined) void act(rows, first);
+  };
+
 /** A list's own way to a line of its menu: the command of its scope, on its rows picked. */
 export type QueueLine<C extends string> = (id: PickedCommand, look?: LineLook) => MenuEntry<C>;
 

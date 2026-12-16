@@ -9,6 +9,7 @@ import { t } from "./i18n";
 import { lookInSimilar } from "./looks";
 import { say } from "./notice";
 import * as sel from "./selection";
+import * as shellcalls from "./shellcalls";
 import * as s from "./state";
 import * as problem from "./problem";
 import { lastPart } from "./folderpath";
@@ -72,6 +73,12 @@ export async function openPicked(files: readonly QueueFile[]): Promise<void> {
   if (!rows || !first) return;
   listTab(rows);
   lookInSimilar(tabs.active.value, first.id);
+}
+
+/** Copy paths: the paths of the files picked on the clipboard, and a toast that says how many. */
+export async function copyPaths(files: readonly QueueFile[]): Promise<void> {
+  const ids = files.map((f) => f.file);
+  if (await shellcalls.copyPaths(ids, [])) say({ kind: "copied", count: ids.length });
 }
 
 /** Try these again in Could not be processed: the failures go first in their lines, their tries from none (D8: nothing asked, no undo). */
