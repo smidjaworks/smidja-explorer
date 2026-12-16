@@ -1,6 +1,6 @@
 # 0082: Video: thumbnails, playing and hover
 
-Status: Accepted in principle (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4; the rest is a proposal). Nothing is built; boards 253 to 255 are to agree. The subtitles of a video are a file group, [0083](0083-file-groups.md).
+Status: Accepted in principle (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4; the rest is a proposal). Boards 253 to 255 are agreed (2026-12-16). Nothing is built; the steps are in [the plan](../design/video-implementation.md). The subtitles of a video are a file group, [0083](0083-file-groups.md).
 
 ## Context
 
@@ -37,7 +37,7 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 
 **The video pack** (the owner's choice, 2026-12-16) is a ready-made LGPL build of ffmpeg, BtbN's shared one, as an optional download in the app. It is not in the installer.
 
-- Fetched only when the owner asks, pinned by version, size and SHA-256 as the GPU pack is. Only the programs `ffmpeg` and `ffprobe`, the libraries they need and the licence are kept.
+- Fetched only when the owner asks, by the model manager as llama-server is: pinned by version, size and SHA-256. Only the programs `ffmpeg` and `ffprobe`, the libraries they need and the licence are kept.
 - **Straight from BtbN's releases on GitHub** (the owner, 2026-12-16), no copy of our own. The pin names the last build of a month, which BtbN keeps for two years; a daily one goes after 14. So a release of the app moves the pin within that time. It gets its rows in `THIRD-PARTY-NOTICES.md` and `docs/build.md`.
 - 77 MB to download, about 157 MB on disk (n8.1, `win64-lgpl-shared`).
 - Always run as a separate program, never linked into the worker.
@@ -45,7 +45,7 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 - A smaller build of our own can take its place later; only the download changes.
 
 - **In a process of its own.** Codecs reading an untrusted file can crash or hang. Each runs as a short-lived process through `Programs.StartInJob`, with a memory cap and a time limit, never in the app's process.
-- **The frame becomes a stand-in** ([0056](0056-stand-in-images-for-more-formats.md)), so the thumbnail needs no new path. `standin.Adapter` reads bytes through an `io.ReaderAt`; this source needs the path, so it is a second kind of source in `formats`, as an extension's pictures are. Its name and version are in the thumbnail's version, so once ffmpeg is there, the videos without a thumbnail are tried again.
+- **The frame becomes a stand-in** ([0056](0056-stand-in-images-for-more-formats.md)), so the thumbnail needs no new path. `standin.Adapter` reads bytes through an `io.ReaderAt`; this source needs the path, so it is a second kind of source in `formats`, as an extension's pictures are. The number of our own recipe is in the thumbnail's version, not ffmpeg's, so a new ffmpeg does not make them all again. Once ffmpeg is there, the videos without a thumbnail are tried again.
 - **What the stand-ins' probe does that a video must not**: read the whole file for its MD5 (the hasher does that, up to 1 GiB), and keep the frame's hash, which would put videos among the duplicates and look-alikes.
 - **ffmpeg's frame goes to a file, not its output**: `StartInJob` joins the output and the messages in one stream. A file name is given as `file:…` and only the file protocol is allowed, so a video cannot have it read elsewhere.
 - **The kind stays video.** `thumbwork` draws only `KindImage` today, and the probe must not turn a video into an image.
