@@ -1,5 +1,5 @@
-// The list of the Descriptions tab (boards 96 and 239): the pages a span of
-// rows falls in, Best match taken while words are searched, Ctrl picking,
+// The list of the Descriptions tab (boards 96 and 239): a page whose
+// read failed asked again, Best match taken while words are searched, Ctrl picking,
 // the whole texts copied, a list read again in place, one held while
 // Reading walks it, and what a closed tab keeps. Its query is in
 // descriptionsquery.test.ts, Reading in descriptionsreading.test.ts.
@@ -41,11 +41,18 @@ async function listed(rows: DescriptionRow[]) {
 }
 
 describe("descriptionsview", () => {
-  it("reads the pages a span of rows falls in", async () => {
-    const dv = await import("./descriptionsview");
-    expect(dv.pagesOf(0, 0)).toEqual([]);
-    expect(dv.pagesOf(190, 210)).toEqual([0, 1]);
-    expect(dv.pagesOf(400, 401)).toEqual([2]);
+  it("asks for a page whose read failed when it next comes on screen, not while it stays there", async () => {
+    const { api, dv } = await listed(many(450));
+    api.descriptionList.mockRejectedValueOnce(new Error("disk gone"));
+    dv.want(190, 210);
+    const problem = await import("./problem");
+    await vi.waitFor(() => expect(problem.problem.value).not.toBeNull());
+    const calls = api.descriptionList.mock.calls.length;
+    dv.want(195, 215);
+    expect(api.descriptionList).toHaveBeenCalledTimes(calls);
+    dv.want(0, 20);
+    dv.want(190, 210);
+    await vi.waitFor(() => expect(dv.rows.value.size).toBe(400));
   });
 
   it("sorts by best match while words are searched, and goes back to newest after", async () => {

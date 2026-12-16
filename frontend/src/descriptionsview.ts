@@ -17,6 +17,7 @@ import { DEFAULT, toApi, type By, type Query, type When } from "./descriptionsqu
 import * as dt from "./descriptiontags";
 import { latest } from "./latest";
 import { say } from "./notice";
+import { firstPageAnd, pageAsks, pagesOf, picturesOf, placed, readPictures } from "./placedrows";
 import * as problem from "./problem";
 import type { GroupView } from "./similar";
 import { openGroupView } from "./tabs";
@@ -46,54 +47,14 @@ export const findFocus = signal(0);
 /** Why the last read failed, in place of the list with Try again (board 75). */
 export const loadFailed = failure();
 
-/** The pages a span of places falls in, from `first` up to, not including, `last`. */
-export function pagesOf(first: number, last: number): number[] {
-  if (last <= first) return [];
-  const out: number[] = [];
-  for (let p = Math.floor(first / PAGE); p <= Math.floor((last - 1) / PAGE); p++) out.push(p);
-  return out;
-}
-
 let generation = 0; // a new read of the list starts a new one; older answers are dropped
-let asked = new Set<number>(); // the pages asked for
+const asks = pageAsks(PAGE);
 let listed: Query | null = null; // the query of the rows held
 let onScreen: readonly [first: number, last: number] = [0, 0]; // the rows drawn last
 const listRead = latest();
 
-/** Puts a page's rows at their places. */
-function placed(
-  into: ReadonlyMap<number, api.DescriptionRow>,
-  from: number,
-  list: readonly api.DescriptionRow[],
-): Map<number, api.DescriptionRow> {
-  const next = new Map(into);
-  list.forEach((r, i) => next.set(from + i, r));
-  return next;
-}
-
-/** The pictures of these rows, of those held: the rest go. */
-function picturesOf(
-  have: ReadonlyMap<number, api.FileRow>,
-  list: Iterable<api.DescriptionRow>,
-): ReadonlyMap<number, api.FileRow> {
-  const wanted = new Set([...list].map((r) => r.file));
-  if ([...have.keys()].every((id) => wanted.has(id))) return have;
-  return new Map([...have].filter(([id]) => wanted.has(id)));
-}
-
-/** Reads the pictures of a page's rows. */
-async function readPictures(list: Iterable<api.DescriptionRow>): Promise<void> {
-  const files = [...list].map((r) => r.file).filter((f) => !pictures.value.has(f));
-  if (files.length === 0) return;
-  try {
-    const got = await api.rows(files);
-    const next = new Map(pictures.value);
-    for (const r of got) next.set(r.id, r);
-    pictures.value = next;
-  } catch {
-    // a row without its picture keeps the flat tile
-  }
-}
+/** The files of these rows, whose pictures they show. */
+const filesOf = (list: Iterable<api.DescriptionRow>): number[] => [...list].map((r) => r.file);
 
 /** Reads the counts again. */
 export async function readCounts(): Promise<void> {
@@ -120,15 +81,15 @@ function readList(
       let next: ReadonlyMap<number, api.DescriptionRow> = new Map();
       read.forEach((page, i) => (next = placed(next, (pages[i] ?? 0) * PAGE, page.rows)));
       loadFailed.dismiss();
-      asked = new Set(pages);
+      asks.reset(pages);
       listed = q;
       batch(() => {
         total.value = read[0]?.total ?? 0;
         then(next);
         rows.value = next;
       });
-      pictures.value = picturesOf(pictures.value, next.values());
-      void readPictures(next.values());
+      pictures.value = picturesOf(pictures.value, filesOf(next.values()));
+      void readPictures(pictures, filesOf(next.values()));
     },
     (err) => {
       if (q.group !== 0 && api.toApiError(err).reason === api.REASON_LOOKALIKE_GROUP)
@@ -159,7 +120,7 @@ export function load(): Promise<void> {
 /** Reads the list again where it stands: the first page, the chosen row's and those on screen. The picks stay, and the chosen file, or its place when the file went. */
 export async function reload(): Promise<void> {
   const file = chosenRow()?.file;
-  const pages = new Set([0, ...pagesOf(cursor.value, cursor.value + 1), ...pagesOf(...onScreen)]);
+  const pages = new Set([0, ...pagesOf(cursor.value, cursor.value + 1, PAGE), ...pagesOf(...onScreen, PAGE)]);
   await readList([...pages], (next) => (cursor.value = within(placeIn(next, file) ?? cursor.value)));
   want(...onScreen); // scrolled on meanwhile
 }
@@ -167,17 +128,18 @@ export async function reload(): Promise<void> {
 /** Reads the list as the tab comes on screen: in place when it is the query shown already, else from its top. */
 export const openList = (): Promise<void> => (listed === query.value ? reload() : load());
 
-/** Reads a page of rows not asked for yet. */
+/** Reads a page of rows. */
 async function readPage(page: number): Promise<void> {
   const mine = generation;
-  asked.add(page);
   try {
     const got = api.descriptionPageOf(await api.descriptionList(toApi(query.value), page * PAGE, PAGE));
     if (mine !== generation || held) return;
     rows.value = placed(rows.value, page * PAGE, got.rows);
-    void readPictures(got.rows);
+    void readPictures(pictures, filesOf(got.rows));
   } catch (err: unknown) {
-    if (mine === generation) problem.complain(err);
+    if (mine !== generation) return;
+    asks.failed(page);
+    problem.complain(err);
   }
 }
 
@@ -188,7 +150,7 @@ export function want(first: number, last: number): void {
     return;
   }
   onScreen = [first, last];
-  for (const page of pagesOf(first, Math.min(last, total.value ?? last))) if (!asked.has(page)) void readPage(page);
+  for (const page of asks.want(first, Math.min(last, total.value ?? last))) void readPage(page);
 }
 
 /** Lists with another query; the picks go. */
@@ -306,7 +268,7 @@ async function readFiles(files: readonly number[]): Promise<void> {
   }
   rows.value = next;
   stale = true; // read without its score, and maybe no longer found
-  await readPictures(got);
+  await readPictures(pictures, filesOf(got));
 }
 
 /** Reads the rows of a held list around these places, a run at a time, each once. */
@@ -378,11 +340,11 @@ export function drop(): void {
  */
 export function trim(): void {
   drop();
-  const kept = new Map([...rows.value].filter(([place]) => place < PAGE || place === cursor.value));
-  if (kept.size === rows.value.size) return;
-  asked = new Set([0]);
+  const kept = firstPageAnd(rows.value, PAGE, cursor.value);
+  if (kept === rows.value) return;
+  asks.reset([0]);
   rows.value = kept;
-  pictures.value = picturesOf(pictures.value, kept.values());
+  pictures.value = picturesOf(pictures.value, filesOf(kept.values()));
 }
 
 // ---- choosing and picking ----
