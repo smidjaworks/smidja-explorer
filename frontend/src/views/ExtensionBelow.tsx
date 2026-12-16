@@ -34,14 +34,20 @@ function BelowHead({ r }: BelowReviewProps): JSX.Element {
   );
 }
 
-/** Why Install is off, and the setting a press away. */
-function BelowBanner({ r }: BelowReviewProps): JSX.Element {
+export interface BelowBannerProps {
+  r: ExtensionReview;
+  /** The setting opens in place of the dialog: closes it. */
+  onSetting: () => void;
+}
+
+/** Below the least level to install (board 211): why it is not offered, and the setting a press away. */
+export function BelowBanner({ r, onSetting }: BelowBannerProps): JSX.Element {
   return (
     <Banner
       tone="warn"
       action={t("market.level.openSetting")}
       onAction={() => {
-        x.closeDialog();
+        onSetting();
         openLevelSetting();
       }}
     >
@@ -75,7 +81,7 @@ export function BelowReview({ r }: BelowReviewProps): JSX.Element {
     >
       <BelowHead r={r} />
       <p>{x.ownText(r.about)}</p>
-      <BelowBanner r={r} />
+      <BelowBanner r={r} onSetting={x.closeDialog} />
       <Heading level={3} flush title={t("ext.review.asks")} />
       <PermissionList
         groups={underAsks(askedGroups(r.newPermissions))}

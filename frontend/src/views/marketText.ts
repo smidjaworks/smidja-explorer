@@ -15,6 +15,12 @@ export const titleOf = (i: MarketItem): string => ownText(i.title, i.name);
 /** What it does, in the app's language. */
 export const aboutOf = (i: MarketItem): string => ownText(i.about);
 
+/** The words of a listing, which its search looks in and its sort goes by. */
+export const listingWords = (l: Listing): { title: string; about: string } => ({
+  title: titleOf(l.item),
+  about: aboutOf(l.item),
+});
+
 /** A source's state in words, and a few after it: when it was read, why it failed. */
 export function sourceStateText(s: MarketSource): { label: string; detail: string } {
   const state = sourceState(s);
