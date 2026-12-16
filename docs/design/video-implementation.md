@@ -56,7 +56,7 @@ The memory cap starts at 2 GB and is checked on a 4K HEVC file before it is kept
 - Settings › Thumbnails: the row Video support, what is in use and its version. The Download buttons come with step 6; until then the row of a computer without ffmpeg says to install it.
 - English and Czech texts; the guide's page on thumbnails.
 
-**Looked at** in the built app, on generated videos and the owner's samples.
+**Looked at** in the built app, on generated videos; the owner looks at their own.
 
 ## 4. Video as a medium
 
@@ -72,7 +72,17 @@ The memory cap starts at 2 GB and is checked on a 4K HEVC file before it is kept
 - A file whose preview fails keeps its still and is not asked again until the folder is opened again, as an animation.
 - The setting `playVideos`, on by default, beside `playAnimations`; disabled while there is no ffmpeg. `animationProps` asks the one that fits the file.
 
-**Measured then, with the owner's leave of 2026-12-16, on their samples in `G:\workspaces\smidja-video-samples` alone**: how long a frame and a preview take, and how large a preview is. If the first preview takes more than about 2 seconds on an ordinary file, fewer moments.
+**Each moment starts at the keyframe before it** (`-noaccurate_seek`, with `-t 1` on the input), not at its exact second, which nobody can tell in a preview. Measured on 2026-12-16 on five real videos of the owner's, in a script and not the app, at the app's default size of 384 with two threads; every file gave a preview:
+
+| File | Frame | Four moments, exact | Four moments, from keyframes | Memory | Preview |
+|---|---|---|---|---|---|
+| 1 | 0.2 s | 1.2 s | 0.4 s | 0.4 GB | 126 KB |
+| 2 | 0.8 s | 2.2 s | 0.7 s | 0.5 GB | 81 KB |
+| 3 | 1.1 s | 4.4 s | 1.5 s | 1.3 GB | 438 KB |
+| 4 | 0.2 s | 1.1 s | 0.5 s | 0.2 GB | 220 KB |
+| 5 | 2.7 s | 10.5 s | 2.2 s | 1.2 GB | 305 KB |
+
+So four moments stay. The memory is for four inputs open at once; a moment at a time took 0.1 to 0.35 GB in each run, but joining them failed in the script and is not solved. To try in step 1, as it would leave more room under the cap. The files were probably in the disk's cache; a first read from a slow drive takes longer.
 
 ## 6. The download
 
@@ -85,6 +95,6 @@ The memory cap starts at 2 GB and is checked on a 4K HEVC file before it is kept
 
 ## Open
 
-- The samples: the folder was empty on 2026-12-16. Needed for step 5's numbers and for the look at steps 2 and 3, not to start.
+- **The owner's sample videos are private and stay on their computer** (the owner, 2026-12-16): nothing made from them is committed, uploaded or shown to an assistant, nor are their names or details; only anonymous numbers are noted. Screens are checked on generated videos, and the owner looks at the real ones.
 - The time limit: 30 seconds, as every thumbnail. A disk that has to spin up may pass it; the job is then tried again later.
 - Other systems: `StartInJob` is not written for them, so videos keep plain tiles there.
