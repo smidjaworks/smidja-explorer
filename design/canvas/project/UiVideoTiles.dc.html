@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Videos in the grid: the length, the preview on hover, Video under Medium</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: 2026-12-16: thumbnails of videos and a preview on hover, design first; video is its own kind of medium; four moments; ffmpeg straight from BtbN, as an option -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-16: how a video looks in the grid (ADR 0082), to agree" style="display: flex">Proposed</x-import>
+</div>
+
+<div style="display: flex; gap: 12px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 0 0 1640px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 In the grid: a frame of the video, its length bottom left</span>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: start; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" name="horse_walk_cycle.mp4" title="horse_walk_cycle.mp4, 0:08" badge="0:08" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/c8f27047ea28f31407d6f186f7847f55" name="a-saddled-horse_143651.jpg" title="a-saddled-horse_143651.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" name="clouds_timelapse.mov" title="clouds_timelapse.mov, 1:24" badge="1:24" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/02a86c2310752ce041b5f372b34c97cd" name="helmet_95817.jpg" title="helmet_95817.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/1c5f06d770c4ce8658bf8fd2b83a3ed9" name="drawing_hands_lesson.mkv" title="drawing_hands_lesson.mkv, 1:02:45" badge="1:02:45" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/403d74fdf978111588e598d1a2957fed" name="IMG_2041.mov" title="IMG_2041.mov, 0:31" badge="0:31" style="display: block; min-width: 0"></x-import>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The length takes the place GIF and WEBP have on an animated picture's tile (board 150). Minutes and seconds; hours only when there are any.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 On hover: a short silent preview, four moments from across the video, one second each, over and over</span>
+<div style="display: flex; gap: 24px; align-items: flex-start"><div style="flex: 0 0 240px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" name="clouds_timelapse.mov" title="clouds_timelapse.mov, 1:24" badge="1:24" state="hover" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" title="The moment at 0:08" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">from 0:08, 1 second</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/528d271cb707e523c5a9f423e2c99d5d" title="The moment at 0:30" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">from 0:30, 1 second</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/0b7fe0321748f2179752f7e099495b30" title="The moment at 0:52" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">from 0:52, 1 second</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/6afd3b897af186d6fc4bbea3183686be" title="The moment at 1:14" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">from 1:14, 1 second</span>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">What the tile plays, one after the other. A video of up to 6 seconds plays from its start instead, without cuts.</span>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The first time, the still stays until the preview is made; it is kept for the next time. A pointer that leaves stops it.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 A video with no picture: the plain tile, the reason in its tooltip</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" kind="MP4" name="lesson_04.mp4" title="lesson_04.mp4, no picture: video support is not set up, see Settings, Thumbnails" style="display: block; min-width: 0"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">No ffmpeg on this computer: “lesson_04.mp4, no picture: video support is not set up, see Settings, Thumbnails”</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" kind="MP4" name="new_upload.mp4" title="new_upload.mp4, no picture yet" style="display: block; min-width: 0"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Not reached yet: “new_upload.mp4, no picture yet”</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" kind="MP4" name="half_download.mp4" title="half_download.mp4, cannot be read" style="display: block; min-width: 0"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Damaged: “half_download.mp4, cannot be read”</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" kind="MP4" name="interview_sound.mp4" title="interview_sound.mp4, sound only" style="display: block; min-width: 0"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">No picture in it: “interview_sound.mp4, sound only”</span>
+</div>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 Video under Medium in the sidebar, beside Photo, Art, AI-generated and Screenshot</span>
+<div style="display: flex; gap: 24px; align-items: flex-start"><div style="flex: 0 0 240px; display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Medium" open="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="camera" label="Photo" count="412" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="brush" label="Art" count="1,860" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="sparkle" label="AI-generated" count="94" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="image" label="Screenshot" count="37" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="film" label="Video" count="126" pressed="{{yes}}" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names, tags and text" style="flex: 1"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}" style="display: inline-flex">Video</x-import>
+</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" name="horse_walk_cycle.mp4" title="horse_walk_cycle.mp4, 0:08" badge="0:08" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" name="clouds_timelapse.mov" title="clouds_timelapse.mov, 1:24" badge="1:24" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/1c5f06d770c4ce8658bf8fd2b83a3ed9" name="drawing_hands_lesson.mkv" title="drawing_hands_lesson.mkv, 1:02:45" badge="1:02:45" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/403d74fdf978111588e598d1a2957fed" name="IMG_2041.mov" title="IMG_2041.mov, 0:31" badge="0:31" style="display: block; min-width: 0"></x-import>
+</div>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The file itself says it is a video, so it is never a suggestion and never waits in Review. A click filters, as on the others.</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Settings, Thumbnails: its own switch, under Play animations in the grid</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Play animations in the grid" hint="An animated GIF or WebP plays on its tile under the pointer and at the cursor." control="{{v1}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Play videos in the grid" hint="A video shows a short silent preview on its tile, made the first time you point at it." control="{{v2}}" style="display: block"></x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The picture is one frame, from about a tenth of the way in, so it is not a black first one. A video filmed upright is upright.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> The preview follows board 150: after 300 ms, one tile at a time, the cursor's tile when the pointer is on none, and never with reduced motion.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> The length shows whether or not the tile may play. A video with no length known has no badge.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Video is a medium of its own, decided by the kind of file. It cannot be given to a picture: pictures dropped on the row are refused with “Video is for video files”. A video takes no other medium.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Models leave videos alone for now: no suggested tags, descriptions, Find similar, colours or look-alikes. Tags by hand, notes, collections and search by name work as on any file.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> No new component: GridTile, SidebarRow and SettingRow as they are, and the film icon.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> A play mark on the tile as well as the length? <span style="font-weight: 600">Recommended:</span> no. Only videos have a length, so it says both.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> A Video badge at the top right, as Photo and Art have? <span style="font-weight: 600">Recommended:</span> no. The length already says it is a video, and the badge would be on every one.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Where does Video stand in the Medium section? <span style="font-weight: 600">Recommended:</span> last, as it is not guessed as the others are. The order is yours in Settings, Sidebar.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Is the toolbar's Filter, Video, still needed? <span style="font-weight: 600">Recommended:</span> yes, it stays: it works in folders outside the library too, where Medium is not shown.</span>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Pictures: The Cleveland Museum of Art, Open Access, CC0. They stand in for frames of videos.</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1600}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: el("Switch", {"defaultChecked": true, "aria-label": "Play animations in the grid"}),
+v2: el("Switch", {"defaultChecked": true, "aria-label": "Play videos in the grid"}),
+};
+}
+}
+</script>
+</body>
+</html>
