@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A video in the viewer, until the app plays it</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: 2026-12-16: thumbnails of videos and a preview on hover, design first; video is its own kind of medium; four moments; ffmpeg straight from BtbN, as an option -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-16: the viewer on a video before it has a player (ADR 0082), to agree" style="display: flex">Proposed</x-import>
+</div>
+
+<div style="display: flex; gap: 12px; align-items: flex-start"><div style="flex: none"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 The viewer on a video, until the app plays videos itself</span>
+<div style="position: relative; width: 1440px; height: 900px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v4}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v3}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="flex: 1; min-height: 0; display: flex; gap: 8px"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div style="flex: 1; min-height: 0; min-width: 0; box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px"><img src="/_blob/8491767e1aad6ba4e2827cf32e32d720" alt="clouds_timelapse.mov, a frame" style="display: block; width: 900px; height: 506px; object-fit: cover"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="external" style="display: inline-flex; flex: none">Open with the default program</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 8px; display: flex; gap: 8px; justify-content: center"><div style="flex: 0 0 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" name="" title=", 0:08" badge="0:08" state="default" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 0 0 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" name="" title=", 1:24" badge="1:24" state="selected" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 0 0 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/1c5f06d770c4ce8658bf8fd2b83a3ed9" name="" title=", 1:02:45" badge="1:02:45" state="default" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 0 0 96px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/403d74fdf978111588e598d1a2957fed" name="" title=", 0:31" badge="0:31" state="default" style="display: block; min-width: 0"></x-import>
+</div>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; flex: 0 0 340px"><x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v1}}" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" default-open="{{yes}}" style="display: block"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" style="display: inline-flex">timelapse</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" style="display: inline-flex">clouds</x-import>
+</div>
+</x-import>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v2}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Video support is not set up</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="film" title="No picture of this video" action="Open the settings" style="display: block">The app needs ffmpeg to show one. You can download it in Settings, Thumbnails.</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Not reached yet</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="film" title="No picture yet" action="Open with the default program" style="display: block">It is made in the background and shows here when it is ready.</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 Damaged</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="film" title="This video cannot be read" action="Open with the default program" style="display: block">The file may be damaged or not fully downloaded.</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Sound only</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="film" title="No picture in this file" action="Open with the default program" style="display: block">It holds sound alone.</x-import>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The frame is the large thumbnail, drawn no larger than the stage. Its length is a fact in File, not a badge on the picture.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Open with the default program starts your usual player. A double click on a video in the grid still goes straight there.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Left and Right reach videos as before; what the viewer does to a picture (turn, zoom, faces, colours) is not offered on a video.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> File gains the row Length. The parts Colours, Description, People and Suggestions are left out, as the models leave videos alone.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> When the app plays videos, the player takes this place, with a board of its own; a video it cannot play keeps this screen.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> The button under the picture or on it? <span style="font-weight: 600">Recommended:</span> under it, so the frame is seen whole and nothing looks like a play button that does not play here.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Should the picture show the preview moving here too? <span style="font-weight: 600">Recommended:</span> no. A still and a clear button; the player comes next.</span>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Pictures: The Cleveland Museum of Art, Open Access, CC0.</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: [{"label": "Name", "value": "clouds_timelapse.mov"}, {"label": "Kind", "value": "MOV video"}, {"label": "Length", "value": "1:24"}, {"label": "Dimensions", "value": "1,920 × 1,080"}, {"label": "Size", "value": "212 MB"}, {"label": "Changed", "value": "12 Dec 2026, 18:20"}],
+v2: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v3: ["Review", "Queue"],
+v4: el("Tabs", {"fit": "shrink", "items": ["Refs"], "value": "Refs", "aria-label": "Open tabs"}),
+};
+}
+}
+</script>
+</body>
+</html>

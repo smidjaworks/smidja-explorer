@@ -1,6 +1,6 @@
 # 0082: Video: thumbnails, playing and hover
 
-Status: Accepted in principle (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone for the thumbnails and where it comes from, §1; the rest is a proposal). Nothing is built, and the screens need boards first. The subtitles of a video are a file group, [0083](0083-file-groups.md).
+Status: Accepted in principle (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4; the rest is a proposal). Nothing is built; boards 253 to 255 are to agree. The subtitles of a video are a file group, [0083](0083-file-groups.md).
 
 ## Context
 
@@ -19,7 +19,7 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 | TS (H.264), AVI (MPEG-4), WMV, MPG (MPEG-2) | yes | does not open |
 | FLV, H.264 | yes | does not open |
 
-- ffmpeg 8.0.1 (the owner's, a GPL build) gave a frame at second 2 of all 14, and `ffprobe` the length and frame size of each. The LGPL build is still to be tried. Windows' own thumbnails did 10 of the 14: not HEVC, ProRes or FLV.
+- ffmpeg 8.0.1 (the owner's, a GPL build) gave a frame at second 2 of all 14, and `ffprobe` the length and frame size of each. BtbN's LGPL build (n8.1) did the same, the previews of §3 too. Upright, very short, odd-named and cover-carrying videos gave a frame; one cut short, one of sound alone and a file that is no video failed with an error. Windows' own thumbnails did 10 of the 14: not HEVC, ProRes or FLV.
 - Where the engine played a file, it also went to second 15 and on from there when each reply held at most 256 KB. It asks for `bytes=0-`, so a server that answers in full sends the whole file. A WebVTT subtitle showed.
 - Wails on Windows keeps a whole reply in memory (`responsewriter_windows.go`), and `serveFile` uses `http.ServeFile`. Today a 4 GB video would be read into memory for that first request.
 - An LGPL build of ffmpeg is a download of about 78 MB (shared) or 170 MB (static), BtbN's builds.
@@ -33,18 +33,21 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 1. The app's video pack when it was fetched, else the `ffmpeg` and `ffprobe` on `PATH` (`Programs.FindProgram`).
 2. With neither, videos keep their plain tile, which says why and where to get the video pack.
 
-`ffprobe` gives the length, the frame size and the rotation; `ffmpeg` writes one frame as a JPEG to its output, from about a tenth of the way in, so it is not a black first one.
+`ffprobe` gives the length, the frame size and the rotation; `ffmpeg` writes one frame as a JPEG, from about a tenth of the way in, so it is not a black first one.
 
 **The video pack** (the owner's choice, 2026-12-16) is a ready-made LGPL build of ffmpeg, BtbN's shared one, as an optional download in the app. It is not in the installer.
 
 - Fetched only when the owner asks, pinned by version, size and SHA-256 as the GPU pack is. Only the programs `ffmpeg` and `ffprobe`, the libraries they need and the licence are kept.
-- Served from a copy on the app's own GitHub releases, with the matching source beside it, as BtbN's older builds are understood not to stay up (to check). It gets its rows in `THIRD-PARTY-NOTICES.md` and `docs/build.md`.
+- **Straight from BtbN's releases on GitHub** (the owner, 2026-12-16), no copy of our own. The pin names the last build of a month, which BtbN keeps for two years; a daily one goes after 14. So a release of the app moves the pin within that time. It gets its rows in `THIRD-PARTY-NOTICES.md` and `docs/build.md`.
+- 77 MB to download, about 157 MB on disk (n8.1, `win64-lgpl-shared`).
 - Always run as a separate program, never linked into the worker.
-- **Not published before the patent question is settled**: hosting a build with H.264 and HEVC decoders makes the app's publisher its distributor.
+- **The patent question is read before the release**: fetched from BtbN, the app's publisher does not distribute the H.264 and HEVC decoders, which may not settle it.
 - A smaller build of our own can take its place later; only the download changes.
 
 - **In a process of its own.** Codecs reading an untrusted file can crash or hang. Each runs as a short-lived process through `Programs.StartInJob`, with a memory cap and a time limit, never in the app's process.
-- **The frame becomes a stand-in** ([0056](0056-stand-in-images-for-more-formats.md)), so the thumbnail and the palette need no new path. `standin.Adapter` reads bytes through an `io.ReaderAt`; this source needs the path, so it is a second kind of source in `formats`, as an extension's pictures are. Its name and version are in the thumbnail's version, so once ffmpeg is there, the videos without a thumbnail are tried again.
+- **The frame becomes a stand-in** ([0056](0056-stand-in-images-for-more-formats.md)), so the thumbnail needs no new path. `standin.Adapter` reads bytes through an `io.ReaderAt`; this source needs the path, so it is a second kind of source in `formats`, as an extension's pictures are. Its name and version are in the thumbnail's version, so once ffmpeg is there, the videos without a thumbnail are tried again.
+- **What the stand-ins' probe does that a video must not**: read the whole file for its MD5 (the hasher does that, up to 1 GiB), and keep the frame's hash, which would put videos among the duplicates and look-alikes.
+- **ffmpeg's frame goes to a file, not its output**: `StartInJob` joins the output and the messages in one stream. A file name is given as `file:…` and only the file protocol is allowed, so a video cannot have it read elsewhere.
 - **The kind stays video.** `thumbwork` draws only `KindImage` today, and the probe must not turn a video into an image.
 - **The length** goes in `files.duration_ms`. `File.Animated` already asks for an image as well, so a video with a length is not taken for an animated one.
 - **The models do not read the frame at first.** One frame says little about a video, and the lists of what to describe use the same `Drawn()`. Tags by several frames stay a later decision ([0015](0015-extractors-and-describers.md)).
@@ -65,6 +68,14 @@ The owner's idea, 2026-12-16: make a short preview and play it on hover.
 - The rules are 0068's: after 300 ms, one tile at a time, the still until the preview is there, never with reduced motion. A pointer that leaves stops the making.
 - **A switch of its own**, "Play videos in the grid".
 - Checked on the 14 files: all gave a preview, about 140 KB each (the moments) or 100 KB (3 seconds in one piece). They are drawn test pictures, so real footage will be larger. The TS file gave twice the frames asked for, hence the cap.
+
+### 4. Video is a medium of its own
+
+The owner, 2026-12-16: "video is a separate kind of medium".
+
+- **A fifth group of the sidebar's Medium**, Video, beside Photo, Art, AI-generated and Screenshot, and `medium:video` in the search.
+- **Decided by the kind of file, not by a tag**: its files are those of kind `video`. So it is certain, never a suggestion, never in Review, and not among the media the classifier weighs (0047). It cannot be given to a picture, and a video takes no other medium.
+- The models leave videos alone: no tags suggested, descriptions, Find similar, colours or look-alikes. Tags by hand work as on any file.
 
 ## Alternatives considered
 
@@ -88,4 +99,4 @@ The owner's idea, 2026-12-16: make a short preview and play it on hover.
 - Pieces, seeking and memory in the built app's WebView2 with a file of several GB.
 - HEVC in the app's window: the test ran without one, where hardware decoding may be missing.
 - The time limit for files on a slow or sleeping drive.
-- The LGPL build on the same 14 files.
+- The preview's time and size on the owner's sample videos, which they put in `G:\workspaces\smidja-video-samples`.

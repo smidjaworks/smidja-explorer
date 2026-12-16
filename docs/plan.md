@@ -50,7 +50,7 @@ Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 an
 
 Asked for by the owner on 2026-12-16. Analysed, with what ffmpeg and the web engine can do checked on generated files: [0082](adr/0082-video-thumbnails-playing-and-hover.md) and [0083](adr/0083-file-groups.md); the rest of 0082 and all of 0083 to agree. Then, each with its board first where it shows on screen:
 
-1. Thumbnails and the length of videos: by ffmpeg alone, nothing of Windows' own; first the one on `PATH`, after it the video pack, an optional download of a ready-made LGPL build, its board first and its patent question settled before it is published (0082 §1).
+1. Thumbnails and the length of videos: by ffmpeg alone, nothing of Windows' own; first the one on `PATH`, after it the video pack, an optional download straight from BtbN, the patent question read before the release (0082 §1). Video as a medium (0082 §4). Boards 253 (Browse), 254 (Viewer) and 255 (Settings), to agree.
 2. `/file/` answering a video in pieces, then the viewer playing videos (0082 §2). To check first in the built app: a file of several GB, and HEVC.
 3. A short preview on hover, made by ffmpeg on the first hover and kept, with its own switch (0082 §3); needs 1, not 2.
 4. File groups: the adapters and the file operations in place of the companions, then one tile per group, and Group as one file by hand (0083 §1 to §4).

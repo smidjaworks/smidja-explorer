@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: video support, ffmpeg found or downloaded</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 820px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: 2026-12-16: thumbnails of videos and a preview on hover, design first; video is its own kind of medium; four moments; ffmpeg straight from BtbN, as an option -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-16: where ffmpeg comes from, and the download as an option (ADR 0082), to agree" style="display: flex">Proposed</x-import>
+</div>
+
+<div style="display: flex; gap: 12px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 0 0 900px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 No ffmpeg on this computer</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Video support" hint="Pictures and previews of videos need ffmpeg, a free program that reads nearly every video format." control="{{v1}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="videos keep a plain tile" style="display: flex">Not set up</x-import>
+</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 ffmpeg is already installed: used by itself, nothing to do</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Video support" hint="Pictures and previews of videos need ffmpeg, a free program that reads nearly every video format." control="{{v2}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="8.0.1" style="display: flex">Using the ffmpeg on this computer</x-import>
+</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Downloading</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Video support" hint="Pictures and previews of videos need ffmpeg, a free program that reads nearly every video format." control="{{v5}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="from github.com" style="display: flex">Downloading</x-import>
+<x-import component-from-global-scope="AtelierPaper.Progress" label="31 of 77 MB" value="{{v3}}" max="{{v4}}" style="display: block; width: 320px"></x-import>
+</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 Downloaded</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Video support" hint="Pictures and previews of videos need ffmpeg, a free program that reads nearly every video format." control="{{v6}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="8.1, 157 MB on disk" style="display: flex">Using the downloaded ffmpeg</x-import>
+</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 The download did not check out</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Video support" hint="Pictures and previews of videos need ffmpeg, a free program that reads nearly every video format." control="{{v7}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Status" tone="danger" style="display: flex">The download was damaged and has been thrown away</x-import>
+</x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Before the download</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Download video support?" confirm="Download" cancel="Cancel" style="display: block">The app downloads ffmpeg, about 77 MB, and checks it before use. It takes about 157 MB on disk. It comes from github.com/BtbN/FFmpeg-Builds, under the LGPL licence. Nothing about your files is sent.</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">7 Before removing it</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove video support?" confirm="Remove" cancel="Cancel" style="display: block">The pictures already made stay. New videos get a plain tile, unless ffmpeg is installed on this computer.</x-import>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The row stands in Settings, Thumbnails, above Play animations in the grid and Play videos in the grid.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> The downloaded one is used first, then the one installed on the computer. With neither, nothing asks or pops up: the row and a tile's tooltip are the only places that say so.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Once there is an ffmpeg, the videos without a picture are tried again by themselves, as part of the Thumbnails line of the Queue.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> The download can be cancelled, and is listed in Privacy, Sent, as every request is.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> With neither, Play videos in the grid is disabled, and its hint says it needs video support.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> No new component: SettingRow, Status, Progress, Button and Dialog.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Offer the download when ffmpeg is already installed? <span style="font-weight: 600">Recommended:</span> yes, as the quiet button of frame 2: an old one may miss a format.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Offer it at the first start? <span style="font-weight: 600">Recommended:</span> no. Only people with videos need it, and their tiles say where to get it.</span>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: el("Button", {"size": "sm"}, "Download…"),
+v2: el("Button", {"size": "sm", "variant": "plain"}, "Download ours instead…"),
+v3: 31,
+v4: 77,
+v5: el("Button", {"size": "sm"}, "Cancel"),
+v6: el("Button", {"size": "sm"}, "Remove…"),
+v7: el("Button", {"size": "sm"}, "Try again"),
+};
+}
+}
+</script>
+</body>
+</html>
