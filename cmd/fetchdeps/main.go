@@ -4,6 +4,7 @@
 //
 //	go run ./cmd/fetchdeps            fetch what is missing or out of date
 //	go run ./cmd/fetchdeps -lock f    use another lock file
+//	go run ./cmd/fetchdeps -system s  the libraries of another system ("linux"), not of this one
 //	go run ./cmd/fetchdeps -check-zig fail unless zig is the release the lock file names
 package main
 
@@ -24,11 +25,17 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"reflib/internal/platform/program"
 )
 
 // dep is one entry of the lock file.
 type dep struct {
-	Name    string `json:"name"`
+	Name string `json:"name"`
+	// System is the system the library is built for, by Go's name for it
+	// ("windows", "linux"); one name may have an entry per system, each
+	// unpacked into the same folder.
+	System  string `json:"system"`
 	Version string `json:"version"`
 	URL     string `json:"url"`
 	SHA256  string `json:"sha256"`
@@ -45,13 +52,14 @@ const stamp = ".fetched"
 
 func main() {
 	lock := flag.String("lock", "deps.lock.json", "the lock file")
+	system := flag.String("system", program.System(), "the system whose libraries are fetched")
 	checkZig := flag.Bool("check-zig", false, "only check that zig is the pinned release")
 	flag.Parse()
 	var err error
 	if *checkZig {
 		err = checkZigVersion(*lock, installedZig)
 	} else {
-		err = run(*lock, &http.Client{Timeout: 10 * time.Minute})
+		err = run(*lock, *system, &http.Client{Timeout: 10 * time.Minute})
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "fetchdeps:", err)
@@ -59,13 +67,33 @@ func main() {
 	}
 }
 
-func run(lock string, client *http.Client) error {
+// on is the libraries built for a system; an error when the lock file has
+// some but none for it, as the worker cannot be built there.
+func on(system string, deps []dep) ([]dep, error) {
+	var out []dep
+	for _, d := range deps {
+		if d.System == system {
+			out = append(out, d)
+		}
+	}
+	if len(deps) > 0 && len(out) == 0 {
+		return nil, fmt.Errorf("no libraries for %s", system)
+	}
+	return out, nil
+}
+
+// run fetches a system's libraries that are missing or out of date.
+func run(lock, system string, client *http.Client) error {
 	file, err := readLock(lock)
 	if err != nil {
 		return err
 	}
+	deps, err := on(system, file.Deps)
+	if err != nil {
+		return fmt.Errorf("%s: %w", lock, err)
+	}
 	root := filepath.Dir(lock)
-	for _, d := range file.Deps {
+	for _, d := range deps {
 		rel, err := depDir(d.Dir)
 		if err != nil {
 			return fmt.Errorf("%s: %w", d.Name, err)

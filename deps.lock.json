@@ -3,6 +3,7 @@
   "deps": [
     {
       "name": "vips",
+      "system": "windows",
       "version": "8.18.7",
       "about": "libvips for Windows, the web variant as one DLL: headers, import library and libvips-42.dll",
       "url": "https://github.com/libvips/build-win64-mxe/releases/download/v8.18.7/vips-dev-x64-web-8.18.7-static.zip",
@@ -13,6 +14,7 @@
     },
     {
       "name": "onnxruntime",
+      "system": "windows",
       "version": "1.32.0",
       "about": "ONNX Runtime's CPU build from NuGet: the C headers the worker's shim is compiled against, and onnxruntime.dll for the worker's tests only (never shipped; the app's runtime is the GPU pack)",
       "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.32.0/microsoft.ml.onnxruntime.1.32.0.nupkg",

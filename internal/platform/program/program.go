@@ -2,8 +2,8 @@
 // called on the system the app runs on: the worker is "smidja-worker" to the
 // code and smidja-worker.exe on Windows' disk. The app's own programs, the model
 // server, the uninstaller, a release's installer and the names of running
-// programs all go through it, and the name an extension's manifest gives
-// this system (Target).
+// programs all go through it, and the names this system has in an
+// extension's manifest (Target) and in a list of downloads (System).
 //
 // It is part of the platform layer, and apart from internal/platform only
 // so the packages that import nothing but the standard library
@@ -95,6 +95,11 @@ func InstallerFile(stem string) string { return native.InstallerFile(stem) }
 // InstallerStem is what the name of an installer for this system starts
 // with; not ok for any other name.
 func InstallerStem(file string) (stem string, ok bool) { return native.InstallerStem(file) }
+
+// System is Go's name for this system ("windows", "linux"): what a download
+// built for one system names it by, a runtime of the models' catalogue and
+// a library of deps.lock.json.
+func System() string { return runtime.GOOS }
 
 // Target is this system and its processor as an extension's manifest names
 // them, for the program it gives per system: "windows-amd64".

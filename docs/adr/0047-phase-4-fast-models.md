@@ -664,7 +664,7 @@ func (r *Registry) Counted(producer, model string) bool     // whether the merge
 
 A runner is one type per place a model runs (`runs_in`), never one per model.
 
-**The catalogue entry** gains, beside 0014's fields (files, sizes, SHA-256, memory, licence): `runs_in` (`worker`, `server`, `go`), `file_kinds`, `inputs`, `preprocess` per input kind (opaque to Go, handed to the worker), `output` (`tags` with its labels file and columns, or `vector` with `dim`), `vocabulary` and `trust`. Phase 4 accepts `runs_in: worker`, `file_kinds: [image]` and the inputs `image` and `text`; any other entry shows in the manager as "Needs a newer version of the app" and is not offered.
+**The catalogue entry** gains, beside 0014's fields (files, sizes, SHA-256, memory, licence): `system` on a runtime, the system it is built for (a model's files are the same on every system and name none; the app offers a runtime on its own system only), `runs_in` (`worker`, `server`, `go`), `file_kinds`, `inputs`, `preprocess` per input kind (opaque to Go, handed to the worker), `output` (`tags` with its labels file and columns, or `vector` with `dim`), `vocabulary` and `trust`. Phase 4 accepts `runs_in: worker`, `file_kinds: [image]` and the inputs `image` and `text`; any other entry shows in the manager as "Needs a newer version of the app" and is not offered.
 
 **What a future kind adds**, and nothing more:
 

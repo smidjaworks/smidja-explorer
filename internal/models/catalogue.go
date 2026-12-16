@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/platform/program"
 )
 
 // The catalogue (ADR 0014, 0047 §16): the models and the runtime pack the
@@ -82,6 +83,11 @@ type CatalogueEntry struct {
 	Server     *ServerSpec                  `json:"server,omitempty"` // a model llama-server runs (ADR 0059 §2)
 	Faces      *FaceSpec                    `json:"faces,omitempty"`  // a face detector's or recogniser's part (ADR 0065 §2)
 
+	// System is the system a runtime is built for, by Go's name for it
+	// ("windows", "linux"); a model's files are the same on every system
+	// and name none, nor does the manifest of a runtime installed before
+	// the field came.
+	System     string `json:"system,omitempty"`
 	Version    string `json:"version,omitempty"`     // a runtime pack's: its folder's name
 	OrtVersion string `json:"ort_version,omitempty"` // a runtime pack's ONNX Runtime
 
@@ -189,8 +195,20 @@ var allowedHosts = []string{
 
 var sha256Text = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
-// BuiltIn is the catalogue built into the app.
-func BuiltIn() (Catalogue, error) { return Parse(builtIn) }
+// BuiltIn is the catalogue built into the app, as this system is offered it.
+func BuiltIn() (Catalogue, error) {
+	cat, err := Parse(builtIn)
+	return cat.on(program.System()), err
+}
+
+// on is the catalogue without the runtimes built for another system than
+// the named one.
+func (cat Catalogue) on(system string) Catalogue {
+	cat.Entries = slices.DeleteFunc(slices.Clone(cat.Entries), func(e CatalogueEntry) bool {
+		return e.System != "" && e.System != system
+	})
+	return cat
+}
 
 // Parse reads a catalogue. A format this app does not read is an error;
 // an entry that is not whole (a file not pinned by its SHA-256, an address
@@ -286,6 +304,9 @@ func (e CatalogueEntry) rolesValid() error {
 			return fmt.Errorf("a runtime with the roles %v", e.Roles)
 		}
 		return nil
+	}
+	if e.System != "" {
+		return fmt.Errorf("a model for %s alone", e.System)
 	}
 	if len(e.Roles) == 0 {
 		return errors.New("a model with no role")

@@ -9,6 +9,7 @@ Later, outside any phase ([ADR 0011](adr/0011-windows-first-portable.md)): Windo
 - Names compare in one place: `contracts.NameKey`, `PathKey`, `Within`, `SameName`, `SamePath`. `NamesFoldCase` says whether they fold case.
 - The UI handles paths only in `frontend/src/folderpath.ts`, with the separator and the case rule from Go's `BootInfo`; ESLint forbids hand-written Windows paths elsewhere. Its tests cover a POSIX rule.
 - The worker's `os.zig` has a working POSIX side (sleep, timed wait, env, full path, file stamp, dlopen of ONNX Runtime), compiled for Linux but never run. ORT paths are `os.OrtPath`, UTF-16 on Windows and UTF-8 elsewhere.
+- Every library and runtime names its `system`: the entries of `deps.lock.json` and the runtimes of `internal/models/catalogue.json`. The app and `cmd/fetchdeps` take only their own system's, so Linux ones are added beside the Windows ones. None is yet, so the app on Linux offers no GPU pack, rather than Windows'.
 
 ## Next steps, in order
 
@@ -23,6 +24,9 @@ Later, outside any phase ([ADR 0011](adr/0011-windows-first-portable.md)): Windo
    - the worker's group of processes ends with the app (cgroup or `PR_SET_PDEATHSIG`), the single-copy channel (a Unix socket instead of the named pipe), the clipboard, files dragged in
    - it passes `filestest` and `native_test.go`
 4. **The worker build for Linux:** `build.zig` for x86_64-linux-gnu (libvips `.so`, no `.rc`, ORT runtime folder), libvips and ONNX Runtime with CUDA for Linux in `cmd/fetchdeps` and `deps.lock.json`. Check that ORT finds the CUDA libraries by its RUNPATH.
+   - The runtimes, in the catalogue with `"system": "linux"`, looked up on 2026-12-16: ONNX Runtime 1.32.0 as the NuGet package `Microsoft.ML.OnnxRuntime.Gpu.Linux`, cuBLAS and cuDNN for CUDA 13 as `.tar.xz` from NVIDIA's same addresses, llama-server `b12774` for CUDA 13.5 as a `.tar.gz`.
+   - The app and `cmd/fetchdeps` open zip archives only: they need `.tar.gz` (Go's standard library) and `.tar.xz` (a new dependency, or the system's `tar`), with the links a `.so` comes with.
+   - Each file taken out is pinned by size and SHA-256, so each archive is downloaded once and hashed.
 5. **The shell:** Linux window options, the tray (StatusNotifier; GNOME needs an extension), start with the system.
 6. **UI texts:** words that name Windows, `C:\`, the recycle bin or Explorer get a Linux version.
 7. **Build tasks:** `build/linux/` beside `build/windows/`; the worker's build task moves out of the root `Taskfile.yml` (today it spells `.exe` and calls PowerShell).

@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "version": 7,
+  "version": 8,
   "entries": [
     {
       "id": "siglip2-so400m-16-384-v1",
@@ -690,6 +690,7 @@
       "manual": "Put the three archives whole in the pack's download folder: the app takes the DLLs and the licence texts out of them and leaves the archives there. NVIDIA's archives come only from NVIDIA.",
       "roles": ["runtime"],
       "default": true,
+      "system": "windows",
       "version": "1.32.0",
       "ort_version": "1.32.0",
       "files": [
@@ -781,6 +782,7 @@
       "manual": "Put the zip and the two licence texts in the download folder, the texts in its licences folder: the app takes llama-server and its libraries out of the zip and leaves the zip there. Only the CUDA 13.5 build for Windows is used; NVIDIA's cudart zip of the same release is not needed.",
       "roles": ["runtime:llama-server"],
       "default": true,
+      "system": "windows",
       "version": "b12774",
       "files": [
         {
