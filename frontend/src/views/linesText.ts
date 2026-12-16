@@ -119,18 +119,21 @@ export function lastText(ms: number, now = Date.now()): string {
   return t("lines.last.date", { date: formatShortDateTime(ms) });
 }
 
+/** How far a line with a total is: "380 of 412", a download in sizes. */
+export function ofText(l: api.JobStatus): string {
+  return kindOf(l) === "download"
+    ? t("models.progress.bytes", { done: formatSize(l.done), total: formatSize(l.total) })
+    : t("lines.count.of", { done: l.done, total: l.total });
+}
+
 /** The count: what is due, "x of y", the count so far, or when it last finished (rule 5). */
 export function countText(l: api.JobStatus, now = Date.now()): string {
   const kind = kindOf(l);
   if ((kind === "merge" || kind === "classify") && l.pending > 0)
     return t(`lines.count.due.${kind}`, { count: l.pending });
   if (l.state === "idle") return lastText(l.lastMs, now);
-  if (kind === "download" && l.total > 0)
-    return t("models.progress.bytes", { done: formatSize(l.done), total: formatSize(l.total) });
-  if (l.total > 0) {
-    const words = l.role === "tagger:image:photo" ? "lines.count.photos" : "lines.count.of";
-    return t(words, { done: l.done, total: l.total });
-  }
+  if (l.role === "tagger:image:photo" && l.total > 0) return t("lines.count.photos", { done: l.done, total: l.total });
+  if (l.total > 0) return ofText(l);
   if (l.done === 0) return lastText(l.lastMs, now);
   if (kind === "search" && l.fromMs > 0)
     return t("lines.count.search.since", { count: l.done, time: formatTime(l.fromMs) });
