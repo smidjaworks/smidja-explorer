@@ -1,6 +1,6 @@
 {
   "name": "video",
-  "about": "Videos (boards 253 to 255): a folder of drawn clips whose tiles show a frame and their length, and why one has none; a preview playing at the cursor; Video under Medium; a video in the viewer; the ffmpeg in use in Settings, Thumbnails, which the fixture puts on PATH.",
+  "about": "Videos (boards 253 to 255): a folder of drawn clips whose tiles show a frame and their length, and why one has none; the cursor on one (the sandbox is a remote session, where the web view reports reduced motion, so no preview plays there); Video under Medium; a video in the viewer; the ffmpeg in use in Settings, Thumbnails, which the fixture puts on PATH.",
   "env": { "PATH": "C:\\fixture\\ffmpeg;C:\\Windows\\System32;C:\\Windows;C:\\Windows\\System32\\WindowsPowerShell\\v1.0" },
   "steps": [
     { "do": "wait", "name": "Settings", "role": "button", "timeout": "2m", "label": "the window is up" },

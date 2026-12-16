@@ -29,20 +29,12 @@ public static class LiveCheckNative {
         return "front " + ClassOf(front) + ", focus " + ClassOf(i.focus);
     }
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
-    [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, IntPtr value, uint flags);
 }
 '@
 
 function Set-DpiAware {
     # Per monitor v2, so the pictures and the clicks are in real pixels.
     [void][LiveCheckNative]::SetProcessDpiAwarenessContext([IntPtr](-4))
-}
-
-# The sandbox is a remote session, for which Windows switches animations off;
-# the web view then reports reduced motion and the app plays nothing. On, as
-# on a desktop (SPI_SETCLIENTAREAANIMATION).
-function Set-AnimationsOn {
-    if (-not [LiveCheckNative]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 2)) { Write-DriverNote 'animations stay off' }
 }
 
 # The desktop is drawn only while the sandbox's window is open on the host:
