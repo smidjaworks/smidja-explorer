@@ -1877,6 +1877,36 @@ textarea {
   min-width: var(--column-xs);
 }
 
+/* While the app starts (board 251): the app's name over a bar, over the window until it has something to show. */
+.starting {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-fullscreen);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+}
+
+.starting > .ap-progress {
+  width: var(--column-sm);
+}
+
+/* The track in line: chip cannot be seen on bg. */
+.starting .ap-progress__track {
+  background: var(--line);
+}
+
+/* The window is moved by its top edge, as by the title bar that is not there yet. */
+.starting__drag {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--caption-h);
+  --wails-non-client-region: caption;
+}
+
 /* ---- the start-up window (board "Start-up") ---- */
 .startup {
   display: flex;

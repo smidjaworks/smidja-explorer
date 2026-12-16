@@ -1,0 +1,22 @@
+{
+  "name": "border",
+  "about": "The window while the app starts (board 251), as soon as it can be caught, and the one border of a picked item and of the cursor in the grid (board 250): one picked, several picked with the cursor on the last, and the cursor on an item that is not picked.",
+  "steps": [
+    { "do": "shot", "file": "starting" },
+    { "do": "wait", "name": "Settings", "role": "button", "timeout": "2m", "label": "the window is up" },
+    { "do": "pause", "for": "2s" },
+    { "do": "type", "name": "Folder path", "role": "edit", "text": "C:\\library\\anatomy\\set 000" },
+    { "do": "keys", "keys": ["enter"], "label": "a folder of pictures" },
+    { "do": "pause", "for": "4s", "label": "its thumbnails" },
+    { "do": "invoke", "name": "Files", "label": "the grid takes the focus" },
+    { "do": "keys", "keys": ["right"] },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "one-picked" },
+    { "do": "keys", "keys": ["shift+right", "shift+right"] },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "several-picked" },
+    { "do": "keys", "keys": ["ctrl+right", "ctrl+right"] },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "cursor-not-picked" }
+  ]
+}

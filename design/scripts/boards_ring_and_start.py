@@ -60,8 +60,8 @@ def ring_body():
     return div(left + right, "display: flex; gap: 16px; align-items: flex-start")
 
 
-def starting(dark=False):
-    return div(col(c("Wordmark", st="display: flex", size="lg", **({"ground": "dark"} if dark else {})) +
+def starting():
+    return div(col(c("Wordmark", st="display: flex", size="lg") +
                    div(c("Progress", aria_label="Starting"), "width: 240px; --chip: var(--line)"), gap=24, st="align-items: center"),
                "flex: 1; display: flex; align-items: center; justify-content: center")
 
@@ -79,12 +79,13 @@ def start_body():
                   div(grid("".join(tile(k) for k in NAMES), 3, gap=12), "flex: 1; min-width: 0; border-radius: 10px; background: var(--panel); padding: 16px; box-sizing: border-box; overflow: hidden"),
                   "flex: 1; min-height: 0; padding: 8px; display: flex; gap: 8px")
     top = grid(frame("1 From the window's first paint: the app's name and a bar that moves", starting()) +
-               frame("2 In Graphite, or while Windows is dark", starting(True), DARK) +
+               frame("2 While Windows is dark", starting(), DARK) +
                frame("3 The first folder is read: the window, at once, with no fade", browser), 3, gap=16)
     low = grid(numbered("Rules", [
         "The name and the bar are in the page itself, so they show before any of the app's code has run.",
         "The bar is the Progress of unknown length: no percentage, as none is known. Its track is line here, as chip cannot be seen on the window's ground. With reduced motion it stands still.",
-        "They stay until the first folder's list is there, or until there is something to say: the start failed, no folder yet, the first start.",
+        "They stay until the first folder is there, or a tool's tab, or why there is none. A folder that is slow to read shows its tiles still to come in the window, with Stop.",
+        "The colours are Windows' light or dark until the app's own theme is read, as the window has them today.",
         "No words under the bar, so nothing has to wait for the language. A screen reader hears “Starting”.",
         "The window can be moved by its top edge and closed from the taskbar meanwhile.",
         "Opening the window from the tray shows it too, as its page starts again.",
@@ -92,7 +93,7 @@ def start_body():
         questions([
             ("The bare frame of the window, with empty places, instead?", "no. An empty toolbar and tree look like a library with nothing in it."),
             ("Show it only after a short wait, as a folder's tiles still to come?", "no. The wait at a start is always longer than that, and the window would open blank first."),
-            ("A window of its own before the app's?", "not now. The start's steps that need no window move behind it first; the log says how long what is left takes.")]), 2, gap=8)
+            ("A window of its own before the app's?", "not now. The log now says how long each step before the window takes; a wait seen there decides it.")]), 2, gap=8)
     return col(top + low + small(CREDIT), gap=16)
 
 
