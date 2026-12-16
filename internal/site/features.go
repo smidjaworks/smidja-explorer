@@ -26,6 +26,13 @@ const (
 	linuxBuild      = "build"
 )
 
+// The tones of a Status on the site.
+const (
+	toneOK   = "ok"
+	toneWarn = "warn"
+	toneIdle = "idle"
+)
+
 // FeatureList is site/features.json: every feature in one table, grouped as the guide's chapters, the systems the
 // app runs on and what Linux still needs (board 252), and what the app won't do (board 202). Both languages' words are in it, so a row cannot be in one language only.
 type FeatureList struct {
@@ -191,12 +198,12 @@ func (b *builder) features(lang string) error {
 func (b *builder) systemTables(lang string, t FeaturesText) []StateTable {
 	r := t.Runs
 	marks := map[string]StatusMark{
-		systemSupported: {Tone: "ok", Label: r.Supported},
-		systemUntried:   {Tone: "warn", Label: r.Untried},
-		statusPlanned:   {Tone: "idle", Label: t.Planned},
-		systemNo:        {Tone: "idle", Label: r.No},
-		linuxShared:     {Tone: "warn", Label: r.Shared},
-		linuxBuild:      {Tone: "idle", Label: r.Build},
+		systemSupported: {Tone: toneOK, Label: r.Supported},
+		systemUntried:   {Tone: toneWarn, Label: r.Untried},
+		statusPlanned:   {Tone: toneIdle, Label: t.Planned},
+		systemNo:        {Tone: toneIdle, Label: r.No},
+		linuxShared:     {Tone: toneWarn, Label: r.Shared},
+		linuxBuild:      {Tone: toneIdle, Label: r.Build},
 	}
 	rows := func(list []FeatureRow) []FeatureView {
 		var out []FeatureView
@@ -214,9 +221,9 @@ func (b *builder) systemTables(lang string, t FeaturesText) []StateTable {
 
 func (b *builder) statusMarks(t FeaturesText) map[string]StatusMark {
 	return map[string]StatusMark{
-		statusNow:     {Tone: "ok", Label: b.sub(t.Now), Detail: t.NowDetail},
-		statusTrying:  {Tone: "warn", Label: t.Trying, Detail: t.TryingDetail},
-		statusPlanned: {Tone: "idle", Label: t.Planned, Detail: t.PlannedDetail},
+		statusNow:     {Tone: toneOK, Label: b.sub(t.Now), Detail: t.NowDetail},
+		statusTrying:  {Tone: toneWarn, Label: t.Trying, Detail: t.TryingDetail},
+		statusPlanned: {Tone: toneIdle, Label: t.Planned, Detail: t.PlannedDetail},
 	}
 }
 
@@ -232,7 +239,7 @@ func (b *builder) featureGroup(lang string, g FeatureGroup, t FeaturesText, mark
 		f := FeatureView{Status: r.Status, Mark: marks[r.Status], Name: w.Name, What: w.What, Card: "—", Note: w.What + "."}
 		switch r.Card {
 		case "works":
-			f.Card, f.CardTone = t.Works, "ok"
+			f.Card, f.CardTone = t.Works, toneOK
 		case "card":
 			f.Card = t.NeedsCard
 			f.Note += " " + t.NeedsCardNote

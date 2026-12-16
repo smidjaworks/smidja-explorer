@@ -182,7 +182,7 @@ func (b *builder) credits(lang string) error {
 func (b *builder) pageLink(p *Page) func(file string) (string, bool, error) {
 	article := b.articleLink(p)
 	return func(file string) (string, bool, error) {
-		if file == "features" {
+		if file == featuresKey {
 			return p.href("features/"), true, nil
 		}
 		return article(file)
