@@ -35,7 +35,7 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 - **In a process of its own.** Codecs reading an untrusted file can crash or hang. Either way runs in a short-lived process through `Programs.StartInJob`, with a memory cap and a time limit, never in the app's process.
 - **The frame becomes a stand-in** ([0056](0056-stand-in-images-for-more-formats.md)), so the thumbnail and the palette need no new path. `standin.Adapter` reads bytes through an `io.ReaderAt`; this source needs the path, so it is a second kind of source in `formats`, as an extension's pictures are. Its name and version are in the thumbnail's version, so installing ffmpeg or a codec can have the failed ones tried again.
 - **The kind stays video.** `thumbwork` draws only `KindImage` today, and the probe must not turn a video into an image.
-- **The length** goes in `files.duration_ms`. `File.Animated` must then ask for an image as well, as a length above 0 means an animated image today.
+- **The length** goes in `files.duration_ms`. `File.Animated` already asks for an image as well, so a video with a length is not taken for an animated one.
 - **The models do not read the frame at first.** One frame says little about a video, and the lists of what to describe use the same `Drawn()`. Tags by several frames stay a later decision ([0015](0015-extractors-and-describers.md)).
 - Existing videos are done in the background with the thumbnails' backlog, the one on screen first.
 
