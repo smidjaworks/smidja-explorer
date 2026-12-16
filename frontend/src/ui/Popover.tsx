@@ -2,7 +2,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { Button } from "./Button";
 import { has } from "./cx";
 import { Floating } from "./Floating";
-import { useTakeFocus } from "./focus";
+import { useFocusKept, useTakeFocus } from "./focus";
 import { keepKeys } from "./keys";
 import type { Point } from "./place";
 import { usePressOutside } from "./pressOutside";
@@ -33,6 +33,9 @@ export interface PopoverProps {
 /** What can take the focus inside a popover. */
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
 
+/** The first of them in it. */
+const firstIn = (el: HTMLElement): HTMLElement | null => el.querySelector<HTMLElement>(FOCUSABLE);
+
 /** What floats over the screen and is not a menu: a title and close button, what it holds, buttons at the bottom right. Keys pressed in it stay in it. */
 export function Popover({
   title,
@@ -46,7 +49,8 @@ export function Popover({
   autoFocus = false,
   "aria-label": ariaLabel,
 }: PopoverProps): JSX.Element {
-  const box = useTakeFocus<HTMLDivElement>(autoFocus, (el) => el.querySelector<HTMLElement>(FOCUSABLE));
+  const box = useTakeFocus<HTMLDivElement>(autoFocus, firstIn);
+  useFocusKept(box, firstIn);
   // Drawn in place it hears a press or a right click outside itself; floating, Floating does.
   usePressOutside(() => box.current, at === undefined, onClose);
   const onKeyDown = (event: KeyboardEvent): void => void keepKeys(event, onClose);
