@@ -20,6 +20,7 @@ const image = @import("image.zig");
 const ort = @import("ort.zig");
 const infer = @import("infer.zig");
 const labels = @import("labels.zig");
+const harness = @import("harness.zig");
 
 const t = std.testing;
 const Value = std.json.Value;
@@ -107,21 +108,6 @@ fn bytesOf(a: std.mem.Allocator, o: Object, name: []const u8) ![]u8 {
     const bytes = try a.alloc(u8, try std.base64.standard.Decoder.calcSizeForSlice(text));
     try std.base64.standard.Decoder.decode(bytes, text);
     return bytes;
-}
-
-/// The numbers of a tensor as the protocol packs them: little endian,
-/// float32 or half precision.
-fn floatsOf(a: std.mem.Allocator, bytes: []const u8, f16_: bool) ![]f32 {
-    const size: usize = if (f16_) 2 else 4;
-    if (bytes.len % size != 0) return error.CutNumber;
-    const out = try a.alloc(f32, bytes.len / size);
-    for (out, 0..) |*v, i| {
-        v.* = if (f16_)
-            @floatCast(@as(f16, @bitCast(std.mem.readInt(u16, bytes[i * 2 ..][0..2], .little))))
-        else
-            @bitCast(std.mem.readInt(u32, bytes[i * 4 ..][0..4], .little));
-    }
-    return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -242,7 +228,7 @@ fn thumbnailOf(a: std.mem.Allocator, r: Object) !image.Result {
 fn embeddedOf(a: std.mem.Allocator, r: Object) !infer.Embedded {
     const model = try str(r, "model");
     if (r.get("vector_f16") != null) {
-        return .{ .model = model, .row = try floatsOf(a, try bytesOf(a, r, "vector_f16"), true), .f16 = true };
+        return .{ .model = model, .row = try harness.floatsOf(a, try bytesOf(a, r, "vector_f16"), true), .f16 = true };
     }
     const items = try list(r, "vector");
     const row = try a.alloc(f32, items.len);
@@ -273,7 +259,7 @@ fn detectedOf(a: std.mem.Allocator, params: Object, r: Object) !infer.Detected {
         o.* = .{
             .name = try str(item.object, "name"),
             .dims = dims,
-            .values = try floatsOf(a, try bytesOf(a, item.object, "data"), half),
+            .values = try harness.floatsOf(a, try bytesOf(a, item.object, "data"), half),
         };
     }
     return .{

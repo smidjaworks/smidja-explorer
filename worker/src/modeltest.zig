@@ -320,12 +320,7 @@ fn detectedOf(a: std.mem.Allocator, result: std.json.Value, half: bool) ![]Detec
         const text = item.object.get("data").?.string;
         const bytes = try a.alloc(u8, try std.base64.standard.Decoder.calcSizeForSlice(text));
         try std.base64.standard.Decoder.decode(bytes, text);
-        const width: usize = if (half) 2 else 4;
-        const values = try a.alloc(f32, bytes.len / width);
-        for (values, 0..) |*v, i| v.* = if (half)
-            @floatCast(@as(f16, @bitCast(std.mem.readInt(u16, bytes[i * 2 ..][0..2], .little))))
-        else
-            @bitCast(std.mem.readInt(u32, bytes[i * 4 ..][0..4], .little));
+        const values = try harness.floatsOf(a, bytes, half);
         o.* = .{ .name = item.object.get("name").?.string, .shape = shape, .values = values };
     }
     return out;
