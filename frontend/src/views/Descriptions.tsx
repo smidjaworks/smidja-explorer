@@ -13,6 +13,7 @@ import { hintPartsOf } from "../commandtext";
 import * as describing from "../describing";
 import * as look from "../descriptionslook";
 import * as rd from "../descriptionsreading";
+import * as dg from "../descriptiongroups";
 import * as dv from "../descriptionsview";
 import { t } from "../i18n";
 import { commandFor } from "../keymap";
@@ -129,6 +130,7 @@ function DescriptionsList(): JSX.Element {
   return (
     <>
       <ListFailed title={t("descriptions.failed")} failed={dv.loadFailed.error} onRetry={() => void dv.openList()} />
+      <ListFailed title={t("descgroups.failed")} failed={dg.loadFailed} onRetry={() => void dg.load()} />
       <DescriptionsTop />
       {hasDescriptions() ? <DescriptionsMain /> : <NeedsDescriber />}
     </>

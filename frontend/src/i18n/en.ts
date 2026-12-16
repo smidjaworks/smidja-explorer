@@ -6091,6 +6091,7 @@ export const en = defineMessages({
   "descgroups.list": "The groups of descriptions",
   "descgroups.reading": "Reading the groups…",
   "descgroups.reading.hint": "The list at the right works all along.",
+  "descgroups.failed": "The groups of descriptions could not be loaded.",
   "descgroups.none":
     "No descriptions alike enough at {alike}. Looser groups more of them; a group needs three pictures, and new descriptions join the groups in the background.",
   "descgroups.all": "All descriptions",

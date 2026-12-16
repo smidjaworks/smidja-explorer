@@ -1,6 +1,7 @@
 package datafolder
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -104,5 +105,26 @@ func TestAToolsLogIsCapped(t *testing.T) {
 	}
 	if _, err := OpenToolLog(dir, `..\x`); err == nil {
 		t.Error("a tool's log outside its folder")
+	}
+}
+
+// A log whose next file could not be opened writes again once it can; one
+// that was closed does not.
+func TestALogLeftWithoutAFileOpensItAgain(t *testing.T) {
+	t.Parallel()
+	l, err := OpenLog(filepath.Join(t.TempDir(), "logs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = l.f.Close()
+	l.f = nil // as a turn that failed leaves it
+	if _, err := l.Write([]byte("a line\n")); err != nil {
+		t.Fatalf("a write after a failed turn: %v", err)
+	}
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.Write([]byte("a line\n")); !errors.Is(err, os.ErrClosed) {
+		t.Errorf("a write after Close: %v", err)
 	}
 }

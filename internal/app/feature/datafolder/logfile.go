@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 
 	"reflib/internal/datafiles"
@@ -26,8 +25,21 @@ const (
 // size: what the logs here share. Each says itself what it does at its limit.
 type appendFile struct {
 	mu   sync.Mutex
-	f    *os.File // nil once closed
+	f    *os.File // nil once closed, and after a turn that could not open the next
 	size int64
+	shut bool // Close was called
+}
+
+// ready opens the file again with open when a turn left none, so one that
+// failed costs the writes until the next that can; after Close it does not.
+func (l *appendFile) ready(open func() error) error {
+	if l.shut {
+		return os.ErrClosed
+	}
+	if l.f != nil {
+		return nil
+	}
+	return open()
 }
 
 // openAt opens the file at path to append, with flag besides; what names it
@@ -50,6 +62,7 @@ func (l *appendFile) openAt(path string, flag int, what string) error {
 func (l *appendFile) Close() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.shut = true
 	if l.f == nil {
 		return nil
 	}
@@ -87,8 +100,8 @@ func (l *LogFile) open() error {
 func (l *LogFile) Write(p []byte) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.f == nil {
-		return 0, os.ErrClosed
+	if err := l.ready(l.open); err != nil {
+		return 0, err
 	}
 	if l.size > 0 && l.size+int64(len(p)) > l.limit {
 		if err := l.turn(); err != nil {
@@ -154,8 +167,8 @@ func (l *ToolLog) open(flag int) error {
 func (l *ToolLog) Write(p []byte) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.f == nil {
-		return 0, os.ErrClosed
+	if err := l.ready(func() error { return l.open(0) }); err != nil {
+		return 0, err
 	}
 	if l.size+int64(len(p)) > toolLogLimit {
 		_ = l.f.Close()
@@ -200,7 +213,7 @@ func OpenCalls(dir string) (*CallFile, error) {
 // the latest calls in memory for Settings. Safe for concurrent use.
 type CallLog[T any] struct {
 	dir   string
-	stem  string // the name without .jsonl: the rotations are <stem>.<n>.jsonl
+	name  string // the rotations are <name without .jsonl>.<n>.jsonl
 	limit int64
 	shown int
 	whole func(T) bool // says a line read back is a call
@@ -216,7 +229,7 @@ func OpenCallLog[T any](dir, name string, shown int, whole func(T) bool) (*CallL
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, fmt.Errorf("make the logs folder: %w", err)
 	}
-	l := &CallLog[T]{dir: dir, stem: strings.TrimSuffix(name, ".jsonl"), limit: callLimit, shown: shown, whole: whole}
+	l := &CallLog[T]{dir: dir, name: name, limit: callLimit, shown: shown, whole: whole}
 	l.latest = l.lastCalls()
 	return l, l.open()
 }
@@ -236,8 +249,8 @@ func (l *CallLog[T]) Write(call T) error {
 	defer l.mu.Unlock()
 	l.latest = append(l.latest, call)
 	l.latest = l.latest[max(len(l.latest)-l.shown, 0):]
-	if l.f == nil {
-		return os.ErrClosed
+	if err := l.ready(l.open); err != nil {
+		return err
 	}
 	if l.size > 0 && l.size+int64(len(line)) > l.limit {
 		if err := l.turn(); err != nil {
@@ -250,14 +263,12 @@ func (l *CallLog[T]) Write(call T) error {
 }
 
 // turn moves each file one place on, the oldest dropping off the end, and
-// starts a new one. When the current file cannot be moved, the log goes on
-// in it and tries again after another limit's worth.
+// starts a new one. When the current file cannot be moved, none is, and the
+// log goes on in it and tries again after another limit's worth.
 func (l *CallLog[T]) turn() error {
 	_ = l.f.Close()
 	l.f = nil
-	for i := callsKept - 1; i >= 1; i-- {
-		_ = os.Rename(l.nameOf(i-1), l.nameOf(i)) // a missing one is fine
-	}
+	_ = l.files().Turn()
 	if err := l.open(); err != nil {
 		return err
 	}
@@ -265,13 +276,13 @@ func (l *CallLog[T]) turn() error {
 	return nil
 }
 
-// nameOf is the i-th file: mcp.jsonl, then mcp.1.jsonl and on.
-func (l *CallLog[T]) nameOf(i int) string {
-	if i == 0 {
-		return filepath.Join(l.dir, l.stem+".jsonl")
-	}
-	return filepath.Join(l.dir, fmt.Sprintf("%s.%d.jsonl", l.stem, i))
+// files are the log's files: mcp.jsonl, then mcp.1.jsonl and on.
+func (l *CallLog[T]) files() datafiles.Rotated {
+	return datafiles.Rotated{Dir: l.dir, Name: l.name, Keep: callsKept}
 }
+
+// nameOf is the path of the i-th file.
+func (l *CallLog[T]) nameOf(i int) string { return l.files().Path(i) }
 
 // Latest are the latest calls, newest first.
 func (l *CallLog[T]) Latest() []T {

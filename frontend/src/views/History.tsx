@@ -22,7 +22,7 @@ import { HistoryMenu, openStepMenu } from "./HistoryMenu";
 import { Problem } from "./Problem";
 import { ListFailed, ToolTab } from "./ToolTab";
 import { leftText, stateText, stepText, whenText } from "./stepText";
-import { toolKeys } from "./takesKeys";
+import { pressesButton, toolKeys } from "./takesKeys";
 
 /** The step chosen, when it is still in the history. */
 const chosenStep = (): Step | undefined => undo.history.value?.steps.find((s) => s.id === undo.chosen.value);
@@ -49,8 +49,9 @@ handle("history", {
   fileLog: () => openFileLog(undo.chosen.value),
 });
 
-/** Enter: shows the chosen import's result, unless the step's menu is open. */
+/** Enter: shows the chosen import's result, unless the step's menu is open or the key presses a button. */
 function showResult(event: KeyboardEvent): void {
+  if (pressesButton(event)) return;
   const command = commandFor("history", event);
   if (command === undefined || undo.menu.value || !enabled("history", command)) return;
   event.preventDefault();

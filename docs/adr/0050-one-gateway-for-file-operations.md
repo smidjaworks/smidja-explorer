@@ -130,7 +130,7 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 
 ### 5. Rotation and limits
 
-- `files.jsonl` becomes `files.1.jsonl` when it passes **10 MB**, the older ones move up a number, and **10 files** are kept (100 MB at most, some 500,000 changes). The oldest past ten is removed: it is the app's own file (`internal/audit/rotate.go`, named in `.golangci.yml`). Each file starts its own `root` lines, so a file read alone names its roots.
+- `files.jsonl` becomes `files.1.jsonl` when it passes **10 MB**, the older ones move up a number, and **10 files** are kept (100 MB at most, some 500,000 changes). While another program holds `files.jsonl`, so that it cannot move up, no older file goes either (`datafiles.Rotated`). The oldest past ten is removed: it is the app's own file (`internal/datafiles/rotated.go`, named in `.golangci.yml`). Each file starts its own `root` lines, so a file read alone names its roots.
 - The app never edits or shortens a log file; it only appends to the newest and renames the older ones.
 - Settings › Files shows the newest file's path and size and how many older files there are (`FileLogAPI.Info`, read when the section opens), "Open the file log", which opens the File log tab, the log's viewer in the app (board 62, §11), and "Show in Explorer", which opens Explorer with `files.jsonl` selected, or the logs folder before the first line (`FileLogAPI.Reveal`; the app's own file, so not recorded, §6).
 - While the log cannot be written, every change is refused (`audit_unwritten`; the refused action's toast says nothing was changed), and `filelog.state` puts a danger banner across the app with "Show the data folder" until a line is written again.

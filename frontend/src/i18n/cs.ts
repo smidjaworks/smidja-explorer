@@ -7513,6 +7513,7 @@ export const cs = defineLanguage({
   "descgroups.list": "Skupiny popisů",
   "descgroups.reading": "Načítám skupiny…",
   "descgroups.reading.hint": "Seznam vpravo mezitím funguje dál.",
+  "descgroups.failed": "Skupiny popisů se nepodařilo načíst.",
   "descgroups.none":
     "Při podobnosti {alike} nejsou žádné popisy dost podobné. Volnější jich seskupí víc; skupina potřebuje tři obrázky a nové popisy se ke skupinám přidávají na pozadí.",
   "descgroups.all": "Všechny popisy",

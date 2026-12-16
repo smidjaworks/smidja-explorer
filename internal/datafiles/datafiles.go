@@ -5,6 +5,8 @@
 // be one the owner chose, which holds files of theirs, and a folder of the
 // app's that holds a file it does not name is left as it is.
 //
+// Rotated (rotated.go) turns the files of a log kept in several.
+//
 // Standard library only, besides dbcopy's names of the library's copies.
 //
 // The kinds: the databases, every copy, the small files, the scratch files,
