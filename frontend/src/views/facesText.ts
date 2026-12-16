@@ -8,36 +8,30 @@ import * as faces from "../faces";
 import { formatDate, formatList, formatPercent, t } from "../i18n";
 import { thumbUrl } from "../picture";
 import { shownTagName } from "../shipped";
-import { tagById } from "../tagging";
+import { shownNameOf } from "../tagging";
 import type { FaceLook, MenuEntry, RelationItem } from "../ui";
 
 /** The side of a face in a row of the part: RelationList's picture. */
 const ROW_FACE = 40;
 
-/** A tag by its ID, as the app shows its name; "" for a tag no longer there. */
-const nameOf = (tag: number): string => {
-  const found = tagById(tag);
-  return found ? shownTagName(found) : "";
-};
-
 /** The person a face is said, taken or suggested to be, by name; "" for no one. */
 export function personOf(who: faces.Who): string {
-  return who.look === "yours" || who.look === "taken" || who.look === "suggested" ? nameOf(who.tag) : "";
+  return who.look === "yours" || who.look === "taken" || who.look === "suggested" ? shownNameOf(who.tag) : "";
 }
 
 /** The name on the box's plate: the person, a suggestion with its score; none for a face no one is named for. */
 export function boxLabel(who: faces.Who): string {
-  if (who.look === "yours" || who.look === "taken") return nameOf(who.tag);
+  if (who.look === "yours" || who.look === "taken") return shownNameOf(who.tag);
   if (who.look === "suggested")
-    return t("faces.box.suggested", { name: nameOf(who.tag), score: formatPercent(who.score) });
+    return t("faces.box.suggested", { name: shownNameOf(who.tag), score: formatPercent(who.score) });
   return "";
 }
 
 /** What a box is called for a screen reader. */
 export function boxName(who: faces.Who): string {
-  if (who.look === "yours") return nameOf(who.tag);
-  if (who.look === "taken") return t("faces.box.takenName", { name: nameOf(who.tag) });
-  if (who.look === "suggested") return t("faces.box.suggestedName", { name: nameOf(who.tag) });
+  if (who.look === "yours") return shownNameOf(who.tag);
+  if (who.look === "taken") return t("faces.box.takenName", { name: shownNameOf(who.tag) });
+  if (who.look === "suggested") return t("faces.box.suggestedName", { name: shownNameOf(who.tag) });
   return t(who.look === "unread" ? "faces.box.unread" : "faces.box.none");
 }
 
@@ -46,7 +40,7 @@ export const lookOf = (who: faces.Who): FaceLook => (who.look === "taken" ? "you
 
 /** The note under a face no one is named for: what the owner said it is not, or that it is not read yet. */
 function noneNote(face: faces.FileFace): string {
-  const not = face.answers.filter((a) => a.answer === "no").map((a) => nameOf(a.tag));
+  const not = face.answers.filter((a) => a.answer === "no").map((a) => shownNameOf(a.tag));
   if (not.length > 0) return t("faces.row.not", { names: formatList(not) });
   return face.read ? "" : t("faces.row.notRead");
 }
@@ -65,17 +59,17 @@ function rowWords(face: faces.FileFace, who: faces.Who, actions: boolean): Omit<
   const act = (label: string): { action?: string } => (actions ? { action: label } : {});
   if (who.look === "yours")
     return {
-      name: nameOf(who.tag),
+      name: shownNameOf(who.tag),
       detail: face.drawn ? drawnNote(face) : t("faces.row.yours"),
       ...act(t("faces.action.change")),
     };
   if (who.look === "taken")
-    return { name: nameOf(who.tag), detail: t("faces.row.taken"), ...act(t("faces.action.change")) };
+    return { name: shownNameOf(who.tag), detail: t("faces.row.taken"), ...act(t("faces.action.change")) };
   if (who.look === "suggested")
     return {
-      name: t("faces.row.suggestedName", { name: nameOf(who.tag) }),
+      name: t("faces.row.suggestedName", { name: shownNameOf(who.tag) }),
       detail: t("faces.row.suggested", { score: formatPercent(who.score) }),
-      ...(actions ? yesNot(nameOf(who.tag)) : {}),
+      ...(actions ? yesNot(shownNameOf(who.tag)) : {}),
     };
   if (who.look === "unread")
     return { name: t("faces.row.none"), detail: t(face.failed === true ? "faces.row.failed" : "faces.row.small") };
@@ -146,7 +140,7 @@ export function menuItems(face: faces.FileFace, onFile: readonly TagOnFile[]): M
         hint: t("faces.menu.is.hint"),
       });
   for (const a of face.answers.filter((x) => x.answer === "no"))
-    lines.push({ value: `clear:${a.tag}`, label: t("faces.menu.takeBack", { name: nameOf(a.tag) }) });
+    lines.push({ value: `clear:${a.tag}`, label: t("faces.menu.takeBack", { name: shownNameOf(a.tag) }) });
   const looks: MenuEntry<FaceCommand>[] = faces.readable(face)
     ? [
         "-",

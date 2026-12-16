@@ -30,7 +30,6 @@ import { Banner, Button, GridTile, Heading, SelectionBar, TabState, VirtualGrid 
 import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
-import { tagName } from "./reviewText";
 import { pressesButton, toolKeys, unpickOrClose } from "./takesKeys";
 import { tileAction } from "./TileFind";
 import { TagCheck } from "./TagCheck";
@@ -51,11 +50,11 @@ function similarRows(): FileRow[] {
 const onFile = (): boolean => tm.cursorRow() !== undefined;
 
 /** Opens a picture found in the look-only viewer over the tab (board 57): Back and Escape return here. */
-const openOver = (id: number): void => lookInTagMatch(id, tagName(tm.tag.value));
+const openOver = (id: number): void => lookInTagMatch(id, tagging.shownNameOf(tm.tag.value));
 
 /** A or R: the tag confirmed or rejected on those ticked, else the file under the cursor; not offered with none. */
 const answer = (act: tm.Act): { run: () => void; enabled: () => boolean } => ({
-  run: () => void tm.answerTicked(act, tagName(tm.tag.value)),
+  run: () => void tm.answerTicked(act, tagging.shownNameOf(tm.tag.value)),
   enabled: () => tm.answerable().length > 0,
 });
 
@@ -114,7 +113,7 @@ function Body(): JSX.Element {
   if (problem) return <Refused problem={problem} />;
   const found = tm.found.value;
   if (!found) return <ToolState title={t("tagmatch.reading")} />;
-  const name = tagName(tm.tag.value);
+  const name = tagging.shownNameOf(tm.tag.value);
   return (
     <div class="panel tagmatch__body">
       <Heading title={t("tagmatch.title", { name })} count={t("tagmatch.count", { count: found.files.length })}>
@@ -183,7 +182,7 @@ function Images({ files, scores }: ImagesProps): JSX.Element {
         cursor={tm.cursor.value}
         onMove={(i, e) => tm.moveTo(i, e.shiftKey)}
         ring
-        aria-label={t("tagmatch.grid", { name: tagName(tm.tag.value) })}
+        aria-label={t("tagmatch.grid", { name: tagging.shownNameOf(tm.tag.value) })}
         renderItem={(r, i) => <Tile file={r.file} score={r.score} at={i} />}
       />
     </div>
@@ -201,7 +200,7 @@ export interface TileProps {
 function openMenu(e: MouseEvent, file: FileRow): void {
   e.preventDefault();
   const rows = tm.menuFiles(file);
-  const name = tagName(tm.tag.value);
+  const name = tagging.shownNameOf(tm.tag.value);
   const own = [
     { value: "confirm", label: t("tagmatch.confirm", { name }) },
     { value: "reject", label: t("tagmatch.reject", { name }) },

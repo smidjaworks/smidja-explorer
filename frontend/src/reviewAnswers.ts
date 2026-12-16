@@ -13,8 +13,7 @@ import * as review from "./review";
 import * as problem from "./problem";
 import { kindOf } from "./kinds";
 import { pairOffer } from "./newname";
-import { shownTagName } from "./shipped";
-import { normal, readVocabulary, tagById, vocabulary } from "./tagging";
+import { normal, readVocabulary, shownNameOf, vocabulary } from "./tagging";
 
 /** An answer on files: confirm or reject a tag, or pick one of a conflict's candidates (0: Neither). */
 export interface Answer {
@@ -104,7 +103,7 @@ export function pickNth(at: number): Promise<void> {
   const tag = g?.kind === "conflict" ? g.tags[at] : undefined;
   if (tag === undefined) return Promise.resolve();
   if (review.tickedFiles().length === 0) return tickFirst();
-  return pick(tag, candidateName(tag));
+  return pick(tag, shownNameOf(tag));
 }
 
 /** A key that answers the ticked files, pressed with none ticked: the toast says how to tick. */
@@ -118,12 +117,6 @@ export function keyTicked(act: "confirm" | "reject"): Promise<void> {
   if (!groupTag()) return Promise.resolve();
   return review.tickedFiles().length === 0 ? tickFirst() : onTicked(act);
 }
-
-/** A candidate's name, as the conflict's buttons say it. */
-export const candidateName = (tag: number): string => {
-  const found = tagById(tag);
-  return found ? shownTagName(found) : "";
-};
 
 /** The tags suggested on a file, leaving Not sure items out. */
 export const suggestedTags = (entries: readonly api.ReviewEntry[]): number[] =>
