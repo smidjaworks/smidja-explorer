@@ -97,6 +97,17 @@ describe("the Batches tab", () => {
     expect(tabs.tabs.value.map((t) => t.kind)).toContain("batches");
   });
 
+  it("leaves Enter on a button to the button", async () => {
+    await started();
+    await open();
+    const filtering = await import("../filtering");
+    const files = within(screen.getByRole("grid", { name: "Batches" })).getByRole("button", { name: "Files" });
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    const untouched = fireEvent.keyDown(files, { key: "Enter" });
+    expect(untouched).toBe(true);
+    expect(filtering.filter.value.batch).toBe(0);
+  });
+
   it("opens the chosen batch in a new tab with Ctrl Enter", async () => {
     const { tabs } = await started();
     const filtering = await import("../filtering");

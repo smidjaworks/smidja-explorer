@@ -27,7 +27,7 @@ import { FacesSet } from "./FacesSet";
 import { FacesStart } from "./FacesStart";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
-import { toolKeys } from "./takesKeys";
+import { pressesButton, toolKeys } from "./takesKeys";
 
 /** Escape shuts the field, then lets the groups picked go, then closes the tab. */
 function escape(): void {
@@ -106,7 +106,7 @@ function onFaceKey(event: KeyboardEvent): void {
   if (event.defaultPrevented) return;
   const command = commandFor("faces", event);
   if (command === undefined) return;
-  if ((command === "tick" || command === "open") && event.target instanceof HTMLButtonElement) return;
+  if (pressesButton(event)) return;
   const move = MOVES[command];
   if (move) {
     event.preventDefault();

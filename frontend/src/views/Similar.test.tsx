@@ -264,6 +264,21 @@ describe("the look-only viewer over the files found (board 57)", () => {
   });
 });
 
+describe("a key on a button", () => {
+  it("is the button's: Enter on the scope's button opens no file", async () => {
+    const { tabs } = await started();
+    const v = await import("../viewer");
+    const similar = await import("../similar");
+    ask(tabs);
+    await screen.findByLabelText("The files found");
+    similar.moveTo(tabs.similarShown() ?? 0, 0);
+    const scope = screen.getByRole("button", { name: /The whole library/ });
+    expect(fireEvent.keyDown(scope, { key: "Enter" })).toBe(true);
+    expect(fireEvent.keyDown(scope, { key: " " })).toBe(true);
+    expect(v.isOpen()).toBe(false);
+  });
+});
+
 describe("alike by layout (board 221)", () => {
   const byLayout: Similar = {
     files: [dupRow(911, "render.png"), dupRow(912, "paint.png")],

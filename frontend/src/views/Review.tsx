@@ -25,7 +25,7 @@ import { ReviewFile } from "./ReviewFile";
 import { ReviewGroup } from "./ReviewGroup";
 import { ReviewGroups } from "./ReviewGroups";
 import { noTaggingModel } from "./reviewText";
-import { toolKeys, unpickOrClose } from "./takesKeys";
+import { pressesButton, toolKeys, unpickOrClose } from "./takesKeys";
 import { learnMoreOf } from "./LearnMore";
 
 /** The file under the cursor, when it is read. */
@@ -57,16 +57,13 @@ handle("review", {
   pickSecond: () => void answers.pickNth(1),
 });
 
-/** Space and Enter on a button are the button's. */
-const isButton = (target: EventTarget | null): boolean => target instanceof HTMLButtonElement;
-
 /** Escape goes back; Shift+S finds similar; the keys of the key hints act, and Ctrl+ and Ctrl- step the size of the tiles, unless a question is open or the key is a field's or a button's. */
 const onKey = toolKeys({ close: unpickOrClose(review.unpickNames, closeReview), tiles: true, act: onHintKey });
 
 /** A key of the key hints, or Shift+S, which is left alone with no file under the cursor. */
 function onHintKey(event: KeyboardEvent): void {
   const command = commandFor("review", event);
-  if (command === undefined || ((command === "tick" || command === "open") && isButton(event.target))) return;
+  if (command === undefined || pressesButton(event)) return;
   if (command === "similar" && !enabled("review", "similar")) return;
   event.preventDefault();
   run("review", command);

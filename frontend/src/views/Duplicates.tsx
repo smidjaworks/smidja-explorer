@@ -36,7 +36,7 @@ import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
-import { toolKeys } from "./takesKeys";
+import { pressesButton, toolKeys } from "./takesKeys";
 import { learnMoreOf } from "./LearnMore";
 
 /** How many cards a row of the group's cards holds as laid out now; 1 when it cannot be told. */
@@ -129,8 +129,7 @@ const onKey = toolKeys({
 /** A key of the copy under the cursor, or Shift+S, which is left alone with no copy to find from. */
 function onCopyKey(event: KeyboardEvent): void {
   const command = commandFor("dupes", event);
-  const onButton = event.target instanceof HTMLButtonElement;
-  if (command === undefined || ((command === "open" || command === "togglePick") && onButton)) return;
+  if (command === undefined || pressesButton(event)) return;
   if (command === "similar" && !enabled("dupes", "similar")) return;
   event.preventDefault();
   run("dupes", command);

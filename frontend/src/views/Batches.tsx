@@ -33,7 +33,7 @@ import { BatchesEmpty, BatchesTop } from "./BatchesTop";
 import { BatchMenuAt } from "./BatchMenu";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolTab } from "./ToolTab";
-import { toolKeys } from "./takesKeys";
+import { pressesButton, toolKeys } from "./takesKeys";
 
 type Column = BatchSort | "pictures";
 
@@ -70,13 +70,13 @@ handle("batches", {
   rename: () => openChosen("rename"),
 });
 
-/** A key of the tab: Ctrl K finds, even in the find field; Up and Down choose, Enter opens, Ctrl Enter in a new tab, F2 renames. */
+/** A key of the tab: Ctrl K finds, even in the find field; Up and Down choose, Enter opens, Ctrl Enter in a new tab, F2 renames. Enter on a button is the button's. */
 const onKey = toolKeys({
   close: closeBatches,
   inField: (event) => commandFor("batches", event) === "find",
   act: (event) => {
     const command = commandFor("batches", event);
-    if (command === undefined) return;
+    if (command === undefined || pressesButton(event)) return;
     event.preventDefault();
     run("batches", command);
   },

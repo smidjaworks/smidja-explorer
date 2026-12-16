@@ -21,7 +21,7 @@ import { Problem } from "./Problem";
 import { ChosenPanel, openFilmAt, sureText } from "./SequencesChosen";
 import { ShowMore } from "./ShowMore";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
-import { toolKeys } from "./takesKeys";
+import { pressesButton, toolKeys } from "./takesKeys";
 import { lastPart } from "../folderpath";
 import { learnMoreOf } from "./LearnMore";
 
@@ -43,7 +43,7 @@ function onSequenceKey(event: KeyboardEvent): void {
   if (v.isOpen()) return;
   const command = commandFor("sequences", event);
   if (command === undefined) return;
-  if (command === "open" && event.target instanceof HTMLButtonElement) return;
+  if (pressesButton(event)) return;
   event.preventDefault();
   run("sequences", command);
 }

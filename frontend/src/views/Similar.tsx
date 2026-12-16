@@ -31,7 +31,7 @@ import { Problem } from "./Problem";
 import { NeedsModel, TabFailed, ToolTab } from "./ToolTab";
 import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarOutside";
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
-import { toolKeys } from "./takesKeys";
+import { pressesButton, toolKeys } from "./takesKeys";
 import { PaletteBody, OwnPalette } from "./PaletteLike";
 import { AskedFace, FaceBody } from "./SimilarFace";
 import * as picked from "../pickedfiles";
@@ -95,11 +95,11 @@ handle("similar", {
   nsfw: onShown((tab) => picked.toggleNsfw(targetIds(tab))),
 });
 
-/** A key of the tab on screen. Space on a button is the button's. */
+/** A key of the tab on screen. Enter and Space on a button are the button's. */
 function onSimilarKey(event: KeyboardEvent): void {
   const command = commandFor("similar", event);
   if (command === undefined || !enabled("similar", command)) return;
-  if (command === "toggle" && event.target instanceof HTMLButtonElement) return;
+  if (pressesButton(event)) return;
   event.preventDefault();
   run("similar", command);
 }

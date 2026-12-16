@@ -31,7 +31,7 @@ import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { tagName } from "./reviewText";
-import { toolKeys, unpickOrClose } from "./takesKeys";
+import { pressesButton, toolKeys, unpickOrClose } from "./takesKeys";
 import { tileAction } from "./TileFind";
 import { TagCheck } from "./TagCheck";
 import { shownTagName } from "../shipped";
@@ -85,7 +85,7 @@ handle("tagMatch", {
 function onTagMatchKey(event: KeyboardEvent): void {
   const command = commandFor("tagMatch", event);
   if (command === undefined || !enabled("tagMatch", command)) return;
-  if ((command === "tick" || command === "open") && event.target instanceof HTMLButtonElement) return;
+  if (pressesButton(event)) return;
   event.preventDefault();
   run("tagMatch", command);
 }

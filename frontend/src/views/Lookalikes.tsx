@@ -25,7 +25,7 @@ import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { alikeText } from "./similarText";
-import { toolKeys } from "./takesKeys";
+import { pressesButton, toolKeys } from "./takesKeys";
 
 /** Escape clears the selection, then closes the tab. */
 function escape(): void {
@@ -70,7 +70,7 @@ handle("lookalikes", {
 function onLookalikeKey(event: KeyboardEvent): void {
   const command = commandFor("lookalikes", event);
   if (command === undefined || !enabled("lookalikes", command)) return;
-  if ((command === "toggle" || command === "open") && event.target instanceof HTMLButtonElement) return;
+  if (pressesButton(event)) return;
   event.preventDefault();
   run("lookalikes", command);
 }
