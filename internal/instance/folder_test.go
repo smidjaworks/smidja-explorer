@@ -67,14 +67,3 @@ func TestABootstrapThatNamesNoFullPathIsAnError(t *testing.T) {
 		t.Errorf("unreadable: got %v", err)
 	}
 }
-
-func TestADrivesRootKeepsItsSeparator(t *testing.T) {
-	root := filepath.VolumeName(t.TempDir())
-	if root == "" {
-		t.Skip("no volume names here")
-	}
-	sep := string(filepath.Separator)
-	if got := CleanDir(root + sep + "a" + sep + ".."); got != root+sep {
-		t.Errorf("CleanDir(%q) = %q", root, got)
-	}
-}

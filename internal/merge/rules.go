@@ -63,15 +63,20 @@ func (r Rules) Version() string {
 	return v
 }
 
-// modelsHash is a short hash of the models with their trust, sorted by
-// producer and model.
-func modelsHash(models []ModelTrust) string {
+// byModel are the models sorted by producer and model.
+func byModel(models []ModelTrust) []ModelTrust {
 	sorted := slices.Clone(models)
 	slices.SortFunc(sorted, func(a, b ModelTrust) int {
 		return cmp.Or(cmp.Compare(a.Producer, b.Producer), cmp.Compare(a.Model, b.Model))
 	})
+	return sorted
+}
+
+// modelsHash is a short hash of the models with their trust, sorted by
+// producer and model.
+func modelsHash(models []ModelTrust) string {
 	h := fnv.New64a()
-	for _, m := range sorted {
+	for _, m := range byModel(models) {
 		_, _ = h.Write([]byte(m.Producer + "|" + m.Model + "|" + ftoa(m.Trust) + "|"))
 	}
 	return strconv.FormatUint(h.Sum64(), 36)

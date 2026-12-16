@@ -84,7 +84,7 @@ func (gr *Grouping) With(o Options) *Grouping {
 	}
 	switch {
 	case o.Tau < gr.o.Tau:
-		return NewGrouping(gr.allLists(), o)
+		return NewGrouping(sortedLists(gr.lists), o)
 	case o.Tau > gr.o.Tau:
 		return gr.split(o)
 	default:
@@ -92,10 +92,10 @@ func (gr *Grouping) With(o Options) *Grouping {
 	}
 }
 
-// allLists are the lists by file ID.
-func (gr *Grouping) allLists() []c.Neighbours {
-	out := make([]c.Neighbours, 0, len(gr.lists))
-	for _, n := range gr.lists {
+// sortedLists are the lists by file ID.
+func sortedLists(lists map[c.FileID]c.Neighbours) []c.Neighbours {
+	out := make([]c.Neighbours, 0, len(lists))
+	for _, n := range lists {
 		out = append(out, n)
 	}
 	slices.SortFunc(out, func(a, b c.Neighbours) int { return cmp.Compare(a.File, b.File) })

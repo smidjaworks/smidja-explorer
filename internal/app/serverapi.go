@@ -191,12 +191,12 @@ func (k *Core) servedModel(role models.Role) api.ServedModel {
 		return m
 	}
 	f := a.facts()
-	m.NeedMB, m.Restarts, m.Stopped, m.StoppedMs = a.vramMB, f.Ended, f.stopped, unixMs(f.stoppedAt)
+	m.NeedMB, m.Restarts, m.Stopped, m.StoppedMs = a.vramMB, f.Ended, f.stopped, ms(f.stoppedAt)
 	switch {
 	case f.Failed != nil:
 		m.State, m.Reason = api.ServerFailed, serverReason(f.Failed)
 	case f.PID != 0:
-		m.State, m.Address, m.PID, m.SinceMs = api.ServerStarting, hostOf(f.Base), f.PID, unixMs(f.Since)
+		m.State, m.Address, m.PID, m.SinceMs = api.ServerStarting, hostOf(f.Base), f.PID, ms(f.Since)
 		if f.Ready {
 			m.State = api.ServerRunning
 		}
@@ -205,14 +205,6 @@ func (k *Core) servedModel(role models.Role) api.ServedModel {
 		}
 	}
 	return m
-}
-
-// unixMs is t in Unix milliseconds, 0 for the zero time.
-func unixMs(t time.Time) int64 {
-	if t.IsZero() {
-		return 0
-	}
-	return t.UnixMilli()
 }
 
 // sendServer sends the block now as server.changed.

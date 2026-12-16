@@ -36,18 +36,11 @@ type Match struct {
 	Cosine float64
 }
 
-// Rank is the n files whose views are nearest a unit vector, nearest first
-// ("Find images for this tag", ADR 0036, 0047 §8): it writes nothing. It
-// stops with ctx's error when ctx ends, as the other rankings do.
-func Rank(ctx context.Context, views Views, query []float32, n int) ([]Match, error) {
-	return rankBy(ctx, views, n, -2, func(v []float32) float64 { return dot(query, v) })
-}
-
 // RankRule is the n files whose views score highest under a tag's rule,
 // best first, each with its probability in Cosine's place ("Find images
 // for this tag" from the owner's examples). It writes nothing.
 func RankRule(ctx context.Context, views Views, r c.ClassifierRule, n int) ([]Match, error) {
-	return rankBy(ctx, views, n, 0, func(v []float32) float64 { return Score(r, v) })
+	return rankBy(ctx, views, n, func(v []float32) float64 { return Score(r, v) })
 }
 
 // RankShare is RankRule for a tag among the rules scored with it: a
@@ -61,15 +54,15 @@ func RankShare(ctx context.Context, views Views, s Set, tag c.TagID, n int) ([]M
 		return nil, nil
 	}
 	p := make([]float64, len(s.Rules))
-	return rankBy(ctx, views, n, 0, func(v []float32) float64 {
+	return rankBy(ctx, views, n, func(v []float32) float64 {
 		s.Probabilities(v, p)
 		return p[i]
 	})
 }
 
 // rankBy is the n files whose best view scores highest, best first, ties
-// by file; a file starts from least.
-func rankBy(ctx context.Context, views Views, n int, least float64, score func(v []float32) float64) ([]Match, error) {
+// by file; a score is a probability.
+func rankBy(ctx context.Context, views Views, n int, score func(v []float32) float64) ([]Match, error) {
 	if n <= 0 {
 		return nil, nil
 	}
@@ -81,7 +74,7 @@ func rankBy(ctx context.Context, views Views, n int, least float64, score func(v
 		if err := looked(ctx, &seen); err != nil {
 			return nil, err
 		}
-		m := Match{File: file, Cosine: least}
+		m := Match{File: file}
 		for _, v := range vecs {
 			m.Cosine = max(m.Cosine, score(v))
 		}

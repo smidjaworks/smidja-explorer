@@ -125,7 +125,7 @@ func notFaces(ff c.FileFaces, marks []c.FaceMark) ([]api.FaceBox, []int64) {
 	for i, b := range boxes {
 		out[i] = api.FaceBox(b)
 		if at := slices.IndexFunc(marks, func(m c.FaceMark) bool { return m.Marks(c.FaceNotFace, b) }); at >= 0 {
-			when[i] = unixMs(marks[at].At)
+			when[i] = ms(marks[at].At)
 		}
 	}
 	return out, when

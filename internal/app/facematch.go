@@ -617,19 +617,7 @@ func (f *FaceMatch) nextFiles(ctx context.Context, recogniser string) ([]c.FileI
 		slices.Sort(files)
 		return slices.Compact(files), nil, nil
 	}
-	cur, err := readSetting[classifyCursor](ctx, f.lib, settingFacesCursor)
-	if err != nil {
-		return nil, nil, err
-	}
-	if cur.Model != recogniser {
-		cur = classifyCursor{Model: recogniser}
-	}
-	files, err = f.vecs.FilesOf(ctx, recogniser, cur.After, classifyNewBatch)
-	if err != nil || len(files) == 0 {
-		return nil, nil, err
-	}
-	cur.After = files[len(files)-1]
-	return files, &cur, nil
+	return filesPast(ctx, f.lib, f.vecs, settingFacesCursor, recogniser)
 }
 
 // faceVectors are every face vector of a recogniser, by picture: read

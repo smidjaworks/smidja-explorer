@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"reflib/internal/classify"
 	"reflib/internal/tagtext"
 
 	c "reflib/internal/contracts"
@@ -103,20 +104,14 @@ func (f fileMatch) wordEntries(tags *matchTags, redone func(c.TagID) bool) map[c
 // storedEntries reads the file's row of the model; stored is false when it
 // has none.
 func storedEntries(have []c.Evidence, model string) (map[c.TagID]scoreEntry, bool) {
+	ts, stored := classify.StoredScores(have, c.ProducerCaptionMatch, model)
 	out := map[c.TagID]scoreEntry{}
-	for _, e := range have {
-		if e.Producer != c.ProducerCaptionMatch || e.Model != model || e.Kind != c.EvidenceTagScores {
-			continue
+	if len(ts.Descs) == len(ts.Tags) {
+		for i, tag := range ts.Tags {
+			out[tag] = scoreEntry{score: ts.Scores[i], desc: ts.Descs[i]}
 		}
-		var ts c.TagScores
-		if json.Unmarshal(e.Payload, &ts) == nil && len(ts.Tags) == len(ts.Scores) && len(ts.Descs) == len(ts.Tags) {
-			for i, tag := range ts.Tags {
-				out[tag] = scoreEntry{score: ts.Scores[i], desc: ts.Descs[i]}
-			}
-		}
-		return out, true
 	}
-	return out, false
+	return out, stored
 }
 
 // keptEntries are the old entries of the tags still matched and not

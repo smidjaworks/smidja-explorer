@@ -21,6 +21,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -121,6 +122,32 @@ func rowsOfFile[R, T any](ctx context.Context, db bun.IDB, file c.FileID, order 
 		return nil, err
 	}
 	return conv.Map(rows, as), nil
+}
+
+// rowsByFile reads the rows of model R that belong to the files, as T by
+// file, each file's in the order of compare; of gives a row's file and T.
+func rowsByFile[R, T any](
+	ctx context.Context, db bun.IDB, files []c.FileID, of func(R) (int64, T), compare func(a, b T) int,
+) (map[c.FileID][]T, error) {
+	out := map[c.FileID][]T{}
+	err := eachChunk(files, func(part []int64) error {
+		var rows []R
+		if err := db.NewSelect().Model(&rows).Where("file_id IN (?)", bun.List(part)).Scan(ctx); err != nil {
+			return err
+		}
+		for _, r := range rows {
+			file, t := of(r)
+			out[c.FileID(file)] = append(out[c.FileID(file)], t)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	for file := range out {
+		slices.SortFunc(out[file], compare)
+	}
+	return out, nil
 }
 
 // changed turns "the statement matched no row" into ErrNoRow.

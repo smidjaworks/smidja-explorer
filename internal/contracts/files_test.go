@@ -111,3 +111,14 @@ func TestSamePathComparesAsWritten(t *testing.T) {
 		t.Error("SamePath should not clean the paths")
 	}
 }
+
+func TestADrivesRootKeepsItsSeparator(t *testing.T) {
+	root := filepath.VolumeName(t.TempDir())
+	if root == "" {
+		t.Skip("no volume names here")
+	}
+	sep := string(filepath.Separator)
+	if got := c.CleanDirPath(root + sep + "a" + sep + ".."); got != root+sep {
+		t.Errorf("CleanDirPath(%q) = %q", root, got)
+	}
+}

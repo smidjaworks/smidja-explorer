@@ -195,26 +195,22 @@ func (s *CollectionService) nameError(err error, name string) error {
 
 // collection is one collection by ID.
 func (k *Browser) collection(ctx context.Context, id c.CollectionID) (c.Collection, error) {
-	all, err := k.Lib.Collections(ctx, k.Nsfw())
-	if err != nil {
-		return c.Collection{}, collectionError(err)
-	}
-	for _, col := range all {
-		if col.ID == id {
-			return col, nil
-		}
-	}
-	return c.Collection{}, errCollectionUnknown()
+	return k.findCollection(ctx, func(col c.Collection) bool { return col.ID == id })
 }
 
 // favourites is the built-in collection.
 func (k *Browser) favourites(ctx context.Context) (c.Collection, error) {
+	return k.findCollection(ctx, func(col c.Collection) bool { return col.Builtin == c.BuiltinFavourites })
+}
+
+// findCollection is the first collection that is the one asked for.
+func (k *Browser) findCollection(ctx context.Context, is func(c.Collection) bool) (c.Collection, error) {
 	all, err := k.Lib.Collections(ctx, k.Nsfw())
 	if err != nil {
 		return c.Collection{}, collectionError(err)
 	}
 	for _, col := range all {
-		if col.Builtin == c.BuiltinFavourites {
+		if is(col) {
 			return col, nil
 		}
 	}

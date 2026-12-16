@@ -33,10 +33,10 @@ func TestSpansCountUTF16(t *testing.T) {
 }
 
 func TestCalloutTone(t *testing.T) {
-	if tone, title := CalloutTone("Caution: your answers are kept"); tone != ToneCaution || title != "Your answers are kept" {
+	if tone, title := calloutTone("Caution: your answers are kept"); tone != ToneCaution || title != "Your answers are kept" {
 		t.Errorf("got %q %q", tone, title)
 	}
-	if tone, _ := CalloutTone("Warning"); tone != "" {
+	if tone, _ := calloutTone("Warning"); tone != "" {
 		t.Errorf("Warning is no callout, got %q", tone)
 	}
 }

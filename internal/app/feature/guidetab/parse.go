@@ -1,8 +1,6 @@
 package guidetab
 
 import (
-	"bytes"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -148,25 +146,10 @@ func (r *reader) list(l *ast.List) (api.GuideBlock, error) {
 // callout reads "> **Note**", "> **Tip**" or "> **Caution: its title**" off the quote's first paragraph.
 func (r *reader) callout(q *ast.Blockquote) (api.GuideBlock, error) {
 	b := newBlock(api.GuideCallout)
-	p, ok := q.FirstChild().(*ast.Paragraph)
-	if !ok {
-		return b, errors.New("a quote that is not a callout")
-	}
-	em, ok := p.FirstChild().(*ast.Emphasis)
-	if !ok || em.Level != 2 {
-		return b, errors.New("a quote that is not a callout: start it with **Note**, **Tip** or **Caution: …**")
-	}
-	if b.Tone, b.Title = userguide.CalloutTone(userguide.Plain(em, r.src)); b.Tone == "" {
-		return b, fmt.Errorf("a callout of kind %q", userguide.Plain(em, r.src))
-	}
-	p.RemoveChild(p, em)
-	if first, ok := p.FirstChild().(*ast.Text); ok && len(bytes.TrimSpace(first.Segment.Value(r.src))) == 0 {
-		p.RemoveChild(p, first)
-	}
-	if p.ChildCount() == 0 {
-		q.RemoveChild(q, p)
-	}
 	var err error
+	if b.Tone, b.Title, err = userguide.TakeCallout(q, r.src); err != nil {
+		return b, err
+	}
 	b.Blocks, err = r.blocks(q)
 	return b, err
 }

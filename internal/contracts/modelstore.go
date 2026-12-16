@@ -68,6 +68,17 @@ type RoleSlot struct {
 	Pending string
 }
 
+// ActiveIn is the model in use in a role, whether it runs now or not; ""
+// for none.
+func ActiveIn(slots []RoleSlot, role ModelRole) string {
+	for _, s := range slots {
+		if s.Role == role {
+			return s.Active
+		}
+	}
+	return ""
+}
+
 // ModelStore keeps the installed models and their roles (ADR 0047 §10).
 type ModelStore interface {
 	// PutModel writes a model's row as given: a new one, or every column of

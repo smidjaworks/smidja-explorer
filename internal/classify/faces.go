@@ -259,7 +259,7 @@ func sameFaceScores(a, b map[c.TagID]faceScore) bool {
 	}
 	for tag, x := range a {
 		y, ok := b[tag]
-		if !ok || x.box != y.box || abs(float64(x.score)-float64(y.score)) >= Moved*1000 {
+		if !ok || x.box != y.box || math.Abs(float64(x.score)-float64(y.score)) >= Moved*1000 {
 			return false
 		}
 	}
@@ -269,20 +269,14 @@ func sameFaceScores(a, b map[c.TagID]faceScore) bool {
 // storedFaces reads the file's face_match row of the model; stored is
 // false when it has none.
 func storedFaces(have []c.Evidence, model string) (map[c.TagID]faceScore, bool) {
+	ts, stored := StoredScores(have, c.ProducerFaceMatch, model)
 	out := map[c.TagID]faceScore{}
-	for _, e := range have {
-		if e.Producer != c.ProducerFaceMatch || e.Model != model || e.Kind != c.EvidenceTagScores {
-			continue
+	if len(ts.Boxes) == len(ts.Tags) {
+		for i, tag := range ts.Tags {
+			out[tag] = faceScore{score: ts.Scores[i], box: ts.Boxes[i]}
 		}
-		var ts c.TagScores
-		if json.Unmarshal(e.Payload, &ts) == nil && len(ts.Tags) == len(ts.Scores) && len(ts.Tags) == len(ts.Boxes) {
-			for i, tag := range ts.Tags {
-				out[tag] = faceScore{score: ts.Scores[i], box: ts.Boxes[i]}
-			}
-		}
-		return out, true
 	}
-	return out, false
+	return out, stored
 }
 
 // faceRow is the evidence row of a model's scores and faces, by tag ID.

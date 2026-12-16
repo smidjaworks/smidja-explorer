@@ -26,6 +26,12 @@ func (disk) CreateNew(_ context.Context, path string) (contracts.NewFile, error)
 	if _, err := os.Lstat(path); err == nil {
 		return nil, fmt.Errorf("create %s: %w", path, contracts.ErrNameTaken)
 	}
+	return newPart("create", path)
+}
+
+// newPart makes the part of a file at path and holds it; verb names the
+// change in an error.
+func newPart(verb, path string) (*newFile, error) {
 	part, err := anyos.PartName(path)
 	if err != nil {
 		return nil, err
@@ -37,7 +43,7 @@ func (disk) CreateNew(_ context.Context, path string) (contracts.NewFile, error)
 	h, err := windows.CreateFile(name, windows.GENERIC_WRITE|windows.DELETE, 0, nil,
 		windows.CREATE_NEW, windows.FILE_ATTRIBUTE_NORMAL, 0)
 	if err != nil {
-		return nil, fmt.Errorf("create %s: %w", part, renameError(err))
+		return nil, fmt.Errorf("%s %s: %w", verb, part, renameError(err))
 	}
 	return &newFile{f: os.NewFile(uintptr(h), part), h: h, path: path}, nil
 }
@@ -133,25 +139,16 @@ func deleteByHandle(h windows.Handle) error {
 // and only then marks the old one deleted by its handle; when the new part
 // cannot take path, the old file takes it back (ADR 0061 §5.4).
 func (disk) ReplaceOwn(_ context.Context, path, md5 string) (contracts.NewFile, error) {
-	part, err := anyos.PartName(path)
+	part, err := newPart("replace", path)
 	if err != nil {
 		return nil, err
 	}
-	name, err := winPath(part)
-	if err != nil {
-		return nil, err
-	}
-	h, err := windows.CreateFile(name, windows.GENERIC_WRITE|windows.DELETE, 0, nil,
-		windows.CREATE_NEW, windows.FILE_ATTRIBUTE_NORMAL, 0)
-	if err != nil {
-		return nil, fmt.Errorf("replace %s: %w", part, renameError(err))
-	}
-	return &ownFile{newFile: newFile{f: os.NewFile(uintptr(h), part), h: h, path: path}, md5: md5}, nil
+	return &ownFile{newFile: part, md5: md5}, nil
 }
 
 // ownFile is a part that replaces a file of the app's own on Commit.
 type ownFile struct {
-	newFile
+	*newFile
 	md5 string
 }
 

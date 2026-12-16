@@ -73,15 +73,7 @@ func descriptions(b *base.Base, texts c.VectorStore, held *vectors.Loader) Space
 // roleModel is the model active in a role; "" for none.
 func roleModel(ctx context.Context, b *base.Base, role c.ModelRole) (string, error) {
 	roles, err := b.Lib.Roles(ctx)
-	if err != nil {
-		return "", err
-	}
-	for _, r := range roles {
-		if r.Role == role {
-			return r.Active, nil
-		}
-	}
-	return "", nil
+	return c.ActiveIn(roles, role), err
 }
 
 // NewDescriptionGroups keeps the groups of the descriptions' vectors by

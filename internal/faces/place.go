@@ -28,13 +28,7 @@ func Keep(boxes []Box, overlap float64, limit int) []Box {
 
 // iou is the shared area of two boxes over their joined area.
 func iou(a, b Box) float64 {
-	w := min(a.X+a.W, b.X+b.W) - max(a.X, b.X)
-	h := min(a.Y+a.H, b.Y+b.H) - max(a.Y, b.Y)
-	if w <= 0 || h <= 0 {
-		return 0
-	}
-	shared := w * h
-	return shared / (a.W*a.H + b.W*b.H - shared)
+	return c.FaceBox{X: a.X, Y: a.Y, W: a.W, H: a.H}.Overlap(c.FaceBox{X: b.X, Y: b.Y, W: b.W, H: b.H})
 }
 
 // Place puts a box of the model's input into the picture, as fractions of
@@ -50,15 +44,32 @@ func Place(b Box, size, width, height int) (c.Face, bool) {
 	side := max(width, height)
 	k := float64(side) / float64(size)
 	left, top := float64((side-width)/2), float64((side-height)/2)
+	b.Points = movedPoints(b, func(u, v float64) (float64, float64) { return u*k - left, v*k - top })
+	return cropped(b, b.X*k-left, b.Y*k-top, (b.X+b.W)*k-left, (b.Y+b.H)*k-top, width, height)
+}
+
+// movedPoints are the box's points, each taken by to.
+func movedPoints(b Box, to func(u, v float64) (x, y float64)) [c.FacePoints][2]float64 {
+	var out [c.FacePoints][2]float64
+	for i, p := range b.Points {
+		out[i][0], out[i][1] = to(p[0], p[1])
+	}
+	return out
+}
+
+// cropped is the face between two corners in a picture's pixels, as
+// fractions of the picture of width by height and cut to it, with b's
+// score and points, the points in the picture's pixels too; ok is false
+// when nothing of it is inside.
+func cropped(b Box, x0, y0, x1, y1 float64, width, height int) (face c.Face, ok bool) {
 	w, h := float64(width), float64(height)
-	x0, y0 := max(b.X*k-left, 0), max(b.Y*k-top, 0)
-	x1, y1 := min((b.X+b.W)*k-left, w), min((b.Y+b.H)*k-top, h)
+	x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h)
 	if !(x1 > x0) || !(y1 > y0) {
 		return c.Face{}, false
 	}
-	face := c.Face{X: x0 / w, Y: y0 / h, W: (x1 - x0) / w, H: (y1 - y0) / h, Score: b.Score}
+	face = c.Face{X: x0 / w, Y: y0 / h, W: (x1 - x0) / w, H: (y1 - y0) / h, Score: b.Score}
 	for i, p := range b.Points {
-		face.Points[i] = c.FacePoint{X: (p[0]*k - left) / w, Y: (p[1]*k - top) / h}
+		face.Points[i] = c.FacePoint{X: p[0] / w, Y: p[1] / h}
 	}
 	return face, true
 }
