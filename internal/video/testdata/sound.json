@@ -1,0 +1,25 @@
+{
+    "programs": [
+
+    ],
+    "stream_groups": [
+
+    ],
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "aac",
+            "codec_type": "audio",
+            "duration": "5.000000",
+            "disposition": {
+                "attached_pic": 0
+            },
+            "tags": {
+
+            }
+        }
+    ],
+    "format": {
+        "duration": "5.000000"
+    }
+}

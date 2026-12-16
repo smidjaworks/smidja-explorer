@@ -2,7 +2,7 @@
 
 The plan of [ADR 0082](../adr/0082-video-thumbnails-playing-and-hover.md) §1, §3 and §4, read against the code on 2026-12-16. Boards 253 (canvas page Browse), 254 (Viewer) and 255 (Settings), agreed 2026-12-16 with every recommendation on them. Playing videos (0082 §2), file groups and subtitles (0083) are not part of it.
 
-Nothing is built yet. Each step is one branch in its own worktree and one merge into `main`, with `wails3 task fmt`, `lint`, `build` and `test` passing, and leaves the app whole: until step 3 no video looks different, and the download comes last.
+Step 1 is built. Each step is one branch in its own worktree and one merge into `main`, with `wails3 task fmt`, `lint`, `build` and `test` passing, and leaves the app whole: until step 3 no video looks different, and the download comes last.
 
 | Step | What | Seen by the owner |
 |---|---|---|
@@ -27,11 +27,11 @@ A package of its own, pure but for the runner it is given. It imports `contracts
 - `Tool{FFmpeg, FFprobe, Version, Source}`; `Find(programs, packDir)`: the pack's folder first, then `PATH`. Both programs are needed. The Windows Store's stand-in is refused, and the version is read once with `-version`.
 - `Probe(ctx, path) (Info, error)`: `ffprobe -of json` for the length, the size, the rotation, the shape of a pixel and which stream is the picture. A cover (`attached_pic`) is no picture.
 - `Frame(ctx, path, info, to) error`: one JPEG at a tenth of the length, and at 0 when that gives nothing (a video of one frame).
-- `Preview(ctx, path, info, size, to) error`: the animated WebP of step 5; written here, so all of ffmpeg's arguments are in one place.
+- `Moments(ctx, path, info, size, dir)` and its `Join(ctx, quality)`: the animated WebP of step 5; written here, so all of ffmpeg's arguments are in one place. The moments are read one run at a time into small raw files, then joined, so a smaller copy is joined again without reading the video again.
 - Each run through `Programs.StartInJob`: two threads, a memory cap, one process, `-nostdin`, `-protocol_whitelist file`, the name as `file:…`; stopped when `ctx` ends. The output goes to a file, as the job joins stdout and stderr. For `ffprobe`, `-v quiet` leaves only the JSON.
 - Errors as the worker's codes: `no_preview` (sound alone), `decode_failed` (damaged, or no video at all), `not_found`.
 
-The memory cap starts at 2 GB and is checked on a 4K HEVC file before it is kept.
+The memory cap is 2 GB: generated HEVC clips of 4K and 8K, 10 bits, gave their frame and preview under it.
 
 **Tests**: arguments and the JSON read, with a fake runner; the JSON of rotated, cover, sound-only and empty files kept as small golden files. A test with the real ffmpeg on clips it makes itself, skipped when there is none.
 
@@ -82,7 +82,7 @@ The memory cap starts at 2 GB and is checked on a 4K HEVC file before it is kept
 | 4 | 0.2 s | 1.1 s | 0.5 s | 0.2 GB | 220 KB |
 | 5 | 2.7 s | 10.5 s | 2.2 s | 1.2 GB | 305 KB |
 
-So four moments stay. The memory is for four inputs open at once; a moment at a time took 0.1 to 0.35 GB in each run, but joining them failed in the script and is not solved. To try in step 1, as it would leave more room under the cap. The files were probably in the disk's cache; a first read from a slow drive takes longer.
+So four moments stay. The memory is for four inputs open at once; a moment at a time took 0.1 to 0.35 GB in each run, which is how it is built: each moment's clock starts at its keyframe, without which the joining failed. The files were probably in the disk's cache; a first read from a slow drive takes longer.
 
 ## 6. The download
 
