@@ -21,6 +21,7 @@ import { FacesKeys } from "./FacesKeys";
 import { FacesMenu, onFaceMenu } from "./FacesMenu";
 import { FacePart, GroupHead, HiddenHead, OtherHead } from "./FacesParts";
 import { TagField } from "./TagField";
+import { watchSize } from "../ui/watchSize";
 
 /** The set chosen: its heading, its parts, the keys. */
 export function FacesSet(): JSX.Element | null {
@@ -145,7 +146,7 @@ function Scroller({ set }: SetProps): JSX.Element {
 function useColumns(box: { current: HTMLDivElement | null }): void {
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el) return;
+    if (!el) return undefined;
     const measure = (): void => {
       const cell = el.querySelector<HTMLElement>(".faces__cell");
       const grid = el.querySelector<HTMLElement>(".faces__grid");
@@ -153,10 +154,7 @@ function useColumns(box: { current: HTMLDivElement | null }): void {
       const gap = grid ? parseFloat(getComputedStyle(grid).columnGap) || 0 : 0;
       fp.columns.value = Math.max(1, Math.floor(((grid?.clientWidth ?? el.clientWidth) + gap) / (width + gap)));
     };
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
+    return watchSize(el, measure);
   }, [box]);
 }
 

@@ -22,6 +22,7 @@ import {
 } from "./gridLayout";
 import { onDevicePixels, screenRatio } from "./screenRatio";
 import { takeFocus } from "./focus";
+import { watchSize } from "./watchSize";
 
 export interface GridSection<T> {
   /** Names the section among the others. It stays the same while the section does. */
@@ -156,10 +157,7 @@ function useBoxSize(box: RefObject<HTMLElement | null>): BoxSize {
   useLayoutEffect(() => {
     const el = box.current!;
     const measure = (): void => setSize({ width: el.clientWidth, height: el.clientHeight });
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
+    return watchSize(el, measure);
   }, [box]);
   return size;
 }

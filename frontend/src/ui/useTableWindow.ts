@@ -16,6 +16,7 @@ import {
 } from "./tableWindow";
 import { takeFocus } from "./focus";
 import { ROW, ROW_TALL } from "./gridTokens";
+import { watchSize } from "./watchSize";
 
 /** The `row` token, or `row-tall` for rows of two lines: a row's height unless the table says another; the grids' spacing leaves it alone. */
 export const rowHeightNow = (lines: 1 | 2 = 1): number => (lines === 2 ? ROW_TALL : ROW);
@@ -63,11 +64,7 @@ function useBoxHeight(on: boolean, box: RefObject<HTMLDivElement | null>, first:
     const measure = (): void => {
       if (el.clientHeight > 0) setHeight(el.clientHeight);
     };
-    measure();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
+    return watchSize(el, measure);
   }, [on, box]);
   return height;
 }

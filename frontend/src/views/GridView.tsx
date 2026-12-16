@@ -49,6 +49,7 @@ import { nsfwBadge } from "./nsfwLines";
 import { roleText } from "./ViewerSequence";
 import { groupSections } from "./DateHeader";
 import { FILES, FOLDERS, type CellProps, type Files, type Item, type Measure } from "./sections";
+import { watchSize } from "../ui/watchSize";
 
 /** A tile's row: its picture, the tile's own gap, one line of name, and the space under it: the grid's spacing tokens (board 154). */
 const rowOf = (picture: number): number => picture + nameLine() + underName();
@@ -235,11 +236,7 @@ export function TileTags({ tags }: TileTagsProps): JSX.Element {
     const el = box.current;
     if (!el) return undefined;
     const measure = (): void => setCut(cutChips(el));
-    measure();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
+    return watchSize(el, measure);
   }, [chips]);
   const rest = tags.slice(tags.length - cut).map((x) => x.name);
   const title = cut > 0 ? t("tile.tags.more", { count: cut, names: formatList(rest) }) : undefined;
