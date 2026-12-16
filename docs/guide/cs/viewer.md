@@ -4,9 +4,9 @@ title: Prohlížeč
 chapter: Procházení
 lead: Otevřete obrázek ve velkém, procházejte jeho složku a přibližujte, otáčejte a převracejte ho, aniž by se soubor změnil. Panel vedle ukazuje vše, co o obrázku aplikace ví.
 version: 0.1.0
-minutes: 5
-screens: [boards 3, 31, 35, 57, 79, 88, 102, 149]
-translatedFrom: 41e3008d28911b7364b7deb0e4a12b00dd39e2b73431982114cd3b618b838f71
+minutes: 6
+screens: [boards 3, 31, 35, 57, 79, 81, 88, 102, 149]
+translatedFrom: ac94367cf3a33cfb1132bf92821f6e341596b2f9d4df1dcdc02457c88a7eafff
 ---
 
 # Prohlížeč
@@ -64,6 +64,19 @@ Panel vedle obrázku je rozdělený na části a každou z nich můžete sbalit:
 - **Popis**, **Zdroj**, **Sekvence**, **Štítky**, **Obličeje** a **Kolekce**, pokud je aplikace zná, a vaše vlastní **Poznámka**. Poznámka je jen pro vás: hledání ji najde, ale žádný model ji nečte.
 
 Některé části se ukážou jen tehdy, když mají u daného souboru co ukázat, třeba **Poloha** u fotografie, která uvádí, kde byla pořízena.
+
+## Photoshop, Clip Studio Paint, PureRef a raw z fotoaparátu
+
+U těchto souborů aplikace ukazuje náhled, který do nich uložil program nebo fotoaparát, v mřížce i v prohlížeči. Program k tomu nepotřebujete a štítky, hledání i Najít podobné pracují se stejným náhledem.
+
+```props
+Photoshop (.psd, .psb): Celý obrázek, pokud byl uložen s maximální kompatibilitou; jinak malý náhled.
+Clip Studio Paint (.clip): Náhled plátna.
+PureRef (.pur): Náhled nástěnky, široký 256 pixelů.
+Raw z fotoaparátu (.cr2, .cr3, .nef, .arw, .dng, .raf a další): Náhled, který vytvořil fotoaparát. Data raw se nedekódují.
+```
+
+Řádek **Zobrazeno** v části **Soubor** říká, na který náhled se díváte a jak je velký. Když soubor žádný nemá, prohlížeč ukáže **Žádný vložený náhled**. Obrázky pro další formáty může přidat [rozšíření](extensions.md).
 
 ## Zvolte, které části se ukazují
 

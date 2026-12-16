@@ -2,10 +2,10 @@
 id: guide.extensions
 title: Adding an extension
 chapter: Extensions
-lead: An extension is a small program of yours that the app calls at set moments and whose panels it draws. You add it, choose what it may be given, and agree to the command that starts it.
+lead: An extension is a small program of yours that the app calls at set moments and whose panels it draws. You find one in Discover or add your own, choose what it may be given, and agree to the command that starts it.
 version: 0.1.0
-minutes: 5
-screens: [boards 189, 190, 191, 201, 205]
+minutes: 6
+screens: [boards 189, 190, 191, 201, 205, 206, 207, 225]
 ---
 
 # Adding an extension
@@ -23,7 +23,21 @@ Events: It can be told when files or tags change, to keep something of its own u
 
 Some things are never offered, whatever you allow: moving, copying, renaming or deleting your files, changing settings, and undoing for you.
 
-## Add one
+## Find one in Discover
+
+**Discover**, in the **Extensions** tab, lists the extensions that others have published. The lists come from sources, and the app reads none of them until you say so.
+
+1. Open **Extensions** and choose **Discover**.
+2. Switch on **Reach the marketplace**.
+3. Open an extension to read what it does, what it asks for and who signed it.
+4. Press **Install**. The app downloads the package, checks it and opens its review; nothing is installed before you agree there.
+
+**Sources**, in **Settings** › **Extensions**, shows each source and whether it can be read. To add one you trust, press **Add a source…**, enter its address and its publisher's public key, then press **Check the key**. Compare the key with the one on the publisher's own page before you press **Add the source**.
+
+> **Note**
+> Neither of the two built-in sources is open in this version. Discover lists extensions once you add a source of your own; you can also add one from a file, as below.
+
+## Add your own
 
 1. Open **Extensions**: from **Tools**, from the **Extensions** section of the sidebar, or with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>. It opens as a tab of its own.
 2. On **Installed**, press **Add** and choose how you got it; **Add from a file…** at the foot of the tab's column goes straight to a file.

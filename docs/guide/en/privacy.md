@@ -5,12 +5,12 @@ chapter: The app itself
 lead: Your pictures, tags and answers stay on your computer. This article lists every time the app goes online, what it sends, and where you can check for yourself.
 version: 0.1.0
 minutes: 3
-screens: [board 106]
+screens: [boards 106, 206]
 ---
 
 # Privacy
 
-There's no account and nothing to sign in to. The app doesn't send usage statistics or crash reports. Nothing about your library leaves this computer unless you turn it on, and the only thing you can turn on is assistants.
+There's no account and nothing to sign in to. The app doesn't send usage statistics or crash reports. Nothing about your library leaves this computer unless you turn on assistants or add an extension that sends it.
 
 ## What stays on your computer
 
@@ -26,6 +26,7 @@ The app only goes online for the reasons below, and none of these requests carri
 Updates | When you press Check for updates, or once a day if you've turned that on. | Asks GitHub for the newest release. When you agree to install, it downloads the installer and its signed checksums.
 Models | When you open Models (at most once a day), press Check for new models, or download a model after accepting its licence. | Fetches the list of models, then the files of the model you chose. A version built without the list's address never asks for it.
 A picture from a browser | When a web browser drags in only a picture's address. | Downloads that one picture from the site it's on, as the browser would.
+Extensions | Only with Reach the marketplace on: when you open Discover or Updates, check or install, or once a day if you've turned that on. | Fetches each source's whole list and its signature, an extension's README when you open its page, and its package when you install it. What you have installed isn't sent.
 ```
 
 Each one is a plain request, with no cookie, no ID and no app version. Update and model requests only say that they come from smidja-explorer.
@@ -34,11 +35,13 @@ To see every request, open **Settings**, choose **Privacy** and look under **Req
 
 Most browsers hand over a dragged picture themselves. If you never want the app to fetch one from its address, turn off **Fetch a picture a web browser drags in as its address only** in the same place.
 
-## Assistants
+## Assistants and extensions
 
-Assistants are the only way anything from your library can leave your computer. When you turn on **Assistants (MCP)**, a program such as Claude Desktop can read whatever you allow. They stay off until you do.
+The app itself sends nothing from your library. Two things you can add may: an assistant and an extension. When you turn on **Assistants (MCP)**, a program such as Claude Desktop can read whatever you allow. They stay off until you do.
 
 In **Privacy**, under **Never send**, you can list folders and tags that no assistant will ever see. Files you marked [NSFW](nsfw.md), and files in folders you marked, are on that list from the start. **Sent list** shows how many files went to each program. In the viewer's info panel, **Sent** shows what was sent from a picture, to whom and when.
+
+An extension is a program of its own on this computer. The app gives it only what you allowed, but can't see what it then sends to the internet. See [Adding an extension](extensions.md).
 
 > **Note**
 > What an assistant does with what it read is up to that program and its own privacy terms.

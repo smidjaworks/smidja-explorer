@@ -11,13 +11,14 @@ Modely, které navrhují štítky, hledají podobné obrázky a píší popisy, 
 
 ## Kdy aplikace jde na internet
 
-Důvody jsou jen čtyři. Žádný z nich neposílá vaše soubory, názvy složek, štítky ani počty a žádný nenese cookie ani identifikátor.
+Důvodů je jen pět. Žádný z nich neposílá vaše soubory, názvy složek, štítky ani počty a žádný nenese cookie ani identifikátor.
 
 ```facts
 Kontrola aktualizací | Když stisknete Zkontrolovat aktualizace, nebo jednou denně, pokud jste to zapnuli. | Zeptá se GitHubu na nejnovější vydání. Požadavek říká jen to, že přichází od smidja-explorer, nic dalšího, ani verzi aplikace.
-Instalace aktualizace | Jen když stisknete Stáhnout a souhlasíte s ní. | Stáhne z GitHubu instalační program a jeho podepsané kontrolní součty.
+Instalace aktualizace | Jen když stisknete Nainstalovat a souhlasíte s ní. | Stáhne z GitHubu instalační program a jeho podepsané kontrolní součty.
 Modely | Když otevřete Modely (nejvýše jednou denně), stisknete Zkontrolovat nové modely nebo stáhnete model po přečtení jeho licence. | Stáhne seznam modelů a pak soubory modelu, který jste vybrali, z Hugging Face, od NVIDIA, z NuGetu společnosti Microsoft nebo z GitHubu.
 Obrázek přetažený z prohlížeče | Když prohlížeč předá jen adresu obrázku. Většina prohlížečů předá rovnou obrázek a pak se nic nestahuje. | Stáhne ten jeden obrázek z webu, na kterém je, bez cookies. Vypnout to můžete v Nastavení › Soukromí.
+Hledání rozšíření | Jen když zapnete Připojovat se k tržišti: když otevřete Objevovat nebo Aktualizace, kontrolujete nebo instalujete, nebo jednou denně, pokud jste to zapnuli. | Stáhne celý seznam rozšíření každého zdroje a jeho podpis, README rozšíření, když otevřete jeho stránku, a jeho balíček, když ho instalujete. Co máte nainstalované, neříká.
 ```
 
 Aplikace nesleduje, jak ji používáte, a neposílá hlášení o pádech. Každý požadavek najdete v Nastavení › Soukromí, pod Požadavky na internet: kdy proběhl, kam šel a co se vrátilo.
@@ -28,6 +29,10 @@ Když zapnete asistenty (MCP), může se program jako Claude Desktop ptát aplik
 
 > **Note**
 > Co asistent s těmi informacemi udělá, záleží na tom programu a jeho pravidlech ochrany soukromí.
+
+## Rozšíření
+
+Rozšíření, které přidáte, je samostatný program ve vašem počítači. Aplikace mu dá jen to, co povolíte, a zapíše, co mu dala. Nevidí, co rozšíření pak posílá na internet, proto přidávejte jen ta, kterým důvěřujete.
 
 ## Tento web
 

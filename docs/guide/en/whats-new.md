@@ -31,6 +31,7 @@ The first release.
 - Undo, the file log and deleting only to the recycle bin. See [Undo and redo](undo.md).
 - Scheduled copies of the library, kept in the data folder or on another drive. See [Copies of the library](library-copies.md).
 - Extensions: add your own tools and run their commands from the app's menus. See [Adding an extension](extensions.md).
+- See Photoshop, Clip Studio Paint, PureRef and camera raw files without opening their programs. See [The viewer](viewer.md).
 - smidja, the command line, and Assistants (MCP). In English and Czech. See [smidja, the command line](command-line.md).
 
 ## Related
