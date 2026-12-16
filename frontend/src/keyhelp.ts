@@ -253,7 +253,6 @@ function isTool(name: string): name is ToolScope {
 export type Group = (typeof groups)[number];
 export type GroupId = Group["id"];
 export type Row = Group["rows"][number] | CommandRow;
-export type RowId = Row["id"];
 
 /** A group with the rows that are left after a search: one of the board's, or a tool's. */
 export interface Found {

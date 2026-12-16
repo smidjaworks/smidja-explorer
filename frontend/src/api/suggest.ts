@@ -14,9 +14,6 @@ import { on } from "./internal";
 
 export type { SuggestLibrary, SuggestPlan, SuggestRun };
 
-/** Over this many files "Suggest tags" asks first, when the description model has checks to make (board 91, Q1). */
-export const SUGGEST_ASK_OVER = 20;
-
 /** Go says the whole-library check cannot run with this: no tag has a description (or no_embedder, no_description_model). */
 export const REASON_NO_DESCRIBED_TAG = "no_described_tag";
 

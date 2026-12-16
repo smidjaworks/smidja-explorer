@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { ExtensionActReply } from "./api";
 import {
   isOffRefusal,
-  isStopped,
   patched,
   place,
   refsOf,
@@ -228,7 +227,12 @@ describe("a place's round trip", () => {
     const dialog = place({ send: gone, replied: vi.fn() });
     dialog.show(VIEW);
     dialog.press(PRESS);
-    await vi.waitFor(() => expect(isStopped(dialog.shown.value?.problem)).toBe(true));
+    await vi.waitFor(() =>
+      expect(dialog.shown.value?.problem).toMatchObject({
+        kind: "refused",
+        error: { reason: "extension_dialog_gone" },
+      }),
+    );
   });
 
   it("reads an off refusal once, and toasts a reply as a place's, not a run's", () => {

@@ -15,7 +15,6 @@ export type { UpdateDownload, UpdateOutcome, UpdateRelease };
 
 /** Look for updates: when the owner asks (the default), or once a day (api.UpdateWhenAsked, api.UpdateDaily). */
 export type UpdateEvery = "ask" | "day";
-export const UPDATE_EVERY: readonly UpdateEvery[] = ["ask", "day"];
 
 /** The updates as Go reports them, with the lists never null. */
 export interface UpdateStatus extends Omit<UpdateStatusDTO, "holds" | "found"> {

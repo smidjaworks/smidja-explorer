@@ -26,7 +26,6 @@ export const REASON_LAYOUT_NOT_READ = "layout_not_read";
 
 /** What find similar orders by (board 221): the image similarity model's likeness, or where the lines and edges are, colour left out. */
 export type SimilarBy = "content" | "layout";
-export const SIMILAR_BY: readonly SimilarBy[] = ["content", "layout"];
 
 /** What find similar is asked: one file, or several ("images like these"); dir is the folder of the scope. */
 export interface SimilarQuery {
@@ -131,9 +130,6 @@ export const lookalikeGroupMembers = (id: number): Promise<LookalikeMember[]> =>
   LookalikeService.LookalikeGroupFiles(id).then((r) =>
     (r ?? []).map((m) => ({ ...m, reason: lookalikeReason(m.reason), copies: m.copies ?? [] })),
   );
-/** The files of a group, by its ID. */
-export const lookalikeGroupFiles = (id: number): Promise<FileRow[]> =>
-  lookalikeGroupMembers(id).then((ms) => ms.map((m) => m.file));
 /** Raises the likeness two files need by a step and makes the groups again; the new likeness. */
 export const lookalikesTighter = (): Promise<number> => LookalikeService.LookalikesTighter();
 /** Lowers the likeness two files need by a step and makes the groups again; the new likeness. */

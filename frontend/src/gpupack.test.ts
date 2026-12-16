@@ -1,7 +1,7 @@
 // The GPU pack and whether the model features can run (board 46).
 
 import { describe, expect, it } from "vitest";
-import { featureLook, packBusy, packNeeded, packOf, packReady, serverNeeded, serverOf } from "./gpupack";
+import { featureLook, packBusy, packNeeded, packOf, serverNeeded, serverOf } from "./gpupack";
 import { modelOf, modelsStateOf, packOf as fakePack } from "./test/fakeModels";
 
 const features = modelsStateOf([]).features;
@@ -18,13 +18,12 @@ describe("the model features", () => {
 });
 
 describe("the pack", () => {
-  it("is asked for before the first model, shown while under way, and ready once checked", () => {
+  it("is asked for before the first model, and shown while under way", () => {
     const model = modelOf({ id: "m" });
     expect(packNeeded([model])).toBe(false);
     expect(packNeeded([model, fakePack()])).toBe(true);
     expect(packBusy([fakePack({ state: "downloading" })])).toBe(true);
     expect(packBusy([fakePack({ state: "ready" })])).toBe(false);
-    expect(packReady([fakePack({ state: "ready" })])).toBe(true);
   });
 
   it("is the one installed before the one the catalogue offers", () => {
