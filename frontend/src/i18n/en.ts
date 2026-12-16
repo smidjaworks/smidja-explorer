@@ -2756,6 +2756,8 @@ export const en = defineMessages({
     "Tags, answers to suggestions, collections and notes since then. Files added since are found again by the next scan, without their tags.",
   "copies.dialog.kept": "The library as it is now is kept beside it, so this can be undone the same way.",
   "copies.dialog.later": "Restore at the next start instead",
+  // The window while the app starts (board 251): the bar, for a screen reader
+  "starting.label": "Starting",
   "startup.moving.title": "Moving the data folder",
   "startup.moving.body": "Copying to {path}. The old folder is kept as it is.",
   "startup.moving.copying": "{file} · {done} of {total}",

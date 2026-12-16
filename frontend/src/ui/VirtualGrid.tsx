@@ -82,9 +82,11 @@ export interface VirtualGridProps<T> {
   /** Names the list. */
   "aria-label"?: string;
   /**
-   * While the grid has the focus, the item under the cursor is ringed inside its cell (ring-inset): the
-   * ring shows where the keys are. The grid's own box is never ringed, not during a Shift+click nor
-   * Shift and the arrow keys.
+   * While the grid has the focus, the item under the cursor is ringed: the ring shows where the keys are.
+   * It lies on the box the item's own selected border is on, a tile's picture, a card or a folder's tile
+   * (ring), else inside the cell (ring-inset). Leave it out while that item is the only one selected: an
+   * item never has two borders (board 250). The grid's own box is never ringed, not during a Shift+click
+   * nor Shift and the arrow keys.
    */
   ring?: boolean;
 }

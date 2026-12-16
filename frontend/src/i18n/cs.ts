@@ -3298,6 +3298,7 @@ export const cs = defineLanguage({
     "Štítky, odpovědi na návrhy, kolekce a poznámky od té doby. Soubory přidané od té doby najde další procházení znovu, ale bez štítků.",
   "copies.dialog.kept": "Knihovna v současném stavu se ponechá vedle ní, takže obnovení lze vrátit stejným způsobem.",
   "copies.dialog.later": "Raději obnovit při příštím spuštění",
+  "starting.label": "Spouštění",
   "startup.moving.title": "Přesouvání datové složky",
   "startup.moving.body": "Kopírování do složky {path}. Stará složka zůstane beze změny.",
   "startup.moving.copying": "{file} · {done} z {total}",

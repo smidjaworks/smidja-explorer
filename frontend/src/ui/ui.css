@@ -25,8 +25,9 @@
 }
 
 /* With ring, the item under the cursor shows where the keys are while the grid has the focus: the ring
-   drawn inside its cell, where the edge of the grid cannot cut it off. The grid's own box is never
-   ringed. */
+   drawn inside its cell, where the edge of the grid cannot cut it off; on an item with a box of its own
+   (a tile's picture, a folder's tile, a card) on that box, in place of its selected border, so an item
+   never has two (board 250). The grid's own box is never ringed. */
 .ap-vgrid__cell {
   border-radius: var(--radius-sm);
 }
@@ -34,6 +35,20 @@
 .ap-vgrid--ring:focus-within .ap-vgrid__cell.is-cursor {
   outline: var(--ring-inset);
   outline-offset: calc(-1 * var(--stroke-strong));
+}
+
+.ap-vgrid--ring:focus-within .ap-vgrid__cell.is-cursor:has(.ap-tile, .ap-folder, .ap-card) {
+  outline: 0;
+}
+
+.ap-vgrid--ring:focus-within .is-cursor .ap-tile__img,
+.ap-vgrid--ring:focus-within .is-cursor .ap-folder,
+.ap-vgrid--ring:focus-within .is-cursor .ap-card {
+  box-shadow: var(--ring);
+}
+
+.ap-vgrid--ring:focus-within .is-cursor .ap-card .ap-tile__img {
+  box-shadow: none;
 }
 
 .ap-vgrid__section {
@@ -47,12 +62,15 @@
   align-items: flex-end;
 }
 
-/* Over the rows that scroll under it, on the ground of the grid. */
+/* Over the rows that scroll under it, on the ground of the grid. Its ground ends space-1 above the first
+   row: that is how far a ring reaches outside its item, which the heading would cover (board 250). */
 .ap-vgrid__heading--sticky {
   position: sticky;
   top: 0;
   z-index: var(--layer-raised);
-  background: var(--panel);
+  box-sizing: border-box;
+  padding-bottom: var(--space-1);
+  background: var(--panel) content-box;
 }
 
 .ap-vgrid__rows {

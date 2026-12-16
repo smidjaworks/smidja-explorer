@@ -161,14 +161,29 @@ func (sh *shell) run(plat contracts.Platform, placed string) error {
 	sh.wails = application.New(opts)
 	defer keepBehind(sh.desk)()
 	sh.begin(placed)
+	took := startTimes{began: time.Now()}
 	if err := sh.build(plat); err != nil {
 		return err
 	}
+	took.built = time.Now()
 	sh.firstWindow(slices.Contains(os.Args[1:], app.TrayArg))
+	took.opened = time.Now()
 	sh.start()
+	took.log(time.Now())
 	err := sh.wails.Run()
 	sh.shutdown() // once more, in case Run ended another way than Quit
 	return err
+}
+
+// startTimes are when the steps of the start ended, for the log: until the
+// last of them the window is not on screen, and the owner sees nothing.
+type startTimes struct{ began, built, opened time.Time }
+
+// log writes how long each step took, the jobs started at now.
+func (s startTimes) log(now time.Time) {
+	ms := func(from, to time.Time) int64 { return to.Sub(from).Milliseconds() }
+	logger.Info("ready to show the window", "ms", ms(s.began, now),
+		"databases_and_parts_ms", ms(s.began, s.built), "window_ms", ms(s.built, s.opened), "jobs_ms", ms(s.opened, now))
 }
 
 // options are the Wails app's: the UI, the routes, one copy per data

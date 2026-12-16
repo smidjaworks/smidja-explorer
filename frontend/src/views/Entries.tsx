@@ -17,7 +17,7 @@ import { visible } from "../onscreen";
 import { needPalettes, palettesVersion } from "../palettes";
 import { matchesVersion, needMatches } from "../searching";
 import { needPersonMatches, personVersion } from "../personsearch";
-import { has, type Selection } from "../selection";
+import { cursorAlone, has, type Selection } from "../selection";
 import * as s from "../state";
 import * as rows from "../rows";
 import * as viewmode from "../viewmode";
@@ -309,7 +309,7 @@ export function Entries(): JSX.Element {
         onMove={act.moveByKey}
         role={table ? "rowgroup" : "listbox"}
         option={optionOf(sections, selection)}
-        ring
+        ring={!cursorAlone(selection)}
         {...(table ? {} : { "aria-label": t("files.label") })}
       />
       <span id={CUT_NOTE} hidden>
