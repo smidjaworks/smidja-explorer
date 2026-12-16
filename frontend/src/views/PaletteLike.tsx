@@ -10,14 +10,12 @@ import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { Closeness, FileRow, SimilarFolder } from "../api";
 import { t } from "../i18n";
-import { lookInSimilar } from "../looks";
 import { readCoverage, readSoFar, shareText, stripOf } from "../palettes";
 import * as similar from "../similar";
 import { openQueue } from "../tabs";
 import { Banner, Palette, TabState } from "../ui";
-import { FoundBar } from "./FoundBar";
-import { FoundTiles, type TileCaption } from "./FoundTiles";
-import { NsfwHidden } from "./NsfwHidden";
+import { FoundFiles, NothingFound } from "./FoundFiles";
+import type { TileCaption } from "./FoundTiles";
 import { TabFailed } from "./ToolTab";
 
 export interface OwnPaletteProps {
@@ -59,22 +57,6 @@ export interface PaletteBodyProps {
   folder: SimilarFolder | undefined;
 }
 
-/** Nothing like it in the scope: Look in the whole library while it is not the whole library. */
-function Nothing({ tab, search }: Pick<PaletteBodyProps, "tab" | "search">): JSX.Element {
-  const widen = search.scope !== "library";
-  return (
-    <TabState
-      state="empty"
-      icon="palette"
-      title={t("palette.found.none")}
-      {...(widen ? { action: t("similar.widen"), onAction: () => void similar.setScope(tab, "library") } : {})}
-    >
-      <NsfwHidden />
-      {t("palette.found.noneBody")}
-    </TabState>
-  );
-}
-
 /** The files found, the banner while palettes are read, or the state in their place. */
 export function PaletteBody({ tab, search, look, folder }: PaletteBodyProps): JSX.Element {
   useEffect(readCoverage, []);
@@ -102,28 +84,20 @@ export function PaletteBody({ tab, search, look, folder }: PaletteBodyProps): JS
   return (
     <>
       {banner === null ? null : <Banner tone="warn">{banner}</Banner>}
-      {found.files.length === 0 ? (
-        <Nothing tab={tab} search={search} />
-      ) : (
-        <FoundTiles
-          rows={found.files}
-          captions={found.files.map((r, i) => captionOf(r, look.closeness[i], look, i))}
-          captionKind="strip"
-          selection={search.selection}
-          folder={folder}
-          listKey={`palette:${search.scope}`}
-          aria-label={t("palette.grid")}
-          onClick={(i, held) => similar.click(tab, i, held)}
-          onMove={(i, extend) => similar.moveTo(tab, i, extend)}
-          onOpen={(r) => lookInSimilar(tab, r.id)}
-          onMenu={(i, at) => similar.openMenu(tab, i, at)}
-        />
-      )}
-      <FoundBar
-        rows={similar.selectedFiles(tab)}
-        total={found.files.length}
+      <FoundFiles
+        tab={tab}
+        search={search}
+        found={found}
+        captions={found.files.map((r, i) => captionOf(r, look.closeness[i], look, i))}
+        captionKind="strip"
         folder={folder}
-        onClear={() => void similar.clearSelection(tab)}
+        listKey={`palette:${search.scope}`}
+        aria-label={t("palette.grid")}
+        none={
+          <NothingFound tab={tab} search={search} icon="palette" title={t("palette.found.none")}>
+            {t("palette.found.noneBody")}
+          </NothingFound>
+        }
       />
     </>
   );
