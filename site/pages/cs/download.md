@@ -17,6 +17,8 @@ Disk: Asi 13 MB na 1 000 obrázků pro náhledy a knihovnu a k tomu až asi 9 GB
 Jazyky: Čeština a angličtina.
 ```
 
+Nemáte Windows 11? [Na čem běží](features.md#systems) říká, jak je to s Windows 10, Linuxem a macOS.
+
 ## Co je nového {#release-notes}
 
 ### 0.1.0, zatím nevydáno

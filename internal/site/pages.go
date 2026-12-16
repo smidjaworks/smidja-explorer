@@ -88,7 +88,7 @@ func (b *builder) sheet(lang, name string) error {
 	}
 	p := b.newPage(lang, name+"/", fields["title"], name)
 	r := Resolver{
-		Nav: p.T.Nav, Article: b.articleLink(p), Picture: b.guidePicture(p),
+		Nav: p.T.Nav, Article: b.pageLink(p), Picture: b.guidePicture(p),
 		Download: func() template.HTML { return b.downloadBlock(p) },
 	}
 	out, err := Render(body, r)
@@ -175,4 +175,16 @@ func (b *builder) credits(lang string) error {
 	}
 	p.Data = d
 	return b.write("credits", p)
+}
+
+// pageLink is how one of the site's own pages links: the Features page as features.md, whose tables the guide
+// does not have (board 252), or an article of the guide.
+func (b *builder) pageLink(p *Page) func(file string) (string, bool, error) {
+	article := b.articleLink(p)
+	return func(file string) (string, bool, error) {
+		if file == "features" {
+			return p.href("features/"), true, nil
+		}
+		return article(file)
+	}
 }

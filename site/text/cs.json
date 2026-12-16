@@ -208,7 +208,23 @@
     "needsCardNote": "Potřebuje kartu NVIDIA.",
     "notDoing": "Co aplikace dělat nebude",
     "notDoingLead": "Rozhodnuto, takže na to nemusíte čekat.",
-    "more": "Všechny funkce v jedné tabulce"
+    "more": "Všechny funkce v jedné tabulce",
+    "runs": {
+      "title": "Na čem běží",
+      "lead": "Na čem aplikaci spustíte dnes a co je v plánu. Bez termínů: systém tu bude, až na něm poběží.",
+      "system": "Systém",
+      "means": "Co to znamená",
+      "supported": "Podporováno",
+      "untried": "Zatím nevyzkoušeno",
+      "no": "Nebude",
+      "linuxTitle": "Co ještě potřebuje Linux",
+      "linuxLead": "V plánu, zatím nezačato. Pro Linux zatím není co stáhnout.",
+      "part": "Část aplikace",
+      "onLinux": "Na Linuxu",
+      "why": "Proč",
+      "shared": "Čeká na vyzkoušení",
+      "build": "Čeká na vytvoření"
+    }
   },
   "download": {
     "title": "Stažení",

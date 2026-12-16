@@ -203,7 +203,23 @@
     "needsCardNote": "Needs an NVIDIA card.",
     "notDoing": "What it won't do",
     "notDoingLead": "Decided, so you don't have to wait for them.",
-    "more": "Every feature in one table"
+    "more": "Every feature in one table",
+    "runs": {
+      "title": "Where it runs",
+      "lead": "What you can run it on today, and what's planned. No dates: a system is here once it works.",
+      "system": "System",
+      "means": "What that means",
+      "supported": "Supported",
+      "untried": "Not tried yet",
+      "no": "Won't do",
+      "linuxTitle": "What Linux still needs",
+      "linuxLead": "Planned, not started. There's nothing to download for Linux yet.",
+      "part": "Part of the app",
+      "onLinux": "On Linux",
+      "why": "Why",
+      "shared": "To be tried",
+      "build": "To be built"
+    }
   },
   "download": {
     "title": "Download",

@@ -784,7 +784,8 @@ a.site-shot:focus-visible {
 }
 
 /* The Features page (board 202): the filter and the legend over one Table of every feature, its groups the guide's
-   chapters; what the app won't do as Facts' rows under it. Narrow, the table gives way to Facts' rows per group (D7). */
+   chapters; the systems, what Linux still needs (board 252) and
+   what the app won't do under it. Narrow, the table gives way to Facts' rows per group (D7). */
 .site-features__bar {
   display: flex;
   flex-wrap: wrap;
@@ -814,6 +815,11 @@ a.site-shot:focus-visible {
 
 .site-features__table .ap-lrow {
   grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) var(--column-xs) var(--column-xs);
+}
+
+/* The two tables under it (board 252): what, its state, and why. */
+.site-features__states .ap-lrow {
+  grid-template-columns: minmax(0, 3fr) var(--column-xs) minmax(0, 6fr);
 }
 
 .site-features__narrow {
