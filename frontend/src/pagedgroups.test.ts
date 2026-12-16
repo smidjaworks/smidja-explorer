@@ -117,6 +117,39 @@ describe("pagedGroups", () => {
     expect(paged.groups.value).toHaveLength(20);
   });
 
+  it("never adds a page of a new query to the groups of the old one", async () => {
+    const list = served(45);
+    const other = held();
+    let query = "old";
+    let first = true;
+    const paged = pagedGroups({
+      query: () => query,
+      read: (q: string, offset, n): Promise<Page> => {
+        if (q === "old") return list.read(offset, n);
+        if (first) {
+          first = false;
+          return other.promise;
+        }
+        const groups = Array.from({ length: n }, (_, i) => 1000 + offset + i);
+        return Promise.resolve({ groups, total: 500 });
+      },
+      page: 20,
+      callMax: 100,
+      took: (page: Page) => {
+        paged.groups.value = page.groups;
+        paged.total.value = page.total;
+      },
+      more: "after",
+    });
+    await paged.load();
+    query = "new";
+    const loading = paged.load();
+    await paged.more();
+    other.answer({ groups: [], total: 0 });
+    await loading;
+    expect(paged.groups.value).toEqual(Array.from({ length: 40 }, (_, i) => 1000 + i));
+  });
+
   it("keeps why a read failed until one works", async () => {
     const list = served(45);
     let fails = true;

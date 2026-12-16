@@ -110,7 +110,9 @@ export function pagedGroups<P extends GroupPage<unknown>, Q>(o: PagedGroupsOptio
   const total = signal(0);
   const failed = signal<ApiError | null>(null);
   const reads = latest();
+  let current = false; // the groups held are those of the last load asked for
   const took = (page: P): void => {
+    current = true;
     failed.value = null;
     o.took(page);
   };
@@ -123,6 +125,7 @@ export function pagedGroups<P extends GroupPage<unknown>, Q>(o: PagedGroupsOptio
   };
   const load = (want = Math.max(o.page, groups.value?.length ?? 0)): Promise<void> => {
     const q = o.query();
+    current = false;
     return reads.read(() => from(q, 0, want), took, fail);
   };
   const after = (): Promise<void> => {
@@ -141,7 +144,8 @@ export function pagedGroups<P extends GroupPage<unknown>, Q>(o: PagedGroupsOptio
     total,
     failed,
     load: () => load(),
-    more: () => (o.more === "after" ? after() : load((groups.value?.length ?? 0) + o.page)),
+    // Groups of an older load are not added to: the list is read again, a page longer.
+    more: () => (o.more === "after" && current ? after() : load((groups.value?.length ?? 0) + o.page)),
     async answer(call) {
       const done = await problem.attempt(call);
       await load();
