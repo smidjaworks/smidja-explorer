@@ -126,12 +126,4 @@ describe("the one command", () => {
     await fs.findSimilarOf([{ ...dupRow(7, "a.pdf"), kind: "document" }]);
     expect(tabs.similarShown()).toBeUndefined();
   });
-
-  it("knows Shift+S from S alone and from Ctrl+Shift+S", async () => {
-    const { fs } = await started();
-    const key = (init: KeyboardEventInit): KeyboardEvent => new KeyboardEvent("keydown", init);
-    expect(fs.isFindKey(key({ key: "S", shiftKey: true }))).toBe(true);
-    expect(fs.isFindKey(key({ key: "s" }))).toBe(false);
-    expect(fs.isFindKey(key({ key: "S", shiftKey: true, ctrlKey: true }))).toBe(false);
-  });
 });

@@ -12,9 +12,10 @@ import { useEffect } from "preact/hooks";
 import { showFileInFolder } from "../actions";
 import type { FileRow, FolderImport, FolderImportResult, SimilarFolder, Step } from "../api";
 import { dayFrom } from "../days";
-import { findSimilarOf, isFindKey } from "../findsimilar";
+import { findSimilarOf } from "../findsimilar";
 import * as fi from "../folderimport";
 import { formatDayMonth, formatNumber, formatTime, namesAndMore, t } from "../i18n";
+import { commandFor } from "../keymap";
 import { lookInImport } from "../looks";
 import { pictureProps } from "../picture";
 import { showMenu } from "../picturemenu";
@@ -161,7 +162,7 @@ export interface ResultPicturesProps {
 
 /** Shift+S on a picture's Find similar (board 71): the file whose tile holds the focus. */
 function findKey(e: KeyboardEvent, rows: readonly FileRow[], folder: SimilarFolder, leave: () => void): void {
-  if (!isFindKey(e) || !(e.target instanceof Element)) return;
+  if (commandFor("picture", e) !== "similar" || !(e.target instanceof Element)) return;
   const id = Number(e.target.closest("[data-file]")?.getAttribute("data-file"));
   const row = rows.find((r) => r.id === id);
   if (!row) return;

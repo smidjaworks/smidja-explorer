@@ -10,7 +10,7 @@ import type { Collection, DirNode, JobFailure, SavedView, WorkDone } from "./api
 import { browser, searchField, tabs } from "./commands/browser";
 import type { Definition, Rules, Table } from "./commands/define";
 import * as filemenus from "./commands/filemenus";
-import { folder, picture, tab, tree } from "./commands/menus";
+import { folder, picture, tab, tree, treeRow } from "./commands/menus";
 import * as sidemenus from "./commands/sidemenus";
 import * as tools from "./commands/tools";
 import type { FileMenuTarget } from "./lookalikes";
@@ -20,6 +20,7 @@ import type { Section } from "./sidebarorder";
 import type { BatchTarget } from "./sources";
 import type { ChipTarget } from "./suggestions";
 import type { TagTarget } from "./tagging";
+import type { TreeRow } from "./tree";
 import { viewer } from "./commands/viewer";
 
 export type { Definition, Match, PlainKey, Rules } from "./commands/define";
@@ -33,6 +34,7 @@ export const tables = {
   viewer,
   ...tools,
   tree,
+  treeRow,
   folder,
   picture,
   tab,
@@ -57,6 +59,7 @@ const read: Readonly<Partial<Record<Scope, Rules>>> = {
   dupes: { match: "exact", noWindows: "all" },
   sequences: { match: "exact", noWindows: "all" },
   faces: { match: "exact", noWindows: "all" },
+  picture: { match: "exact", noWindows: "all" },
   lookalikes: { match: "exact", noWindows: ["similar", "why", "tags", "favourite", "nsfw"] },
 };
 
@@ -66,6 +69,7 @@ export const rulesOf = (scope: Scope): Rules => read[scope] ?? { match: "exact" 
 /** What the commands of a scope act on, for the scopes whose commands are of one thing: the folder a menu is on. The others act on what the screen has picked. */
 export interface Targets {
   tree: DirNode;
+  treeRow: TreeRow<DirNode>;
   folder: DirNode;
   picture: PictureTarget;
   /** The id of a tab of the strip. */

@@ -11,8 +11,9 @@
 import type { JSX } from "preact";
 import { NO_FACE, type ReviewFile, type ReviewGroup as Group } from "../api";
 import { formatPercent, t } from "../i18n";
-import type { CommandId } from "../commands";
+import { handle, run, type CommandId } from "../commands";
 import { hintPartsOf } from "../commandtext";
+import { commandFor } from "../keymap";
 import { pictureProps } from "../picture";
 import * as review from "../review";
 import { lookInReview } from "../looks";
@@ -280,12 +281,14 @@ function onRange(list: readonly ReviewFile[]): (drawn: readonly DrawnRange[]) =>
   return (drawn) => void review.needRows(drawn.flatMap((d) => list.slice(d.start, d.end).map((f) => f.file)));
 }
 
+handle("reviewFiles", { tickAll: () => review.tickAll(true) });
+
 /** Ctrl+A in the files: every file of the group ticked, as the box All N; the window's Ctrl+A does not hear it (board 109). */
 function tickAllKey(e: KeyboardEvent): void {
-  if (!e.ctrlKey || e.shiftKey || e.altKey || (e.key !== "a" && e.key !== "A")) return;
+  if (commandFor("reviewFiles", e) !== "tickAll") return;
   e.preventDefault();
   e.stopPropagation();
-  review.tickAll(true);
+  run("reviewFiles", "tickAll");
 }
 
 /** A click on a tile: with Shift a run of ticks, with Ctrl its tick as its box; the cursor goes there (board 109). */
