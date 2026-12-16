@@ -46,13 +46,15 @@ Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 an
 - The People page: the note of board 151's section 11 (shown once under the first group, with Got it); a toast of its own for two groups kept apart (it reads as a face taken out).
 - Not built, as nothing asks for them: taking back one Not the same person but by undo (`ClearFacesApart`), and a face's group read from the store (`FaceGroupOf`); the view reads the job's groups in memory.
 
-### Video
+### Video and file groups
 
-Asked for by the owner on 2026-12-16; nothing is designed yet. Today a video is known by its extension alone (`internal/formats`): no thumbnail, no length, and the viewer shows a plain tile, as the worker has no video decoder. In this order:
+Asked for by the owner on 2026-12-16. Analysed, with what Windows and the web engine can do checked on generated files: [0082](adr/0082-video-thumbnails-playing-and-hover.md) and [0083](adr/0083-file-groups.md), both proposed, to agree. Then, each with its board first where it shows on screen:
 
-- **Thumbnails of videos: an analysis and a plan first**, as an ADR the owner agrees. To decide: where the frame comes from (Windows' own thumbnails or Media Foundation behind `contracts.Platform`, an ffmpeg program run as a subprocess as [0015](adr/0015-extractors-and-describers.md) foresaw, an LGPL build only, or the web view), compared by the formats covered, the licence, the size to ship, Linux later and safety with broken files; which frame, so it is not a black first one; the length and the dimensions read in the same pass; the background work over the videos already there, and its limits; whether the palette, the look-alikes and the taggers read the frame too, or the thumbnail alone at first.
-- **A preview of a video on hover, as an option**, after the thumbnails and from the same source of frames, by the rules GIF and WebP have ([0068](adr/0068-animated-previews-in-the-grid.md): one tile at a time, a capped cache, still with reduced motion). To decide: a short clip or a few frames from across the video; a switch of its own or "Play animations in the grid". A board first.
-- **A video and its `.srt` files as one file**: one tile for `film.mp4` with `film.srt`, `film.en.srt` and the like; the subtitles go with the video when it is moved, copied, renamed or deleted, as a picture's metadata files do ([0061](adr/0061-sequences-and-metadata-files.md) §5.4), and are chosen while it plays. It needs the viewer to play videos, which it does not: first check seeking over `/file/`, whose replies Wails buffers whole ([wails.md](wails.md#open-questions)), and which formats WebView2 plays; `.srt` is turned into WebVTT for it. To decide: which names match, several languages, and how the `.srt` itself is reached. A board first.
+1. Thumbnails and the length of videos: Windows' own, then the owner's ffmpeg when there is one (0082 §1).
+2. `/file/` answering a video in pieces, then the viewer playing videos (0082 §2). To check first in the built app: a file of several GB, and HEVC.
+3. A video playing on hover, with its own switch (0082 §3).
+4. File groups: the adapters and the file operations in place of the companions, then one tile per group, and Group as one file by hand (0083 §1 to §4).
+5. The subtitles of a video's group while it plays (0083 §5); needs 2 and 4.
 
 ### Animated previews in the grid
 
