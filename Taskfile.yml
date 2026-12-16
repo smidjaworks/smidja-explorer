@@ -81,6 +81,7 @@ tasks:
       - sh: makensis -VERSION
         msg: "makensis (NSIS 3) is not on PATH: install NSIS 3 (winget install NSIS.NSIS, or scoop install nsis from the extras bucket) and open a new shell; see docs/build.md"
     cmds:
+      - task: secrets # nothing ships from a history that holds a secret or personal information
       - task: portable
       - task: windows:installer
 
@@ -141,6 +142,24 @@ tasks:
       - npm --prefix frontend run -s fmt:check
       - npm --prefix frontend run -s typecheck
       - npm --prefix frontend run -s lint
+
+  secrets:
+    summary: Scans all history and the uncommitted changes for secrets and personal information (gitleaks, .gitleaks.toml)
+    preconditions:
+      - sh: gitleaks version
+        msg: "gitleaks is not on PATH: see CONTRIBUTING.md, Secrets"
+    cmds:
+      # The commits, then what is staged and what is not; ignored folders are never read.
+      - gitleaks git . --no-banner --redact
+      - gitleaks git . --no-banner --redact --staged
+      - gitleaks git . --no-banner --redact --pre-commit
+
+  hooks:push:
+    summary: Installs the pre-push secret scan (scripts/git-hooks/pre-push) into this clone, for every worktree; run it again when the script changes
+    cmds:
+      - mkdir -p "{{.MAIN_GIT}}/hooks"
+      - cp scripts/git-hooks/pre-push "{{.MAIN_GIT}}/hooks/pre-push"
+      - chmod +x "{{.MAIN_GIT}}/hooks/pre-push"
 
   test:
     summary: Runs the Go, the worker and the UI tests side by side; the long scale tests (the stores' and the classifier's at full size, the library's large folder) are left to test:full
