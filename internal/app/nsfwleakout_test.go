@@ -41,7 +41,7 @@ var leftOut = map[string]string{
 		Settings.SaveDescriptionsView Settings.SaveNotInLibraryHidden Settings.SavePanel Settings.SaveRecentColour Settings.SaveSidebarHidden
 		Settings.SaveSidebarOrder Settings.SaveSidebarTags Settings.SaveSidebarTagsOut Settings.SaveTabs Settings.SaveTileSize
 		Settings.SetExcludePatterns Settings.AddLibraryDir Settings.RemoveLibraryDir Settings.ExcludeDir Settings.IncludeDir
-		Settings.ShowIgnoreFile Settings.PickFolder Settings.CleanUpThumbs Settings.ThumbCleanup`,
+		Settings.ShowIgnoreFile Settings.PickFolder Settings.CleanUpThumbs Settings.ThumbCleanup Settings.VideoSupport`,
 	"the copies of library.db, files of the app's own": `
 		Settings.LibraryCopies Settings.SetLibraryCopies Settings.CopyLibraryNow Settings.CopyList Settings.RestoreAtNextStart
 		Settings.CancelRestore Settings.SetCopiesFolder`,

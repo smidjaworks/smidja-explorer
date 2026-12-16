@@ -18,6 +18,7 @@ import * as si from "../standin";
 import * as rows from "../rows";
 import * as shellcalls from "../shellcalls";
 import { changes, pictureTransform } from "../transform";
+import { isVideo } from "../videos";
 import { Button, EmptyState, GridTile, menuPointOf, Strip } from "../ui";
 import { cx } from "../ui/cx";
 import * as v from "../viewer";
@@ -31,6 +32,7 @@ import { RowPicture, SequenceStrip } from "./SequenceStrip";
 import { usePointer } from "./stagePointer";
 import type { OpenViewerProps } from "./Viewer";
 import { ViewerMenu } from "./ViewerMenu";
+import { VideoStill } from "./ViewerVideo";
 import { watchSize } from "../ui/watchSize";
 
 const STRIP = 72; // height of a tile of the strip
@@ -165,9 +167,10 @@ export function FailedPicture({ row, url }: FailedPictureProps): JSX.Element {
   );
 }
 
-/** The file itself: its picture, why the picture failed, its type when it has none, or why a file has no embedded preview. */
+/** The file itself: a video's still, its picture, why the picture failed, its type when it has none, or why a file has no embedded preview. */
 function Picture({ row }: PictureProps): JSX.Element {
   if (!row) return <GridTile state="loading" height={PLAIN} />;
+  if (isVideo(row)) return <VideoStill row={row} />;
   const undrawn = si.undrawnOf(row);
   if (undrawn) return <Undrawn row={row} why={undrawn} />;
   if (si.hasNoPreview(row)) return <NoPreview row={row} />;
@@ -281,7 +284,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
             onClick={() => v.step(1)}
           />
         </div>
-        <Changes />
+        {row && isVideo(row) ? null : <Changes />}
         {row ? <Navigator row={row} /> : null}
         <ViewerMenu />
       </div>

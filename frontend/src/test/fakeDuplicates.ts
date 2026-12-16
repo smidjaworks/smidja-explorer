@@ -43,6 +43,7 @@ export const dupRow = (id: number, name: string, size = 1000): FileRow => ({
   drawnBy: "",
   undrawn: "",
   animMs: 0,
+  videoMs: 0,
   thumbFailed: "",
   tags: [],
   suggested: [],

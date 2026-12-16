@@ -319,6 +319,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.Importing.UseEmit(emit)
 	k.Jobs.UseEmit(emit)
 	k.Work.UseEmit(emit)
+	k.VideosChanged = k.ThumbsReady.Reset
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
 	}

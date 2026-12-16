@@ -19,6 +19,7 @@ import {
   insideIn,
   keyPartsIn,
   languageNameIn,
+  lengthIn,
   dateTimeIn,
   compareIn,
   listIn,
@@ -136,6 +137,9 @@ export const formatTime = (ms: number): string => timeIn(language.value, ms);
 export const formatDayMonth = (ms: number): string => dayMonthIn(language.value, ms);
 /** A language by its BCP 47 tag, named in the active language: "angličtina (Spojené království)". */
 export const formatLanguageName = (tag: string): string => languageNameIn(language.value, tag);
+/** How long a video plays: "1:24", "1:02:45". */
+export const formatLength = (ms: number): string => lengthIn(ms);
+
 export const formatPercent = (share: number): string => percentIn(language.value, share);
 /** A weight or a part of a sum, to one place, with its sign (board 127). */
 export const formatPoints = (value: number): string => pointsIn(language.value, value);

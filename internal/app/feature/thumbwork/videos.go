@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
+	"reflib/internal/app/event"
 	"reflib/internal/app/setting"
 	"reflib/internal/conv"
 	"reflib/internal/formats"
@@ -153,17 +154,48 @@ func (t *Thumbs) setVideoTool(tool VideoTool) {
 // tried again.
 const keyVideoTool = "video.tool"
 
-// UseVideoTool has the videos read by tool, nil for none. name is what it
-// is, its source and version: the videos that failed are tried again once
-// with each, and those of the library folders not read yet are queued.
-func (k *Thumbwork) UseVideoTool(ctx context.Context, tool VideoTool, name string) error {
+// videoState is the ffmpeg in use, as the settings show it.
+type videoState struct {
+	mu   sync.Mutex
+	now  api.VideoSupport
+	revs event.Sequence
+}
+
+// VideoSupport is the ffmpeg the videos are read with now.
+func (k *Thumbwork) VideoSupport() api.VideoSupport {
+	k.video.mu.Lock()
+	defer k.video.mu.Unlock()
+	now := k.video.now
+	if now.Source == "" {
+		now.Source = api.VideoLooking
+	}
+	now.Rev = k.video.revs.Last()
+	return now
+}
+
+// UseVideoTool has the videos read by tool, nil for none; now is what it is,
+// which the settings are told. The rows shown are read again, as a video may
+// have a picture now. The videos that failed are tried again once with each
+// tool, and those of the library folders not read yet are queued.
+func (k *Thumbwork) UseVideoTool(ctx context.Context, tool VideoTool, now api.VideoSupport) error {
 	if k.Thumbs == nil {
 		return nil
 	}
 	k.Thumbs.setVideoTool(tool)
+	k.video.mu.Lock()
+	k.video.now = now
+	k.video.mu.Unlock()
+	k.video.revs.Send(k.Send, api.EvVideoSupport, func(rev api.Rev) (any, bool) {
+		now.Rev = rev
+		return now, true
+	})
+	if k.VideosChanged != nil {
+		k.VideosChanged()
+	}
 	if tool == nil || k.Backlog == nil {
 		return nil
 	}
+	name := now.Source + " " + now.Version
 	logger.Info("videos are read", "ffmpeg", name)
 	if err := k.retryVideos(ctx, name); err != nil {
 		return err

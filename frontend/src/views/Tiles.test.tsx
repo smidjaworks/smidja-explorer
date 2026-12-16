@@ -68,6 +68,30 @@ describe("Grid tiles", () => {
     expect(view.container.querySelector(".ap-tile__badge")?.textContent).toBe("PNG");
     expect(tile?.getAttribute("title")).toBe(`${name}, from the file's embedded preview`);
   });
+  it("show a video's length as the badge, and why one has no picture in its tooltip (board 253)", async () => {
+    const { fake, s } = await startedApp();
+    const [first, second, third] = s.ids.value;
+    if (first === undefined || second === undefined || third === undefined) throw new Error("no files");
+    fake.videos.set(first, { ms: 84_000, undrawn: "" }).set(second, { ms: 0, undrawn: "no_tool" });
+    fake.videos.set(third, { ms: 0, undrawn: "" });
+    (await import("../rows")).reread([first, second, third]);
+    const { Folder } = await import("./Folder");
+    const view = render(<Folder />);
+    const titles = (): (string | null)[] =>
+      [...view.container.querySelectorAll(".ap-tile")].map((tile) => tile.getAttribute("title"));
+    await vi.waitFor(() =>
+      expect(titles()).toEqual([
+        `film_${first}.mp4, 1:24`,
+        `film_${second}.mp4, no picture: video support is not set up, see Settings, Thumbnails`,
+        `film_${third}.mp4`,
+      ]),
+    );
+    expect([...view.container.querySelectorAll(".ap-tile__badge")].map((b) => b.textContent)).toEqual(["1:24"]);
+    const src = (id: number): string => `img[src^="/thumb/${id}?v=v1"]`;
+    expect(view.container.querySelector(src(first))).not.toBeNull();
+    fireEvent.error(view.container.querySelector(src(third))!); // not made yet
+    await vi.waitFor(() => expect(titles()[2]).toBe(`film_${third}.mp4, no picture yet`));
+  });
   describe("of animated files (board 150)", () => {
     /** The open folder drawn, its first two files animated. */
     async function animated() {

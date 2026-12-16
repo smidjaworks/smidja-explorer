@@ -79,6 +79,7 @@ import type {
   MediumInView,
   TagOnFile,
   ThumbCleanup,
+  VideoSupport,
   LibraryCopies,
   LibraryCopy,
   FileDragStep,
@@ -283,6 +284,8 @@ export interface Controls {
   drawn: Map<number, { by: string; undrawn: string }>;
   /** Animated files (board 150), each with how long it plays in ms. */
   animated: Map<number, number>;
+  /** The files that are videos: how long each plays, and why one has no picture, "" for one that has. */
+  videos: Map<number, { ms: number; undrawn: string }>;
   /** Names of files other than the fixed disk's, as a rename gives them. */
   fileNames: Map<number, string>;
   /** Sends a thumbs.ready event: these files' thumbnails were stored, or all when too many to name. */
@@ -421,6 +424,7 @@ const thumbFailed = new Map<number, string>();
 const standIns = new Map<number, FileDetail["standIn"]>();
 const drawn = new Map<number, { by: string; undrawn: string }>();
 const animated = new Map<number, number>();
+const videos = new Map<number, { ms: number; undrawn: string }>();
 /** Folders a test made library folders. */
 const libraryRoots = new Set<number>();
 /** Folders a test left unlisted. */
@@ -525,6 +529,20 @@ function crumbs(id: number): DirNode[] {
   return f.parent === 0 ? [node(id)] : [...crumbs(f.parent), node(id)];
 }
 
+/** What a file of `videos` has that an image has not. */
+function videoOf(id: number): Partial<FileRow> {
+  const film = videos.get(id);
+  if (!film) return {};
+  const read = film.ms > 0 ? { width: 640, height: 360, videoMs: film.ms } : {};
+  return {
+    name: `film_${id}.mp4`,
+    kind: "video",
+    thumbV: film.undrawn === "no_tool" ? "" : "v1",
+    undrawn: film.undrawn,
+    ...read,
+  };
+}
+
 /** File 301 is a text file; every other one is an image. */
 export function fileRow(id: number): FileRow {
   const text = id === 301;
@@ -548,11 +566,13 @@ export function fileRow(id: number): FileRow {
     drawnBy: drawn.get(id)?.by ?? "",
     undrawn: drawn.get(id)?.undrawn ?? "",
     animMs: animated.get(id) ?? 0,
+    videoMs: 0,
     tags: [],
     suggested: [],
     turn: 0,
     sequence: null,
     nsfw: nsfwOf(id),
+    ...videoOf(id),
   };
 }
 
@@ -750,6 +770,7 @@ function fakeFolders({ act }: Refusals) {
     standIns.clear();
     drawn.clear();
     animated.clear();
+    videos.clear();
     listings.reset();
     walks.reset();
     libraryRoots.clear();
@@ -1377,6 +1398,8 @@ function fakeCleanup() {
       send({ running: false, lastMs: Date.UTC(2026, 10, 25, 12), files: 0, bytes: 0 });
     }),
     onThumbCleanup: vi.fn(sent.on),
+    videoSupport: vi.fn(async (): Promise<VideoSupport> => ({ rev: 0, source: "none", version: "" })),
+    onVideoSupport: vi.fn(() => () => undefined),
   };
   const reset = (): void => {
     status = { rev: 0, running: false, lastMs: 0, files: 0, bytes: 0 };
@@ -2288,6 +2311,7 @@ export async function fakeApi() {
     standIns,
     drawn,
     animated,
+    videos,
     fileNames,
     listing: dirs.listing,
     walked: dirs.walked,

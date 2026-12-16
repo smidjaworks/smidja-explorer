@@ -12,7 +12,8 @@ import * as tidy from "../cleanup";
 import { formatDate, formatSize, t } from "../i18n";
 import { thumbnails } from "../jobs";
 import * as set from "../settings";
-import { Button, Dialog, Progress, SegmentedControl, SettingRow, Switch } from "../ui";
+import { Button, Dialog, Progress, SegmentedControl, SettingRow, Status, Switch } from "../ui";
+import * as videos from "../videos";
 import { segments } from "./segments";
 
 /** A size and quality chosen, waiting for the answer to the question: a change remakes every thumbnail. */
@@ -81,6 +82,7 @@ export function ThumbSettings(): JSX.Element {
         }
       />
       <p class="hint">{t("settings.thumbs.large")}</p>
+      <VideoSupportRow />
       <SettingRow
         title={t("settings.animations.play")}
         hint={t("settings.animations.hint")}
@@ -90,6 +92,21 @@ export function ThumbSettings(): JSX.Element {
       {jobs?.refill ? <Refill jobs={jobs} /> : null}
       <Cleanup />
     </>
+  );
+}
+
+/** The ffmpeg the videos get their pictures from (board 255): the one on this computer, or that there is none. */
+function VideoSupportRow(): JSX.Element {
+  const now = videos.support.value;
+  const found = now?.source === "path";
+  return (
+    <SettingRow title={t("settings.video.title")} hint={t("settings.video.hint")}>
+      {now === null || now.source === "looking" ? null : (
+        <Status tone={found ? "ok" : "idle"} detail={found ? now.version : t("settings.video.none.detail")}>
+          {t(found ? "settings.video.path" : "settings.video.none")}
+        </Status>
+      )}
+    </SettingRow>
   );
 }
 

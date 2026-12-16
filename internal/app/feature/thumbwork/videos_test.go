@@ -97,7 +97,7 @@ func TestAVideoHasNoJobUntilThereIsFFmpeg(t *testing.T) {
 	if by, why := w.Thumbs.Drawn(w.file(t)); by != "" || why != api.UndrawnNoTool || w.Thumbs.Version(w.file(t)) != "" {
 		t.Errorf("the row says %q, %q", by, why)
 	}
-	must(t, w.UseVideoTool(tctx, &fakeVideos{}, "path 8"))
+	must(t, w.UseVideoTool(tctx, &fakeVideos{}, api.VideoSupport{Source: "path", Version: "8"}))
 	if n := len(w.jobs(t)); n != 1 {
 		t.Fatalf("%d jobs once there is one", n)
 	}
@@ -109,7 +109,7 @@ func TestAVideoHasNoJobUntilThereIsFFmpeg(t *testing.T) {
 func TestAVideosThumbnailIsItsFrameAndItsHashStays(t *testing.T) {
 	t.Parallel()
 	w := newVideoWork(t)
-	must(t, w.UseVideoTool(tctx, &fakeVideos{}, "path 8"))
+	must(t, w.UseVideoTool(tctx, &fakeVideos{}, api.VideoSupport{Source: "path", Version: "8"}))
 	if _, err := w.lib.SetMD5(tctx, w.file(t), "md5-film"); err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +127,7 @@ func TestAVideosThumbnailIsItsFrameAndItsHashStays(t *testing.T) {
 	}
 	// ffmpeg goes: the thumbnail made stays, and nothing new is asked.
 	version := w.Thumbs.Version(f)
-	must(t, w.UseVideoTool(tctx, nil, ""))
+	must(t, w.UseVideoTool(tctx, nil, api.VideoSupport{Source: api.VideoNone}))
 	if w.Thumbs.Version(f) != version || w.Thumbs.makes(f) {
 		t.Error("the thumbnail went with ffmpeg, or is asked for without it")
 	}
@@ -140,7 +140,7 @@ func TestADamagedVideoFailsOnceAndIsTriedAgainWithAnotherFFmpeg(t *testing.T) {
 	t.Parallel()
 	w := newVideoWork(t)
 	bad := &fakeVideos{err: &c.WorkerError{Code: c.ErrDecodeFailed, Message: "damaged"}}
-	must(t, w.UseVideoTool(tctx, bad, "path 8"))
+	must(t, w.UseVideoTool(tctx, bad, api.VideoSupport{Source: "path", Version: "8"}))
 	must(t, w.Backlog.one(tctx, w.jobs(t)[0]))
 	if j := w.jobs(t); len(j) != 1 || j[0].State != c.JobFailed || j[0].LastError != c.ErrDecodeFailed {
 		t.Fatalf("the job is %+v", j)
@@ -152,11 +152,11 @@ func TestADamagedVideoFailsOnceAndIsTriedAgainWithAnotherFFmpeg(t *testing.T) {
 	if err == nil || bad.probes.Load() != 1 {
 		t.Errorf("a refused video was read %d times, %v", bad.probes.Load(), err)
 	}
-	must(t, w.UseVideoTool(tctx, bad, "path 8")) // the same one, at the next start
+	must(t, w.UseVideoTool(tctx, bad, api.VideoSupport{Source: "path", Version: "8"})) // the same one, at the next start
 	if j := w.jobs(t); j[0].State != c.JobFailed {
 		t.Errorf("the same ffmpeg tries again: %+v", j)
 	}
-	must(t, w.UseVideoTool(tctx, &fakeVideos{}, "pack 8.1"))
+	must(t, w.UseVideoTool(tctx, &fakeVideos{}, api.VideoSupport{Source: "pack", Version: "8.1"}))
 	if j := w.jobs(t); j[0].State != c.JobPending {
 		t.Errorf("another ffmpeg does not: %+v", j)
 	}

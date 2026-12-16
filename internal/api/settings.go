@@ -294,6 +294,22 @@ type ThumbCleanup struct {
 	Bytes   int64 `json:"bytes"`  // the room they took in thumbs.db
 }
 
+// Where the ffmpeg that reads the videos comes from (VideoSupport.Source).
+const (
+	VideoLooking = "looking" // not looked for yet in this run
+	VideoNone    = "none"    // none is on this computer
+	VideoPack    = "pack"    // the one the app downloaded
+	VideoPath    = "path"    // the one installed on this computer
+)
+
+// VideoSupport is the ffmpeg that gives the videos their pictures (ADR
+// 0082, board 255), and the payload of video.support, sent when it changes.
+type VideoSupport struct {
+	Rev
+	Source  string `json:"source"`
+	Version string `json:"version"` // as ffmpeg says it, "8.0.1"; "" for none
+}
+
 // How far the walk of a library folder is.
 const (
 	ScanWaiting  = "waiting"  // queued behind another folder
@@ -421,6 +437,8 @@ type SettingsAPI interface {
 	ThumbCleanup() (ThumbCleanup, error)
 	// CleanUpThumbs runs the clean-up now, in the background.
 	CleanUpThumbs() error
+	// VideoSupport is the ffmpeg the videos are read with now.
+	VideoSupport() (VideoSupport, error)
 	// SetStartWithWindows has the app start with Windows, in the tray, or
 	// not (ADR 0040).
 	SetStartWithWindows(on bool) error

@@ -14,7 +14,7 @@ import type { JSX } from "preact";
 import { copyFile } from "../actions";
 import type { FileRow, NsfwFolder } from "../api";
 import { nameById } from "../extensionlist";
-import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
+import { formatDateTime, formatLength, formatNumber, formatSize, t } from "../i18n";
 import { hintPartsOf, titleWith } from "../commandtext";
 import * as keyhelp from "../keyhelp";
 import * as faces from "../faces";
@@ -27,6 +27,7 @@ import { Banner, Button, Disclosure, Field, KeyHints, PropertyList, type KeyHint
 import * as si from "../standin";
 import * as v from "../viewer";
 import { changes } from "../transform";
+import { isVideo } from "../videos";
 import { kindText } from "./kind";
 import { changesText } from "./look";
 import { becauseOf } from "./nsfwLines";
@@ -68,7 +69,8 @@ export interface FilePartProps {
 
 /** The size of the picture in pixels, once it has loaded; a stand-in's is the original's, never the preview's, and empty where the app does not know it (board 81). */
 function dimensions(row: FileRow): string {
-  const original = row.standIn !== "" && row.width > 0 ? { width: row.width, height: row.height } : undefined;
+  const original =
+    (row.standIn !== "" || isVideo(row)) && row.width > 0 ? { width: row.width, height: row.height } : undefined;
   const size = original ?? si.loadedSize(row, v.natural.value);
   if (!size || size.width === 0) return "";
   return t("viewer.dimensions", { width: formatNumber(size.width), height: formatNumber(size.height) });
@@ -95,8 +97,10 @@ function facts(row: FileRow): PropertyItem[] {
     { label: t("viewer.fact.name"), value: row.name },
     { label: t("viewer.fact.folder"), value: folderOf(row.id), mono: true },
     { label: t("details.kind"), value: kindText(row) },
+    ...(row.videoMs > 0 ? [{ label: t("video.length"), value: formatLength(row.videoMs) }] : []),
     { label: t("details.size"), value: formatSize(row.size) },
   ];
+  if (isVideo(row)) items.push({ label: t("viewer.fact.dimensions"), value: dimensions(row) });
   const unknown = row.standIn !== "" && row.width <= 0; // a PureRef board's
   if (row.kind === "image" && !unknown) items.push({ label: t("viewer.fact.dimensions"), value: dimensions(row) });
   const shown = standInOf(row.id);
@@ -150,13 +154,14 @@ function Facts({ row }: FactsProps): JSX.Element {
   );
 }
 
-/** The folded file part on one line: kind, size and, for a picture, its dimensions; "preview" last for a stand-in. */
+/** The folded file part on one line: kind, size, a video's length and, for a picture or a video, its dimensions; "preview" last for a stand-in. */
 function summary(row: FileRow): string {
   const shown = standInOf(row.id);
   return meta.joined([
     kindText(row),
     formatSize(row.size),
-    row.kind === "image" ? dimensions(row) : "",
+    row.videoMs > 0 ? formatLength(row.videoMs) : "",
+    row.kind === "image" || isVideo(row) ? dimensions(row) : "",
     shown ? si.summaryWord(shown) : "",
   ]);
 }

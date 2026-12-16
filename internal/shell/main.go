@@ -78,6 +78,7 @@ func init() {
 	application.RegisterEvent[api.Transfer](api.EvTransfer)
 	application.RegisterEvent[api.ListingStatus](api.EvListingProgress)
 	application.RegisterEvent[api.ThumbCleanup](api.EvThumbsCleanup)
+	application.RegisterEvent[api.VideoSupport](api.EvVideoSupport)
 	application.RegisterEvent[api.LibraryCopies](api.EvLibraryCopies)
 	application.RegisterEvent[api.WalkStatus](api.EvWalkProgress)
 	application.RegisterEvent[api.AppRequest](api.EvAppRequest)

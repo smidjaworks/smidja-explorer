@@ -217,6 +217,15 @@ export function durationIn(ms: number, kind: DurationKind, words: DurationWords)
   return second === undefined ? (first ?? "") : words.both(first ?? "", second);
 }
 
+/** How long a video plays, as a player writes it: "0:08", "1:24", "1:02:45"; hours only when there are any, and never "0:00". */
+export function lengthIn(ms: number): string {
+  const all = Math.max(1, Math.round(ms / SECOND));
+  const two = (n: number): string => String(n).padStart(2, "0");
+  const hours = Math.floor(all / 3600);
+  const minutes = Math.floor(all / 60) % 60;
+  return hours > 0 ? `${hours}:${two(minutes)}:${two(all % 60)}` : `${minutes}:${two(all % 60)}`;
+}
+
 /** A share from 0 to 1 as a whole percentage. */
 export const percentIn = (locale: string, share: number): string => percents(locale).format(share);
 

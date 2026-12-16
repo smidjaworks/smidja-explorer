@@ -19,6 +19,7 @@ import {
   ThumbsCleanup as ThumbsCleanupEvent,
   ThumbsReady as ThumbsReadyEvent,
   UndoChanged as UndoChangedEvent,
+  VideoSupport as VideoSupportEvent,
   ViewsChanged as ViewsChangedEvent,
 } from "../../bindings/events";
 import type {
@@ -27,6 +28,7 @@ import type {
   LibraryDir,
   ScanStatus,
   ThumbCleanup,
+  VideoSupport,
 } from "../../bindings/reflib/internal/api/models";
 import * as SettingsService from "../../bindings/reflib/internal/app/settingsservice";
 import { gapCheck } from "../revs";
@@ -67,6 +69,10 @@ export const thumbCleanup = (): Promise<ThumbCleanup> => SettingsService.ThumbCl
 export const cleanUpThumbs = (): Promise<void> => SettingsService.CleanUpThumbs();
 /** Calls back when a clean-up of the thumbnails starts and ends. Returns the function that stops it. */
 export const onThumbCleanup = (fn: (status: ThumbCleanup) => void): (() => void) => on(ThumbsCleanupEvent, fn);
+/** The ffmpeg the videos are read with (board 255). */
+export const videoSupport = (): Promise<VideoSupport> => SettingsService.VideoSupport();
+/** Calls back when the videos are read with another ffmpeg, or none. Returns the function that stops it. */
+export const onVideoSupport = (fn: (now: VideoSupport) => void): (() => void) => on(VideoSupportEvent, fn);
 /** Shows the .ignore file of a folder in Explorer. */
 export const showIgnoreFile = (path: string): Promise<void> => SettingsService.ShowIgnoreFile(path);
 

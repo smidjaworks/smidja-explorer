@@ -38,6 +38,11 @@ func (k *Core) StartThumbWork(store c.ThumbStore, host *WorkerHost, files c.File
 	return b
 }
 
+// VideoSupport is the ffmpeg the videos are read with now.
+func (s *SettingsService) VideoSupport() (api.VideoSupport, error) {
+	return s.core.VideoSupport(), nil
+}
+
 // LookForVideoTool finds ffmpeg on this computer, in the background, and has
 // the videos read by it (ADR 0082). Call it at the start, once the jobs run.
 func (k *Core) LookForVideoTool() {
@@ -45,9 +50,11 @@ func (k *Core) LookForVideoTool() {
 		tool, err := video.Find(ctx, k.Plat, "")
 		if err != nil {
 			logger.Info("videos get no thumbnails", "err", err)
-			return
+			err = k.UseVideoTool(ctx, nil, api.VideoSupport{Source: api.VideoNone})
+		} else {
+			err = k.UseVideoTool(ctx, tool, api.VideoSupport{Source: string(tool.Source), Version: tool.Version})
 		}
-		if err := k.UseVideoTool(ctx, tool, string(tool.Source)+" "+tool.Version); err != nil && ctx.Err() == nil {
+		if err != nil && ctx.Err() == nil {
 			logger.Error("have the videos read", "err", err)
 		}
 	})

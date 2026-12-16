@@ -41,7 +41,8 @@ import {
   Heading,
 } from "../ui";
 import { asTurn } from "../transform";
-import { animatedTile, plainTitle, standInTile, tileType } from "./kind";
+import { frameFailed, isVideo } from "../videos";
+import { animatedTile, plainTitle, standInTile, tileType, videoTile } from "./kind";
 import { tileTurn, turnBadge } from "./look";
 import { tileAction } from "./TileFind";
 import { NameField } from "./NameField";
@@ -467,6 +468,7 @@ function PictureTile({
   // One badge: the last of these that has one says it, and NSFW follows it (board 232)
   const said: { badge?: string; title?: string } = {
     ...animatedTile(r),
+    ...videoTile(r),
     ...standInTile(r),
     ...turnBadge(turn),
     ...sequenceBadge(r),
@@ -479,7 +481,7 @@ function PictureTile({
       {...(reason === undefined ? {} : { reason })}
       height={height}
       title={r.name}
-      onPictureError={() => pictureFailed(src)}
+      onPictureError={() => (isVideo(r) ? frameFailed(r, src) : pictureFailed(src))}
       {...heart}
       {...animationProps(r, cursor)}
       {...said}
