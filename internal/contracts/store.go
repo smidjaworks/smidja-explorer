@@ -98,6 +98,12 @@ type Query struct {
 	// not apply to them.
 	Media   []TagID
 	NoMedia []TagID
+	// MediaKinds are media decided by the kind of file, not by a tag
+	// (ADR 0082 §4): the file is of one of the Media or of one of these.
+	// NoMediaKinds are kinds it must not be of. A file of such a kind
+	// (MediaKind.OwnMedium) is in no medium by its tags, whatever tags it has.
+	MediaKinds   []MediaKind
+	NoMediaKinds []MediaKind
 	// People are the person: terms of a search (board 159, ADR 0065 §7):
 	// for each set, the file carries one of its tags confirmed, or
 	// suggested with the match by face (ProducerFaceMatch) among the

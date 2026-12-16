@@ -58,10 +58,10 @@ In **Grid** and **Cards**, drag **Tile size** to one of its six sizes, or press 
 ## Show only some files
 
 - **Filter** on the toolbar picks the kind of file: **All**, **Media** (images and video), **Images**, **Video** or **Other**.
-- **Medium**, in the sidebar while a library folder is open, offers **Photo**, **Art**, **AI-generated** and **Screenshot**. Click one to show only those, or <kbd>Ctrl</kbd> and click to add a second.
+- **Medium**, in the sidebar while a library folder is open, offers **Photo**, **Art**, **AI-generated**, **Screenshot** and **Video**. Click one to show only those, or <kbd>Ctrl</kbd> and click to add a second.
 
 > **Note**
-> The image model suggests each file's medium as it reads the files in the background. Until then, the **Medium** section is still there, with its counts at 0.
+> The image model suggests each picture's medium as it reads the files in the background. Until then, the **Medium** section is still there, with those counts at 0. **Video** needs no model: the file itself says it is one, so a video takes no other medium.
 
 ## Related
 

@@ -59,10 +59,10 @@ V zobrazení **Mřížka** a **Karty** posuňte jezdec **Dlaždice** na jednu z 
 ## Zobrazte jen některé soubory
 
 - **Filtr** na panelu nástrojů vybírá druh souboru: **Vše**, **Média** (obrázky a videa), **Obrázky**, **Video** nebo **Ostatní**.
-- **Médium** v postranním panelu, když je otevřená složka knihovny, nabízí **Fotografie**, **Umění**, **Vytvořeno AI** a **Snímek obrazovky**. Kliknutím zobrazíte jen tyto soubory, <kbd>Ctrl</kbd> a kliknutí přidá druhé médium.
+- **Médium** v postranním panelu, když je otevřená složka knihovny, nabízí **Fotografie**, **Umění**, **Vytvořeno AI**, **Snímek obrazovky** a **Video**. Kliknutím zobrazíte jen tyto soubory, <kbd>Ctrl</kbd> a kliknutí přidá druhé médium.
 
 > **Note**
-> Médium každého souboru navrhuje obrazový model, jak soubory na pozadí čte. Do té doby oddíl **Médium** zůstává na místě, s počty 0.
+> Médium každého obrázku navrhuje obrazový model, jak soubory na pozadí čte. Do té doby oddíl **Médium** zůstává na místě, s těmito počty 0. **Video** model nepotřebuje: určuje to soubor sám, takže video nemůže mít jiné médium.
 
 ## Related
 

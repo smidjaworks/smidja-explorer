@@ -49,6 +49,7 @@ const groups = medium.groupsOf([
   },
   { key: "ai", count: 0, tags: [] },
   { key: "screenshot", count: 0, tags: [] },
+  { key: "video", count: 2, tags: [] },
   { key: "collage", count: 9, tags: [] },
 ]);
 
@@ -59,9 +60,9 @@ const withMedium = (tiles: show.TileShow): show.Display => {
 
 describe("the groups", () => {
   it("are those Go counted that this UI knows, in its order; none in view is every one at 0", () => {
-    expect(groups.map((g) => g.key)).toEqual(["photo", "art", "ai", "screenshot"]);
+    expect(groups.map((g) => g.key)).toEqual(["photo", "art", "ai", "screenshot", "video"]);
     expect(medium.noneYet(groups)).toBe(false);
-    expect(medium.noneYet(groups.map((g) => ({ ...g, count: 0 })))).toBe(true);
+    expect(medium.noneYet(groups.map((g) => ({ ...g, count: g.key === "video" ? 2 : 0 })))).toBe(true);
     expect(medium.groupOfTag(groups, 2)).toBe("art");
     expect(medium.groupOfTag(groups, 5)).toBeUndefined();
   });

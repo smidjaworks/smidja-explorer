@@ -2,6 +2,7 @@ package memlib
 
 import (
 	"context"
+	"slices"
 
 	c "reflib/internal/contracts"
 )
@@ -47,8 +48,12 @@ func (l *Library) unsureMedia(f c.FileID) []c.TagID {
 	return out
 }
 
-// hasMedium says the file's medium is one of the tags. The lock is held.
+// hasMedium says the file's medium is one of the tags; never for a file
+// whose kind is its medium. The lock is held.
 func (l *Library) hasMedium(f c.FileID, tags []c.TagID) bool {
+	if file := l.files[f]; file != nil && file.Kind.OwnMedium() {
+		return false
+	}
 	for _, m := range l.mediaOf(f) {
 		for _, t := range tags {
 			if m == t {
@@ -60,11 +65,12 @@ func (l *Library) hasMedium(f c.FileID, tags []c.TagID) bool {
 }
 
 // media: the media the file must have one of, and those it must have none of.
-func (m *matcher) media(f c.FileID) bool {
-	if len(m.q.Media) > 0 && !m.l.hasMedium(f, m.q.Media) {
+func (m *matcher) media(f *c.File) bool {
+	asked := len(m.q.Media)+len(m.q.MediaKinds) > 0
+	if asked && !slices.Contains(m.q.MediaKinds, f.Kind) && !m.l.hasMedium(f.ID, m.q.Media) {
 		return false
 	}
-	return len(m.q.NoMedia) == 0 || !m.l.hasMedium(f, m.q.NoMedia)
+	return !slices.Contains(m.q.NoMediaKinds, f.Kind) && !m.l.hasMedium(f.ID, m.q.NoMedia)
 }
 
 // CountMediaIn counts, for each set of medium tags, the files a query

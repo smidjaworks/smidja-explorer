@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -19,6 +20,13 @@ const (
 	KindText     MediaKind = "text"
 	KindOther    MediaKind = "other"
 )
+
+// OwnMediumKinds are the kinds of file that are a medium of their own
+// (ADR 0082 §4): the file itself says which, so no tag makes it another.
+var OwnMediumKinds = []MediaKind{KindVideo}
+
+// OwnMedium says whether a file of the kind is in the medium of its kind alone.
+func (k MediaKind) OwnMedium() bool { return slices.Contains(OwnMediumKinds, k) }
 
 // FileName is a file's ID and its name in its folder.
 type FileName struct {

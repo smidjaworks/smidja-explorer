@@ -17,7 +17,7 @@ import (
 // its order: what "Tags in this view" and the Medium section count.
 func withoutTagFilters(q c.Query) c.Query {
 	q.AllTags, q.AnyTags, q.NoTags, q.TagSets, q.SuggestedTags = nil, nil, nil, nil, nil
-	q.Media, q.NoMedia, q.Order = nil, nil, nil
+	q.Media, q.NoMedia, q.MediaKinds, q.NoMediaKinds, q.Order = nil, nil, nil, nil, nil
 	return q
 }
 
@@ -38,12 +38,19 @@ func (s *TagService) MediaInView(f api.Filter) ([]api.MediumInView, error) {
 	if err != nil || none {
 		return out, storeError(err, errFolderUnknown())
 	}
-	counts, err := s.core.Lib.CountMediaIn(ctx, withoutTagFilters(q), sets)
+	q = withoutTagFilters(q)
+	counts, err := s.core.Lib.CountMediaIn(ctx, q, sets)
 	if err != nil {
 		return nil, storeError(err, errFolderUnknown())
 	}
+	q.MediaKinds = []c.MediaKind{c.KindVideo}
+	videos, err := s.core.Lib.CountQuery(ctx, q)
+	if err != nil {
+		return nil, storeError(err, errFolderUnknown())
+	}
+	out[len(out)-1].Count = videos
 	next := 0
-	for i := range out {
+	for i := range out[:len(out)-1] {
 		out[i].Count, next = counts[next], next+1
 		for j := range out[i].Tags {
 			out[i].Tags[j].Count, next = counts[next], next+1
@@ -52,10 +59,10 @@ func (s *TagService) MediaInView(f api.Filter) ([]api.MediumInView, error) {
 	return out, nil
 }
 
-// mediumGroups is each group with its tags at 0, and the sets to count in
-// the same order: a group, then each of its tags.
+// mediumGroups is each group with its tags at 0, Video last with none, and
+// the sets to count in the same order: a group, then each of its tags.
 func mediumGroups(named browse.TagKeys) ([]api.MediumInView, [][]c.TagID) {
-	out := make([]api.MediumInView, 0, len(search.MediumGroups))
+	out := make([]api.MediumInView, 0, len(search.MediumGroups)+1)
 	var sets [][]c.TagID
 	for _, g := range search.MediumGroups {
 		ids := named.Group(g)
@@ -67,5 +74,5 @@ func mediumGroups(named browse.TagKeys) ([]api.MediumInView, [][]c.TagID) {
 		}
 		out = append(out, group)
 	}
-	return out, sets
+	return append(out, api.MediumInView{Key: search.MediumVideo, Tags: []api.MediumTagInView{}}), sets
 }

@@ -892,7 +892,7 @@ function fakeTags({ act }: Refusals) {
     ),
     /** Every group of the medium filter at 0; a test gives counts with mockResolvedValue. */
     mediaInView: vi.fn(async (_dir: number, _listing: Listing): Promise<MediumInView[]> =>
-      ["photo", "art", "ai", "screenshot"].map((key) => ({ key, count: 0, tags: [] })),
+      ["photo", "art", "ai", "screenshot", "video"].map((key) => ({ key, count: 0, tags: [] })),
     ),
     setTagDescription: vi.fn(async (tag: number, text: string): Promise<void> => {
       await act();

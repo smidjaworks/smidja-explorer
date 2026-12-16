@@ -24,7 +24,8 @@ var ErrNoneInLibrary = errors.New("none of the files dropped on the tag is in th
 
 // SetMedium makes a medium the files' medium by hand, in place of what it
 // was: the tag confirmed on them and every other medium rejected, as a
-// pick in review does, one step of undo.
+// pick in review does, one step of undo. Videos among them are left as
+// they are: a video is its own medium (ADR 0082 §4).
 func (s *TagService) SetMedium(files []int64, tag int64) error {
 	ctx := context.Background()
 	vocab, err := s.core.Vocabulary(ctx)
@@ -38,6 +39,10 @@ func (s *TagService) SetMedium(files []int64, tag int64) error {
 	if t.Type != c.TagMedium {
 		return errTagNotMedium(t.Name)
 	}
+	files, err = s.core.withoutOwnMedium(ctx, files)
+	if err != nil {
+		return err
+	}
 	info := s.core.tagStep(ctx, "tags.medium", len(files), tagArg{api.ValueTag, t.ID})
 	err = s.core.InStep(ctx, info, func(step c.StepID) error {
 		return tagError(s.core.Lib.SettleTags(ctx, step, conv.Typed[c.FileID](files), mediumDecisions(vocab, t.ID)))
@@ -48,6 +53,26 @@ func (s *TagService) SetMedium(files []int64, tag int64) error {
 	s.core.TagsChanged.Add(files...)
 	s.core.MergeDue()
 	return nil
+}
+
+// withoutOwnMedium are the files that take a medium by tag, those whose kind
+// is their medium left out; refused when that is all of them.
+func (k *Core) withoutOwnMedium(ctx context.Context, ids []int64) ([]int64, error) {
+	files, err := k.Lib.Files(ctx, conv.Typed[c.FileID](ids))
+	if err != nil {
+		return nil, tagError(err)
+	}
+	own := map[int64]bool{}
+	for _, f := range files {
+		if f.Kind.OwnMedium() {
+			own[int64(f.ID)] = true
+		}
+	}
+	left := slices.DeleteFunc(slices.Clone(ids), func(id int64) bool { return own[id] })
+	if len(left) == 0 && len(ids) > 0 {
+		return nil, fail(api.APIInvalid, api.ReasonMediumVideo, "a video is its own medium", nil)
+	}
+	return left, nil
 }
 
 // mediumDecisions confirm one medium and reject every other, in order of ID.

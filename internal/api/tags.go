@@ -165,9 +165,10 @@ type TagInView struct {
 // MediumInView is a group of the medium filter (board 58) with how many
 // files of a view are in it, by their medium confirmed or, while none is,
 // suggested; and the group's medium tags the library has, each with its
-// own count, in the group's order.
+// own count, in the group's order. Video, the last, is the files of that
+// kind and has no tags (ADR 0082 §4).
 type MediumInView struct {
-	Key   string            `json:"key"` // in the syntax, medium:<key>: photo, art, ai, screenshot
+	Key   string            `json:"key"` // in the syntax, medium:<key>: photo, art, ai, screenshot, video
 	Count int               `json:"count"`
 	Tags  []MediumTagInView `json:"tags"`
 }
@@ -351,7 +352,8 @@ type TagAPI interface {
 	// SetMedium makes a tag of the medium kind the files' medium by hand,
 	// in place of what it was (board 104): confirmed on them, every other
 	// medium rejected, as one step of undo. A tag of another kind is
-	// ReasonTagNotMedium.
+	// ReasonTagNotMedium. A video is its own medium and is left as it is;
+	// videos alone are ReasonMediumVideo.
 	SetMedium(files []int64, tag int64) error
 	// InView counts the tags of the files a filter matches, its own tag
 	// filters left out: the sidebar's "Tags in this view", confirmed and

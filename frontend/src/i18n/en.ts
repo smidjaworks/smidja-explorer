@@ -338,6 +338,7 @@ export const en = defineMessages({
   "medium.group.art": "Art",
   "medium.group.ai": "AI-generated",
   "medium.group.screenshot": "Screenshot",
+  "medium.group.video": "Video",
   "medium.shipped.photo": "photo",
   "medium.shipped.illustration": "illustration",
   "medium.shipped.sketch": "sketch",
@@ -3404,6 +3405,14 @@ export const en = defineMessages({
   },
   "drop.medium.group": "{group} has several kinds",
   "drop.medium.group.how": "Drop them on one of the kinds under it",
+  "drop.medium.forVideo": "Video is for video files",
+  "drop.medium.forVideo.how": "The file itself says which it is",
+  "drop.medium.isVideo": { one: "This file is a video", other: "These files are videos" },
+  "drop.medium.isVideo.how": "A video takes no other medium",
+  "drop.medium.videosLeft": {
+    one: "{count} is a video and is left as it is",
+    other: "{count} are videos and are left as they are",
+  },
 
   // Toasts
   "toast.renamed": 'Renamed to "{name}"',
@@ -3887,6 +3896,7 @@ export const en = defineMessages({
   "error.tag_face_refused": "A face's box must lie inside the picture",
   "error.tag_not_character": "Only a character belongs to a series",
   "error.tag_not_series": '"{name}" is not a series',
+  "error.medium_video": "A video takes no other medium",
   "error.tag_not_medium": '"{name}" is not a medium',
   "error.tag_merge_self": "A tag cannot be merged into itself",
   "error.alias_empty": "Another name needs a letter or a digit",

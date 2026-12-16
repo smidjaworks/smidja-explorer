@@ -1,6 +1,6 @@
 // The sidebar's Medium section (board 58, variant A): Photo, Art,
-// AI-generated and Screenshot with how many files of the open folder are in
-// each, the art tags one level in under Art. A click filters on a group or
+// AI-generated, Screenshot and, by the kind of file, Video (board 253) with
+// how many files of the open folder are in each, the art tags one level in under Art. A click filters on a group or
 // a tag, as a chip in the search field; Ctrl and a click adds a second one;
 // a click on one chosen takes it out. With no medium in view yet, the
 // groups stay at 0 under a short note. Shown, as the sites and batches
@@ -31,6 +31,7 @@ export const MEDIUM_ICONS: Readonly<Record<MediumKey, IconName>> = {
   art: "brush",
   ai: "sparkle",
   screenshot: "image",
+  video: "film",
 };
 
 export interface MediumRowProps {
@@ -70,8 +71,9 @@ function MediumRow({ value, label, count, icon, level = 0, drop }: MediumRowProp
 /** A medium tag as a place that takes files, under the name the row shows. */
 const placeOf = (tag: number, name: string): tagdrop.TagPlace => ({ key: `medium:${tag}`, tag, name, medium: true });
 
-/** What a group's row does with a drag: its one medium takes the files; Art, a group of kinds, says to drop on one; a group with no tag yet, nothing. */
+/** What a group's row does with a drag: its one medium takes the files; Art, a group of kinds, says to drop on one; a group with no tag yet, nothing; Video says it is for video files. */
 function groupDrop(group: medium.MediumGroup, name: string): DropProps | undefined {
+  if (group.key === "video") return tagdrop.groupDrop(name, "forVideo");
   if (group.key === "art") return group.tags.length > 0 ? tagdrop.groupDrop(name) : undefined;
   const only = group.tags[0];
   return only ? tagdrop.tagDrop(placeOf(only.tag, name)) : undefined;
@@ -106,7 +108,7 @@ function MediumGroupRows({ group }: MediumGroupRowsProps): JSX.Element {
   );
 }
 
-/** The groups in the owner's order (Settings › Sidebar, board 123); the default Photo, Art, AI-generated, Screenshot. */
+/** The groups in the owner's order (Settings › Sidebar, board 123); the default Photo, Art, AI-generated, Screenshot, Video. */
 export const groupsInOrder = (list: readonly medium.MediumGroup[]): medium.MediumGroup[] =>
   rows.rowsOf("medium", list, { key: (g) => g.key, name: (g) => medium.groupName(g.key) });
 

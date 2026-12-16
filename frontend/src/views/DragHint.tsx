@@ -59,11 +59,20 @@ export function tagLines(h: drag.TagHint): [string, string] {
     return [t("drop.tag.notInLibrary", { count: all }), t("drop.tag.notInLibrary.how", { count: all })];
   if (h.refused === "allHave") return [t("drop.tag.allHave", { count: h.already, tag: h.name }), ""];
   if (h.refused === "group") return [t("drop.medium.group", { group: h.name }), t("drop.medium.group.how")];
+  if (h.refused === "forVideo") return [t("drop.medium.forVideo"), t("drop.medium.forVideo.how")];
+  if (h.refused === "isVideo") return [t("drop.medium.isVideo", { count: h.count }), t("drop.medium.isVideo.how")];
   return h.medium ? mediumLines(h) : ownTagLines(h);
 }
 
-/** Marked as a medium: all the files, or those the library has, in place of what they were. */
+/** Marked as a medium: all the files, or those the library has or that are not videos, in place of what they were. */
 function mediumLines(h: drag.TagHint): [string, string] {
+  if (h.videos) {
+    const total = h.count + h.videos + h.left;
+    return [
+      t("drop.medium.some", { count: h.count, total, medium: h.name }),
+      t("drop.medium.videosLeft", { count: h.videos }),
+    ];
+  }
   if (h.left > 0) {
     const what = t("drop.medium.some", { count: h.count, total: h.count + h.left, medium: h.name });
     return [what, t("drop.tag.left", { count: h.left })];

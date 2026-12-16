@@ -75,7 +75,7 @@ export interface OpenTagEditorProps {
 function OpenTagEditor({ files }: OpenTagEditorProps): JSX.Element {
   const total = files.length;
   const { all, some } = tagging.split(tagging.counts.value, tagging.vocabulary.value, total);
-  const on = new Set(all.map((h) => h.tag.id));
+  const on = new Set([...all.map((h) => h.tag.id), ...tagging.notFor(files)]);
   const add = (tag: Tag | string): void => void tagging.addToAll(tag);
   return (
     <Dialog

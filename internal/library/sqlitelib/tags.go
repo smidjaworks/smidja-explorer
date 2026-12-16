@@ -374,7 +374,7 @@ func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, 
 func broad(q c.Query) bool {
 	return len(q.Dirs) == 0 && q.Collection == 0 && !q.Missing && !q.Unprobed && q.Nsfw != c.NsfwOnly && len(q.Kinds) == 0 && len(q.Exts) == 0 && len(q.Only) == 0 &&
 		len(q.Words) == 0 && q.Site == "" && q.Batch == 0 && !q.NeedsReview && len(q.Sequences) == 0 && !q.FoldSequences &&
-		len(q.AllTags)+len(q.AnyTags)+len(q.NoTags)+len(q.TagSets)+len(q.SuggestedTags)+len(q.Media)+len(q.NoMedia)+
+		len(q.AllTags)+len(q.AnyTags)+len(q.NoTags)+len(q.TagSets)+len(q.SuggestedTags)+len(q.Media)+len(q.NoMedia)+len(q.MediaKinds)+len(q.NoMediaKinds)+
 			len(q.People)+len(q.NoPeople)+len(q.FaceUnsure) == 0
 }
 

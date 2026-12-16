@@ -77,6 +77,7 @@ func TestMediaInViewCountEachGroupAndTag(t *testing.T) {
 		}},
 		{Key: "ai", Tags: []api.MediumTagInView{{Tag: int64(m["AI-generated"])}}},
 		{Key: "screenshot", Tags: []api.MediumTagInView{{Tag: int64(m["screenshot"])}}},
+		{Key: "video", Tags: []api.MediumTagInView{}},
 	}
 	for _, text := range []string{"", "medium:art"} {
 		got, err := r.tags.MediaInView(api.Filter{Text: text, Dirs: []int64{int64(r.dir)}})
@@ -87,7 +88,40 @@ func TestMediaInViewCountEachGroupAndTag(t *testing.T) {
 	}
 	got, err := r.tags.MediaInView(api.Filter{Text: "tag:nothing", Dirs: []int64{int64(r.dir)}})
 	must(t, err)
-	if len(got) != 4 || got[0].Count != 0 || got[1].Tags[1].Count != 0 {
+	if len(got) != 5 || got[0].Count != 0 || got[1].Tags[1].Count != 0 {
 		t.Errorf("a search that finds nothing: every group at 0: %+v", got)
+	}
+}
+
+// A video is found and counted by its kind, beside the media by tag, and no
+// tag makes it another medium (ADR 0082 §4).
+func TestAVideoIsItsOwnMedium(t *testing.T) {
+	t.Parallel()
+	r, m := mediumRig(t)
+	dir, err := r.lib.Dir(tctx, r.dir)
+	must(t, err)
+	must(t, r.lib.UpsertScan(tctx, dir.Path, []c.ScanEntry{{Name: "walk.mp4", Kind: c.KindVideo, Size: 9}}))
+	film, err := r.lib.QueryIDs(tctx, c.Query{Kinds: []c.MediaKind{c.KindVideo}})
+	must(t, err)
+	if len(film) != 1 {
+		t.Fatalf("videos: %v", film)
+	}
+	in := []int64{int64(r.dir)}
+	res, err := NewLibraryService(r.core).Query(tctx, api.Filter{Text: "medium:video medium:photo", Dirs: in})
+	must(t, err)
+	if len(res.IDs) != 2 || !slices.Contains(res.IDs, int64(film[0])) {
+		t.Errorf("video or photo: %v", res.IDs)
+	}
+	if got := refusal(r.tags.SetMedium([]int64{int64(film[0])}, int64(m["photo"]))); got != api.ReasonMediumVideo {
+		t.Errorf("a video made a photo: %s", got)
+	}
+	must(t, r.tags.SetMedium([]int64{int64(r.files[2]), int64(film[0])}, int64(m["photo"])))
+	if n := confirmedOn(t, r.tags, []int64{int64(r.files[2]), int64(film[0])}, m["photo"]); n != 1 {
+		t.Errorf("photo on %d, want the picture alone", n)
+	}
+	got, err := r.tags.MediaInView(api.Filter{Text: "medium:art", Dirs: in})
+	must(t, err)
+	if last := got[len(got)-1]; last.Key != "video" || last.Count != 1 {
+		t.Errorf("Video in view: %+v", last)
 	}
 }

@@ -54,9 +54,9 @@ export const coloursOf = (terms: readonly SearchTerm[]): string[] =>
 export const typesColour = (text: string): boolean =>
   text.split(/\s+/).some((piece) => readTerm(piece)?.key === "color");
 
-/** The groups of the medium filter, as medium: names them (board 58; Go's search.MediumGroups). */
-export type MediumKey = "photo" | "art" | "ai" | "screenshot";
-export const MEDIUM_KEYS: readonly MediumKey[] = ["photo", "art", "ai", "screenshot"];
+/** The groups of the medium filter, as medium: names them (board 58; Go's search.MediumGroups), and Video, the files of that kind (board 253; search.MediumVideo). */
+export type MediumKey = "photo" | "art" | "ai" | "screenshot" | "video";
+export const MEDIUM_KEYS: readonly MediumKey[] = ["photo", "art", "ai", "screenshot", "video"];
 
 /** A value of medium: that names a group, read without regard to case; undefined for one that names a tag. */
 export const mediumGroupOf = (value: string): MediumKey | undefined =>

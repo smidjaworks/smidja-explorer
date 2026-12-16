@@ -61,7 +61,7 @@ export function tagsSummary(id: number): string {
 const isNsfw = (tag: TagOnFile): boolean => nsfw.isTag(tagging.tagById(tag.tag));
 
 /** The tags of the file grouped by kind, NSFW before them all, the field that adds one, and the line under it. */
-function FileTags(): JSX.Element {
+function FileTags({ id }: ViewerTagsProps): JSX.Element {
   const tags = v.fileTags.value?.tags ?? [];
   const mark = tags.find(isNsfw);
   const others = tags.filter((x) => x !== mark);
@@ -81,7 +81,11 @@ function FileTags(): JSX.Element {
           render={(x) => <FileTag tag={x} />}
         />
       ) : null}
-      <TagField on={new Set(tags.map((x) => x.tag))} onAdd={(tag) => void v.tag(tag)} takesT />
+      <TagField
+        on={new Set([...tags.map((x) => x.tag), ...tagging.notFor([id])])}
+        onAdd={(tag) => void v.tag(tag)}
+        takesT
+      />
       <SuggestionsLine />
     </div>
   );
@@ -97,7 +101,7 @@ export function ViewerTags({ id }: ViewerTagsProps): JSX.Element {
       summary={tagsSummary(id)}
       end={<ReviewThisFile id={id} />}
     >
-      <FileTags />
+      <FileTags id={id} />
       <ViewerSuggestions id={id} />
     </Disclosure>
   );

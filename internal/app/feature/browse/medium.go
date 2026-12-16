@@ -45,6 +45,10 @@ func (k *Browser) applyMedia(ctx context.Context, q *c.Query, terms []search.Med
 		return err
 	}
 	for _, term := range terms {
+		if kind, ok := search.MediumKindOf(term.Value); ok {
+			applyMediumKind(q, kind, term.Negated)
+			continue
+		}
 		ids := named.mediumTerm(term.Value)
 		switch {
 		case len(ids) == 0:
@@ -56,4 +60,14 @@ func (k *Browser) applyMedia(ctx context.Context, q *c.Query, terms []search.Med
 		}
 	}
 	return nil
+}
+
+// applyMediumKind takes the files of a kind that is a medium of its own, or
+// leaves them out.
+func applyMediumKind(q *c.Query, kind c.MediaKind, negated bool) {
+	if negated {
+		q.NoMediaKinds = append(q.NoMediaKinds, kind)
+		return
+	}
+	q.MediaKinds = append(q.MediaKinds, kind)
 }
