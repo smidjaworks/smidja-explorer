@@ -54,7 +54,7 @@ Here you choose when background work steps aside: **Pause while a full-screen pr
 
 Here you set the **Thumbnail size** and **Thumbnail quality**, turn **Play animations in the grid** and **Play videos in the grid** on or off, and choose when to **Clean up thumbnails**. Changing the size or the quality remakes the thumbnails in the background.
 
-**Video support** shows the ffmpeg the app reads videos with. With it, a video has one of its frames as its picture, its length on the tile, and a short silent preview when you point at it. Without it, videos keep a plain tile.
+**Video support** shows the ffmpeg the app reads videos with. With it, a video has one of its frames as its picture, its length on the tile, and a short silent preview when you point at it. Without it, videos keep a plain tile. If ffmpeg is already installed on your computer, the app uses it by itself. If not, **Download** gets it, about 78 MB, and you can remove it again with **Remove**.
 
 ## Storage
 

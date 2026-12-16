@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
@@ -236,4 +237,30 @@ func TestAVideosPreviewIsMadeOnceAndSmallEnough(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The app's own ffmpeg is removed only once nothing reads a video with it.
+func TestTheToolIsLetGoOnceItsVideosAreRead(t *testing.T) {
+	t.Parallel()
+	var v videoReader
+	if tool, done := v.use(); tool != nil {
+		t.Fatal("a tool where none was set")
+	} else {
+		done()
+	}
+	v.set(&fakeVideos{})
+	_, done := v.use()
+	before := v.set(nil)
+	if v.there() {
+		t.Error("the tool is still given out")
+	}
+	ended := make(chan struct{})
+	go func() { before.Wait(); close(ended) }()
+	select {
+	case <-ended:
+		t.Fatal("let go while a video is read")
+	case <-time.After(20 * time.Millisecond):
+	}
+	done()
+	<-ended
 }

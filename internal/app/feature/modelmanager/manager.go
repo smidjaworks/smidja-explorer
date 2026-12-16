@@ -85,6 +85,13 @@ type Manager struct {
 	// StopServers stops the app's model servers before llama-server's
 	// files or a model it runs are moved or removed. nil stops none.
 	StopServers func(ctx context.Context) error
+	// StopVideos has the videos no longer read with the video pack, and
+	// waits for what reads one, before its files are moved or removed. nil
+	// stops none.
+	StopVideos func(ctx context.Context) error
+	// VideosChanged is told when the video pack is there, gone or moved:
+	// ffmpeg is looked for again. nil tells nothing.
+	VideosChanged func()
 	// Sent is told each request to the internet, for Privacy › Sent
 	// (board 131): what it was (api.SentCatalogue, api.SentModelDownload),
 	// the address asked, the one the answer came from after redirects, and

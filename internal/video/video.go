@@ -1,7 +1,8 @@
 // Package video reads videos with ffmpeg and ffprobe: the length and the
 // frame size, one frame for the thumbnail, and the short preview a tile
 // plays (ADR 0082). It finds the two programs and holds every argument they
-// are given; it reads and writes no file itself and imports contracts alone.
+// are given; it reads and writes no file itself and imports contracts and the
+// platform's program names alone.
 //
 // A video is an untrusted file, so each run is a process of its own with a
 // cap on its memory (contracts.Programs.StartInJob), stopped when the
@@ -28,6 +29,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/platform/program"
 )
 
 // The programs, as Programs.FindProgram names them.
@@ -66,6 +68,17 @@ type Tool struct {
 // versionLine is the first line of ffmpeg -version.
 var versionLine = regexp.MustCompile(`(?m)^ffmpeg version (\S+)`)
 
+// Release is the release in the version, without what a build adds to it:
+// "8.1.3" of "n8.1.3-1018-g945159fc5b-20261130" and "8.0.1" of
+// "8.0.1-full_build". A build of no release keeps its whole version.
+func (t *Tool) Release() string {
+	release, _, _ := strings.Cut(strings.TrimPrefix(t.Version, "n"), "-")
+	if release == "" || release[0] < '0' || release[0] > '9' {
+		return t.Version
+	}
+	return release
+}
+
 // Find finds both programs in packDir when the video pack is there ("" for
 // no pack), else on PATH. Both come from one place, and ffmpeg must say its
 // version; ErrNoTool when neither place has them.
@@ -90,7 +103,7 @@ func find(ctx context.Context, programs c.Programs, from Source, packDir string)
 	for name, path := range map[string]*string{ffmpeg: &t.FFmpeg, ffprobe: &t.FFprobe} {
 		at := ""
 		if from == FromPack {
-			at = filepath.Join(packDir, name)
+			at = filepath.Join(packDir, program.File(name)) // a path is taken as it is given
 		}
 		found, err := programs.FindProgram(name, at)
 		if err != nil {

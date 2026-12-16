@@ -15,6 +15,7 @@ import type {
   ModelProgress,
   ModelsFolder,
   ModelsChanged,
+  VideoDownload,
 } from "../../bindings/reflib/internal/api/models";
 import * as TagService from "../../bindings/reflib/internal/app/tagservice";
 import * as ModelService from "../../bindings/reflib/internal/app/feature/modelmanager/service";
@@ -31,6 +32,7 @@ export type {
   ModelProgress,
   ModelsChanged,
   ModelsFolder,
+  VideoDownload,
 };
 /** Whether the model features can run here, and why not. */
 export interface Features extends Omit<FeaturesDTO, "vcMissing"> {
@@ -96,6 +98,10 @@ export const retryModel = (id: string): Promise<void> => ModelService.Retry(id);
 /** Takes a model or the pack out of the app: its files to the recycle bin, or listed when deleting is off. */
 export const removeModel = (id: string): Promise<ModelFilesLeft> =>
   ModelService.Remove(id).then((r) => ({ trashed: r.trashed, left: r.left ?? [] }));
+/** The ffmpeg the app downloads for the videos, offered or installed; downloadModel, resumeModel, retryModel and removeModel take its ID. */
+export const videoPack = (): Promise<VideoDownload> => ModelService.VideoPack();
+/** Gives up its download; nothing that came of it is kept. */
+export const cancelVideoPack = (): Promise<void> => ModelService.CancelVideoPack();
 /** Puts a ready model in a role; an embedder becomes active once it has read every file. */
 export const selectModel = (role: string, id: string): Promise<void> => ModelService.Select(role, id);
 /** Gives up a role's switch to its pending model: the active one stays. */

@@ -1,6 +1,6 @@
 # 0082: Video: thumbnails, playing and hover
 
-Status: Accepted in principle (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4; the rest is a proposal). Boards 253 to 255 are agreed (2026-12-16). The steps, and how far they are, are in [the plan](../design/video-implementation.md). The subtitles of a video are a file group, [0083](0083-file-groups.md).
+Status: Accepted; §1, §3 and §4 are built, §2 is a proposal (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4; the rest is a proposal). Boards 253 to 255 are agreed (2026-12-16) and built. The steps are in [the plan](../design/video-implementation.md). The subtitles of a video are a file group, [0083](0083-file-groups.md).
 
 ## Context
 
@@ -38,8 +38,8 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 **The video pack** (the owner's choice, 2026-12-16) is a ready-made LGPL build of ffmpeg, BtbN's shared one, as an optional download in the app. It is not in the installer.
 
 - Fetched only when the owner asks, by the model manager as llama-server is: pinned by version, size and SHA-256. Only the programs `ffmpeg` and `ffprobe`, the libraries they need and the licence are kept.
-- **Straight from BtbN's releases on GitHub** (the owner, 2026-12-16), no copy of our own. The pin names the last build of a month, which BtbN keeps for two years; a daily one goes after 14. So a release of the app moves the pin within that time. It gets its rows in `THIRD-PARTY-NOTICES.md` and `docs/build.md`.
-- 77 MB to download, about 157 MB on disk (n8.1, `win64-lgpl-shared`).
+- **Straight from BtbN's releases on GitHub** (the owner, 2026-12-16), no copy of our own; the repository is `FFmpeg-Builds/FFmpeg-Builds` since November 2026. The pin names the last build of a month, which is kept for two years; a daily one goes after 14. So a release of the app moves the pin within that time. It gets its rows in `THIRD-PARTY-NOTICES.md` and `docs/build.md`.
+- 78 MB to download, about 161 MB on disk (n8.1.3 of 30 November 2026, `win64-lgpl-shared`).
 - Always run as a separate program, never linked into the worker.
 - **The patent question is read before the release**: fetched from BtbN, the app's publisher does not distribute the H.264 and HEVC decoders, which may not settle it.
 - A smaller build of our own can take its place later; only the download changes.
@@ -64,7 +64,7 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 The owner's idea, 2026-12-16: make a short preview and play it on hover.
 
 - **ffmpeg makes an animated WebP** of the normal thumbnail size, without sound, when the pointer first rests on the tile. It is served by `/anim/<id>` and kept in the animation cache (256 MB, least recently used out), so the tile, the route and the cache are those of [0068](0068-animated-previews-in-the-grid.md). A `<video>` is not needed, and every format that gets a thumbnail gets a preview.
-- **What it shows**: four moments across the video, a second each, at 12 frames a second; a video of a few seconds plays from its start. The frames are capped, and so are the bytes, as 0068 caps them.
+- **What it shows**: four moments across the video, a second each, at 12 frames a second; a video of a few seconds plays from its start. In a video longer than a minute a moment starts at the keyframe before it, which is several times quicker; in a shorter one at its exact second, as several could share a keyframe. The frames are capped, and so are the bytes, as 0068 caps them.
 - The rules are 0068's: after 300 ms, one tile at a time, the still until the preview is there, never with reduced motion. A pointer that leaves stops the making.
 - **A switch of its own**, "Play videos in the grid".
 - Checked on the 14 files: all gave a preview, about 140 KB each (the moments) or 100 KB (3 seconds in one piece). They are drawn test pictures. Five real videos of the owner's gave 81 to 438 KB in 0.4 to 2.2 seconds, each moment starting at the keyframe before it; at the exact second it took up to 10.5 ([the plan](../design/video-implementation.md#5-the-preview-on-hover)). The TS file gave twice the frames asked for, hence the cap.

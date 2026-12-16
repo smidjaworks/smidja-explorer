@@ -93,6 +93,11 @@ type Core struct {
 	// heldPicture is the file on disk a tag's picture is being cut from
 	// (board 231).
 	heldPicture pictureHolder
+	// VideoDir is the folder of the ffmpeg the app fetched, its files checked,
+	// "" while there is none (ADR 0082); nil for an app that fetches none.
+	// The shell sets it. videoLook is held while ffmpeg is looked for.
+	VideoDir  func(ctx context.Context) string
+	videoLook sync.Mutex
 	// edits keeps each read, change and write of a stored setting whole:
 	// the UI's calls run at once, and two quick changes must both stay.
 	edits sync.Mutex

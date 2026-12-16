@@ -310,7 +310,7 @@ const (
 type VideoSupport struct {
 	Rev
 	Source  string `json:"source"`
-	Version string `json:"version"` // as ffmpeg says it, "8.0.1"; "" for none
+	Version string `json:"version"` // its release, "8.0.1"; "" for none
 }
 
 // How far the walk of a library folder is.

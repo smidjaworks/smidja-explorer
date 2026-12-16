@@ -20,9 +20,16 @@ const RoleRuntime ModelRole = "runtime"
 // like the GPU pack, never a model's role.
 const RoleServerRuntime ModelRole = "runtime:llama-server"
 
-// IsRuntime says whether a row's role is a runtime's: the GPU pack's or
-// llama-server's, not a model's.
-func IsRuntime(r ModelRole) bool { return r == RoleRuntime || r == RoleServerRuntime }
+// RoleVideoRuntime is the role of the video pack, the ffmpeg the app fetches
+// to read videos with (ADR 0082): a runtime that no model runs on and that
+// needs no graphics card.
+const RoleVideoRuntime ModelRole = "runtime:ffmpeg"
+
+// IsRuntime says whether a row's role is a runtime's: the GPU pack's,
+// llama-server's or the video pack's, not a model's.
+func IsRuntime(r ModelRole) bool {
+	return r == RoleRuntime || r == RoleServerRuntime || r == RoleVideoRuntime
+}
 
 // ModelState is where an installed model is (ADR 0047 §16).
 type ModelState string

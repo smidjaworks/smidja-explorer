@@ -90,6 +90,7 @@ const (
 	StorageSetAside     = "set_aside"      // damaged and failed-update files, never deleted
 	StorageOther        = "other"          // the folder's settings and anything else
 	StoragePack         = "pack"           // runtime\<version>
+	StorageVideoPack    = "video_pack"     // ffmpeg\<version>, the ffmpeg fetched for the videos
 	StorageModel        = "model"          // models\<id>, its downloads left out
 	StoragePart         = "part"           // a download not finished, *.part
 )

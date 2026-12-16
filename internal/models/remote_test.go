@@ -11,8 +11,13 @@ func TestTheBuiltInModelsPassTheFetchedRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(refused) != 2 || !strings.Contains(refused[0], "runtime pack") || !strings.Contains(refused[1], "runtime pack") {
-		t.Fatalf("only the two runtimes are refused: %v", refused)
+	if len(refused) != 3 {
+		t.Fatalf("only the three runtimes are refused: %v", refused)
+	}
+	for _, why := range refused {
+		if !strings.Contains(why, "runtime pack") {
+			t.Errorf("refused: %s", why)
+		}
 	}
 	for _, e := range cat.Entries {
 		if e.needsNewer || (!e.Supported() && !e.Served()) {

@@ -67,10 +67,10 @@ const (
 )
 
 // OwnFolders are the folders the app makes in the models folder, each
-// holding one folder per model, pack or llama-server version: what the
+// holding one folder per model, or per version of a runtime: what the
 // uninstaller takes away when the owner ticks the models (ADR 0058).
 // Nothing else in the models folder is the app's but the write probe.
-var OwnFolders = []string{modelsDir, runtimeDir, llamaDir}
+var OwnFolders = []string{modelsDir, runtimeDir, llamaDir, ffmpegDir}
 
 // WriteProbe is the part file the write test leaves when it cannot take
 // it out.
@@ -88,13 +88,16 @@ func EntryDir(root string, e CatalogueEntry) string {
 
 // Folder is the entry's folder in the models folder, with forward
 // slashes: models/<ID> for a model, runtime/<version> for the GPU pack,
-// llama-server/<version> for llama-server's download.
+// llama-server/<version> for llama-server's download, ffmpeg/<version> for
+// the video pack.
 func (e CatalogueEntry) Folder() string {
 	switch {
 	case e.Kind != KindRuntime:
 		return path.Join(modelsDir, e.ID)
 	case slices.Contains(e.Roles, c.RoleServerRuntime):
 		return path.Join(llamaDir, e.Version)
+	case e.ForVideos():
+		return path.Join(ffmpegDir, e.Version)
 	}
 	return path.Join(runtimeDir, e.Version)
 }
@@ -114,6 +117,13 @@ func (e CatalogueEntry) Place(f File) string {
 // Where llama-server is kept: its download's folder in the models folder,
 // llama-server\<version>\ (ADR 0059 §2).
 const llamaDir = "llama-server"
+
+// ffmpegDir is the video pack's folder in the models folder,
+// ffmpeg\<version>\, which holds both programs and their libraries.
+const ffmpegDir = "ffmpeg"
+
+// ForVideos says the entry is the video pack.
+func (e CatalogueEntry) ForVideos() bool { return slices.Contains(e.Roles, c.RoleVideoRuntime) }
 
 // LlamaFile is llama-server's program in its download (the CUDA build for
 // Windows: llama-server.exe).

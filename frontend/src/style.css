@@ -1195,6 +1195,12 @@ textarea {
   align-self: flex-start;
 }
 
+/* A bar under a setting's words (board 255). */
+.ap-setrow__more > .ap-progress {
+  width: var(--column-md);
+  max-width: 100%;
+}
+
 .settings__head {
   display: flex;
   align-items: center;

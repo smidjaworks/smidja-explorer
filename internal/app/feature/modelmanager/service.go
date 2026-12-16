@@ -50,6 +50,13 @@ func (s *Service) Retry(id string) error { return s.m.Retry(s.ctx(), id) }
 // Remove takes a model or the pack out of the app.
 func (s *Service) Remove(id string) (api.ModelRemoval, error) { return s.m.Remove(s.ctx(), id) }
 
+// VideoPack is the ffmpeg the app fetches for the videos, with its state
+// (board 255); Download, Retry and Remove take its ID.
+func (s *Service) VideoPack() (api.VideoDownload, error) { return s.m.VideoPack(s.ctx()) }
+
+// CancelVideoPack gives up its download.
+func (s *Service) CancelVideoPack() error { return s.m.CancelVideoPack(s.ctx()) }
+
 // Select puts a ready model in a role.
 func (s *Service) Select(role, id string) error { return s.m.Select(s.ctx(), c.ModelRole(role), id) }
 

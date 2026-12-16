@@ -47,29 +47,47 @@ type VideoTool interface {
 // errNoVideoTool says no ffmpeg is there: it may come later.
 var errNoVideoTool = errors.New("no ffmpeg is there to read this video")
 
-// videoReader holds the tool, which comes and goes while the app runs.
+// videoReader holds the tool, which comes and goes while the app runs, and
+// counts what reads a video with it.
 type videoReader struct {
-	mu   sync.Mutex
-	tool VideoTool
+	mu    sync.Mutex
+	tool  VideoTool
+	using *sync.WaitGroup // of the tool; each has its own
 }
 
-func (v *videoReader) set(t VideoTool) {
+// set changes the tool and returns the wait for what still reads with the
+// one before.
+func (v *videoReader) set(t VideoTool) (before *sync.WaitGroup) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	v.tool = t
+	before = v.using
+	v.tool, v.using = t, &sync.WaitGroup{}
+	return before
 }
 
-func (v *videoReader) get() VideoTool {
+func (v *videoReader) there() bool {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	return v.tool
+	return v.tool != nil
+}
+
+// use is the tool, nil for none, to read one video with; done says it was.
+func (v *videoReader) use() (tool VideoTool, done func()) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.tool == nil {
+		return nil, func() {}
+	}
+	v.using.Add(1)
+	return v.tool, v.using.Done
 }
 
 // joinFrame joins the making of a video's frame, and makes it when no one
 // makes it yet. Unlike an adapter it stops with the caller, whose time limit
 // is ffmpeg's: another that joined it meanwhile is told so and asks again.
 func (s *StandIns) joinFrame(ctx context.Context, id c.FileID, path string) (*standInEntry, error) {
-	tool := s.videos.get()
+	tool, done := s.videos.use()
+	defer done()
 	if tool == nil {
 		return nil, errNoVideoTool
 	}
@@ -122,7 +140,8 @@ var errPreviewTooLarge = errors.New("the preview is too large")
 // videoPreview has ffmpeg make the preview of the video f at path, within a
 // square of side pixels. ErrNoThumb is a video that has none.
 func (t *Thumbs) videoPreview(ctx context.Context, f c.File, path string, side int) ([]byte, error) {
-	tool := t.StandIns.videos.get()
+	tool, done := t.StandIns.videos.use()
+	defer done()
 	if tool == nil {
 		return nil, errNoVideoTool
 	}
@@ -186,7 +205,7 @@ func joined(ctx context.Context, tool VideoTool, path string, info video.Info, s
 func isVideo(f c.File) bool { return f.Kind == c.KindVideo && formats.App().Framed(f.Name) }
 
 // readsVideos says ffmpeg is there.
-func (t *Thumbs) readsVideos() bool { return t.StandIns != nil && t.StandIns.videos.get() != nil }
+func (t *Thumbs) readsVideos() bool { return t.StandIns != nil && t.StandIns.videos.there() }
 
 // makes says whether a thumbnail of f can be made now: it has a version, and
 // a video has its ffmpeg.
@@ -210,12 +229,13 @@ func (t *Thumbs) unframed(f c.File) string {
 }
 
 // setVideoTool changes what reads the videos, nil for nothing, and forgets
-// those refused in this run: another tool may read them.
-func (t *Thumbs) setVideoTool(tool VideoTool) {
+// those refused in this run: another tool may read them. It returns the wait
+// for what still reads with the one before, nil for none.
+func (t *Thumbs) setVideoTool(tool VideoTool) *sync.WaitGroup {
 	if t.StandIns == nil {
-		return
+		return nil
 	}
-	t.StandIns.videos.set(tool)
+	before := t.StandIns.videos.set(tool)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	for key := range t.refused {
@@ -223,6 +243,7 @@ func (t *Thumbs) setVideoTool(tool VideoTool) {
 			delete(t.refused, key)
 		}
 	}
+	return before
 }
 
 // keyVideoTool is the setting of the ffmpeg that last had the failed videos
@@ -246,6 +267,29 @@ func (k *Thumbwork) VideoSupport() api.VideoSupport {
 	}
 	now.Rev = k.video.revs.Last()
 	return now
+}
+
+// LetVideoToolGo has no video read until the next UseVideoTool, and waits for
+// those being read: the tool's files can then be moved or removed.
+func (k *Thumbwork) LetVideoToolGo(ctx context.Context) error {
+	if k.Thumbs == nil {
+		return nil
+	}
+	before := k.Thumbs.setVideoTool(nil)
+	if before == nil {
+		return nil
+	}
+	ended := make(chan struct{})
+	go func() {
+		before.Wait()
+		close(ended)
+	}()
+	select {
+	case <-ended:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // UseVideoTool has the videos read by tool, nil for none; now is what it is,

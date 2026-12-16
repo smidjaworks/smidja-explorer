@@ -43,6 +43,7 @@ export const showFileLog = act(api.revealFileLog);
 export const openLogFolder = act(api.showLog);
 export const cleanUp = act(cleanUpNow);
 export const toModels = act(async () => openModels());
+export const toThumbs = act(async () => openSettingsAt("thumbnails"));
 export const toDuplicates = act(async () => openDuplicates());
 export const toCopies = act(async () => openSettingsAt("data"));
 /** Removes the library as it was before a restore, then shows the page measured again. */

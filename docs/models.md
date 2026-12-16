@@ -2,7 +2,7 @@
 
 <!-- Written by cmd/modeldocs from internal/models/catalogue.json; do not edit. Run `wails3 task models:docs`. -->
 
-What the app can download, by what it is for: the catalogue built into the app, format 2, version 8 ([ADR 0047](adr/0047-phase-4-fast-models.md) §11, §16). Every file is pinned by its size and SHA-256; the app checks both. The GPU memory is the catalogue's estimate of what a model holds on the card while it runs.
+What the app can download, by what it is for: the catalogue built into the app, format 2, version 9 ([ADR 0047](adr/0047-phase-4-fast-models.md) §11, §16). Every file is pinned by its size and SHA-256; the app checks both. The GPU memory is the catalogue's estimate of what a model holds on the card while it runs.
 
 ## Getting the files by hand
 
@@ -413,3 +413,43 @@ The app takes these out of the archives, into `llama-server/b12774`:
 | openmp    | `Apache-2.0 WITH LLVM-exception` | Use, change and share it for anything, keeping its notices.                                       | [spdx.org/licenses/LLVM-exception.html](https://spdx.org/licenses/LLVM-exception.html) | [openmp.llvm.org](https://openmp.llvm.org/): LLVM's OpenMP runtime (libomp.dll), shipped in llama.cpp's release b12774                                                                                 |
 
 **By hand.** Put the zip and the two licence texts in the download folder, the texts in its licences folder: the app takes llama-server and its libraries out of the zip and leaves the zip there. Only the CUDA 13.5 build for Windows is used; NVIDIA's cudart zip of the same release is not needed.
+
+## Videos: ffmpeg
+
+### ffmpeg 8.1.3 for videos
+
+ffmpeg and ffprobe, the programs the app reads videos with: a frame for the thumbnail, the length, and the short preview on a tile. FFmpeg-Builds' LGPL build of the 8.1 release branch for Windows, with its libraries beside it, of 30 November 2026. It needs no graphics card, and an ffmpeg installed on the computer does as well.
+
+|                  |                                                                                          |
+|------------------|------------------------------------------------------------------------------------------|
+| ID               | `ffmpeg-8.1.3`                                                                           |
+| Roles            | videos (the default)                                                                     |
+| Download         | 81.6 MB (81,589,449 bytes) in 1 files                                                    |
+| Folder           | `ffmpeg/8.1.3-20261130` in the models folder                                             |
+| Home page        | [github.com/FFmpeg-Builds/FFmpeg-Builds](https://github.com/FFmpeg-Builds/FFmpeg-Builds) |
+| Sizes and hashes | Hashed from a download, and equal to the host's records                                  |
+
+| Put it at                                                                                 | Size                       | SHA-256                                                            | Address                                                                                                                                                                                                                       |
+|-------------------------------------------------------------------------------------------|----------------------------|--------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `ffmpeg/8.1.3-20261130/download/ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip` | 81.6 MB (81,589,449 bytes) | `ee25bbe9f737686b2184ff119cada3f3db3371e73d9a5839c63feaee84537d4e` | [github.com/…/ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip) |
+
+The app takes these out of the archives, into `ffmpeg/8.1.3-20261130`:
+
+| File                          | From                                                                                                                                      | Size                       | SHA-256                                                            |
+|-------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|----------------------------|--------------------------------------------------------------------|
+| `avcodec-62.dll`              | `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1/bin/avcodec-62.dll` in `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip`   | 93.9 MB (93,880,832 bytes) | `20c9273f71fd94bb9b55b6f57493101c1bf211a02a4b987e77e4707d9eef0da0` |
+| `avdevice-62.dll`             | `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1/bin/avdevice-62.dll` in `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip`  | 5.0 MB (4,950,016 bytes)   | `8cf5d055fd305a9a201246463c7659a3619813b0faa2619d5e536a4cef1e3051` |
+| `avfilter-11.dll`             | `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1/bin/avfilter-11.dll` in `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip`  | 32.1 MB (32,129,536 bytes) | `a9af0928a3b91d8d53f1ec230e3772bc2ba76a742da70af6d5ea2df974c99339` |
+| `avformat-62.dll`             | `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1/bin/avformat-62.dll` in `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip`  | 19.9 MB (19,947,520 bytes) | `b8cd8fb5ed6cd12825b1c4bd2b5f62f04120a8214ee6a969b861f0f40cd56c04` |
+| `avutil-60.dll`               | `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1/bin/avutil-60.dll` in `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip`    | 3.0 MB (3,026,432 bytes)   | `0b1870622b21d574c1a3a47e4d3f8cd60a01f699c2eefb8ed6a1798e641e107d` |
+| `ffmpeg.exe`                  | `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1/bin/ffmpeg.exe` in `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip`       | 554,496 bytes              | `fba2d2584579a961c879d58491d572fc805ceb60c67c959c4c0d8405d1a65cb9` |
+| `ffprobe.exe`                 | `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1/bin/ffprobe.exe` in `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip`      | 268,800 bytes              | `1fe13b4565ae136e4f37bc9d6e1f9bf1ffd8986655e95e6b7ae50283f36d9342` |
+| `licences/ffmpeg-LICENSE.txt` | `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1/LICENSE.txt` in `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip`          | 7,651 bytes                | `da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768` |
+| `swresample-6.dll`            | `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1/bin/swresample-6.dll` in `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip` | 749,568 bytes              | `a2678653b0111da64b1514a995265ce0f7b055c7b71aade6d293d1c8fd38fa16` |
+| `swscale-9.dll`               | `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1/bin/swscale-9.dll` in `ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip`    | 13.0 MB (12,972,032 bytes) | `97587940fa9003e2b245b8b5fea040c57c0dd1561cfa05b0cd0e93b29a4aad28` |
+
+| Part   | Licence             | What it allows                                                       | Licence                                                                                      | Source                                                                                                                                                                                                                                                                  |
+|--------|---------------------|----------------------------------------------------------------------|----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ffmpeg | `LGPL-3.0-or-later` | Use and share it for anything; a changed version keeps this licence. | [spdx.org/licenses/LGPL-3.0-or-later.html](https://spdx.org/licenses/LGPL-3.0-or-later.html) | [github.com/…/autobuild-2026-11-30-12-45](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-11-30-12-45): FFmpeg's release/8.1 branch at 945159fc5b, built by FFmpeg-Builds (BtbN) in autobuild-2026-11-30-12-45 without GPL and nonfree parts |
+
+**By hand.** Put the zip whole in the download folder: the app takes ffmpeg, ffprobe, their libraries and the licence out of it and leaves the zip there.

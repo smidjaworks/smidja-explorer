@@ -55,6 +55,7 @@ The app installs an update by running the release's own installer silently; the 
 
 ### Publishing a release
 
+0. The ffmpeg the app downloads ([0082](0082-video-thumbnails-playing-and-hover.md)): its patent question is read, and its pin in `catalogue.json` is less than a year old; a month's last build is kept for two years, so move the pin to a newer one otherwise.
 1. Once: make the key pair with any Ed25519 tool, for example OpenSSL 3: `openssl genpkey -algorithm ed25519 -out reflib-release.pem` and `openssl pkey -in reflib-release.pem -pubout -outform DER | tail -c 32 | base64` for the public key. Keep the private key off the repository, backed up.
 2. Build with the address and the key: `REFLIB_UPDATES_URL=https://api.github.com/repos/<owner>/<repo>/releases/latest REFLIB_UPDATES_KEY=<base64 public key> wails3 build` (then the installer and the portable zip).
 3. In the folder of the release's files, the installer named exactly for the tag's version: `sha256sum smidja-explorer-<version>-amd64-installer.exe smidja-explorer-portable.zip > SHA256SUMS`, then `openssl pkeyutl -sign -rawin -inkey reflib-release.pem -in SHA256SUMS -out SHA256SUMS.sig`.

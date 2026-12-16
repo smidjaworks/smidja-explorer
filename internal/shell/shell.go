@@ -343,6 +343,9 @@ func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core, gov *a
 			logger.Error("the models in their roles", "err", err)
 		}
 	}
+	mgr.StopVideos = core.StopVideos
+	mgr.VideosChanged = core.LookForVideoTool
+	core.VideoDir = mgr.VideoDir
 	mgr.UseDataFolder(context.Background(), sh.dataDir)
 	sh.host.CheckPack = mgr.VerifyPack
 	sh.host.Pack = func() (contracts.LoadRuntimeParams, bool) { return mgr.RuntimeParams(context.Background()) }

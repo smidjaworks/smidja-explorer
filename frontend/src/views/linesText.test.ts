@@ -39,6 +39,8 @@ describe("a line's words", () => {
     const working = lineOf({ kind: "thumbnail", state: "working", done: 380, total: 412 });
     expect(countText(working, noon)).toBe("380 of 412");
     expect(barOf(working)).toEqual({ value: 380, max: 412 });
+    const fetching = lineOf({ kind: "download", state: "working", done: 31 * 1024 * 1024, total: 78 * 1024 * 1024 });
+    expect(countText(fetching, noon)).toBe("31 MB of 78 MB");
     expect(countText(lineOf({ kind: "merge", state: "waiting", pending: 7 }), noon)).toBe("7 files due");
     expect(countText(lineOf({ kind: "scan", state: "working", done: 40 }), noon)).toBe("40 files found");
     expect(countText(lineOf({ kind: "classify", state: "waiting", done: 16 }), noon)).toBe("16 files");

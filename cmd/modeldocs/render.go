@@ -37,6 +37,7 @@ var purposes = []purpose{
 	{title: "Faces: recognising faces", roles: []c.ModelRole{c.RoleRecogniserFace}},
 	{title: "Runtime: GPU pack", roles: []c.ModelRole{c.RoleRuntime}},
 	{title: "Runtime: llama-server", roles: []c.ModelRole{c.RoleServerRuntime}},
+	{title: "Videos: ffmpeg", roles: []c.ModelRole{c.RoleVideoRuntime}},
 }
 
 // roleNames are the roles as the page names them.
@@ -50,6 +51,7 @@ var roleNames = map[c.ModelRole]string{
 	c.RoleRecogniserFace:   "face recogniser",
 	c.RoleRuntime:          "runtime",
 	c.RoleServerRuntime:    "model server",
+	c.RoleVideoRuntime:     "videos",
 }
 
 // page writes markdown.

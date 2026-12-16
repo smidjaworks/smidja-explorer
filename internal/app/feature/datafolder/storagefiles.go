@@ -186,11 +186,11 @@ func sortedItems(items map[string]*api.StorageItem) []api.StorageItem {
 	return out
 }
 
-// modelItems is the models folder's runtime packs, models and unfinished
-// downloads; none when the folder is not there.
+// modelItems is the models folder's runtime packs, models, video pack and
+// unfinished downloads; none when the folder is not there.
 func modelItems(root string) []api.StorageItem {
 	items := map[string]*api.StorageItem{}
-	for _, sub := range []string{"runtime", "models"} {
+	for _, sub := range []string{"runtime", "models", "ffmpeg"} {
 		entries, err := os.ReadDir(filepath.Join(root, sub))
 		if err != nil {
 			continue
@@ -207,8 +207,11 @@ func modelItems(root string) []api.StorageItem {
 // addModelDir adds one pack or model, its unfinished downloads apart.
 func addModelDir(items map[string]*api.StorageItem, sub, name, dir string) {
 	kind := api.StorageModel
-	if sub == "runtime" {
+	switch sub {
+	case "runtime":
 		kind = api.StoragePack
+	case "ffmpeg":
+		kind = api.StorageVideoPack
 	}
 	for rel, size := range dirFiles(dir, true) {
 		k := kind

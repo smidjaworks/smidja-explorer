@@ -12,6 +12,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/platform/program"
 )
 
 // onPath is a fake with both programs on PATH.
@@ -30,13 +31,13 @@ func TestFindTakesThePackBeforePath(t *testing.T) {
 		t.Fatalf("on PATH: %+v, %v", got, err)
 	}
 	pack := t.TempDir()
-	f.Found[filepath.Join(pack, "ffmpeg")] = c.FoundProgram{Path: "pack-ffmpeg"}
+	f.Found[filepath.Join(pack, program.File("ffmpeg"))] = c.FoundProgram{Path: "pack-ffmpeg"}
 	f.Outputs["pack-ffmpeg -version"] = "ffmpeg version n8.1-9-gabc Copyright"
 	// Half a pack is none: both come from one place.
 	if got, err = Find(context.Background(), f, pack); err != nil || got.Source != FromPath {
 		t.Fatalf("half a pack: %+v, %v", got, err)
 	}
-	f.Found[filepath.Join(pack, "ffprobe")] = c.FoundProgram{Path: "pack-ffprobe"}
+	f.Found[filepath.Join(pack, program.File("ffprobe"))] = c.FoundProgram{Path: "pack-ffprobe"}
 	if got, err = Find(context.Background(), f, pack); err != nil || got.Source != FromPack || got.Version != "n8.1-9-gabc" {
 		t.Fatalf("the pack: %+v, %v", got, err)
 	}
@@ -144,5 +145,17 @@ func TestARunEndsWithItsContext(t *testing.T) {
 	}
 	if len(f.Jobs) != 1 || !f.Jobs[0].Stopped() || f.Jobs[0].Start.MemoryBytes != memoryCap || f.Jobs[0].Start.Processes != 1 {
 		t.Errorf("the job %+v was not ended, or not capped", f.Jobs)
+	}
+}
+
+func TestReleaseLeavesOutWhatABuildAdds(t *testing.T) {
+	t.Parallel()
+	for version, want := range map[string]string{
+		"8.0.1": "8.0.1", "8.0.1-full_build-www.gyan.dev": "8.0.1",
+		"n8.1.3-1018-g945159fc5b-20261130": "8.1.3", "N-130073-g2a475454f8": "N-130073-g2a475454f8",
+	} {
+		if got := (&Tool{Version: version}).Release(); got != want {
+			t.Errorf("the release of %q is %q, want %q", version, got, want)
+		}
 	}
 }

@@ -6,7 +6,7 @@ import * as api from "../api";
 import { fullName } from "../extensioncommands";
 import { nameById } from "../extensionlist";
 import { dayFrom, midnight } from "../days";
-import { formatShortDateTime, formatTime, t, textFor } from "../i18n";
+import { formatShortDateTime, formatSize, formatTime, t, textFor } from "../i18n";
 import { heldFor, stoppedWhy, waitOf } from "../holds";
 import { nameOf } from "../modelnames";
 import { ROLES, type Role } from "../modelwork";
@@ -125,6 +125,8 @@ export function countText(l: api.JobStatus, now = Date.now()): string {
   if ((kind === "merge" || kind === "classify") && l.pending > 0)
     return t(`lines.count.due.${kind}`, { count: l.pending });
   if (l.state === "idle") return lastText(l.lastMs, now);
+  if (kind === "download" && l.total > 0)
+    return t("models.progress.bytes", { done: formatSize(l.done), total: formatSize(l.total) });
   if (l.total > 0) {
     const words = l.role === "tagger:image:photo" ? "lines.count.photos" : "lines.count.of";
     return t(words, { done: l.done, total: l.total });
