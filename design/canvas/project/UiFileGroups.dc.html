@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>File groups: several files shown and handled as one</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1380px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: 2026-12-16: enable to view video with srts as one file, not as multiple; group some files into one in our app, generic, videos are one of the adapters; build all features -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-16: a film with its subtitles, a raw with its JPEG, or files picked by hand (ADR 0083), to agree" style="display: flex">Proposed</x-import>
+</div>
+
+<div style="display: flex; gap: 12px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 0 0 1500px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Now: five files</span>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: start; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" name="harbour_film.mp4" title="harbour_film.mp4, 24:10" badge="24:10" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" kind="SRT" name="harbour_film.en.srt" title="harbour_film.en.srt" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" kind="SRT" name="harbour_film.cs.srt" title="harbour_film.cs.srt" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/0b7fe0321748f2179752f7e099495b30" name="DSC_0142.jpg" title="DSC_0142.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" kind="NEF" name="DSC_0142.nef" title="DSC_0142.nef" style="display: block; min-width: 0"></x-import>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 As groups: two tiles, each with how many files it holds</span>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: start; "><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" name="harbour_film.mp4" title="harbour_film.mp4, 24:10" badge="24:10" stack="{{v1}}" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/0b7fe0321748f2179752f7e099495b30" name="DSC_0142.jpg" title="DSC_0142.jpg" stack="{{v2}}" style="display: block; min-width: 0"></x-import>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The tile is the stack a sequence has (board 128), with the number of files. A press on it opens the list of frame 3.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 By hand: select files in one folder, then Group as one file</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="4 selected" detail="38 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Copy to…</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Move to…</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="layers" style="display: inline-flex; flex: none">Group as one file</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Clear</x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Group 4 files as one?" confirm="Group" cancel="Cancel" style="display: block"><div style="display: flex; flex-direction: column; gap: 12px"><span style="">The file shown is the one you pick here. The others go with it when it is moved, copied, renamed or deleted.</span>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Shown" value="poster_final.png" items="{{v3}}" fill="{{yes}}" style="display: block"></x-import>
+</div>
+</x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Offered only for files of one folder; else the button is off and says why. Undo takes it back.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 What you do to one is done to all of them, and the questions say so</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; "><x-import component-from-global-scope="AtelierPaper.Dialog" title="Delete 3 files?" confirm="Delete" cancel="Cancel" style="display: block">harbour_film.mp4 and the 2 files grouped with it go to the recycle bin.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Rename harbour_film.mp4" confirm="Rename" cancel="Cancel" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Harbour 1962.mp4" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Also renamed: harbour_film.en.srt to Harbour 1962.en.srt, harbour_film.cs.srt to Harbour 1962.cs.srt.</span>
+</div>
+</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo" style="display: block">3 files moved to Films.</x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 The files of a group, from the number on its tile</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Files in this group" columns="{{v4}}" rows="{{v5}}" style="display: flex"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Show in Explorer</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Ungroup</x-import>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">A popover at the tile. A double click opens the file with its own program.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Settings, Files: what is grouped by itself</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Subtitles with their video" hint="film.srt and film.en.srt with film.mp4." control="{{v6}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Metadata files with their picture" hint="The .xmp and .reflib.json files that go with a picture already." control="{{v7}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Camera raw with its JPEG" hint="DSC_0142.nef with DSC_0142.jpg. Off, as some keep them apart on purpose." control="{{v8}}" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">View in the toolbar gets Groups as one tile, beside Sequences as one tile: off, every file has its own tile and nothing else changes.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> Found by the names alone, in one folder, so it is right at once and never waits in Review. With film.mp4 and film.mkv both there, film.srt belongs to neither.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Tags and notes are on the file shown. Those of the others stay on them and come back when they are ungrouped.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> A search that matches a name in the group finds the file shown.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Ungroup on a group found by itself is remembered: it is not grouped again.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> A file whose name is taken at the destination stays where it is and is listed as failed, as now.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> When the file shown goes missing, the others have their tiles again: no file is ever out of reach.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">7</span> No new component: GridTile's stack, Popover, Table, SelectionBar, Dialog and SettingRow.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> The same stack for a group as for a sequence? <span style="font-weight: 600">Recommended:</span> yes. Both are several files in one tile; the number opens what is in it.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Count a group as one file in the folder's count and the status bar? <span style="font-weight: 600">Recommended:</span> yes, one. The selection's size counts all of them, and the questions before a delete say the true number.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Raw and JPEG pairs on from the start? <span style="font-weight: 600">Recommended:</span> no, for those who sort them apart.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Groups in the folders outside the library too? <span style="font-weight: 600">Recommended:</span> yes for the ones found by name; by hand only inside it, where the app has a place to keep them.</span>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Pictures: The Cleveland Museum of Art, Open Access, CC0. They stand in for frames of videos.</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1380}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: el("Button", {"size": "xs", "icon": "layers", "aria-label": "3 files in this group", "title": "3 files in this group"}, "3"),
+v2: el("Button", {"size": "xs", "icon": "layers", "aria-label": "2 files in this group", "title": "2 files in this group"}, "2"),
+v3: ["poster_final.png", "poster_final.psd", "poster_fonts.txt", "poster_notes.txt"],
+v4: [{"key": "n", "label": "Name"}, {"key": "r", "label": "What it is", "width": "160px"}, {"key": "s", "label": "Size", "width": "90px", "align": "end", "mono": true}],
+v5: [{"key": "a", "cells": ["harbour_film.mp4", "Video, shown", "1.2 GB"]}, {"key": "b", "cells": ["harbour_film.en.srt", "Subtitles, English", "84 kB"]}, {"key": "d", "cells": ["harbour_film.cs.srt", "Subtitles, Czech", "88 kB"]}],
+v6: el("Switch", {"defaultChecked": true, "aria-label": "Subtitles with their video"}),
+v7: el("Switch", {"defaultChecked": true, "aria-label": "Metadata files with their picture"}),
+v8: el("Switch", {"defaultChecked": false, "aria-label": "Camera raw with its JPEG"}),
+};
+}
+}
+</script>
+</body>
+</html>

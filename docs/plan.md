@@ -48,7 +48,7 @@ Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 an
 
 ### Video and file groups
 
-Asked for by the owner on 2026-12-16. Built: the thumbnails and the length of videos by ffmpeg, its optional download, Video as a medium, and the short preview on hover ([0082](adr/0082-video-thumbnails-playing-and-hover.md) §1, §3, §4; boards 253 to 255; [design/video-implementation.md](design/video-implementation.md)). Open, each with its board first where it shows on screen:
+Asked for by the owner on 2026-12-16. Built: the thumbnails and the length of videos by ffmpeg, its optional download, Video as a medium, and the short preview on hover ([0082](adr/0082-video-thumbnails-playing-and-hover.md) §1, §3, §4; boards 253 to 255; [design/video-implementation.md](design/video-implementation.md)). Open; boards 256 (Viewer, playing), 257 (Browse, groups) and 258 (Viewer, subtitles) are proposed, to agree before any of it is built:
 
 1. **Before a release**: read the patent question of the ffmpeg download (0082 §1), and check the pin's age.
 2. `/file/` answering a video in pieces, then the viewer playing videos (0082 §2). To check first in the built app: a file of several GB, and HEVC.
