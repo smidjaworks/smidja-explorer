@@ -46,11 +46,22 @@ Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 an
 - The People page: the note of board 151's section 11 (shown once under the first group, with Got it); a toast of its own for two groups kept apart (it reads as a face taken out).
 - Not built, as nothing asks for them: taking back one Not the same person but by undo (`ClearFacesApart`), and a face's group read from the store (`FaceGroupOf`); the view reads the job's groups in memory.
 
+### Video and file groups
+
+Asked for by the owner on 2026-12-16. Analysed, with what ffmpeg and the web engine can do checked on generated files: [0082](adr/0082-video-thumbnails-playing-and-hover.md) and [0083](adr/0083-file-groups.md); the rest of 0082 and all of 0083 to agree. Then, each with its board first where it shows on screen:
+
+1. Thumbnails and the length of videos: by ffmpeg alone, nothing of Windows' own; first the one on `PATH`, after it the video pack, an optional download of a ready-made LGPL build, its board first and its patent question settled before it is published (0082 §1).
+2. `/file/` answering a video in pieces, then the viewer playing videos (0082 §2). To check first in the built app: a file of several GB, and HEVC.
+3. A short preview on hover, made by ffmpeg on the first hover and kept, with its own switch (0082 §3); needs 1, not 2.
+4. File groups: the adapters and the file operations in place of the companions, then one tile per group, and Group as one file by hand (0083 §1 to §4).
+5. The subtitles of a video's group while it plays (0083 §5); needs 2 and 4.
+
 ### Animated previews in the grid
 
 Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page Browse). Open:
 
-- Later, each with its own decision: video, stepping through frames in the viewer, APNG, animated AVIF and JPEG XL, an animation at the large thumbnail's size.
+- A GIF and an animated WebP playing on hover, with a setting, asked for again by the owner on 2026-12-16: built (Settings › Thumbnails, "Play animations in the grid", on by default; still while Windows' animation effects are off). To check in the built app that they play.
+- Later, each with its own decision: stepping through frames in the viewer, APNG, animated AVIF and JPEG XL, an animation at the large thumbnail's size.
 
 ### A photo's location
 
@@ -134,10 +145,10 @@ Agreed with the owner; no work planned.
 
 ## Not doing, or later
 
-- **Later, not designed:** video (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
+- **Later, not designed:** a video's tags and search by its frames (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
 - **Later, known: a canvas component's own files do not load in the built app** (found 2026-12-14, set aside by the owner). Wails v3.1.0 hooks the window's requests with `AddWebResourceRequestedFilter("*", ALL)`, which does not cover a sandboxed frame in its own process: only the component's document is served, its script, style sheet and pictures go to the network and fail, so the component never starts. A component of one document (the samples: Compare, the gesture timer) works. The web view's proxy flags are not the cause. Until it is solved, `livecheck:frame` cannot pass and an author writes a component as one document. The ways out, none chosen: patch Wails to register its filter with the request source kinds `ALL` (`ICoreWebView2_22`) and send it upstream; `--disable-features=IsolateSandboxedIframes`, which puts the frame in the page's process; or serve a component as one document, its files inlined.
 - **Linux, later** ([0011](adr/0011-windows-first-portable.md)): what is ready and the next steps are in [linux-port.md](linux-port.md).
-- **Not doing:** NSFW pictures found by a model (dropped 2026-12-07; they are marked by hand, [0079](adr/0079-files-and-folders-marked-nsfw.md)); renaming several files at once; gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry (the log and the metrics stay on the machine, [0075](adr/0075-a-structured-log-and-local-metrics.md)); reusing results across identical files; a Dialog with three actions; video thumbnails and stepping through an animation's frames ([0068](adr/0068-animated-previews-in-the-grid.md)); several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
+- **Not doing:** NSFW pictures found by a model (dropped 2026-12-07; they are marked by hand, [0079](adr/0079-files-and-folders-marked-nsfw.md)); renaming several files at once; gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry (the log and the metrics stay on the machine, [0075](adr/0075-a-structured-log-and-local-metrics.md)); reusing results across identical files; a Dialog with three actions; stepping through an animation's frames ([0068](adr/0068-animated-previews-in-the-grid.md)); several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
 
 ## Risks
 
