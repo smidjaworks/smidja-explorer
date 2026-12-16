@@ -72,7 +72,7 @@ The memory cap is 2 GB: generated HEVC clips of 4K and 8K, 10 bits, gave their f
 - A file whose preview fails keeps its still and is not asked again until the folder is opened again, as an animation.
 - The setting `playVideos`, on by default, beside `playAnimations`; disabled while there is no ffmpeg. `animationProps` asks the one that fits the file.
 
-**Each moment starts at the keyframe before it** (`-noaccurate_seek`, with `-t 1` on the input), not at its exact second, which nobody can tell in a preview. Measured on 2026-12-16 on five real videos of the owner's, in a script and not the app, at the app's default size of 384 with two threads; every file gave a preview:
+**In a video longer than a minute each moment starts at the keyframe before it** (`-noaccurate_seek`), not at its exact second, which nobody can tell in a preview. A shorter one is read at the exact second: keyframes are often ten seconds apart, so its moments could all start at the same one and show the same second, as the live check's 8-second clip did; there is little of it to read. Measured on 2026-12-16 on five real videos of the owner's, in a script and not the app, at the app's default size of 384 with two threads; every file gave a preview:
 
 | File | Frame | Four moments, exact | Four moments, from keyframes | Memory | Preview |
 |---|---|---|---|---|---|

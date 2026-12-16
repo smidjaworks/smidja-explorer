@@ -72,6 +72,7 @@ function Invoke-Plan($plan) {
 }
 
 Set-DpiAware
+Set-AnimationsOn
 $plan = $null
 try {
     $plan = Get-Content -Raw -Encoding UTF8 (Join-Path $Results 'plan.json') | ConvertFrom-Json

@@ -11,6 +11,11 @@ const (
 	shortMs     = 6_000 // a video no longer than this plays from its start
 	momentMs    = 1_000 // how long each moment of a longer one is
 	shortFrames = shortMs * frameRate / 1000
+
+	// exactMs is the longest a video is whose moments start at their exact
+	// second. Keyframes are often ten seconds apart, so in one of up to 40
+	// the moments could all start at the same one and show the same second.
+	exactMs = 60_000
 )
 
 // moments are where a longer video's moments begin, in hundredths of it.
@@ -46,8 +51,8 @@ func previewFile(base string) string       { return base + ".webp" }
 // PreviewFiles(base), also after an error.
 //
 // Each is a run of its own, as four inputs open at once took up to four
-// times the memory, and starts at the keyframe before its second, which is
-// several times quicker than the exact one. A moment that cannot be read is
+// times the memory. In a video longer than exactMs it starts at the keyframe
+// before its second, which is several times quicker than the exact one. A moment that cannot be read is
 // left out; the error is the last one's when there is none at all.
 func (t *Tool) Moments(ctx context.Context, path string, info Info, side int, base string) (Moments, error) {
 	out := Moments{base: base}
@@ -102,11 +107,15 @@ func plan(info Info) []part {
 	return out
 }
 
-// moment writes the frames of one part, as raw pictures, to the file to. The clock is
-// set to nothing at the first frame, which is the keyframe's and so before
-// the time sought; the count of frames ends the run.
+// moment writes the frames of one part, as raw pictures, to the file to.
+// The clock is set to nothing at the first frame, which may be a keyframe's
+// before the time sought; the count of frames ends the run.
 func (t *Tool) moment(ctx context.Context, path string, info Info, m part, side int, to string) error {
-	args := input(path, "-noaccurate_seek", "-ss", seconds(m.at))
+	seek := []string{"-ss", seconds(m.at)}
+	if info.DurationMs > exactMs {
+		seek = append(seek, "-noaccurate_seek")
+	}
+	args := input(path, seek...)
 	args = append(args, pictureOf(info)...)
 	rate := strconv.Itoa(frameRate)
 	return t.encode(ctx, append(args,

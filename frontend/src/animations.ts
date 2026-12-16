@@ -1,6 +1,7 @@
 // The animated previews of the tiles (ADR 0068, board 150), of animated
-// pictures and of videos (ADR 0082, board 253): which files are animated, whether the tiles may play, and what a tile is given to play
-// one. Which tile plays, and when, is the tile's own (ui/tileplays.ts).
+// pictures and of videos (ADR 0082, board 253): which files are animated,
+// whether the tiles may play, and what a tile is given to play one. Which
+// tile plays, and when, is the tile's own (ui/tileplays.ts).
 
 import { signal } from "@preact/signals";
 import type { FileRow } from "./api";
@@ -66,9 +67,9 @@ export interface TileAnimation {
 }
 
 /**
- * A tile's animation of a file, a video's being its preview, to spread on a GridTile: nothing for a file that does not play, while the
- * tiles may not play, and after its animation failed, until the folder is opened again. cursor plays it
- * without the pointer.
+ * A tile's animation of a file, a video's being its preview, to spread on a GridTile: nothing for a
+ * file that does not play, while the tiles may not play, and after its animation failed, until the
+ * folder is opened again. cursor plays it without the pointer.
  */
 export function animationProps(r: Plays, cursor: boolean): TileAnimation {
   if (!mayPlay(r)) return {};

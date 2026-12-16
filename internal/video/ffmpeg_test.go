@@ -131,3 +131,30 @@ func sizeOf(t *testing.T, path string) (w, h int) {
 	}
 	return cfg.Width, cfg.Height
 }
+
+// A short video often has one keyframe alone; its moments are four all the
+// same.
+func TestMomentsOfAVideoWithOneKeyframeDiffer(t *testing.T) {
+	t.Parallel()
+	tool, ctx := realTool(t), context.Background()
+	path := clip(t, tool, "one key.mp4", append(testPicture("160x120", ":duration=8"), "-g", "1000", "-pix_fmt", "yuv420p")...)
+	info, err := tool.Probe(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts, err := tool.Moments(ctx, path, info, 160, filepath.Join(t.TempDir(), "p"))
+	if err != nil || len(parts.files) != len(moments) {
+		t.Fatalf("moments: %+v, %v", parts, err)
+	}
+	seen := map[string]bool{}
+	for _, f := range parts.files {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen[string(data)] = true
+	}
+	if len(seen) != len(moments) {
+		t.Errorf("%d different moments, want %d", len(seen), len(moments))
+	}
+}
