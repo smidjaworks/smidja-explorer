@@ -10,6 +10,7 @@ import { useRef } from "preact/hooks";
 import * as drag from "../dragging";
 import { titleWith } from "../commandtext";
 import { t } from "../i18n";
+import { commandFor } from "../keymap";
 import * as outside from "../outside";
 import { openModels } from "../tabs";
 import {
@@ -42,7 +43,7 @@ export const outsideDrop = (classes: string): string => cx("ap-droptarget", "ap-
 
 /** Ctrl+V in the popover pastes the picture on the clipboard. */
 function onPopoverKey(event: KeyboardEvent): void {
-  if (event.key.toLowerCase() !== "v" || !event.ctrlKey || event.altKey || event.shiftKey) return;
+  if (commandFor("browser", event) !== "paste") return;
   event.preventDefault();
   void outside.paste();
 }

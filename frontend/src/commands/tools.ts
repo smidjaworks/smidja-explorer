@@ -24,6 +24,11 @@ export const review = table({
   pickSecond: { label: "command.review.pickSecond", keys: ["2"] },
 });
 
+/** The files of a group in Review, while one has the focus: the window's Ctrl+A does not hear it (board 109). */
+export const reviewFiles = table({
+  tickAll: { label: "review.keys.all", keys: ["ctrl+a"] },
+});
+
 /** Images for a tag (board 27), as Review's files (board 113, D5, board 134): tick the file under the cursor, tick every file, confirm or reject, open it, find similar. */
 export const tagMatch = table({
   tick: { label: "review.keys.tick", keys: [" "] },
@@ -59,6 +64,11 @@ export const descriptions = table({
   find: { label: "descriptions.keys.find", keys: ["ctrl+f", "ctrl+k"] },
   lines: { label: "descriptions.keys.lines", keys: ["ctrl+1"] },
   cards: { label: "descriptions.keys.cards", keys: ["ctrl+2"] },
+});
+
+/** The cards of the Descriptions tab, while the grid has the focus; in Lines the keys that pick are the table's own. */
+export const descriptionCards = table({
+  selectAll: { label: "help.all", keys: ["ctrl+a"] },
 });
 
 /** Reading in the Descriptions tab (board 239): Left and Right walk the list, F2 edits, Ctrl+Enter saves and goes on, Enter opens the viewer, Escape goes back. */

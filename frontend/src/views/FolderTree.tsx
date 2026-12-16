@@ -13,6 +13,7 @@ import type { DirNode } from "../api";
 import * as fi from "../folderimport";
 import { t, textFor } from "../i18n";
 import { listsCollection } from "../filter";
+import { enabled, handle, run } from "../commands";
 import { commandFor } from "../keymap";
 import * as nsfw from "../nsfw";
 import * as s from "../state";
@@ -158,17 +159,24 @@ export function FolderTree({ roots }: FolderTreeProps): JSX.Element {
   );
 }
 
+handle("treeRow", {
+  rename: {
+    run: ({ node, key }) =>
+      rn.start({ kind: "dir", id: node.id, parent: node.parent, name: node.name, where: "tree", place: key }),
+    enabled: ({ node }) => node.parent !== 0, // a drive has no name to change
+  },
+});
+
 /** Shift N on a folder of the tree marks it NSFW or takes its mark off (board 232); F2 on one, not a drive: its name becomes a field in its row. */
 function onTreeKey(event: KeyboardEvent, row: TreeRow<DirNode>, locked: boolean): void {
-  const { node } = row;
-  if (!locked && commandFor("tree", event) === "nsfw") {
+  if (locked) return;
+  if (commandFor("tree", event) === "nsfw") {
     event.preventDefault(); // before the type-ahead takes the N
-    void nsfw.toggleDirs([node]);
-    return;
+    void nsfw.toggleDirs([row.node]);
+  } else if (commandFor("treeRow", event) === "rename" && enabled("treeRow", "rename", row)) {
+    event.preventDefault();
+    run("treeRow", "rename", row);
   }
-  if (event.key !== "F2" || event.ctrlKey || event.altKey || event.shiftKey || locked || node.parent === 0) return;
-  event.preventDefault();
-  rn.start({ kind: "dir", id: node.id, parent: node.parent, name: node.name, where: "tree", place: row.key });
 }
 
 export interface RenamingLineProps {
