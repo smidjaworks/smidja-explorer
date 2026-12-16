@@ -23,6 +23,8 @@
     { "do": "keys", "keys": ["esc"], "label": "back to the folder" },
     { "do": "pause", "for": "1s" },
     { "do": "shot", "file": "back" },
+    { "do": "invoke", "name": "Settings", "role": "button", "label": "Settings again" },
+    { "do": "pause", "for": "1s" },
     { "do": "invoke", "name": "Appearance" },
     { "do": "pause", "for": "1s" },
     { "do": "invoke", "name": "Compact", "role": "radio" },
