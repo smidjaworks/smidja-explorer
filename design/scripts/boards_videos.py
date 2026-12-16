@@ -174,11 +174,11 @@ def settings_body():
 
 def write(out):
     board(out, "UiVideoTiles", "Videos in the grid: the length, the preview on hover, Video under Medium", 1600, OWNER,
-          "2026-12-16: how a video looks in the grid (ADR 0082), to agree", grid_body)
+          "2026-12-16: how a video looks in the grid (ADR 0082), agreed with the recommendations", grid_body, tone="ok", state="Agreed, not built")
     board(out, "UiVideoViewer", "A video in the viewer, until the app plays it", 1000, OWNER,
-          "2026-12-16: the viewer on a video before it has a player (ADR 0082), to agree", viewer_body)
+          "2026-12-16: the viewer on a video before it has a player (ADR 0082), agreed with the recommendations", viewer_body, tone="ok", state="Agreed, not built")
     board(out, "UiVideoSupport", "Settings: video support, ffmpeg found or downloaded", 820, OWNER,
-          "2026-12-16: where ffmpeg comes from, and the download as an option (ADR 0082), to agree", settings_body)
+          "2026-12-16: where ffmpeg comes from, and the download as an option (ADR 0082), agreed with the recommendations", settings_body, tone="ok", state="Agreed, not built")
 
 
 if __name__ == "__main__":
