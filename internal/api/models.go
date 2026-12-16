@@ -149,6 +149,23 @@ type Model struct {
 	InTheWay string `json:"inTheWay"`
 }
 
+// VideoDownload is the ffmpeg the app fetches for the videos (ADR 0082, board
+// 255), which is not among the models. models.changed is sent for it too.
+type VideoDownload struct {
+	ID         string `json:"id"` // "" where there is none for this system
+	Name       string `json:"name"`
+	Version    string `json:"version"`
+	SizeBytes  int64  `json:"sizeBytes"` // of the download
+	DiskBytes  int64  `json:"diskBytes"` // once installed
+	LicenceKey string `json:"licenceKey"`
+	Page       string `json:"page"`   // where it comes from
+	Dir        string `json:"dir"`    // its folder; "" while it is only offered
+	State      string `json:"state"`  // as Model.State
+	Detail     string `json:"detail"` // as Model.Detail
+	Done       int64  `json:"done"`
+	Total      int64  `json:"total"`
+}
+
 // ModelFile is one download of an entry, for getting it by hand.
 type ModelFile struct {
 	Name   string `json:"name"` // under the entry's Folder, with forward slashes
@@ -258,6 +275,10 @@ type ModelAPI interface {
 	// Retry: "Try again" or "Download again".
 	Retry(id string) error
 	Remove(id string) (ModelRemoval, error)
+	// VideoPack is the ffmpeg the app fetches for the videos; Download,
+	// Retry and Remove take its ID. CancelVideoPack gives up its download.
+	VideoPack() (VideoDownload, error)
+	CancelVideoPack() error
 	Select(role, id string) error
 	MoveFolder(path string) (ModelsMove, error)
 	// CheckForModels fetches the catalogue's updates, at most once a day.

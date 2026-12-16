@@ -44,6 +44,9 @@ type StandIn struct {
 	// Metadata is the original's own, read by the adapter, which the probe
 	// keeps in place of the stand-in's (a raw's EXIF).
 	Metadata map[string]string
+	// Video is what was read of a video, whose frame this is; nil for an
+	// image.
+	Video *c.VideoProbe
 }
 
 // StandIns makes and keeps the stand-ins. The zero value is not usable;
@@ -57,6 +60,8 @@ type StandIns struct {
 	// of a file whose format is one's. Set before the first Take; nil has
 	// none.
 	Kept *previews.Store
+
+	videos videoReader // makes the frames of the videos (videos.go)
 
 	mu     sync.Mutex
 	made   map[string]*standInEntry // by name: file, size, time and adapter
@@ -87,13 +92,13 @@ func NewStandIns(dataDir string, files c.Files) *StandIns {
 }
 
 // Reads says whether the file at path is read through a stand-in: one an
-// adapter makes, or the picture an extension made.
+// adapter makes, the picture an extension made, or a video's frame.
 func (s *StandIns) Reads(path string) bool {
 	if s == nil {
 		return false
 	}
 	_, ok := formats.App().Adapter(path)
-	return ok || formats.App().Owner(path) != ""
+	return ok || formats.App().Owner(path) != "" || formats.App().Framed(path)
 }
 
 // Take returns the stand-in of file id at path, making it or joining the
@@ -116,6 +121,9 @@ func (s *StandIns) Take(ctx context.Context, id c.FileID, path string) (StandIn,
 // joinFor joins the making of the file's stand-in, and makes it when no
 // one makes it yet.
 func (s *StandIns) joinFor(ctx context.Context, id c.FileID, path string) (*standInEntry, error) {
+	if formats.App().Framed(path) {
+		return s.joinFrame(ctx, id, path)
+	}
 	a, ok := formats.App().Adapter(path)
 	if !ok {
 		return nil, &c.WorkerError{Code: c.ErrUnsupported, Message: "no stand-in adapter reads this file"}
@@ -129,14 +137,15 @@ func (s *StandIns) joinFor(ctx context.Context, id c.FileID, path string) (*stan
 	if err != nil {
 		return nil, standInError(err)
 	}
-	key := standInName(id, info, a)
+	key := standInName(id, info, a.Name(), a.Version())
 	e, mine, err := s.join(key)
 	if err != nil {
 		return nil, err
 	}
 	if mine {
 		// Not stopped by the caller: the others that joined want it too.
-		s.make(context.WithoutCancel(ctx), key, e, a, file, info.Size())
+		life := context.WithoutCancel(ctx)
+		s.make(key, e, func() (StandIn, int64, error) { return s.extract(life, key, a, file, info.Size()) })
 	}
 	return e, nil
 }
@@ -176,11 +185,11 @@ func (k *Thumbwork) HeldStandIns() *StandIns {
 	return k.Thumbs.StandIns
 }
 
-// standInName names a stand-in by the file, its state and the adapter, so
-// a changed file or a better adapter makes another.
-func standInName(id c.FileID, info fs.FileInfo, a standin.Adapter) string {
+// standInName names a stand-in by the file, its state and the adapter's name
+// and version, so a changed file or a better adapter makes another.
+func standInName(id c.FileID, info fs.FileInfo, adapter string, version int) string {
 	return fmt.Sprintf("%d-%s-%s-%s%d", id, strconv.FormatInt(info.Size(), 36),
-		strconv.FormatInt(info.ModTime().UnixNano(), 36), a.Name(), a.Version())
+		strconv.FormatInt(info.ModTime().UnixNano(), 36), adapter, version)
 }
 
 // join returns the entry of key, counting the caller in; mine says the
@@ -200,22 +209,29 @@ func (s *StandIns) join(key string) (e *standInEntry, mine bool, err error) {
 	return e, true, nil
 }
 
-// make extracts the stand-in and writes its file. One that failed leaves
-// the map, so a later call tries again.
-func (s *StandIns) make(ctx context.Context, key string, e *standInEntry, a standin.Adapter, r io.ReadSeeker, size int64) {
-	defer close(e.ready)
+// extract has the adapter make the stand-in of the file r of size bytes,
+// writes it and gives it with its size on disk.
+func (s *StandIns) extract(ctx context.Context, key string, a standin.Adapter, r io.ReadSeeker, size int64) (StandIn, int64, error) {
 	pic, err := standin.Extract(ctx, a, readerAt(r), size)
-	var path string
-	if err == nil {
-		path, err = base.WriteStandIn(s.dir, key+pictureExt(pic.Data), pic.Data)
+	if err != nil {
+		return StandIn{}, 0, err
 	}
+	path, err := base.WriteStandIn(s.dir, key+pictureExt(pic.Data), pic.Data)
+	in := StandIn{Path: path, Format: a.Name(), Size: size, About: pic.About, Metadata: pic.Metadata}
+	return in, int64(len(pic.Data)), err
+}
+
+// make has one stand-in made and keeps it with its size on disk. One that
+// failed leaves the map, so a later call tries again.
+func (s *StandIns) make(key string, e *standInEntry, making func() (StandIn, int64, error)) {
+	defer close(e.ready)
+	in, size, err := making()
 	s.mu.Lock()
 	if err != nil {
 		e.err = standInError(err)
 		delete(s.made, key)
 	} else {
-		e.in = StandIn{Path: path, Format: a.Name(), Size: size, About: pic.About, Metadata: pic.Metadata}
-		e.size = int64(len(pic.Data))
+		e.in, e.size = in, size
 		s.bytes += e.size
 	}
 	s.mu.Unlock()

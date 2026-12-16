@@ -38,6 +38,9 @@ export const previewUrl = (id: number, version: string): string => `/preview/${i
 export const mayYetAnimate = (r: Pick<FileRow, "name" | "width" | "kind">): boolean =>
   r.kind === "image" && r.width === 0 && /\.(gif|webp)$/i.test(r.name);
 
+/** A video whose row was read before the file was: its length is known only once its thumbnail was made (ADR 0082). */
+export const mayYetHaveLength = (r: Pick<FileRow, "width" | "kind">): boolean => r.kind === "video" && r.width === 0;
+
 const failed = signal<ReadonlySet<string>>(new Set());
 
 /** Every address that failed to load, so a tile that reads it is drawn again when one is added. */
@@ -97,7 +100,7 @@ export function pictureUrl(
   failures: ReadonlySet<string> = failed.value,
   large = false,
 ): string | undefined {
-  if (r.kind !== "image") return undefined;
+  if (r.kind === "video" ? !r.thumbV : r.kind !== "image") return undefined; // a video's own bytes are no picture
   const url = r.thumbV ? thumbUrl(r.id, r.thumbV, large) : r.previewed ? undefined : fileUrl(r.id);
   return url !== undefined && failures.has(url) ? undefined : url;
 }

@@ -2,7 +2,7 @@
 
 The plan of [ADR 0082](../adr/0082-video-thumbnails-playing-and-hover.md) §1, §3 and §4, read against the code on 2026-12-16. Boards 253 (canvas page Browse), 254 (Viewer) and 255 (Settings), agreed 2026-12-16 with every recommendation on them. Playing videos (0082 §2), file groups and subtitles (0083) are not part of it.
 
-Nothing is built yet. Each step is one branch in its own worktree and one merge into `main`, with `wails3 task fmt`, `lint`, `build` and `test` passing, and leaves the app whole: until step 3 no video looks different, and the download comes last.
+All six steps are built. The app is not released with them before the patent question is read (step 6).
 
 | Step | What | Seen by the owner |
 |---|---|---|
@@ -11,7 +11,7 @@ Nothing is built yet. Each step is one branch in its own worktree and one merge 
 | 3 | Tiles, the viewer and the settings' row | board 253 frames 1 and 3, board 254, board 255 frame 2 |
 | 4 | Video as a medium | board 253 frame 4 |
 | 5 | The preview on hover | board 253 frames 2 and 5 |
-| 6 | The download from BtbN | board 255, the rest |
+| 6 | The download | board 255, the rest |
 
 ## What shapes it
 
@@ -22,16 +22,16 @@ Nothing is built yet. Each step is one branch in its own worktree and one merge 
 
 ## 1. `internal/video`
 
-A package of its own, pure but for the runner it is given. It imports `contracts` alone.
+A package of its own, pure but for the runner it is given. It imports `contracts` and the names of programs alone.
 
 - `Tool{FFmpeg, FFprobe, Version, Source}`; `Find(programs, packDir)`: the pack's folder first, then `PATH`. Both programs are needed. The Windows Store's stand-in is refused, and the version is read once with `-version`.
 - `Probe(ctx, path) (Info, error)`: `ffprobe -of json` for the length, the size, the rotation, the shape of a pixel and which stream is the picture. A cover (`attached_pic`) is no picture.
 - `Frame(ctx, path, info, to) error`: one JPEG at a tenth of the length, and at 0 when that gives nothing (a video of one frame).
-- `Preview(ctx, path, info, size, to) error`: the animated WebP of step 5; written here, so all of ffmpeg's arguments are in one place.
+- `Moments(ctx, path, info, size, dir)` and its `Join(ctx, quality)`: the animated WebP of step 5; written here, so all of ffmpeg's arguments are in one place. The moments are read one run at a time into small raw files, then joined, so a smaller copy is joined again without reading the video again.
 - Each run through `Programs.StartInJob`: two threads, a memory cap, one process, `-nostdin`, `-protocol_whitelist file`, the name as `file:…`; stopped when `ctx` ends. The output goes to a file, as the job joins stdout and stderr. For `ffprobe`, `-v quiet` leaves only the JSON.
 - Errors as the worker's codes: `no_preview` (sound alone), `decode_failed` (damaged, or no video at all), `not_found`.
 
-The memory cap starts at 2 GB and is checked on a 4K HEVC file before it is kept.
+The memory cap is 2 GB: generated HEVC clips of 4K and 8K, 10 bits, gave their frame and preview under it.
 
 **Tests**: arguments and the JSON read, with a fake runner; the JSON of rotated, cover, sound-only and empty files kept as small golden files. A test with the real ffmpeg on clips it makes itself, skipped when there is none.
 
@@ -43,8 +43,8 @@ The memory cap starts at 2 GB and is checked on a 4K HEVC file before it is kept
 - `Thumbs.Version` takes a video while there is a tool. It adds `-video1`, the number of our own recipe, not ffmpeg's version: a new ffmpeg must not make every thumbnail again.
 - `Thumbs.make` asks the worker for no probe of a video. `keepVideoProbe` stores what `ffprobe` said; the palette (`Coloured`) and the layout (`Greyed`) are not called.
 - `Queue` and `Refill` take images and videos. Their jobs are the same `JobThumbnail`, in the same order, at most two ffmpeg at once.
-- **When ffmpeg appears or goes** (start, and after the download): `UseVideoTool` sets it, forgets the refusals of this run, has the failed videos tried again once per tool (`RetryFailedByExtension`, as `SweepStandIns`), and queues the library folders.
-- `api.FileRow` gets `videoMs`, and `undrawn` gets its reasons for a video: `no_tool`, `waiting`, `unreadable`, `no_picture`.
+- **When ffmpeg appears or goes** (start, and after the download): `UseVideoTool` sets it, forgets the refusals of this run, has the failed videos tried again once per tool (the failed jobs alone: `RetryFailedByExtension` would have every video read again), and queues the library folders.
+- `api.FileRow` gets `videoMs`, and `undrawn` gets its reasons for a video: `no_tool`, `unreadable`, `none`.
 
 **Tests**: a hash made before the probe is kept; no job without a tool, and jobs once there is one; a video never in `Drawn()`, the duplicates by likeness, the palettes or the describe jobs; a damaged one fails once; a changed file is read again.
 
@@ -53,7 +53,7 @@ The memory cap starts at 2 GB and is checked on a 4K HEVC file before it is kept
 - `picture.ts`: a video with `thumbV` has a picture; `fileUrl` is never used for one.
 - `GridView.tsx`: the length as the badge, `formatLength` in `i18n/format.ts`. It stands where the GIF badge does, so a sequence's step or a search's fit still goes before it. The tooltip carries the reason of a plain tile.
 - `ViewerStage.tsx`: a `VideoStill` for a video, before the image's path: the large thumbnail, Open with the default program, and board 254's four states. Turn, zoom, faces and colours are not offered; File gets Length.
-- Settings › Thumbnails: the row Video support, what is in use and its version. The Download buttons come with step 6; until then the row of a computer without ffmpeg says to install it.
+- Settings › Thumbnails: the row Video support, what is in use and its version.
 - English and Czech texts; the guide's page on thumbnails.
 
 **Looked at** in the built app, on generated videos; the owner looks at their own.
@@ -72,7 +72,7 @@ The memory cap starts at 2 GB and is checked on a 4K HEVC file before it is kept
 - A file whose preview fails keeps its still and is not asked again until the folder is opened again, as an animation.
 - The setting `playVideos`, on by default, beside `playAnimations`; disabled while there is no ffmpeg. `animationProps` asks the one that fits the file.
 
-**Each moment starts at the keyframe before it** (`-noaccurate_seek`, with `-t 1` on the input), not at its exact second, which nobody can tell in a preview. Measured on 2026-12-16 on five real videos of the owner's, in a script and not the app, at the app's default size of 384 with two threads; every file gave a preview:
+**In a video longer than a minute each moment starts at the keyframe before it** (`-noaccurate_seek`), not at its exact second, which nobody can tell in a preview. A shorter one is read at the exact second: keyframes are often ten seconds apart, so its moments could all start at the same one and show the same second, as the live check's 8-second clip did; there is little of it to read. Measured on 2026-12-16 on five real videos of the owner's, in a script and not the app, at the app's default size of 384 with two threads; every file gave a preview:
 
 | File | Frame | Four moments, exact | Four moments, from keyframes | Memory | Preview |
 |---|---|---|---|---|---|
@@ -82,19 +82,22 @@ The memory cap starts at 2 GB and is checked on a 4K HEVC file before it is kept
 | 4 | 0.2 s | 1.1 s | 0.5 s | 0.2 GB | 220 KB |
 | 5 | 2.7 s | 10.5 s | 2.2 s | 1.2 GB | 305 KB |
 
-So four moments stay. The memory is for four inputs open at once; a moment at a time took 0.1 to 0.35 GB in each run, but joining them failed in the script and is not solved. To try in step 1, as it would leave more room under the cap. The files were probably in the disk's cache; a first read from a slow drive takes longer.
+So four moments stay. The memory is for four inputs open at once; a moment at a time took 0.1 to 0.35 GB in each run, which is how it is built: each moment's clock starts at its keyframe, without which the joining failed. The files were probably in the disk's cache; a first read from a slow drive takes longer.
 
 ## 6. The download
 
-- A catalogue entry with the role `runtime:ffmpeg`, system `windows`: BtbN's last build of a month (`n8.1`, `win64-lgpl-shared`), the two programs, their libraries and the licence, each pinned by size and SHA-256. The catalogue's own updates can move the pin later without a new version of the app; today they are off.
-- The places that know two runtimes learn the third: `IsRuntime`, `rolesValid`, `layout.go`, `install.go`. **`recheckAfter` must not check every model again after it**, which it does now for any runtime but llama-server. It is kept off the Models screen, as it needs no NVIDIA card.
-- The folder is checked before ffmpeg is first run in a session, as the GPU pack is.
-- Board 255's frames 1 and 3 to 7. Removing the folder is what the manager does for a runtime; the pictures stay.
-- `THIRD-PARTY-NOTICES.md`, `docs/build.md`, `docs/models.md`, the guide and the site's privacy page. The pin's age goes in the release steps: BtbN keeps a month's build for two years.
-- **Not released before the patent question is read** (0082 §1). The step can be built and merged before that.
+- A catalogue entry with the role `runtime:ffmpeg`, system `windows`: the last build of November 2026 (`n8.1.3`, `win64-lgpl-shared`) of FFmpeg-Builds, BtbN's repository, which moved from `BtbN/` to the organisation `FFmpeg-Builds` in November 2026 and answers under both names. The two programs, their libraries and the licence, each pinned by size and SHA-256. A new pin comes only with a new version of the app: a fetched catalogue may not change a runtime ([ADR 0047](../adr/0047-phase-4-fast-models.md) §16).
+- The places that knew two runtimes know the third: `IsRuntime`, `layout.go`, `install.go`. No model is checked again after it, it needs no NVIDIA card, and it is kept off the Models screen: `modelmanager/videopack.go` gives it to the settings' row.
+- The folder is checked whenever ffmpeg is looked for (at the start, after a download, a removal or a move of the models), as the GPU pack is before it is loaded; one changed file and none of it is run.
+- Before its files move or go, no new video is read and those being read are waited for (`LetVideoToolGo`), since a running program cannot be moved. Then ffmpeg is looked for again: the one on `PATH` may be there.
+- Cancel keeps nothing of what came; a download stopped by the network, a full drive or the models folder keeps its part, and Try again goes on from it.
+- Board 255's frames 1 and 3 to 8. Removing the folder is what the manager does for a runtime; the pictures stay.
+- `THIRD-PARTY-NOTICES.md`, `docs/build.md`, `docs/models.md`, the guide and the site's privacy page. The pin's age is in the release steps ([ADR 0058](../adr/0058-release-installer-updates-and-languages.md)): a month's last build is kept for two years.
+- **Not released before the patent question is read** (0082 §1).
 
 ## Open
 
+- **A newer pin for those who have the old one.** The row shows the installed download; a new version of the app with a newer pin replaces it only after Remove and Download. An Update on the row needs a frame on board 255, when the pin first moves.
 - **The owner's sample videos are private and stay on their computer** (the owner, 2026-12-16): nothing made from them is committed, uploaded or shown to an assistant, nor are their names or details; only anonymous numbers are noted. Screens are checked on generated videos, and the owner looks at the real ones.
 - The time limit: 30 seconds, as every thumbnail. A disk that has to spin up may pass it; the job is then tried again later.
 - Other systems: `StartInJob` is not written for them, so videos keep plain tiles there.

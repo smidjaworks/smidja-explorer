@@ -24,7 +24,7 @@ import (
 // are listed. A copy that fails leaves the old folder in use.
 
 // subfolders are what the app keeps in the models folder: one list with
-// the uninstaller's, so a move refuses, carries and leaves the same three.
+// the uninstaller's, so a move refuses, carries and leaves the same ones.
 var subfolders = models.OwnFolders
 
 // MoveFolder makes to the models folder, taking what is installed along.
@@ -112,6 +112,7 @@ func (m *Manager) endMove() {
 	m.moving = false
 	m.mu.Unlock()
 	m.changed("")
+	m.videosMoved()
 	m.pump(m.baseCtx)
 }
 
@@ -218,8 +219,12 @@ func (m *Manager) copyChecked(f models.OwnFile, from, to string) error {
 var errCopyDiffers = errors.New("its SHA-256 differs")
 
 // stopWorker restarts the worker without the runtime, so it holds no file
-// of the folder; the restart is not counted as a crash.
+// of the folder; the restart is not counted as a crash. The video pack's
+// ffmpeg is let go too, until the move has ended.
 func (m *Manager) stopWorker(ctx context.Context) error {
+	if err := m.letVideosGo(ctx); err != nil {
+		return err
+	}
 	if rt := m.runtime(); rt != nil {
 		return rt.RestartWithoutRuntime(ctx)
 	}
@@ -240,8 +245,7 @@ func (m *Manager) switchTo(ctx context.Context, to string) error {
 	return nil
 }
 
-// holdsModels says whether dir holds a models, runtime or llama-server
-// folder.
+// holdsModels says whether dir holds one of the app's folders.
 func holdsModels(dir string) bool {
 	return len(existingSubfolders(dir)) > 0
 }

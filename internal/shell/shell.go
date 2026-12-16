@@ -343,6 +343,9 @@ func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core, gov *a
 			logger.Error("the models in their roles", "err", err)
 		}
 	}
+	mgr.StopVideos = core.StopVideos
+	mgr.VideosChanged = core.LookForVideoTool
+	core.VideoDir = mgr.VideoDir
 	mgr.UseDataFolder(context.Background(), sh.dataDir)
 	sh.host.CheckPack = mgr.VerifyPack
 	sh.host.Pack = func() (contracts.LoadRuntimeParams, bool) { return mgr.RuntimeParams(context.Background()) }
@@ -675,6 +678,7 @@ func (sh *shell) start() {
 		logger.Error("no job was made for kinds the plan of the jobs names", "kinds", missing)
 	}
 	sh.core.Runner.Start()
+	sh.core.LookForVideoTool()
 	sh.core.Importing.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
 	sh.startTray()
 	sh.startAssistants()

@@ -27,7 +27,8 @@ function withSetting(playAnimations: boolean | undefined): void {
   info.value = { ...info.value, settings: { ...info.value?.settings, ...settings } } as typeof info.value;
 }
 
-const gif = { id: 7, animMs: 700, thumbV: "v1" };
+const gif = { id: 7, kind: "image", animMs: 700, videoMs: 0, width: 64, thumbV: "v1" };
+const film = { ...gif, id: 8, kind: "video", animMs: 0, videoMs: 8_000 };
 
 describe("animations", () => {
   let stop = (): void => undefined;
@@ -70,6 +71,17 @@ describe("animations", () => {
     change(true);
     expect(animationsOn()).toBe(false);
     change(false);
+  });
+
+  it("plays a video's preview by its own setting, once it was read (board 253)", () => {
+    motion(false);
+    stop = watchMotion();
+    withSetting(false); // the animations'
+    expect(animationProps(film, true)).toMatchObject({ animation: "/anim/8?v=v1", playing: true });
+    expect(animationProps({ ...film, videoMs: 0 }, true)).toEqual({});
+    expect(animationProps({ ...film, width: 0 }, true)).toEqual({});
+    info.value = { ...info.value, settings: { ...info.value?.settings, playVideos: false } } as typeof info.value;
+    expect(animationProps(film, true)).toEqual({});
   });
 
   it("does not ask again for an animation that failed, until the folder is opened again", () => {

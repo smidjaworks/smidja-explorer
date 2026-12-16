@@ -59,6 +59,9 @@ type Settings struct {
 	// pointer and at the cursor (ADR 0068, board 150). On until the owner
 	// turns it off; off, the tile keeps its still and its badge.
 	PlayAnimations bool `json:"playAnimations"`
+	// PlayVideos plays a short silent preview of a video on its tile in the
+	// same way (ADR 0082 §3, board 253). On until the owner turns it off.
+	PlayVideos bool `json:"playVideos"`
 	// SuggestedSequences shows a suggested sequence's step on the tiles
 	// too, not only a confirmed one's (ADR 0061, board 117 D5). Off until
 	// the owner turns it on.
@@ -294,6 +297,22 @@ type ThumbCleanup struct {
 	Bytes   int64 `json:"bytes"`  // the room they took in thumbs.db
 }
 
+// Where the ffmpeg that reads the videos comes from (VideoSupport.Source).
+const (
+	VideoLooking = "looking" // not looked for yet in this run
+	VideoNone    = "none"    // none is on this computer
+	VideoPack    = "pack"    // the one the app downloaded
+	VideoPath    = "path"    // the one installed on this computer
+)
+
+// VideoSupport is the ffmpeg that gives the videos their pictures (ADR
+// 0082, board 255), and the payload of video.support, sent when it changes.
+type VideoSupport struct {
+	Rev
+	Source  string `json:"source"`
+	Version string `json:"version"` // its release, "8.0.1"; "" for none
+}
+
 // How far the walk of a library folder is.
 const (
 	ScanWaiting  = "waiting"  // queued behind another folder
@@ -421,6 +440,8 @@ type SettingsAPI interface {
 	ThumbCleanup() (ThumbCleanup, error)
 	// CleanUpThumbs runs the clean-up now, in the background.
 	CleanUpThumbs() error
+	// VideoSupport is the ffmpeg the videos are read with now.
+	VideoSupport() (VideoSupport, error)
 	// SetStartWithWindows has the app start with Windows, in the tray, or
 	// not (ADR 0040).
 	SetStartWithWindows(on bool) error

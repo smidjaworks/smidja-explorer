@@ -5,6 +5,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/thumbwork"
+	"reflib/internal/video"
 
 	c "reflib/internal/contracts"
 )
@@ -35,6 +36,44 @@ func (k *Core) StartThumbWork(store c.ThumbStore, host *WorkerHost, files c.File
 	host.Changed = b.Kick
 	k.UseBacklog(b)
 	return b
+}
+
+// VideoSupport is the ffmpeg the videos are read with now.
+func (s *SettingsService) VideoSupport() (api.VideoSupport, error) {
+	return s.core.VideoSupport(), nil
+}
+
+// LookForVideoTool finds ffmpeg, the app's own in VideoDir or the one on
+// this computer, in the background, and has the videos read by it (ADR
+// 0082). Call it at the start, once the jobs run, and when the app's own
+// came, went or moved.
+func (k *Core) LookForVideoTool() {
+	k.Life.Go(func(ctx context.Context) {
+		k.videoLook.Lock()
+		defer k.videoLook.Unlock()
+		own := ""
+		if k.VideoDir != nil {
+			own = k.VideoDir(ctx)
+		}
+		tool, err := video.Find(ctx, k.Plat, own)
+		if err != nil {
+			logger.Info("videos get no thumbnails", "err", err)
+			err = k.UseVideoTool(ctx, nil, api.VideoSupport{Source: api.VideoNone})
+		} else {
+			err = k.UseVideoTool(ctx, tool, api.VideoSupport{Source: string(tool.Source), Version: tool.Release()})
+		}
+		if err != nil && ctx.Err() == nil {
+			logger.Error("have the videos read", "err", err)
+		}
+	})
+}
+
+// StopVideos has no video read until ffmpeg is looked for again, so the
+// app's own can be moved or removed.
+func (k *Core) StopVideos(ctx context.Context) error {
+	k.videoLook.Lock() // a look under way runs its programs
+	defer k.videoLook.Unlock()
+	return k.LetVideoToolGo(ctx)
 }
 
 // UseAnimationSweep has the runner run the sweep of the animations at the

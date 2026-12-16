@@ -31,6 +31,7 @@ const (
 	EvLibraryScan     = "library.scan"      // ScanStatus
 	EvTransfer        = "transfer.progress" // Transfer
 	EvThumbsCleanup   = "thumbs.cleanup"    // ThumbCleanup
+	EvVideoSupport    = "video.support"     // VideoSupport
 )
 
 // Every event payload embeds Rev. It goes up by one per emitted event of that

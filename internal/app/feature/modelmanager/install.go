@@ -197,6 +197,10 @@ func (m *Manager) finish(ctx context.Context, id string, e models.CatalogueEntry
 			return err
 		}
 		m.setState(ctx, id, c.ModelReady, "")
+		if e.ForVideos() {
+			m.videosMoved()
+			return nil // no model runs on it
+		}
 		m.recheckAfter(ctx, e)
 		return nil
 	}
@@ -259,7 +263,7 @@ func (m *Manager) fetchAll(ctx context.Context, id string, e models.CatalogueEnt
 	prog := m.newProgress(ctx, id, e.Size())
 	defer prog.flush()
 	for _, f := range e.Files {
-		d := &fetch.Fetcher{Client: m.http, Progress: func(n int64) { prog.at(n) }, StallTimer: m.stallTimer, Sent: m.sentDownload}
+		d := &fetch.Fetcher{Client: m.http, Progress: func(n int64) { prog.at(n, n >= f.Size) }, StallTimer: m.stallTimer, Sent: m.sentDownload}
 		var err error
 		switch {
 		case len(f.Extract) > 0:
@@ -351,12 +355,14 @@ func (m *Manager) newProgress(ctx context.Context, id string, total int64) *prog
 	return &progress{m: m, ctx: context.WithoutCancel(ctx), id: id, total: total}
 }
 
-// at is the bytes of the file being fetched.
-func (p *progress) at(n int64) {
+// at is the bytes of the file being fetched; with its last one, whole, they
+// are stored and sent at once, as unpacking and checking it can take longer
+// than fetching it did.
+func (p *progress) at(n int64, whole bool) {
 	p.mu.Lock()
 	p.now = p.base + n
 	now := p.m.clock()
-	save, send := now.Sub(p.saved) >= p.m.saveEvery, now.Sub(p.hit) >= p.m.emitEvery
+	save, send := whole || now.Sub(p.saved) >= p.m.saveEvery, whole || now.Sub(p.hit) >= p.m.emitEvery
 	if save {
 		p.saved = now
 	}
@@ -442,10 +448,10 @@ func fetchable(f models.File) fetch.File {
 
 // featuresFor refuses an entry while the model features are off on this
 // computer, unless the owner's own server runs it: a model llama-server
-// runs needs no card here then (board 175).
+// runs needs no card here then (board 175). The video pack never needs one.
 func (m *Manager) featuresFor(e models.CatalogueEntry) error {
 	f := m.Features()
-	if f.On || (e.Served() && m.ownServer()) {
+	if f.On || e.ForVideos() || (e.Served() && m.ownServer()) {
 		return nil
 	}
 	return errFeaturesOff(f)

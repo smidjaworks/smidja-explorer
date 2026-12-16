@@ -143,6 +143,7 @@ const (
 	ReasonTagLinkRefused     = "tag_link_refused"      // values: url; a tag's link is an http or https address, at most ten (board 111)
 	ReasonTagNotCharacter    = "tag_not_character"     // only a character has a series
 	ReasonTagNotSeries       = "tag_not_series"        // values: name; a character's parent must be a series
+	ReasonMediumVideo        = "medium_video"          // a video takes no other medium (ADR 0082 §4)
 	ReasonTagNotMedium       = "tag_not_medium"        // values: name; only a tag of the medium kind is a file's medium (board 104)
 	ReasonTagMergeSelf       = "tag_merge_self"        // a tag cannot be merged into itself
 	ReasonAliasEmpty         = "alias_empty"           // an alias needs more than spaces, '#' and '_'

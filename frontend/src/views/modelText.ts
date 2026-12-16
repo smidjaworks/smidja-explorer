@@ -229,6 +229,7 @@ const SUMMARIES = [
   "models.licence.apache2",
   "models.licence.mit",
   "models.licence.mitModel",
+  "models.licence.lgpl3",
   "models.licence.nvidiaCuda",
   "models.licence.nvidiaCudnn",
 ] as const;

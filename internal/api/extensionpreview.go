@@ -6,12 +6,13 @@ import "context"
 // the formats it makes the pictures of, how far it is with each, and why
 // one was not given to it.
 
-// Why a file has no picture from the extension that draws its format
-// (FileRow.Undrawn).
+// Why a file has no picture from the extension that draws its format, or a
+// video no frame (FileRow.Undrawn).
 const (
 	UndrawnWaiting    = "waiting"    // not asked about as the file is now
 	UndrawnNone       = "none"       // asked: the file holds no picture
 	UndrawnUnreadable = "unreadable" // asked: the extension cannot read it
+	UndrawnNoTool     = "no_tool"    // a video, and no ffmpeg is there (ADR 0082)
 )
 
 // ExtensionFormat is one format an extension's manifest says it draws.

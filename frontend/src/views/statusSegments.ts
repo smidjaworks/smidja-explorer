@@ -18,7 +18,7 @@ import { openSettingsAt } from "../tabs";
 import * as updates from "../updates";
 import type { IconName, Tone } from "../ui";
 import { workerTone } from "../workertone";
-import { cardName } from "./linesText";
+import { cardName, ofText } from "./linesText";
 
 /** A segment before it is given its press: its words, its tone and the section it opens. */
 export interface Segment {
@@ -34,8 +34,7 @@ export interface Segment {
 }
 
 /** "380 of 2,410", or nothing while the line has no total. */
-const countOf = (l: api.JobStatus): string | undefined =>
-  l.total > 0 ? t("lines.count.of", { done: l.done, total: l.total }) : undefined;
+const countOf = (l: api.JobStatus): string | undefined => (l.total > 0 ? ofText(l) : undefined);
 
 /** The first working line of the groups, in their order. */
 function workingIn(ids: readonly lines.GroupId[]): api.JobStatus | null {

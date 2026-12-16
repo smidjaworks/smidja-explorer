@@ -78,8 +78,12 @@ func (t *Thumbs) HasPicture(f c.File) bool {
 
 // Drawn is the extension that makes the pictures of files of f's format,
 // "" for none, and why f has none of it now (api.UndrawnWaiting, ...), ""
-// when it has one.
+// when it has one. A video is the app's: by is "", and undrawn why it has
+// no frame.
 func (t *Thumbs) Drawn(f c.File) (by, undrawn string) {
+	if t != nil && isVideo(f) {
+		return "", t.unframed(f)
+	}
 	owner := formats.App().Owner(f.Name)
 	if owner == "" {
 		return "", ""

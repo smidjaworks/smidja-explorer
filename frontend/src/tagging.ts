@@ -164,6 +164,12 @@ export async function add(files: readonly number[], tag: api.Tag | string): Prom
   return true;
 }
 
+/** The tags not offered for the files though they do not have them: the media, for videos alone, which take none (ADR 0082). */
+export const notFor = (files: readonly number[]): readonly number[] =>
+  files.length > 0 && files.every((f) => rows.row(f)?.kind === "video")
+    ? vocabulary.value.filter((tag) => tag.type === "medium").map((tag) => tag.id)
+    : [];
+
 /** Makes a medium the files' medium by hand, in place of what it was (board 104): one step of undo. */
 export async function setMedium(files: readonly number[], tag: number): Promise<boolean> {
   if (files.length === 0) return false;

@@ -1,0 +1,50 @@
+{
+    "programs": [
+        {
+            "streams": [
+                {
+                    "index": 0,
+                    "codec_name": "mpeg2video",
+                    "codec_type": "video",
+                    "width": 720,
+                    "height": 576,
+                    "sample_aspect_ratio": "64:45",
+                    "duration": "3.000000",
+                    "disposition": {
+
+                    },
+                    "side_data_list": [
+                        {
+
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "stream_groups": [
+
+    ],
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "mpeg2video",
+            "codec_type": "video",
+            "width": 720,
+            "height": 576,
+            "sample_aspect_ratio": "64:45",
+            "duration": "3.000000",
+            "disposition": {
+                "attached_pic": 0
+            },
+            "side_data_list": [
+                {
+
+                }
+            ]
+        }
+    ],
+    "format": {
+        "duration": "3.000000"
+    }
+}

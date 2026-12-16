@@ -2,6 +2,7 @@ package sqlitelib
 
 import (
 	"context"
+	"slices"
 
 	"github.com/uptrace/bun"
 
@@ -38,12 +39,13 @@ const unsureMediumOf = `EXISTS (SELECT 1 ` + unsureMedium + ` AND r.file_id = f.
 
 // asMedium tests the file f for one of the tags as its medium: confirmed,
 // suggested or Not sure.
-const asMedium = `(` + mediumOf + ` OR ` + unsureMediumOf + `)`
+// Never for a file whose kind (?) is its medium.
+const asMedium = `(f.kind NOT IN (?) AND (` + mediumOf + ` OR ` + unsureMediumOf + `))`
 
 // mediumArgs are the arguments of asMedium for these tags, the file being f.
 func mediumArgs(tags []c.TagID) []any {
 	return append([]any{
-		bun.List(conv.Plain(tags)), string(c.TagMedium), c.TagConfirmed, c.TagSuggested,
+		bun.List(c.OwnMediumKinds), bun.List(conv.Plain(tags)), string(c.TagMedium), c.TagConfirmed, c.TagSuggested,
 		bun.Ident("f.id"), c.TagConfirmed, string(c.TagMedium),
 	}, unsureArgs(tags, bun.Ident("r.file_id"))...)
 }
@@ -56,8 +58,19 @@ func unsureArgs(tags []c.TagID, file any) []any {
 
 // byMedia: the media the file must have one of, and those it must have none of.
 func byMedia(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
-	if len(q.Media) > 0 {
-		sel = sel.Where(asMedium, mediumArgs(q.Media)...)
+	if len(q.Media)+len(q.MediaKinds) > 0 {
+		sel = sel.WhereGroup(" AND ", func(any *bun.SelectQuery) *bun.SelectQuery {
+			if len(q.Media) > 0 {
+				any = any.WhereOr(asMedium, mediumArgs(q.Media)...)
+			}
+			if len(q.MediaKinds) > 0 {
+				any = any.WhereOr("f.kind IN (?)", bun.List(q.MediaKinds))
+			}
+			return any
+		})
+	}
+	if len(q.NoMediaKinds) > 0 {
+		sel = sel.Where("f.kind NOT IN (?)", bun.List(q.NoMediaKinds))
 	}
 	if len(q.NoMedia) > 0 {
 		sel = sel.Where("NOT "+asMedium, mediumArgs(q.NoMedia)...)
@@ -91,6 +104,7 @@ func (l *Library) CountMediaIn(ctx context.Context, q c.Query, sets [][]c.TagID)
 	if len(all) == 0 {
 		return out, nil
 	}
+	q.NoMediaKinds = append(slices.Clone(q.NoMediaKinds), c.OwnMediumKinds...)
 	sel, err := l.matching(q)
 	if err != nil {
 		return nil, err

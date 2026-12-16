@@ -50,8 +50,10 @@ export interface TagHint {
   already: number;
   /** Of Explorer's files, those the library does not have: they are left as they are. */
   left: number;
-  /** Why it is not taken: no file of Explorer's in the library, every file has it already, or a medium group of several kinds. */
-  refused?: "notInLibrary" | "allHave" | "group";
+  /** Over a medium, the videos among them, which take none and are left as they are (board 253). */
+  videos?: number;
+  /** Why it is not taken: no file of Explorer's in the library, every file has it already, a medium group of several kinds, Video, or videos alone over another medium. */
+  refused?: "notInLibrary" | "allHave" | "group" | "forVideo" | "isVideo";
 }
 
 /** What a drop on the search field would do: search with an image, or several; or why it would not. */

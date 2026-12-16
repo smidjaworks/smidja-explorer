@@ -98,6 +98,12 @@ type Query struct {
 	// not apply to them.
 	Media   []TagID
 	NoMedia []TagID
+	// MediaKinds are media decided by the kind of file, not by a tag
+	// (ADR 0082 §4): the file is of one of the Media or of one of these.
+	// NoMediaKinds are kinds it must not be of. A file of such a kind
+	// (MediaKind.OwnMedium) is in no medium by its tags, whatever tags it has.
+	MediaKinds   []MediaKind
+	NoMediaKinds []MediaKind
 	// People are the person: terms of a search (board 159, ADR 0065 §7):
 	// for each set, the file carries one of its tags confirmed, or
 	// suggested with the match by face (ProducerFaceMatch) among the
@@ -255,6 +261,11 @@ type FileStore interface {
 	// that is not marked missing is left alone. It returns the files removed.
 	RemoveMissing(ctx context.Context, ids []FileID) ([]FileID, error)
 	SetProbe(ctx context.Context, id FileID, p ProbeInfo) error
+	// SetVideoProbe marks a video read and keeps what was read of it. Its
+	// MD5 and the rest of its probe stay as they are, as SetProbe's would
+	// not: the hasher may have been there first (ADR 0082). An unknown file
+	// is ErrNoRow.
+	SetVideoProbe(ctx context.Context, id FileID, p VideoProbe) error
 	// SetDuration sets how long a file the worker has read plays, and
 	// nothing else of its probe: the sweep that reads the headers of the
 	// animations again (ADR 0068). A file not known, or not read yet, is

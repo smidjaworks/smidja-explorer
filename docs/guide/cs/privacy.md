@@ -6,7 +6,7 @@ lead: Vaše obrázky, štítky a odpovědi zůstávají ve vašem počítači. T
 version: 0.1.0
 minutes: 3
 screens: [boards 106, 206]
-translatedFrom: 4b9054c7ebcb5a474f7a654e2c4f9f7238f4e157a0e04ccdd6421f336586db32
+translatedFrom: 4861d85472690656e527a95841e895f15c61c059b25c9e58703c7b5a775ee526
 ---
 
 # Soukromí
@@ -26,6 +26,7 @@ Aplikace jde na internet jen z důvodů níže a žádný z těchto požadavků 
 ```facts
 Aktualizace | Když stisknete Zkontrolovat aktualizace, nebo jednou denně, pokud jste to zapnuli. | Zeptá se GitHubu na nejnovější vydání. Když s instalací souhlasíte, stáhne instalační program a jeho podepsané kontrolní součty.
 Modely | Když otevřete Modely (nejvýše jednou denně), stisknete Zkontrolovat nové modely nebo stáhnete model po přijetí jeho licence. | Stáhne seznam modelů a pak soubory modelu, který jste zvolili. Verze sestavená bez adresy seznamu se na něj nikdy neptá.
+Podpora videa | Když v Nastavení, Náhledy stisknete Stáhnout a potvrdíte to. | Stáhne z GitHubu ffmpeg, program, který čte videa. O vašich videích se nic neposílá.
 Obrázek z prohlížeče | Když webový prohlížeč přetáhne jen adresu obrázku. | Stáhne ten jeden obrázek z webu, na kterém je, stejně jako by to udělal prohlížeč.
 Rozšíření | Jen když je zapnuté Připojovat se k tržišti: když otevřete Objevovat nebo Aktualizace, kontrolujete nebo instalujete, nebo jednou denně, pokud jste to zapnuli. | Stáhne celý seznam každého zdroje a jeho podpis, README rozšíření, když otevřete jeho stránku, a jeho balíček, když ho instalujete. Co máte nainstalované, se neposílá.
 ```

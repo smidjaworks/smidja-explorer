@@ -41,13 +41,13 @@ var leftOut = map[string]string{
 		Settings.SaveDescriptionsView Settings.SaveNotInLibraryHidden Settings.SavePanel Settings.SaveRecentColour Settings.SaveSidebarHidden
 		Settings.SaveSidebarOrder Settings.SaveSidebarTags Settings.SaveSidebarTagsOut Settings.SaveTabs Settings.SaveTileSize
 		Settings.SetExcludePatterns Settings.AddLibraryDir Settings.RemoveLibraryDir Settings.ExcludeDir Settings.IncludeDir
-		Settings.ShowIgnoreFile Settings.PickFolder Settings.CleanUpThumbs Settings.ThumbCleanup`,
+		Settings.ShowIgnoreFile Settings.PickFolder Settings.CleanUpThumbs Settings.ThumbCleanup Settings.VideoSupport`,
 	"the copies of library.db, files of the app's own": `
 		Settings.LibraryCopies Settings.SetLibraryCopies Settings.CopyLibraryNow Settings.CopyList Settings.RestoreAtNextStart
 		Settings.CancelRestore Settings.SetCopiesFolder`,
 	"models, their files and their server: no file of the library": `
-		Model.CancelSwitch Model.CheckForModels Model.CheckMove Model.Download Model.DownloadedLicences Model.LicenceText Model.Models
-		Model.MoveFolder Model.Pause Model.Remove Model.Resume Model.Retry Model.RevealFolder Model.Select Model.SetCatalogueAddress
+		Model.CancelSwitch Model.CancelVideoPack Model.CheckForModels Model.CheckMove Model.Download Model.DownloadedLicences Model.LicenceText Model.Models
+		Model.MoveFolder Model.Pause Model.Remove Model.Resume Model.Retry Model.RevealFolder Model.Select Model.SetCatalogueAddress Model.VideoPack
 		Model.ShowModelFiles Server.CheckServer Server.Server Server.SetServer Server.SetServerKey Server.StartServer
 		Server.StartServerAgain Server.StopServer Tag.CompareTaggers Tag.CancelComparison Tag.ComparisonState Tag.ComparisonReport
 		Tag.CaptionCalibration Tag.Scoring Sequence.Learning Sequence.SetLearning Role.SetRoleRule`,

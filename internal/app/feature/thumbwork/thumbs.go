@@ -65,6 +65,7 @@ type ThumbMaker interface {
 // the file's row, the embedded metadata as evidence. The library is one.
 type ProbeStore interface {
 	SetProbe(ctx context.Context, id c.FileID, p c.ProbeInfo) error
+	SetVideoProbe(ctx context.Context, id c.FileID, p c.VideoProbe) error
 	PutEvidence(ctx context.Context, e []c.Evidence) error
 }
 
@@ -116,6 +117,7 @@ type Thumbs struct {
 
 	turns    *turns    // how many thumbnails are with the worker at once
 	previews *turns    // the lane of the previews and the animations
+	reading  *turns    // the videos read at once, each before its turn with the worker
 	runs     job.Group // the calls that make thumbnails; Close ends them
 
 	mu     sync.Mutex
@@ -155,6 +157,7 @@ func NewThumbs(store c.ThumbStore, maker ThumbMaker, probes ProbeStore, files c.
 		set:          DefaultThumbSettings,
 		turns:        newTurns(worker.MaxInFlight - previewPlaces),
 		previews:     newTurns(previewPlaces),
+		reading:      newTurns(videoPlaces),
 		making:       map[thumbKey]*thumbCall{},
 		refused:      map[thumbKey]error{},
 		probed:       map[c.FileID]string{},
@@ -178,9 +181,19 @@ func (t *Thumbs) SetSettings(s ThumbSettings) {
 
 // Version is what goes into a thumbnail's address. It is empty for a file
 // the worker cannot draw, and for one whose picture an extension has yet
-// to make (keptpreviews.go).
+// to make (keptpreviews.go). A video has one while ffmpeg is there, and
+// after it was read once: its thumbnail stays when ffmpeg goes.
 func (t *Thumbs) Version(f c.File) string {
-	if t == nil || f.Kind != c.KindImage || !formats.App().Draws(f.Name) {
+	if t == nil {
+		return ""
+	}
+	if isVideo(f) {
+		if !f.Probed && !t.readsVideos() {
+			return ""
+		}
+		return t.version(f)
+	}
+	if f.Kind != c.KindImage || !formats.App().Draws(f.Name) {
 		return ""
 	}
 	if owner := formats.App().Owner(f.Name); owner != "" {
@@ -192,8 +205,10 @@ func (t *Thumbs) Version(f c.File) string {
 }
 
 // version is the current version of a file's thumbnail.
-func (t *Thumbs) version(f c.File) string {
-	s := t.Settings()
+func (t *Thumbs) version(f c.File) string { return t.versionOf(f, t.Settings()) }
+
+// versionOf is version at the settings s.
+func (t *Thumbs) versionOf(f c.File, s ThumbSettings) string {
 	return c.ThumbVersion(f, s.Size, s.Quality) + t.sourceVersion(f)
 }
 
@@ -211,6 +226,9 @@ func (t *Thumbs) sourceVersion(f c.File) string {
 // file's pictures: its name and version, so a better adapter makes them
 // again (ADR 0056); empty for a file the worker reads itself.
 func adapterVersion(name string) string {
+	if formats.App().Framed(name) {
+		return videoVersion
+	}
 	a, ok := formats.App().Adapter(name)
 	if !ok {
 		return ""
@@ -344,12 +362,16 @@ func (t *Thumbs) probes(f c.File, size c.ThumbSize) bool {
 // that started it goes away: the image is wanted again at the next scroll.
 // life is the thumbnails' own context, which Close ends.
 func (t *Thumbs) run(life context.Context, key thumbKey, call *thumbCall, path string, probe bool) {
-	if err := t.turns.take(life); err != nil {
+	lane := t.turns
+	if formats.App().Framed(path) {
+		lane = t.reading // its turn with the worker comes once it is read
+	}
+	if err := lane.take(life); err != nil {
 		t.finish(life, key, call, path, nil, err)
 		return
 	}
 	data, err := t.make(life, key, path, probe)
-	t.turns.give()
+	lane.give()
 	t.finish(life, key, call, path, data, err)
 }
 
@@ -383,7 +405,13 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 		return nil, thumbError(err)
 	}
 	defer done()
-	p := c.ThumbnailParams{Path: src.Path, Size: t.pixels(key.size), Quality: t.Settings().Quality, Probe: probe}
+	p := c.ThumbnailParams{Path: src.Path, Size: t.pixels(key.size), Quality: t.Settings().Quality, Probe: probe && src.Video == nil}
+	if src.Video != nil {
+		if err := t.turns.take(ctx); err != nil {
+			return nil, err
+		}
+		defer t.turns.give()
+	}
 	res, err := t.Maker.Thumbnail(ctx, p)
 	if err != nil {
 		return nil, thumbError(err)
@@ -410,13 +438,14 @@ func (t *Thumbs) made(ctx context.Context, key thumbKey, res c.ThumbnailResult, 
 			}
 		}
 	}
-	if t.Coloured != nil && key.size == c.ThumbNormal {
+	if t.Coloured != nil && key.size == c.ThumbNormal && src.Video == nil {
 		t.Coloured(ctx, key.id, res.Data)
 	}
 	if t.Stored != nil {
 		t.Stored(key.id)
 	}
-	if probe && kept == nil && t.Probed != nil {
+	// A video's MD5 is the hasher's, which tells the same ones of it.
+	if probe && kept == nil && t.Probed != nil && src.Video == nil {
 		t.Probed(ctx, key.id)
 	}
 	return kept
@@ -460,8 +489,13 @@ func (t *Thumbs) wasProbed(key thumbKey) bool {
 // What the worker read of a stand-in (src) is corrected from the original
 // at path (ADR 0056): its MD5, read here, and the adapter's size and name.
 // The stand-in's own metadata is the adapter's, not the file's: what the
-// adapter read of the original (a raw's EXIF) is kept in its place.
+// adapter read of the original (a raw's EXIF) is kept in its place. Of a
+// video only what ffprobe said is kept: the frame's hash would put it among
+// the look-alikes, and its MD5 is the hasher's (ADR 0082).
 func (t *Thumbs) keepProbe(ctx context.Context, id c.FileID, res c.ThumbnailResult, src StandIn, path string) error {
+	if src.Video != nil {
+		return t.Probes.SetVideoProbe(ctx, id, *src.Video)
+	}
 	info := probeInfo(res)
 	if src.Format != "" {
 		res.Metadata = src.Metadata
@@ -558,31 +592,41 @@ func (t *Thumbs) animationCache() pictureCache {
 func (t *Thumbs) Preview(ctx context.Context, f c.File, path string) ([]byte, error) {
 	version := c.ThumbVersion(f, PreviewSize, PreviewQuality) + adapterVersion(f.Name)
 	p := c.ThumbnailParams{Size: PreviewSize, Quality: PreviewQuality, Format: "jpeg"}
-	return t.cached(ctx, t.previewCache(), f.ID, version, path, p)
+	return t.cached(ctx, t.previewCache(), f.ID, version, func() ([]byte, error) { return t.makeCached(ctx, f.ID, path, p) })
 }
 
 // animationVersion is what the caps add to the version of a file's
 // animation: other caps make it again.
 var animationVersion = fmt.Sprintf("-a%dx%d", AnimationFrames, AnimationMs)
 
-// Animation returns the start of the animated image f at path as an
-// animated WebP for the tile that plays (ADR 0068): from the cache, or made
-// by the worker and kept, in the previews' lane as Preview is. It fails
-// with errNoThumb for a file that is not animated, and for one whose
-// animation the worker refuses.
+// Plays says whether the tile of f plays: an animated image, or a video
+// with a picture and a length (ADR 0082 §3).
+func (t *Thumbs) Plays(f c.File) bool {
+	return f.Animated() || (isVideo(f) && f.DurationMs > 0 && f.Width > 0)
+}
+
+// Animation returns what the tile of f at path plays, an animated WebP: the
+// start of an animated image (ADR 0068), or the preview of a video. It comes
+// from the cache, or is made by the worker, for a video by ffmpeg, and kept,
+// in the previews' lane as Preview is. It fails with errNoThumb for a file
+// that does not play, and for one whose animation is refused.
 func (t *Thumbs) Animation(ctx context.Context, f c.File, path string) ([]byte, error) {
-	if !f.Animated() {
+	if !t.Plays(f) {
 		return nil, ErrNoThumb
 	}
 	s := t.Settings()
+	if isVideo(f) {
+		return t.cached(ctx, t.animationCache(), f.ID, t.version(f)+videoPreviewVersion,
+			func() ([]byte, error) { return t.videoPreview(ctx, f, path, s.Size) })
+	}
 	p := c.ThumbnailParams{Size: s.Size, Quality: s.Quality, Frames: AnimationFrames, MaxMs: AnimationMs}
-	return t.cached(ctx, t.animationCache(), f.ID, t.version(f)+animationVersion, path, p)
+	return t.cached(ctx, t.animationCache(), f.ID, t.version(f)+animationVersion, func() ([]byte, error) { return t.makeCached(ctx, f.ID, path, p) })
 }
 
-// cached returns the picture of a file from a cache, or has the worker
-// make it as p says of the file at path and keeps it. Making one takes a
-// turn of the previews' lane and stops when ctx does.
-func (t *Thumbs) cached(ctx context.Context, k pictureCache, id c.FileID, version, path string, p c.ThumbnailParams) ([]byte, error) {
+// cached returns the picture of a file from a cache, or has make make it and
+// keeps it. Making one takes a turn of the previews' lane and stops when ctx
+// does.
+func (t *Thumbs) cached(ctx context.Context, k pictureCache, id c.FileID, version string, make func() ([]byte, error)) ([]byte, error) {
 	if data, ok, err := k.get(ctx, id, version); err != nil || ok {
 		return data, err
 	}
@@ -594,7 +638,7 @@ func (t *Thumbs) cached(ctx context.Context, k pictureCache, id c.FileID, versio
 	if data, ok, err := k.get(ctx, id, version); err != nil || ok {
 		return data, err
 	}
-	data, err := t.makeCached(ctx, id, path, p)
+	data, err := make()
 	if err != nil {
 		return nil, err
 	}

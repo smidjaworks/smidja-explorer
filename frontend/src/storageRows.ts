@@ -151,6 +151,8 @@ function modelWords(it: StorageItem): [what: string, note: string] {
   switch (it.kind) {
     case "pack":
       return [t("storage.item.pack"), t("storage.note.pack")];
+    case "video_pack":
+      return [t("storage.item.video_pack"), t("storage.note.video_pack")];
     case "part":
       return [t("storage.item.part", { model: modelName(it.name) }), t("storage.note.part")];
     default: {
@@ -161,7 +163,7 @@ function modelWords(it: StorageItem): [what: string, note: string] {
   }
 }
 
-/** The models folder's packs, models and unfinished downloads, each opening Models. */
+/** The models folder's packs, models and unfinished downloads, each opening Models; the videos' ffmpeg opens Thumbnails. */
 export function modelRows(s: Storage): Row[] {
   return sorted(
     s.models.map((it) => {
@@ -171,7 +173,9 @@ export function modelRows(s: Storage): Row[] {
         mono(it.where),
         bytes(it.bytes),
         note,
-        action(t("storage.action.openModels"), storage.toModels),
+        it.kind === "video_pack"
+          ? action(t("storage.action.openThumbs"), storage.toThumbs)
+          : action(t("storage.action.openModels"), storage.toModels),
       ];
       return { key: itemKey(it), size: it.bytes, cells };
     }),

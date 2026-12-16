@@ -196,14 +196,15 @@ func PreviewFile(name string) bool { return previewName.MatchString(name) }
 
 // StandInFile says whether a name at the top of standins\ is a stand-in:
 // <file ID>-<size>-<time>-<adapter><version><extension>, the size and time
-// in base 36 (the time may be negative), as the app names them.
+// in base 36 (the time may be negative), as the app names them; or a piece
+// of a video's preview while it is made (.nut, .webp).
 func StandInFile(rel string) bool {
 	n := strings.ToLower(rel)
 	if strings.ContainsAny(n, `/\`) {
 		return false
 	}
 	ext := filepath.Ext(n)
-	if ext != ".jpg" && ext != ".png" {
+	if ext != ".jpg" && ext != ".png" && ext != ".nut" && ext != ".webp" {
 		return false
 	}
 	id, rest, ok := strings.Cut(strings.TrimSuffix(n, ext), "-")

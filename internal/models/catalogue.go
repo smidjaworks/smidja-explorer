@@ -190,7 +190,7 @@ const SchemeHTTPS = "https"
 
 var allowedHosts = []string{
 	"huggingface.co", "api.nuget.org", "developer.download.nvidia.com",
-	"github.com", "raw.githubusercontent.com", // llama.cpp's release and its licence texts
+	"github.com", "raw.githubusercontent.com", // the releases of llama.cpp and FFmpeg-Builds, and licence texts
 }
 
 var sha256Text = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -240,6 +240,9 @@ func (cat Catalogue) Pack() (CatalogueEntry, bool) { return cat.runtime(c.RoleRu
 
 // ServerPack is llama-server's download the catalogue offers (ADR 0059 §2).
 func (cat Catalogue) ServerPack() (CatalogueEntry, bool) { return cat.runtime(c.RoleServerRuntime) }
+
+// VideoPack is the ffmpeg the catalogue offers for the videos (ADR 0082).
+func (cat Catalogue) VideoPack() (CatalogueEntry, bool) { return cat.runtime(c.RoleVideoRuntime) }
 
 // runtime is the runtime entry of the role.
 func (cat Catalogue) runtime(role c.ModelRole) (CatalogueEntry, bool) {
@@ -296,8 +299,8 @@ func (e CatalogueEntry) filesValid() error {
 }
 
 // rolesValid says what is wrong with the entry's roles, or nil: a runtime
-// has one runtime role (the GPU pack's or llama-server's) and a version, a
-// model at least one role, each a producer's.
+// has one runtime role (the GPU pack's, llama-server's or the video pack's)
+// and a version, a model at least one role, each a producer's.
 func (e CatalogueEntry) rolesValid() error {
 	if e.Kind == KindRuntime {
 		if len(e.Roles) != 1 || !c.IsRuntime(e.Roles[0]) || !local(e.Version) {

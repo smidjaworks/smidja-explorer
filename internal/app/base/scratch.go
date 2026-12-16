@@ -28,7 +28,8 @@ import (
 //     once it is installed or forgotten.
 //   - A stand-in, the picture an adapter makes of a file the worker does
 //     not decode (ADR 0056), is written to standins\ for the worker to read,
-//     and removed a minute after its last use (standins.go).
+//     and removed a minute after its last use (standins.go). The pieces of a
+//     video's preview are there only while it is made (ADR 0082 §3).
 //
 // The data folder may be one the owner chose, with files of theirs in it:
 // a file left from an earlier run is removed only when datafiles names it,
@@ -122,6 +123,41 @@ func WriteStandIn(dir, name string, data []byte) (string, error) {
 		return "", err
 	}
 	return path, nil
+}
+
+// MakeStandIn has write make the stand-in name in dir, for a program that
+// writes the file itself, and gives its path and size. One that failed
+// leaves nothing.
+func MakeStandIn(dir, name string, write func(path string) error) (string, int64, error) {
+	path, err := StandInPlace(dir, name)
+	if err != nil {
+		return "", 0, err
+	}
+	err = write(path)
+	if err == nil {
+		var info os.FileInfo
+		if info, err = os.Stat(path); err == nil {
+			return path, info.Size(), nil
+		}
+	}
+	DropStandIn(path)
+	return "", 0, err
+}
+
+// StandInPlace is the path of name in dir, the folder made when missing.
+func StandInPlace(dir, name string) (string, error) {
+	return filepath.Join(dir, name), os.MkdirAll(dir, 0o755)
+}
+
+// ReadStandIn is what a program wrote beside the stand-ins, refused over max
+// bytes.
+func ReadStandIn(path string, max int64) (data []byte, fits bool, err error) {
+	info, err := os.Stat(path)
+	if err != nil || info.Size() > max {
+		return nil, false, err
+	}
+	data, err = os.ReadFile(path)
+	return data, err == nil, err
 }
 
 // DropStandIn removes a stand-in's file.

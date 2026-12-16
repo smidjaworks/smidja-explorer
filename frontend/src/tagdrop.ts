@@ -12,6 +12,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as drag from "./dragging";
+import * as rows from "./rows";
 import * as tagging from "./tagging";
 import type { DropProps } from "./ui/drop";
 import { pointOf } from "./ui/place";
@@ -42,26 +43,40 @@ export const overKey = signal("");
 /** How many of the files a drag holds carry each tag, confirmed, read once per drag; null until read. */
 const held = signal<{ files: readonly number[]; rev: number; counts: ReadonlyMap<number, number> } | null>(null);
 
+/** How many of the files are videos, by the rows held. */
+const videosOf = (files: readonly number[]): number => files.filter((f) => rows.row(f)?.kind === "video").length;
+
+/** The hint over a medium with its videos counted out: they take no other medium (board 253). */
+function withoutVideos(hint: drag.TagHint, videos: number): drag.TagHint {
+  if (videos === 0) return hint;
+  if (videos >= hint.count) return { ...hint, videos, refused: "isVideo" };
+  return { ...hint, count: hint.count - videos, videos };
+}
+
 /** What a drop of these files on the place would do, or why it would not; `already` is how many have the tag. */
 export function tagHintOf(place: TagPlace, d: Dragged, already: number): drag.TagHint {
   const base = { name: place.name, medium: place.medium, suggested: place.suggested ?? false };
   const left = d.total - d.files.length;
   const hint: drag.TagHint = { ...base, count: d.files.length, already: 0, left };
   if (d.files.length === 0) return { ...hint, refused: "notInLibrary" };
-  if (d.outside || place.medium || already === 0) return hint;
+  if (place.medium) return withoutVideos(hint, videosOf(d.files));
+  if (d.outside || already === 0) return hint;
   if (already >= d.files.length) return { ...hint, count: 0, already, refused: "allHave" };
   return { ...hint, count: d.files.length - already, already };
 }
 
-/** A medium group of several kinds (Art) takes no drop: its kinds do. */
-export const groupHintOf = (name: string, d: Dragged): drag.TagHint => ({
+/** Why a medium group takes no drop: Art's kinds do, and Video is what a file is, not given to it (board 253). */
+export type GroupRefusal = "group" | "forVideo";
+
+/** A medium group that takes no drop, and why. */
+export const groupHintOf = (name: string, d: Dragged, refused: GroupRefusal = "group"): drag.TagHint => ({
   name,
   medium: true,
   suggested: false,
   count: d.files.length,
   already: 0,
   left: 0,
-  refused: "group",
+  refused,
 });
 
 /** The files a drag event holds: the app's own, or Explorer's that the library has; null for a drag of no files or a browser's picture. */
@@ -108,11 +123,11 @@ export function overTag(event: drag.DragPress, place: TagPlace): void {
   if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
 }
 
-/** A drag over a medium group of several kinds: the label says to drop on one of them; it takes nothing. */
-export function overGroup(event: drag.DragPress, name: string): void {
+/** A drag over a medium group that takes nothing: the label says why, and for one of several kinds to drop on one of them. */
+export function overGroup(event: drag.DragPress, name: string, refused: GroupRefusal = "group"): void {
   if (event.defaultPrevented) return;
   const d = draggedOf(event);
-  if (d) show(event, d, name, groupHintOf(name, d));
+  if (d) show(event, d, name, groupHintOf(name, d, refused));
 }
 
 /** The pointer left a place of tags, not for a place inside it. */
@@ -162,9 +177,9 @@ export function tagDrop(place: TagPlace): DropProps {
   };
 }
 
-/** What a medium group of several kinds has while dragged over: the label, no drop. */
-export const groupDrop = (name: string): DropProps => ({
-  onDragOver: (e) => overGroup(e, name),
+/** What a medium group that takes nothing has while dragged over: the label, no drop. */
+export const groupDrop = (name: string, refused: GroupRefusal = "group"): DropProps => ({
+  onDragOver: (e) => overGroup(e, name, refused),
   onDragLeave: leaveTag,
 });
 

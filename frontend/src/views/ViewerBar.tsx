@@ -16,6 +16,7 @@ import * as shellcalls from "../shellcalls";
 import { Button, SegmentedControl, Status, Switch, type IconName, type SegmentOption } from "../ui";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
+import { isVideo } from "../videos";
 import type { ZoomMode } from "../zoom";
 import { PickerButton } from "./CollectionPicker";
 import { nameOf } from "./Collections";
@@ -162,6 +163,7 @@ export interface LookBarProps extends OpenViewerProps {
 /** The look-only viewer's bar (board 57): back to its screen, which file of the list, Look only, the view's tools, Show in Explorer and Open in its folder. */
 function LookBar({ id, index, from }: LookBarProps): JSX.Element {
   const screen = fromName(from);
+  const drawn = !isVideoShown(id);
   return (
     <div class="panel viewer__bar">
       <Button
@@ -177,10 +179,14 @@ function LookBar({ id, index, from }: LookBarProps): JSX.Element {
         {t("viewer.look")}
       </Status>
       <div class="viewer__tools">
-        <ZoomTools />
-        <span class="viewer__rule" />
-        <LookTools />
-        <span class="viewer__rule" />
+        {drawn ? (
+          <>
+            <ZoomTools />
+            <span class="viewer__rule" />
+            <LookTools />
+            <span class="viewer__rule" />
+          </>
+        ) : null}
         <Button variant="quiet" onClick={() => void shellcalls.revealFile(id)}>
           {t("action.reveal")}
         </Button>
@@ -194,9 +200,34 @@ function LookBar({ id, index, from }: LookBarProps): JSX.Element {
   );
 }
 
+/** What the viewer does to a picture is not offered on a video (board 254). */
+function isVideoShown(id: number): boolean {
+  const row = v.row(id);
+  return row !== undefined && isVideo(row);
+}
+
+/** The zoom, the turns, the flips and the grey of the full viewer's bar. */
+function PictureTools(): JSX.Element {
+  return (
+    <>
+      <ZoomTools />
+      <span class="viewer__rule" />
+      <LookTools />
+      <Switch
+        label={t("viewer.grey")}
+        title={titleOf("viewer", "grey")}
+        checked={v.grey.value}
+        onChange={(on) => (v.grey.value = on)}
+      />
+      <span class="viewer__rule" />
+    </>
+  );
+}
+
 /** The full viewer's bar. */
 function FullBar({ id, index }: OpenViewerProps): JSX.Element {
   const shown = coll.shown();
+  const drawn = !isVideoShown(id);
   const folder = shown ? nameOf(shown) : (s.location.value?.dir.name ?? "");
   return (
     <div class="panel viewer__bar">
@@ -213,18 +244,9 @@ function FullBar({ id, index }: OpenViewerProps): JSX.Element {
         <FavouriteToggle id={id} />
         <PickerButton label={t("action.addToCollection")} files={() => [id]} size="md" variant="plain" />
         <span class="viewer__rule" />
-        <ZoomTools />
-        <span class="viewer__rule" />
-        <LookTools />
-        <Switch
-          label={t("viewer.grey")}
-          title={titleOf("viewer", "grey")}
-          checked={v.grey.value}
-          onChange={(on) => (v.grey.value = on)}
-        />
-        <span class="viewer__rule" />
+        {drawn ? <PictureTools /> : null}
         <Tool icon="full-screen" command="fullScreen" />
-        <FindButton />
+        {drawn ? <FindButton /> : null}
         <LikeButton id={id} />
         <Button onClick={() => void shellcalls.revealFile(id)}>{t("action.reveal")}</Button>
         <DeleteButton />

@@ -28,6 +28,7 @@ async function drawn(counted = true) {
     { key: "art", count: n, tags: [{ tag: sketch, count: n }] },
     { key: "ai", count: 0, tags: [] },
     { key: "screenshot", count: 0, tags: [] },
+    { key: "video", count: 2, tags: [] },
   ]);
   const medium = await import("../medium");
   medium.start();
@@ -45,10 +46,10 @@ const rows = (section: ReturnType<typeof within>): string[] =>
     .map((b: HTMLElement) => b.textContent ?? "");
 
 describe("the Medium section", () => {
-  it("lists the four groups with their counts, the art tags one level in", async () => {
+  it("lists the groups with their counts, the art tags one level in and Video last (board 253)", async () => {
     const { section } = await drawn();
     await vi.waitFor(() =>
-      expect(rows(section)).toEqual(["Photo1", "Art1", "sketch1", "AI-generated0", "Screenshot0"]),
+      expect(rows(section)).toEqual(["Photo1", "Art1", "sketch1", "AI-generated0", "Screenshot0", "Video2"]),
     );
     expect(section.queryByText("No file has a medium yet")).toBeNull();
   });
@@ -122,6 +123,36 @@ describe("files dropped on a medium (board 104)", () => {
     expect(art.hasAttribute("data-file-drop-target")).toBe(false);
     tagdrop.fromExplorer(null);
     await vi.waitFor(() => expect(photo.hasAttribute("data-file-drop-target")).toBe(false));
+  });
+
+  it("leaves videos out of another medium, and takes nothing on Video (board 253)", async () => {
+    const { section, api, fake } = await drawn();
+    fake.videos.set(101, { ms: 8_000, undrawn: "" });
+    const held = await import("../rows");
+    held.reread([101]);
+    held.need([101, 103]);
+    await vi.waitFor(() => expect(held.row(101)?.kind).toBe("video"));
+    const drag = await import("../dragging");
+    const { tagLines } = await import("./DragHint");
+    const photo = placeOf(await section.findByRole("button", { name: /^Photo/ }));
+    const video = placeOf(section.getByRole("button", { name: /^Video/ }));
+    const start = { dataTransfer: null, ctrlKey: false, shiftKey: false, clientX: 0, clientY: 0 };
+    const says = (files: readonly number[], over: HTMLElement): string[] => {
+      drag.end();
+      drag.begin(
+        { ...start, currentTarget: null, defaultPrevented: false, preventDefault: () => undefined },
+        { files: [...files], dirs: [], from: 4 },
+      );
+      fireEvent.dragOver(over);
+      const hint = drag.hint.value?.tag;
+      return hint ? tagLines(hint) : [];
+    };
+    expect(says([101, 103], photo)).toEqual(["Mark 1 of 2 files as Photo", "1 is a video and is left as it is"]);
+    expect(says([101], photo)).toEqual(["This file is a video", "A video takes no other medium"]);
+    fireEvent.drop(photo);
+    expect(says([103], video)).toEqual(["Video is for video files", "The file itself says which it is"]);
+    fireEvent.drop(video);
+    expect(api.setMedium).not.toHaveBeenCalled();
   });
 
   it("marks the app's files dropped on Photo as photos, and outlines the row while over", async () => {

@@ -3,9 +3,10 @@
 
 import { isAnimated } from "../animations";
 import type { FileRow } from "../api";
-import { t, textFor } from "../i18n";
+import { formatLength, t, textFor } from "../i18n";
 import { nameById } from "../extensionlist";
 import { hasNoPreview, undrawnOf } from "../standin";
+import { isVideo, unframed } from "../videos";
 
 /** The extension of a name in capitals, or "" for a name without one. */
 export function extension(name: string): string {
@@ -37,11 +38,19 @@ const standInTitle = (r: FileRow): string =>
     ? t("standin.tile", { name: r.name })
     : t("standin.tile.extension", { name: r.name, extension: nameById(r.drawnBy) });
 
+/** A video's length on its tile, where GIF and WEBP stand, with it in the tooltip (board 253); nothing while not known. */
+export const videoTile = (r: FileRow): { badge?: string; title?: string } => {
+  if (r.videoMs <= 0) return {};
+  const length = formatLength(r.videoMs);
+  return { badge: length, title: t("video.tile", { name: r.name, length }) };
+};
+
 /** The badge of an animated file's tile, whether or not it may play: its type, GIF or WEBP (ADR 0068, board 150). */
 export const animatedTile = (r: FileRow): { badge?: string } => (isAnimated(r) ? { badge: extension(r.name) } : {});
 
-/** The tooltip of a tile drawn without a picture: the name, and for a file without an embedded preview that it has none (board 81, rule 6), or why its extension has no picture of it (board 249). */
+/** The tooltip of a tile drawn without a picture: the name, and for a file without an embedded preview that it has none (board 81, rule 6), or why its extension has no picture of it (board 249), or why a video has none (board 253). */
 export function plainTitle(r: FileRow): string {
+  if (isVideo(r)) return t(`video.${unframed(r)}.tile`, { name: r.name });
   const undrawn = undrawnOf(r);
   if (undrawn) return t(`standin.undrawn.${undrawn}.tile`, { name: r.name });
   return hasNoPreview(r) ? t("standin.none.tile", { name: r.name }) : r.name;

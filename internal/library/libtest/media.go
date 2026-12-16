@@ -16,6 +16,7 @@ import (
 var mediaTests = map[string]func(*testing.T, Store){
 	"FilteringAndCountingMedia": testFilteringAndCountingMedia,
 	"NotSureMediaCountAsTagsDo": testNotSureMediaCountAsTagsDo,
+	"AVideoIsAMediumOfItsOwn":   testAVideoIsAMediumOfItsOwn,
 }
 
 // unsureOf is a Not sure item of a medium tag.
@@ -132,4 +133,29 @@ func testFilteringAndCountingMedia(t *testing.T, l Store) {
 	if want := []int{1, 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("counts over the files named (Query.Only): got %v, want %v", got, want)
 	}
+}
+
+// A video is a medium by its kind (ADR 0082 §4): taken beside a medium by
+// tag or left out, and in no medium by tag whatever tag it has.
+func testAVideoIsAMediumOfItsOwn(t *testing.T, l Store) {
+	files, photo, _, _ := mediaFixture(t, l)
+	a, b, cc := files[0], files[1], files[2]
+	clip := entry("walk.mp4", 9, t0)
+	clip.Kind = c.KindVideo
+	testkit.Must(t, l.UpsertScan(ctx, p("/films"), []c.ScanEntry{clip}))
+	film := query(t, l, c.Query{Kinds: []c.MediaKind{c.KindVideo}})
+	if len(film) != 1 {
+		t.Fatalf("videos: got %v, want one", film)
+	}
+	testkit.Must(t, l.SetState(ctx, 0, film, photo, c.TagConfirmed))
+	video, tagged := []c.MediaKind{c.KindVideo}, []c.TagID{photo}
+	sorted := func(q c.Query) []c.FileID { ids := query(t, l, q); slices.Sort(ids); return ids }
+	testkit.Same(t, "video", sorted(c.Query{MediaKinds: video}), film)
+	testkit.Same(t, "photo", sorted(c.Query{Media: tagged}), []c.FileID{b})
+	testkit.Same(t, "video or photo", sorted(c.Query{Media: tagged, MediaKinds: video}), []c.FileID{b, film[0]})
+	testkit.Same(t, "not a video", sorted(c.Query{NoMediaKinds: video}), []c.FileID{a, b, cc})
+	testkit.Same(t, "not a photo", sorted(c.Query{NoMedia: tagged}), []c.FileID{a, cc, film[0]})
+	got, err := l.CountMediaIn(ctx, c.Query{}, [][]c.TagID{tagged})
+	testkit.Must(t, err)
+	testkit.Same(t, "counts", got, []int{1})
 }

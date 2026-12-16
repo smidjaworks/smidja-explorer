@@ -31,6 +31,7 @@ import type {
   RoleRuleChange,
   TagMatches,
   TagScoringState,
+  VideoDownload,
 } from "../api";
 
 /** Recognising by face with no face model and no tag switched on. */
@@ -81,6 +82,8 @@ export interface ModelsData {
   /** How tags are scored. */
   scoring: TagScoringState;
   calibration: CaptionCalibration;
+  /** The ffmpeg the app downloads for the videos (board 255). */
+  video: VideoDownload;
   /** The images found for each tag; a tag missing refuses with this reason. */
   matches: Map<number, TagMatches>;
   /** Why "Find images" refuses a tag that has no matches set. */
@@ -223,6 +226,20 @@ const empty = (): ModelsData => ({
   change: { due: 0, dropped: 0 },
   onFile: new Map(),
   scoring: { embedder: "", minExamples: 5, tags: [], faces: noFaceScoring() },
+  video: {
+    id: "ffmpeg",
+    name: "ffmpeg 8.1.3 for videos",
+    version: "8.1.3",
+    sizeBytes: 78 * 1024 * 1024,
+    diskBytes: 161 * 1024 * 1024,
+    licenceKey: "key-ffmpeg",
+    page: "https://github.com/FFmpeg-Builds/FFmpeg-Builds",
+    dir: "J:\\Models\\ffmpeg\\8.1.3",
+    state: "",
+    detail: "",
+    done: 0,
+    total: 78 * 1024 * 1024,
+  },
   calibration: { using: "", answers: 0, needed: 50, fittedOn: 0, fittedMs: 0 },
   matches: new Map(),
   refuseFind: "tag_not_described",
@@ -270,6 +287,11 @@ export function fakeModels(act: () => Promise<void>, reject: Reject, sendHeavy: 
       await act();
       set(id, { state: "", accepted: false, done: 0 });
       return { left: [...data.left], trashed: data.left.length > 0 ? 0 : 3 };
+    }),
+    videoPack: vi.fn(async (): Promise<VideoDownload> => ({ ...data.video })),
+    cancelVideoPack: vi.fn(async (): Promise<void> => {
+      await act();
+      data.video = { ...data.video, state: "", detail: "", done: 0 };
     }),
     selectModel: vi.fn(async (role: string, id: string): Promise<void> => {
       await act();

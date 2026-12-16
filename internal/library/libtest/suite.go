@@ -97,6 +97,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"FailedJobsAreListedAndRetried":                testFailedJobs,
 		"FailedJobsSetAside":                           testSetAsideFailed,
 		"RetryFailedByExtension":                       testRetryFailedByExtension,
+		"SetVideoProbeKeepsTheHash":                    testSetVideoProbeKeepsTheHash,
 		"SetDurationOfAFileThatWasRead":                testSetDurationOfAFileThatWasRead,
 		"ProbedByExtensionPagesInOrderOfID":            testProbedByExtensionPagesInOrderOfID,
 		"SetKindByExtension":                           testSetKindByExtension,

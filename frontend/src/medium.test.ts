@@ -49,6 +49,7 @@ const groups = medium.groupsOf([
   },
   { key: "ai", count: 0, tags: [] },
   { key: "screenshot", count: 0, tags: [] },
+  { key: "video", count: 2, tags: [] },
   { key: "collage", count: 9, tags: [] },
 ]);
 
@@ -59,9 +60,9 @@ const withMedium = (tiles: show.TileShow): show.Display => {
 
 describe("the groups", () => {
   it("are those Go counted that this UI knows, in its order; none in view is every one at 0", () => {
-    expect(groups.map((g) => g.key)).toEqual(["photo", "art", "ai", "screenshot"]);
+    expect(groups.map((g) => g.key)).toEqual(["photo", "art", "ai", "screenshot", "video"]);
     expect(medium.noneYet(groups)).toBe(false);
-    expect(medium.noneYet(groups.map((g) => ({ ...g, count: 0 })))).toBe(true);
+    expect(medium.noneYet(groups.map((g) => ({ ...g, count: g.key === "video" ? 2 : 0 })))).toBe(true);
     expect(medium.groupOfTag(groups, 2)).toBe("art");
     expect(medium.groupOfTag(groups, 5)).toBeUndefined();
   });
@@ -91,13 +92,13 @@ describe("a click in the section", () => {
 });
 
 describe("the badge on a tile", () => {
-  const sketchy = { tags: [4, 2], suggested: [1] };
-  const suggestedOnly = { tags: [4], suggested: [3, 1] };
+  const sketchy = { kind: "image", tags: [4, 2], suggested: [1] };
+  const suggestedOnly = { kind: "image", tags: [4], suggested: [3, 1] };
 
   it("is the medium confirmed, or the one suggested while none is", () => {
     expect(medium.mediumOf(sketchy, tagOf)).toEqual({ tag: vocab.get(2), suggested: false });
     expect(medium.mediumOf(suggestedOnly, tagOf)).toEqual({ tag: vocab.get(3), suggested: true });
-    expect(medium.mediumOf({ tags: [4], suggested: null }, tagOf)).toBeUndefined();
+    expect(medium.mediumOf({ kind: "image", tags: [4], suggested: null }, tagOf)).toBeUndefined();
   });
 
   it("follows the medium kind's tiles: none, the confirmed ones, or the suggested ones too", () => {
@@ -116,7 +117,7 @@ describe("the badge on a tile", () => {
   });
 
   it("names a medium in no group by its own name", () => {
-    const own = medium.badgeOf({ tags: [5], suggested: [] }, tagOf, withMedium("confirmed"), groups);
+    const own = medium.badgeOf({ kind: "image", tags: [5], suggested: [] }, tagOf, withMedium("confirmed"), groups);
     expect(own?.label).toBe("painting");
   });
 });

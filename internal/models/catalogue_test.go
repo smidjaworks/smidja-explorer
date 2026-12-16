@@ -15,7 +15,7 @@ func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
 		"siglip2-so400m-16-384-v1", "siglip2-base-16-384-v1", "pixai-tagger-v0.9",
 		"wd-eva02-large-tagger-v3", "joytag-v1", "qwen3.5-2b-q8-v1", "minicpm-v-4.6-q8-v1",
 		"qwen3-embedding-0.6b-q8-v1", "yunet-2023mar", "sface-2021dec", "auraface-v1",
-		"gpu-pack-1.32.0", "llama-server-b12774",
+		"gpu-pack-1.32.0", "llama-server-b12774", "ffmpeg-8.1.3",
 	}
 	var got []string
 	for _, e := range cat.Entries {

@@ -98,6 +98,9 @@ func (m *Manager) Remove(ctx context.Context, id string) (api.ModelRemoval, erro
 		return api.ModelRemoval{}, errBusy(id)
 	}
 	m.halt(id)
+	if e.ForVideos() {
+		defer m.videosMoved() // also when the rest fails: another ffmpeg may be there
+	}
 	if err := m.letGo(ctx, e); err != nil {
 		return api.ModelRemoval{}, err
 	}
@@ -118,8 +121,12 @@ func (m *Manager) Remove(ctx context.Context, id string) (api.ModelRemoval, erro
 
 // letGo makes the worker let go of an entry's files: the model unloaded,
 // or, for the pack, the worker started again without the runtime; the
-// app's model servers stopped for llama-server and a model it runs.
+// app's model servers stopped for llama-server and a model it runs; the
+// videos no longer read for the video pack.
 func (m *Manager) letGo(ctx context.Context, e models.CatalogueEntry) error {
+	if e.ForVideos() {
+		return m.letVideosGo(ctx)
+	}
 	if e.RunsIn == models.RunsInLlama || slices.Contains(e.Roles, c.RoleServerRuntime) {
 		if m.StopServers == nil {
 			return nil

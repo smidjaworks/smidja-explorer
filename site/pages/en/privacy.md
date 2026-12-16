@@ -17,6 +17,7 @@ There are only five reasons. None of them sends your files, folder names, tags o
 Checking for updates | When you press Check for updates, or once a day if you've turned that on. | Asks GitHub for the newest release. The request says it comes from smidja-explorer and nothing else, not even the app's version.
 Installing an update | Only when you press Install and agree to it. | Downloads the installer and its signed checksums from GitHub.
 Models | When you open Models (at most once a day), press Check for new models, or download a model after reading its licence. | Fetches the list of models, then the files of the model you picked, from Hugging Face, NVIDIA, Microsoft's NuGet or GitHub.
+Video support | When you press Download in Settings, Thumbnails, and agree. | Fetches ffmpeg, the program that reads videos, from GitHub. Nothing about your videos is sent.
 A picture dragged from a browser | When a browser hands over only the picture's address. Most browsers hand over the picture itself, and then nothing is fetched. | Downloads that one picture from the site it's on, with no cookies. You can turn this off in Settings › Privacy.
 Finding extensions | Only if you turn on Reach the marketplace: when you open Discover or Updates, check or install, or once a day if you've turned that on. | Fetches each source's whole list of extensions and its signature, an extension's README when you open its page, and its package when you install it. It doesn't say what you have installed.
 ```

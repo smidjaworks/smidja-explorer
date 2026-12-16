@@ -6,7 +6,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import { forgetFailedPictures, mayYetAnimate, picturesReady } from "./picture";
+import { forgetFailedPictures, mayYetAnimate, mayYetHaveLength, picturesReady } from "./picture";
 import { complain } from "./problem";
 import { live } from "./live";
 
@@ -99,7 +99,7 @@ export function rereadAll(): void {
  * Thumbnails of these files were stored (thumbs.ready), all of them when too many to name. A tile that
  * fell back to the file's type loads its picture again; a file marked as failed for good reads its row
  * again, as after Retry all, and so does a GIF or WebP listed before it was read, which may now be
- * animated (board 150). Nothing else is drawn again.
+ * animated (board 150), and a video, which may now have its length. Nothing else is drawn again.
  */
 export function thumbsReady(files: readonly number[], all: boolean): void {
   if (all) {
@@ -114,9 +114,9 @@ export function thumbsReady(files: readonly number[], all: boolean): void {
 /** A row whose extension has answered about it, or made its thumbnail, since it was read (board 249). */
 const drawnSince = (r: api.FileRow): boolean => r.undrawn !== "" || (r.drawnBy !== "" && r.standIn === "");
 
-/** A row that a made thumbnail leaves behind: it says the thumbnail failed or is not drawn yet, or it may yet be animated. */
+/** A row that a made thumbnail leaves behind: it says the thumbnail failed or is not drawn yet, or it may yet be animated or have a length. */
 const staleOnceMade = (r: api.FileRow | undefined): boolean =>
-  r !== undefined && (r.thumbFailed !== "" || drawnSince(r) || mayYetAnimate(r));
+  r !== undefined && (r.thumbFailed !== "" || drawnSince(r) || mayYetAnimate(r) || mayYetHaveLength(r));
 
 /** The rows wanted now become the newest held; past ROWS_KEPT, the least recently wanted go. */
 function keepRecent(wanted: readonly number[]): void {

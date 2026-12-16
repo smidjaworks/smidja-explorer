@@ -6,7 +6,7 @@ lead: Co obsahuje každá část nastavení, v pořadí, v jakém je ukazuje sez
 version: 0.1.0
 minutes: 6
 screens: [boards 7, 70, 98, 162, 176, 184, 227]
-translatedFrom: 2f1a8600841ea9e45ccd1321fff3cdb643dbfc756439ada5c3fa9b4d490b7636
+translatedFrom: a17123f1bd6046e44019acb6f9d119c97229bc5ad0cdbc5126239cef1a7fe71f
 ---
 
 # Prohlídka nastavení
@@ -53,7 +53,9 @@ Tady zvolíte, kdy práce na pozadí ustoupí: **Pozastavit, když je v popřed�
 
 ## Náhledy
 
-Tady nastavíte **Velikost náhledů** a **Kvalita náhledů**, zapnete nebo vypnete **Přehrávat animace v mřížce** a zvolíte, kdy **Vyčistit náhledy**. Změna velikosti nebo kvality vytvoří náhledy na pozadí znovu.
+Tady nastavíte **Velikost náhledů** a **Kvalita náhledů**, zapnete nebo vypnete **Přehrávat animace v mřížce** a **Přehrávat videa v mřížce** a zvolíte, kdy **Vyčistit náhledy**. Změna velikosti nebo kvality vytvoří náhledy na pozadí znovu.
+
+**Podpora videa** ukazuje ffmpeg, kterým aplikace videa čte. Díky němu má video jako obrázek jeden ze svých snímků, na dlaždici svou délku a po ukázání krátký náhled bez zvuku. Bez něj mají videa jen prostou dlaždici. Pokud je ffmpeg v počítači už nainstalovaný, aplikace ho použije sama. Pokud ne, získáte ho tlačítkem **Stáhnout**, asi 78 MB, a tlačítkem **Odebrat** ho můžete zase odebrat.
 
 ## Úložiště
 

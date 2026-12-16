@@ -119,7 +119,8 @@ type FileRow struct {
 	StandIn string `json:"standIn"`
 	// DrawnBy is the ID of the extension that makes the pictures of the
 	// file's format (file.preview), "" for none; Undrawn is why the file
-	// has no picture of it (UndrawnWaiting, ...), "" when it has one.
+	// has no picture of it (UndrawnWaiting, ...), "" when it has one. A
+	// video, drawn by the app, says UndrawnNoTool, None or Unreadable.
 	DrawnBy string `json:"drawnBy"`
 	Undrawn string `json:"undrawn"`
 	// Sequence is the file's step of a sequence (ADR 0061); nil for none.
@@ -129,6 +130,9 @@ type FileRow struct {
 	// animated file has the format's badge and plays RouteAnim under the
 	// pointer (ADR 0068).
 	AnimMs int64 `json:"animMs"`
+	// VideoMs is how long a video plays, in milliseconds; 0 for any other
+	// file and for a video not read, or that does not say (ADR 0082).
+	VideoMs int64 `json:"videoMs"`
 	// Nsfw is why the file is NSFW: an Nsfw constant, empty for one that is
 	// not (ADR 0079).
 	Nsfw string `json:"nsfw"`

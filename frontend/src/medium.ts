@@ -1,6 +1,6 @@
 // The medium filter and badge (board 58, variant A): the sidebar's Medium
 // section counts the files of the open folder in each group (Photo, Art,
-// AI-generated, Screenshot) and in each art tag; a click puts the group in
+// AI-generated, Screenshot, and Video by the kind of file, board 253) and in each art tag; a click puts the group in
 // the search field as a chip (medium:art), Ctrl and a click adds a second
 // one. A file is in a group by its medium confirmed or, while it has none
 // confirmed, suggested or Not sure, as "Tags in this view" counts a tag
@@ -50,8 +50,8 @@ const atZero = (): MediumGroup[] => MEDIUM_KEYS.map((key) => ({ key, count: 0, t
 /** The groups of the open folder; every group at 0 until counted. */
 export const groups = signal<readonly MediumGroup[]>(atZero());
 
-/** Whether no file of the view has a medium yet: every group at 0. */
-export const noneYet = (list: readonly MediumGroup[]): boolean => list.every((g) => g.count === 0);
+/** Whether no file of the view has a medium yet: every group at 0 but Video, which is known without a look at the file. */
+export const noneYet = (list: readonly MediumGroup[]): boolean => list.every((g) => g.key === "video" || g.count === 0);
 
 const counting = latest();
 
@@ -106,7 +106,7 @@ export function pick(value: string, add: boolean): void {
 
 // ---- names ----
 
-/** A group's name: Photo, Art, AI-generated, Screenshot. */
+/** A group's name: Photo, Art, AI-generated, Screenshot, Video. */
 export const groupName = (key: MediumKey): string => t(`medium.group.${key}`);
 
 /** What a medium chip says: the group's name, or the tag's own name. */
@@ -134,11 +134,12 @@ export interface Badge {
 const firstMedium = (ids: readonly number[] | null, tagOf: (id: number) => api.Tag | undefined): api.Tag | undefined =>
   (ids ?? []).map(tagOf).find((tag) => tag?.type === "medium");
 
-/** A file's medium as the filter reads it: confirmed, or suggested while none is; undefined for none. */
+/** A file's medium by tag as the filter reads it: confirmed, or suggested while none is; undefined for none, and for a video, whose length says what it is. */
 export function mediumOf(
-  row: Pick<api.FileRow, "tags" | "suggested">,
+  row: Pick<api.FileRow, "kind" | "tags" | "suggested">,
   tagOf: (id: number) => api.Tag | undefined,
 ): { tag: api.Tag; suggested: boolean } | undefined {
+  if (row.kind === "video") return undefined;
   const confirmed = firstMedium(row.tags, tagOf);
   if (confirmed) return { tag: confirmed, suggested: false };
   const suggested = firstMedium(row.suggested, tagOf);
@@ -147,7 +148,7 @@ export function mediumOf(
 
 /** The badge of a file's tile, as Settings › Tags sets the medium kind's tiles; null for none. */
 export function badgeOf(
-  row: Pick<api.FileRow, "tags" | "suggested">,
+  row: Pick<api.FileRow, "kind" | "tags" | "suggested">,
   tagOf: (id: number) => api.Tag | undefined,
   d: Display,
   list: readonly MediumGroup[],

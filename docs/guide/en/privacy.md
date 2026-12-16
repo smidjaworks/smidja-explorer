@@ -25,6 +25,7 @@ The app only goes online for the reasons below, and none of these requests carri
 ```facts
 Updates | When you press Check for updates, or once a day if you've turned that on. | Asks GitHub for the newest release. When you agree to install, it downloads the installer and its signed checksums.
 Models | When you open Models (at most once a day), press Check for new models, or download a model after accepting its licence. | Fetches the list of models, then the files of the model you chose. A version built without the list's address never asks for it.
+Video support | When you press Download in Settings, Thumbnails, and agree. | Fetches ffmpeg, the program that reads videos, from GitHub. Nothing about your videos is sent.
 A picture from a browser | When a web browser drags in only a picture's address. | Downloads that one picture from the site it's on, as the browser would.
 Extensions | Only with Reach the marketplace on: when you open Discover or Updates, check or install, or once a day if you've turned that on. | Fetches each source's whole list and its signature, an extension's README when you open its page, and its package when you install it. What you have installed isn't sent.
 ```

@@ -68,5 +68,6 @@ import "./tilesize";
 import "./gridspacing";
 import "./transfers";
 import "./undo";
+import "./videos";
 import "./updates";
 import "./viewer";

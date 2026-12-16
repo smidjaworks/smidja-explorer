@@ -136,6 +136,27 @@ func testStandInIsKeptWithTheProbe(t *testing.T, l Store) {
 	}
 }
 
+// A video (ADR 0082): hashed before it was read, it keeps its hash.
+func testSetVideoProbeKeepsTheHash(t *testing.T, l Store) {
+	id := scanOne(t, l, "/lib", "a.mp4", 10, "")
+	if ok, err := l.SetMD5(ctx, fileOf(t, l, id), "md5-a"); err != nil || !ok {
+		t.Fatalf("hash it: %v, %v", ok, err)
+	}
+	probe := c.VideoProbe{Width: 1920, Height: 1080, DurationMs: 20_000, Format: "h264"}
+	testkit.Must(t, l.SetVideoProbe(ctx, id, probe))
+	want := c.ProbeInfo{Width: 1920, Height: 1080, DurationMs: 20_000, Format: "h264", MD5: "md5-a"}
+	if f := fileOf(t, l, id); f.ProbeInfo != want || !f.Probed {
+		t.Errorf("read back %+v (read %v), want %+v", f.ProbeInfo, f.Probed, want)
+	}
+	if err := l.SetVideoProbe(ctx, 9999, probe); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("a file not known: %v, want ErrNoRow", err)
+	}
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("a.mp4", 11, t0)}))
+	if f := fileOf(t, l, id); f.Probed || f.DurationMs != 0 {
+		t.Errorf("a video whose content changed is read again: %+v", f)
+	}
+}
+
 // The animations (ADR 0068): the length of a file read before the probe
 // said it is set from its header alone.
 

@@ -152,20 +152,22 @@ def settings_body():
     rows = col(
         support("1 No ffmpeg on this computer", ("idle", "Not set up", "videos keep a plain tile"), small_btn("Download…")) +
         support("2 ffmpeg is already installed: used by itself, nothing to do", ("ok", "Using the ffmpeg on this computer", "8.0.1"), small_btn("Download ours instead…", variant="plain")) +
-        support("3 Downloading", ("idle", "Downloading", "from github.com"), small_btn("Cancel"), c("Progress", st="display: block; width: 320px", label="31 of 77 MB", value=31, max=77)) +
-        support("4 Downloaded", ("ok", "Using the downloaded ffmpeg", "8.1, 157 MB on disk"), small_btn("Remove…")) +
-        support("5 The download did not check out", ("danger", "The download was damaged and has been thrown away"), small_btn("Try again")), gap=12, st="flex: 0 0 900px")
+        support("3 Downloading", ("idle", "Downloading", "from github.com"), small_btn("Cancel"), c("Progress", st="display: block; width: 320px", label="31 MB of 78 MB", value=31, max=78)) +
+        support("4 Downloaded", ("ok", "Using the downloaded ffmpeg", "8.1.3, 161 MB on disk"), small_btn("Remove…")) +
+        support("5 The download did not check out", ("danger", "The download was damaged and has been thrown away"), small_btn("Try again")) +
+        support("8 The download stopped: no connection, a full drive, or the models folder away", ("warn", "The download stopped", "there is no connection"), small_btn("Try again")), gap=12, st="flex: 0 0 900px")
     dialogs = panel(cap("6 Before the download") + c("Dialog",
-                    "The app downloads ffmpeg, about 77 MB, and checks it before use. It takes about 157 MB on disk. It comes from github.com/BtbN/FFmpeg-Builds, under the LGPL licence. Nothing about your files is sent.",
+                    "The app downloads ffmpeg, about 78 MB, and checks it before use. It takes about 161 MB on disk. It comes from github.com/FFmpeg-Builds/FFmpeg-Builds, under the LGPL licence. Nothing about your files is sent.",
                     title="Download video support?", confirm="Download", cancel="Cancel")) + panel(cap("7 Before removing it") + c("Dialog",
-                    "The pictures already made stay. New videos get a plain tile, unless ffmpeg is installed on this computer.",
+                    "The pictures already made stay. New videos get a plain tile, unless ffmpeg is installed on this computer. Its files (161 MB) go to the recycle bin.",
                     title="Remove video support?", confirm="Remove", cancel="Cancel"))
     rules = numbered("Rules", [
         "The row stands in Settings, Thumbnails, above Play animations in the grid and Play videos in the grid.",
         "The downloaded one is used first, then the one installed on the computer. With neither, nothing asks or pops up: the row and a tile's tooltip are the only places that say so.",
         "Once there is an ffmpeg, the videos without a picture are tried again by themselves, as part of the Thumbnails line of the Queue.",
-        "The download can be cancelled, and is listed in Privacy, Sent, as every request is.",
+        "The download can be cancelled, which keeps nothing of it, and is listed in Privacy, Sent, as every request is. One that stopped by itself keeps what came, and Try again goes on from there.",
         "With neither, Play videos in the grid is disabled, and its hint says it needs video support.",
+        "With Allow deleting files off, the question before removing says that the files stay, names their folder, and its button is Remove from the list, as for a model.",
         "No new component: SettingRow, Status, Progress, Button and Dialog."])
     qs = questions([("Offer the download when ffmpeg is already installed?", "yes, as the quiet button of frame 2: an old one may miss a format."),
                     ("Offer it at the first start?", "no. Only people with videos need it, and their tiles say where to get it.")])
@@ -174,11 +176,11 @@ def settings_body():
 
 def write(out):
     board(out, "UiVideoTiles", "Videos in the grid: the length, the preview on hover, Video under Medium", 1600, OWNER,
-          "2026-12-16: how a video looks in the grid (ADR 0082), agreed with the recommendations", grid_body, tone="ok", state="Agreed, not built")
+          "2026-12-16: how a video looks in the grid (ADR 0082), agreed with the recommendations", grid_body, tone="ok", state="Agreed and built")
     board(out, "UiVideoViewer", "A video in the viewer, until the app plays it", 1000, OWNER,
-          "2026-12-16: the viewer on a video before it has a player (ADR 0082), agreed with the recommendations", viewer_body, tone="ok", state="Agreed, not built")
-    board(out, "UiVideoSupport", "Settings: video support, ffmpeg found or downloaded", 820, OWNER,
-          "2026-12-16: where ffmpeg comes from, and the download as an option (ADR 0082), agreed with the recommendations", settings_body, tone="ok", state="Agreed, not built")
+          "2026-12-16: the viewer on a video before it has a player (ADR 0082), agreed with the recommendations", viewer_body, tone="ok", state="Agreed and built")
+    board(out, "UiVideoSupport", "Settings: video support, ffmpeg found or downloaded", 940, OWNER,
+          "2026-12-16: where ffmpeg comes from, and the download as an option (ADR 0082), agreed with the recommendations", settings_body, tone="ok", state="Agreed and built")
 
 
 if __name__ == "__main__":

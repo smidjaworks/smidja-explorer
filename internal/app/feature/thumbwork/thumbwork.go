@@ -27,7 +27,11 @@ type Thumbwork struct {
 	// an owner's pause kept by an earlier version paused them as a kind.
 	// The assembly sets it.
 	ModelsPause func(ctx context.Context, on bool) error
-	icons       iconCache // the system's icons the /icon/ route gave
+	// VideosChanged is told that videos may have a picture now, or no longer
+	// (UseVideoTool): the rows shown are read again. nil tells no one.
+	VideosChanged func()
+	video         videoState
+	icons         iconCache // the system's icons the /icon/ route gave
 }
 
 // NewThumbwork is the thumbnails' work over the base, with nothing built.

@@ -665,7 +665,7 @@ export const look = (): tf.Look => ({ turn: turn(), flipX: flipX.value, flipY: f
 function setTurn(next: tf.Turn): void {
   const id = file();
   const r = id === undefined ? undefined : row(id);
-  if (!r || r.turn === next) return;
+  if (!r || r.kind === "video" || r.turn === next) return; // a video is not turned (board 254)
   rows.rowChanged({ ...r, turn: next });
   vz.nextFile(); // the picture has a new shape: centred again
   api.setTurn(r.id, next).catch((err: unknown) => {

@@ -49,7 +49,8 @@ type shownModel struct {
 }
 
 // shown are the catalogue's entries with their rows, then the installed
-// models the catalogue no longer lists, as installed.
+// models the catalogue no longer lists, as installed. The video pack is not
+// among them: it is on Settings, Thumbnails (VideoPack).
 func (m *Manager) shown(ctx context.Context, cat models.Catalogue, rows []c.InstalledModel) []shownModel {
 	byID := map[string]c.InstalledModel{}
 	for _, row := range rows {
@@ -58,12 +59,15 @@ func (m *Manager) shown(ctx context.Context, cat models.Catalogue, rows []c.Inst
 	out := make([]shownModel, 0, len(cat.Entries))
 	for _, e := range cat.Entries {
 		row, ok := byID[e.ID]
+		if e.ForVideos() {
+			continue
+		}
 		out = append(out, shownModel{entry: e, row: row, installed: ok})
 		delete(byID, e.ID)
 	}
 	for _, row := range rows {
 		if _, left := byID[row.ID]; left {
-			if _, e, err := m.installed(ctx, row.ID); err == nil {
+			if _, e, err := m.installed(ctx, row.ID); err == nil && !e.ForVideos() {
 				out = append(out, shownModel{entry: e, row: row, installed: true})
 			}
 		}

@@ -182,6 +182,8 @@ func (p *keptProbes) SetProbe(context.Context, c.FileID, c.ProbeInfo) error {
 	return nil
 }
 
+func (*keptProbes) SetVideoProbe(context.Context, c.FileID, c.VideoProbe) error { return nil }
+
 func (*keptProbes) PutEvidence(context.Context, []c.Evidence) error { return nil }
 
 // A request that looked in the store just before the first call stored the

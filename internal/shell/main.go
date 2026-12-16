@@ -100,11 +100,12 @@ func init() {
 }
 
 func init() {
-	// The models, the model server and the app's updates, then find similar and the look-alike
+	// The models, the model server, the app's updates and the videos' ffmpeg, then find similar and the look-alike
 	// groups: a second init only to keep each short.
 	application.RegisterEvent[api.ModelsChanged](api.EvModelsChanged)
 	application.RegisterEvent[api.ServerStatus](api.EvServerChanged)
 	application.RegisterEvent[api.UpdateStatus](api.EvUpdatesChanged)
+	application.RegisterEvent[api.VideoSupport](api.EvVideoSupport) // the ffmpeg of the videos (ADR 0082)
 	// Find similar and the look-alike groups (WP11c)
 	application.RegisterEvent[api.Rev](api.EvLookalikesChanged)
 	application.RegisterEvent[api.Rev](api.EvDescriptionGroupsChanged)

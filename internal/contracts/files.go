@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -19,6 +20,13 @@ const (
 	KindText     MediaKind = "text"
 	KindOther    MediaKind = "other"
 )
+
+// OwnMediumKinds are the kinds of file that are a medium of their own
+// (ADR 0082 §4): the file itself says which, so no tag makes it another.
+var OwnMediumKinds = []MediaKind{KindVideo}
+
+// OwnMedium says whether a file of the kind is in the medium of its kind alone.
+func (k MediaKind) OwnMedium() bool { return slices.Contains(OwnMediumKinds, k) }
 
 // FileName is a file's ID and its name in its folder.
 type FileName struct {
@@ -64,6 +72,14 @@ type ProbeInfo struct {
 	// StandIn is the picture the worker read in place of the file, for a
 	// format it does not decode (ADR 0056); zero for a file it read itself.
 	StandIn StandIn
+}
+
+// VideoProbe is what is read of a video (ADR 0082): its picture as it is
+// shown, how long it plays, 0 when it does not say, and its codec ("h264").
+type VideoProbe struct {
+	Width, Height int
+	DurationMs    int64
+	Format        string
 }
 
 // Animated says the file is an image whose frames play (ADR 0068).

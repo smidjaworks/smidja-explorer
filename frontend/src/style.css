@@ -744,6 +744,26 @@ textarea {
   max-width: var(--column-lg);
 }
 
+/* A video's frame over its button (board 254): no larger than the stage leaves. */
+.viewer__video {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: var(--space-5);
+}
+
+.viewer__video > img {
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  object-fit: contain;
+}
+
 .viewer__picture {
   position: absolute;
   top: 50%;
@@ -1173,6 +1193,12 @@ textarea {
 /* A button, a box or a switch on its own keeps its own width. */
 .settings__section > :is(.ap-btn, .ap-check, .ap-switch) {
   align-self: flex-start;
+}
+
+/* A bar under a setting's words (board 255). */
+.ap-setrow__more > .ap-progress {
+  width: var(--column-md);
+  max-width: 100%;
 }
 
 .settings__head {

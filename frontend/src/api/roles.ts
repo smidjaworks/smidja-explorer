@@ -78,10 +78,11 @@ export interface ModelName {
   name: string;
   short: string;
 }
-/** The models of the catalogue and those installed, by ID, with the names the catalogue gives each. */
+/** The models of the catalogue and those installed, and the videos' ffmpeg, by ID, with the names the catalogue gives each. */
 export async function modelNames(): Promise<Map<string, ModelName>> {
-  const state = await ModelService.Models();
-  return new Map((state.models ?? []).map((m) => [m.id, { name: m.name, short: m.shortName || m.name }]));
+  const [state, video] = await Promise.all([ModelService.Models(), ModelService.VideoPack()]);
+  const names = new Map((state.models ?? []).map((m) => [m.id, { name: m.name, short: m.shortName || m.name }]));
+  return video.id === "" ? names : names.set(video.id, { name: video.name, short: video.name });
 }
 
 /** The main tagger's role, which reads every image. */
