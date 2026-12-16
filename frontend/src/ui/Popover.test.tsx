@@ -1,7 +1,8 @@
 // What floats holds the keys: the keys of the browser and the viewer, which
 // listen on the window, must not act under it.
 
-import { act, fireEvent, render, screen } from "@testing-library/preact";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import type { JSX } from "preact";
 import { describe, expect, it, vi } from "vitest";
 import { Popover } from "./Popover";
 
@@ -29,6 +30,23 @@ describe("Popover", () => {
     const dialog = screen.getByRole("dialog", { name: "Applies to" });
     expect(dialog.querySelector(".ap-popover__foot")?.textContent).toBe("Save");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the focus when the control that has it turns off, so Escape still closes it", async () => {
+    const onClose = vi.fn<() => void>();
+    const popover = (cleared: boolean): JSX.Element => (
+      <Popover title="Colours" closeLabel="Close" at={{ x: 0, y: 0 }} onClose={onClose}>
+        <button type="button" disabled={cleared}>
+          Clear
+        </button>
+      </Popover>
+    );
+    const { rerender } = render(popover(false));
+    screen.getByRole("button", { name: "Clear" }).focus();
+    rerender(popover(true));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" })));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(onClose).toHaveBeenCalledOnce();
   });
 

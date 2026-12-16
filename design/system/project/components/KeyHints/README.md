@@ -4,7 +4,7 @@ The keys a screen answers to, each a key Badge and what it does.
 - A row wraps, `space-4` between hints; a column stacks them `space-1` apart. No other spacing: a screen places the whole strip, never a hint.
 - Key names come from one family of the catalogue (`key.name.*`), so `Enter`, `Space`, `Up` are written once.
 - Replaces `KeyHint` in ReviewGroup, the inline Badge-and-text of Batches and the viewer's panel, and their containers `review__keys`, `batches__keys`, `viewer__keys` (board 100).
-- `table` is the one row of a key and what it does wherever keys are listed rather than hinted: the ? overlay's groups and Settings › Keyboard share it, the words first, so the eye runs down what it does and the keys stand in one column at the right; never a label far from its key (board 216).
+- `table` is the one row of a key and what it does wherever keys are listed rather than hinted: the ? overlay's groups and Settings › Keyboard share it, the words first, so the eye runs down what it does and the keys stand at the right, each row on its own: a row with long or several keys wraps them and squeezes no other row's words; never a label far from its key (board 216).
 
 ## Props
 

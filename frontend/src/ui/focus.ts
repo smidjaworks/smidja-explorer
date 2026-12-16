@@ -81,6 +81,27 @@ export function useTakeFocus<T extends HTMLElement>(
   return ref;
 }
 
+/**
+ * Keeps the focus inside an element while it is open: a control that turns
+ * off with the focus on it (a "Clear" that has cleared) loses it to the page,
+ * and Escape then no longer reaches the element. `target` picks what takes it.
+ */
+export function useFocusKept<T extends HTMLElement>(
+  ref: RefObject<T | null>,
+  target: (el: T) => HTMLElement | null,
+): void {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof MutationObserver === "undefined") return undefined;
+    const watch = new MutationObserver(() => {
+      const now = document.activeElement;
+      if (now instanceof HTMLElement && el.contains(now) && now.matches(":disabled")) takeFocus(target(el));
+    });
+    watch.observe(el, { attributes: true, attributeFilter: ["disabled"], subtree: true });
+    return () => watch.disconnect();
+  }, []);
+}
+
 /** The last element the focus was on outside a menu and a dialog: where a dialog opened from a menu's item gives the focus back, the item being gone by then. */
 let steady: HTMLElement | null = null;
 

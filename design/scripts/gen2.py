@@ -617,10 +617,10 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-keys--column{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:$sone}
 .ap-keys__item{display:flex;align-items:center;gap:$stwo;min-width:0}
 .ap-keys__keys{display:inline-flex;flex:none;gap:$sone}
-.ap-keys--table{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 $sfour;color:$text}
-.ap-keys--table>.ap-keys__item{display:contents}
-.ap-keys--table .ap-keys__text,.ap-keys--table .ap-keys__keys{display:flex;align-items:center;min-height:$rowh;border-bottom:$hair solid $raised}
-.ap-keys--table .ap-keys__keys{justify-content:flex-end;flex-wrap:wrap;padding:$shalf 0}
+.ap-keys--table{display:block;color:$text}
+.ap-keys--table>.ap-keys__item{gap:$sfour;min-height:$rowh;border-bottom:$hair solid $raised}
+.ap-keys--table .ap-keys__text{flex:1 1 45%;min-width:0}
+.ap-keys--table .ap-keys__keys{flex:0 9999 auto;min-width:min-content;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:$shalf 0}
 .ap-keys--table .ap-keys__or{color:$mute;font-size:12px}
 .ap-reorder{display:flex;flex-direction:column;gap:$sone;min-width:0}
 .ap-reorder__list{display:flex;flex-direction:column;gap:1px;margin:0;padding:0;list-style:none}
@@ -1989,7 +1989,7 @@ add("KeyHints", "Content", 150, [
      "A row wraps, `space-4` between hints; a column stacks them `space-1` apart. No other spacing: a screen places the whole strip, never a hint.",
      "Key names come from one family of the catalogue (`key.name.*`), so `Enter`, `Space`, `Up` are written once.",
      "Replaces `KeyHint` in ReviewGroup, the inline Badge-and-text of Batches and the viewer's panel, and their containers `review__keys`, `batches__keys`, `viewer__keys` (board 100).",
-     "`table` is the one row of a key and what it does wherever keys are listed rather than hinted: the ? overlay's groups and Settings › Keyboard share it, the words first, so the eye runs down what it does and the keys stand in one column at the right; never a label far from its key (board 216)."])
+     "`table` is the one row of a key and what it does wherever keys are listed rather than hinted: the ? overlay's groups and Settings › Keyboard share it, the words first, so the eye runs down what it does and the keys stand at the right, each row on its own: a row with long or several keys wraps them and squeezes no other row's words; never a label far from its key (board 216)."])
 
 add("ReorderList", "Content", 240, [
     ("items", "{key, label, icon?, face?, tint?, count?, alert?, note?, title?, current?, pressed?, muted?, drop?, end?}[]", "The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it, or in its place `face`, a round 20px FaceCutout: a tag's picture, the face a person is recognised by, or with only an `icon` that icon in the same 20px, so the names line up (`{src?, place?, turn?, icon?}`, board 230). The Icon is in `mute`, or in the slate or clay the owner gave a pin (`tint`: `cool`, `warm`), a count after it (`alert`: as something that needs attention, an alert Badge, as SidebarRow's), a short `note` at the right (Not found), a tooltip. `current`: the place the owner is in, drawn as a sidebar's current row with `aria-current`; `pressed`: a filter turned on, such as a tag or a site of the sidebar, drawn the same with `aria-pressed`; `muted`: cannot be opened now. `drop`: the row also takes a drop, as a DropTarget (`{over, files, onDragOver, onDragLeave, onDrop}`): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. `end`: one small control of the row's own after the press and before the cross, such as a MenuButton (`xs`, `plain`) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103)."),
