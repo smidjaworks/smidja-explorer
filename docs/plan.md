@@ -46,11 +46,20 @@ Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 an
 - The People page: the note of board 151's section 11 (shown once under the first group, with Got it); a toast of its own for two groups kept apart (it reads as a face taken out).
 - Not built, as nothing asks for them: taking back one Not the same person but by undo (`ClearFacesApart`), and a face's group read from the store (`FaceGroupOf`); the view reads the job's groups in memory.
 
+### Video
+
+Asked for by the owner on 2026-12-16; nothing is designed yet. Today a video is known by its extension alone (`internal/formats`): no thumbnail, no length, and the viewer shows a plain tile, as the worker has no video decoder. In this order:
+
+- **Thumbnails of videos: an analysis and a plan first**, as an ADR the owner agrees. To decide: where the frame comes from (Windows' own thumbnails or Media Foundation behind `contracts.Platform`, an ffmpeg program run as a subprocess as [0015](adr/0015-extractors-and-describers.md) foresaw, an LGPL build only, or the web view), compared by the formats covered, the licence, the size to ship, Linux later and safety with broken files; which frame, so it is not a black first one; the length and the dimensions read in the same pass; the background work over the videos already there, and its limits; whether the palette, the look-alikes and the taggers read the frame too, or the thumbnail alone at first.
+- **A preview of a video on hover, as an option**, after the thumbnails and from the same source of frames, by the rules GIF and WebP have ([0068](adr/0068-animated-previews-in-the-grid.md): one tile at a time, a capped cache, still with reduced motion). To decide: a short clip or a few frames from across the video; a switch of its own or "Play animations in the grid". A board first.
+- **A video and its `.srt` files as one file**: one tile for `film.mp4` with `film.srt`, `film.en.srt` and the like; the subtitles go with the video when it is moved, copied, renamed or deleted, as a picture's metadata files do ([0061](adr/0061-sequences-and-metadata-files.md) §5.4), and are chosen while it plays. It needs the viewer to play videos, which it does not: first check seeking over `/file/`, whose replies Wails buffers whole ([wails.md](wails.md#open-questions)), and which formats WebView2 plays; `.srt` is turned into WebVTT for it. To decide: which names match, several languages, and how the `.srt` itself is reached. A board first.
+
 ### Animated previews in the grid
 
 Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page Browse). Open:
 
-- Later, each with its own decision: video, stepping through frames in the viewer, APNG, animated AVIF and JPEG XL, an animation at the large thumbnail's size.
+- A GIF and an animated WebP playing on hover, with a setting, asked for again by the owner on 2026-12-16: built (Settings › Thumbnails, "Play animations in the grid", on by default; still while Windows' animation effects are off). To check in the built app that they play.
+- Later, each with its own decision: stepping through frames in the viewer, APNG, animated AVIF and JPEG XL, an animation at the large thumbnail's size.
 
 ### A photo's location
 
@@ -134,10 +143,10 @@ Agreed with the owner; no work planned.
 
 ## Not doing, or later
 
-- **Later, not designed:** video (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
+- **Later, not designed:** a video's tags and search by its frames (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
 - **Later, known: a canvas component's own files do not load in the built app** (found 2026-12-14, set aside by the owner). Wails v3.1.0 hooks the window's requests with `AddWebResourceRequestedFilter("*", ALL)`, which does not cover a sandboxed frame in its own process: only the component's document is served, its script, style sheet and pictures go to the network and fail, so the component never starts. A component of one document (the samples: Compare, the gesture timer) works. The web view's proxy flags are not the cause. Until it is solved, `livecheck:frame` cannot pass and an author writes a component as one document. The ways out, none chosen: patch Wails to register its filter with the request source kinds `ALL` (`ICoreWebView2_22`) and send it upstream; `--disable-features=IsolateSandboxedIframes`, which puts the frame in the page's process; or serve a component as one document, its files inlined.
 - **Linux, later** ([0011](adr/0011-windows-first-portable.md)): what is ready and the next steps are in [linux-port.md](linux-port.md).
-- **Not doing:** NSFW pictures found by a model (dropped 2026-12-07; they are marked by hand, [0079](adr/0079-files-and-folders-marked-nsfw.md)); renaming several files at once; gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry (the log and the metrics stay on the machine, [0075](adr/0075-a-structured-log-and-local-metrics.md)); reusing results across identical files; a Dialog with three actions; video thumbnails and stepping through an animation's frames ([0068](adr/0068-animated-previews-in-the-grid.md)); several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
+- **Not doing:** NSFW pictures found by a model (dropped 2026-12-07; they are marked by hand, [0079](adr/0079-files-and-folders-marked-nsfw.md)); renaming several files at once; gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry (the log and the metrics stay on the machine, [0075](adr/0075-a-structured-log-and-local-metrics.md)); reusing results across identical files; a Dialog with three actions; stepping through an animation's frames ([0068](adr/0068-animated-previews-in-the-grid.md)); several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
 
 ## Risks
 
