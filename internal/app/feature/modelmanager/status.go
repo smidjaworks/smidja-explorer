@@ -228,15 +228,7 @@ func makesVectors(e models.CatalogueEntry) bool {
 
 func (m *Manager) activeIn(ctx context.Context, role c.ModelRole) (string, error) {
 	slots, err := m.store.Roles(ctx)
-	if err != nil {
-		return "", err
-	}
-	for _, s := range slots {
-		if s.Role == role {
-			return s.Active, nil
-		}
-	}
-	return "", nil
+	return c.ActiveIn(slots, role), err
 }
 
 // Retry is "Try again" and "Download again": a disabled model may load

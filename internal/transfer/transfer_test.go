@@ -31,6 +31,7 @@ type fakeLib struct {
 	tidied   []string
 	bin      string
 	refuse   map[string]bool // names the recycle bin refuses
+	refused  func()          // called as it refuses one; nil does nothing
 	landErrs []error         // ctx.Err() as each Landed was called
 	finished []Done
 	arrived  []Done
@@ -89,6 +90,9 @@ func (l *fakeLib) Replace(_ context.Context, path string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.refuse[filepath.Base(path)] {
+		if l.refused != nil {
+			l.refused()
+		}
 		return errors.New("the recycle bin refuses it")
 	}
 	l.replaced = append(l.replaced, path)

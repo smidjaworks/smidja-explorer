@@ -3,8 +3,6 @@ package sqlitelib
 import (
 	"cmp"
 	"context"
-	"database/sql"
-	"errors"
 	"path/filepath"
 	"slices"
 	"time"
@@ -519,7 +517,7 @@ func importSources(ctx context.Context, tx bun.Tx, files []c.ImportFile) error {
 			}
 		}
 		for _, s := range in.Sources {
-			if err := linkImported(ctx, tx, in.File, s); err != nil {
+			if err := linkPost(ctx, tx, in.File, s); err != nil {
 				return err
 			}
 		}
@@ -552,26 +550,4 @@ func importBatch(ctx context.Context, tx bun.Tx, in c.ImportFile, touched map[in
 		touched[int64(in.Batch)] = true
 	}
 	return nil
-}
-
-// linkImported links a source of another library to a file: the post
-// stored here with its URLs, as it is, or a new one.
-func linkImported(ctx context.Context, tx bun.Tx, file c.FileID, s c.Source) error {
-	s.ID = 0
-	row := newSourceRow(s)
-	if row.PostURL != "" {
-		err := tx.NewSelect().Model((*sourceRow)(nil)).Column("id").
-			Apply(samePost(row)).Scan(ctx, &row.ID)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
-	}
-	if row.ID == 0 {
-		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
-			return err
-		}
-	}
-	link := fileSourceRow{FileID: int64(file), SourceID: row.ID}
-	_, err := tx.NewInsert().Model(&link).On("CONFLICT (file_id, source_id) DO NOTHING").Exec(ctx)
-	return err
 }

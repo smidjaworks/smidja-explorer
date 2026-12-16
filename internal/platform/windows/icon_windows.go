@@ -156,20 +156,10 @@ func fileIconOnce(name string, size int) ([]byte, error) {
 	if err := png.Encode(&buf, img); err != nil {
 		return nil, err
 	}
-	if !visible(img) {
+	if !hasAlphaChannel(img) {
 		return buf.Bytes(), errBlankIcon
 	}
 	return buf.Bytes(), nil
-}
-
-// visible says whether any pixel of an icon shows.
-func visible(img *image.NRGBA) bool {
-	for i := 3; i < len(img.Pix); i += 4 {
-		if img.Pix[i] != 0 {
-			return true
-		}
-	}
-	return false
 }
 
 // listFor picks the smallest list whose icons are at least size pixels.

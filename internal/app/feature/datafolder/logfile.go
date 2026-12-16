@@ -22,15 +22,48 @@ const (
 	logLimit   = 5 << 20
 )
 
+// appendFile is a file written at its end alone, under its lock, with its
+// size: what the logs here share. Each says itself what it does at its limit.
+type appendFile struct {
+	mu   sync.Mutex
+	f    *os.File // nil once closed
+	size int64
+}
+
+// openAt opens the file at path to append, with flag besides; what names it
+// in an error.
+func (l *appendFile) openAt(path string, flag int, what string) error {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND|flag, 0o644)
+	if err != nil {
+		return fmt.Errorf("open %s: %w", what, err)
+	}
+	st, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return err
+	}
+	l.f, l.size = f, st.Size()
+	return nil
+}
+
+// Close closes the file; later writes fail.
+func (l *appendFile) Close() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.f == nil {
+		return nil
+	}
+	err := l.f.Close()
+	l.f = nil
+	return err
+}
+
 // LogFile is the app's log. When it passes logLimit it becomes the old log,
 // replacing the one before, and a new one starts: two at most are kept.
 type LogFile struct {
 	dir   string
 	limit int64
-
-	mu   sync.Mutex
-	f    *os.File
-	size int64
+	appendFile
 }
 
 // OpenLog opens the log in dir, creating dir if it is missing.
@@ -46,17 +79,7 @@ func OpenLog(dir string) (*LogFile, error) {
 }
 
 func (l *LogFile) open() error {
-	f, err := os.OpenFile(filepath.Join(l.dir, LogName), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
-	if err != nil {
-		return fmt.Errorf("open the log: %w", err)
-	}
-	st, err := f.Stat()
-	if err != nil {
-		_ = f.Close()
-		return err
-	}
-	l.f, l.size = f, st.Size()
-	return nil
+	return l.openAt(filepath.Join(l.dir, LogName), 0, "the log")
 }
 
 // Write adds p to the log, starting a new file first when p would take it
@@ -93,18 +116,6 @@ func (l *LogFile) turn() error {
 	return nil
 }
 
-// Close closes the log; later writes fail.
-func (l *LogFile) Close() error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.f == nil {
-		return nil
-	}
-	err := l.f.Close()
-	l.f = nil
-	return err
-}
-
 // toolLogLimit is the most bytes a tool's own output file holds: past it
 // the file starts again, empty.
 const toolLogLimit = 2 << 20
@@ -115,10 +126,7 @@ const toolLogLimit = 2 << 20
 // one file of a capped size is all it ever takes. Safe for concurrent use.
 type ToolLog struct {
 	path string
-
-	mu   sync.Mutex
-	f    *os.File
-	size int64
+	appendFile
 }
 
 // OpenToolLog opens the output file of the tool id below the logs folder
@@ -138,17 +146,7 @@ func OpenToolLog(dir, id string) (*ToolLog, error) {
 
 // open opens the file to append, emptied first with flag os.O_TRUNC.
 func (l *ToolLog) open(flag int) error {
-	f, err := os.OpenFile(l.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND|flag, 0o644)
-	if err != nil {
-		return fmt.Errorf("open a tool's log: %w", err)
-	}
-	st, err := f.Stat()
-	if err != nil {
-		_ = f.Close()
-		return err
-	}
-	l.f, l.size = f, st.Size()
-	return nil
+	return l.openAt(l.path, flag, "a tool's log")
 }
 
 // Write adds p, starting the file again first when p would take it past
@@ -172,18 +170,6 @@ func (l *ToolLog) Write(p []byte) (int, error) {
 		n = len(p)
 	}
 	return n, err
-}
-
-// Close closes the file; later writes fail.
-func (l *ToolLog) Close() error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.f == nil {
-		return nil
-	}
-	err := l.f.Close()
-	l.f = nil
-	return err
 }
 
 // LogDir is the folder of the log in the data folder.
@@ -219,10 +205,8 @@ type CallLog[T any] struct {
 	shown int
 	whole func(T) bool // says a line read back is a call
 
-	mu     sync.Mutex
-	f      *os.File
-	size   int64
-	latest []T // oldest first, shown at most
+	appendFile     // its Close leaves later calls in memory only
+	latest     []T // oldest first, shown at most; under the file's lock
 }
 
 // OpenCallLog opens the call log name (ending .jsonl) in dir, creating dir
@@ -238,17 +222,7 @@ func OpenCallLog[T any](dir, name string, shown int, whole func(T) bool) (*CallL
 }
 
 func (l *CallLog[T]) open() error {
-	f, err := os.OpenFile(l.nameOf(0), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
-	if err != nil {
-		return fmt.Errorf("open the call log: %w", err)
-	}
-	st, err := f.Stat()
-	if err != nil {
-		_ = f.Close()
-		return err
-	}
-	l.f, l.size = f, st.Size()
-	return nil
+	return l.openAt(l.nameOf(0), 0, "the call log")
 }
 
 // Write adds a call, turning the files first when it would pass the limit.
@@ -310,18 +284,6 @@ func (l *CallLog[T]) Latest() []T {
 
 // Path is the current file of the log.
 func (l *CallLog[T]) Path() string { return l.nameOf(0) }
-
-// Close closes the log; later calls are kept in memory only.
-func (l *CallLog[T]) Close() error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.f == nil {
-		return nil
-	}
-	err := l.f.Close()
-	l.f = nil
-	return err
-}
 
 // lastCalls are the latest calls at the end of the log's file, oldest
 // first; none when it cannot be read.

@@ -21,7 +21,7 @@ func (s *FileLogService) Entries(q api.FileLogQuery) (api.FileLogPage, error) {
 	}
 	page, err := s.core.fileLog.log.Entries(audit.Query{
 		Before: q.Before, Limit: q.Limit, Kind: q.Kind, Op: q.Op, Result: q.Result, By: q.By, Job: q.Job,
-		Step: q.Step, From: timeOrZero(q.From), To: timeOrZero(q.To), Path: q.Path, Progress: s.reading(),
+		Step: q.Step, From: base.TimeOfMs(q.From), To: base.TimeOfMs(q.To), Path: q.Path, Progress: s.reading(),
 	})
 	if err != nil {
 		return api.FileLogPage{}, s.unread(err)
@@ -164,14 +164,6 @@ func daysOf(from, to int64) (time.Time, time.Time) {
 		_, end = dayOf(time.UnixMilli(to))
 	}
 	return start, end
-}
-
-// timeOrZero is ms as a time; the zero time for 0, an open end.
-func timeOrZero(ms int64) time.Time {
-	if ms == 0 {
-		return time.Time{}
-	}
-	return time.UnixMilli(ms)
 }
 
 // entry is the DTO of an entry: an unfinished change still runs when its

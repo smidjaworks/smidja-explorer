@@ -23,15 +23,7 @@ func (k *Base) Put(ctx context.Context, key string, v any) error {
 // Embedder is the active model of the image embedder's role; "" for none.
 func (k *Base) Embedder(ctx context.Context) (string, error) {
 	roles, err := k.Lib.Roles(ctx)
-	if err != nil {
-		return "", err
-	}
-	for _, r := range roles {
-		if r.Role == c.RoleEmbedderImage {
-			return r.Active, nil
-		}
-	}
-	return "", nil
+	return c.ActiveIn(roles, c.RoleEmbedderImage), err
 }
 
 // Vocabulary is every tag by ID, as the store has them.

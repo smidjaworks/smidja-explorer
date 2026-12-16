@@ -114,13 +114,12 @@ func taggerLabels(ctx context.Context, lib *sqlitelib.Library) ([]c.Label, error
 	if err != nil {
 		return nil, err
 	}
-	for _, s := range slots {
-		if s.Role == c.RoleTaggerImage && s.Active != "" {
-			m, err := lib.Model(ctx, s.Active)
-			return m.Labels, err
-		}
+	active := c.ActiveIn(slots, c.RoleTaggerImage)
+	if active == "" {
+		return nil, errors.New("no tagger is active")
 	}
-	return nil, errors.New("no tagger is active")
+	m, err := lib.Model(ctx, active)
+	return m.Labels, err
 }
 
 // scored are the tagger's general and character labels on a file, each a

@@ -20,7 +20,6 @@ package runtime
 
 import (
 	"regexp"
-	"slices"
 )
 
 // The runtimes a manifest's run may name.
@@ -99,15 +98,4 @@ var table = map[string]Runtime{
 func Lookup(name string) (Runtime, bool) {
 	r, ok := table[name]
 	return r, ok
-}
-
-// Names are the runtimes the app knows, sorted: what Settings › Extensions
-// › Runtimes lists.
-func Names() []string {
-	names := make([]string, 0, len(table))
-	for name := range table {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	return names
 }

@@ -105,13 +105,13 @@ func (k *Browser) libraryRoots(ctx context.Context, dirs []c.Dir) ([]api.DirNode
 }
 
 // mayAdd reports whether a folder may be added to the library from the
-// banner: outside every library folder, on a fixed drive, clear of the data
-// folder (ADR 0025).
+// banner: outside every library folder, on a fixed drive, clear of the app's
+// folders as AddLibrary asks (ADR 0025, board 160).
 func (k *Browser) mayAdd(ctx context.Context, d c.Dir, node api.DirNode) bool {
 	if d.Library || !node.CanBeLibrary {
 		return false
 	}
-	if k.DataDir != "" && (c.Within(d.Path, k.DataDir) || c.Within(k.DataDir, d.Path)) {
+	if k.apartFromApp(d.Path) != nil {
 		return false
 	}
 	marked, err := k.Lib.LibraryDirs(ctx)

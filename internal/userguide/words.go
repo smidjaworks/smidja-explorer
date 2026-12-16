@@ -1,6 +1,8 @@
 package userguide
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"strings"
 	"unicode"
@@ -16,9 +18,33 @@ const (
 	ToneCaution = "caution"
 )
 
-// CalloutTone is the tone a callout's first bold words name ("Note", "Tip", "Caution: …"), with the title
+// TakeCallout reads the tone and the title off a callout's first bold words ("> **Caution: its title**") and
+// takes the words out of the quote, so what is left is the callout's body.
+func TakeCallout(q *ast.Blockquote, src []byte) (tone, title string, err error) {
+	p, ok := q.FirstChild().(*ast.Paragraph)
+	if !ok {
+		return "", "", errors.New("a quote that is not a callout")
+	}
+	em, ok := p.FirstChild().(*ast.Emphasis)
+	if !ok || em.Level != 2 {
+		return "", "", errors.New("a quote that is not a callout: start it with **Note**, **Tip** or **Caution: …**")
+	}
+	if tone, title = calloutTone(Plain(em, src)); tone == "" {
+		return "", "", fmt.Errorf("a callout of kind %q", Plain(em, src))
+	}
+	p.RemoveChild(p, em)
+	if first, ok := p.FirstChild().(*ast.Text); ok && len(bytes.TrimSpace(first.Segment.Value(src))) == 0 {
+		p.RemoveChild(p, first)
+	}
+	if p.ChildCount() == 0 {
+		q.RemoveChild(q, p)
+	}
+	return tone, title, nil
+}
+
+// calloutTone is the tone a callout's first bold words name ("Note", "Tip", "Caution: …"), with the title
 // after the colon, capitalised as a heading; tone is empty for any other words.
-func CalloutTone(bold string) (tone, title string) {
+func calloutTone(bold string) (tone, title string) {
 	kind, rest, _ := strings.Cut(bold, ":")
 	tone = map[string]string{"Note": ToneNote, "Tip": ToneTip, "Caution": ToneCaution}[kind]
 	return tone, capital(strings.TrimSpace(rest))

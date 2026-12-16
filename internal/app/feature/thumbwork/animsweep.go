@@ -3,7 +3,6 @@ package thumbwork
 import (
 	"context"
 	"errors"
-	"sync/atomic"
 
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/job"
@@ -52,15 +51,14 @@ type HeaderReader interface {
 // AnimationSweep runs the sweep once, in the background. The zero value is
 // not usable; call NewAnimationSweep.
 type AnimationSweep struct {
+	job.Loop // runs once, at the start: a kick does nothing
+
 	lib    animSweepStores
 	worker HeaderReader
 	files  c.Files
 	// appRun names the action of the sweep in the file log.
 	appRun *c.Run
 	held   func() bool
-
-	life    job.Group
-	started atomic.Bool
 }
 
 // NewAnimationSweep sweeps lib through worker. Each path handed to the
@@ -69,34 +67,17 @@ type AnimationSweep struct {
 func NewAnimationSweep(
 	lib animSweepStores, worker HeaderReader, files c.Files, run *c.Run, held func() bool,
 ) *AnimationSweep {
-	return &AnimationSweep{lib: lib, worker: worker, files: files, appRun: run, held: held}
+	s := &AnimationSweep{lib: lib, worker: worker, files: files, appRun: run, held: held}
+	s.Loop = job.NewLoop(job.KindAnimSweep, s.loop)
+	return s
 }
 
-// Kind names the job (Job).
-func (*AnimationSweep) Kind() string { return job.KindAnimSweep }
-
-// Kick does nothing: the sweep runs once, at the start.
-func (*AnimationSweep) Kick() {}
-
-// Start runs the sweep in the background. Only the first Start does
-// anything, and none after Stop.
-func (s *AnimationSweep) Start() {
-	if s.started.Swap(true) {
-		return
+// loop is the sweep, once.
+func (s *AnimationSweep) loop(ctx context.Context) {
+	if err := s.Run(s.appRun.Acting(ctx, c.ByThumbnail, "")); err != nil && ctx.Err() == nil {
+		logger.Warn("the sweep of the animations failed; it goes on at the next start", "err", err)
 	}
-	s.life.Go(func(ctx context.Context) {
-		if err := s.Run(s.appRun.Acting(ctx, c.ByThumbnail, "")); err != nil && ctx.Err() == nil {
-			logger.Warn("the sweep of the animations failed; it goes on at the next start", "err", err)
-		}
-	})
 }
-
-// Stop ends the sweep at its next file and waits for it. It may be called
-// before Start and more than once.
-func (s *AnimationSweep) Stop() { s.life.Stop() }
-
-// Halt ends a sweep running without waiting for it; Stop waits.
-func (s *AnimationSweep) Halt() { s.life.Halt() }
 
 // Run reads the files not swept yet, a page at a time, and keeps how far
 // it came after each. It returns at once when the sweep was done before.

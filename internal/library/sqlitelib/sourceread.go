@@ -124,7 +124,8 @@ func relinkSources(ctx context.Context, tx bun.Tx, r c.SourceRead) error {
 		}
 	}
 	for _, s := range r.Sources {
-		if err := linkDerived(ctx, tx, r.File, s); err != nil {
+		s.FetchedAt = time.Time{} // read, not fetched: the next read may take it back
+		if err := linkPost(ctx, tx, r.File, s); err != nil {
 			return err
 		}
 	}
@@ -133,28 +134,6 @@ func relinkSources(ctx context.Context, tx bun.Tx, r c.SourceRead) error {
 	}
 	_, err = tx.NewDelete().Model((*sourceRow)(nil)).Where("s.id IN (?)", bun.List(old)).Where("s.fetched_at = 0").
 		Where("NOT EXISTS (SELECT 1 FROM file_sources AS fs WHERE fs.source_id = s.id)").Exec(ctx)
-	return err
-}
-
-// linkDerived links a file to a source a read found: the stored post with
-// the same addresses, as it is, or a new row.
-func linkDerived(ctx context.Context, tx bun.Tx, file c.FileID, s c.Source) error {
-	row := newSourceRow(s)
-	row.ID, row.FetchedAt = 0, 0
-	if row.PostURL != "" {
-		err := tx.NewSelect().Model((*sourceRow)(nil)).Column("id").
-			Apply(samePost(row)).Scan(ctx, &row.ID)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
-	}
-	if row.ID == 0 {
-		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
-			return err
-		}
-	}
-	link := fileSourceRow{FileID: int64(file), SourceID: row.ID}
-	_, err := tx.NewInsert().Model(&link).On("CONFLICT (file_id, source_id) DO NOTHING").Exec(ctx)
 	return err
 }
 

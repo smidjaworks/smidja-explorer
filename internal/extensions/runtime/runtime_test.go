@@ -231,9 +231,3 @@ func TestRequires(t *testing.T) {
 		}
 	}
 }
-
-func TestNamesAreTheTable(t *testing.T) {
-	if got := Names(); !slices.Equal(got, []string{Command, Docker, Exe, Node, Python}) {
-		t.Fatalf("got %v", got)
-	}
-}

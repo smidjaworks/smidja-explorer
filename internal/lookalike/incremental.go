@@ -38,14 +38,7 @@ func Restore(centres [][]float32, lists []c.Neighbours) *State {
 func (s *State) Has(file c.FileID) bool { _, ok := s.lists[file]; return ok }
 
 // Lists are every list, by file ID.
-func (s *State) Lists() []c.Neighbours {
-	out := make([]c.Neighbours, 0, len(s.lists))
-	for _, n := range s.lists {
-		out = append(out, n)
-	}
-	slices.SortFunc(out, func(a, b c.Neighbours) int { return cmp.Compare(a.File, b.File) })
-	return out
-}
+func (s *State) Lists() []c.Neighbours { return sortedLists(s.lists) }
 
 // Changed are the lists made or changed since Restore, by file ID: what
 // is written back.

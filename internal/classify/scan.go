@@ -5,6 +5,7 @@ import (
 	"context"
 	"iter"
 	"maps"
+	"math"
 	"slices"
 
 	c "reflib/internal/contracts"
@@ -158,16 +159,9 @@ func sameHits(a, b []Hit) bool {
 	}
 	for _, x := range a {
 		i := slices.IndexFunc(b, func(y Hit) bool { return y.Tag == x.Tag })
-		if i < 0 || b[i].Kind != x.Kind || abs(b[i].P-x.P) >= Moved {
+		if i < 0 || b[i].Kind != x.Kind || math.Abs(b[i].P-x.P) >= Moved {
 			return false
 		}
 	}
 	return true
-}
-
-func abs(x float64) float64 {
-	if x < 0 {
-		return -x
-	}
-	return x
 }

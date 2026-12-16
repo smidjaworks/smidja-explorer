@@ -660,14 +660,23 @@ func (k *Classifier) nextFiles(ctx context.Context, model string) ([]c.FileID, *
 	if len(files) > 0 {
 		return files, nil, nil
 	}
-	cur, err := readSetting[classifyCursor](ctx, k.lib, settingClassifyCursor)
+	return filesPast(ctx, k.lib, k.vecs, settingClassifyCursor, model)
+}
+
+// filesPast are the next files with a vector of the model past the cursor
+// kept under key, with the cursor after them; a cursor of another model
+// starts again. None is nil, with no cursor to keep.
+func filesPast(
+	ctx context.Context, lib c.SettingsStore, vecs c.VectorStore, key, model string,
+) ([]c.FileID, *classifyCursor, error) {
+	cur, err := readSetting[classifyCursor](ctx, lib, key)
 	if err != nil {
 		return nil, nil, err
 	}
 	if cur.Model != model {
 		cur = classifyCursor{Model: model}
 	}
-	files, err = k.vecs.FilesOf(ctx, model, cur.After, classifyNewBatch)
+	files, err := vecs.FilesOf(ctx, model, cur.After, classifyNewBatch)
 	if err != nil || len(files) == 0 {
 		return nil, nil, err
 	}

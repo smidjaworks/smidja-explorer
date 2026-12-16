@@ -195,10 +195,6 @@ func StatedKinds(evidence []c.Evidence, r Rules) []c.NameKind {
 // labels file names; the first model by producer and model wins a key.
 // Hints.Labels takes them.
 func LabelKinds(models []ModelTrust) map[string]c.TagType {
-	sorted := slices.Clone(models)
-	slices.SortFunc(sorted, func(a, b ModelTrust) int {
-		return cmp.Or(cmp.Compare(a.Producer, b.Producer), cmp.Compare(a.Model, b.Model))
-	})
 	out := map[string]c.TagType{}
 	put := func(name string, kind c.TagType) {
 		if key := tagkey.Alias(name); key != "" && kind != "" {
@@ -207,7 +203,7 @@ func LabelKinds(models []ModelTrust) map[string]c.TagType {
 			}
 		}
 	}
-	for _, m := range sorted {
+	for _, m := range byModel(models) {
 		for _, l := range m.Vocabulary.Labels {
 			ns := strings.ToLower(l.NS)
 			if slices.Contains(m.Vocabulary.Ignored, ns) {

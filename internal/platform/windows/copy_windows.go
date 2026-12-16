@@ -182,16 +182,13 @@ func callError(r uintptr, e error) error {
 	return e
 }
 
-// copyError names what the system answered a copy or a move.
+// copyError names what the system answered a copy or a move: what only they
+// are answered, then what a rename is too.
 func copyError(err error) error {
 	switch {
 	case errors.Is(err, windows.ERROR_REQUEST_ABORTED):
 		return fmt.Errorf("%w (%w)", contracts.ErrCancelled, err)
-	case errors.Is(err, windows.ERROR_NOT_SAME_DEVICE):
-		return fmt.Errorf("%w (%w)", contracts.ErrOtherDrive, err)
-	case errors.Is(err, windows.ERROR_DISK_FULL), errors.Is(err, windows.ERROR_HANDLE_DISK_FULL):
-		return fmt.Errorf("%w (%w)", contracts.ErrDiskFull, err)
-	case errors.Is(err, windows.ERROR_FILENAME_EXCED_RANGE), errors.Is(err, windows.ERROR_BUFFER_OVERFLOW):
+	case errors.Is(err, windows.ERROR_BUFFER_OVERFLOW):
 		return fmt.Errorf("%w (%w)", contracts.ErrTooLong, err)
 	}
 	return renameError(err)
