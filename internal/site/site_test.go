@@ -304,7 +304,7 @@ func TestFeatureTiles(t *testing.T) {
 		for _, want := range []string{
 			`data-scene="browse"`, `data-scene="review"`, `data-scene="search"`, `data-scene="copies"`,
 			`data-query="horse" data-finds="0 4 5 6 7"`, `data-query="horse -race" data-finds="0 5 6"`,
-			`style="--site-x: 368; --site-y: `,
+			`style="--site-x: 350; --site-y: `,
 		} {
 			if !strings.Contains(page, want) {
 				t.Errorf("%s home: no %s", lang, want)
