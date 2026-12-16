@@ -150,10 +150,6 @@ export async function findSimilarOfFiles(
   openSimilar({ files, name, dir: dir.dir, dirName: dir.name, rows: picked, by });
 }
 
-/** Shift+S, without Ctrl or Alt: S alone is favourites (board 41). */
-export const isFindKey = (e: KeyboardEvent): boolean =>
-  e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === "s";
-
 /** Forgets everything; for the tests. */
 export function reset(): void {
   asking.clear();

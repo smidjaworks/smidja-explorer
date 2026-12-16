@@ -38,6 +38,14 @@ const ownPaths = [
   message: "Take a path apart, join or compare it through folderpath.ts: the one module that knows the system's paths.",
 }));
 
+// The keys of a command are written once, in the tables of src/commands.
+const KEYS = "A command's key is written in the tables of src/commands; ask commandFor(scope, event) (keymap.ts).";
+const COMMAND_KEY = "[right.value=/^([a-zA-Z]|F[0-9]+|Delete)$/]";
+const ownKeys = [
+  { selector: `BinaryExpression[left.property.name="key"]${COMMAND_KEY}`, message: KEYS },
+  { selector: `BinaryExpression[left.callee.object.property.name="key"]${COMMAND_KEY}`, message: KEYS },
+];
+
 export default tseslint.config(
   { ignores: ["dist/", "bindings/", "node_modules/", "src/ui/blocks/schema.gen.ts"] },
   js.configs.recommended,
@@ -68,8 +76,14 @@ export default tseslint.config(
       "max-lines-per-function": ["error", { max: 60, skipComments: true }],
       "max-statements": ["error", 40],
       complexity: ["error", 15],
-      "no-restricted-syntax": ["error", ...ownFocus, ...ownPaths],
+      "no-restricted-syntax": ["error", ...ownFocus, ...ownPaths, ...ownKeys],
     },
+  },
+  {
+    // A component of the design system answers its own keys, the same in every
+    // app: it knows nothing of the commands.
+    files: ["src/ui/**"],
+    rules: { "no-restricted-syntax": ["error", ...ownFocus, ...ownPaths] },
   },
   {
     // folderpath.ts is the one module of paths; the catalogue writes them in

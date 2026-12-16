@@ -9,9 +9,11 @@ import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { DescriptionRow } from "../api";
 import { scrolled, topOf } from "../descriptionslook";
+import { handle, run } from "../commands";
 import * as rd from "../descriptionsreading";
 import * as dv from "../descriptionsview";
 import { formatShortDateTime, t } from "../i18n";
+import { commandFor } from "../keymap";
 import { pictureProps } from "../picture";
 import { size, wantsLargeAt } from "../tilesize";
 import { GridTile, VirtualGrid, type GridSection } from "../ui";
@@ -70,7 +72,7 @@ function useKeys(): Keys {
     click,
     move: (place, held) => (held.shiftKey ? stretch : held.ctrlKey ? setHead : choose)(place),
     press: (event) => {
-      if (event.ctrlKey && event.key.toLowerCase() === "a") void dv.pickEvery();
+      if (commandFor("descriptionCards", event) === "selectAll") run("descriptionCards", "selectAll");
       else if (event.key === " ") click(at, event);
       else if (event.key === "Enter" && !event.ctrlKey) void rd.openAt(at);
       else return false;
@@ -78,6 +80,8 @@ function useKeys(): Keys {
     },
   };
 }
+
+handle("descriptionCards", { selectAll: () => void dv.pickEvery() });
 
 /** A press on a button of a card is the button's. */
 const onButton = (event: Event): boolean => event.target instanceof Element && event.target.closest("button") !== null;

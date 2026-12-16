@@ -2,7 +2,7 @@
 
 <!-- Written by cmd/modeldocs from internal/models/catalogue.json; do not edit. Run `wails3 task models:docs`. -->
 
-What the app can download, by what it is for: the catalogue built into the app, format 2, version 7 ([ADR 0047](adr/0047-phase-4-fast-models.md) §11, §16). Every file is pinned by its size and SHA-256; the app checks both. The GPU memory is the catalogue's estimate of what a model holds on the card while it runs.
+What the app can download, by what it is for: the catalogue built into the app, format 2, version 8 ([ADR 0047](adr/0047-phase-4-fast-models.md) §11, §16). Every file is pinned by its size and SHA-256; the app checks both. The GPU memory is the catalogue's estimate of what a model holds on the card while it runs.
 
 ## Getting the files by hand
 

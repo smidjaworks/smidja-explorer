@@ -391,6 +391,23 @@ describe("the keys of the tool tabs", () => {
     }
   });
 
+  it("what one part of a screen answers while it has the focus: a tree row, a picture of an import, Review's files, the description cards", () => {
+    const held = (shiftKey: boolean, ctrlKey: boolean, metaKey = false) => ({
+      shiftKey,
+      ctrlKey,
+      metaKey,
+      altKey: false,
+    });
+    expect(commandFor("treeRow", { key: "F2", ...held(false, false) })).toBe("rename");
+    expect(commandFor("treeRow", { key: "F2", ...held(true, false) })).toBeUndefined();
+    expect(commandFor("picture", { key: "S", ...held(true, false) })).toBe("similar");
+    expect(commandFor("picture", { key: "s", ...held(false, false) })).toBeUndefined(); // favourites elsewhere (board 41)
+    expect(commandFor("picture", { key: "S", ...held(true, true) })).toBeUndefined();
+    expect(commandFor("picture", { key: "S", ...held(true, false, true) })).toBeUndefined();
+    expect(commandFor("reviewFiles", { key: "a", ...held(false, true) })).toBe("tickAll");
+    expect(commandFor("descriptionCards", { key: "a", ...held(false, true) })).toBe("selectAll");
+  });
+
   it("images for a tag: Space ticks, Ctrl+A ticks all, Enter opens, Shift+S finds similar (board 113, D5)", () => {
     expect(commandFor("tagMatch", press(" "))).toBe("tick");
     expect(commandFor("tagMatch", press("A", ctrl))).toBe("tickAll");

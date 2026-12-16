@@ -41,7 +41,7 @@ func serve(t *testing.T, raw []byte, sum string) (lock string, hits *int) {
 		_, _ = w.Write(raw)
 	}))
 	t.Cleanup(srv.Close)
-	d := dep{Name: "lib", Version: "1", URL: srv.URL, SHA256: sum, Size: int64(len(raw)), Dir: "worker/deps/lib", Strip: 1}
+	d := dep{Name: "lib", System: "windows", Version: "1", URL: srv.URL, SHA256: sum, Size: int64(len(raw)), Dir: "worker/deps/lib", Strip: 1}
 	text, err := json.Marshal(map[string][]dep{"deps": {d}})
 	if err != nil {
 		t.Fatal(err)
@@ -62,7 +62,7 @@ func TestFetchUnpacksOnceAndStripsTheTopFolder(t *testing.T) {
 	raw := archive(t, map[string]string{"lib-1/bin/a.dll": "dll", "lib-1/LICENSE": "terms"})
 	lock, hits := serve(t, raw, sumOf(raw))
 	for range 2 {
-		if err := run(lock, http.DefaultClient); err != nil {
+		if err := run(lock, "windows", http.DefaultClient); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -75,10 +75,25 @@ func TestFetchUnpacksOnceAndStripsTheTopFolder(t *testing.T) {
 	}
 }
 
+// A system's libraries are its own: another system's are not fetched in
+// their place, and with none the fetch says so.
+func TestFetchTakesOnlyTheSystemsLibraries(t *testing.T) {
+	raw := archive(t, map[string]string{"lib-1/a": "x"})
+	lock, hits := serve(t, raw, sumOf(raw))
+	if err := run(lock, "linux", http.DefaultClient); err == nil || *hits != 0 {
+		t.Fatalf("linux with only windows libraries: %v, %d downloads", err, *hits)
+	}
+	deps := []dep{{Name: "lib", System: "windows"}, {Name: "lib", System: "linux", Version: "2"}}
+	got, err := on("linux", deps)
+	if err != nil || len(got) != 1 || got[0].Version != "2" {
+		t.Fatalf("linux's libraries: %+v, %v", got, err)
+	}
+}
+
 func TestFetchRefusesAnotherChecksum(t *testing.T) {
 	raw := archive(t, map[string]string{"lib-1/a": "x"})
 	lock, _ := serve(t, raw, sumOf([]byte("something else")))
-	if err := run(lock, http.DefaultClient); err == nil {
+	if err := run(lock, "windows", http.DefaultClient); err == nil {
 		t.Fatal("a wrong checksum was accepted")
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(lock), "worker", "deps", "lib")); err == nil {
@@ -88,11 +103,11 @@ func TestFetchRefusesAnotherChecksum(t *testing.T) {
 
 func TestFetchRefusesAFolderOutsideTheRepository(t *testing.T) {
 	lock := filepath.Join(t.TempDir(), "deps.lock.json")
-	text := `{"deps":[{"name":"lib","url":"http://127.0.0.1:1/x","dir":"../elsewhere"}]}`
+	text := `{"deps":[{"name":"lib","system":"windows","url":"http://127.0.0.1:1/x","dir":"../elsewhere"}]}`
 	if err := os.WriteFile(lock, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := run(lock, http.DefaultClient); err == nil {
+	if err := run(lock, "windows", http.DefaultClient); err == nil {
 		t.Fatal("a folder outside the repository was accepted")
 	}
 }
@@ -141,11 +156,11 @@ func TestFetchRefusesTheWorkerFolderAndEmptiesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	lock := filepath.Join(root, "deps.lock.json")
-	text := `{"deps":[{"name":"lib","url":"http://127.0.0.1:1/x","dir":"worker"}]}`
+	text := `{"deps":[{"name":"lib","system":"windows","url":"http://127.0.0.1:1/x","dir":"worker"}]}`
 	if err := os.WriteFile(lock, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := run(lock, http.DefaultClient); err == nil {
+	if err := run(lock, "windows", http.DefaultClient); err == nil {
 		t.Fatal("the worker folder was accepted")
 	}
 	if _, err := os.Stat(keep); err != nil {
@@ -196,6 +211,11 @@ func TestTheRepositoryLockFilePinsZig(t *testing.T) {
 	}
 	if file.Zig == "" || len(file.Deps) == 0 {
 		t.Fatalf("lock file: zig %q, %d deps", file.Zig, len(file.Deps))
+	}
+	for _, d := range file.Deps {
+		if d.System == "" {
+			t.Errorf("%s names no system", d.Name)
+		}
 	}
 }
 

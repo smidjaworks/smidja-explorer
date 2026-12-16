@@ -50,6 +50,41 @@ func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
 	}
 }
 
+// Each system is offered the runtimes built for it and every model; a
+// system without its own has none, rather than another's.
+func TestARuntimeIsOfferedOnItsSystemOnly(t *testing.T) {
+	t.Parallel()
+	cat, err := Parse(builtIn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pack, _ := cat.Pack()
+	for _, e := range cat.Entries {
+		if (e.Kind == KindRuntime) != (e.System != "") {
+			t.Errorf("%s: kind %s, system %q", e.ID, e.Kind, e.System)
+		}
+	}
+	if _, ok := cat.on("linux").Pack(); ok {
+		t.Error("linux was offered the pack for windows")
+	}
+	other := pack
+	other.ID, other.System = "gpu-pack-linux", "linux"
+	cat.Entries = append(cat.Entries, other)
+	for system, want := range map[string]string{"windows": pack.ID, "linux": other.ID} {
+		on := cat.on(system)
+		if got, ok := on.Pack(); !ok || got.ID != want {
+			t.Errorf("%s: the pack %q, want %q", system, got.ID, want)
+		}
+		if _, ok := on.Entry("joytag-v1"); !ok {
+			t.Errorf("%s: a model was left out", system)
+		}
+	}
+	model, _ := cat.Entry("joytag-v1")
+	if model.System = "linux"; model.Valid() == nil {
+		t.Error("a model for one system passed")
+	}
+}
+
 // An entry's ID names its folder in the models folder: a fetched catalogue
 // cannot have it lead outside.
 func TestAnIDThatIsNotOneFoldersNameIsRefused(t *testing.T) {
