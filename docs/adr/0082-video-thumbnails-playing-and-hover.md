@@ -56,12 +56,15 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 - **`/file/` answers a video in pieces**: a range is cut to a few MB and answered 206 with its true `Content-Range`; a video asked for without a range gets its first piece the same way. This comes before any `<video>` is drawn.
 - A file that does not open, or opens with no picture (`videoWidth` 0: HEVC, ProRes), says so and offers Open with the default program. Nothing is converted.
 
-### 3. Hover plays the video itself
+### 3. Hover plays a short preview
 
-- The tile under the pointer plays the same file muted in a `<video>`, from a little way in, for a few seconds in a loop. No clips to make, and no cache.
-- The rules are those of [0068](0068-animated-previews-in-the-grid.md): after 300 ms, one tile at a time, the still underneath until it plays, never with reduced motion.
-- **A switch of its own**, "Play videos in the grid", as a video costs more to read and decode than a small WebP.
-- A file the engine cannot show keeps its still. Frames made by ffmpeg for those are a later choice.
+The owner's idea, 2026-12-16: make a short preview and play it on hover.
+
+- **ffmpeg makes an animated WebP** of the normal thumbnail size, without sound, when the pointer first rests on the tile. It is served by `/anim/<id>` and kept in the animation cache (256 MB, least recently used out), so the tile, the route and the cache are those of [0068](0068-animated-previews-in-the-grid.md). A `<video>` is not needed, and every format that gets a thumbnail gets a preview.
+- **What it shows**: four moments across the video, a second each, at 12 frames a second; a video of a few seconds plays from its start. The frames are capped, and so are the bytes, as 0068 caps them.
+- The rules are 0068's: after 300 ms, one tile at a time, the still until the preview is there, never with reduced motion. A pointer that leaves stops the making.
+- **A switch of its own**, "Play videos in the grid".
+- Checked on the 14 files: all gave a preview, about 140 KB each (the moments) or 100 KB (3 seconds in one piece). They are drawn test pictures, so real footage will be larger. The TS file gave twice the frames asked for, hence the cap.
 
 ## Alternatives considered
 
@@ -70,7 +73,8 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 - **ffmpeg's libraries in the worker**: quicker for many frames of one video, but a C shim with seeking and a decode loop to write, and a bad video restarts the worker. To look at again if videos are tagged by many frames.
 - **Windows' own thumbnails, or Media Foundation**: nothing to fetch on Windows, but a second way to keep for one system alone, and fewer formats.
 - **The web view draws the frame**: nothing for AVI, WMV, MPG, TS, HEVC and ProRes, and it ties background work to an open window.
-- **Clips made ahead for hover**, as for GIF: a decoder, a cache and minutes of work, where the engine can play the file.
+- **Hover plays the file itself** in a `<video>`: nothing to make, but not HEVC, AVI, WMV and the others the web engine does not show, and it reads a large file on each hover.
+- **Previews made ahead for every video**: long background work for tiles nobody points at.
 
 ## Consequences
 
@@ -80,6 +84,7 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 
 ## To check before building
 
+- How long a preview takes to make on real videos, and how large it is; if the wait is too long, fewer moments.
 - Pieces, seeking and memory in the built app's WebView2 with a file of several GB.
 - HEVC in the app's window: the test ran without one, where hardware decoding may be missing.
 - The time limit for files on a slow or sleeping drive.
