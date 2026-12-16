@@ -420,6 +420,17 @@ describe("the groups at the left (board 241)", () => {
     expect(all.getAttribute("aria-selected")).toBe("true");
   });
 
+  it("says the groups could not be loaded, and Try again reads them", async () => {
+    const api = await import("../api");
+    vi.mocked(api.descriptionGroups).mockRejectedValueOnce(new Error("the disk is full"));
+    await opened(banners);
+    const said = await screen.findByText(/The groups of descriptions could not be loaded/);
+    const banner = said.closest<HTMLElement>(".ap-banner") ?? document.body;
+    fireEvent.click(within(banner).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("listbox", { name: "The groups of descriptions" })).toBeTruthy();
+    expect(screen.queryByText(/The groups of descriptions could not be loaded/)).toBeNull();
+  });
+
   it("says the groups need the text model", async () => {
     await opened((fake) => (fake.descriptions.groups = null));
     expect(await screen.findByText(/Groups need the text model/)).toBeTruthy();

@@ -492,6 +492,8 @@ linters:
         linters: [forbidigo]
       - path: ^internal/audit/ # the file log; the oldest past the ten kept (ADR 0050 §5)
         linters: [forbidigo]
+      - path: ^internal/datafiles/rotated\.go$ # the turn of a log kept in several files: files.jsonl, mcp.jsonl, extensions.jsonl, metrics.jsonl (ADR 0050 §5)
+        linters: [forbidigo]
       - path: ^internal/sqlitedb/ # the databases, and the copy taken before a migration
         linters: [forbidigo]
       - path: ^internal/ownfiles/ # the copy of the app's own files: the databases, the build's and the tools' scratch files

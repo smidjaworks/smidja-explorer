@@ -18,8 +18,7 @@ import { GuideArticle } from "./GuideArticle";
 import { GuidePicker, GuideRail } from "./GuideRail";
 import { GuideSide } from "./GuideSide";
 import { ToolFailed, ToolTab } from "./ToolTab";
-import { questionAsked } from "./takesKeys";
-import { toolKeys } from "./takesKeys";
+import { pressesButton, questionAsked, toolKeys } from "./takesKeys";
 
 /** The window under this is narrow: the side columns go (board 139, D5). */
 const MEDIUM = 900;
@@ -60,7 +59,7 @@ const onKey = toolKeys({
       return;
     }
     const command = commandFor("guide", event);
-    if (command === undefined) return;
+    if (command === undefined || pressesButton(event)) return;
     event.preventDefault();
     run("guide", command);
   },

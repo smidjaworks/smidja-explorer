@@ -23,6 +23,7 @@ import (
 
 	"reflib/internal/applog"
 	c "reflib/internal/contracts"
+	"reflib/internal/datafiles"
 )
 
 var logger = applog.For("audit")
@@ -194,6 +195,11 @@ func (l *Log) ready() error {
 		return err
 	}
 	if !l.seqRead {
+		// A rotation a run before this one did not end is ended first: the
+		// last line may be in the file it left aside.
+		if err := filesIn(l.dir).Settle(); err != nil {
+			return err
+		}
 		seq, err := lastSeq(l.dir)
 		if err != nil {
 			return err
@@ -274,14 +280,14 @@ func lastSeqOf(path string) (seq int64, found bool, err error) {
 	return seq, found, nil
 }
 
+// filesIn are the log's files in its folder.
+func filesIn(dir string) datafiles.Rotated {
+	return datafiles.Rotated{Dir: dir, Name: FileName, Keep: Keep}
+}
+
 // nameOf is the name of the i-th log file: FileName for 0, files.<i>.jsonl
 // for the older ones.
-func nameOf(i int) string {
-	if i == 0 {
-		return FileName
-	}
-	return fmt.Sprintf("files.%d.jsonl", i)
-}
+func nameOf(i int) string { return filepath.Base(filesIn("").Path(i)) }
 
 // Step writes the line that closes the action ctx names with the undo step
 // it was stored as (ADR 0050 §3), so the step's ID and the action's lines

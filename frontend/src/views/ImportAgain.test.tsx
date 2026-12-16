@@ -110,6 +110,14 @@ describe("History", () => {
     await screen.findByText("60 files imported into Artists");
   });
 
+  it("leaves Enter to the button it presses", async () => {
+    const { row } = await opened();
+    fireEvent.click(row(/^Imported/));
+    const pressed = fireEvent.keyDown(button("Undo to here"), { key: "Enter" });
+    expect(pressed).toBe(true); // not prevented, so the browser presses the button
+    expect(screen.queryByText("60 files imported into Artists")).toBeNull();
+  });
+
   it("offers the result first in the row's menu, as Enter does", async () => {
     const { row } = await opened();
     fireEvent.contextMenu(row(/^Added/), { clientX: 10, clientY: 10 });
