@@ -11,55 +11,24 @@ import { latest } from "./latest";
 import { lines } from "./queuelines";
 import * as similar from "./similar";
 import * as s from "./state";
-import * as problem from "./problem";
+import { rowAnswers } from "./rowanswers";
 import type { StripColour } from "./ui";
 import { live } from "./live";
 
 // ---- the strips under the tiles ----
 
-const held = new Map<number, api.FilePalette>();
-const asked = new Set<number>();
-let heldFor = "";
+const answers = rowAnswers(async (ids, text) => new Map((await api.palettes(ids, text)).map((p) => [p.file, p])));
 /** Goes up when palettes arrive, so the tiles draw again. */
-export const palettesVersion = signal(0);
+export const palettesVersion = answers.version;
 
-/** The palettes held are for another search than the one on screen: they go. */
-function followText(text: string): void {
-  if (text === heldFor) return;
-  heldFor = text;
-  held.clear();
-  asked.clear();
-  palettesVersion.value++;
-}
+/** The text listed while a colour is searched; "" otherwise. */
+const colourText = (): string => (s.searched.value.search.colours ? s.searched.value.text : "");
 
 /** Asks for the palettes of these rows, for the rows on screen only and only while a colour is searched; each row once for the text listed. */
-export function needPalettes(ids: readonly number[]): void {
-  const { search, text } = s.searched.value;
-  followText(search.colours ? text : "");
-  if (!search.colours) return;
-  const missing = ids.filter((id) => !held.has(id) && !asked.has(id));
-  if (missing.length === 0) return;
-  for (const id of missing) asked.add(id);
-  api
-    .palettes(missing, text)
-    .then((got) => {
-      if (text !== heldFor) return;
-      for (const p of got) held.set(p.file, p);
-      palettesVersion.value++;
-    })
-    .catch((err: unknown) => {
-      for (const id of missing) asked.delete(id);
-      problem.complain(err);
-    });
-}
+export const needPalettes = (ids: readonly number[]): void => answers.need(colourText(), ids);
 
 /** The palette of a row while a colour is searched; undefined while not known, or with no colour searched. */
-export function rowPalette(id: number): api.FilePalette | undefined {
-  void palettesVersion.value;
-  const { search, text } = s.searched.value;
-  if (!search.colours || text !== heldFor) return undefined;
-  return held.get(id);
-}
+export const rowPalette = (id: number): api.FilePalette | undefined => answers.of(colourText(), id) ?? undefined;
 
 /** A share in thousandths as a percentage: "38%". */
 export const shareText = (share: number): string => formatPercent(share / 1000);
