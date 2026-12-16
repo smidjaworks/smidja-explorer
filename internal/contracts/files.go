@@ -66,6 +66,14 @@ type ProbeInfo struct {
 	StandIn StandIn
 }
 
+// VideoProbe is what is read of a video (ADR 0082): its picture as it is
+// shown, how long it plays, 0 when it does not say, and its codec ("h264").
+type VideoProbe struct {
+	Width, Height int
+	DurationMs    int64
+	Format        string
+}
+
 // Animated says the file is an image whose frames play (ADR 0068).
 func (f File) Animated() bool { return f.Kind == KindImage && f.DurationMs > 0 }
 

@@ -675,6 +675,7 @@ func (sh *shell) start() {
 		logger.Error("no job was made for kinds the plan of the jobs names", "kinds", missing)
 	}
 	sh.core.Runner.Start()
+	sh.core.LookForVideoTool()
 	sh.core.Importing.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
 	sh.startTray()
 	sh.startAssistants()

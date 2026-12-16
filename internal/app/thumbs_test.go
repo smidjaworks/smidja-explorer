@@ -227,6 +227,8 @@ func (refusingProbes) SetProbe(context.Context, c.FileID, c.ProbeInfo) error {
 	return errors.New("the probe cannot be kept")
 }
 
+func (refusingProbes) SetVideoProbe(context.Context, c.FileID, c.VideoProbe) error { return nil }
+
 func (refusingProbes) PutEvidence(context.Context, []c.Evidence) error { return nil }
 
 // A thumbnail that was made and stored is shown even when the probe made

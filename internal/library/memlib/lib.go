@@ -708,6 +708,12 @@ func (l *Library) SetProbe(_ context.Context, id c.FileID, p c.ProbeInfo) error 
 	return edit(l, l.files, id, func(f *c.File) { f.ProbeInfo, f.Probed = p, true })
 }
 
+func (l *Library) SetVideoProbe(_ context.Context, id c.FileID, p c.VideoProbe) error {
+	return edit(l, l.files, id, func(f *c.File) {
+		f.Width, f.Height, f.DurationMs, f.Format, f.Probed = p.Width, p.Height, p.DurationMs, p.Format, true
+	})
+}
+
 func (l *Library) SetDuration(_ context.Context, id c.FileID, ms int64) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()

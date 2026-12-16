@@ -1,0 +1,214 @@
+package thumbwork
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"sync"
+
+	"reflib/internal/api"
+	"reflib/internal/app/base"
+	"reflib/internal/app/setting"
+	"reflib/internal/conv"
+	"reflib/internal/formats"
+	"reflib/internal/video"
+
+	c "reflib/internal/contracts"
+)
+
+// The videos (ADR 0082): the thumbnail of one is made from one of its
+// frames, which ffmpeg writes as a stand-in, and its length and size are read
+// with it. Without ffmpeg no job is made and the tile says why; the
+// thumbnails made before stay. When ffmpeg comes, the videos not yet read are
+// queued as any file not read is.
+
+// The frame's maker, as an adapter is named: in the stand-in's name and in
+// the version of a video's pictures. The number is that of the app's own
+// recipe, not ffmpeg's: a new ffmpeg does not make them all again.
+const (
+	videoAdapter = "video"
+	videoRecipe  = 1
+)
+
+// videoPlaces is how many videos are read at once.
+const videoPlaces = 2
+
+// VideoTool reads videos: video.Tool, or a test's fake.
+type VideoTool interface {
+	Probe(ctx context.Context, path string) (video.Info, error)
+	Frame(ctx context.Context, path string, info video.Info, to string) error
+}
+
+// errNoVideoTool says no ffmpeg is there: it may come later.
+var errNoVideoTool = errors.New("no ffmpeg is there to read this video")
+
+// videoReader holds the tool, which comes and goes while the app runs.
+type videoReader struct {
+	mu   sync.Mutex
+	tool VideoTool
+}
+
+func (v *videoReader) set(t VideoTool) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.tool = t
+}
+
+func (v *videoReader) get() VideoTool {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.tool
+}
+
+// joinFrame joins the making of a video's frame, and makes it when no one
+// makes it yet. Unlike an adapter it stops with the caller, whose time limit
+// is ffmpeg's: another that joined it meanwhile is told so and asks again.
+func (s *StandIns) joinFrame(ctx context.Context, id c.FileID, path string) (*standInEntry, error) {
+	tool := s.videos.get()
+	if tool == nil {
+		return nil, errNoVideoTool
+	}
+	info, err := s.stat(ctx, path)
+	if err != nil {
+		return nil, standInError(err)
+	}
+	key := standInName(id, info, videoAdapter, videoRecipe)
+	e, mine, err := s.join(key)
+	if err != nil {
+		return nil, err
+	}
+	if mine {
+		s.files.HandOver(ctx, path)
+		s.make(key, e, func() (StandIn, int64, error) {
+			in, size, err := s.frame(ctx, tool, key, path)
+			in.Size = info.Size()
+			return in, size, err
+		})
+	}
+	return e, nil
+}
+
+// frame has tool read the video at path and write its frame.
+func (s *StandIns) frame(ctx context.Context, tool VideoTool, key, path string) (StandIn, int64, error) {
+	info, err := tool.Probe(ctx, path)
+	if err != nil {
+		return StandIn{}, 0, err
+	}
+	to, size, err := base.MakeStandIn(s.dir, key+StandInJPEG, func(to string) error {
+		return tool.Frame(ctx, path, info, to)
+	})
+	if err != nil {
+		return StandIn{}, 0, err
+	}
+	probe := &c.VideoProbe{Width: info.Width, Height: info.Height, DurationMs: info.DurationMs, Format: info.Format}
+	return StandIn{Path: to, Format: videoAdapter, Video: probe}, size, nil
+}
+
+// isVideo says f is a video the app makes the thumbnail of.
+func isVideo(f c.File) bool { return f.Kind == c.KindVideo && formats.App().Framed(f.Name) }
+
+// readsVideos says ffmpeg is there.
+func (t *Thumbs) readsVideos() bool { return t.StandIns != nil && t.StandIns.videos.get() != nil }
+
+// makes says whether a thumbnail of f can be made now: it has a version, and
+// a video has its ffmpeg.
+func (t *Thumbs) makes(f c.File) bool {
+	return t.Version(f) != "" && (!isVideo(f) || t.readsVideos())
+}
+
+// unframed is why the video f has no thumbnail (api.UndrawnNoTool, ...), ""
+// when it has one, or may have one soon.
+func (t *Thumbs) unframed(f c.File) string {
+	if !f.Probed && !t.readsVideos() {
+		return api.UndrawnNoTool
+	}
+	t.mu.Lock()
+	err := t.refused[thumbKey{f.ID, c.ThumbNormal, t.versionOf(f, t.set)}]
+	t.mu.Unlock()
+	if err == nil {
+		return ""
+	}
+	return base.Unframed(failReason(err))
+}
+
+// setVideoTool changes what reads the videos, nil for nothing, and forgets
+// those refused in this run: another tool may read them.
+func (t *Thumbs) setVideoTool(tool VideoTool) {
+	if t.StandIns == nil {
+		return
+	}
+	t.StandIns.videos.set(tool)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for key := range t.refused {
+		if strings.HasSuffix(key.version, videoVersion) {
+			delete(t.refused, key)
+		}
+	}
+}
+
+// keyVideoTool is the setting of the ffmpeg that last had the failed videos
+// tried again.
+const keyVideoTool = "video.tool"
+
+// UseVideoTool has the videos read by tool, nil for none. name is what it
+// is, its source and version: the videos that failed are tried again once
+// with each, and those of the library folders not read yet are queued.
+func (k *Thumbwork) UseVideoTool(ctx context.Context, tool VideoTool, name string) error {
+	if k.Thumbs == nil {
+		return nil
+	}
+	k.Thumbs.setVideoTool(tool)
+	if tool == nil || k.Backlog == nil {
+		return nil
+	}
+	logger.Info("videos are read", "ffmpeg", name)
+	if err := k.retryVideos(ctx, name); err != nil {
+		return err
+	}
+	dirs, err := k.Lib.LibraryDirs(ctx)
+	if err != nil {
+		return err
+	}
+	for _, d := range dirs {
+		if err := k.Backlog.Queue(ctx, d.Path, nil); err != nil {
+			return fmt.Errorf("queue the videos of a library folder: %w", err)
+		}
+	}
+	return nil
+}
+
+// retryVideos puts the failed thumbnails of videos back in the queue, once
+// for each tool.
+func (k *Thumbwork) retryVideos(ctx context.Context, name string) error {
+	last, err := setting.Read[string](ctx, k.Lib, keyVideoTool)
+	if err != nil || last == name {
+		return err
+	}
+	failed, err := k.Lib.FailedJobs(ctx, c.JobThumbnail, -1)
+	if err != nil {
+		return err
+	}
+	if len(failed) > 0 {
+		ids, err := k.Lib.QueryIDs(ctx, c.Query{
+			WholeLibrary: true, Only: conv.Map(failed, func(j c.Job) c.FileID { return j.File }),
+			Kinds: []c.MediaKind{c.KindVideo}, ShowHidden: true, Nsfw: c.NsfwAll,
+		})
+		if err != nil {
+			return err
+		}
+		jobs, err := k.Backlog.jobsFor(ctx, ids, c.PriorityBacklog)
+		if err != nil {
+			return err
+		}
+		if err := k.Lib.Ensure(ctx, jobs, true); err != nil {
+			return err
+		}
+	}
+	return setting.Write(ctx, k.Lib, keyVideoTool, name)
+}
+
+// videoVersion is what the recipe adds to the version of a video's pictures.
+var videoVersion = "-" + videoAdapter + strconv.Itoa(videoRecipe)

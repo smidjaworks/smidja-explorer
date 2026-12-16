@@ -178,7 +178,7 @@ func writePicture(w http.ResponseWriter, r *http.Request, mime, version string, 
 // for the viewer, for a format the webview cannot draw. It comes from the
 // preview cache, or is made in the previews' own lane and kept there.
 func (k *Core) servePreview(w http.ResponseWriter, r *http.Request) {
-	k.serveMade(w, r, api.RoutePreview, "image/jpeg", func(c.File) bool { return true }, k.Thumbs.Preview)
+	k.serveMade(w, r, api.RoutePreview, "image/jpeg", func(f c.File) bool { return f.Kind == c.KindImage }, k.Thumbs.Preview)
 }
 
 // serveAnim answers /anim/<file id>?v=<version>: the start of an animated

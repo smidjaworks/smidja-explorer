@@ -102,6 +102,11 @@ func (r *Registry) Draws(name string) bool {
 	return f.drawn
 }
 
+// Framed says whether a file of this name gets one of its frames for a
+// thumbnail: a video (ADR 0082). It is not Drawn, whose pictures the models,
+// the palettes and the look-alikes read too.
+func (r *Registry) Framed(name string) bool { return r.KindOf(name) == c.KindVideo }
+
 // Adapter is what makes the stand-in of a file of this name; false for one
 // the worker decodes itself, one an extension makes the picture of (Owner)
 // and one without a picture.
@@ -119,19 +124,21 @@ func (r *Registry) Owner(name string) string {
 
 // Drawn are the extensions that get a picture, sorted: those the worker's
 // probe reads, itself or through a stand-in or an extension's picture.
-func (r *Registry) Drawn() []string { return r.drawn(func(format) bool { return true }) }
+func (r *Registry) Drawn() []string { return r.list(func(f format) bool { return f.drawn }) }
 
 // AppDrawn are those of Drawn the app reads itself, with no extension's
 // help: their files are read whatever is installed.
-func (r *Registry) AppDrawn() []string { return r.drawn(func(f format) bool { return f.owner == "" }) }
+func (r *Registry) AppDrawn() []string {
+	return r.list(func(f format) bool { return f.drawn && f.owner == "" })
+}
 
-// drawn are the extensions that get a picture and that keep takes, sorted.
-func (r *Registry) drawn(keep func(format) bool) []string {
+// list are the extensions keep takes, sorted.
+func (r *Registry) list(keep func(format) bool) []string {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	var out []string
 	for _, ext := range slices.Sorted(maps.Keys(r.byExt)) {
-		if f := r.byExt[ext]; f.drawn && keep(f) {
+		if keep(r.byExt[ext]) {
 			out = append(out, ext)
 		}
 	}

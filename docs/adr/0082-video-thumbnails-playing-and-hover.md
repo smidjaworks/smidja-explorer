@@ -1,6 +1,6 @@
 # 0082: Video: thumbnails, playing and hover
 
-Status: Accepted in principle (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4; the rest is a proposal). Boards 253 to 255 are agreed (2026-12-16). Nothing is built; the steps are in [the plan](../design/video-implementation.md). The subtitles of a video are a file group, [0083](0083-file-groups.md).
+Status: Accepted in principle (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4; the rest is a proposal). Boards 253 to 255 are agreed (2026-12-16). The steps, and how far they are, are in [the plan](../design/video-implementation.md). The subtitles of a video are a file group, [0083](0083-file-groups.md).
 
 ## Context
 

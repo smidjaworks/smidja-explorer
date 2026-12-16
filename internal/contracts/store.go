@@ -255,6 +255,11 @@ type FileStore interface {
 	// that is not marked missing is left alone. It returns the files removed.
 	RemoveMissing(ctx context.Context, ids []FileID) ([]FileID, error)
 	SetProbe(ctx context.Context, id FileID, p ProbeInfo) error
+	// SetVideoProbe marks a video read and keeps what was read of it. Its
+	// MD5 and the rest of its probe stay as they are, as SetProbe's would
+	// not: the hasher may have been there first (ADR 0082). An unknown file
+	// is ErrNoRow.
+	SetVideoProbe(ctx context.Context, id FileID, p VideoProbe) error
 	// SetDuration sets how long a file the worker has read plays, and
 	// nothing else of its probe: the sweep that reads the headers of the
 	// animations again (ADR 0068). A file not known, or not read yet, is

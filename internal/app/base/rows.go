@@ -71,6 +71,7 @@ func (k *Base) FileRow(f c.File) api.FileRow {
 		StandIn:    f.StandIn.Source,
 		ThumbV:     k.thumbVersion(f),
 		AnimMs:     animMs(f),
+		VideoMs:    videoMs(f),
 		Previewed:  f.Kind == c.KindImage && !shownByWebview[strings.ToLower(filepath.Ext(f.Name))],
 	}
 }
@@ -78,6 +79,14 @@ func (k *Base) FileRow(f c.File) api.FileRow {
 // animMs is how long an animated image plays; 0 for any other file.
 func animMs(f c.File) int64 {
 	if !f.Animated() {
+		return 0
+	}
+	return f.DurationMs
+}
+
+// videoMs is how long a video plays; 0 for any other file.
+func videoMs(f c.File) int64 {
+	if f.Kind != c.KindVideo {
 		return 0
 	}
 	return f.DurationMs
@@ -155,8 +164,23 @@ func (k *Base) withFailures(ctx context.Context, rows []api.FileRow) error {
 	}
 	for i := range rows {
 		rows[i].ThumbFailed = failed[c.FileID(rows[i].ID)]
+		if r := &rows[i]; r.Kind == string(c.KindVideo) && r.Undrawn == "" {
+			r.Undrawn = Unframed(r.ThumbFailed)
+		}
 	}
 	return nil
+}
+
+// Unframed is why a video has no frame (api.UndrawnNone, ...), by the code
+// its thumbnail failed with; "" for a failure that may pass, and for none.
+func Unframed(code string) string {
+	switch code {
+	case c.ErrNoPreview:
+		return api.UndrawnNone
+	case c.ErrDecodeFailed, c.ErrUnsupported:
+		return api.UndrawnUnreadable
+	}
+	return ""
 }
 
 // withTags puts the IDs of the owner's tags on each row, and of the

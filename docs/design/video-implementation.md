@@ -2,7 +2,7 @@
 
 The plan of [ADR 0082](../adr/0082-video-thumbnails-playing-and-hover.md) §1, §3 and §4, read against the code on 2026-12-16. Boards 253 (canvas page Browse), 254 (Viewer) and 255 (Settings), agreed 2026-12-16 with every recommendation on them. Playing videos (0082 §2), file groups and subtitles (0083) are not part of it.
 
-Step 1 is built. Each step is one branch in its own worktree and one merge into `main`, with `wails3 task fmt`, `lint`, `build` and `test` passing, and leaves the app whole: until step 3 no video looks different, and the download comes last.
+Steps 1 and 2 are built. Each step is one branch in its own worktree and one merge into `main`, with `wails3 task fmt`, `lint`, `build` and `test` passing, and leaves the app whole: until step 3 no video looks different, and the download comes last.
 
 | Step | What | Seen by the owner |
 |---|---|---|
@@ -43,8 +43,8 @@ The memory cap is 2 GB: generated HEVC clips of 4K and 8K, 10 bits, gave their f
 - `Thumbs.Version` takes a video while there is a tool. It adds `-video1`, the number of our own recipe, not ffmpeg's version: a new ffmpeg must not make every thumbnail again.
 - `Thumbs.make` asks the worker for no probe of a video. `keepVideoProbe` stores what `ffprobe` said; the palette (`Coloured`) and the layout (`Greyed`) are not called.
 - `Queue` and `Refill` take images and videos. Their jobs are the same `JobThumbnail`, in the same order, at most two ffmpeg at once.
-- **When ffmpeg appears or goes** (start, and after the download): `UseVideoTool` sets it, forgets the refusals of this run, has the failed videos tried again once per tool (`RetryFailedByExtension`, as `SweepStandIns`), and queues the library folders.
-- `api.FileRow` gets `videoMs`, and `undrawn` gets its reasons for a video: `no_tool`, `waiting`, `unreadable`, `no_picture`.
+- **When ffmpeg appears or goes** (start, and after the download): `UseVideoTool` sets it, forgets the refusals of this run, has the failed videos tried again once per tool (the failed jobs alone: `RetryFailedByExtension` would have every video read again), and queues the library folders.
+- `api.FileRow` gets `videoMs`, and `undrawn` gets its reasons for a video: `no_tool`, `unreadable`, `none`.
 
 **Tests**: a hash made before the probe is kept; no job without a tool, and jobs once there is one; a video never in `Drawn()`, the duplicates by likeness, the palettes or the describe jobs; a damaged one fails once; a changed file is read again.
 

@@ -1,6 +1,7 @@
 package job
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -41,7 +42,7 @@ func RetryReason(err error) string {
 	switch {
 	case errors.As(err, &w):
 		return w.Code
-	case errors.Is(err, worker.ErrHung):
+	case errors.Is(err, worker.ErrHung), errors.Is(err, context.DeadlineExceeded):
 		return c.JobErrTimeout
 	case errors.Is(err, worker.ErrStopped):
 		return c.JobErrCrashed

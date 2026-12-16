@@ -124,6 +124,25 @@ func WriteStandIn(dir, name string, data []byte) (string, error) {
 	return path, nil
 }
 
+// MakeStandIn has write make the stand-in name in dir, for a program that
+// writes the file itself, and gives its path and size. One that failed
+// leaves nothing.
+func MakeStandIn(dir, name string, write func(path string) error) (string, int64, error) {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", 0, err
+	}
+	path := filepath.Join(dir, name)
+	err := write(path)
+	if err == nil {
+		var info os.FileInfo
+		if info, err = os.Stat(path); err == nil {
+			return path, info.Size(), nil
+		}
+	}
+	DropStandIn(path)
+	return "", 0, err
+}
+
 // DropStandIn removes a stand-in's file.
 func DropStandIn(path string) {
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {

@@ -60,7 +60,7 @@ func (b *Backlog) fill(ctx context.Context, id c.FileID) error {
 		return err
 	}
 	f := files[0]
-	if f.Missing || !f.DeletedAt.IsZero() || b.thumbs.Version(f) == "" {
+	if f.Missing || !f.DeletedAt.IsZero() || !b.thumbs.makes(f) {
 		return nil
 	}
 	path, err := b.lib.Path(ctx, id)
@@ -231,11 +231,14 @@ func (b *Backlog) sendBackground() {
 	b.stateRevs.Send(b.Emit, api.EvBackgroundState, func(rev api.Rev) (any, bool) { return b.background(rev), true })
 }
 
-// Queue gives the backlog the images of a library folder that the worker
-// has not read: of the folder with everything below it when dirs is nil,
+// drawnKinds are the kinds of file that get a thumbnail.
+var drawnKinds = []c.MediaKind{c.KindImage, c.KindVideo}
+
+// Queue gives the backlog the images and videos of a library folder that
+// were not read: of the folder with everything below it when dirs is nil,
 // otherwise of those folders alone, as files that just appeared.
 func (b *Backlog) Queue(ctx context.Context, root string, dirs []c.DirID) error {
-	q := c.Query{Kinds: []c.MediaKind{c.KindImage}, Unprobed: true, Dirs: dirs, ShowHidden: b.ShowHidden != nil && b.ShowHidden()}
+	q := c.Query{Kinds: drawnKinds, Unprobed: true, Dirs: dirs, ShowHidden: b.ShowHidden != nil && b.ShowHidden()}
 	if dirs != nil {
 		return b.queue(ctx, q, c.PriorityNew)
 	}
@@ -264,14 +267,14 @@ func (b *Backlog) libraryRoot(ctx context.Context, root string) (c.Dir, bool, er
 	return c.Dir{}, false, nil
 }
 
-// Refill gives the backlog every image of the library folders roots, read
+// Refill gives the backlog every image and video of the library folders roots, read
 // or not, at the lowest priority: their thumbnails are made again after the
 // thumbnail settings changed (ADR 0026). A job makes the normal size, and
 // the large size of a file that had one.
 func (b *Backlog) Refill(ctx context.Context, roots []c.Dir) error {
 	for _, d := range roots {
 		q := c.Query{
-			Kinds: []c.MediaKind{c.KindImage}, Dirs: []c.DirID{d.ID}, Recursive: true, InLibrary: true,
+			Kinds: drawnKinds, Dirs: []c.DirID{d.ID}, Recursive: true, InLibrary: true,
 			ShowHidden: b.ShowHidden != nil && b.ShowHidden(),
 		}
 		if err := b.queue(ctx, q, c.PriorityRefill); err != nil {
@@ -311,7 +314,7 @@ func (b *Backlog) queue(ctx context.Context, q c.Query, priority c.Priority) err
 // queueChunk is how many file rows Queue reads at once.
 const queueChunk = 1000
 
-// jobsFor makes a job of each file the worker can draw, but for an excluded name.
+// jobsFor makes a job of each file that can be drawn now, but for an excluded name.
 func (b *Backlog) jobsFor(ctx context.Context, ids []c.FileID, priority c.Priority) ([]c.Job, error) {
 	jobs := make([]c.Job, 0, len(ids))
 	for start := 0; start < len(ids); start += queueChunk {
@@ -320,7 +323,7 @@ func (b *Backlog) jobsFor(ctx context.Context, ids []c.FileID, priority c.Priori
 			return nil, err
 		}
 		for _, f := range files {
-			if b.thumbs.Version(f) != "" && (b.Skip == nil || !b.Skip(f.Name)) {
+			if b.thumbs.makes(f) && (b.Skip == nil || !b.Skip(f.Name)) {
 				jobs = append(jobs, c.Job{File: f.ID, Kind: c.JobThumbnail, Priority: priority})
 			}
 		}

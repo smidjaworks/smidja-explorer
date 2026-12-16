@@ -5,6 +5,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/thumbwork"
+	"reflib/internal/video"
 
 	c "reflib/internal/contracts"
 )
@@ -35,6 +36,21 @@ func (k *Core) StartThumbWork(store c.ThumbStore, host *WorkerHost, files c.File
 	host.Changed = b.Kick
 	k.UseBacklog(b)
 	return b
+}
+
+// LookForVideoTool finds ffmpeg on this computer, in the background, and has
+// the videos read by it (ADR 0082). Call it at the start, once the jobs run.
+func (k *Core) LookForVideoTool() {
+	k.Life.Go(func(ctx context.Context) {
+		tool, err := video.Find(ctx, k.Plat, "")
+		if err != nil {
+			logger.Info("videos get no thumbnails", "err", err)
+			return
+		}
+		if err := k.UseVideoTool(ctx, tool, string(tool.Source)+" "+tool.Version); err != nil && ctx.Err() == nil {
+			logger.Error("have the videos read", "err", err)
+		}
+	})
 }
 
 // UseAnimationSweep has the runner run the sweep of the animations at the

@@ -215,6 +215,14 @@ func (l *Library) SetProbe(ctx context.Context, id c.FileID, p c.ProbeInfo) erro
 			"standin_source", "standin_width", "standin_height").WherePK().Exec(ctx))
 }
 
+func (l *Library) SetVideoProbe(ctx context.Context, id c.FileID, p c.VideoProbe) error {
+	row := fileRow{
+		ID: int64(id), Width: p.Width, Height: p.Height, DurationMs: p.DurationMs, Format: p.Format, Probed: true,
+	}
+	return changed(l.db.NewUpdate().Model(&row).
+		Column("width", "height", "duration_ms", "format", "probed").WherePK().Exec(ctx))
+}
+
 func (l *Library) SetDuration(ctx context.Context, id c.FileID, ms int64) error {
 	return changed(l.db.NewUpdate().Model((*fileRow)(nil)).Set("duration_ms = ?", ms).
 		Where("id = ?", int64(id)).Where("probed").Exec(ctx))
