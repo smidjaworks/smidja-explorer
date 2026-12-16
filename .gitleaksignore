@@ -1,0 +1,17 @@
+# Findings looked at and let stand, one gitleaks fingerprint per line, each group with why.
+
+# Old notes held a path under the author's home folder, taken out since. The folder name is the
+# public GitHub handle, so history is not rewritten for it.
+a99332f8d1ee62b5c571da1b40787881f975d9fe:docs/phase4-spike.md:windows-home-path:261
+48494dea28fbd8ea647ca5b868fdc65259a1973a:docs/phase4e-spike.md:windows-home-path:220
+3c757013fe8a68c3c01df1e549459016a613865c:docs/phase5-spike.md:windows-home-path:316
+5d01811497f56bedcf710d989a7bbe654ac3d305:docs/structure-analysis/_tools/trial-seq-sequences.go.merged:windows-home-path:70
+
+# The public key of a built-in marketplace source, which the app checks signatures with.
+de034ec7e39968c178d4dfaf6d655f098878a152:internal/extensions/market/sources.json:generic-api-key:17
+
+# No keys at all: a tag's path and a made-up token in tests, and a keyboard shortcut's text.
+05d06379d6fa1a6bee0e29fe0ea59fc11b298aa0:frontend/src/ui/Chooser.test.tsx:generic-api-key:18
+05d06379d6fa1a6bee0e29fe0ea59fc11b298aa0:frontend/src/views/ExtensionChooser.test.tsx:generic-api-key:37
+92b8f5f429d1c7f1754903fde2ff501ebe7e278b:internal/extensions/canvas/route_test.go:generic-api-key:14
+8e46143ac900326811f5a01dd8b54f9f43ee7064:frontend/src/i18n/en.ts:generic-api-key:1633
