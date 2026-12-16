@@ -592,31 +592,41 @@ func (t *Thumbs) animationCache() pictureCache {
 func (t *Thumbs) Preview(ctx context.Context, f c.File, path string) ([]byte, error) {
 	version := c.ThumbVersion(f, PreviewSize, PreviewQuality) + adapterVersion(f.Name)
 	p := c.ThumbnailParams{Size: PreviewSize, Quality: PreviewQuality, Format: "jpeg"}
-	return t.cached(ctx, t.previewCache(), f.ID, version, path, p)
+	return t.cached(ctx, t.previewCache(), f.ID, version, func() ([]byte, error) { return t.makeCached(ctx, f.ID, path, p) })
 }
 
 // animationVersion is what the caps add to the version of a file's
 // animation: other caps make it again.
 var animationVersion = fmt.Sprintf("-a%dx%d", AnimationFrames, AnimationMs)
 
-// Animation returns the start of the animated image f at path as an
-// animated WebP for the tile that plays (ADR 0068): from the cache, or made
-// by the worker and kept, in the previews' lane as Preview is. It fails
-// with errNoThumb for a file that is not animated, and for one whose
-// animation the worker refuses.
+// Plays says whether the tile of f plays: an animated image, or a video
+// with a picture and a length (ADR 0082 §3).
+func (t *Thumbs) Plays(f c.File) bool {
+	return f.Animated() || (isVideo(f) && f.DurationMs > 0 && f.Width > 0)
+}
+
+// Animation returns what the tile of f at path plays, an animated WebP: the
+// start of an animated image (ADR 0068), or the preview of a video. It comes
+// from the cache, or is made by the worker, for a video by ffmpeg, and kept,
+// in the previews' lane as Preview is. It fails with errNoThumb for a file
+// that does not play, and for one whose animation is refused.
 func (t *Thumbs) Animation(ctx context.Context, f c.File, path string) ([]byte, error) {
-	if !f.Animated() {
+	if !t.Plays(f) {
 		return nil, ErrNoThumb
 	}
 	s := t.Settings()
+	if isVideo(f) {
+		return t.cached(ctx, t.animationCache(), f.ID, t.version(f)+videoPreviewVersion,
+			func() ([]byte, error) { return t.videoPreview(ctx, f, path, s.Size) })
+	}
 	p := c.ThumbnailParams{Size: s.Size, Quality: s.Quality, Frames: AnimationFrames, MaxMs: AnimationMs}
-	return t.cached(ctx, t.animationCache(), f.ID, t.version(f)+animationVersion, path, p)
+	return t.cached(ctx, t.animationCache(), f.ID, t.version(f)+animationVersion, func() ([]byte, error) { return t.makeCached(ctx, f.ID, path, p) })
 }
 
-// cached returns the picture of a file from a cache, or has the worker
-// make it as p says of the file at path and keeps it. Making one takes a
-// turn of the previews' lane and stops when ctx does.
-func (t *Thumbs) cached(ctx context.Context, k pictureCache, id c.FileID, version, path string, p c.ThumbnailParams) ([]byte, error) {
+// cached returns the picture of a file from a cache, or has make make it and
+// keeps it. Making one takes a turn of the previews' lane and stops when ctx
+// does.
+func (t *Thumbs) cached(ctx context.Context, k pictureCache, id c.FileID, version string, make func() ([]byte, error)) ([]byte, error) {
 	if data, ok, err := k.get(ctx, id, version); err != nil || ok {
 		return data, err
 	}
@@ -628,7 +638,7 @@ func (t *Thumbs) cached(ctx context.Context, k pictureCache, id c.FileID, versio
 	if data, ok, err := k.get(ctx, id, version); err != nil || ok {
 		return data, err
 	}
-	data, err := t.makeCached(ctx, id, path, p)
+	data, err := make()
 	if err != nil {
 		return nil, err
 	}

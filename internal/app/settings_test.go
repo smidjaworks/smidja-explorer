@@ -132,6 +132,7 @@ func TestSwitchesOnUntilTurnedOffAreKept(t *testing.T) {
 	t.Parallel()
 	for name, on := range map[string]func(s *api.Settings) *bool{
 		"animations play":  func(s *api.Settings) *bool { return &s.PlayAnimations },
+		"videos play":      func(s *api.Settings) *bool { return &s.PlayVideos },
 		"date groups show": func(s *api.Settings) *bool { return &s.DateGroups },
 	} {
 		t.Run(name, func(t *testing.T) {

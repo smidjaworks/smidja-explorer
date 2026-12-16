@@ -69,14 +69,21 @@ describe("Settings, thumbnails", () => {
   });
 
   it("says which ffmpeg the videos are read with, or that there is none (board 255)", async () => {
-    await startedApp();
+    const { api } = await startedApp();
     const { support } = await import("../videos");
     await openSettingsAt("Thumbnails");
     support.value = { rev: 1, source: "none", version: "" };
     expect(await screen.findByText("Not set up")).toBeTruthy();
+    const play = screen.getByRole("switch", { name: "Play videos in the grid" });
+    expect(play.hasAttribute("disabled") || play.getAttribute("aria-disabled") === "true").toBe(true);
+    expect(screen.getByText("This needs video support, above.")).toBeTruthy();
     support.value = { rev: 2, source: "path", version: "8.0.1" };
     expect(await screen.findByText("Using the ffmpeg on this computer")).toBeTruthy();
     expect(screen.getByText("8.0.1")).toBeTruthy();
+    fireEvent.click(play);
+    await vi.waitFor(() =>
+      expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ playVideos: false })),
+    );
   });
 
   it("stores nothing when the choice in use is clicked again", async () => {

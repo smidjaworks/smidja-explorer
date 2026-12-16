@@ -61,11 +61,11 @@ func TestARealVideoGivesItsLengthFrameAndPreview(t *testing.T) {
 	if w, h := sizeOf(t, jpg); w != 320 || h != 180 {
 		t.Errorf("the frame is %dx%d", w, h)
 	}
-	parts, err := tool.Moments(ctx, path, info, 160, dir)
+	parts, err := tool.Moments(ctx, path, info, 160, filepath.Join(dir, "1-a-b-video1"))
 	if err != nil || len(parts.files) != 4 {
 		t.Fatalf("moments: %+v, %v", parts, err)
 	}
-	webp, err := parts.Join(ctx, Qualities[0])
+	webp, err := tool.Join(ctx, parts, Qualities[0])
 	if err != nil {
 		t.Fatalf("join: %v", err)
 	}
@@ -73,6 +73,11 @@ func TestARealVideoGivesItsLengthFrameAndPreview(t *testing.T) {
 	data, err := os.ReadFile(webp)
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, f := range PreviewFiles(filepath.Join(dir, "1-a-b-video1")) {
+		if _, err := os.Stat(f); err != nil {
+			t.Errorf("a file of the preview is not among those named: %v", err)
+		}
 	}
 	if n := bytes.Count(data, []byte("ANMF")); n != 4*frameRate {
 		t.Errorf("the preview has %d frames, want %d", n, 4*frameRate)

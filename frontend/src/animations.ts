@@ -1,5 +1,5 @@
-// The animated previews of the tiles (ADR 0068, board 150): which files are
-// animated, whether the tiles may play, and what a tile is given to play
+// The animated previews of the tiles (ADR 0068, board 150), of animated
+// pictures and of videos (ADR 0082, board 253): which files are animated, whether the tiles may play, and what a tile is given to play
 // one. Which tile plays, and when, is the tile's own (ui/tileplays.ts).
 
 import { signal } from "@preact/signals";
@@ -32,11 +32,31 @@ export async function setPlaySetting(on: boolean): Promise<void> {
   if (on !== playSetting()) await updateSettings({ playAnimations: on });
 }
 
+/** The setting "Play videos in the grid" (board 253): on until the owner turns it off. */
+export const playVideosSetting = (): boolean => info.value?.settings?.playVideos ?? true;
+
+/** Stores the setting of the videos; the tiles follow once the Go side has it. */
+export async function setPlayVideosSetting(on: boolean): Promise<void> {
+  if (on !== playVideosSetting()) await updateSettings({ playVideos: on });
+}
+
 /** The tiles may play: the setting is on and the system does not ask for less motion. */
 export const animationsOn = (): boolean => playSetting() && !reduced.value;
 
+/** The tiles of videos may play: their own setting, and motion allowed. */
+export const videosOn = (): boolean => playVideosSetting() && !reduced.value;
+
 /** A file that plays: a GIF or a WebP of two frames or more. */
 export const isAnimated = (r: Pick<FileRow, "animMs">): boolean => r.animMs > 0;
+
+/** A video that plays its preview: one read already, with a picture and a length (ADR 0082). */
+const isPlayable = (r: Plays): boolean => r.kind === "video" && r.videoMs > 0 && r.width > 0 && r.thumbV !== "";
+
+/** What says whether a file plays. */
+type Plays = Pick<FileRow, "id" | "kind" | "animMs" | "videoMs" | "width" | "thumbV">;
+
+/** Whether the tile of a file may play now, by the setting that fits it. */
+const mayPlay = (r: Plays): boolean => (isAnimated(r) ? animationsOn() : isPlayable(r) && videosOn());
 
 /** What a tile is given to play a file. */
 export interface TileAnimation {
@@ -46,12 +66,12 @@ export interface TileAnimation {
 }
 
 /**
- * A tile's animation of a file, to spread on a GridTile: nothing for a file that is not animated, while the
+ * A tile's animation of a file, a video's being its preview, to spread on a GridTile: nothing for a file that does not play, while the
  * tiles may not play, and after its animation failed, until the folder is opened again. cursor plays it
  * without the pointer.
  */
-export function animationProps(r: Pick<FileRow, "id" | "animMs" | "thumbV">, cursor: boolean): TileAnimation {
-  if (!isAnimated(r) || !animationsOn()) return {};
+export function animationProps(r: Plays, cursor: boolean): TileAnimation {
+  if (!mayPlay(r)) return {};
   const animation = animUrl(r.id, r.thumbV);
   if (failedPictures.value.has(animation)) return {};
   return { animation, playing: cursor, onAnimationError: () => pictureFailed(animation) };

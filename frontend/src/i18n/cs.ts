@@ -3210,6 +3210,9 @@ export const cs = defineLanguage({
   "settings.video.path": "Používá se ffmpeg v tomto počítači",
   "settings.video.none": "Není nastaveno",
   "settings.video.none.detail": "videa mají jen prostou dlaždici",
+  "settings.videos.play": "Přehrávat videa v mřížce",
+  "settings.videos.hint": "Video na své dlaždici ukáže krátký náhled bez zvuku, vytvořený, když na něj poprvé ukážete.",
+  "settings.videos.needs": "Vyžaduje podporu videa, viz výše.",
   "settings.animations.play": "Přehrávat animace v mřížce",
   "settings.animations.hint":
     "Animovaný GIF nebo WebP se přehrává na své dlaždici pod ukazatelem a na kurzoru, vždy jen jeden. Při vypnutí a při omezeném pohybu v systému zůstává dlaždice nehybná a ponechá si svůj štítek.",

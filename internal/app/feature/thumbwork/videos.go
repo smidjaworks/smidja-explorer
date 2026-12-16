@@ -40,6 +40,8 @@ const videoPlaces = 2
 type VideoTool interface {
 	Probe(ctx context.Context, path string) (video.Info, error)
 	Frame(ctx context.Context, path string, info video.Info, to string) error
+	Moments(ctx context.Context, path string, info video.Info, side int, base string) (video.Moments, error)
+	Join(ctx context.Context, m video.Moments, quality int) (string, error)
 }
 
 // errNoVideoTool says no ffmpeg is there: it may come later.
@@ -105,6 +107,79 @@ func (s *StandIns) frame(ctx context.Context, tool VideoTool, key, path string) 
 	}
 	probe := &c.VideoProbe{Width: info.Width, Height: info.Height, DurationMs: info.DurationMs, Format: info.Format}
 	return StandIn{Path: to, Format: videoAdapter, Video: probe}, size, nil
+}
+
+// The preview of a video on its tile (ADR 0082 §3): a short silent animation
+// of no more than previewMax bytes. The version is that of what it shows.
+const (
+	previewMax          = 2 << 20
+	videoPreviewVersion = "-p1"
+)
+
+// errPreviewTooLarge is a preview over previewMax at the lowest quality.
+var errPreviewTooLarge = errors.New("the preview is too large")
+
+// videoPreview has ffmpeg make the preview of the video f at path, within a
+// square of side pixels. ErrNoThumb is a video that has none.
+func (t *Thumbs) videoPreview(ctx context.Context, f c.File, path string, side int) ([]byte, error) {
+	tool := t.StandIns.videos.get()
+	if tool == nil {
+		return nil, errNoVideoTool
+	}
+	ctx, cancel := context.WithTimeout(ctx, thumbDeadline)
+	defer cancel()
+	data, err := t.StandIns.preview(ctx, tool, f.ID, path, side)
+	if errors.Is(err, errPreviewTooLarge) {
+		return nil, fmt.Errorf("%w: %w", ErrNoThumb, err)
+	}
+	if err != nil {
+		return nil, thumbError(err)
+	}
+	return data, nil
+}
+
+// preview makes a preview among the stand-ins and leaves nothing there. One
+// is made at a time (previewPlaces), so no other writes the same names.
+func (s *StandIns) preview(ctx context.Context, tool VideoTool, id c.FileID, path string, side int) ([]byte, error) {
+	on, err := s.stat(ctx, path)
+	if err != nil {
+		return nil, standInError(err)
+	}
+	s.files.HandOver(ctx, path)
+	info, err := tool.Probe(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	at, err := base.StandInPlace(s.dir, standInName(id, on, videoAdapter, videoRecipe))
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		for _, f := range video.PreviewFiles(at) {
+			base.DropStandIn(f)
+		}
+	}()
+	return joined(ctx, tool, path, info, side, at)
+}
+
+// joined is the preview made beside at: at the first quality whose file is
+// small enough.
+func joined(ctx context.Context, tool VideoTool, path string, info video.Info, side int, at string) ([]byte, error) {
+	parts, err := tool.Moments(ctx, path, info, side, at)
+	if err != nil {
+		return nil, err
+	}
+	for _, quality := range video.Qualities {
+		file, err := tool.Join(ctx, parts, quality)
+		if err != nil {
+			return nil, err
+		}
+		data, fits, err := base.ReadStandIn(file, previewMax)
+		if err != nil || fits {
+			return data, err
+		}
+	}
+	return nil, errPreviewTooLarge
 }
 
 // isVideo says f is a video the app makes the thumbnail of.

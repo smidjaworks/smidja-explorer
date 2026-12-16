@@ -2675,6 +2675,9 @@ export const en = defineMessages({
   "settings.video.path": "Using the ffmpeg on this computer",
   "settings.video.none": "Not set up",
   "settings.video.none.detail": "videos keep a plain tile",
+  "settings.videos.play": "Play videos in the grid",
+  "settings.videos.hint": "A video shows a short silent preview on its tile, made the first time you point at it.",
+  "settings.videos.needs": "This needs video support, above.",
   "settings.animations.play": "Play animations in the grid",
   "settings.animations.hint":
     "An animated GIF or WebP plays on its tile under the pointer and at the cursor, one at a time. Off, and with the system's reduced motion, the tile stays still and keeps its badge.",

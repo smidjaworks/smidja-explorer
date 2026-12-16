@@ -321,6 +321,14 @@ wails3 task livecheck:drawn CLI_ARGS="-record"
 
 `extlive sample` packs the pixel text sample with this computer's Node, and `extlive pixels` writes four files of its made-up format: two pictures, one that holds none, one that is broken. The check (`drawn`) adds the package without the path on disk, gives it with Allow on the extension's page, waits until every file has its answer, opens each file in the viewer, switches the extension off (the pictures stay) and removes it (the icons are back).
 
+**The videos** ([ADR 0082](adr/0082-video-thumbnails-playing-and-hover.md), boards 253 to 255) need `ffmpeg` and `ffprobe` on PATH:
+
+```
+wails3 task livecheck:video
+```
+
+`extlive clips` has ffmpeg draw the clips, so none is a real video, and copies both programs into the fixture, which the check's `env` puts on the app's PATH. The check (`video`) makes the folder a library folder, waits for the frames, then shows the tiles, a preview at the cursor, the viewer and Settings › Thumbnails.
+
 **The canvas frame's isolation check** (milestone M5, [ADR 0072](adr/0072-extensions-hooks-and-blocks.md)) needs nothing but this repository:
 
 ```

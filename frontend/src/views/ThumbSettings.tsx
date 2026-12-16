@@ -89,9 +89,29 @@ export function ThumbSettings(): JSX.Element {
         controlId="thumbs-animations"
         control={<Switch checked={anim.playSetting()} onChange={(on) => void anim.setPlaySetting(on)} />}
       />
+      <PlayVideosRow />
       {jobs?.refill ? <Refill jobs={jobs} /> : null}
       <Cleanup />
     </>
+  );
+}
+
+/** Whether a video plays a short preview on its tile (board 253); nothing to choose while no ffmpeg can make one. */
+function PlayVideosRow(): JSX.Element {
+  const none = videos.support.value?.source === "none";
+  return (
+    <SettingRow
+      title={t("settings.videos.play")}
+      hint={t(none ? "settings.videos.needs" : "settings.videos.hint")}
+      controlId="thumbs-videos"
+      control={
+        <Switch
+          checked={anim.playVideosSetting()}
+          disabled={none}
+          onChange={(on) => void anim.setPlayVideosSetting(on)}
+        />
+      }
+    />
   );
 }
 

@@ -53,7 +53,9 @@ Tady zvolíte, kdy práce na pozadí ustoupí: **Pozastavit, když je v popřed�
 
 ## Náhledy
 
-Tady nastavíte **Velikost náhledů** a **Kvalita náhledů**, zapnete nebo vypnete **Přehrávat animace v mřížce** a zvolíte, kdy **Vyčistit náhledy**. Změna velikosti nebo kvality vytvoří náhledy na pozadí znovu.
+Tady nastavíte **Velikost náhledů** a **Kvalita náhledů**, zapnete nebo vypnete **Přehrávat animace v mřížce** a **Přehrávat videa v mřížce** a zvolíte, kdy **Vyčistit náhledy**. Změna velikosti nebo kvality vytvoří náhledy na pozadí znovu.
+
+**Podpora videa** ukazuje ffmpeg, kterým aplikace videa čte. Díky němu má video jako obrázek jeden ze svých snímků, na dlaždici svou délku a po ukázání krátký náhled bez zvuku. Bez něj mají videa jen prostou dlaždici.
 
 ## Úložiště
 

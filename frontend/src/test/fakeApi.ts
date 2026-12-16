@@ -1203,6 +1203,7 @@ function fakeSettings({ act }: Refusals) {
   let showAppFiles = false;
   let dateGroups: boolean | undefined; // on, the app's default, until a test stores it
   let playAnimations: boolean | undefined; // on, the app's default, until a test stores it
+  let playVideos: boolean | undefined; // on, the app's default, until a test stores it
   let thumbs: Pick<Settings, "thumbSize" | "thumbQuality"> | null = null; // the app's defaults until a test stores others
   let thumbCleanup = ""; // every week, the default, until a test stores another
   let closeAction = ""; // keep running in the tray, the default, until a test stores another
@@ -1232,6 +1233,7 @@ function fakeSettings({ act }: Refusals) {
         | "thumbCleanup"
         | "dateGroups"
         | "playAnimations"
+        | "playVideos"
         | "closeAction"
         | "startWithWindows"
         | "tagDisplay"
@@ -1250,6 +1252,7 @@ function fakeSettings({ act }: Refusals) {
     ...(tabs ? { tabs } : {}),
     ...(dateGroups === undefined ? {} : { dateGroups }),
     ...(playAnimations === undefined ? {} : { playAnimations }),
+    ...(playVideos === undefined ? {} : { playVideos }),
     ...(thumbCleanup ? { thumbCleanup } : {}),
     ...(showHidden ? { showHidden } : {}),
     ...(showAppFiles ? { showAppFiles } : {}),
@@ -1289,6 +1292,7 @@ function fakeSettings({ act }: Refusals) {
               | "thumbCleanup"
               | "dateGroups"
               | "playAnimations"
+              | "playVideos"
               | "closeAction"
               | "tagDisplay"
               | "sidebarTagsFill"
@@ -1308,6 +1312,7 @@ function fakeSettings({ act }: Refusals) {
         if (next.showNsfw !== undefined) marks.shown = next.showNsfw;
         if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
         if (next.playAnimations !== undefined) playAnimations = next.playAnimations;
+        if (next.playVideos !== undefined) playVideos = next.playVideos;
         if (next.closeAction) closeAction = next.closeAction;
         if (next.tagDisplay) tagShown = { ...tagShown, tagDisplay: next.tagDisplay };
         if (next.sidebarTagsFill) tagShown = { ...tagShown, sidebarTagsFill: next.sidebarTagsFill };
@@ -1366,6 +1371,7 @@ function fakeSettings({ act }: Refusals) {
     showAppFiles = false;
     dateGroups = undefined;
     playAnimations = undefined;
+    playVideos = undefined;
     thumbs = null;
     thumbCleanup = "";
     closeAction = "";

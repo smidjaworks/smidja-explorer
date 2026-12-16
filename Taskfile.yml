@@ -324,6 +324,19 @@ tasks:
       - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 2 -prefix s
       - go run ./cmd/livecheck -check drawn -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
 
+  livecheck:video:
+    summary: "Runs the live check of the videos (ADR 0082, boards 253 to 255) inside Windows Sandbox: ffmpeg on this computer draws the clips (a test picture, none of them real) and is put beside them for the app to find on PATH, then livecheck -check video; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
+    deps:
+      - task: portable
+    env:
+      GOARCH: amd64
+    vars:
+      OUT: bin/livecheck/video
+    cmds:
+      - go run ./cmd/extlive clips -out {{.OUT}}
+      - go run ./cmd/extlive pictures -out {{.OUT}}/library/clips -n 2 -prefix z
+      - go run ./cmd/livecheck -check video -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
+
   livecheck:frame:
     summary: "Runs the canvas frame's isolation check (ADR 0072, milestone M5) inside Windows Sandbox: Frame check, cmd/extlive's own extension (cmd/extlive frame), whose canvas component, a document, script, style sheet and picture of its own, reaches its tool through the bridge, then tries every way out of its frame towards a trap its tool opens on loopback and on the sandbox's own address (hence -net); Ask the trap's toast says whether anything arrived; then livecheck -check frame; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
     deps:

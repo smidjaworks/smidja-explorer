@@ -2,6 +2,7 @@ package thumbwork
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"sync/atomic"
@@ -18,10 +19,24 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// fakeVideos reads every video as one of 20 seconds, or fails with err.
+// fakeVideos reads every video as one of 20 seconds, or fails with err. Its
+// previews are of sizes bytes, one for each quality in turn.
 type fakeVideos struct {
 	err    error
 	probes atomic.Int32
+	joins  atomic.Int32
+	sizes  []int
+	dir    string
+}
+
+func (f *fakeVideos) Moments(_ context.Context, _ string, _ video.Info, _ int, base string) (video.Moments, error) {
+	return video.Moments{}, errors.Join(f.err, os.WriteFile(video.PreviewFiles(base)[0], []byte("raw"), 0o600))
+}
+
+func (f *fakeVideos) Join(_ context.Context, _ video.Moments, _ int) (string, error) {
+	n := int(f.joins.Add(1)) - 1
+	to := filepath.Join(f.dir, "joined.webp")
+	return to, os.WriteFile(to, make([]byte, f.sizes[n]), 0o600)
 }
 
 func (f *fakeVideos) Probe(context.Context, string) (video.Info, error) {
@@ -177,5 +192,48 @@ func TestAVideoIsFramedAndNotDrawn(t *testing.T) {
 	}
 	if r.Framed("a.gif") || r.Framed("a.mp3") {
 		t.Error("what is no video is framed")
+	}
+}
+
+// The preview is made once, at the lower quality when the first is too large,
+// and nothing of the making stays.
+func TestAVideosPreviewIsMadeOnceAndSmallEnough(t *testing.T) {
+	t.Parallel()
+	for name, v := range map[string]struct {
+		sizes []int
+		want  int
+		joins int32
+	}{
+		"small":          {[]int{100}, 100, 1},
+		"small at lower": {[]int{previewMax + 1, 200}, 200, 2},
+		"too large":      {[]int{previewMax + 1, previewMax + 1}, 0, 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			w := newVideoWork(t)
+			tool := &fakeVideos{sizes: v.sizes, dir: t.TempDir()}
+			must(t, w.UseVideoTool(tctx, tool, api.VideoSupport{Source: "path"}))
+			f, path := w.file(t), filepath.Join(w.root, "film.mp4")
+			if _, err := w.Thumbs.Animation(tctx, f, path); !errors.Is(err, ErrNoThumb) {
+				t.Fatalf("a video not read yet: %v", err)
+			}
+			f.Width, f.Height, f.DurationMs = 640, 360, 20_000
+			data, err := w.Thumbs.Animation(tctx, f, path)
+			if len(data) != v.want || (v.want == 0) != errors.Is(err, ErrNoThumb) {
+				t.Fatalf("%d bytes, %v; want %d", len(data), err, v.want)
+			}
+			if v.want > 0 {
+				_, err = w.Thumbs.Animation(tctx, f, path)
+				must(t, err)
+			}
+			if n := tool.joins.Load(); n != v.joins {
+				t.Errorf("joined %d times, want %d", n, v.joins)
+			}
+			left, err := os.ReadDir(w.Thumbs.StandIns.dir)
+			must(t, err)
+			if len(left) != 0 {
+				t.Errorf("left behind: %v", left)
+			}
+		})
 	}
 }

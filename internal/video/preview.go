@@ -2,7 +2,6 @@ package video
 
 import (
 	"context"
-	"path/filepath"
 	"strconv"
 )
 
@@ -21,30 +20,40 @@ var moments = []int64{10, 36, 62, 88}
 // when that is too large, the second.
 var Qualities = []int{60, 35}
 
-// previewFile is the name of the animation in the moments' folder.
-const previewFile = "preview.webp"
-
 // Moments are the pieces of a preview, read from the video as small raw
 // pictures; Join makes one animation of them.
 type Moments struct {
-	tool  *Tool
-	dir   string
+	base  string
 	files []string
 }
 
+// PreviewFiles are the files the making of a preview may write, all of them
+// named from base: the moments and, last, the animation.
+func PreviewFiles(base string) []string {
+	out := make([]string, 0, len(moments)+1)
+	for i := range moments {
+		out = append(out, momentFile(base, i))
+	}
+	return append(out, previewFile(base))
+}
+
+func momentFile(base string, i int) string { return base + "-" + strconv.Itoa(i) + ".nut" }
+func previewFile(base string) string       { return base + ".webp" }
+
 // Moments reads what a preview of the video at path shows, within a square
 // of side pixels: four moments across it, or all of a short one. They are
-// written in dir, a folder of the caller's, who removes it.
+// written beside base, a path without its extension; the caller removes
+// PreviewFiles(base), also after an error.
 //
 // Each is a run of its own, as four inputs open at once took up to four
 // times the memory, and starts at the keyframe before its second, which is
 // several times quicker than the exact one. A moment that cannot be read is
 // left out; the error is the last one's when there is none at all.
-func (t *Tool) Moments(ctx context.Context, path string, info Info, side int, dir string) (Moments, error) {
-	out := Moments{tool: t, dir: dir}
+func (t *Tool) Moments(ctx context.Context, path string, info Info, side int, base string) (Moments, error) {
+	out := Moments{base: base}
 	var failed error
 	for i, m := range plan(info) {
-		to := filepath.Join(dir, "moment-"+strconv.Itoa(i)+".nut")
+		to := momentFile(base, i)
 		err := t.moment(ctx, path, info, m, side, to)
 		if ctx.Err() != nil {
 			return Moments{}, ctx.Err()
@@ -63,7 +72,7 @@ func (t *Tool) Moments(ctx context.Context, path string, info Info, side int, di
 
 // Join writes the animation at a quality of Qualities and gives its path; a
 // second call writes over the first.
-func (m Moments) Join(ctx context.Context, quality int) (string, error) {
+func (t *Tool) Join(ctx context.Context, m Moments, quality int) (string, error) {
 	var args []string
 	graph := ""
 	for i, f := range m.files {
@@ -71,10 +80,10 @@ func (m Moments) Join(ctx context.Context, quality int) (string, error) {
 		graph += "[" + strconv.Itoa(i) + ":v]"
 	}
 	graph += "concat=n=" + strconv.Itoa(len(m.files)) + ":v=1:a=0"
-	to := filepath.Join(m.dir, previewFile)
+	to := previewFile(m.base)
 	args = append(args, "-filter_complex", graph, "-frames:v", strconv.Itoa(shortFrames),
 		"-c:v", "libwebp_anim", "-quality", strconv.Itoa(quality), "-loop", "0", "-threads", threads, "-f", "webp", "file:"+to)
-	return to, m.tool.encode(ctx, args...)
+	return to, t.encode(ctx, args...)
 }
 
 // part is a piece of the video: where it starts and how long it is.

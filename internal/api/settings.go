@@ -59,6 +59,9 @@ type Settings struct {
 	// pointer and at the cursor (ADR 0068, board 150). On until the owner
 	// turns it off; off, the tile keeps its still and its badge.
 	PlayAnimations bool `json:"playAnimations"`
+	// PlayVideos plays a short silent preview of a video on its tile in the
+	// same way (ADR 0082 §3, board 253). On until the owner turns it off.
+	PlayVideos bool `json:"playVideos"`
 	// SuggestedSequences shows a suggested sequence's step on the tiles
 	// too, not only a confirmed one's (ADR 0061, board 117 D5). Off until
 	// the owner turns it on.

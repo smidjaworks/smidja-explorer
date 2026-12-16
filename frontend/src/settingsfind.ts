@@ -50,6 +50,7 @@ export const findable: readonly Findable[] = [
   { section: "thumbnails", label: "settings.thumbs.quality", hint: "settings.thumbs.qualityHint" },
   { section: "thumbnails", label: "settings.video.title", hint: "settings.video.hint" },
   { section: "thumbnails", label: "settings.animations.play", hint: "settings.animations.hint" },
+  { section: "thumbnails", label: "settings.videos.play", hint: "settings.videos.hint" },
   { section: "thumbnails", label: "settings.cleanup.label", hint: "settings.cleanup.hint" },
   { section: "storage", label: "storage.dataFolder", hint: "settings.data.hint" },
   { section: "window", label: "settings.window.close" },
