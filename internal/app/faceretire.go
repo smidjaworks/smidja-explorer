@@ -25,15 +25,7 @@ const faceRetireBatch = 500
 // while keeps what it made.
 func (f *FaceMatch) holder(ctx context.Context) (string, error) {
 	slots, err := f.lib.Roles(ctx)
-	if err != nil {
-		return "", err
-	}
-	for _, s := range slots {
-		if s.Role == c.RoleRecogniserFace {
-			return s.Active, nil
-		}
-	}
-	return "", nil
+	return c.ActiveIn(slots, c.RoleRecogniserFace), err
 }
 
 // noteLeft puts the recogniser the rules were fitted for among the

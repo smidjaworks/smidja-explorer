@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
-	"sync/atomic"
 	"time"
 
 	"reflib/internal/app/job"
@@ -47,6 +46,8 @@ type EmbeddingMarkers interface {
 // VectorRepair runs the repair once, in the background. The zero value is
 // not usable; call NewVectorRepair.
 type VectorRepair struct {
+	job.Loop // runs once, at the start: a kick does nothing
+
 	marks EmbeddingMarkers
 	store c.VectorStore
 	held  func() bool
@@ -54,49 +55,28 @@ type VectorRepair struct {
 	// takes the image models', textvectors.db the text model's, each
 	// leaving the other's markers alone. nil takes every model.
 	Takes func(ctx context.Context, model string) bool
-
-	kind    string
-	life    job.Group
-	started atomic.Bool
 }
 
 // NewVectorRepair repairs store against marks. held says whether
 // background work is held; the repair waits while it is. nil holds never.
 func NewVectorRepair(marks EmbeddingMarkers, store c.VectorStore, held func() bool) *VectorRepair {
-	return &VectorRepair{marks: marks, store: store, held: held, kind: job.KindVectorFix}
+	r := &VectorRepair{marks: marks, store: store, held: held}
+	r.Loop = job.NewLoop(job.KindVectorFix, r.loop)
+	return r
 }
 
 // ForTexts names the repair textvectors.db's, of the two the app runs.
 func (r *VectorRepair) ForTexts() *VectorRepair {
-	r.kind = job.KindTextFix
+	r.Loop = job.NewLoop(job.KindTextFix, r.loop)
 	return r
 }
 
-// Kind names the job (Job): the repair of vectors.db or of textvectors.db.
-func (r *VectorRepair) Kind() string { return r.kind }
-
-// Kick does nothing: the repair runs once, at the start.
-func (*VectorRepair) Kick() {}
-
-// Start runs the repair in the background. Only the first Start does
-// anything, and none after Stop.
-func (r *VectorRepair) Start() {
-	if r.started.Swap(true) {
-		return
+// loop is the repair, once.
+func (r *VectorRepair) loop(ctx context.Context) {
+	if err := r.Run(ctx); err != nil && ctx.Err() == nil {
+		logger.Error("the repair of vectors.db", "err", err)
 	}
-	r.life.Go(func(ctx context.Context) {
-		if err := r.Run(ctx); err != nil && ctx.Err() == nil {
-			logger.Error("the repair of vectors.db", "err", err)
-		}
-	})
 }
-
-// Stop ends the repair at its next step and waits for it. It may be called
-// before Start and more than once.
-func (r *VectorRepair) Stop() { r.life.Stop() }
-
-// Halt ends a repair running without waiting for it; Stop waits.
-func (r *VectorRepair) Halt() { r.life.Halt() }
 
 // Run repairs every model that has markers or vectors.
 func (r *VectorRepair) Run(ctx context.Context) error {

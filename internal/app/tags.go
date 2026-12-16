@@ -260,13 +260,9 @@ func (s *TagService) SetMedia(tag int64, media string) error {
 	if !to.Valid() {
 		return errTagMediaUnknown(media)
 	}
-	vocab, err := s.core.Vocabulary(ctx)
+	from, err := s.core.knownTag(ctx, tag)
 	if err != nil {
-		return tagError(err)
-	}
-	from, ok := vocab[c.TagID(tag)]
-	if !ok {
-		return errTagUnknown()
+		return err
 	}
 	if from.Media.Or() == to {
 		return nil

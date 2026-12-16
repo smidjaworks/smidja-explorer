@@ -112,7 +112,7 @@ func (a *Assistant) ready(ctx context.Context, s *assistantScope) (mcp.Ready, er
 		}
 		out.Vectors = share(has)
 	}
-	if model := a.k.captionerModel(); model != "" {
+	if model := a.k.captionerID(); model != "" {
 		described, err := a.k.Lib.CountFilesWithEvidenceIn(ctx, c.ProducerCaptioner, model, q)
 		if err != nil {
 			return mcp.Ready{}, err
@@ -133,17 +133,6 @@ func (a *Assistant) images(ctx context.Context, q c.Query, list bool) (int, []c.
 	}
 	n, err := a.k.Lib.CountQuery(ctx, q)
 	return n, nil, err
-}
-
-// captionerModel is the description model in use; "" for none.
-func (k *Core) captionerModel() string {
-	if k.Models == nil {
-		return ""
-	}
-	if role, ok := k.Models.Registry().Captioner(); ok {
-		return role.Info().ID
-	}
-	return ""
 }
 
 // Search lists the files a search line finds, a page at a time.

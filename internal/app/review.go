@@ -256,13 +256,9 @@ func (s *ReviewService) mapName(key string, tag int64) error {
 		return errAliasEmpty()
 	}
 	ctx := context.Background()
-	vocab, err := s.core.Vocabulary(ctx)
+	t, err := s.core.knownTag(ctx, tag)
 	if err != nil {
-		return tagError(err)
-	}
-	t, ok := vocab[c.TagID(tag)]
-	if !ok {
-		return errTagUnknown()
+		return err
 	}
 	stated, err := s.core.statedKind(ctx, key)
 	if err != nil {

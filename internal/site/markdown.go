@@ -168,24 +168,9 @@ func asBytes(v any) []byte {
 
 // callout reads "> **Note**", "> **Tip**" or "> **Caution: its title**" off the quote's first paragraph.
 func (t *tidy) callout(q *ast.Blockquote) error {
-	p, ok := q.FirstChild().(*ast.Paragraph)
-	if !ok {
-		return errors.New("a quote that is not a callout")
-	}
-	em, ok := p.FirstChild().(*ast.Emphasis)
-	if !ok || em.Level != 2 {
-		return errors.New("a quote that is not a callout: start it with **Note**, **Tip** or **Caution: …**")
-	}
-	tone, title := userguide.CalloutTone(userguide.Plain(em, t.src))
-	if tone == "" {
-		return fmt.Errorf("a callout of kind %q", userguide.Plain(em, t.src))
-	}
-	p.RemoveChild(p, em)
-	if first, ok := p.FirstChild().(*ast.Text); ok && len(bytes.TrimSpace(first.Segment.Value(t.src))) == 0 {
-		p.RemoveChild(p, first)
-	}
-	if p.ChildCount() == 0 {
-		q.RemoveChild(q, p)
+	tone, title, err := userguide.TakeCallout(q, t.src)
+	if err != nil {
+		return err
 	}
 	q.SetAttributeString("tone", []byte(tone))
 	q.SetAttributeString("title", []byte(title))

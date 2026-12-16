@@ -106,17 +106,8 @@ func PlaceIn(b Box, m Matrix, width, height int) (c.Face, bool) {
 	// An edge of the input at u is at (u - tx - 0.5)/k + 0.5 of the picture.
 	x := func(u float64) float64 { return (u-m[4]-0.5)/k + 0.5 }
 	y := func(v float64) float64 { return (v-m[5]-0.5)/k + 0.5 }
-	w, h := float64(width), float64(height)
-	x0, y0 := max(x(b.X), 0), max(y(b.Y), 0)
-	x1, y1 := min(x(b.X+b.W), w), min(y(b.Y+b.H), h)
-	if !(x1 > x0) || !(y1 > y0) {
-		return c.Face{}, false
-	}
-	face := c.Face{X: x0 / w, Y: y0 / h, W: (x1 - x0) / w, H: (y1 - y0) / h, Score: b.Score}
-	for i, p := range b.Points {
-		face.Points[i] = c.FacePoint{X: x(p[0]) / w, Y: y(p[1]) / h}
-	}
-	return face, true
+	b.Points = movedPoints(b, func(u, v float64) (float64, float64) { return x(u), y(v) })
+	return cropped(b, x(b.X), y(b.Y), x(b.X+b.W), y(b.Y+b.H), width, height)
 }
 
 // Inside is the face among those found round a box drawn that the box is

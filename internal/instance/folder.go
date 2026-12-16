@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"reflib/internal/contracts"
 )
 
 // DataEnv names a data folder for this run in place of the system's
@@ -90,7 +92,7 @@ func readBootstrap(defaultDir string, read func(string) ([]byte, error)) (Bootst
 	if err := json.Unmarshal(text, &b); err != nil || !filepath.IsAbs(b.Path) {
 		return Bootstrap{}, fmt.Errorf("%w: %s", ErrBootstrap, filepath.Join(defaultDir, BootstrapName))
 	}
-	b.Path, b.MoveTo, b.KeptCopy = CleanDir(b.Path), fullPath(b.MoveTo), fullPath(b.KeptCopy)
+	b.Path, b.MoveTo, b.KeptCopy = contracts.CleanDirPath(b.Path), fullPath(b.MoveTo), fullPath(b.KeptCopy)
 	return b, nil
 }
 
@@ -99,15 +101,5 @@ func fullPath(path string) string {
 	if !filepath.IsAbs(path) {
 		return ""
 	}
-	return CleanDir(path)
-}
-
-// CleanDir is a folder's path cleaned, a drive's root keeping its
-// separator, as contracts.CleanDirPath cleans it.
-func CleanDir(path string) string {
-	path = filepath.Clean(path)
-	if vol := filepath.VolumeName(path); vol != "" && path == vol {
-		path += string(filepath.Separator)
-	}
-	return path
+	return contracts.CleanDirPath(path)
 }

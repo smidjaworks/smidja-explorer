@@ -17,6 +17,7 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"reflib/internal/capabilities"
+	"reflib/internal/contracts"
 	"reflib/internal/instance"
 )
 
@@ -83,7 +84,7 @@ func (f *fakeLib) AddTags(ctx context.Context, a TagWriteArgs) (WriteAnswer, err
 	if slices.Contains(a.Tags, "kitty") {
 		return WriteAnswer{}, &Error{Code: CodeUnknownTag, Message: "no tag of that name", Name: "kitty", Closest: []string{"cat"}}
 	}
-	f.client, f.added = ClientOf(ctx), append(f.added, a.Tags)
+	f.client, f.added = contracts.MCPClientOf(ctx), append(f.added, a.Tags)
 	return WriteAnswer{Files: len(a.Files), Tags: a.Tags, Changed: len(a.Files)}, nil
 }
 

@@ -28,7 +28,7 @@ type Library interface {
 	Tag(ctx context.Context, a TagArgs) (TagAnswer, error)
 	Similar(ctx context.Context, a SimilarArgs) (SimilarAnswer, error)
 	Suggestions(ctx context.Context, a SuggestionArgs) (SuggestionPage, error)
-	// The writes: each one step of undo naming the client (ClientOf).
+	// The writes: each one step of undo naming the client (contracts.MCPClientOf).
 	AddTags(ctx context.Context, a TagWriteArgs) (WriteAnswer, error)
 	RemoveTags(ctx context.Context, a TagWriteArgs) (WriteAnswer, error)
 	AnswerSuggestions(ctx context.Context, a AnswerArgs) (WriteAnswer, error)
@@ -118,9 +118,6 @@ var apiCodes = map[string]string{
 func WithClient(ctx context.Context, client string) context.Context {
 	return contracts.WithMCPClient(ctx, client)
 }
-
-// ClientOf is the client a call came from, as its initialize named it.
-func ClientOf(ctx context.Context) string { return contracts.MCPClientOf(ctx) }
 
 // Call is one line of the call log (logs/mcp.jsonl).
 type Call struct {

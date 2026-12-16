@@ -118,29 +118,25 @@ const mmapSize = 1 << 30
 // only: nothing is created and nothing in it can be changed. The migration
 // tool's status uses it.
 func ConnectReadOnly(path string) (*bun.DB, error) {
-	if _, err := os.Stat(path); err != nil {
-		return nil, fmt.Errorf("no database file at %s: %w", path, err)
-	}
-	opts := url.Values{}
-	opts.Add("mode", "ro")
-	opts.Add("_pragma", "busy_timeout(10000)")
-	sqldb, err := sql.Open("sqlite", fileURI(path, opts))
-	if err != nil {
-		return nil, err
-	}
-	return newDB(sqldb), nil
+	return openReadOnly(path, "_pragma", "busy_timeout(10000)")
 }
 
 // connectImmutable opens a file that must be there and that nothing
 // changes, a copy made before a migration: SQLite takes no lock and leaves
 // no journal beside it, and reads no write-ahead log.
 func connectImmutable(path string) (*bun.DB, error) {
+	return openReadOnly(path, "immutable", "1")
+}
+
+// openReadOnly opens a file that must be there for reading only, with one
+// option more.
+func openReadOnly(path, option, value string) (*bun.DB, error) {
 	if _, err := os.Stat(path); err != nil {
 		return nil, fmt.Errorf("no database file at %s: %w", path, err)
 	}
 	opts := url.Values{}
 	opts.Add("mode", "ro")
-	opts.Add("immutable", "1")
+	opts.Add(option, value)
 	sqldb, err := sql.Open("sqlite", fileURI(path, opts))
 	if err != nil {
 		return nil, err

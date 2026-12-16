@@ -2,12 +2,11 @@ package contracts
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 )
 
 // Sequences (ADR 0061): two or more pictures that are the steps of one
@@ -265,11 +264,7 @@ func MarksOf(seqs []Sequence, files []FileID) map[FileID]SequenceMark {
 
 // NewSequenceUID is a random UUID (version 4).
 func NewSequenceUID() string {
-	var b [16]byte
-	_, _ = rand.Read(b[:]) // crypto/rand never fails on the systems the app runs on
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+	return uuid.NewV4().String()
 }
 
 // SequenceLabelSource is the owner's answer a labelled pair came from

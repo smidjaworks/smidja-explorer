@@ -54,9 +54,6 @@ func (r *Registry) Counter(name, label string) *Counter {
 	return c.(*Counter)
 }
 
-// Since is when the registry started counting.
-func (r *Registry) Since() time.Time { return r.since }
-
 // eachTiming calls fn with every timing, in no order.
 func (r *Registry) eachTiming(fn func(k key, t *Timing)) {
 	r.timings.Range(func(k, v any) bool {

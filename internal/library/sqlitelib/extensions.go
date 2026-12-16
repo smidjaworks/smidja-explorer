@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"slices"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -262,24 +261,8 @@ func (l *Library) PutExtensionResult(ctx context.Context, r c.ExtensionResult) e
 }
 
 func (l *Library) ExtensionResultsFor(ctx context.Context, files []c.FileID) (map[c.FileID][]c.ExtensionResult, error) {
-	out := map[c.FileID][]c.ExtensionResult{}
-	err := eachChunk(files, func(part []int64) error {
-		var rows []extensionResultRow
-		if err := l.db.NewSelect().Model(&rows).Where("file_id IN (?)", bun.List(part)).Scan(ctx); err != nil {
-			return err
-		}
-		for _, r := range rows {
-			out[c.FileID(r.FileID)] = append(out[c.FileID(r.FileID)], r.result())
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	for file := range out {
-		slices.SortFunc(out[file], c.CompareExtensionResults)
-	}
-	return out, nil
+	of := func(r extensionResultRow) (int64, c.ExtensionResult) { return r.FileID, r.result() }
+	return rowsByFile(ctx, l.db, files, of, c.CompareExtensionResults)
 }
 
 func (l *Library) DropExtensionResults(ctx context.Context, extension string, file c.FileID) (bool, error) {

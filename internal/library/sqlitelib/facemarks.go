@@ -3,7 +3,6 @@ package sqlitelib
 import (
 	"context"
 	"encoding/json"
-	"slices"
 
 	"github.com/uptrace/bun"
 
@@ -111,24 +110,8 @@ func clearMarks(ctx context.Context, tx bun.Tx, file c.FileID, kind c.FaceMarkKi
 
 // FaceMarks lists the marks of the files given, by file.
 func (l *Library) FaceMarks(ctx context.Context, files []c.FileID) (map[c.FileID][]c.FaceMark, error) {
-	out := map[c.FileID][]c.FaceMark{}
-	err := eachChunk(files, func(part []int64) error {
-		var rows []faceMarkRow
-		if err := l.db.NewSelect().Model(&rows).Where("file_id IN (?)", bun.List(part)).Scan(ctx); err != nil {
-			return err
-		}
-		for _, r := range rows {
-			out[c.FileID(r.FileID)] = append(out[c.FileID(r.FileID)], r.mark())
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	for file := range out {
-		slices.SortFunc(out[file], c.FaceMark.Compare)
-	}
-	return out, nil
+	of := func(r faceMarkRow) (int64, c.FaceMark) { return r.FileID, r.mark() }
+	return rowsByFile(ctx, l.db, files, of, c.FaceMark.Compare)
 }
 
 // FaceMarkFiles lists the files with a mark of the kind, by ID.

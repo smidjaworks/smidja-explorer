@@ -254,6 +254,11 @@ func (disk) CreateNew(_ context.Context, path string) (contracts.NewFile, error)
 	if _, err := os.Lstat(path); err == nil {
 		return nil, fmt.Errorf("create %s: %w", path, contracts.ErrNameTaken)
 	}
+	return newPart(path)
+}
+
+// newPart makes the part of a file at path.
+func newPart(path string) (*newFile, error) {
 	part, err := anyos.PartName(path)
 	if err != nil {
 		return nil, err
@@ -337,15 +342,11 @@ func (desktop) KeepBehind() (stop func(), err error) { return func() {}, nil }
 // the file at path and renames the part over it. These systems have no
 // rename by handle, so the check and the rename are two steps.
 func (disk) ReplaceOwn(_ context.Context, path, md5 string) (contracts.NewFile, error) {
-	part, err := anyos.PartName(path)
+	part, err := newPart(path)
 	if err != nil {
 		return nil, err
 	}
-	f, err := os.OpenFile(part, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
-		return nil, err
-	}
-	return &ownFile{newFile: newFile{f: f, path: path}, md5: md5}, nil
+	return &ownFile{newFile: *part, md5: md5}, nil
 }
 
 // ownFile is a part that replaces a file of the app's own on Commit.

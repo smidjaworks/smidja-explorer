@@ -213,17 +213,8 @@ func PlaceBy(b Box, m Matrix, width, height int) (c.Face, bool) {
 		x, y := back(p[0], p[1])
 		x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)
 	}
-	w, h := float64(width), float64(height)
-	x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h)
-	if !(x1 > x0) || !(y1 > y0) {
-		return c.Face{}, false
-	}
-	face := c.Face{X: x0 / w, Y: y0 / h, W: (x1 - x0) / w, H: (y1 - y0) / h, Score: b.Score}
-	for i, p := range b.Points {
-		x, y := back(p[0], p[1])
-		face.Points[i] = c.FacePoint{X: x / w, Y: y / h}
-	}
-	return face, true
+	b.Points = movedPoints(b, back)
+	return cropped(b, x0, y0, x1, y1, width, height)
 }
 
 // cutMargin is how near, in the input's pixels, a box may come to an

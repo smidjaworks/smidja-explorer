@@ -79,9 +79,6 @@ func TestScanAndRankStopWhenCancelled(t *testing.T) {
 			t.Errorf("scan: %v, want context.Canceled", err)
 		}
 	}
-	if _, err := Rank(cancelled(), Given(m), r.Weights, 5); !errors.Is(err, context.Canceled) {
-		t.Errorf("rank: %v", err)
-	}
 	if _, err := RankRule(newQuitAfter(1), Given(m), r, 5); !errors.Is(err, context.Canceled) {
 		t.Errorf("rank by rule: %v", err)
 	}
@@ -97,10 +94,6 @@ func TestScanAndRankStopWhenCancelled(t *testing.T) {
 // never ends, for the tests of what they find.
 func fit(f Fitting, ex Examples) (c.ClassifierRule, bool) {
 	return must2(Fit(context.Background(), f, ex))
-}
-
-func rank(views Views, query []float32, n int) []Match {
-	return must(Rank(context.Background(), views, query, n))
 }
 
 func rankRule(views Views, r c.ClassifierRule, n int) []Match {

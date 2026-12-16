@@ -43,12 +43,12 @@ func (l *Library) OriginOf(ctx context.Context, file c.FileID) (c.Origin, bool, 
 func (l *Library) PutSource(ctx context.Context, s c.Source) (c.SourceID, error) {
 	row := newSourceRow(s)
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if row.ID == 0 && row.PostURL != "" {
-			err := tx.NewSelect().Model((*sourceRow)(nil)).Column("id").
-				Apply(samePost(row)).Scan(ctx, &row.ID)
-			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		if row.ID == 0 {
+			id, err := storedPost(ctx, tx, row)
+			if err != nil {
 				return err
 			}
+			row.ID = id
 		}
 		if row.ID == 0 {
 			_, err := tx.NewInsert().Model(&row).Exec(ctx)
@@ -76,10 +76,47 @@ func (l *Library) LinkSource(ctx context.Context, file c.FileID, source c.Source
 		if err := mustExist(ctx, tx, "sources", int64(source)); err != nil {
 			return err
 		}
-		link := fileSourceRow{FileID: int64(file), SourceID: int64(source)}
-		_, err := tx.NewInsert().Model(&link).On("CONFLICT (file_id, source_id) DO NOTHING").Exec(ctx)
-		return err
+		return linkRow(ctx, tx, file, int64(source))
 	})
+}
+
+// linkPost links a source of another library, or one a read found, to a
+// file: the post stored here with its addresses, as it is, or a new one.
+func linkPost(ctx context.Context, tx bun.Tx, file c.FileID, s c.Source) error {
+	s.ID = 0
+	row := newSourceRow(s)
+	id, err := storedPost(ctx, tx, row)
+	if err != nil {
+		return err
+	}
+	if id == 0 {
+		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
+			return err
+		}
+		id = row.ID
+	}
+	return linkRow(ctx, tx, file, id)
+}
+
+// linkRow links a stored source to a file, once.
+func linkRow(ctx context.Context, tx bun.Tx, file c.FileID, source int64) error {
+	link := fileSourceRow{FileID: int64(file), SourceID: source}
+	_, err := tx.NewInsert().Model(&link).On("CONFLICT (file_id, source_id) DO NOTHING").Exec(ctx)
+	return err
+}
+
+// storedPost is the ID of the stored post with the row's addresses; 0 for
+// none, or for a row without a post.
+func storedPost(ctx context.Context, tx bun.Tx, row sourceRow) (int64, error) {
+	if row.PostURL == "" {
+		return 0, nil
+	}
+	var id int64
+	err := tx.NewSelect().Model((*sourceRow)(nil)).Column("id").Apply(samePost(row)).Scan(ctx, &id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return id, err
 }
 
 // SourcesOf returns a file's sources in the order they were linked.

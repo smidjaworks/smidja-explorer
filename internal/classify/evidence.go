@@ -51,23 +51,33 @@ func Update(have []c.Evidence, file c.FileID, embedding string, hits []Hit, redo
 	return out
 }
 
-// storedScores reads the file's row of the model; stored is false when it
-// has none.
-func storedScores(have []c.Evidence, model string) (map[c.TagID]uint16, bool) {
-	out := map[c.TagID]uint16{}
+// StoredScores reads the tag_scores row a producer wrote for a file with a
+// model; stored is false when it has none. A row that cannot be read has
+// no scores and is stored all the same, so the next update writes or
+// drops it.
+func StoredScores(have []c.Evidence, producer, model string) (scores c.TagScores, stored bool) {
 	for _, e := range have {
-		if e.Producer != c.ProducerClassifier || e.Model != model || e.Kind != c.EvidenceTagScores {
+		if e.Producer != producer || e.Model != model || e.Kind != c.EvidenceTagScores {
 			continue
 		}
 		var ts c.TagScores
-		if json.Unmarshal(e.Payload, &ts) == nil && len(ts.Tags) == len(ts.Scores) {
-			for i, tag := range ts.Tags {
-				out[tag] = ts.Scores[i]
-			}
+		if json.Unmarshal(e.Payload, &ts) != nil || len(ts.Tags) != len(ts.Scores) {
+			return c.TagScores{}, true
 		}
-		return out, true
+		return ts, true
 	}
-	return out, false
+	return c.TagScores{}, false
+}
+
+// storedScores reads the file's row of the model; stored is false when it
+// has none.
+func storedScores(have []c.Evidence, model string) (map[c.TagID]uint16, bool) {
+	ts, stored := StoredScores(have, c.ProducerClassifier, model)
+	out := map[c.TagID]uint16{}
+	for i, tag := range ts.Tags {
+		out[tag] = ts.Scores[i]
+	}
+	return out, stored
 }
 
 // row is the evidence row of a model's scores, by tag ID.

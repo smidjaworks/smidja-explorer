@@ -155,14 +155,11 @@ func (s *PrivacyService) RemoveNeverSendFolder(path string) error {
 // AddNeverSendTag adds a tag the library has.
 func (s *PrivacyService) AddNeverSendTag(tag int64) error {
 	ctx := context.Background()
-	vocab, err := s.core.Vocabulary(ctx)
+	t, err := s.core.knownTag(ctx, tag)
 	if err != nil {
 		return err
 	}
-	if _, ok := vocab[c.TagID(tag)]; !ok {
-		return errTagUnknown()
-	}
-	nsfw := vocab[c.TagID(tag)].Builtin == c.TagNsfw
+	nsfw := t.Builtin == c.TagNsfw
 	return s.core.changeRules(ctx, func(r *neverSend) {
 		r.NsfwSent = r.NsfwSent && !nsfw
 		if !slices.Contains(r.Tags, c.TagID(tag)) {

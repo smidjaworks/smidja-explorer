@@ -2,12 +2,11 @@ package call
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/url"
 	"time"
+	"uuid"
 
 	"reflib/internal/extensions"
 )
@@ -221,9 +220,5 @@ func Envelope[T any](c *Client, hook, id string, attempt int, at time.Time, lang
 
 // NewID is a new call ID, a random UUID (version 4).
 func NewID() string {
-	var b [16]byte
-	_, _ = rand.Read(b[:])
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+	return uuid.NewV4().String()
 }
