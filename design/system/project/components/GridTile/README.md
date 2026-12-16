@@ -1,7 +1,7 @@
 One image or file in the grid.
 
 - The image fills the tile with `radius-sm` to `radius-md` corners. No border, no caption by default.
-- **Hover:** 2px `line` ring. **Selected:** 3px `accent` ring outside the tile. **Keyboard focus:** 2px `panel` gap, then a 2px `accent` ring.
+- **Hover:** 2px `line` ring. **Selected:** 3px `accent` ring outside the tile. **Keyboard focus:** 2px `panel` gap, then a 2px `accent` ring, in place of the selected ring, never beside it; left out on the only selected tile.
 - **Loading:** a flat `raised` tile of the image's shape. **Cannot be read:** `raised` with a `line` edge and the words "No preview".
 - **A file that is not an image:** a flat `raised` tile with the system's icon of its type centred (40% of the tile's width, 16 to 96 px) and the type in mono under it. Without an icon, the type alone.
 - **Cut:** 45% opacity until pasted, its colour kept: it is still there, on the clipboard.

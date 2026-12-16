@@ -62,12 +62,15 @@
   align-items: flex-end;
 }
 
-/* Over the rows that scroll under it, on the ground of the grid. */
+/* Over the rows that scroll under it, on the ground of the grid. Its ground ends space-1 above the first
+   row: that is how far a ring reaches outside its item, which the heading would cover (board 250). */
 .ap-vgrid__heading--sticky {
   position: sticky;
   top: 0;
   z-index: var(--layer-raised);
-  background: var(--panel);
+  box-sizing: border-box;
+  padding-bottom: var(--space-1);
+  background: var(--panel) content-box;
 }
 
 .ap-vgrid__rows {

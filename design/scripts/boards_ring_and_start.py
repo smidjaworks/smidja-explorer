@@ -52,6 +52,7 @@ def ring_body():
             "The cursor is drawn only while the grid has the focus, and not on the only picked item.",
             "List and Details keep the picked row's fill and bar. The cursor's line inside the row is left out when that row is the only one picked.",
             "The grid itself is never ringed, as before.",
+        "A sticky date heading ends space-1 above its first row, so it covers no border.",
             "The same in Browse, Find similar, look-alikes, Tag match, a tag's files and Descriptions."]) +
         questions([
             ("Should the only picked item show that the grid has the focus?", "no. A border that changes when the focus moves is what looked like a bug. The arrow keys still start from it."),
@@ -99,9 +100,9 @@ def start_body():
 
 def write(out):
     board(out, "UiOneBorder", "One border for a picked item and the cursor", 1440, OWNER,
-          "2026-12-16: the ring of VirtualGrid, GridTile and the cards; agreed by recommendation", ring_body)
+          "2026-12-16: the ring of VirtualGrid, GridTile and the cards; agreed by recommendation, built 2026-12-16", ring_body, tone="ok", state="Built")
     board(out, "UiStarting", "The window while the app starts", 980, OWNER,
-          "2026-12-16: a bar while the app opens; agreed by recommendation", start_body)
+          "2026-12-16: a bar while the app opens; agreed by recommendation, built 2026-12-16", start_body, tone="ok", state="Built")
 
 
 if __name__ == "__main__":

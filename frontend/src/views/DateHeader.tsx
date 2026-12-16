@@ -10,8 +10,8 @@ import type { GridSection } from "../ui";
 import { Heading } from "../ui";
 import type { Item, Measure } from "./sections";
 
-/** A header and the space under it, in px: the strong body line, its padding and the divider. */
-export const GROUP_HEADING = 36;
+/** A header and the space under it, in px: the strong body line, its padding and the divider, then space-1 for the ring of the row below (ui.css). */
+export const GROUP_HEADING = 40;
 
 /** What marks a section as a date group among the sections of a view. */
 export const GROUP = "group:";
