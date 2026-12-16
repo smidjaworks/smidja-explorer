@@ -2,10 +2,10 @@
 id: guide.extensions-in-use
 title: Using extensions
 chapter: Extensions
-lead: Run an extension's command, using the dead-link checker as the example. Switch one or all of them off, see what happens when one fails, and check what each was sent.
+lead: Run an extension's command, using the dead-link checker as the example. Switch one or all of them off, keep them up to date, see what happens when one fails, and check what each was sent.
 version: 0.1.0
 minutes: 5
-screens: [boards 189, 191, 193, 195]
+screens: [boards 189, 191, 193, 195, 210, 226]
 ---
 
 # Using extensions
@@ -32,6 +32,18 @@ In the **Extensions** tab, **Installed** lists each one with its switch, where i
 **Extensions on**, in **Settings** › **Extensions** (or **Extension settings** at the foot of the tab's column), switches every extension off at once. Switched on again, it brings back those that were on.
 
 To take one away for good, press **Remove…** on its page. It asks whether to keep what the extension found.
+
+## Keep them up to date
+
+An extension you installed from a source gets its updates from that source, and nothing updates until you agree.
+
+1. In the **Extensions** tab, choose **Updates** and press **Check now**.
+2. Press **What changed** to read the release notes, where a version has them.
+3. Press **Review…** to see only what is new, such as a permission it didn't ask for before, then agree. **Review all…** does this for all of them at once.
+
+To have the app look by itself, turn on **Look for extension updates once a day** in **Settings** › **Extensions**. To update one you added from a file, add the newer file the same way.
+
+If a source withdraws a version because something is wrong with it, the app switches that extension off and marks it **Revoked**, with the reason the source gives.
 
 ## When an extension fails
 

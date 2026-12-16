@@ -2,11 +2,11 @@
 id: guide.extensions-in-use
 title: Používání rozšíření
 chapter: Rozšíření
-lead: Spusťte příkaz rozšíření, s kontrolou mrtvých odkazů jako příkladem. Vypněte jedno nebo všechna rozšíření, zjistěte, co se stane, když některé selže, a podívejte se, co které dostalo.
+lead: Spusťte příkaz rozšíření, s kontrolou mrtvých odkazů jako příkladem. Vypněte jedno nebo všechna rozšíření, udržujte je aktuální, zjistěte, co se stane, když některé selže, a podívejte se, co které dostalo.
 version: 0.1.0
 minutes: 5
-screens: [boards 189, 191, 193, 195]
-translatedFrom: feaca7a017fbdf17d5014f9ebbf69307a318db144c8923f3e92b548b448b358c
+screens: [boards 189, 191, 193, 195, 210, 226]
+translatedFrom: 2286745e439058021fae49bc2daf6ff1c5ebb37eef9cefb6b938931a3544fab2
 ---
 
 # Používání rozšíření
@@ -33,6 +33,18 @@ Na kartě **Rozšíření** jsou v části **Nainstalovaná** všechna s přepí
 **Rozšíření zapnuta** v **Nastavení** › **Rozšíření** (nebo **Nastavení rozšíření** dole ve sloupci karty) vypne všechna rozšíření najednou. Když je znovu zapnete, vrátí se ta, která byla zapnutá.
 
 Pokud chcete rozšíření odstranit natrvalo, stiskněte na jeho stránce **Odebrat…**. Zeptá se, jestli si ponechat, co rozšíření našlo.
+
+## Udržujte je aktuální
+
+Rozšíření nainstalované ze zdroje dostává aktualizace z téhož zdroje a nic se neaktualizuje, dokud nesouhlasíte.
+
+1. Na kartě **Rozšíření** zvolte **Aktualizace** a stiskněte **Zkontrolovat**.
+2. Pokud má verze poznámky k vydání, přečtete si je po stisknutí **Co se změnilo**.
+3. Stiskněte **Zkontrolovat…** a uvidíte jen to, co je nové, například oprávnění, o které rozšíření dřív nežádalo. Pak souhlaste. **Posoudit vše…** to udělá pro všechna najednou.
+
+Má-li aplikace hledat sama, zapněte **Hledat aktualizace rozšíření jednou denně** v **Nastavení** › **Rozšíření**. Rozšíření přidané ze souboru aktualizujete tak, že stejným způsobem přidáte novější soubor.
+
+Když zdroj některou verzi stáhne, protože s ní není něco v pořádku, aplikace rozšíření vypne a označí ho **Odvoláno**, s důvodem, který zdroj uvádí.
 
 ## Když rozšíření selže
 

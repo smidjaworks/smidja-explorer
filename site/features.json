@@ -132,6 +132,7 @@
         {
           "status": "trying",
           "card": "works",
+          "article": "viewer",
           "plan": "Real sample files",
           "en": {
             "name": "Photoshop, Clip Studio Paint, PureRef and camera raw",
@@ -575,6 +576,33 @@
           }
         },
         {
+          "status": "trying",
+          "card": "works",
+          "article": "extensions",
+          "plan": "The marketplace (stage 10",
+          "en": {
+            "name": "Discover and updates, from sources you trust",
+            "what": "Signed lists of extensions to install from; the built-in ones aren't open yet"
+          },
+          "cs": {
+            "name": "Objevování a aktualizace ze zdrojů, kterým důvěřujete",
+            "what": "Podepsané seznamy rozšíření k instalaci; vestavěné zatím nejsou otevřené"
+          }
+        },
+        {
+          "status": "trying",
+          "card": "works",
+          "article": "writing-extensions",
+          "en": {
+            "name": "Pictures for formats the app can't read",
+            "what": "An extension draws them, and they show in the grid like any other"
+          },
+          "cs": {
+            "name": "Obrázky pro formáty, které aplikace nečte",
+            "what": "Nakreslí je rozšíření a v mřížce se ukazují jako ostatní"
+          }
+        },
+        {
           "status": "now",
           "card": "works",
           "article": "extensions-in-use",
@@ -614,10 +642,9 @@
           }
         },
         {
-          "status": "trying",
+          "status": "now",
           "card": "works",
           "article": "extensions-in-use",
-          "plan": "The M2 and M3 live checks",
           "en": {
             "name": "Panels and commands drawn by the app",
             "what": "Its lists, tables and buttons look and behave like the rest of the app"

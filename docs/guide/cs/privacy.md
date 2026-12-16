@@ -5,13 +5,13 @@ chapter: O aplikaci
 lead: Vaše obrázky, štítky a odpovědi zůstávají ve vašem počítači. Tento článek uvádí každou příležitost, kdy aplikace jde na internet, co odesílá a kde si to můžete sami ověřit.
 version: 0.1.0
 minutes: 3
-screens: [board 106]
-translatedFrom: 0eb46fba0e80c49361bad586556eda8830887f41cf7f2e9f9239b1c0af168300
+screens: [boards 106, 206]
+translatedFrom: 4b9054c7ebcb5a474f7a654e2c4f9f7238f4e157a0e04ccdd6421f336586db32
 ---
 
 # Soukromí
 
-Nemáte žádný účet a nikam se nepřihlašujete. Aplikace neodesílá statistiky používání ani hlášení o pádech. Nic o vaší knihovně neopustí tento počítač, dokud to nezapnete, a zapnout můžete jedině asistenty.
+Nemáte žádný účet a nikam se nepřihlašujete. Aplikace neodesílá statistiky používání ani hlášení o pádech. Nic o vaší knihovně neopustí tento počítač, pokud nezapnete asistenty nebo nepřidáte rozšíření, které něco odesílá.
 
 ## Co zůstává ve vašem počítači
 
@@ -27,6 +27,7 @@ Aplikace jde na internet jen z důvodů níže a žádný z těchto požadavků 
 Aktualizace | Když stisknete Zkontrolovat aktualizace, nebo jednou denně, pokud jste to zapnuli. | Zeptá se GitHubu na nejnovější vydání. Když s instalací souhlasíte, stáhne instalační program a jeho podepsané kontrolní součty.
 Modely | Když otevřete Modely (nejvýše jednou denně), stisknete Zkontrolovat nové modely nebo stáhnete model po přijetí jeho licence. | Stáhne seznam modelů a pak soubory modelu, který jste zvolili. Verze sestavená bez adresy seznamu se na něj nikdy neptá.
 Obrázek z prohlížeče | Když webový prohlížeč přetáhne jen adresu obrázku. | Stáhne ten jeden obrázek z webu, na kterém je, stejně jako by to udělal prohlížeč.
+Rozšíření | Jen když je zapnuté Připojovat se k tržišti: když otevřete Objevovat nebo Aktualizace, kontrolujete nebo instalujete, nebo jednou denně, pokud jste to zapnuli. | Stáhne celý seznam každého zdroje a jeho podpis, README rozšíření, když otevřete jeho stránku, a jeho balíček, když ho instalujete. Co máte nainstalované, se neposílá.
 ```
 
 Každý je prostý požadavek, bez cookie, bez identifikátoru a bez verze aplikace. Požadavky aktualizací a modelů říkají jen to, že přicházejí od smidja-explorer.
@@ -35,11 +36,13 @@ Všechny požadavky uvidíte, když otevřete **Nastavení**, zvolíte **Soukrom
 
 Většina prohlížečů předá přetažený obrázek sama. Pokud nechcete, aby aplikace obrázek kdy stahovala podle adresy, vypněte na stejném místě **Stáhnout obrázek, který webový prohlížeč přetáhne jen jako adresu**.
 
-## Asistenti
+## Asistenti a rozšíření
 
-Asistenti jsou jediná cesta, kudy může něco z vaší knihovny opustit váš počítač. Když zapnete **Asistenti (MCP)**, program jako Claude Desktop si může přečíst to, co dovolíte. Dokud je nezapnete, zůstávají vypnutí.
+Aplikace sama z vaší knihovny nic neodesílá. Mohou to dělat dvě věci, které přidáte vy: asistent a rozšíření. Když zapnete **Asistenti (MCP)**, program jako Claude Desktop si může přečíst to, co dovolíte. Dokud je nezapnete, zůstávají vypnutí.
 
 V části **Soukromí** pod **Nikdy neodesílat** můžete uvést složky a štítky, které žádný asistent nikdy neuvidí. Soubory označené jako [NSFW](nsfw.md) a soubory v označených složkách jsou v tomto seznamu od začátku. **Seznam odeslaného** ukazuje, kolik souborů odešlo kterému programu. V panelu informací prohlížeče ukazuje **Odesláno**, co z obrázku bylo odesláno, komu a kdy.
+
+Rozšíření je samostatný program v tomto počítači. Aplikace mu dá jen to, co jste povolili, ale nevidí, co pak samo posílá na internet. Viz [Přidání rozšíření](extensions.md).
 
 > **Note**
 > Co asistent s přečteným udělá, záleží na daném programu a jeho vlastních podmínkách ochrany soukromí.

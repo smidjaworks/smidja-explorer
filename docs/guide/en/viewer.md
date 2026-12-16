@@ -4,8 +4,8 @@ title: The viewer
 chapter: Browsing
 lead: Open a picture large, step through its folder, and zoom, turn and flip it without changing the file. The panel beside it shows everything the app knows about the picture.
 version: 0.1.0
-minutes: 5
-screens: [boards 3, 31, 35, 57, 79, 88, 102, 149]
+minutes: 6
+screens: [boards 3, 31, 35, 57, 79, 81, 88, 102, 149]
 ---
 
 # The viewer
@@ -63,6 +63,19 @@ The panel beside the picture is split into parts, and you can fold each one:
 - **Description**, **Source**, **Sequence**, **Tags**, **Faces** and **Collections**, when the app knows them, and your own **Note**. A note is just for you: search finds it, but no model reads it.
 
 Some parts only appear when they have something to show for that file, such as **Location** for a photo that records where it was taken.
+
+## Photoshop, Clip Studio Paint, PureRef and camera raw
+
+For these files, the app shows the preview that the program or the camera saved inside them, in the grid as well as in the viewer. You don't need the program, and tags, search and Find similar work from the same preview.
+
+```props
+Photoshop (.psd, .psb): The whole picture, if it was saved with maximum compatibility; otherwise a small thumbnail.
+Clip Studio Paint (.clip): The canvas preview.
+PureRef (.pur): The board's thumbnail, 256 pixels wide.
+Camera raw (.cr2, .cr3, .nef, .arw, .dng, .raf and others): The camera's own preview. The raw data isn't decoded.
+```
+
+In the panel, **Shown** under **File** says which preview you're looking at and how big it is. If a file has none, the viewer says **No embedded preview**. An [extension](extensions.md) can add pictures for other formats.
 
 ## Choose which parts show
 

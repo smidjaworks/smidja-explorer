@@ -6,7 +6,7 @@ lead: Co přinesla každá verze aplikace, nejnovější nahoře. Stejné pozná
 version: 0.1.0
 minutes: 2
 screens: [board 120]
-translatedFrom: 358209bb28745f9ddd73870294f20851c81bb9a079550f03ed53e7ecebbcc352
+translatedFrom: 66d70842af049476c53c7c24fa58e7d8025328b71d0c6e0b98cf2e9c6642591a
 ---
 
 # Co je nového
@@ -32,6 +32,7 @@ První vydání.
 - Vrácení zpět, protokol souborů a mazání jen do koše. Viz [Vrátit zpět a znovu](undo.md).
 - Plánované kopie knihovny v datové složce nebo na jiném disku. Viz [Kopie knihovny](library-copies.md).
 - Rozšíření: přidejte si vlastní nástroje a spouštějte jejich příkazy z nabídek aplikace. Viz [Přidání rozšíření](extensions.md).
+- Soubory Photoshopu, Clip Studio Paint, PureRefu a raw z fotoaparátu uvidíte bez otevírání jejich programů. Viz [Prohlížeč](viewer.md).
 - smidja, příkazový řádek, a Asistenti (MCP). V angličtině a češtině. Viz [Příkazový řádek smidja](command-line.md).
 
 ## Related

@@ -2,11 +2,11 @@
 id: guide.extensions
 title: Přidání rozšíření
 chapter: Rozšíření
-lead: Rozšíření je malý program, který máte u sebe a který aplikace volá v určených chvílích a vykresluje jeho panely. Přidáte ho, zvolíte, co smí dostat, a odsouhlasíte příkaz, kterým se spouští.
+lead: Rozšíření je malý program, který máte u sebe a který aplikace volá v určených chvílích a vykresluje jeho panely. Najdete ho v části Objevovat nebo přidáte vlastní, zvolíte, co smí dostat, a odsouhlasíte příkaz, kterým se spouští.
 version: 0.1.0
-minutes: 5
-screens: [boards 189, 190, 191, 201, 205]
-translatedFrom: 3e833d2bba380795ede274097df172f73ec75e7f40d1f6edd8fc5492847c568a
+minutes: 6
+screens: [boards 189, 190, 191, 201, 205, 206, 207, 225]
+translatedFrom: 59cd57a6af8bca6046f1b5a151cf306fa5314beadeedaebcfb4fef6e76cf8c2c
 ---
 
 # Přidání rozšíření
@@ -24,7 +24,21 @@ Události: Může dostávat zprávy o změnách souborů a štítků, aby si udr
 
 Některé věci se nenabízejí nikdy, ať dovolíte cokoli: přesouvání, kopírování, přejmenování nebo mazání vašich souborů, změny nastavení a vracení změn zpět za vás.
 
-## Přidejte rozšíření
+## Najděte rozšíření v části Objevovat
+
+**Objevovat** na kartě **Rozšíření** uvádí rozšíření, která vydali jiní. Seznamy pocházejí ze zdrojů a aplikace žádný z nich nečte, dokud to nepovolíte.
+
+1. Otevřete **Rozšíření** a zvolte **Objevovat**.
+2. Zapněte **Připojovat se k tržišti**.
+3. Otevřete rozšíření a přečtěte si, co dělá, o co žádá a kdo ho podepsal.
+4. Stiskněte **Instalovat**. Aplikace balíček stáhne, ověří a otevře jeho přehled; dokud tam nesouhlasíte, nic se nenainstaluje.
+
+**Zdroje** v **Nastavení** › **Rozšíření** ukazují každý zdroj a jestli ho lze číst. Zdroj, kterému důvěřujete, přidáte takto: stiskněte **Přidat zdroj…**, zadejte jeho adresu a veřejný klíč vydavatele a stiskněte **Ověřit klíč**. Než stisknete **Přidat zdroj**, porovnejte klíč s tím, který vydavatel uvádí na vlastní stránce.
+
+> **Note**
+> Žádný ze dvou vestavěných zdrojů není v této verzi otevřený. Část Objevovat uvádí rozšíření, až přidáte vlastní zdroj; rozšíření můžete přidat i ze souboru, jak je popsáno níže.
+
+## Přidejte vlastní
 
 1. Otevřete **Rozšíření**: z nabídky **Nástroje**, z části **Rozšíření** v postranním panelu, nebo klávesami <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>. Otevře se jako samostatná karta.
 2. V části **Nainstalovaná** stiskněte **Přidat** a zvolte, jak jste rozšíření získali; **Přidat ze souboru…** dole ve sloupci karty vede rovnou k souboru.
