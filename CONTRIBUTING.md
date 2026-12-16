@@ -33,6 +33,18 @@ Before a larger change, read the part of [docs/plan.md](docs/plan.md) it belongs
 
 Commit messages: a short imperative summary line ("Add the SQLite library"), a blank line, then what changed and why as a short list.
 
+## Secrets: gitleaks
+
+Nothing leaves the machine holding a secret or personal information. [gitleaks](https://github.com/gitleaks/gitleaks) checks for it with its own secret rules plus the repository's, in `.gitleaks.toml`: home folders that name a person, and email addresses other than the published author one. It runs before a push and before the installer is built, never at commit time. It is pinned to 8.30.1:
+
+```powershell
+go install github.com/zricethezav/gitleaks/v8@v8.30.1   # or: winget install Gitleaks.Gitleaks
+wails3 task hooks:push    # once per clone, and again when scripts/git-hooks/pre-push changes
+wails3 task secrets       # by hand: all history, then staged and unstaged changes
+```
+
+The hook scans only the commits being pushed and stops the push on a finding. A real secret is replaced first, then taken out of history. A false positive, or a finding looked at and allowed to stay, goes in `.gitleaksignore` by its fingerprint, with a comment saying why.
+
 ## Notes beside the rules
 
 - Fix the code, not the linter. A `nolint` needs a reason beside it.

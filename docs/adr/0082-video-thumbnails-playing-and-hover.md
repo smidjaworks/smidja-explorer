@@ -67,7 +67,7 @@ The owner's idea, 2026-12-16: make a short preview and play it on hover.
 - **What it shows**: four moments across the video, a second each, at 12 frames a second; a video of a few seconds plays from its start. The frames are capped, and so are the bytes, as 0068 caps them.
 - The rules are 0068's: after 300 ms, one tile at a time, the still until the preview is there, never with reduced motion. A pointer that leaves stops the making.
 - **A switch of its own**, "Play videos in the grid".
-- Checked on the 14 files: all gave a preview, about 140 KB each (the moments) or 100 KB (3 seconds in one piece). They are drawn test pictures, so real footage will be larger. The TS file gave twice the frames asked for, hence the cap.
+- Checked on the 14 files: all gave a preview, about 140 KB each (the moments) or 100 KB (3 seconds in one piece). They are drawn test pictures. Five real videos of the owner's gave 81 to 438 KB in 0.4 to 2.2 seconds, each moment starting at the keyframe before it; at the exact second it took up to 10.5 ([the plan](../design/video-implementation.md#5-the-preview-on-hover)). The TS file gave twice the frames asked for, hence the cap.
 
 ### 4. Video is a medium of its own
 
@@ -95,8 +95,6 @@ The owner, 2026-12-16: "video is a separate kind of medium".
 
 ## To check before building
 
-- How long a preview takes to make on real videos, and how large it is; if the wait is too long, fewer moments.
 - Pieces, seeking and memory in the built app's WebView2 with a file of several GB.
 - HEVC in the app's window: the test ran without one, where hardware decoding may be missing.
 - The time limit for files on a slow or sleeping drive.
-- The preview's time and size on the owner's sample videos, which they put in `G:\workspaces\smidja-video-samples`.
