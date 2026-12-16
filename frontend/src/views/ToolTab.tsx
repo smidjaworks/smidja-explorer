@@ -4,6 +4,7 @@
 // And the states every tool tab shows in place of its content (board 75):
 // loading, empty, what it needs first, a load that failed.
 
+import type { ReadonlySignal } from "@preact/signals";
 import type { ComponentChildren, JSX } from "preact";
 import type { ApiError } from "../api";
 import { cardOff } from "../findsimilar";
@@ -95,4 +96,19 @@ export function ToolFailed(props: TabFailedProps): JSX.Element {
       <TabFailed {...props} />
     </div>
   );
+}
+
+export interface ListFailedProps {
+  /** What could not be loaded, as a lead-in. */
+  title: string;
+  /** Why the last read of the tab's list failed; null once one works. */
+  failed: ReadonlySignal<ApiError | null>;
+  /** Reads the list again. */
+  onRetry: () => void;
+}
+
+/** A read of a tab's list that failed, with Try again (board 75): in place of the list while none was read, above it after; nothing while none failed. */
+export function ListFailed({ title, failed, onRetry }: ListFailedProps): JSX.Element | null {
+  const error = failed.value;
+  return error ? <ToolFailed title={title} error={error} onRetry={onRetry} /> : null;
 }

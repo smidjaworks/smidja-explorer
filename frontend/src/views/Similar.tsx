@@ -23,19 +23,17 @@ import { likePaletteOf } from "../palettelike";
 
 import { closeActive, similarShown } from "../tabs";
 import { Banner, GridTile, Heading, TabState, type MenuEntry, MenuButton } from "../ui";
-import { FoundTiles } from "./FoundTiles";
+import { FoundFiles, NothingFound } from "./FoundFiles";
 import { MenuAt } from "./MenuAt";
-import { NsfwHidden } from "./NsfwHidden";
 import { pictureItems, runPicture, type PictureCommand } from "./pictureLines";
 import { Problem } from "./Problem";
 import { NeedsModel, TabFailed, ToolTab } from "./ToolTab";
 import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarOutside";
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
-import { toolKeys } from "./takesKeys";
+import { pressesButton, toolKeys } from "./takesKeys";
 import { PaletteBody, OwnPalette } from "./PaletteLike";
 import { AskedFace, FaceBody } from "./SimilarFace";
 import * as picked from "../pickedfiles";
-import { FoundBar } from "./FoundBar";
 import { fileLines, isFileLine, runFileLine, type FileLine } from "./fileLines";
 import { AlikeBy, canWhy, layoutBadge, LayoutWhy, whyCursor } from "./SimilarLayout";
 
@@ -95,11 +93,11 @@ handle("similar", {
   nsfw: onShown((tab) => picked.toggleNsfw(targetIds(tab))),
 });
 
-/** A key of the tab on screen. Space on a button is the button's. */
+/** A key of the tab on screen. Enter and Space on a button are the button's. */
 function onSimilarKey(event: KeyboardEvent): void {
   const command = commandFor("similar", event);
   if (command === undefined || !enabled("similar", command)) return;
-  if (command === "toggle" && event.target instanceof HTMLButtonElement) return;
+  if (pressesButton(event)) return;
   event.preventDefault();
   run("similar", command);
 }
@@ -258,45 +256,21 @@ function Body({ tab, search }: BodyProps): JSX.Element {
       {similar.partlyRead(found) ? (
         <Banner tone="warn">{partlyText(found.read, found.inScope, search.by)}</Banner>
       ) : null}
-      {found.files.length === 0 ? (
-        <Nothing tab={tab} search={search} />
-      ) : (
-        <FoundTiles
-          rows={found.files}
-          badges={found.similarity.map(search.by === "layout" ? layoutBadge : alikeText)}
-          selection={search.selection}
-          folder={folderOf(tab)}
-          listKey={`${search.scope}`}
-          aria-label={t("similar.grid")}
-          onClick={(i, held) => similar.click(tab, i, held)}
-          onMove={(i, extend) => similar.moveTo(tab, i, extend)}
-          onOpen={(r) => lookInSimilar(tab, r.id)}
-          onMenu={(i, at) => similar.openMenu(tab, i, at)}
-        />
-      )}
-      <FoundBar
-        rows={similar.selectedFiles(tab)}
-        total={found.files.length}
+      <FoundFiles
+        tab={tab}
+        search={search}
+        found={found}
+        badges={found.similarity.map(search.by === "layout" ? layoutBadge : alikeText)}
         folder={folderOf(tab)}
-        onClear={() => void similar.clearSelection(tab)}
+        listKey={`${search.scope}`}
+        aria-label={t("similar.grid")}
+        none={
+          <NothingFound tab={tab} search={search} icon="images" title={t("similar.none")}>
+            {t("similar.noneBody")}
+          </NothingFound>
+        }
       />
     </>
-  );
-}
-
-/** Nothing alike in the scope: the action that widens it while it is not the whole library (board 75). */
-function Nothing({ tab, search }: BodyProps): JSX.Element {
-  const widen = search.scope !== "library";
-  return (
-    <TabState
-      state="empty"
-      icon="images"
-      title={t("similar.none")}
-      {...(widen ? { action: t("similar.widen"), onAction: () => void similar.setScope(tab, "library") } : {})}
-    >
-      <NsfwHidden />
-      {t("similar.noneBody")}
-    </TabState>
   );
 }
 

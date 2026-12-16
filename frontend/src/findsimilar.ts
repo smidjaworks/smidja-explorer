@@ -8,6 +8,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { similarFolderOf } from "./filefolder";
 import { featureLook } from "./gpupack";
 import * as models from "./models";
 import { openSimilar } from "./tabs";
@@ -67,7 +68,7 @@ async function ask(): Promise<void> {
   }
 }
 
-/** Whether a file can be found from at all: an image that is there. A file of another kind or gone has no line and no button. */
+/** Whether a file can be found from at all, by what it shows or by its palette: an image that is there. A file of another kind or gone has no line and no button. */
 export const offered = (row: api.FileRow): boolean => row.kind === "image" && !row.missing;
 
 /** The files Find similar is offered on: those whose row is not known yet, and the images that are there. */
@@ -107,15 +108,6 @@ export function forget(): void {
   known.value = nothing();
 }
 
-/** The folder a file is in; none when it cannot be read, which leaves the whole library as the scope. */
-async function folderOf(file: number): Promise<api.SimilarFolder> {
-  try {
-    return await api.similarFolder(file);
-  } catch {
-    return { dir: 0, name: "" };
-  }
-}
-
 /**
  * Find similar on one file, "Find images like these" on several, from any
  * screen: board 25's tab opens after the active one, the screen it came from
@@ -144,7 +136,7 @@ export async function findSimilarOfFiles(
   const first = files[0];
   if (first === undefined) return;
   const by = blockOf(files) === undefined ? "content" : "layout";
-  const dir = folder ?? (await folderOf(first));
+  const dir = folder ?? (await similarFolderOf(first));
   const name = files.length === 1 ? (byId.get(first)?.name ?? "") : "";
   const picked = files.map((f) => byId.get(f)).filter((r): r is api.FileRow => r !== undefined);
   openSimilar({ files, name, dir: dir.dir, dirName: dir.name, rows: picked, by });

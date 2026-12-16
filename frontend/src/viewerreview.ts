@@ -11,6 +11,7 @@ import type * as api from "./api";
 import { commandFor, type KeyPress } from "./keymap";
 import * as review from "./review";
 import * as answers from "./reviewAnswers";
+import { shownNameOf } from "./tagging";
 
 /** What the viewer may answer on its group: the group's tag, one of a conflict's two candidates, or nothing. */
 export type Answers = "tag" | "pick" | "none";
@@ -42,9 +43,6 @@ export function end(): void {
     said.value = new Map();
   });
 }
-
-/** A conflict's candidate as its button names it. */
-export const candidate = (tag: number): string => answers.candidateName(tag);
 
 /** What a group's answers in the viewer are, by its kind. */
 export function answersOf(g: api.ReviewGroup): Answers {
@@ -81,7 +79,7 @@ export async function pickShown(file: number, at: number): Promise<void> {
   const g = group.value;
   const tag = g && answersOf(g) === "pick" ? g.tags[at] : undefined;
   if (!g || tag === undefined || saidOn(file)) return;
-  const name = answers.candidateName(tag);
+  const name = shownNameOf(tag);
   const a: answers.Answer = { act: "pick", kind: "conflict", files: [file], tag, key: g.key, name };
   if (await answers.answered(a)) mark(file, { said: "confirmed", name });
 }

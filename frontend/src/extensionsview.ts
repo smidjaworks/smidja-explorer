@@ -54,15 +54,3 @@ export function openPage(id: string, at: x.PagePart | null = null): void {
   openExtensions("installed");
   x.open(id, at);
 }
-
-/** Discover's page of one listed extension, in the tab. */
-export function openListed(source: string, name: string): void {
-  openExtensions("discover");
-  void m.openItem(source, name);
-}
-
-/** For the tests: the tab as at the start. */
-export function resetView(): void {
-  aimed = undefined;
-  opened = false;
-}

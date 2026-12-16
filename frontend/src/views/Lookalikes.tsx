@@ -19,13 +19,13 @@ import { lookInLookalikes } from "../looks";
 import * as picked from "../pickedfiles";
 import { closeLookalikes, lookalikesShown } from "../tabs";
 import { Disclosure, Table, type TableColumn } from "../ui";
-import { GroupRow, GroupSide } from "./GroupSide";
+import { barOf, GroupRow, GroupSide } from "./GroupSide";
 import { GroupPanel } from "./LookalikeGroup";
 import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
-import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
+import { NeedsModel, ListFailed, ToolState, ToolTab } from "./ToolTab";
 import { alikeText } from "./similarText";
-import { toolKeys } from "./takesKeys";
+import { pressesButton, toolKeys } from "./takesKeys";
 
 /** Escape clears the selection, then closes the tab. */
 function escape(): void {
@@ -70,7 +70,7 @@ handle("lookalikes", {
 function onLookalikeKey(event: KeyboardEvent): void {
   const command = commandFor("lookalikes", event);
   if (command === undefined || !enabled("lookalikes", command)) return;
-  if ((command === "toggle" || command === "open") && event.target instanceof HTMLButtonElement) return;
+  if (pressesButton(event)) return;
   event.preventDefault();
   run("lookalikes", command);
 }
@@ -116,17 +116,10 @@ function OpenLookalikes(): JSX.Element {
   return (
     <ToolTab name="lookalikes" onKey={onKey}>
       <Problem />
-      <Failed />
+      <ListFailed title={t("lookalikes.failed")} failed={lk.loadFailed} onRetry={() => void lk.load()} />
       <Body />
     </ToolTab>
   );
-}
-
-/** A read of the groups that failed, with Try again: in place of the list while none was read, above it after. */
-function Failed(): JSX.Element | null {
-  const failed = lk.loadFailed.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("lookalikes.failed")} error={failed} onRetry={() => void lk.load()} />;
 }
 
 /** While the groups are read, without the model, with none yet, or the list and the group chosen. */
@@ -169,20 +162,12 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
     groups: t("lookalikes.groups", { count: lk.total.value }),
     files: t("lookalikes.files", { count: lk.filesInGroups.value }),
   };
-  const bar = {
-    tau: lk.tau.value,
-    moving: lk.moving.value,
-    tightest: lk.atTightest(),
-    loosest: lk.atLoosest(),
-    onTighter: () => void lk.tighter(),
-    onLooser: () => void lk.looser(),
-  };
   return (
     <GroupSide
       title={t("lookalikes.title")}
       count={t("lookalikes.count", counts)}
       lead={t("lookalikes.body")}
-      bar={bar}
+      bar={barOf(lk.alike)}
       order={lk.order.value}
       onOrder={(o) => void lk.setOrder(o)}
       listLabel={t("lookalikes.list")}

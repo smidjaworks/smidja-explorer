@@ -39,7 +39,7 @@ import {
 } from "../ui";
 import { ListFind, type FilterOption, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
-import { ToolFailed, ToolTab } from "./ToolTab";
+import { ListFailed, ToolTab } from "./ToolTab";
 import { kindName } from "./kindText";
 import { IgnoredAbout, IgnoredList } from "./TagManagerIgnored";
 import { CheckAbout, CheckList } from "./TagManagerChecks";
@@ -83,7 +83,7 @@ function OpenManager(): JSX.Element {
     <ToolTab onKey={onKey}>
       <Bar />
       <Problem />
-      <LoadFailed />
+      <ListFailed title={t("tagman.failed")} failed={tm.loadFailed.error} onRetry={() => void tm.load()} />
       <Body />
       <SplitDialog />
       <NewTagDialog />
@@ -107,13 +107,6 @@ function Body(): JSX.Element {
       {three ? <TagFiles tag={showsPicked() ? undefined : tm.current()} /> : null}
     </div>
   );
-}
-
-/** A read of the tags that failed, with Try again (board 75). */
-function LoadFailed(): JSX.Element | null {
-  const failed = tm.loadFailed.error.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("tagman.failed")} error={failed} onRetry={() => void tm.load()} />;
 }
 
 /** Back, the title, and the find with the Kind and Files filters. */

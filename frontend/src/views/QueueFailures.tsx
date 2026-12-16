@@ -11,17 +11,15 @@ import { useState } from "preact/hooks";
 import type { JobFailure } from "../api";
 import { handle, run, type CommandId } from "../commands";
 import { t, textFor } from "../i18n";
-import { say } from "../notice";
 import * as queue from "../queue";
 import * as qf from "../queuefiles";
 import * as picks from "../queuepicks";
-import * as shellcalls from "../shellcalls";
 import { Table, type MenuEntry, type Point, type TableColumn, type TableRow, useWaited } from "../ui";
 import * as work from "../worknow";
 import { commandItem, type LineLook } from "./commandLines";
 import { stepText } from "./linesText";
 import { MenuAt } from "./MenuAt";
-import { pickedMenu, QueuePickedBar, rowMenu, type RetryLabel } from "./QueuePicked";
+import { onRows, pickedMenu, QueuePickedBar, rowMenu, type RetryLabel } from "./QueuePicked";
 
 /** The failed files' columns (board 68): the file, its folder, the step, why, and the tries at the right. */
 const failColumns = (): readonly TableColumn<queue.FailSort | "reason">[] => [
@@ -71,27 +69,14 @@ async function retry(rows: readonly JobFailure[]): Promise<void> {
   await queue.load();
 }
 
-/** Copies the paths of the files. */
-async function copy(files: readonly number[]): Promise<void> {
-  if (await shellcalls.copyPaths([...files], [])) say({ kind: "copied", count: files.length });
-}
-
 /** What the menu runs: the commands of the failed files (commands.ts). */
 type FailedCommand = CommandId<"queueFailed">;
-
-/** A command on the rows picked (or the one row), the first of them named; nothing while none is. */
-const onRows =
-  (act: (rows: readonly JobFailure[], first: JobFailure) => unknown) =>
-  (rows: readonly JobFailure[]): void => {
-    const [first] = rows;
-    if (first) void act(rows, first);
-  };
 
 handle("queueFailed", {
   open: onRows((rows, first) => (rows.length > 1 ? qf.openPicked(rows) : work.openFile(first))),
   folder: onRows((_, first) => queue.showFile(first)),
   show: onRows((rows) => qf.showPicked(rows)),
-  copy: onRows((rows) => copy(rows.map((r) => r.file))),
+  copy: onRows(qf.copyPaths),
   retry: onRows(retry),
 });
 

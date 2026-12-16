@@ -1,5 +1,6 @@
 import type { RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { watchSize } from "./watchSize";
 
 /** A ref for an element and whether it is narrower than `width` px, measured before the first paint and whenever it resizes; false until it is measured. */
 export function useNarrow<T extends HTMLElement>(width: number): [RefObject<T | null>, boolean] {
@@ -11,11 +12,7 @@ export function useNarrow<T extends HTMLElement>(width: number): [RefObject<T | 
     const measure = (): void => {
       if (el.clientWidth > 0) setNarrow(el.clientWidth < width);
     };
-    measure();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
+    return watchSize(el, measure);
   }, [width]);
   return [ref, narrow];
 }
@@ -30,11 +27,7 @@ export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number]
     const measure = (): void => {
       if (el.clientWidth > 0) setWidth(el.clientWidth);
     };
-    measure();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
+    return watchSize(el, measure);
   }, []);
   return [ref, width];
 }

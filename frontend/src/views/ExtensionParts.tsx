@@ -1,12 +1,12 @@
 // The marks every view of an extension shares (boards 189 to 193): its
-// icon and name, its trust, its state as one Status.
+// icon, its trust, its state as one Status.
 
 import type { JSX } from "preact";
 import type { Extension, ExtensionRun } from "../api";
 import * as x from "../extensions";
 import { groupedKey, trustOf } from "../extensionstate";
 import { formatList, t } from "../i18n";
-import { ExtensionIcon, Heading, isIconName, PropertyList, Snippet, Status, TrustMark, type IconName } from "../ui";
+import { Heading, isIconName, PropertyList, Snippet, Status, TrustMark, type IconName } from "../ui";
 import { listedUpdate } from "../marketupdates";
 import { contactsOf, runFacts, runtimeText, stateText } from "./extensionText";
 import { copyWords } from "../ui/blocks/copywords";
@@ -16,16 +16,6 @@ export const iconOf = (e: Extension): IconName => (isIconName(e.icon) ? e.icon :
 
 export interface ExtensionPartProps {
   e: Extension;
-}
-
-/** Its icon and its name, in a row of the list. */
-export function ExtensionName({ e }: ExtensionPartProps): JSX.Element {
-  return (
-    <span class="extensions__name">
-      <ExtensionIcon name={iconOf(e)} />
-      {x.nameOf(e)}
-    </span>
-  );
 }
 
 /** The few words after a trust: the version revoked or reviewed, the publisher verified, the key that signed it. */

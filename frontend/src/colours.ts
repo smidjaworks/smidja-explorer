@@ -2,9 +2,8 @@
 // recent colours kept in the settings, and the colours of the search line,
 // which a press picks or unpicks at once as a picked tag does.
 
-import { signal } from "@preact/signals";
+import { anchoredPopover } from "./anchored";
 import * as api from "./api";
-import { type Point, under } from "./ui";
 import * as terms from "./searchterms";
 import * as problem from "./problem";
 import * as boot from "./boot";
@@ -41,22 +40,8 @@ export const PRESETS: readonly string[] = [
 /** How many swatches a row of the picker holds. */
 export const PER_ROW = 8;
 
-/** Where the picker is open, under its button; null while it is closed. */
-export const popover = signal<Point | null>(null);
-
-/** The picker's button, where the picker opens from; null while it is not drawn. */
-let anchor: Element | null = null;
-
-/** The button drawn, or gone. */
-export function setAnchor(el: Element | null): void {
-  anchor = el;
-}
-
-/** Opens the picker under its button; nothing while the button is not drawn. */
-export function open(): void {
-  if (!anchor) return;
-  popover.value = under(anchor);
-}
+/** Where the picker is open under its button, the button drawn or gone, and opening it. */
+export const { popover, setAnchor, open } = anchoredPopover();
 
 /** The colours searched by most lately, newest first, as the settings keep them. */
 export const recent = (): readonly string[] => boot.info.value?.settings.recentColours ?? [];

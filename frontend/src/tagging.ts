@@ -246,6 +246,12 @@ const byId = computed(() => new Map(vocabulary.value.map((t) => [t.id, t])));
 /** A tag of the vocabulary by its ID. */
 export const tagById = (id: number): api.Tag | undefined => byId.value.get(id);
 
+/** A tag's name as the app shows it, by the tag's ID; "" for a tag not known. */
+export function shownNameOf(id: number): string {
+  const tag = tagById(id);
+  return tag ? shownTagName(tag) : "";
+}
+
 // ---- the menu of a tag: in the sidebar and on a file ----
 
 export const { menu, open: openMenu, close: closeMenu } = menuState<{ tag: number }>();

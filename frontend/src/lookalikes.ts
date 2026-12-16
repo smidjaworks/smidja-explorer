@@ -24,6 +24,7 @@ import * as problem from "./problem";
 import * as rows from "./rows";
 import * as tagging from "./tagging";
 import { screen } from "./tabs";
+import { likeness } from "./likeness";
 import { live } from "./live";
 
 /** How many groups "Show 20 more" adds, and how many are read first. */
@@ -35,12 +36,6 @@ const CALL_MAX = 100;
 export const count = signal(0);
 /** How many files the groups hold in all. */
 export const filesInGroups = signal(0);
-/** The likeness two files need to be joined, from 0 to 1. */
-export const tau = signal(0);
-/** The bounds Looser and Tighter stop at, from 0 to 1. */
-export const bounds = signal({ min: 0, max: 1 });
-/** Tighter or Looser is making the groups again: both wait. */
-export const moving = signal(false);
 /** The order of the groups. */
 export const order = signal<api.LookalikeOrder>("largest");
 /** The group shown at the right, by its ID; 0 for the first. */
@@ -185,8 +180,7 @@ function took(page: api.LookalikePage): void {
     total.value = page.total;
     count.value = page.total;
     filesInGroups.value = page.files;
-    tau.value = page.tau;
-    bounds.value = { min: page.minTau, max: page.maxTau };
+    alike.took(page);
     failed.value = "";
   });
   if (next === before?.id && files.value !== null) void readFiles(next);
@@ -219,8 +213,7 @@ export const more = (): Promise<void> => paged.more();
 
 /** The tab was closed: the groups shown past the first page go, but for those up to the group shown, whose files stay. */
 export function closed(): void {
-  const shown = current();
-  paged.trim(shown ? (groups.value ?? []).indexOf(shown) : -1);
+  paged.trim(current());
 }
 
 /** Keeps the members in the order chosen, a copy under another's tile left out of the tiles, and their rows as the files. */
@@ -292,31 +285,17 @@ export function setOrder(next: api.LookalikeOrder): Promise<void> {
 
 // ---- tighter and looser ----
 
-/** Half a point: a likeness this near a bound is at it. */
-const NEAR = 0.005;
-
-/** Whether Tighter can move the likeness up, and Looser down. */
-export const atTightest = (): boolean => tau.value >= bounds.value.max - NEAR;
-export const atLoosest = (): boolean => tau.value <= bounds.value.min + NEAR;
-
-/** Moves the likeness a step, then says what came of it once the groups are read; a press while one moves, or at the bound, does nothing. */
-async function move(call: () => Promise<number>, tighter: boolean): Promise<void> {
-  if (moving.value || (tighter ? atTightest() : atLoosest())) return;
-  moving.value = true;
-  try {
-    if (!(await problem.attempt(async () => (tau.value = await call())))) return;
+/** The likeness two files need to be joined; a step reads the groups again, then says what came of it. */
+export const alike = likeness({
+  tighter: api.lookalikesTighter,
+  looser: api.lookalikesLooser,
+  async moved(tighter) {
     await load();
-    say({ kind: "lookalikes", tighter, tau: tau.value, groups: total.value, files: filesInGroups.value });
-  } finally {
-    moving.value = false;
-  }
-}
-
-/** Tighter: files must be more alike to be joined. */
-export const tighter = (): Promise<void> => move(api.lookalikesTighter, true);
-
-/** Looser: files less alike are joined too. */
-export const looser = (): Promise<void> => move(api.lookalikesLooser, false);
+    say({ kind: "lookalikes", tighter, tau: alike.tau.value, groups: total.value, files: filesInGroups.value });
+  },
+});
+/** The likeness now, and the two buttons on it (likeness.ts). */
+export const { tau, tighter, looser } = alike;
 
 // ---- answers ----
 

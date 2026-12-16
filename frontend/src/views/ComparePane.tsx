@@ -19,6 +19,7 @@ import { percentOf, SHARP_ABOVE } from "../zoom";
 import { tileType } from "./kind";
 import { usePointer } from "./stagePointer";
 import { FailedPicture } from "./ViewerStage";
+import { watchSize } from "../ui/watchSize";
 
 const PLAIN = 240; // height of the tile that stands for a file without a picture
 
@@ -36,10 +37,7 @@ function useStageSize(id: number): RefObject<HTMLDivElement | null> {
     const el = box.current!;
     const zoom = cmp.zoomAt(id);
     const measure = (): void => zoom.measuredStage({ width: el.clientWidth, height: el.clientHeight });
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
+    return watchSize(el, measure);
   }, [id]);
   return box;
 }

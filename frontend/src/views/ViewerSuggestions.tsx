@@ -28,14 +28,14 @@ import {
 import { commandItem } from "./commandLines";
 import * as v from "../viewer";
 import { MenuAt } from "./MenuAt";
-import { candidateRow, foundFrom, fromModel, tagName } from "./reviewText";
+import { candidateRow, foundFrom, fromModel } from "./reviewText";
 import { WhyRows } from "./WhyRows";
 import { kindName } from "./kindText";
 import { KindRows } from "./KindRows";
 import { TaggerName, ViewerTaggers } from "./ViewerTaggers";
 import { SourceChips } from "./SourceChips";
 import { evidenceSources } from "./sourceText";
-import { tagById } from "../tagging";
+import { shownNameOf, tagById } from "../tagging";
 import { tipOf } from "../tagcontext";
 
 /** A new name: the name as found, the kind proposed, where it was found. */
@@ -121,7 +121,7 @@ function SuggestedChips({ entries }: EntriesProps): JSX.Element {
     <KindRows
       items={entries}
       typeOf={(e) => tagById(sugg.tagOf(e))?.type ?? e.type}
-      nameOf={(e) => tagName(sugg.tagOf(e))}
+      nameOf={(e) => shownNameOf(sugg.tagOf(e))}
       keyOf={(e) => e.key}
       render={(e) => <SuggestedItem entry={e} />}
     />
@@ -141,7 +141,7 @@ function SuggestedItem({ entry }: SuggestedChipProps): JSX.Element {
       <SourceChips
         items={evidenceSources(entry.candidates[0]?.evidence ?? [], entry.candidates[0]?.tag ?? 0)}
         onWhy={() => sugg.explain(tag)}
-        aria-label={t("source.of", { name: tagName(tag) })}
+        aria-label={t("source.of", { name: shownNameOf(tag) })}
       />
     </span>
   );
@@ -150,7 +150,7 @@ function SuggestedItem({ entry }: SuggestedChipProps): JSX.Element {
 /** A suggested tag: a click on the name confirms it, the cross rejects it, a right click opens its menu. Not sure ones are muted. */
 function SuggestedChip({ entry }: SuggestedChipProps): JSX.Element {
   const tag = sugg.tagOf(entry);
-  const name = tagName(tag);
+  const name = shownNameOf(tag);
   const onContextMenu = (event: MouseEvent): void => {
     event.preventDefault();
     sugg.openMenu({ tag }, pointOf(event));
@@ -175,7 +175,7 @@ function SuggestedChip({ entry }: SuggestedChipProps): JSX.Element {
 
 /** One row of Why: the tag, where it was found and how sure. */
 const whyRow = (e: ReviewEntry): { label: string; value: string } => ({
-  label: tagName(sugg.tagOf(e)),
+  label: shownNameOf(sugg.tagOf(e)),
   value: t("review.why.value", { text: foundFrom(e.candidates[0]), score: formatPercent(e.score) }),
 });
 
@@ -202,7 +202,7 @@ function WhyPart({ entries }: EntriesProps): JSX.Element {
       {open ? <PropertyList items={entries.map(whyRow)} /> : null}
       {open && asked ? (
         <>
-          <Heading level={3} flush title={t("viewer.suggest.why.of", { name: tagName(sugg.tagOf(asked)) })} />
+          <Heading level={3} flush title={t("viewer.suggest.why.of", { name: shownNameOf(sugg.tagOf(asked)) })} />
           <WhyRows entry={asked} file={shownRow()} />
         </>
       ) : null}
@@ -232,7 +232,7 @@ export interface ConflictProps {
 function Conflict({ entry }: ConflictProps): JSX.Element {
   // In the order of the key, by tag ID, as the review screen names it.
   const candidates = [...entry.candidates].sort((a, b) => a.tag - b.tag);
-  const names = formatChoices(candidates.map((c) => tagName(c.tag)).filter((n) => n !== ""));
+  const names = formatChoices(candidates.map((c) => shownNameOf(c.tag)).filter((n) => n !== ""));
   return (
     <>
       <span class="viewer__suggest-question">{t("review.conflict.title", { kind: kindName(entry.type), names })}</span>
@@ -240,7 +240,7 @@ function Conflict({ entry }: ConflictProps): JSX.Element {
       <div class="viewer__actions">
         {candidates.map((c) => (
           <Button key={c.tag} size="sm" onClick={() => void sugg.pick(entry.key, c.tag)}>
-            {t("review.conflict.pick", { name: tagName(c.tag) })}
+            {t("review.conflict.pick", { name: shownNameOf(c.tag) })}
           </Button>
         ))}
         <Button size="sm" variant="quiet" onClick={() => void sugg.pick(entry.key, 0)}>
@@ -390,7 +390,7 @@ function SuggestionMenu({ id, entries }: FileEntriesProps): JSX.Element | null {
   return (
     <MenuAt
       at={open.at}
-      label={t("viewer.suggest.menu.label", { name: tagName(open.tag) })}
+      label={t("viewer.suggest.menu.label", { name: shownNameOf(open.tag) })}
       items={menuItems(on)}
       onSelect={(command) => run("suggestion", command, on)}
       onClose={sugg.closeMenu}

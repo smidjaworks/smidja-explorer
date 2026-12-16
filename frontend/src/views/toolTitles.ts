@@ -3,8 +3,8 @@
 
 import { t } from "../i18n";
 import type { ToolKind } from "../tabs";
+import { shownNameOf } from "../tagging";
 import * as tagmatch from "../tagmatch";
-import { tagName } from "./reviewText";
 
 /** The title of each tool's tab; Images for a tag names its tag. */
 export const TOOL_TITLES: Readonly<Record<ToolKind, () => string>> = {
@@ -17,7 +17,7 @@ export const TOOL_TITLES: Readonly<Record<ToolKind, () => string>> = {
   filelog: () => t("filelog.title"),
   batches: () => t("batches.title"),
   descriptions: () => t("descriptions.title"),
-  tagmatch: () => t("tagmatch.tab", { name: tagName(tagmatch.tag.value) }),
+  tagmatch: () => t("tagmatch.tab", { name: shownNameOf(tagmatch.tag.value) }),
   lookalikes: () => t("lookalikes.tab"),
   faces: () => t("faceview.title"),
   sequences: () => t("sequences.title"),

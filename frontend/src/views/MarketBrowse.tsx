@@ -27,7 +27,7 @@ import { BrowseBar, countText } from "./MarketBar";
 import { ListingCard } from "./MarketCard";
 import { MarketItemPage } from "./MarketItem";
 import { ReachSwitch, SourceBanners } from "./MarketParts";
-import { aboutOf, titleOf } from "./marketText";
+import { listingWords } from "./marketText";
 import { TrustLine } from "./ExtensionsTrust";
 import { TabFailed } from "./ToolTab";
 
@@ -74,8 +74,6 @@ function ReachIntro(): JSX.Element {
   );
 }
 
-const words = (l: Listing): { title: string; about: string } => ({ title: titleOf(l.item), about: aboutOf(l.item) });
-
 export interface BrowseListProps {
   state: MarketState;
 }
@@ -87,7 +85,7 @@ const BAR_NARROW_PX = BREAK_MEDIUM;
 function BrowseList({ state }: BrowseListProps): JSX.Element {
   const [ref, narrow] = useNarrow<HTMLDivElement>(BAR_NARROW_PX);
   const all = listingsOf(m.items.value ?? []);
-  const shown = shownListings(all, m.query.value, words, compareText);
+  const shown = shownListings(all, m.query.value, listingWords, compareText);
   const ready = state.sources.filter(readable);
   if (ready.length === 0) return <NoSource state={state} />;
   return (

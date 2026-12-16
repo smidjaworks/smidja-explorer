@@ -2,29 +2,14 @@
 // the size terms of the search line, which each of its controls writes at
 // once, as the colour picker does (colours.ts).
 
-import { signal } from "@preact/signals";
+import { anchoredPopover } from "./anchored";
 import { formatNumber, t } from "./i18n";
 import * as terms from "./searchterms";
 import * as sz from "./sizes";
 import * as filtering from "./filtering";
-import { type Point, under } from "./ui";
 
-/** Where the popover is open, under its button; null while it is closed. */
-export const popover = signal<Point | null>(null);
-
-/** The button, where the popover opens from; null while it is not drawn. */
-let anchor: Element | null = null;
-
-/** The button drawn, or gone. */
-export function setAnchor(el: Element | null): void {
-  anchor = el;
-}
-
-/** Opens the popover under its button; nothing while the button is not drawn. */
-export function open(): void {
-  if (!anchor) return;
-  popover.value = under(anchor);
-}
+/** Where the popover is open under its button, the button drawn or gone, and opening it. */
+export const { popover, setAnchor, open } = anchoredPopover();
 
 /** The terms of the search line. */
 const lineTerms = (): readonly terms.SearchTerm[] => filtering.filter.value.terms;

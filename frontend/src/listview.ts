@@ -4,16 +4,15 @@
 // first press sorts names A to Z and counts most first. Each list keeps its
 // sort and filters in the settings under its name (not the find text) and
 // reads them back when it opens. The find folds as search folds (NFKC, lower
-// case). Up, Down, Home and End choose a row; the row chosen stays while it
-// is still in the list, else the first is chosen.
+// case). The row chosen stays while it is still in the list, else the first
+// is chosen; a list Go sorts is read again by its relister.
 
 import { batch, signal, type Signal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 import * as api from "./api";
 import * as boot from "./boot";
 import type { ListCell } from "./ui";
-import { nextSort, stepTo, type SortDir, type TableSort } from "./ui/tableSort";
-import { takeFocus } from "./ui/focus";
+import { nextSort, type SortDir, type TableSort } from "./ui/tableSort";
 
 /** A name as the find and the sort compare it: NFKC, lower case, one space between words. */
 export const fold = (text: string): string => text.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
@@ -50,38 +49,6 @@ export function sortRows<T, K extends string>(
     .map((row, at) => ({ row, at }))
     .sort((a, b) => way * compareValues(by(a.row), by(b.row)) || compareValues(name(a.row), name(b.row)) || a.at - b.at)
     .map((x) => x.row);
-}
-
-/**
- * The arrow keys of a list: moves the choice among the rows and calls
- * `choose` with the row; Enter calls `open` with the row chosen. Says
- * whether it used the key.
- */
-export function onListKey<T>(
-  event: KeyboardEvent,
-  rows: readonly T[],
-  at: number,
-  choose: (row: T) => void,
-  open?: (row: T) => void,
-): boolean {
-  if (event.ctrlKey || event.altKey || event.metaKey) return false;
-  const row = rows[at];
-  if (event.key === "Enter" && open && row !== undefined) {
-    event.preventDefault();
-    open(row);
-    return true;
-  }
-  const next = stepTo(event.key, at, rows.length);
-  const target = next === undefined ? undefined : rows[next];
-  if (target === undefined) return false;
-  event.preventDefault();
-  choose(target);
-  return true;
-}
-
-/** Puts the focus on the row chosen in a list, once it is drawn: Tab and the arrow keys stay on it. */
-export function focusChosen(list: HTMLElement | null): void {
-  queueMicrotask(() => takeFocus(list?.querySelector<HTMLElement>("[data-chosen='true']")));
 }
 
 // ---- the state of one list ----
@@ -169,6 +136,45 @@ function saveList(name: string, view: api.ListView): void {
       (err: unknown) => console.warn("the list's sort was not kept", err),
     ),
   );
+}
+
+// ---- the list read again ----
+
+/** How long the find waits for more typing before the list is read, in ms. */
+const FIND_WAIT_MS = 200;
+
+/** Reads a list Go finds and sorts again, after a change of its find, a filter or the sort. */
+export interface Relister {
+  /** Reads the list again from the first, at once. */
+  relist(): Promise<void>;
+  /** The find text changed: the list is read again once the typing pauses. */
+  findText(text: string): void;
+  /** A read was taken: whether it was for such a change, so the item shown stays if listed, else the first is shown. A failed read leaves it said to the next. */
+  took(): boolean;
+}
+
+/** The relister of a list read by `load`, its find text in the signal `find` gives. */
+export function relister(load: () => Promise<void>, find: () => Signal<string>): Relister {
+  let relisting = false;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  const relist = (): Promise<void> => {
+    clearTimeout(waiting);
+    relisting = true;
+    return load();
+  };
+  return {
+    relist,
+    findText(text) {
+      find().value = text;
+      clearTimeout(waiting);
+      waiting = setTimeout(() => void relist(), FIND_WAIT_MS);
+    },
+    took() {
+      const was = relisting;
+      relisting = false;
+      return was;
+    },
+  };
 }
 
 // ---- the headings ----

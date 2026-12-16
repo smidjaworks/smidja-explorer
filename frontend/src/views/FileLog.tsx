@@ -17,7 +17,7 @@ import { FileLogChosen } from "./FileLogChosen";
 import { FileLogTop } from "./FileLogTop";
 import { cellsOf, toneOf } from "./fileLogText";
 import { Problem } from "./Problem";
-import { ToolFailed, ToolTab } from "./ToolTab";
+import { ListFailed, ToolTab } from "./ToolTab";
 import { toolKeys } from "./takesKeys";
 import { learnMoreOf } from "./LearnMore";
 
@@ -64,7 +64,7 @@ function OpenFileLog(): JSX.Element {
   return (
     <ToolTab name="filelog" onKey={onKey}>
       <Problem />
-      <LoadFailed />
+      <ListFailed title={t("filelog.loadFailed")} failed={fv.loadFailed.error} onRetry={() => void fv.load()} />
       <div class="tool__body">
         <section class="panel filelog__panel" aria-label={t("filelog.title")}>
           <FileLogTop />
@@ -76,13 +76,6 @@ function OpenFileLog(): JSX.Element {
       </div>
     </ToolTab>
   );
-}
-
-/** A read of the log that failed, with Try again (board 75). */
-function LoadFailed(): JSX.Element | null {
-  const failed = fv.loadFailed.error.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("filelog.loadFailed")} error={failed} onRetry={() => void fv.load()} />;
 }
 
 /** The bar of a read that takes longer than half a second: how many of the log files are read. */

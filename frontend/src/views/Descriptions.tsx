@@ -28,7 +28,7 @@ import { DescriptionsEmpty, DescriptionsTop } from "./DescriptionsTop";
 import { LikeTags } from "./DescriptionTags";
 import { Problem } from "./Problem";
 import { toolKeys, unpickOrClose } from "./takesKeys";
-import { NeedsModel, ToolFailed, ToolTab } from "./ToolTab";
+import { NeedsModel, ListFailed, ToolTab } from "./ToolTab";
 
 handle("descriptions", {
   previous: () => dv.choose(dv.cursor.value - 1),
@@ -128,7 +128,7 @@ const hasDescriptions = (): boolean => describing.inUse() || (dv.counts.value?.d
 function DescriptionsList(): JSX.Element {
   return (
     <>
-      <LoadFailed />
+      <ListFailed title={t("descriptions.failed")} failed={dv.loadFailed.error} onRetry={() => void dv.openList()} />
       <DescriptionsTop />
       {hasDescriptions() ? <DescriptionsMain /> : <NeedsDescriber />}
     </>
@@ -142,13 +142,6 @@ function NeedsDescriber(): JSX.Element {
       {t("descriptions.needs.body")}
     </NeedsModel>
   );
-}
-
-/** A read of the list that failed, with Try again (board 75). */
-function LoadFailed(): JSX.Element | null {
-  const failed = dv.loadFailed.error.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("descriptions.failed")} error={failed} onRetry={() => void dv.openList()} />;
 }
 
 /** The list, the bar of those picked and the keys. */

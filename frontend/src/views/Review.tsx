@@ -20,12 +20,12 @@ import { closeReview, openModels, reviewShown } from "../tabs";
 import { Banner, Chip, Heading, SegmentedControl, type SegmentOption } from "../ui";
 import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
-import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
+import { ListFailed, ToolState, ToolTab } from "./ToolTab";
 import { ReviewFile } from "./ReviewFile";
 import { ReviewGroup } from "./ReviewGroup";
 import { ReviewGroups } from "./ReviewGroups";
 import { noTaggingModel } from "./reviewText";
-import { toolKeys, unpickOrClose } from "./takesKeys";
+import { pressesButton, toolKeys, unpickOrClose } from "./takesKeys";
 import { learnMoreOf } from "./LearnMore";
 
 /** The file under the cursor, when it is read. */
@@ -57,16 +57,13 @@ handle("review", {
   pickSecond: () => void answers.pickNth(1),
 });
 
-/** Space and Enter on a button are the button's. */
-const isButton = (target: EventTarget | null): boolean => target instanceof HTMLButtonElement;
-
 /** Escape goes back; Shift+S finds similar; the keys of the key hints act, and Ctrl+ and Ctrl- step the size of the tiles, unless a question is open or the key is a field's or a button's. */
 const onKey = toolKeys({ close: unpickOrClose(review.unpickNames, closeReview), tiles: true, act: onHintKey });
 
 /** A key of the key hints, or Shift+S, which is left alone with no file under the cursor. */
 function onHintKey(event: KeyboardEvent): void {
   const command = commandFor("review", event);
-  if (command === undefined || ((command === "tick" || command === "open") && isButton(event.target))) return;
+  if (command === undefined || pressesButton(event)) return;
   if (command === "similar" && !enabled("review", "similar")) return;
   event.preventDefault();
   run("review", command);
@@ -84,7 +81,7 @@ function OpenReview(): JSX.Element {
       <NoTagger />
       <Bar />
       <Problem />
-      <Failed />
+      <ListFailed title={t("review.failed")} failed={review.loadFailed} onRetry={() => void review.load()} />
       <Body />
     </ToolTab>
   );
@@ -133,13 +130,6 @@ function Bar(): JSX.Element {
       ) : null}
     </div>
   );
-}
-
-/** A read of the groups that failed, with Try again: in place of the list while none was read, above it after. */
-function Failed(): JSX.Element | null {
-  const failed = review.loadFailed.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("review.failed")} error={failed} onRetry={() => void review.load()} />;
 }
 
 /** While the groups are read, when none waits, or the three panes. */

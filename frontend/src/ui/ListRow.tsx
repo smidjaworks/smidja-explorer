@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import { cx } from "./cx";
 import { useDrop, type DropProps } from "./drop";
 import { Icon } from "./Icon";
+import { keepPress } from "./keys";
 
 export interface ListCell {
   /** What the cell shows; a Marked marks the words a search matched. */
@@ -125,11 +126,6 @@ function HeaderCell({ cell }: HeaderCellProps): JSX.Element {
 
 /** Stops an event at a cell's press, so the row under it is not chosen or opened. */
 const keep = (event: Event): void => event.stopPropagation();
-
-/** Enter and Space on a cell's press press it and go no further. */
-const keepPress = (event: KeyboardEvent): void => {
-  if (event.key === "Enter" || event.key === " ") event.stopPropagation();
-};
 
 export interface CellPressProps {
   cell: ListCell;

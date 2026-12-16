@@ -63,3 +63,8 @@ export function keepKeys(event: KeyboardEvent, close: (() => void) | undefined):
   close();
   return true;
 }
+
+/** Enter and Space on a control inside a row or a tile press it and go no further, so what holds it does not open. */
+export function keepPress(event: KeyboardEvent): void {
+  if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+}

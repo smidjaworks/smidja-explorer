@@ -9,6 +9,7 @@ import { computed, signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
 import { menuState } from "./menus";
+import { firstPageAnd, pageAsks, picturesOf, placed, readPictures } from "./placedrows";
 import * as problem from "./problem";
 import { batchesShown, screen } from "./tabs";
 import { live } from "./live";
@@ -61,14 +62,6 @@ export function runsOf(sum: api.BatchSummary): Run[] {
 /** The runs of the list shown. */
 export const runs = computed<readonly Run[]>(() => (summary.value ? runsOf(summary.value) : []));
 
-/** The pages a span of places falls in, from `first` up to, not including, `last`. */
-export function pagesOf(first: number, last: number): number[] {
-  if (last <= first) return [];
-  const out: number[] = [];
-  for (let p = Math.floor(first / PAGE); p <= Math.floor((last - 1) / PAGE); p++) out.push(p);
-  return out;
-}
-
 /** The order a heading's first press sorts in: names A to Z, dates and counts most first (board 50, Q3). */
 export const firstWay = (sort: api.BatchSort): boolean => sort === "site" || sort === "name";
 
@@ -79,18 +72,10 @@ export function sortedBy(q: api.BatchListQuery, sort: api.BatchSort): api.BatchL
 }
 
 let generation = 0; // a new query or a change starts a new one; older answers are dropped
-let asked = new Set<number>(); // the pages asked for in this generation
+const pages = pageAsks(PAGE);
 
-/** Puts a page's rows at their places. */
-function placed(
-  into: ReadonlyMap<number, api.Batch>,
-  from: number,
-  list: readonly api.Batch[],
-): Map<number, api.Batch> {
-  const next = new Map(into);
-  list.forEach((b, i) => next.set(from + i, b));
-  return next;
-}
+/** The small pictures of these batches, by file. */
+const filesOf = (list: readonly api.Batch[]): number[] => list.flatMap((b) => b.pictures ?? []);
 
 /** The place for the chosen row after a new list: where the batch chosen before is, else the first. */
 function chosenAfter(id: number | undefined, first: readonly api.Batch[]): number {
@@ -104,7 +89,7 @@ export const loadFailed = failure();
 /** Reads the list again: what it counts and its first page; the chosen batch stays chosen when it is still near the top. */
 export async function load(): Promise<void> {
   const mine = ++generation;
-  asked = new Set([0]);
+  pages.reset([0]);
   const q = query.value;
   const chosen = rows.value.get(cursor.value)?.id;
   try {
@@ -112,37 +97,28 @@ export async function load(): Promise<void> {
     if (mine !== generation) return;
     loadFailed.dismiss();
     summary.value = sum;
-    pictures.value = picturesOf(pictures.value, [...rows.value.values(), ...first]);
+    pictures.value = picturesOf(pictures.value, filesOf([...rows.value.values(), ...first]));
     rows.value = placed(new Map(), 0, first);
     cursor.value = chosenAfter(chosen, first);
-    void readPictures(first);
+    void readPictures(pictures, filesOf(first));
   } catch (err) {
     if (mine === generation) loadFailed.fail(err);
   }
 }
 
-/** Reads a page of rows not asked for yet. */
+/** Reads a page of rows. */
 async function readPage(page: number): Promise<void> {
   const mine = generation;
-  asked.add(page);
   try {
     const list = await api.batchList(query.value, page * PAGE, PAGE);
     if (mine !== generation) return;
     rows.value = placed(rows.value, page * PAGE, list);
-    void readPictures(list);
+    void readPictures(pictures, filesOf(list));
   } catch (err) {
-    if (mine === generation) problem.complain(err);
+    if (mine !== generation) return;
+    pages.failed(page);
+    problem.complain(err);
   }
-}
-
-/** The pictures of these batches, of those held: the rest go. */
-function picturesOf(
-  held: ReadonlyMap<number, api.FileRow>,
-  list: readonly api.Batch[],
-): ReadonlyMap<number, api.FileRow> {
-  const wanted = new Set(list.flatMap((b) => b.pictures ?? []));
-  if ([...held.keys()].every((id) => wanted.has(id))) return held;
-  return new Map([...held].filter(([id]) => wanted.has(id)));
 }
 
 /**
@@ -150,30 +126,16 @@ function picturesOf(
  * that went. Opened again, the tab shows the first page at once and reads it afresh as before.
  */
 export function closed(): void {
-  const kept = new Map([...rows.value].filter(([place]) => place < PAGE || place === cursor.value));
-  if (kept.size === rows.value.size) return;
-  asked = new Set([0]);
+  const kept = firstPageAnd(rows.value, PAGE, cursor.value);
+  if (kept === rows.value) return;
+  pages.reset([0]);
   rows.value = kept;
-  pictures.value = picturesOf(pictures.value, [...kept.values()]);
-}
-
-/** Reads the rows of a page's small pictures not read yet. A failure leaves them empty: they are read again with the page. */
-async function readPictures(list: readonly api.Batch[]): Promise<void> {
-  const want = list.flatMap((b) => (b.pictures ?? []).filter((id) => !pictures.value.has(id)));
-  if (want.length === 0) return;
-  try {
-    const got = await api.rows(want);
-    const next = new Map(pictures.value);
-    for (const r of got) next.set(r.id, r);
-    pictures.value = next;
-  } catch {
-    // the tiles stay empty
-  }
+  pictures.value = picturesOf(pictures.value, filesOf([...kept.values()]));
 }
 
 /** The rows from `first` up to `last` are on screen: their pages are read when they were not. */
 export function want(first: number, last: number): void {
-  for (const page of pagesOf(first, last)) if (!asked.has(page)) void readPage(page);
+  for (const page of pages.want(first, last)) void readPage(page);
 }
 
 /** Lists with another query. */

@@ -1,6 +1,7 @@
 import type { ComponentChildren, CSSProperties, JSX } from "preact";
 import { Checkbox } from "./Checkbox";
 import { cx, has } from "./cx";
+import { keepPress } from "./keys";
 import { useTilePlays } from "./tileplays";
 import { MediumBadge, type MediumState } from "./MediumBadge";
 
@@ -134,11 +135,6 @@ export interface TileCornerProps {
 
 /** Stops an event at the corner, so the grid under it does not select or open the file. */
 const keep = (event: Event): void => event.stopPropagation();
-
-/** Enter and Space on the corner's control press it and go no further. */
-const keepPress = (event: KeyboardEvent): void => {
-  if (event.key === "Enter" || event.key === " ") event.stopPropagation();
-};
 
 /** The corner of a tile that holds its controls: the action, then the corner control. */
 function TileCorner({ shown, action, children }: TileCornerProps): JSX.Element {

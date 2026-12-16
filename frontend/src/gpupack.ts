@@ -44,9 +44,6 @@ export function serverNeeded(list: readonly Model[]): boolean {
   return llama !== undefined && llama.state === "";
 }
 
-/** Whether a ready pack is installed: models can be checked and run. */
-export const packReady = (list: readonly Model[]): boolean => packOf(list)?.state === "ready";
-
 /** Whether a model's download asks for the pack first: the pack is offered and not installed. */
 export function packNeeded(list: readonly Model[]): boolean {
   const pack = packOf(list);

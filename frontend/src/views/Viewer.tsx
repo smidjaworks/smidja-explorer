@@ -11,7 +11,7 @@ import * as vr from "../viewerreview";
 import { cx } from "../ui/cx";
 import { FullScreenBar } from "./FullScreenBar";
 import { Problem } from "./Problem";
-import { questionOpen, useTakesKeys } from "./takesKeys";
+import { pressesButton, questionOpen, useTakesKeys } from "./takesKeys";
 import { ViewerBar } from "./ViewerBar";
 import { ViewerInfo } from "./ViewerInfo";
 import { ViewerStage } from "./ViewerStage";
@@ -22,10 +22,6 @@ export interface OpenViewerProps {
   /** Its position among the files of the folder. */
   index: number;
 }
-
-/** Enter and Space on a button press the button; they are not the viewer's. */
-const pressesButton = (event: KeyboardEvent): boolean =>
-  (event.key === "Enter" || event.key === " ") && event.target instanceof HTMLButtonElement;
 
 /**
  * Tab walks the faces (board 213) only while the focus is on no control:

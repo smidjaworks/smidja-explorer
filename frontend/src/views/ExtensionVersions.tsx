@@ -12,9 +12,8 @@ import type { BackDialog, UpdateDialog } from "../extensionupdates";
 import { formatList, t } from "../i18n";
 import { Banner, Button, Dialog, Facts, Heading, PermissionList, Status } from "../ui";
 import type { FactItem } from "../ui";
-import { openLevelSetting } from "../market";
+import { BelowBanner } from "./ExtensionBelow";
 import { FOLD_AT, newPermissionGroups, newPermissionSummary, permissionWords, underAsks } from "./extensionText";
-import { levelWord } from "./marketText";
 import { MarketCameFrom, MarketChecks, sourceNameOf } from "./MarketReviewParts";
 
 /** The dialog of a version open, if any. */
@@ -54,28 +53,6 @@ function KeyLine({ r }: ReviewPartProps): JSX.Element {
   return <Status tone="ok">{t("ext.update.key.same")}</Status>;
 }
 
-/** Below the least level to install (board 211): said, Update not offered, and the setting a press away. */
-function BelowLevel({ r }: ReviewPartProps): JSX.Element | null {
-  if (r.minLevel === "") return null;
-  return (
-    <Banner
-      tone="warn"
-      action={t("market.level.openSetting")}
-      onAction={() => {
-        v.cancelUpdate();
-        openLevelSetting();
-      }}
-    >
-      {t("market.level.belowFile", {
-        name: x.ownText(r.name, r.id),
-        version: r.version,
-        level: levelWord(r.level),
-        least: levelWord(r.minLevel),
-      })}
-    </Banner>
-  );
-}
-
 /** The services it names anew, and its commands new; one line each when nothing is new. */
 function NewParts({ r }: ReviewPartProps): JSX.Element {
   const hosts = r.newSourceHosts ? [...r.newHosts, t("ext.contacts.sourceSites")] : r.newHosts;
@@ -112,7 +89,7 @@ function UpdateDialogView({ d }: UpdateDialogViewProps): JSX.Element {
     >
       <UpdateLead d={d} />
       <CaseBanner r={r} />
-      <BelowLevel r={r} />
+      {r.minLevel === "" ? null : <BelowBanner r={r} onSetting={v.cancelUpdate} />}
       <KeyLine r={r} />
       <Heading level={3} flush title={t("ext.review.asks")} />
       {r.newPermissions.length > 0 ? (

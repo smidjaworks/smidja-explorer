@@ -34,7 +34,7 @@ import {
 import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
 import { dirsLook, filesLook } from "./nsfwLines";
 import { similarOffer } from "./pictureLines";
-import { paletteOffered } from "../palettelike";
+import * as fs from "../findsimilar";
 import { canGive } from "../tagpictureedit";
 import { extensionsSubmenu, isExtensionPick, useCommandsOnOpen, type ExtensionPick } from "../extensioncommands";
 import { runPick } from "../extensionruns";
@@ -90,7 +90,7 @@ function similarItems(asked: ReturnType<typeof act.similarAsked>): MenuEntry<Men
 /** "Like this palette" on one image that is there (board 80). */
 function paletteItems(asked: ReturnType<typeof act.similarAsked>): MenuEntry<MenuCommand>[] {
   const row = asked.files.length === 1 ? asked.rows.find((r) => r.id === asked.files[0]) : undefined;
-  return row && paletteOffered(row) ? [line("palette")] : [];
+  return row && fs.offered(row) ? [line("palette")] : [];
 }
 
 /** The first lines of the menu of the files selected (board 71), then the screen's own; a file whose row is not read yet counts as an image. */

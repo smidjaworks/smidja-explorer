@@ -93,10 +93,6 @@ export const isOffRefusal = (err: ApiError): boolean =>
 /** Whether a refusal says Go no longer keeps the view pressed: the extension's dialogs and places were let go. */
 export const isGoneRefusal = (err: ApiError): boolean => err.reason === "extension_dialog_gone";
 
-/** Whether a problem leaves the place unable to send anything more: switched off, or its view no longer kept. */
-export const isStopped = (p: PlaceProblem | null | undefined): boolean =>
-  p?.kind === "off" || (p?.kind === "refused" && isGoneRefusal(p.error));
-
 /** What a place shows when a press was refused before it left: switched off, or the error to try again. */
 export function shownRefused(shown: PlaceShown, error: ApiError, press: Press): PlaceShown {
   return { ...shown, problem: isOffRefusal(error) ? { kind: "off" } : { kind: "refused", error, retry: press } };

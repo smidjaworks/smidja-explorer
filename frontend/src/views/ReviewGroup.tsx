@@ -20,7 +20,7 @@ import { lookInReview } from "../looks";
 import * as answers from "../reviewAnswers";
 import { allState } from "../reviewTicks";
 import { openFaces, openTags } from "../tabs";
-import { tagById } from "../tagging";
+import { shownNameOf, tagById } from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import {
   Banner,
@@ -39,8 +39,9 @@ import {
 } from "../ui";
 import { showMenu } from "../picturemenu";
 import { ReviewName } from "./ReviewNames";
+import { tickHints } from "./tickHints";
 import { tileAction } from "./TileFind";
-import { conflictTitle, foundFrom, groupBody, groupMeta, tagName } from "./reviewText";
+import { conflictTitle, foundFrom, groupBody, groupMeta } from "./reviewText";
 import { kindName } from "./kindText";
 import { SourceChips } from "./SourceChips";
 import { producerSources } from "./sourceText";
@@ -204,8 +205,8 @@ const untickedText = (group: Group, count: number): string =>
 /** A candidate's button: the whole group's answer, or the ticked files' with their count (board 152). */
 const pickLabel = (tag: number, count: number, all: number): string =>
   count > 0
-    ? t("review.conflict.pickTicked", { name: tagName(tag), count })
-    : t("review.conflict.pickAll", { name: tagName(tag), count: all });
+    ? t("review.conflict.pickTicked", { name: shownNameOf(tag), count })
+    : t("review.conflict.pickAll", { name: shownNameOf(tag), count: all });
 
 /** The box that ticks every file of a conflict, and how many stay open while some are ticked (board 152). */
 function ConflictTicks(): JSX.Element {
@@ -232,7 +233,7 @@ function Conflict({ group }: ReviewGroupProps): JSX.Element {
   const count = review.tickedFiles().length;
   const candidate = (tag: number): TableRow => {
     const c = entry?.candidates.find((x) => x.tag === tag);
-    return { key: tag, cells: [tagName(tag), foundFrom(c), c ? formatPercent(c.score) : ""] };
+    return { key: tag, cells: [shownNameOf(tag), foundFrom(c), c ? formatPercent(c.score) : ""] };
   };
   return (
     <div class="review__conflict">
@@ -246,7 +247,7 @@ function Conflict({ group }: ReviewGroupProps): JSX.Element {
       <ConflictTicks />
       <div class="review__actions">
         {group.tags.map((tag) => (
-          <Button key={tag} size="sm" onClick={() => void answers.pick(tag, tagName(tag))}>
+          <Button key={tag} size="sm" onClick={() => void answers.pick(tag, shownNameOf(tag))}>
             {pickLabel(tag, count, group.files)}
           </Button>
         ))}
@@ -374,21 +375,13 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
 /** The key of a command of the review, as the strip draws it. */
 const key = (id: CommandId<"review">): string[] => hintPartsOf("review", id);
 
-/** The keys that tick (board 109): Space, a run with Shift and a click or Shift and the arrows, every file with Ctrl+A. */
-const tickHints = (): KeyHint[] => [
-  { keys: key("tick"), text: t("review.keys.tick") },
-  { keys: [t("key.name.shift"), t("key.name.click")], text: t("review.keys.run") },
-  { keys: [t("key.name.shift"), t("key.name.arrows")], text: t("review.keys.runKeys") },
-  { keys: [t("key.name.ctrl"), t("key.name.a")], text: t("review.keys.all") },
-];
-
 /** The keys of the screen, as the board's hints say; Space, A and R only where files are ticked. */
 function ReviewKeys({ group }: ReviewGroupProps): JSX.Element {
   const tags = group.kind === "suggested" || group.kind === "unsure";
   const recheck = group.kind === "recheck";
   const conflict = group.kind === "conflict";
   const items: KeyHint[] = [
-    ...(tags || recheck || conflict ? tickHints() : []),
+    ...(tags || recheck || conflict ? tickHints(key("tick"), hintPartsOf("reviewFiles", "tickAll")) : []),
     ...(conflict ? [{ keys: [...key("pickFirst"), ...key("pickSecond")], text: t("review.keys.pick") }] : []),
     ...(tags ? [{ keys: key("confirm"), text: t("review.keys.confirm") }] : []),
     ...(tags ? [{ keys: key("reject"), text: t("review.keys.reject") }] : []),

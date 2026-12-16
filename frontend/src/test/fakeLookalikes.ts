@@ -152,7 +152,6 @@ export function fakeLookalikes({ act, reject, made }: LookalikeHooks) {
         maxTau: 0.99,
       };
     }),
-    lookalikeGroupFiles: vi.fn(async (id: number): Promise<FileRow[]> => [...find(id).rows]),
     lookalikeGroupMembers: vi.fn(async (id: number): Promise<LookalikeMember[]> => membersOf(find(id))),
     lookalikesTighter: vi.fn(() => move(0.03)),
     lookalikesLooser: vi.fn(() => move(-0.03)),

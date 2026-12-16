@@ -61,8 +61,6 @@ export interface DuplicateQuery {
   sort: "" | "name" | "copies" | "size";
   desc: boolean;
 }
-/** Every group, in the order found. */
-export const ALL_DUPLICATES: DuplicateQuery = { find: "", kind: "", folder: "", sort: "", desc: false };
 
 /** The groups not answered yet that the query keeps, the same file first, from offset, at most limit (100 at most). */
 export const duplicateGroups = (q: DuplicateQuery, offset: number, limit: number): Stoppable<DuplicatePage> =>

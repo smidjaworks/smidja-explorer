@@ -14,7 +14,6 @@ import type * as api from "../api";
 import { handle, run, type CommandId } from "../commands";
 import { formatClock, formatTime, t } from "../i18n";
 import { thumbUrl } from "../picture";
-import * as shellcalls from "../shellcalls";
 import {
   Checkbox,
   GridTile,
@@ -28,12 +27,11 @@ import {
   useWaited,
 } from "../ui";
 import * as work from "../worknow";
-import { say } from "../notice";
 import * as qf from "../queuefiles";
 import * as picks from "../queuepicks";
 import { commandItem, type LineLook } from "./commandLines";
 import { MenuAt } from "./MenuAt";
-import { pickedMenu, QueuePickedBar, rowMenu, type RetryLabel } from "./QueuePicked";
+import { onRows, pickedMenu, QueuePickedBar, rowMenu, type RetryLabel } from "./QueuePicked";
 import { resultText, tookText, workText } from "./nowText";
 import { roleWork } from "./workText";
 
@@ -241,25 +239,11 @@ async function retry(rows: readonly api.WorkDone[]): Promise<void> {
   if (await qf.retryDone(rows)) picks.reset("done");
 }
 
-/** Copies the paths of the rows' files. */
-async function copy(rows: readonly api.WorkDone[]): Promise<void> {
-  const files = rows.map((r) => r.file);
-  if (await shellcalls.copyPaths(files, [])) say({ kind: "copied", count: rows.length });
-}
-
-/** A command on the rows picked (or the one row), the first of them named; nothing while none is. */
-const onRows =
-  (run: (rows: readonly api.WorkDone[], first: api.WorkDone) => unknown) =>
-  (rows: readonly api.WorkDone[]): void => {
-    const [first] = rows;
-    if (first) void run(rows, first);
-  };
-
 handle("queueDone", {
   open: onRows((rows, first) => (rows.length > 1 ? qf.openPicked(rows) : work.openFile(first))),
   folder: onRows((_, first) => act.showFileInFolder(first.file)),
   show: onRows((rows) => qf.showPicked(rows)),
-  copy: onRows(copy),
+  copy: onRows(qf.copyPaths),
   retry: onRows(retry),
   again: onRows((_, first) => work.tryAgain(first)),
 });

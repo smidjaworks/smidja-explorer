@@ -16,8 +16,7 @@ import { formatChoices, formatList, formatPercent, t, textFor } from "../i18n";
 import type { PropertyItem } from "../ui";
 import { nameOf, shortNameOf } from "../modelnames";
 import { groupName } from "../review";
-import { shownTagName } from "../shipped";
-import { tagById } from "../tagging";
+import { shownNameOf, tagById } from "../tagging";
 import { kindName } from "./kindText";
 
 /** The roles whose models suggest tags of a picture: the taggers and the image model (board 162). */
@@ -39,7 +38,7 @@ export function describerText(e: Evidence, tag: number): string {
   const model = shortNameOf(e.model ?? "");
   const score = formatPercent(e.score);
   if (e.producer === "matcher") return t("review.why.checkedValue", { model, score });
-  const values = { model, name: e.text, tag: tagName(tag), score, format: e.format };
+  const values = { model, name: e.text, tag: shownNameOf(tag), score, format: e.format };
   return textFor(`review.why.nameRead.${e.source ?? ""}`, values) ?? t("review.why.nameRead.other", values);
 }
 
@@ -92,12 +91,6 @@ export function evidenceValue(e: Evidence): string {
 export const foundFrom = (c: Candidate | undefined): string =>
   formatList([...new Set((c?.evidence ?? []).map(evidenceLabel))]);
 
-/** A tag by its ID, by name. */
-export const tagName = (id: number): string => {
-  const tag = tagById(id);
-  return tag ? shownTagName(tag) : "";
-};
-
 /** The kind of an item, in a word: Suggested, Not sure, Conflict, New name, Ignored. */
 export function entryKind(kind: EntryKind): string {
   if (kind === "suggested") return t("review.entry.suggested");
@@ -116,18 +109,18 @@ export function entryName(e: ReviewEntry): string {
   if (e.kind === "conflict") {
     // In the group's order (its key's, by tag ID), not by score, so the file says what the heading says.
     const ids = e.candidates.map((c) => c.tag).sort((a, b) => a - b);
-    const names = ids.map(tagName).filter((n) => n !== "");
+    const names = ids.map(shownNameOf).filter((n) => n !== "");
     return t("review.entry.typed", { kind: kindName(e.type), name: formatChoices(names) });
   }
   const first = e.candidates[0];
-  return (first ? tagName(first.tag) : "") || e.key;
+  return (first ? shownNameOf(first.tag) : "") || e.key;
 }
 
 /** The kind of a group's tag, and its series when it is a character that has one. */
 export function groupMeta(g: ReviewGroup): string {
   const tag = tagById(g.tags[0] ?? 0);
   const first = tag?.series?.[0] ?? 0;
-  const series = first !== 0 ? tagName(first) : "";
+  const series = first !== 0 ? shownNameOf(first) : "";
   const kind = kindName(tag?.type ?? g.type);
   return series ? t("review.meta.series", { kind, series }) : kind;
 }
@@ -194,14 +187,14 @@ export function whyRows(e: ReviewEntry): PropertyItem[] {
   };
   const against = e.disagreed.map((d) => ({
     label: t("review.why.disagreed"),
-    value: t("review.why.value", { text: tagName(d.tag), score: formatPercent(d.score) }),
+    value: t("review.why.value", { text: shownNameOf(d.tag), score: formatPercent(d.score) }),
   }));
   return [...pieces, sum, ...against];
 }
 
 /** A candidate of a conflict: its tag, where it was found and how sure. */
 export const candidateRow = (c: Candidate): PropertyItem => ({
-  label: tagName(c.tag),
+  label: shownNameOf(c.tag),
   value: t("review.why.value", { text: foundFrom(c), score: formatPercent(c.score) }),
 });
 

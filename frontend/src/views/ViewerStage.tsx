@@ -31,6 +31,7 @@ import { RowPicture, SequenceStrip } from "./SequenceStrip";
 import { usePointer } from "./stagePointer";
 import type { OpenViewerProps } from "./Viewer";
 import { ViewerMenu } from "./ViewerMenu";
+import { watchSize } from "../ui/watchSize";
 
 const STRIP = 72; // height of a tile of the strip
 const PLAIN = 240; // height of the tile that stands for a file without a picture
@@ -230,10 +231,7 @@ function useStageSize(): RefObject<HTMLDivElement | null> {
   useLayoutEffect(() => {
     const el = box.current!;
     const measure = (): void => vz.measuredStage({ width: el.clientWidth, height: el.clientHeight });
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
+    return watchSize(el, measure);
   }, []);
   return box;
 }

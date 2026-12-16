@@ -22,6 +22,10 @@ export const questionAsked = (): boolean => openModals.value > (helpOpen.value ?
 /** A dialog is open and has the keys: a question, or the keyboard help. */
 export const questionOpen = (): boolean => questionAsked() || helpOpen.value;
 
+/** Enter or Space on a button: it presses the button, whatever the screen's keys do elsewhere. */
+export const pressesButton = (event: KeyboardEvent): boolean =>
+  (event.key === "Enter" || event.key === " ") && event.target instanceof HTMLButtonElement;
+
 /** A field with text in it: Escape there is the field's, not the screen's. */
 const holdsText = (target: EventTarget | null): boolean =>
   (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.value !== "";

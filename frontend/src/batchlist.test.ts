@@ -46,12 +46,28 @@ describe("the runs of the list", () => {
     expect(months.slice(0, 3)).toEqual([1, 30, 31]);
     expect(months.reduce((a, b) => a + b, 0)).toBe(450);
     expect(bl.rows.value.size).toBe(bl.PAGE);
-    expect(bl.pagesOf(190, 410)).toEqual([0, 1, 2]);
     bl.want(190, 410);
     bl.want(300, 320);
     await vi.waitFor(() => expect(bl.rows.value.size).toBe(450));
     expect(api.batchList).toHaveBeenCalledTimes(3);
     expect(api.batchList).toHaveBeenLastCalledWith(bl.query.value, 400, bl.PAGE);
+  });
+});
+
+describe("a page whose read failed", () => {
+  it("is asked again when it next comes on screen, not while it stays there", async () => {
+    const { api, bl } = await fresh(450);
+    await bl.load();
+    api.batchList.mockRejectedValueOnce(new Error("disk gone"));
+    bl.want(190, 210);
+    const problem = await import("./problem");
+    await vi.waitFor(() => expect(problem.problem.value).not.toBeNull());
+    bl.want(195, 215);
+    expect(api.batchList).toHaveBeenCalledTimes(2);
+    bl.want(0, 20);
+    bl.want(190, 210);
+    await vi.waitFor(() => expect(bl.rows.value.size).toBe(400));
+    expect(api.batchList).toHaveBeenCalledTimes(3);
   });
 });
 

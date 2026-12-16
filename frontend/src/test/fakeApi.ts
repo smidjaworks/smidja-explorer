@@ -1694,9 +1694,6 @@ function fakeEvents() {
     restartWorker: vi.fn(async () => workerState("starting")),
     /** The files that could not be processed; Retry all empties the list. */
     failures: vi.fn(async (): Promise<JobFailure[]> => failed.filter((f) => f.kind === "thumbnail")),
-    retryFailed: vi.fn(async () => {
-      failed = failed.filter((f) => f.kind !== "thumbnail");
-    }),
     /** The failed files of a kind: "all" every kind. */
     failuresOf: vi.fn(async (kind: string): Promise<JobFailure[]> =>
       failed.filter((f) => kind === "all" || f.kind === (kind === "" ? "thumbnail" : kind)),

@@ -32,8 +32,8 @@ import {
 import { BatchesEmpty, BatchesTop } from "./BatchesTop";
 import { BatchMenuAt } from "./BatchMenu";
 import { Problem } from "./Problem";
-import { ToolFailed, ToolTab } from "./ToolTab";
-import { toolKeys } from "./takesKeys";
+import { ListFailed, ToolTab } from "./ToolTab";
+import { pressesButton, toolKeys } from "./takesKeys";
 
 type Column = BatchSort | "pictures";
 
@@ -70,13 +70,13 @@ handle("batches", {
   rename: () => openChosen("rename"),
 });
 
-/** A key of the tab: Ctrl K finds, even in the find field; Up and Down choose, Enter opens, Ctrl Enter in a new tab, F2 renames. */
+/** A key of the tab: Ctrl K finds, even in the find field; Up and Down choose, Enter opens, Ctrl Enter in a new tab, F2 renames. Enter on a button is the button's. */
 const onKey = toolKeys({
   close: closeBatches,
   inField: (event) => commandFor("batches", event) === "find",
   act: (event) => {
     const command = commandFor("batches", event);
-    if (command === undefined) return;
+    if (command === undefined || pressesButton(event)) return;
     event.preventDefault();
     run("batches", command);
   },
@@ -92,7 +92,7 @@ function OpenBatches(): JSX.Element {
   return (
     <ToolTab name="batches" onKey={onKey}>
       <Problem />
-      <LoadFailed />
+      <ListFailed title={t("batches.failed")} failed={bl.loadFailed.error} onRetry={() => void bl.load()} />
       <BatchesTop />
       <section class="panel batches__panel" aria-label={t("batches.list")}>
         <div class="batches__body">
@@ -103,13 +103,6 @@ function OpenBatches(): JSX.Element {
       <ListMenu />
     </ToolTab>
   );
-}
-
-/** A read of the list that failed, with Try again (board 75). */
-function LoadFailed(): JSX.Element | null {
-  const failed = bl.loadFailed.error.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("batches.failed")} error={failed} onRetry={() => void bl.load()} />;
 }
 
 /** The list, or what stands in for it: reading, no batches, nothing matching; nothing while a first read failed. */

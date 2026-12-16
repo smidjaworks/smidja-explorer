@@ -22,7 +22,6 @@ import { shownSize } from "../sizes";
 import { kindText } from "./kind";
 import { NameField } from "./NameField";
 import { CUT_NOTE, isCutItem, twoSections, type CellProps, type Files, type Item } from "./sections";
-import { shownTagName } from "../shipped";
 
 /** Name, pixels, size, kind, tags, changed. The header and every row share them. */
 const PLAIN = "minmax(0, 2fr) 132px 90px 150px minmax(0, 1fr) 170px";
@@ -173,12 +172,7 @@ const blanks = (): ListCell[] => {
 
 /** The names of the owner's tags on a file as the app shows them (a shipped medium in the app's language), A to Z. */
 export function tagNames(r: FileRow): string {
-  const names = (r.tags ?? [])
-    .map((id) => {
-      const tag = tagging.tagById(id);
-      return tag ? shownTagName(tag) : "";
-    })
-    .filter((n) => n !== "");
+  const names = (r.tags ?? []).map(tagging.shownNameOf).filter((n) => n !== "");
   return t("tags.list", { names: formatList(names.sort(compareText)) });
 }
 

@@ -10,74 +10,33 @@ import { t, textFor } from "./i18n";
 import { latest } from "./latest";
 import type { MarkRange } from "./ui";
 import * as s from "./state";
-import * as problem from "./problem";
+import { rowAnswers } from "./rowanswers";
 import { live } from "./live";
 
 // ---- where each row matched ----
 
-/** The matches held, for the text in `heldFor`; rows the words did not match are held as null. */
-const held = new Map<number, api.RowMatch | null>();
-const asked = new Set<number>();
-let heldFor = "";
+const answers = rowAnswers(async (ids, text) => new Map((await api.matches(ids, text)).map((m) => [m.id, m])));
 /** Goes up when matches arrive, so the rows draw again. */
-export const matchesVersion = signal(0);
-
-/** The matches held are for another text than the list on screen: they go. */
-function followText(text: string): void {
-  if (text === heldFor) return;
-  heldFor = text;
-  held.clear();
-  asked.clear();
-  matchesVersion.value++;
-}
+export const matchesVersion = answers.version;
 
 /** Whether rows have a place they matched: words are searched, or a sentence, whose match is the description's sentence that fits it (board 86). */
 const matching = (search: api.SearchState): boolean =>
   search.words || (search.sentence.asked && search.sentence.reason === "");
 
-/**
- * Asks where these rows matched, for the rows on screen only and only while
- * words or a sentence are searched; each row is asked once for the text
- * listed.
- */
-export function needMatches(ids: readonly number[]): void {
-  const { search, text } = s.searched.value;
-  followText(matching(search) ? text : "");
-  if (!matching(search)) return;
-  const missing = ids.filter((id) => !held.has(id) && !asked.has(id));
-  if (missing.length === 0) return;
-  for (const id of missing) asked.add(id);
-  api
-    .matches(missing, text)
-    .then((got) => {
-      if (text !== heldFor) return;
-      const byId = new Map(got.map((m) => [m.id, m]));
-      for (const id of missing) held.set(id, byId.get(id) ?? null);
-      matchesVersion.value++;
-    })
-    .catch((err: unknown) => {
-      for (const id of missing) asked.delete(id);
-      problem.complain(err);
-    });
-}
+/** The text listed while rows have a place they matched; "" otherwise. */
+const matchText = (): string => (matching(s.searched.value.search) ? s.searched.value.text : "");
+
+/** Asks where these rows matched, for the rows on screen only and only while words or a sentence are searched; each row once for the text listed. */
+export const needMatches = (ids: readonly number[]): void => answers.need(matchText(), ids);
 
 /** Where a row matched the words or the sentence of the list on screen; undefined while not known or not matched. */
-export function matchOf(id: number): api.RowMatch | undefined {
-  void matchesVersion.value;
-  const { search, text } = s.searched.value;
-  if (!matching(search) || text !== heldFor) return undefined;
-  return held.get(id) ?? undefined;
-}
+export const matchOf = (id: number): api.RowMatch | undefined => answers.of(matchText(), id) ?? undefined;
 
 /** Whether a sentence is searched by both sources, the pictures and the descriptions: only then does each source's estimate show beside the best (board 86). */
 export const bothSources = (search: api.SearchState): boolean => search.sentence.sources.length > 1;
 
 /** Whether Go has said where a row matched the list on screen, or that it did not. */
-export function matchKnown(id: number): boolean {
-  void matchesVersion.value;
-  const { search, text } = s.searched.value;
-  return matching(search) && text === heldFor && held.has(id);
-}
+export const matchKnown = (id: number): boolean => answers.of(matchText(), id) !== undefined;
 
 /** The field of the description model's description, where a sentence matches (board 86). */
 export const DESCRIBED = "described";

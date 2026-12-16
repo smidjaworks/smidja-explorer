@@ -6,13 +6,12 @@
 // buttons, the banners, the list's line. Go sends codes and numbers; the
 // words are the catalogue's (ADR 0030).
 
-import { signal } from "@preact/signals";
 import * as api from "./api";
 import { formatPercent, t } from "./i18n";
 import * as filtering from "./filtering";
 import { drawnBox } from "./faceplace";
-import * as problem from "./problem";
 import * as review from "./review";
+import { rowAnswers } from "./rowanswers";
 import * as s from "./state";
 import * as terms from "./searchterms";
 import { openModels, openTags, reviewGroup } from "./tabs";
@@ -30,52 +29,18 @@ export function stripPerson(search: api.SearchState): api.PersonSearch | undefin
 
 // ---- how each row on screen was found ----
 
-/** The matches held, for the text in `heldFor`; rows found neither way are held as null. */
-const held = new Map<number, api.PersonMatch | null>();
-const asked = new Set<number>();
-let heldFor = "";
+const answers = rowAnswers(async (ids, text) => new Map((await api.personMatches(ids, text)).map((m) => [m.id, m])));
 /** Goes up when matches arrive, so the rows draw again. */
-export const personVersion = signal(0);
+export const personVersion = answers.version;
 
-/** The matches held are for another text than the list on screen: they go. */
-function followText(text: string): void {
-  if (text === heldFor) return;
-  heldFor = text;
-  held.clear();
-  asked.clear();
-  personVersion.value++;
-}
+/** The text listed while a person is searched by face; "" otherwise. */
+const personText = (): string => (facePerson(s.searched.value.search) ? s.searched.value.text : "");
 
 /** Asks how these rows were found, for the rows on screen only and only while a person is searched by face; each row once for the text listed. */
-export function needPersonMatches(ids: readonly number[]): void {
-  const { search, text } = s.searched.value;
-  const on = facePerson(search) !== undefined;
-  followText(on ? text : "");
-  if (!on) return;
-  const missing = ids.filter((id) => !held.has(id) && !asked.has(id));
-  if (missing.length === 0) return;
-  for (const id of missing) asked.add(id);
-  api
-    .personMatches(missing, text)
-    .then((got) => {
-      if (text !== heldFor) return;
-      const byId = new Map(got.map((m) => [m.id, m]));
-      for (const id of missing) held.set(id, byId.get(id) ?? null);
-      personVersion.value++;
-    })
-    .catch((err: unknown) => {
-      for (const id of missing) asked.delete(id);
-      problem.complain(err);
-    });
-}
+export const needPersonMatches = (ids: readonly number[]): void => answers.need(personText(), ids);
 
 /** How a row was found by the person searched; undefined while not known, not found that way, or no person is searched by face. */
-export function personMatchOf(id: number): api.PersonMatch | undefined {
-  void personVersion.value;
-  const { search, text } = s.searched.value;
-  if (facePerson(search) === undefined || text !== heldFor) return undefined;
-  return held.get(id) ?? undefined;
-}
+export const personMatchOf = (id: number): api.PersonMatch | undefined => answers.of(personText(), id) ?? undefined;
 
 /** A tile's caption: Tagged, By face with the score, or Tagged and by face. */
 export function captionText(m: api.PersonMatch): string {

@@ -10,6 +10,7 @@ import type * as api from "../api";
 import { hintPartsOf } from "../commandtext";
 import { t } from "../i18n";
 import * as review from "../review";
+import { shownNameOf } from "../tagging";
 import * as vr from "../viewerreview";
 import { Button, Checkbox, Chip, Heading, KeyHints, Status, type KeyHint } from "../ui";
 import { entryName, entryScore } from "./reviewText";
@@ -95,7 +96,7 @@ function Answers({ id, group, name }: ReviewPartProps): JSX.Element | null {
     return (
       <div class="viewer__review-actions">
         {group.tags.slice(0, 2).map((tag, at) => {
-          const label = t("review.conflict.pick", { name: vr.candidate(tag) });
+          const label = t("review.conflict.pick", { name: shownNameOf(tag) });
           const key = (at === 0 ? hintPartsOf("review", "pickFirst") : hintPartsOf("review", "pickSecond")).join(" ");
           return (
             <Button
@@ -140,7 +141,7 @@ function keysOf(group: api.ReviewGroup, name: string, ticks: boolean): KeyHint[]
     vr.answersOf(group) === "pick"
       ? group.tags.slice(0, 2).map((tag, at) => ({
           keys: hintPartsOf("review", at === 0 ? "pickFirst" : "pickSecond"),
-          text: t("review.conflict.pick", { name: vr.candidate(tag) }),
+          text: t("review.conflict.pick", { name: shownNameOf(tag) }),
         }))
       : [
           { keys: hintPartsOf("review", "confirm"), text: t("viewer.inReview.confirmOn", { name }) },

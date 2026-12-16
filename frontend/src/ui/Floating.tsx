@@ -2,6 +2,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { placeInside, type Point } from "./place";
 import { usePressOutside } from "./pressOutside";
+import { watchSize } from "./watchSize";
 
 export interface FloatingProps {
   /** Where it was asked for: the pointer, or under the control that opened it. */
@@ -38,11 +39,7 @@ function Placed({ at, align, above, width, children }: PlacedProps): JSX.Element
       const start = { x: align === "end" ? at.x - size.width : at.x, y: above ? at.y - size.height : at.y };
       setCorner(placeInside(start, size, { width: window.innerWidth, height: window.innerHeight }));
     };
-    place();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const watch = new ResizeObserver(place);
-    watch.observe(el);
-    return () => watch.disconnect();
+    return watchSize(el, place);
   }, [at.x, at.y, align, above, width]);
   const wide = width === undefined ? {} : { width: `${width}px` };
   return (

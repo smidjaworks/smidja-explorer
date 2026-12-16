@@ -7,12 +7,11 @@ import type { JSX } from "preact";
 import * as api from "../api";
 import type { FileRow, SimilarFolder } from "../api";
 import { t } from "../i18n";
-import { lookInSimilar } from "../looks";
 import * as similar from "../similar";
 import { Banner, TabState } from "../ui";
 import { FaceCut } from "./FaceCut";
-import { FoundBar } from "./FoundBar";
-import { FoundTiles, type TileCaption } from "./FoundTiles";
+import { FoundFiles } from "./FoundFiles";
+import type { TileCaption } from "./FoundTiles";
 import { NsfwHidden } from "./NsfwHidden";
 import { alikeText } from "./similarText";
 import { NeedsModel, TabFailed } from "./ToolTab";
@@ -93,30 +92,20 @@ export function FaceBody({ tab, search, look, folder }: FaceBodyProps): JSX.Elem
       {similar.partlyRead(found) ? (
         <Banner tone="warn">{t("similar.face.partly", { read: found.read, count: found.inScope })}</Banner>
       ) : null}
-      {found.files.length === 0 ? (
-        <TabState state="empty" icon="images" title={t("similar.face.none")}>
-          <NsfwHidden />
-          {t("similar.face.noneBody")}
-        </TabState>
-      ) : (
-        <FoundTiles
-          rows={found.files}
-          captions={found.files.map((row, i) => captionOf(row, look.boxes[i], found.similarity[i] ?? 0))}
-          selection={search.selection}
-          folder={folder}
-          listKey="face"
-          aria-label={t("similar.grid")}
-          onClick={(i, held) => similar.click(tab, i, held)}
-          onMove={(i, extend) => similar.moveTo(tab, i, extend)}
-          onOpen={(r) => lookInSimilar(tab, r.id)}
-          onMenu={(i, at) => similar.openMenu(tab, i, at)}
-        />
-      )}
-      <FoundBar
-        rows={similar.selectedFiles(tab)}
-        total={found.files.length}
+      <FoundFiles
+        tab={tab}
+        search={search}
+        found={found}
+        captions={found.files.map((row, i) => captionOf(row, look.boxes[i], found.similarity[i] ?? 0))}
         folder={folder}
-        onClear={() => void similar.clearSelection(tab)}
+        listKey="face"
+        aria-label={t("similar.grid")}
+        none={
+          <TabState state="empty" icon="images" title={t("similar.face.none")}>
+            <NsfwHidden />
+            {t("similar.face.noneBody")}
+          </TabState>
+        }
       />
     </>
   );

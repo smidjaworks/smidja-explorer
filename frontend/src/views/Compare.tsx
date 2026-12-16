@@ -31,11 +31,7 @@ import { cx } from "../ui/cx";
 import * as v from "../viewer";
 import type { ZoomMode } from "../zoom";
 import { ComparePane } from "./ComparePane";
-import { questionOpen, useTakesKeys } from "./takesKeys";
-
-/** Enter and Space on a button press the button; they are not Compare's. */
-const pressesButton = (event: KeyboardEvent): boolean =>
-  (event.key === "Enter" || event.key === " ") && event.target instanceof HTMLButtonElement;
+import { pressesButton, questionOpen, useTakesKeys } from "./takesKeys";
 
 /** A key of Compare runs its command, unless the viewer lies over it, a question is open or the key goes into a text. */
 function onKey(event: KeyboardEvent): void {

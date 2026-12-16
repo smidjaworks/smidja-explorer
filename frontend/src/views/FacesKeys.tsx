@@ -12,17 +12,10 @@ import * as fp from "../faceparts";
 import * as fv from "../faceview";
 import { t } from "../i18n";
 import { KeyHints, type KeyHint } from "../ui";
+import { tickHints } from "./tickHints";
 
 /** The key of a command of the tab, as the strip draws it. */
 const key = (id: CommandId<"faces">): string[] => hintPartsOf("faces", id);
-
-/** The keys that tick, as Review's (board 109): Space, a run with Shift and a click or the arrows, all with Ctrl+A. */
-const tickHints = (): KeyHint[] => [
-  { keys: key("tick"), text: t("review.keys.tick") },
-  { keys: [t("key.name.shift"), t("key.name.click")], text: t("review.keys.run") },
-  { keys: [t("key.name.shift"), t("key.name.arrows")], text: t("review.keys.runKeys") },
-  { keys: key("tickAll"), text: t("review.keys.all") },
-];
 
 /** The answers of the part under the cursor, by their keys. */
 function answerHints(part: fp.Part | undefined): KeyHint[] {
@@ -45,7 +38,7 @@ function answerHints(part: fp.Part | undefined): KeyHint[] {
 export function FacesKeys(): JSX.Element {
   const part = fp.cursorPart();
   const items: KeyHint[] = [
-    ...(part && fp.tickable(part) ? tickHints() : []),
+    ...(part && fp.tickable(part) ? tickHints(key("tick"), key("tickAll")) : []),
     ...answerHints(part),
     ...(part && part.set.kind !== "notface" ? [{ keys: key("notFace"), text: t("faceview.keys.notFace") }] : []),
     { keys: [...key("next"), ...key("previous")], text: t("faceview.keys.choose") },

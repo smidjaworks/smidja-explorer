@@ -2,7 +2,6 @@
 // In the pictures, Library folders, Medium, sites, batches, This PC and the tags. Each fold is kept in the settings.
 
 import * as api from "./api";
-import * as problem from "./problem";
 import * as boot from "./boot";
 
 /** A heading of the sidebar that folds. */
@@ -40,11 +39,4 @@ export function setFolded(heading: Heading, folded: boolean): Promise<void> {
 }
 
 /** Shows the folded headings at once and keeps them. */
-async function keep(next: string[]): Promise<void> {
-  const held = boot.info.value;
-  if (!held) return;
-  boot.info.value = { ...held, settings: { ...held.settings, folded: next } };
-  await problem.attempt(async () => {
-    await api.saveFolded(next);
-  });
-}
+const keep = (next: string[]): Promise<void> => boot.keep({ folded: next }, () => api.saveFolded(next));

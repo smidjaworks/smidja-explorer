@@ -23,6 +23,8 @@
     { "do": "keys", "keys": ["esc"], "label": "back to the folder" },
     { "do": "pause", "for": "1s" },
     { "do": "shot", "file": "back" },
+    { "do": "invoke", "name": "Settings", "role": "button", "label": "Settings again" },
+    { "do": "pause", "for": "1s" },
     { "do": "invoke", "name": "Appearance" },
     { "do": "pause", "for": "1s" },
     { "do": "invoke", "name": "Compact", "role": "radio" },
@@ -34,7 +36,7 @@
     { "do": "keys", "keys": ["enter"], "label": "a folder of pictures" },
     { "do": "pause", "for": "4s", "label": "its thumbnails" },
     { "do": "shot", "file": "browse-compact" },
-    { "do": "invoke", "name": "Files", "label": "the grid takes the focus" },
+    { "do": "keys", "name": "Files", "keys": ["right", "left"], "label": "the grid focused, the cursor on the first file" },
     { "do": "keys", "keys": ["enter"], "label": "the file under the cursor opens in the viewer" },
     { "do": "pause", "for": "3s" },
     { "do": "shot", "file": "viewer-compact" }

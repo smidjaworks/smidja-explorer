@@ -69,12 +69,4 @@ function heard(u: MarketUpdates, fresh: number): void {
   if (fresh > 0) say({ kind: "extensionUpdates", count: fresh });
 }
 
-/** For the tests: nothing checked. */
-export function resetUpdates(): void {
-  updates.value = null;
-  checkedMs.value = 0;
-  notesOpen.value = null;
-  check.dismiss();
-}
-
 live("marketupdates", { listen: () => void api.onMarketChecked(heard) });
