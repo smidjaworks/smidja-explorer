@@ -16,10 +16,29 @@ const (
 	statusPlanned = "planned"
 )
 
-// FeatureList is site/features.json: every feature in one table, grouped as the guide's chapters, and what the
-// app won't do (board 202). Both languages' words are in it, so a row cannot be in one language only.
+// What a system has (board 252), beside planned: the app is made and tested on it, may work but was never
+// tried, or is decided against; and what a part of the app still needs on Linux: a first try, or work of its own.
+const (
+	systemSupported = "supported"
+	systemUntried   = "untried"
+	systemNo        = "no"
+	linuxShared     = "shared"
+	linuxBuild      = "build"
+)
+
+// The tones of a Status on the site.
+const (
+	toneOK   = "ok"
+	toneWarn = "warn"
+	toneIdle = "idle"
+)
+
+// FeatureList is site/features.json: every feature in one table, grouped as the guide's chapters, the systems the
+// app runs on and what Linux still needs (board 252), and what the app won't do (board 202). Both languages' words are in it, so a row cannot be in one language only.
 type FeatureList struct {
 	Groups   []FeatureGroup `json:"groups"`
+	Systems  []FeatureRow   `json:"systems"`
+	Linux    []FeatureRow   `json:"linux"`
 	NotDoing []FeatureRow   `json:"notDoing"`
 }
 
@@ -80,15 +99,44 @@ type FeaturesText struct {
 	NotDoing      string   `json:"notDoing"`
 	NotDoingLead  string   `json:"notDoingLead"`
 	More          string   `json:"more"`
+	Runs          RunsText `json:"runs"`
 }
 
-// FeaturesData is the Features page's part: the filter, the legend, the groups and what it won't do.
+// RunsText is the words of the two tables under the features: the systems, and what Linux still needs (board 252).
+type RunsText struct {
+	Title      string `json:"title"`
+	Lead       string `json:"lead"`
+	System     string `json:"system"`
+	Means      string `json:"means"`
+	Supported  string `json:"supported"`
+	Untried    string `json:"untried"`
+	No         string `json:"no"`
+	LinuxTitle string `json:"linuxTitle"`
+	LinuxLead  string `json:"linuxLead"`
+	Part       string `json:"part"`
+	OnLinux    string `json:"onLinux"`
+	Why        string `json:"why"`
+	Shared     string `json:"shared"`
+	Build      string `json:"build"`
+}
+
+// FeaturesData is the Features page's part: the filter, the legend, the groups, the systems and what it won't do.
 type FeaturesData struct {
 	Lead     string
 	Filters  []Choice
 	Legend   []StatusMark
 	Groups   []FeatureGroupView
+	Systems  []StateTable
 	NotDoing []FeatureWords
+}
+
+// StateTable is a table of what has which state and why (board 252): its anchor, its heading, its three columns and its rows.
+type StateTable struct {
+	ID      string
+	Title   string
+	Lead    string
+	Columns [3]string
+	Rows    []FeatureView
 }
 
 // Choice is one option of a SegmentedControl, with its shorter words for a narrow page.
@@ -138,6 +186,7 @@ func (b *builder) features(lang string) error {
 	for _, g := range b.featureList.Groups {
 		d.Groups = append(d.Groups, b.featureGroup(lang, g, t, marks))
 	}
+	d.Systems = b.systemTables(lang, t)
 	for _, r := range b.featureList.NotDoing {
 		d.NotDoing = append(d.NotDoing, r.words(lang))
 	}
@@ -145,11 +194,36 @@ func (b *builder) features(lang string) error {
 	return b.write("features", p)
 }
 
+// systemTables is where the app runs, then what Linux still needs.
+func (b *builder) systemTables(lang string, t FeaturesText) []StateTable {
+	r := t.Runs
+	marks := map[string]StatusMark{
+		systemSupported: {Tone: toneOK, Label: r.Supported},
+		systemUntried:   {Tone: toneWarn, Label: r.Untried},
+		statusPlanned:   {Tone: toneIdle, Label: t.Planned},
+		systemNo:        {Tone: toneIdle, Label: r.No},
+		linuxShared:     {Tone: toneWarn, Label: r.Shared},
+		linuxBuild:      {Tone: toneIdle, Label: r.Build},
+	}
+	rows := func(list []FeatureRow) []FeatureView {
+		var out []FeatureView
+		for _, f := range list {
+			w := f.words(lang)
+			out = append(out, FeatureView{Mark: marks[f.Status], Name: w.Name, What: b.sub(w.What)})
+		}
+		return out
+	}
+	return []StateTable{
+		{ID: "systems", Title: r.Title, Lead: r.Lead, Columns: [3]string{r.System, t.Status, r.Means}, Rows: rows(b.featureList.Systems)},
+		{ID: "linux", Title: r.LinuxTitle, Lead: r.LinuxLead, Columns: [3]string{r.Part, r.OnLinux, r.Why}, Rows: rows(b.featureList.Linux)},
+	}
+}
+
 func (b *builder) statusMarks(t FeaturesText) map[string]StatusMark {
 	return map[string]StatusMark{
-		statusNow:     {Tone: "ok", Label: b.sub(t.Now), Detail: t.NowDetail},
-		statusTrying:  {Tone: "warn", Label: t.Trying, Detail: t.TryingDetail},
-		statusPlanned: {Tone: "idle", Label: t.Planned, Detail: t.PlannedDetail},
+		statusNow:     {Tone: toneOK, Label: b.sub(t.Now), Detail: t.NowDetail},
+		statusTrying:  {Tone: toneWarn, Label: t.Trying, Detail: t.TryingDetail},
+		statusPlanned: {Tone: toneIdle, Label: t.Planned, Detail: t.PlannedDetail},
 	}
 }
 
@@ -165,7 +239,7 @@ func (b *builder) featureGroup(lang string, g FeatureGroup, t FeaturesText, mark
 		f := FeatureView{Status: r.Status, Mark: marks[r.Status], Name: w.Name, What: w.What, Card: "—", Note: w.What + "."}
 		switch r.Card {
 		case "works":
-			f.Card, f.CardTone = t.Works, "ok"
+			f.Card, f.CardTone = t.Works, toneOK
 		case "card":
 			f.Card = t.NeedsCard
 			f.Note += " " + t.NeedsCardNote
@@ -183,6 +257,9 @@ func checkFeatures(l FeatureList, o userguide.Outline, written []string) error {
 	for _, c := range o.Chapters {
 		chapters[c.Key] = true
 	}
+	if err := checkSystems(l); err != nil {
+		return err
+	}
 	for _, r := range l.NotDoing {
 		if r.Plan == "" || r.En.Name == "" || r.Cs.Name == "" || r.En.What == "" || r.Cs.What == "" {
 			return fmt.Errorf("features.json: won't do %q: its words in both languages and the plan's line", r.En.Name)
@@ -197,6 +274,36 @@ func checkFeatures(l FeatureList, o userguide.Outline, written []string) error {
 				return fmt.Errorf("features.json: %s, %q: %w", g.Chapter, r.En.Name, err)
 			}
 		}
+	}
+	return nil
+}
+
+// checkSystems holds the two tables of board 252 to their rules: a known state and words in both languages per
+// row, and a line of the plan for every system not supported.
+func checkSystems(l FeatureList) error {
+	for _, r := range l.Systems {
+		known := []string{systemSupported, systemUntried, statusPlanned, systemNo}
+		if err := checkState(r, known); err != nil {
+			return fmt.Errorf("features.json: system %q: %w", r.En.Name, err)
+		}
+		if r.Status != systemSupported && r.Plan == "" {
+			return fmt.Errorf("features.json: system %q: not supported, but no line of the plan", r.En.Name)
+		}
+	}
+	for _, r := range l.Linux {
+		if err := checkState(r, []string{linuxShared, linuxBuild}); err != nil {
+			return fmt.Errorf("features.json: on Linux, %q: %w", r.En.Name, err)
+		}
+	}
+	return nil
+}
+
+func checkState(r FeatureRow, known []string) error {
+	if r.En.Name == "" || r.En.What == "" || r.Cs.Name == "" || r.Cs.What == "" {
+		return errors.New("words missing in a language")
+	}
+	if !slices.Contains(known, r.Status) {
+		return fmt.Errorf("status %q is not one of %v", r.Status, known)
 	}
 	return nil
 }

@@ -30,6 +30,7 @@ const (
 	toneTip     = userguide.ToneTip
 	toneCaution = userguide.ToneCaution
 	download    = "download"
+	featuresKey = "features"
 )
 
 var calloutIcon = map[string]string{toneNote: "info", toneTip: "sparkle", toneCaution: "alert"}

@@ -17,6 +17,8 @@ Disk: About 13 MB per 1,000 pictures for thumbnails and the library, plus up to 
 Languages: English and Czech.
 ```
 
+Not on Windows 11? [Where it runs](features.md#systems) says how it stands with Windows 10, Linux and macOS.
+
 ## Release notes {#release-notes}
 
 ### 0.1.0, not released yet

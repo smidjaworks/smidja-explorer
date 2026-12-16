@@ -682,12 +682,69 @@
       ]
     }
   ],
-  "notDoing": [
+  "systems": [
     {
-      "plan": "macOS",
-      "en": { "name": "A Mac version", "what": "Windows first, Linux later, macOS not at all." },
-      "cs": { "name": "Verze pro Mac", "what": "Nejdřív Windows, později Linux, macOS vůbec." }
+      "status": "supported",
+      "en": { "name": "Windows 11, 64-bit", "what": "The system the app is made and tested on. Everything marked In {version} works on it." },
+      "cs": { "name": "Windows 11, 64bitové", "what": "Systém, pro který aplikace vzniká a na kterém se testuje. Funguje na něm vše, co je označeno Ve verzi {version}." }
     },
+    {
+      "status": "untried",
+      "plan": "Windows 10 tried",
+      "en": { "name": "Windows 10", "what": "It may work, but nobody has checked yet, so it isn't promised." },
+      "cs": { "name": "Windows 10", "what": "Může fungovat, ale zatím to nikdo nevyzkoušel, takže to neslibujeme." }
+    },
+    {
+      "status": "planned",
+      "plan": "**Linux, later**",
+      "en": { "name": "Linux, 64-bit", "what": "After the Windows release, with no date. The next table says what's left." },
+      "cs": { "name": "Linux, 64bitový", "what": "Po vydání pro Windows, bez termínu. Co zbývá, říká další tabulka." }
+    },
+    {
+      "status": "no",
+      "plan": "macOS",
+      "en": { "name": "macOS", "what": "Decided against: the models need an NVIDIA card with CUDA, which today's Macs don't have." },
+      "cs": { "name": "macOS", "what": "Rozhodli jsme se proti: modely potřebují kartu NVIDIA s CUDA, kterou dnešní počítače Mac nemají." }
+    }
+  ],
+  "linux": [
+    {
+      "status": "shared",
+      "en": { "name": "Browsing, tags, search, duplicates and sequences", "what": "The same code as on Windows. It builds for Linux but has never run there." },
+      "cs": { "name": "Procházení, štítky, hledání, duplikáty a sekvence", "what": "Stejný kód jako na Windows. Pro Linux se sestaví, ale nikdy tam neběžel." }
+    },
+    {
+      "status": "shared",
+      "en": { "name": "The window, tabs and the picture grid", "what": "The first thing to try: are they fast enough in Linux's web view?" },
+      "cs": { "name": "Okno, karty a mřížka obrázků", "what": "První, co se vyzkouší: jestli jsou ve webovém zobrazení Linuxu dost rychlé." }
+    },
+    {
+      "status": "build",
+      "en": { "name": "Recycle bin, watched folders and opening in the file manager", "what": "Linux has its own way for each. Deleting will still only move files to the bin." },
+      "cs": { "name": "Koš, sledování složek a otevření ve správci souborů", "what": "Linux má na každé z nich vlastní způsob. Mazání bude i tam soubory jen přesouvat do koše." }
+    },
+    {
+      "status": "build",
+      "en": { "name": "The tray, and starting with the system", "what": "The GNOME desktop needs an extension of its own to show a tray icon." },
+      "cs": { "name": "Oznamovací oblast a spuštění se systémem", "what": "Prostředí GNOME potřebuje k zobrazení ikony vlastní rozšíření." }
+    },
+    {
+      "status": "build",
+      "en": { "name": "Tags, descriptions and Find similar by models", "what": "With an NVIDIA card, as on Windows." },
+      "cs": { "name": "Štítky, popisy a hledání podobných pomocí modelů", "what": "S kartou NVIDIA, stejně jako na Windows." }
+    },
+    {
+      "status": "shared",
+      "en": { "name": "Extensions", "what": "They run in Docker, Node or Python. One that brings a Windows program needs a Linux one too." },
+      "cs": { "name": "Rozšíření", "what": "Běží v Dockeru, Node nebo Pythonu. Rozšíření s programem pro Windows potřebuje i program pro Linux." }
+    },
+    {
+      "status": "build",
+      "en": { "name": "An installer and updates", "what": "An AppImage or a .deb package." },
+      "cs": { "name": "Instalátor a aktualizace", "what": "AppImage nebo balíček .deb." }
+    }
+  ],
+  "notDoing": [
     {
       "plan": "telemetry",
       "en": {

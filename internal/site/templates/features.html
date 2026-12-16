@@ -18,7 +18,16 @@
 <dl class="ap-facts ap-facts--rows">{{range .Rows}}<div class="ap-fact" data-status="{{.Status}}"><dt>{{.Name}}</dt><dd>{{template "statusmark" (dict "Tone" .Mark.Tone "Label" .Mark.Label)}}</dd><dd class="ap-fact__note">{{.Note}}</dd></div>{{end}}</dl>
 </section>
 {{end}}</div>
-<section class="site-features__panel site-features__notdoing">
+{{range $d.Systems}}<section class="site-features__panel site-features__notdoing" id="{{.ID}}">
+{{template "heading2" (dict "Title" .Title "Body" .Lead)}}
+<div class="site-features__wide"><div class="ap-table site-features__states" role="table" aria-label="{{.Title}}">
+<div class="ap-lrow ap-lrow--wrap is-header" role="row">{{range .Columns}}<span role="columnheader">{{.}}</span>{{end}}</div>
+<div class="ap-table__body">{{range .Rows}}<div class="ap-lrow ap-lrow--wrap" role="row"><span role="cell">{{.Name}}</span><span role="cell">{{template "statusmark" (dict "Tone" .Mark.Tone "Label" .Mark.Label)}}</span><span role="cell">{{.What}}</span></div>
+{{end}}</div>
+</div></div>
+<div class="site-features__narrow"><dl class="ap-facts ap-facts--rows">{{range .Rows}}<div class="ap-fact"><dt>{{.Name}}</dt><dd>{{template "statusmark" (dict "Tone" .Mark.Tone "Label" .Mark.Label)}}</dd><dd class="ap-fact__note">{{.What}}</dd></div>{{end}}</dl></div>
+</section>
+{{end}}<section class="site-features__panel site-features__notdoing">
 {{template "heading2" (dict "Title" $t.NotDoing "Body" $t.NotDoingLead)}}
 <dl class="ap-facts ap-facts--rows">{{range $d.NotDoing}}<div class="ap-fact"><dt>{{.Name}}</dt><dd>{{.What}}</dd></div>{{end}}</dl>
 </section>

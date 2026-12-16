@@ -412,7 +412,7 @@ func TestFeaturesHeldToThePlan(t *testing.T) {
 	if err := readJSON(sources(t).Site, "features.json", &l); err != nil {
 		t.Fatal(err)
 	}
-	rows := l.NotDoing
+	rows := slices.Concat(l.NotDoing, l.Systems)
 	for _, g := range l.Groups {
 		rows = append(rows, g.Rows...)
 	}

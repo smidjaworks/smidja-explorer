@@ -20,19 +20,19 @@ SHARED, BUILD = st(WARN, "To be tried"), st(MUTE, "To be built")
 
 SYSTEMS = [
     ("Windows 11, 64-bit", SUPPORTED, "The system the app is made and tested on. Everything marked In 0.1.0 works on it."),
-    ("Windows 10", UNTRIED, "It may work, but nobody has checked. Not promised until it has been."),
-    ("Linux, 64-bit", PLANNED, "After the Windows release, with no date. What is left is in the next table."),
+    ("Windows 10", UNTRIED, "It may work, but nobody has checked yet, so it isn't promised."),
+    ("Linux, 64-bit", PLANNED, "After the Windows release, with no date. The next table says what's left."),
     ("macOS", NO, "Decided against: the models need an NVIDIA card with CUDA, which today's Macs don't have."),
 ]
 
 LINUX = [
-    ("Browsing, tags, search, duplicates, sequences", SHARED, "The same code as on Windows. It builds for Linux, and has not been run there."),
-    ("The window, tabs and the picture grid", SHARED, "The first thing to try: whether they are fast enough in Linux's web view."),
-    ("Recycle bin, watching folders, opening in the file manager", BUILD, "Each system has its own way. Deleting will still only move files to the bin."),
-    ("The tray, and starting with the system", BUILD, "GNOME needs an extension of its own to show a tray icon."),
+    ("Browsing, tags, search, duplicates and sequences", SHARED, "The same code as on Windows. It builds for Linux but has never run there."),
+    ("The window, tabs and the picture grid", SHARED, "The first thing to try: are they fast enough in Linux's web view?"),
+    ("Recycle bin, watched folders and opening in the file manager", BUILD, "Linux has its own way for each. Deleting will still only move files to the bin."),
+    ("The tray, and starting with the system", BUILD, "The GNOME desktop needs an extension of its own to show a tray icon."),
     ("Tags, descriptions and Find similar by models", BUILD, "With an NVIDIA card, as on Windows."),
-    ("Extensions", SHARED, "In Docker, Node or Python. One that brings a Windows program needs a Linux one too."),
-    ("An installer and updates", BUILD, "An AppImage or a .deb."),
+    ("Extensions", SHARED, "They run in Docker, Node or Python. One that brings a Windows program needs a Linux one too."),
+    ("An installer and updates", BUILD, "An AppImage or a .deb package."),
 ]
 
 W_SYS = ["minmax(0, 3fr)", "140px", "minmax(0, 6fr)"]
@@ -43,12 +43,12 @@ def cells(rows):
 
 
 def systems():
-    return panel(c("Heading", "What you can run it on today, and what is planned. No dates: a system is here once it works.", level="2", title="Where it runs") +
+    return panel(c("Heading", "What you can run it on today, and what's planned. No dates: a system is here once it works.", level="2", title="Where it runs") +
                  table(["System", "Status", "What that means"], cells(SYSTEMS), "Where it runs", W_SYS), gap=12, pad=16)
 
 
 def linux():
-    return panel(c("Heading", "Planned, not started. Nothing here can be downloaded yet.", level="2", title="What Linux still needs") +
+    return panel(c("Heading", "Planned, not started. There's nothing to download for Linux yet.", level="2", title="What Linux still needs") +
                  table(["Part of the app", "On Linux", "Why"], cells(LINUX), "What Linux still needs", W_SYS), gap=12, pad=16)
 
 
@@ -104,7 +104,7 @@ def facts(items):
 
 
 def body():
-    a = page("A (recommended). Two short tables under the features: the systems, and what Linux still needs. Status in the features stays about Windows",
+    a = page("A (agreed, built). Two short tables under the features: the systems, and what Linux still needs. Status in the features stays about Windows",
              filters() + features(False) + systems() + linux())
     b = page("B. One table: a Windows and a Linux column for every feature", filters() + features(True))
     narrow = col(cap("A at 390 px: the same two tables as rows, as the features are (board 202, D7)") +
@@ -133,4 +133,4 @@ def body():
 
 if __name__ == "__main__":
     board(sys.argv[1], "UiSiteSystems", "The site: where the app runs, and what Linux still needs", 1800, OWNER,
-          "Two directions, A recommended; nothing is built until one is chosen", body)
+          "A agreed 2026-12-16 and built: site/features.json holds both tables, in English and Czech; B kept for the day Linux can be downloaded", body)
