@@ -52,7 +52,7 @@
         "points": ["Karty, připnuté složky, oblíbené a kolekce", "Mřížka, karty, seznam nebo podrobnosti, řazení až podle tří sloupců", "Kopírování, přesun a přejmenování, vše jde vrátit"],
         "shot": "cards.jpg",
         "alt": "Portréty jako karty, u každého velikost, formát a datum",
-        "crop": [368, 376, 80],
+        "crop": [350, 212, 80],
         "scene": "browse"
       },
       {
@@ -70,7 +70,7 @@
         "points": ["tag:, site: a obyčejná slova; mínus něco vynechá", "Celé věty, třeba „rytíř na koni za soumraku“", "Barva, paleta, velikost nebo podobné obrázky"],
         "shot": "search.jpg",
         "alt": "Hledání tag:horse a obrázky, které najde",
-        "crop": [640, 44, 64],
+        "crop": [640, 28, 64],
         "scene": "search"
       },
       {
@@ -80,7 +80,7 @@
         "points": ["Přesné i téměř shodné duplikáty s návrhem, kterou nechat", "Skupiny podobných obrázků napříč všemi složkami", "Sekvence od skici po finál, v prohlížeči krok za krokem"],
         "shot": "sequences.jpg",
         "alt": "Karta Sekvence: navržená sekvence a její čtyři kroky",
-        "crop": [526, 196, 80],
+        "crop": [420, 154, 80],
         "scene": "copies"
       }
     ],
