@@ -218,7 +218,13 @@ To look at it as it will be published:
 wails3 task site:serve        the site built into bin/site and served on http://localhost:8080; Ctrl+C stops it
 ```
 
-CI publishes it: `.github/workflows/site.yml` runs on every push to main that changes `site/`, `docs/guide/`, `internal/site/`, `cmd/site/`, `design/extensions-page/` or the design system's files the site copies, tests `internal/site`, builds the site and publishes it on GitHub Pages with GitHub's Pages actions (it can also be run by hand from the Actions tab). Nothing built is kept in git. Once, the repository's Settings › Pages › Build and deployment › Source: GitHub Actions. The address is `<user>.github.io/<repo>`; a domain later is the same setting's Custom domain.
+To publish it:
+
+```
+wails3 task site:publish      tests internal/site, builds the site and pushes it to origin's gh-pages branch; CLI_ARGS names another remote
+```
+
+It is run by hand, when the owner wants it; no GitHub Actions workflow builds or publishes anything. It publishes a commit, so it refuses while there are uncommitted changes, and it builds into a folder of its own, so nothing left in `bin/site` goes with it. `gh-pages` holds only the built site, one commit per publish named after the commit it was built from; the checkout and `main` are not touched, and the same site again pushes nothing. Once, after the first publish: the repository's Settings › Pages › Build and deployment › Source: Deploy from a branch, `gh-pages`, `/ (root)`. The address is `<user>.github.io/<repo>`; a domain later is the same setting's Custom domain, whose `CNAME` file on the branch each publish keeps.
 
 `go run ./cmd/sitedemo` writes `site/demo.json` and `site/img/demo/` again: it takes the first pictures of each folder of the demo library as `site/credits.json` lists them, reads each one's record from the Cleveland Museum of Art's Open Access API (`openaccess-api.clevelandart.org`), keeps only a CC0 one, makes its thumbnail and its palette as the app does (`internal/palette`), and keeps the searches already in `demo.json`. It is run by hand when the demo changes; the site's build makes no request. A test holds each search to finding some of the pictures and not all.
 

@@ -14,8 +14,8 @@
 // ideas) comes from design/extensions-page, the files the published Extensions
 // pages use, so the guide and those pages draw the same. Its tests hold
 // the two languages, the outline and every link in step. cmd/site writes the
-// files into bin/site (wails3 task site; site:serve to look at it); CI
-// publishes them (.github/workflows/site.yml).
+// files into bin/site (wails3 task site; site:serve to look at it,
+// site:publish to put them on GitHub Pages).
 package site
 
 import (
