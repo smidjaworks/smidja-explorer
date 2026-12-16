@@ -8,6 +8,7 @@
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
+import { drawnRows } from "./drawnrows";
 import { latest } from "./latest";
 import { live } from "./live";
 import * as problem from "./problem";
@@ -21,12 +22,10 @@ export const which = signal<Which>("tagged");
 export const ids = signal<readonly number[] | null>(null);
 /** The file under the cursor, by its place. */
 export const cursor = signal(0);
-/** Goes up whenever rows arrive, so the tiles draw again. */
-const rowsVersion = signal(0);
 
 /** How many rows are held at most: many screens of tiles, far fewer than a large tag's files. */
 const ROWS_KEPT = 2000;
-const rowsHeld = new Map<number, api.FileRow>();
+const rows = drawnRows(ROWS_KEPT);
 /** The tag shown; 0 while the region is not on screen. */
 let shown = 0;
 const reads = latest();
@@ -70,76 +69,49 @@ export function choose(w: Which): void {
 /** The region went: nothing is read until it shows a tag again, and the rows go. */
 export function stop(): void {
   shown = 0;
-  rowsHeld.clear();
+  rows.clear();
   ids.value = null;
 }
 
 /** The row of a file, once it is here; reading it follows the rows' arrival. */
-export function rowOf(id: number): api.FileRow | undefined {
-  void rowsVersion.value;
-  return rowsHeld.get(id);
-}
+export const rowOf = (id: number): api.FileRow | undefined => rows.row(id);
 
 /** Every row held, for the viewer opened from the region. */
-export function heldRows(): api.FileRow[] {
-  void rowsVersion.value;
-  return [...rowsHeld.values()];
-}
-
-/** Past ROWS_KEPT, the rows least recently drawn go. */
-function keepRecent(): void {
-  for (const id of rowsHeld.keys()) {
-    if (rowsHeld.size <= ROWS_KEPT) break;
-    rowsHeld.delete(id);
-  }
-}
-
-/** Reads rows and holds them; a failure leaves the tiles loading until they are drawn again. */
-async function fetchRows(want: readonly number[]): Promise<void> {
-  if (want.length === 0) return;
-  try {
-    const got = await api.rows([...want]);
-    got.forEach((r) => rowsHeld.set(r.id, r));
-    keepRecent();
-    rowsVersion.value++;
-  } catch {
-    // read again when they are drawn again
-  }
-}
+export const heldRows = (): api.FileRow[] => rows.all();
 
 /** The rows of the files about to be drawn, those not held yet read. */
-export function needRows(list: readonly number[]): void {
-  for (const id of list) {
-    const r = rowsHeld.get(id);
-    if (r === undefined) continue;
-    rowsHeld.delete(id); // the most recently drawn last
-    rowsHeld.set(id, r);
-  }
-  void fetchRows(list.filter((id) => !rowsHeld.has(id)));
-}
+export const needRows = (list: readonly number[]): void => void rows.need(list);
 
 /** Thumbnails were stored: the rows held of those files are read again for their pictures. */
-function thumbsReady(files: number[], all: boolean): void {
-  if (shown === 0) return;
-  void fetchRows(all ? [...rowsHeld.keys()] : files.filter((id) => rowsHeld.has(id)));
-}
+const thumbsReady = (files: number[], all: boolean): void => void rows.reread(all ? undefined : files);
 
 /** Files are hidden this moment: they leave the list before it is read again. */
 function hide(gone: (row: Pick<api.FileRow, "id" | "nsfw">) => boolean): void {
   const now = ids.value;
   if (now === null) return;
-  const out = new Set([...rowsHeld.values()].filter(gone).map((r) => r.id));
+  const out = new Set(
+    rows
+      .all()
+      .filter(gone)
+      .map((r) => r.id),
+  );
   if (out.size > 0) ids.value = now.filter((id) => !out.has(id));
 }
 
 /** Reads the files shown again, keeping the rows held. */
 const again = (): void => void read();
 
+/** The marks changed: the files are read again, and the rows held for their badges. */
+function marked(): void {
+  again();
+  void rows.reread();
+}
+
 // Kept up to date with Go (live.ts).
 live("tagfiles", {
   onTags: again,
   onNsfw: again,
-  onMarked: again,
+  onMarked: marked,
   onHiding: hide,
   onThumbs: thumbsReady,
   readAgain: again,

@@ -21,6 +21,7 @@
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
+import { drawnRows } from "./drawnrows";
 import { isFoundFrom } from "./foundfrom";
 import { formatChoices } from "./i18n";
 import { latest } from "./latest";
@@ -91,22 +92,16 @@ export const cursor = signal(0);
 export const anchor = signal(0);
 /** Everything waiting on the file under the cursor; null while it is read. */
 export const fileReview = signal<api.FileReview | null>(null);
-/** The rows of the files drawn, for their pictures and names, the least recently drawn first; past ROWS_KEPT the oldest go, and come again when drawn. */
-const rowsHeld = new Map<number, api.FileRow>();
+/** The rows of the files drawn, for their pictures and names. */
+const rows = drawnRows(ROWS_KEPT);
 /** Goes up whenever rows arrive or go, so what draws them draws again. */
-export const rowsVersion = signal(0);
+export const rowsVersion = rows.version;
 
 /** The row of a file drawn, once read. Reading it subscribes to the rows' arrival. */
-export function rowOf(id: number): api.FileRow | undefined {
-  void rowsVersion.value;
-  return rowsHeld.get(id);
-}
+export const rowOf = (id: number): api.FileRow | undefined => rows.row(id);
 
 /** Every row held, for the viewer opened from the screen. */
-export function heldRows(): api.FileRow[] {
-  void rowsVersion.value;
-  return [...rowsHeld.values()];
-}
+export const heldRows = (): api.FileRow[] => rows.all();
 
 let shown = false; // the tab is on screen
 /** Something changed behind the lists shown; they are read again at the next natural point. */
@@ -350,48 +345,18 @@ function loadFileReview(): Promise<void> {
   );
 }
 
-/** The rows of these files, and of the file under the cursor, become the newest held. */
-function drawnNow(ids: readonly number[]): void {
+/** Reads the rows of files about to be drawn that are not read yet; the row of the file under the cursor stays held too. */
+export function needRows(ids: readonly number[]): Promise<void> {
   const on = cursorFile();
-  for (const id of on === undefined ? ids : [...ids, on]) {
-    const r = rowsHeld.get(id);
-    if (r === undefined) continue;
-    rowsHeld.delete(id);
-    rowsHeld.set(id, r);
-  }
-}
-
-/** Past ROWS_KEPT, the rows least recently drawn go. */
-function keepRecentRows(): void {
-  for (const id of rowsHeld.keys()) {
-    if (rowsHeld.size <= ROWS_KEPT) break;
-    rowsHeld.delete(id);
-  }
-}
-
-/** Reads the rows of files about to be drawn that are not read yet. A failure leaves the tiles loading. */
-export async function needRows(ids: readonly number[]): Promise<void> {
-  drawnNow(ids);
-  const want = ids.filter((id) => !rowsHeld.has(id));
-  if (want.length === 0) return;
-  try {
-    const got = await api.rows(want);
-    got.forEach((r) => rowsHeld.set(r.id, r));
-    keepRecentRows();
-    rowsVersion.value++;
-  } catch {
-    // read again when they are drawn again
-  }
+  if (on !== undefined) rows.touch([on]);
+  return rows.need(ids);
 }
 
 /** The tab was closed: the groups past the first page go, but for those up to the group shown, and the rows but those of its files. */
 export function closed(): void {
   const shown = current();
   paged.trim(shown ? (groups.value ?? []).indexOf(shown) : -1);
-  const files = new Set(fileIds());
-  const before = rowsHeld.size;
-  for (const id of [...rowsHeld.keys()]) if (!files.has(id)) rowsHeld.delete(id);
-  if (rowsHeld.size !== before) rowsVersion.value++;
+  rows.keepOnly(fileIds());
 }
 
 // ---- moving ----
