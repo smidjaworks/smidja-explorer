@@ -136,6 +136,28 @@ func TestReplaceTheBinRefusesUndoesTheArrival(t *testing.T) {
 	}
 }
 
+// A moved file that cannot go back when the recycle bin refuses the one
+// there stays at its part, and the library follows it to where it is.
+func TestAMoveThatCannotGoBackIsFollowedToItsPart(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.allowReplace()
+	r.lib.refuse = map[string]bool{"a.png": true}
+	a := r.put(filepath.Join(r.src, "a.png"), "new")
+	r.put(filepath.Join(r.dest, "a.png"), "old")
+	r.lib.refused = func() { r.put(a, "another file took its place") }
+	id := r.e.Start(Request{Op: Move, Sources: []string{a}, Dest: r.dest})
+	r.wait(id, asking)
+	testkit.Must(t, r.e.Answer(context.Background(), id, r.seq(id), Replace, false))
+	s := r.wait(id, ended)
+	if len(s.Failed) != 1 || s.Failed[0].Code != CodeNotRecycled {
+		t.Fatalf("after the refusal: %+v", s)
+	}
+	if len(r.lib.moved) != 1 || r.lib.moved[0][0] != a || r.read(r.lib.moved[0][1]) != "new" {
+		t.Errorf("the library was told %v; want the file followed to its part", r.lib.moved)
+	}
+}
+
 // A source folder whose folder at the destination could not be made keeps
 // its place, empty or not.
 func TestAMoveKeepsAFolderItCouldNotMake(t *testing.T) {

@@ -113,13 +113,22 @@ func TestALibraryFolderMeetingTheModelsFolderIsRefused(t *testing.T) {
 	core, _, root := newCore(t)
 	set := NewSettingsService(core)
 	models := filepath.Join(root, "sub", "models")
-	if err := os.MkdirAll(filepath.Join(models, "below"), 0o755); err != nil {
-		t.Fatal(err)
+	for _, dir := range []string{filepath.Join(models, "below"), filepath.Join(root, "free")} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	core.ModelsDir = func() string { return models }
+	nav := browse.NewNavService(core.Browser)
+	if loc, err := nav.Open(tctx, filepath.Join(root, "free")); err != nil || !loc.MayAdd {
+		t.Errorf("a folder apart from the app's is not offered: %v", err)
+	}
 	for _, path := range []string{models, filepath.Join(models, "below"), filepath.Join(root, "sub")} {
 		if got := reason(set.AddLibraryDir(path)); got != api.ReasonLibraryInModels {
 			t.Errorf("%s: refused with %q, want the models folder", path, got)
+		}
+		if loc, err := nav.Open(tctx, path); err != nil || loc.MayAdd {
+			t.Errorf("%s: the banner offers to add it (%v)", path, err)
 		}
 	}
 	if dirs, _ := set.LibraryDirs(); len(dirs) != 0 {

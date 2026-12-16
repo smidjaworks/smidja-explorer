@@ -197,11 +197,7 @@ func (e *Engine) takeName(ctx context.Context, j *job, st step, part, to string)
 	if err == nil {
 		return to, true
 	}
-	logger.Warn("stays at its part", "op", j.Op, "path", to, "part", part, "err", err)
-	j.wrote(filepath.Dir(part))
-	if j.Op == Move {
-		e.followMove(ctx, st.from, part)
-	}
+	e.staysAtPart(ctx, j, st, part, to, err)
 	e.failCode(j, st, codeOf(err), 0)
 	return "", false
 }
@@ -346,11 +342,7 @@ func (e *Engine) swapIn(ctx context.Context, j *job, st step, part string) bool 
 		return false
 	}
 	if err := e.disk.Rename(ctx, part, st.to); err != nil {
-		logger.Warn("stays at its part", "op", j.Op, "path", st.to, "part", part, "err", err)
-		j.wrote(filepath.Dir(part))
-		if j.Op == Move {
-			e.followMove(ctx, st.from, part)
-		}
+		e.staysAtPart(ctx, j, st, part, st.to, err)
 		e.failCode(j, st, codeOf(err), 0)
 		return false
 	}
@@ -366,8 +358,17 @@ func (e *Engine) takeBack(ctx context.Context, j *job, st step, part string) {
 		err = e.lib.Replace(ctx, part) // the copy this transfer made
 	}
 	if err != nil {
-		logger.Warn("stays at its part", "op", j.Op, "path", st.from, "part", part, "err", err)
-		j.wrote(filepath.Dir(part))
+		e.staysAtPart(ctx, j, st, part, st.from, err)
+	}
+}
+
+// staysAtPart notes a file that could not leave part for path: the folder
+// is read again, and a move's row follows the file to where it is.
+func (e *Engine) staysAtPart(ctx context.Context, j *job, st step, part, path string, err error) {
+	logger.Warn("stays at its part", "op", j.Op, "path", path, "part", part, "err", err)
+	j.wrote(filepath.Dir(part))
+	if j.Op == Move {
+		e.followMove(ctx, st.from, part)
 	}
 }
 
