@@ -26,7 +26,7 @@ import { FacesList } from "./FacesList";
 import { FacesSet } from "./FacesSet";
 import { FacesStart } from "./FacesStart";
 import { Problem } from "./Problem";
-import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
+import { ListFailed, ToolState, ToolTab } from "./ToolTab";
 import { pressesButton, toolKeys } from "./takesKeys";
 
 /** Escape shuts the field, then lets the groups picked go, then closes the tab. */
@@ -131,7 +131,7 @@ function OpenFaces(): JSX.Element {
     <ToolTab name="dupes faces" onKey={onKey}>
       <Bar />
       <Problem />
-      <Failed />
+      <ListFailed title={t("faceview.failed")} failed={fv.loadFailed} onRetry={() => void fv.load()} />
       <Body />
     </ToolTab>
   );
@@ -189,13 +189,6 @@ function Looking(): JSX.Element | null {
       })}
     </Status>
   );
-}
-
-/** A read that failed, with Try again. */
-function Failed(): JSX.Element | null {
-  const failed = fv.loadFailed.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("faceview.failed")} error={failed} onRetry={() => void fv.load()} />;
 }
 
 /** While the list is read, the states with nothing to show, or the three panes. */

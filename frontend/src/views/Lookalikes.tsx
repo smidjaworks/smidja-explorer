@@ -23,7 +23,7 @@ import { barOf, GroupRow, GroupSide } from "./GroupSide";
 import { GroupPanel } from "./LookalikeGroup";
 import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
-import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
+import { NeedsModel, ListFailed, ToolState, ToolTab } from "./ToolTab";
 import { alikeText } from "./similarText";
 import { pressesButton, toolKeys } from "./takesKeys";
 
@@ -116,17 +116,10 @@ function OpenLookalikes(): JSX.Element {
   return (
     <ToolTab name="lookalikes" onKey={onKey}>
       <Problem />
-      <Failed />
+      <ListFailed title={t("lookalikes.failed")} failed={lk.loadFailed} onRetry={() => void lk.load()} />
       <Body />
     </ToolTab>
   );
-}
-
-/** A read of the groups that failed, with Try again: in place of the list while none was read, above it after. */
-function Failed(): JSX.Element | null {
-  const failed = lk.loadFailed.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("lookalikes.failed")} error={failed} onRetry={() => void lk.load()} />;
 }
 
 /** While the groups are read, without the model, with none yet, or the list and the group chosen. */

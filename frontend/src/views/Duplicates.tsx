@@ -34,7 +34,7 @@ import { BinDialog, BulkDialog, GroupPanel, PickedDialog, RemoveDialog } from ".
 import { ListFind, type FindFilter } from "./ListFind";
 import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
-import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
+import { ListFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
 import { pressesButton, toolKeys } from "./takesKeys";
 import { learnMoreOf } from "./LearnMore";
@@ -146,7 +146,7 @@ function OpenDuplicates(): JSX.Element {
     <ToolTab name="dupes" onKey={onKey}>
       <Bar />
       <Problem />
-      <Failed />
+      <ListFailed title={t("dupes.failed")} failed={dupes.loadFailed} onRetry={() => void dupes.load()} />
       <Body />
       <RemoveDialog />
       <BinDialog />
@@ -200,13 +200,6 @@ function LookAgain({ disabled }: LookAgainProps): JSX.Element {
       {t(looking ? "dupes.lookingAgain" : "dupes.lookAgain")}
     </Button>
   );
-}
-
-/** A read of the groups that failed, with Try again: in place of the list while none was read, above it after. */
-function Failed(): JSX.Element | null {
-  const failed = dupes.loadFailed.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("dupes.failed")} error={failed} onRetry={() => void dupes.load()} />;
 }
 
 /** While the groups are looked for, when there is none, or the list and the group chosen. */

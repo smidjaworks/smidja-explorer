@@ -32,7 +32,7 @@ import {
 import { BatchesEmpty, BatchesTop } from "./BatchesTop";
 import { BatchMenuAt } from "./BatchMenu";
 import { Problem } from "./Problem";
-import { ToolFailed, ToolTab } from "./ToolTab";
+import { ListFailed, ToolTab } from "./ToolTab";
 import { pressesButton, toolKeys } from "./takesKeys";
 
 type Column = BatchSort | "pictures";
@@ -92,7 +92,7 @@ function OpenBatches(): JSX.Element {
   return (
     <ToolTab name="batches" onKey={onKey}>
       <Problem />
-      <LoadFailed />
+      <ListFailed title={t("batches.failed")} failed={bl.loadFailed.error} onRetry={() => void bl.load()} />
       <BatchesTop />
       <section class="panel batches__panel" aria-label={t("batches.list")}>
         <div class="batches__body">
@@ -103,13 +103,6 @@ function OpenBatches(): JSX.Element {
       <ListMenu />
     </ToolTab>
   );
-}
-
-/** A read of the list that failed, with Try again (board 75). */
-function LoadFailed(): JSX.Element | null {
-  const failed = bl.loadFailed.error.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("batches.failed")} error={failed} onRetry={() => void bl.load()} />;
 }
 
 /** The list, or what stands in for it: reading, no batches, nothing matching; nothing while a first read failed. */

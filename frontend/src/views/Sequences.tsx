@@ -20,7 +20,7 @@ import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { ChosenPanel, openFilmAt, sureText } from "./SequencesChosen";
 import { ShowMore } from "./ShowMore";
-import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
+import { ListFailed, ToolState, ToolTab } from "./ToolTab";
 import { pressesButton, toolKeys } from "./takesKeys";
 import { lastPart } from "../folderpath";
 import { learnMoreOf } from "./LearnMore";
@@ -62,7 +62,7 @@ function OpenSequences(): JSX.Element {
     <ToolTab name="seqs" onKey={onKey}>
       <Bar />
       <Problem />
-      <Failed />
+      <ListFailed title={t("sequences.failed")} failed={sl.loadFailed} onRetry={() => void sl.load()} />
       <Body />
     </ToolTab>
   );
@@ -93,13 +93,6 @@ function StillLooking(): JSX.Element | null {
 function lookingText(line: api.JobStatus): string {
   if (line.total <= 0) return t("sequences.stillLooking");
   return t("sequences.stillLooking.folders", { done: formatNumber(line.done), total: formatNumber(line.total) });
-}
-
-/** A read that failed, with Try again: in place of the list while none was read, above it after. */
-function Failed(): JSX.Element | null {
-  const failed = sl.loadFailed.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("sequences.failed")} error={failed} onRetry={() => void sl.load()} />;
 }
 
 /** While the list is read, still looking with none yet, none to answer, or the list and the sequence chosen. */

@@ -20,7 +20,7 @@ import { Banner, Button, Dialog, Heading, Table, type TableColumn, type TableRow
 import * as undo from "../undo";
 import { HistoryMenu, openStepMenu } from "./HistoryMenu";
 import { Problem } from "./Problem";
-import { ToolFailed, ToolTab } from "./ToolTab";
+import { ListFailed, ToolTab } from "./ToolTab";
 import { leftText, stateText, stepText, whenText } from "./stepText";
 import { toolKeys } from "./takesKeys";
 
@@ -67,7 +67,7 @@ function OpenHistory(): JSX.Element {
   return (
     <ToolTab name="history" onKey={onKey}>
       <Problem />
-      <LoadFailed />
+      <ListFailed title={t("history.failed")} failed={undo.loadFailed.error} onRetry={() => void undo.load()} />
       <section class="panel tagman__list history__panel" aria-label={t("history.title")}>
         <Top />
         <Left />
@@ -95,13 +95,6 @@ function UndoToDialog(): JSX.Element | null {
       {asked.files ? <p>{t("history.undoTo.files")}</p> : null}
     </Dialog>
   );
-}
-
-/** A read of the history that failed, with Try again (board 75). */
-function LoadFailed(): JSX.Element | null {
-  const failed = undo.loadFailed.error.value;
-  if (!failed) return null;
-  return <ToolFailed title={t("history.failed")} error={failed} onRetry={() => void undo.load()} />;
 }
 
 /** The heading, "Show the result" while an import with its result is chosen, "Undo to here" and "Redo". */
