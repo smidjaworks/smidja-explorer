@@ -96,7 +96,15 @@ function paletteItems(asked: ReturnType<typeof act.similarAsked>): MenuEntry<Men
 /** The first lines of the menu of the files selected (board 71), then the screen's own; a file whose row is not read yet counts as an image. */
 function pictureMenu(own: readonly MenuEntry<MenuCommand>[]): MenuEntry<MenuCommand>[] {
   const asked = act.similarAsked(act.selectedFiles());
-  return [line("open"), ...similarItems(asked), ...paletteItems(asked), line("reveal", { hint: false }), "-", ...own];
+  return [
+    line("open"),
+    ...offered("openExternal"),
+    ...similarItems(asked),
+    ...paletteItems(asked),
+    line("reveal", { hint: false }),
+    "-",
+    ...own,
+  ];
 }
 
 /** Tags, Add to favourites, Add to a collection ›, NSFW (board 232), Make a sequence, Suggest tags, Describe now and Write metadata files…, while a file is selected (boards 41, 83, 91, 117, 118). */

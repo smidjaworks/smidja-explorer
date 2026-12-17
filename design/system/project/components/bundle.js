@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"FeatureTiles"},{"name":"PlayButton"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"},{"name":"Chooser"},{"name":"ExtensionCard"},{"name":"SettingRow"},{"name":"Sparkline"},{"name":"LayoutMap"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"PlayerBar"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"FeatureTiles"},{"name":"PlayButton"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"},{"name":"Chooser"},{"name":"ExtensionCard"},{"name":"SettingRow"},{"name":"Sparkline"},{"name":"LayoutMap"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -74,6 +74,10 @@
     'flip-vertical': [['path', { d: 'M2.5 8h11M4.5 5.5h8V2zM4.5 10.5h8V14z' }]],
     'zoom-in': [['circle', { cx: 7, cy: 7, r: 4.5 }], ['path', { d: 'M10.5 10.5 14 14M5 7h4M7 5v4' }]],
     'zoom-out': [['circle', { cx: 7, cy: 7, r: 4.5 }], ['path', { d: 'M10.5 10.5 14 14M5 7h4' }]],
+    // A video's player (board 256): its sound, off, and its subtitles.
+    speaker: [['path', { d: 'M2.5 6v4h2.5L8.5 13V3L5 6H2.5M11 5.8a3 3 0 0 1 0 4.4M12.8 4a5.5 5.5 0 0 1 0 8' }]],
+    'speaker-off': [['path', { d: 'M2.5 6v4h2.5L8.5 13V3L5 6H2.5M11 6.5l3 3M14 6.5l-3 3' }]],
+    subtitles: [['path', { d: 'M2 3.5h12v9H2zM4.5 7.5h3M9.5 7.5h2M4.5 10h2M8.5 10h3' }]],
     'full-screen': [['path', { d: 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10' }]],
     'exit-full-screen': [['path', { d: 'M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5' }]],
     // A mark that something waits for an answer, in warn beside its words.
@@ -192,6 +196,30 @@
     input.value = p.value !== undefined ? p.value : 0;
     input.onChange = function (e) { if (p.onChange) p.onChange(Number(e.target.value)); };
     return h('label', { className: cx('ap-slider', p.fill && 'ap-slider--fill', p.className) }, p.label ? h('span', null, p.label) : null, h('input', input));
+  }
+
+  // The bar under a video, or over it in full screen; the parent keeps every value.
+  function PlayerBar(p) {
+    var l = p.labels || {};
+    function tool(icon, label, press) { return h(Button, { variant: 'plain', icon: icon, iconOnly: true, 'aria-label': label, title: label, onClick: press }); }
+    return h('div', {
+      className: cx('ap-player', p.floating && 'ap-player--floating', p.className),
+      onKeyDown: function (e) { if (e.key === ' ' && e.target.tagName === 'INPUT') { e.preventDefault(); if (p.onToggle) p.onToggle(); } },
+      onPointerUp: function (e) { if (e.target.tagName === 'INPUT') e.target.blur(); }
+    },
+      tool(p.playing ? 'pause' : 'play', p.playing ? l.pause || 'Pause' : l.play || 'Play', p.onToggle),
+      h('span', { className: 'ap-player__time' }, p.atText),
+      h('div', { className: 'ap-player__place', onKeyDown: function (e) {
+        var by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+        if (!by || e.ctrlKey || e.altKey) return;
+        e.preventDefault();
+        if (p.onStep) p.onStep(by);
+      } }, h(Slider, { fill: true, 'aria-label': l.place || 'Place in the video', value: p.at || 0, max: p.length || 1, step: 0.1, valueText: p.placeText, disabled: !p.length, onChange: p.onSeek })),
+      h('span', { className: 'ap-player__time' }, p.lengthText),
+      tool(p.muted ? 'speaker-off' : 'speaker', p.muted ? l.unmute || 'Turn the sound on' : l.mute || 'Mute', p.onMute),
+      h(Slider, { 'aria-label': l.volume || 'Volume', value: p.muted ? 0 : p.volume, valueText: p.volumeText, onChange: p.onVolume }),
+      p.children,
+      tool(p.fullScreen ? 'exit-full-screen' : 'full-screen', p.fullScreen ? l.leaveFullScreen || 'Leave full screen' : l.fullScreen || 'Full screen', p.onFullScreen));
   }
 
   function Picker(p) {
@@ -2650,7 +2678,7 @@
   }
 
   window.AtelierPaper = {
-    Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
+    Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, PlayerBar: PlayerBar, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
     Badge: Badge, Status: Status, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, PropertyList: PropertyList,

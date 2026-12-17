@@ -744,24 +744,42 @@ textarea {
   max-width: var(--column-lg);
 }
 
-/* A video's frame over its button (board 254): no larger than the stage leaves. */
+/* A video over the player's bar (board 256): as large as the stage leaves. */
 .viewer__video {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: var(--space-5);
+  padding: var(--space-4);
 }
 
-.viewer__video > img {
-  min-width: 0;
+.viewer__video-picture {
+  position: relative;
+  flex: 1;
   min-height: 0;
-  max-width: 100%;
+}
+
+.viewer__video-picture > video {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+}
+
+/* Play over the still: only the button takes the pointer, the picture under it plays too. */
+.viewer__video-start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.viewer__video-start > .ap-btn {
+  pointer-events: auto;
 }
 
 .viewer__picture {
@@ -866,6 +884,24 @@ textarea {
 .viewer--full-screen .viewer__stage {
   border-radius: 0;
   background: var(--bg);
+}
+
+.viewer--full-screen .viewer__video {
+  padding: 0;
+}
+
+/* The player's bar over a video in full screen; the pointer goes with it. */
+.viewer__overlay-player {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  left: var(--space-3);
+}
+
+.viewer__no-pointer {
+  position: absolute;
+  inset: 0;
+  cursor: none;
 }
 
 .viewer__overlay-name {

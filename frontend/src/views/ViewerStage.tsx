@@ -32,7 +32,7 @@ import { RowPicture, SequenceStrip } from "./SequenceStrip";
 import { usePointer } from "./stagePointer";
 import type { OpenViewerProps } from "./Viewer";
 import { ViewerMenu } from "./ViewerMenu";
-import { VideoStill } from "./ViewerVideo";
+import { VideoStage } from "./ViewerVideo";
 import { watchSize } from "../ui/watchSize";
 
 const STRIP = 72; // height of a tile of the strip
@@ -167,10 +167,10 @@ export function FailedPicture({ row, url }: FailedPictureProps): JSX.Element {
   );
 }
 
-/** The file itself: a video's still, its picture, why the picture failed, its type when it has none, or why a file has no embedded preview. */
+/** The file itself: a video played, its picture, why the picture failed, its type when it has none, or why a file has no embedded preview. */
 function Picture({ row }: PictureProps): JSX.Element {
   if (!row) return <GridTile state="loading" height={PLAIN} />;
-  if (isVideo(row)) return <VideoStill row={row} />;
+  if (isVideo(row)) return <VideoStage row={row} />;
   const undrawn = si.undrawnOf(row);
   if (undrawn) return <Undrawn row={row} why={undrawn} />;
   if (si.hasNoPreview(row)) return <NoPreview row={row} />;

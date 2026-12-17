@@ -26,7 +26,8 @@ import (
 // holds, from the view the app keeps, or an extension's canvas component,
 // for its closed frame only. A request names a
 // file by its ID, never by a path, so the webview can reach nothing the
-// library has not listed, nor one that is hidden now. /file/ serves images and video only, and every
+// library has not listed, nor one that is hidden now. /file/ serves images and video only, a video a
+// piece at a time, and every
 // answer is sandboxed: a downloaded HTML or SVG file must never run as a page
 // of the app, where it could call the Go services. Everything else, the
 // page itself, carries the page's policy (canvas.PagePolicy): a canvas's
@@ -227,6 +228,10 @@ func (k *Core) serveFile(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if f.Kind == c.KindVideo {
+		servePieces(w, r, path)
+		return
+	}
 	// ServeFile sets the type from the extension, answers range requests and
 	// revalidates by modified time, so a changed file is never shown stale.
 	w.Header().Set("Cache-Control", "no-cache")

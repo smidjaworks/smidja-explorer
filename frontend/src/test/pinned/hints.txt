@@ -82,6 +82,8 @@ key.importHere	cs	Ctrl I
 key.importHere	en	Ctrl I
 key.middleClick	cs	Kliknutí prostředním tlačítkem
 key.middleClick	en	Middle click
+key.mute	cs	M
+key.mute	en	M
 key.navigator	cs	N
 key.navigator	en	N
 key.newFolder	cs	Ctrl Shift N
@@ -108,6 +110,8 @@ key.pinDown	cs	Ctrl Shift Šipka dolů
 key.pinDown	en	Ctrl Shift Down
 key.pinUp	cs	Ctrl Shift Šipka nahoru
 key.pinUp	en	Ctrl Shift Up
+key.play	cs	Mezerník
+key.play	en	Space
 key.queue	cs	Ctrl J
 key.queue	en	Ctrl J
 key.queueFocus	cs	F6
@@ -130,6 +134,8 @@ key.saveView	cs	Ctrl S
 key.saveView	en	Ctrl S
 key.searchField.sentence	cs	Shift Enter
 key.searchField.sentence	en	Shift Enter
+key.seek	cs	Shift Šipka vlevo, Shift Šipka vpravo
+key.seek	en	Shift Left, Shift Right
 key.settings	cs	Ctrl ,
 key.settings	en	Ctrl ,
 key.similar	cs	Shift S

@@ -5,7 +5,7 @@ chapter: Browsing
 lead: Open a picture large, step through its folder, and zoom, turn and flip it without changing the file. The panel beside it shows everything the app knows about the picture.
 version: 0.1.0
 minutes: 6
-screens: [boards 3, 31, 35, 57, 79, 81, 88, 102, 149]
+screens: [boards 3, 31, 35, 57, 79, 81, 88, 102, 149, 256]
 ---
 
 # The viewer
@@ -40,6 +40,23 @@ N: Turn the navigator on or off
 ```
 
 Hold <kbd>Ctrl</kbd> and turn the mouse wheel to zoom around the pointer. A turn is remembered for the file, and its tile in the grid is shown turned too. Flips and **Grey** are temporary. They stay on as you move from picture to picture, until you press them again. The panel's **View** part shows what you've changed, and **Reset the view** shows the picture as the file has it again.
+
+## Watch a video
+
+Double-click a video to open it in the viewer, then press **Play** or <kbd>Space</kbd>. Nothing plays until you ask for it.
+
+```keys
+Space: Play or pause
+Shift Left: 5 seconds back
+Shift Right: 5 seconds on
+M: Turn the sound off or on
+```
+
+The bar under the picture shows where you are. Drag its slider to go anywhere in the video. <kbd>Left</kbd> and <kbd>Right</kbd> still go to the previous and next file. In full screen, the bar hides after two seconds and comes back when you move the mouse or press a key.
+
+If you leave a video and open it again, it continues from the same place, until you close the app.
+
+The app plays most MP4, MOV, MKV and WebM files. For others, such as AVI and WMV, and HEVC videos from many phones, the viewer says **This video does not play here**, and **Open with the default program** opens it in your usual player. You'll also find **Open with the default program** in the menu when you right-click a picture or a video in the grid.
 
 ## Full screen and the look-only viewer
 

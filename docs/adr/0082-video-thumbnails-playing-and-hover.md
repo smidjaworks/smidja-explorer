@@ -1,6 +1,6 @@
 # 0082: Video: thumbnails, playing and hover
 
-Status: Accepted; §1, §3 and §4 are built, §2 is a proposal (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4; the rest is a proposal). Boards 253 to 255 are agreed (2026-12-16) and built. The steps are in [the plan](../design/video-implementation.md). The subtitles of a video are a file group, [0083](0083-file-groups.md).
+Status: Accepted, built (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4). Boards 253 to 256 are agreed and built. The steps are in [the plan](../design/video-implementation.md). The subtitles of a video are a file group, [0083](0083-file-groups.md).
 
 ## Context
 
@@ -21,7 +21,7 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 
 - ffmpeg 8.0.1 (the owner's, a GPL build) gave a frame at second 2 of all 14, and `ffprobe` the length and frame size of each. BtbN's LGPL build (n8.1) did the same, the previews of §3 too. Upright, very short, odd-named and cover-carrying videos gave a frame; one cut short, one of sound alone and a file that is no video failed with an error. Windows' own thumbnails did 10 of the 14: not HEVC, ProRes or FLV.
 - Where the engine played a file, it also went to second 15 and on from there when each reply held at most 256 KB. It asks for `bytes=0-`, so a server that answers in full sends the whole file. A WebVTT subtitle showed.
-- Wails on Windows keeps a whole reply in memory (`responsewriter_windows.go`), and `serveFile` uses `http.ServeFile`. Today a 4 GB video would be read into memory for that first request.
+- Wails on Windows keeps a whole reply in memory (`responsewriter_windows.go`), and `serveFile` uses `http.ServeFile`. Answered as other files are, a 4 GB video would be read into memory for that first request.
 - An LGPL build of ffmpeg is a download of about 78 MB (shared) or 170 MB (static), BtbN's builds.
 
 ## Decision
@@ -55,8 +55,9 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 
 ### 2. The viewer plays with the web engine
 
-- A `<video>` on `/file/<id>`, with the design system's own controls (a board first).
-- **`/file/` answers a video in pieces**: a range is cut to a few MB and answered 206 with its true `Content-Range`; a video asked for without a range gets its first piece the same way. This comes before any `<video>` is drawn.
+- A `<video>` on `/file/<id>`, with the design system's own controls (`PlayerBar`, board 256). No ffmpeg is needed for it. Nothing plays by itself; a video pauses when it is left or the window is hidden; its place is kept until the app closes and the level of the sound for good.
+- A double click on a video opens the viewer, as on a picture; the owner's usual player is Open with the default program in the file's menu.
+- **`/file/` answers a video in pieces**: a range is cut to 4 MB and answered 206 with its true `Content-Range`; a video asked for without a range gets its first piece the same way.
 - A file that does not open, or opens with no picture (`videoWidth` 0: HEVC, ProRes), says so and offers Open with the default program. Nothing is converted.
 
 ### 3. Hover plays a short preview
@@ -93,8 +94,10 @@ The owner, 2026-12-16: "video is a separate kind of medium".
 - Another system needs its `StartInJob` written, and a pack of its own in the catalogue; nothing else here is one system's.
 - HEVC, common from phones, gets a thumbnail but did not show a picture in the web engine.
 
-## To check before building
+## Checked in the built app, 2026-12-17
 
-- Pieces, seeking and memory in the built app's WebView2 with a file of several GB.
-- HEVC in the app's window: the test ran without one, where hardware decoding may be missing.
+Generated files on the owner's Windows 11. MP4 (H.264) of 3.7 GB and 44 minutes: opened, went to minutes 40, 1, 30 and 20 and played on from each, with the app at about 120 MB. WebM played; HEVC and AVI gave the offer of the default program.
+
+## To check
+
 - The time limit for files on a slow or sleeping drive.

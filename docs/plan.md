@@ -48,13 +48,12 @@ Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 an
 
 ### Video and file groups
 
-Asked for by the owner on 2026-12-16. Built: the thumbnails and the length of videos by ffmpeg, its optional download, Video as a medium, and the short preview on hover ([0082](adr/0082-video-thumbnails-playing-and-hover.md) §1, §3, §4; boards 253 to 255; [design/video-implementation.md](design/video-implementation.md)). Open; boards 256 (Viewer, playing), 257 (Browse, groups) and 258 (Viewer, subtitles) are proposed, to agree before any of it is built:
+Asked for by the owner on 2026-12-16. Built: the thumbnails and the length of videos by ffmpeg, its optional download, Video as a medium, the short preview on hover, and the viewer playing videos ([0082](adr/0082-video-thumbnails-playing-and-hover.md); boards 253 to 256; [design/video-implementation.md](design/video-implementation.md)). Open; boards 257 (Browse, groups) and 258 (Viewer, subtitles) are agreed:
 
 1. **Before a release**: read the patent question of the ffmpeg download (0082 §1), and check the pin's age.
-2. `/file/` answering a video in pieces, then the viewer playing videos (0082 §2). To check first in the built app: a file of several GB, and HEVC.
-3. File groups: the adapters and the file operations in place of the companions, then one tile per group, and Group as one file by hand ([0083](adr/0083-file-groups.md) §1 to §4), to agree.
-4. The subtitles of a video's group while it plays (0083 §5); needs 2 and 3.
-5. An Update of the downloaded ffmpeg when a new version of the app pins a newer one; until then Remove and Download.
+2. File groups: the adapters and the file operations in place of the companions, then one tile per group, and Group as one file by hand ([0083](adr/0083-file-groups.md) §1 to §4).
+3. The subtitles of a video's group while it plays (0083 §5); needs 2.
+4. An Update of the downloaded ffmpeg when a new version of the app pins a newer one; until then Remove and Download.
 
 ### Animated previews in the grid
 

@@ -67,7 +67,7 @@ function viewerNames({ key, ctrlKey, altKey, shiftKey }: KeyPress): string[] {
   const letter = key.length === 1 && key.toLowerCase() !== key.toUpperCase();
   const name = letter ? key.toLowerCase() : key;
   if (ctrlKey) return letter ? [] : [`ctrl+${name}`];
-  if (shiftKey && key.length > 1) return []; // Shift+Delete deletes for good in Explorer; the app has no such thing (ADR 0033)
+  if (shiftKey && key.length > 1) return [`shift+${key}`]; // never the key alone: Shift+Delete deletes for good in Explorer; the app has no such thing (ADR 0033)
   return shiftKey && letter ? [`shift+${name}`, name] : [name];
 }
 

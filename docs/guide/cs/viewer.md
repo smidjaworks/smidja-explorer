@@ -5,8 +5,8 @@ chapter: Procházení
 lead: Otevřete obrázek ve velkém, procházejte jeho složku a přibližujte, otáčejte a převracejte ho, aniž by se soubor změnil. Panel vedle ukazuje vše, co o obrázku aplikace ví.
 version: 0.1.0
 minutes: 6
-screens: [boards 3, 31, 35, 57, 79, 81, 88, 102, 149]
-translatedFrom: ac94367cf3a33cfb1132bf92821f6e341596b2f9d4df1dcdc02457c88a7eafff
+screens: [boards 3, 31, 35, 57, 79, 81, 88, 102, 149, 256]
+translatedFrom: ffe54a19027311b5ec1fb4ffc63c1e385e73ce2cce6d6046bb548501aba97e58
 ---
 
 # Prohlížeč
@@ -41,6 +41,23 @@ N: Zapnout nebo vypnout navigátor
 ```
 
 Když podržíte <kbd>Ctrl</kbd> a otočíte kolečkem myši, obrázek se přiblíží kolem ukazatele. Otočení si aplikace u souboru pamatuje a otočená se ukáže i jeho dlaždice v mřížce. Převrácení a **Odstíny šedi** jsou jen dočasné. Zůstanou zapnuté, i když přecházíte z obrázku na obrázek, dokud je znovu nestisknete. Část panelu **Zobrazení** ukazuje, co jste změnili, a **Obnovit zobrazení** vrátí obrázek do podoby, jakou má soubor.
+
+## Přehrání videa
+
+Dvojklikem otevřete video v prohlížeči a pak stiskněte **Přehrát** nebo <kbd>Space</kbd>. Samo od sebe se nic nepřehraje.
+
+```keys
+Space: Přehrát nebo pozastavit
+Shift Left: 5 sekund zpět
+Shift Right: 5 sekund vpřed
+M: Vypnout nebo zapnout zvuk
+```
+
+Lišta pod obrazem ukazuje, kde ve videu jste. Tažením jejího posuvníku se dostanete kamkoli. <kbd>Left</kbd> a <kbd>Right</kbd> dál přecházejí na předchozí a další soubor. Na celé obrazovce se lišta po dvou sekundách schová a vrátí se, když pohnete myší nebo stisknete klávesu.
+
+Když video opustíte a znovu otevřete, pokračuje od stejného místa, dokud aplikaci nezavřete.
+
+Aplikace přehraje většinu souborů MP4, MOV, MKV a WebM. U ostatních, třeba AVI a WMV a videí HEVC z mnoha telefonů, prohlížeč napíše **Toto video se tady nepřehraje** a **Otevřít ve výchozím programu** ho otevře ve vašem obvyklém přehrávači. **Otevřít ve výchozím programu** najdete i v nabídce po kliknutí pravým tlačítkem na obrázek nebo video v mřížce.
 
 ## Celá obrazovka a prohlížeč jen k prohlížení
 

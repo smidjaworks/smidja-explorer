@@ -154,6 +154,26 @@ func TestSwitchesOnUntilTurnedOffAreKept(t *testing.T) {
 	}
 }
 
+// The level of the videos' sound is full until it is moved, silence is kept
+// as any other, and one out of range is brought in.
+func TestTheVolumeOfVideos(t *testing.T) {
+	t.Parallel()
+	set := NewSettingsService(newBareCore(t))
+	got, err := set.get()
+	if err != nil || got.VideoVolume != 100 {
+		t.Fatalf("before any change: %d, %v", got.VideoVolume, err)
+	}
+	for asked, want := range map[int]int{0: 0, 40: 40, 400: 100, -3: 0} {
+		got.VideoVolume = asked
+		if err := set.Set(got); err != nil {
+			t.Fatal(err)
+		}
+		if back, _ := set.get(); back.VideoVolume != want {
+			t.Errorf("%d: read back %d, want %d", asked, back.VideoVolume, want)
+		}
+	}
+}
+
 func TestSwitchesStoredBeforeTheCardsKeepItOn(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
