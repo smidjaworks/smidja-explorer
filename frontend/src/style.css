@@ -782,6 +782,34 @@ textarea {
   pointer-events: auto;
 }
 
+/* The subtitles over the picture's foot, light on dark in either theme; a press goes to the picture. */
+.viewer__words {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: center;
+  pointer-events: none;
+}
+
+.viewer__words.is-lifted {
+  bottom: calc(var(--space-3) * 2 + var(--control) + var(--space-1) * 2);
+}
+
+.viewer__words > span {
+  padding: var(--space-05, 2px) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font: var(--type-heading);
+  font-weight: 400;
+  text-align: center;
+  white-space: pre-line;
+}
+
 .viewer__picture {
   position: absolute;
   top: 50%;

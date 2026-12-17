@@ -8737,6 +8737,12 @@ export const en = defineMessages({
   "error.extension_no_background": "This extension does not look for sources in the background",
   "error.extension_no_find": "This extension does not find sources",
   // File groups (ADR 0083, board 257)
+  "subtitles.title": "Subtitles",
+  "subtitles.off": "Off",
+  "help.subtitles": "Subtitles of a video off, on",
+  "settings.viewer.part.group": "Files in this group",
+  "settings.viewer.note.group": "Files shown as one, such as a video and its subtitles",
+  "toast.subtitlesFailed": 'The subtitles "{name}" cannot be read',
   "group.title": "Files in this group",
   "group.close": "Close the files of the group",
   "group.reading": "Reading the group…",

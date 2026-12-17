@@ -1,7 +1,12 @@
 package app
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 
 	"reflib/internal/api"
@@ -217,5 +222,37 @@ func TestGroupsByHand(t *testing.T) {
 	must(t, r.core.Lib.SetLibrary(tctx, c.DirID(r.dir), false))
 	if err := r.groups.Make(tctx, notes, []int64{film}); reason(err) != api.ReasonGroupBad {
 		t.Errorf("outside the library: %v", err)
+	}
+}
+
+func TestASubtitleIsServedAsWebVTT(t *testing.T) {
+	t.Parallel()
+	r := newGroupRig(t)
+	putFiles(t, r.root, map[string]string{
+		"film.cs.srt": "1\n00:00:01,000 --> 00:00:02,000\nk\xf9\xf2\n", // kůň as Windows saved it
+		"film.mp4":    "film",
+		"notes.srt":   "nothing",
+	})
+	_, err := browse.NewNavService(r.core.Browser).Open(tctx, r.root)
+	must(t, err)
+	h := r.core.Routes(http.NotFoundHandler())
+	get := func(name string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, api.RouteSubtitle+strconv.FormatInt(r.id(name), 10)+"?lang=en", nil))
+		return rec
+	}
+	got := get("film.cs.srt")
+	if got.Code != 200 || !strings.HasPrefix(got.Header().Get("Content-Type"), "text/vtt") {
+		t.Errorf("subtitles: %d %v", got.Code, got.Header())
+	}
+	testkit.Same(t, "as WebVTT", got.Body.String(), "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nkůň\n")
+	for _, name := range []string{"film.mp4", "notes.txt", "notes.srt"} {
+		if code := get(name).Code; code != http.StatusUnsupportedMediaType {
+			t.Errorf("%s: got %d, want 415", name, code)
+		}
+	}
+	must(t, os.Remove(filepath.Join(r.root, "film.en.srt")))
+	if code := get("film.en.srt").Code; code != http.StatusNotFound {
+		t.Errorf("gone: got %d, want 404", code)
 	}
 }

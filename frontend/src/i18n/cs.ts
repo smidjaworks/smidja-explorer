@@ -10872,6 +10872,12 @@ export const cs = defineLanguage({
   "error.extension_no_background": "Toto rozšíření nehledá zdroje na pozadí",
   "error.extension_no_find": "Toto rozšíření nehledá zdroje",
   // Skupiny souborů (ADR 0083, board 257)
+  "subtitles.title": "Titulky",
+  "subtitles.off": "Vypnuto",
+  "help.subtitles": "Vypnout, zapnout titulky videa",
+  "settings.viewer.part.group": "Soubory v této skupině",
+  "settings.viewer.note.group": "Soubory zobrazené jako jeden, například video a jeho titulky",
+  "toast.subtitlesFailed": "Titulky „{name}“ nejdou přečíst",
   "group.title": "Soubory v této skupině",
   "group.close": "Zavřít soubory skupiny",
   "group.reading": "Načítání skupiny…",

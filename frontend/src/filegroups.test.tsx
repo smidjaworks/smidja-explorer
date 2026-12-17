@@ -133,10 +133,12 @@ describe("grouping by hand", () => {
 
 describe("the labels of subtitles", () => {
   it("name a language, and keep what follows it and what is none", async () => {
-    const { labelText } = await import("./views/FileGroups");
-    expect(labelText("en")).toBe("English");
-    expect(labelText("cs.forced")).toBe("Czech forced");
-    expect(labelText("commentary")).toBe("commentary");
+    const { partName, languageOf } = await import("./grouptext");
+    expect(partName("en")).toBe("English");
+    expect(partName("cs.forced")).toBe("Czech forced");
+    expect(partName("commentary")).toBe("commentary");
+    expect(partName("sdh")).toBe("sdh");
+    expect(["en.forced", "eng", "pt-BR", "sdh", "commentary", ""].map(languageOf)).toEqual(["en", "en", "pt-br", "", "", ""]);
   });
 });
 

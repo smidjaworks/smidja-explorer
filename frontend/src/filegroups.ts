@@ -9,6 +9,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as boot from "./boot";
 import { takesImport } from "./folderimport";
+import { fileRead } from "./fileread";
 import { latest } from "./latest";
 import * as problem from "./problem";
 import * as rows from "./rows";
@@ -105,6 +106,25 @@ export const openFile = (file: number): Promise<void> => attempt(() => api.openE
 export async function ungroup(files: readonly number[]): Promise<void> {
   close();
   await attempt(() => api.ungroupFiles(files));
+}
+
+// ---- the file the viewer shows ----
+
+const reader = fileRead((id) => api.groupOfFile(id), problem.complain);
+
+/** The group of the file the viewer shows (board 258); its data null for a file in none. */
+export const shown = reader.shown;
+
+/** Reads it for the file shown now. */
+export const read = (id: number): void => void reader.read(id);
+
+/** The viewer closed. */
+export const forget = (): void => reader.forget();
+
+/** Reads it again when files changed on disk or groups were made or ended. Returns the call that stops it. */
+export function listen(): () => void {
+  const stops = [api.onFilesReset(() => void reader.again()), api.onDirsChanged(() => void reader.again())];
+  return () => stops.forEach((stop) => stop());
 }
 
 // ---- by hand ----

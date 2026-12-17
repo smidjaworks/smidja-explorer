@@ -65,6 +65,12 @@ type Settings struct {
 	// VideoVolume is how loud the viewer plays videos, 0 to 100 (board 256):
 	// the slider of the last one, 100 until it is moved.
 	VideoVolume int `json:"videoVolume"`
+	// SubtitleLanguage is the language of the subtitles chosen last, as their
+	// file's name says it ("en"), which the next film starts with (board
+	// 258); "" until one is chosen, when the app's own counts.
+	SubtitleLanguage string `json:"subtitleLanguage"`
+	// SubtitlesOff says Off was chosen last: films start without subtitles.
+	SubtitlesOff bool `json:"subtitlesOff"`
 	// SuggestedSequences shows a suggested sequence's step on the tiles
 	// too, not only a confirmed one's (ADR 0061, board 117 D5). Off until
 	// the owner turns it on.
@@ -279,6 +285,7 @@ type Panel struct {
 	Location     bool     `json:"location"`
 	Faces        bool     `json:"faces"`
 	FaceBoxes    bool     `json:"faceBoxes"`
+	Group        bool     `json:"group"`
 	Order        []string `json:"order"`
 	Hidden       []string `json:"hidden"`
 	Extensions   []string `json:"extensions"`
