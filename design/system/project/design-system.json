@@ -24,5 +24,5 @@
   "docs": {
     "sections": []
   },
-  "lastChange": {"by": "Claude", "at": "2026-12-17T09:00:00Z", "via": "Claude Code", "note": "Strip: its tiles space-1 apart instead of space-2, whatever the Spacing in the grids, and space-1 of room around them, so the edge of the one shown and the focus ring are drawn whole."}
+  "lastChange": {"by": "Claude", "at": "2026-12-17T09:00:00Z", "via": "Claude Code", "note": "PlayerBar, new: the controls of a video in the viewer (board 256), under the picture or floating over it in full screen. Three icons: speaker, speaker-off, subtitles."}
 }

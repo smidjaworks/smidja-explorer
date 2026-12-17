@@ -218,8 +218,11 @@ export function durationIn(ms: number, kind: DurationKind, words: DurationWords)
 }
 
 /** How long a video plays, as a player writes it: "0:08", "1:24", "1:02:45"; hours only when there are any, and never "0:00". */
-export function lengthIn(ms: number): string {
-  const all = Math.max(1, Math.round(ms / SECOND));
+export const lengthIn = (ms: number): string => placeIn(Math.max(SECOND, Math.round(ms / SECOND) * SECOND));
+
+/** A place in a video, as a player writes it: the whole seconds gone, "0:00" at its start. */
+export function placeIn(ms: number): string {
+  const all = Math.max(0, Math.floor(ms / SECOND));
   const two = (n: number): string => String(n).padStart(2, "0");
   const hours = Math.floor(all / 3600);
   const minutes = Math.floor(all / 60) % 60;

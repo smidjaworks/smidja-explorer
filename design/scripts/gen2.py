@@ -82,6 +82,11 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-slider--fill input{flex:1;width:auto;min-width:0}
 .ap-slider input:disabled{accent-color:$line;cursor:default}
 
+.ap-player{display:flex;align-items:center;gap:$sthree;box-sizing:border-box;width:100%;padding:$sone $stwo;border-radius:$rmd;background:$raised}
+.ap-player--floating{background:$panel;box-shadow:$sfloat}
+.ap-player__place{display:flex;flex:1;min-width:0}
+.ap-player__time{flex:none;font-family:$mono;font-size:12px;font-variant-numeric:tabular-nums}
+
 .ap-picker{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;box-sizing:border-box;height:$ctl;padding:0 10px;border:0;border-radius:$rsm;background:$raised;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-picker--fill{display:flex;width:100%;box-sizing:border-box}
 .ap-picker--fill .ap-picker__value{flex:1;text-align:left}
@@ -1091,7 +1096,7 @@ ICON_NAMES = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-rig
               'plus', 'pause', 'play', 'lock', 'tag', 'image', 'trash',
               'pin', 'star', 'heart', 'heart-filled', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
               'book', 'flag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers',
-              'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen', 'alert', 'file',
+              'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'speaker', 'speaker-off', 'subtitles', 'full-screen', 'exit-full-screen', 'alert', 'file',
               'find-similar', 'mask', 'target', 'info', 'minimise', 'maximise', 'restore', 'dimensions', 'help', 'menu', 'external',
               'extension', 'shield', 'key', 'refresh', 'more', 'terminal']
 PIN_ICONS = ['folder', 'star', 'heart', 'bookmark', 'pin', 'image', 'images', 'palette', 'brush', 'pencil', 'user', 'users',
@@ -1471,6 +1476,32 @@ add("Slider", "Inputs", 150, [
     ["96px wide, in `accent`; with `fill` it takes the width it is given (a form's slider with its value beside it, board 198). The label sits to the left in `mute`. Disabled, the track is in `line`.",
      "Use only where the exact number does not matter. For a number that matters, use a Field.",
      "Over a few fixed steps, such as the tile sizes of the browser's toolbar (board 66), it runs over their indices and says the step in words with `valueText`; the keys that step the same value (Ctrl+ and Ctrl−) move it too."])
+
+add("PlayerBar", "Actions", 170, [
+    ("playing", "boolean", "Pause in place of Play."),
+    ("at", "number", "The place, in seconds."),
+    ("length", "number", "How long the video is, in seconds; the place's slider is disabled while it is 0."),
+    ("atText", "string", "The place as the language writes it, `3:42`, before the slider, in mono."),
+    ("lengthText", "string", "The length, `24:10`, after it."),
+    ("placeText", "string", "The place for a screen reader, `3:42 of 24:10`."),
+    ("volume", "number", "The sound's level, 0 to 100."),
+    ("volumeText", "string", "The level in words, `80 %`."),
+    ("muted", "boolean", "The sound is off: the speaker crossed, its slider at 0."),
+    ("fullScreen", "boolean", "The button leaves full screen."),
+    ("floating", "boolean", "Over the picture, in full screen: on `panel`, lifted as a Menu is. Else it lies on `raised` under the picture."),
+    ("labels", "{ play: string; pause: string; mute: string; unmute: string; fullScreen: string; leaveFullScreen: string; place: string; volume: string }", "The buttons' tooltips, each with its key, and the names of the two sliders."),
+    ("onToggle", "() => void", "Play or Pause, also Space on a slider."),
+    ("onSeek", "(to: number) => void", "Called while the place is dragged, with the second it asks for."),
+    ("onStep", "(by: -1 | 1) => void", "An arrow key on the place's slider: a step back or on, as the screen's own key for it."),
+    ("onMute", "() => void", ""),
+    ("onVolume", "(to: number) => void", ""),
+    ("onFullScreen", "() => void", ""),
+    ("children", "ReactNode", "Between the sound and full screen: the subtitles' MenuButton (board 258)."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,width:640}},h(A.PlayerBar,{playing:true,at:222,length:1450,atText:'3:42',lengthText:'24:10',placeText:'3:42 of 24:10',volume:80,volumeText:'80 %'}),h(A.PlayerBar,{floating:true,fullScreen:true,muted:true,at:0,length:84,atText:'0:00',lengthText:'1:24',placeText:'0:00 of 1:24',volume:80,volumeText:'80 %'}))""",
+    "The controls of a video: Play or Pause, the place between its two times, the sound, full screen (board 256).",
+    ["One bar under the picture as wide as the stage; `floating` over the picture's foot in full screen, where it goes after 2 seconds without the pointer or a key.",
+     "The bar keeps nothing: the place, the level and what plays come from the parent, which hears what is asked.",
+     "A slider let go by the pointer gives the focus back, so the arrow keys are the screen's again."])
 
 add("IconPicker", "Inputs", 250, [
     ("icons", "IconName[]", "The icons to choose from, six to a row."),
@@ -2784,11 +2815,11 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Eighty-seven coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Eighty-eight coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
-| Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton, PlayButton |
+| Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton, PlayButton, PlayerBar |
 | Inputs | Field, Picker, Chooser, IconPicker, Slider, Chip, PermissionList, SettingRow |
 | Navigation | TitleBar, Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
 | Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, FeatureTiles, ScrollStory (retired), TryDemo, BlockFrame, ImageMap, Chart, Sparkline, LayoutMap, CanvasFrame, TrustMark, ExtensionIcon, ExtensionCard |

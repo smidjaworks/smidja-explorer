@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 960px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: 2026-12-16: enable to view video with srts as one file, not as multiple; group some files into one in our app, generic, videos are one of the adapters; build all features -->
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-16: the subtitles of a film&#x27;s group while it plays (ADR 0083 §5), to agree" style="display: flex">Proposed</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-16: the subtitles of a film&#x27;s group while it plays (ADR 0083 §5), agreed" style="display: flex">Proposed</x-import>
 </div>
 
 <div style="display: flex; gap: 12px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: none"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 A film with its subtitles: one file, the words over the picture</span>
@@ -26,11 +26,8 @@ body{margin:0}
 </x-import>
 <div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="flex: 1; min-height: 0; display: flex; gap: 8px"><div style="flex: 1; min-width: 0; display: flex"><div style="flex: 1; min-height: 0; min-width: 0; box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><div style="position: relative; width: 1000px; height: 562px; flex: none; overflow: hidden"><img src="/_blob/8491767e1aad6ba4e2827cf32e32d720" alt="A frame of the video" style="display: block; width: 100%; height: 100%; object-fit: cover"><div style="position: absolute; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center"><span style="padding: 2px 8px; border-radius: 6px; background: #151515; color: #ffffff; font-size: 20px; line-height: 28px">The boats come in before the light goes.</span></div>
 </div>
-<div style="width: 1000px"><div style="box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 4px 8px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pause" icon-only="{{yes}}" aria-label="Pause (Space)" title="Pause (Space)" style="display: inline-flex; flex: none"></x-import>
-<span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-variant-numeric: tabular-nums">3:42</span><x-import component-from-global-scope="AtelierPaper.Slider" aria-label="Place in the video" value="{{v1}}" max="{{v2}}" fill="{{yes}}" value-text="3:42 of 24:10" style="display: block; flex: 1; min-width: 0"></x-import>
-<span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-variant-numeric: tabular-nums">24:10</span><span role="img" aria-label="Mute (M)" title="Mute (M)" style="display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6v4h2.5L8.5 13V3L5 6H2.5M11 5.8a3 3 0 0 1 0 4.4M12.8 4a5.5 5.5 0 0 1 0 8"/></svg></span><x-import component-from-global-scope="AtelierPaper.Slider" aria-label="Volume" value="{{v3}}" value-text="80 %" style="display: block; flex: none"></x-import>
-<span role="img" aria-label="Subtitles (C)" title="Subtitles (C)" style="display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5h12v9H2zM4.5 7.5h3M9.5 7.5h2M4.5 10h2M8.5 10h3"/></svg></span><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="full-screen" icon-only="{{yes}}" aria-label="Full screen (F11)" title="Full screen (F11)" style="display: inline-flex; flex: none"></x-import>
-</div>
+<div style="width: 1000px"><x-import component-from-global-scope="AtelierPaper.PlayerBar" playing="{{yes}}" at="{{v1}}" length="{{v2}}" at-text="3:42" length-text="24:10" place-text="3:42 of 24:10" volume="{{v3}}" volume-text="80 %" style="display: block; width: 100%"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="subtitles" icon-only="{{yes}}" aria-label="Subtitles (C)" title="Subtitles (C)" style="display: inline-flex; flex: none"></x-import>
+</x-import>
 </div>
 </div>
 </div>
@@ -80,8 +77,8 @@ const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name
 const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
 return {
 yes: true,
-v1: 15,
-v2: 100,
+v1: 222,
+v2: 1450,
 v3: 80,
 v4: [{"label": "Name", "value": "harbour_film.mp4"}, {"label": "Kind", "value": "MP4 video"}, {"label": "Length", "value": "24:10"}, {"label": "Dimensions", "value": "1,920 × 1,080"}, {"label": "Size", "value": "1.2 GB"}],
 v5: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],

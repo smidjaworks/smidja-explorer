@@ -1,0 +1,31 @@
+The controls of a video: Play or Pause, the place between its two times, the sound, full screen (board 256).
+
+- One bar under the picture as wide as the stage; `floating` over the picture's foot in full screen, where it goes after 2 seconds without the pointer or a key.
+- The bar keeps nothing: the place, the level and what plays come from the parent, which hears what is asked.
+- A slider let go by the pointer gives the focus back, so the arrow keys are the screen's again.
+
+## Props
+
+| Prop           | Type                                                                                                                                        | Notes                                                                                                          |
+|----------------|---------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| `playing`      | `boolean`                                                                                                                                   | Pause in place of Play.                                                                                        |
+| `at`           | `number`                                                                                                                                    | The place, in seconds.                                                                                         |
+| `length`       | `number`                                                                                                                                    | How long the video is, in seconds; the place's slider is disabled while it is 0.                               |
+| `atText`       | `string`                                                                                                                                    | The place as the language writes it, `3:42`, before the slider, in mono.                                       |
+| `lengthText`   | `string`                                                                                                                                    | The length, `24:10`, after it.                                                                                 |
+| `placeText`    | `string`                                                                                                                                    | The place for a screen reader, `3:42 of 24:10`.                                                                |
+| `volume`       | `number`                                                                                                                                    | The sound's level, 0 to 100.                                                                                   |
+| `volumeText`   | `string`                                                                                                                                    | The level in words, `80 %`.                                                                                    |
+| `muted`        | `boolean`                                                                                                                                   | The sound is off: the speaker crossed, its slider at 0.                                                        |
+| `fullScreen`   | `boolean`                                                                                                                                   | The button leaves full screen.                                                                                 |
+| `floating`     | `boolean`                                                                                                                                   | Over the picture, in full screen: on `panel`, lifted as a Menu is. Else it lies on `raised` under the picture. |
+| `labels`       | `{ play: string; pause: string; mute: string; unmute: string; fullScreen: string; leaveFullScreen: string; place: string; volume: string }` | The buttons' tooltips, each with its key, and the names of the two sliders.                                    |
+| `onToggle`     | `() => void`                                                                                                                                | Play or Pause, also Space on a slider.                                                                         |
+| `onSeek`       | `(to: number) => void`                                                                                                                      | Called while the place is dragged, with the second it asks for.                                                |
+| `onStep`       | `(by: -1 \| 1) => void`                                                                                                                     | An arrow key on the place's slider: a step back or on, as the screen's own key for it.                         |
+| `onMute`       | `() => void`                                                                                                                                |                                                                                                                |
+| `onVolume`     | `(to: number) => void`                                                                                                                      |                                                                                                                |
+| `onFullScreen` | `() => void`                                                                                                                                |                                                                                                                |
+| `children`     | `ReactNode`                                                                                                                                 | Between the sound and full screen: the subtitles' MenuButton (board 258).                                      |
+
+Mount it as `AtelierPaper.PlayerBar`.

@@ -18,18 +18,14 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1180px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: 2026-12-16: enable to view video with srts as one file, not as multiple; group some files into one in our app, generic, videos are one of the adapters; build all features -->
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-16: playing a video in the viewer (ADR 0082 §2), to agree" style="display: flex">Proposed</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-16: playing a video in the viewer (ADR 0082 §2), agreed and built 2026-12-17" style="display: flex">Proposed</x-import>
 </div>
 
 <div style="display: flex; gap: 12px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: none"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Playing: the bar under the picture, the place in the video in the middle</span>
 <div style="position: relative; width: 1440px; height: 860px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v7}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v6}}" style="display: flex"></x-import>
 </x-import>
 <div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="flex: 1; min-height: 0; display: flex; gap: 8px"><div style="flex: 1; min-width: 0; display: flex"><div style="flex: 1; min-height: 0; min-width: 0; box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><div style="position: relative; width: 1000px; height: 562px; flex: none; overflow: hidden"><img src="/_blob/8491767e1aad6ba4e2827cf32e32d720" alt="A frame of the video" style="display: block; width: 100%; height: 100%; object-fit: cover"></div>
-<div style="width: 1000px"><div style="box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 4px 8px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pause" icon-only="{{yes}}" aria-label="Pause (Space)" title="Pause (Space)" style="display: inline-flex; flex: none"></x-import>
-<span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-variant-numeric: tabular-nums">3:42</span><x-import component-from-global-scope="AtelierPaper.Slider" aria-label="Place in the video" value="{{v1}}" max="{{v2}}" fill="{{yes}}" value-text="3:42 of 24:10" style="display: block; flex: 1; min-width: 0"></x-import>
-<span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-variant-numeric: tabular-nums">24:10</span><span role="img" aria-label="Mute (M)" title="Mute (M)" style="display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6v4h2.5L8.5 13V3L5 6H2.5M11 5.8a3 3 0 0 1 0 4.4M12.8 4a5.5 5.5 0 0 1 0 8"/></svg></span><x-import component-from-global-scope="AtelierPaper.Slider" aria-label="Volume" value="{{v3}}" value-text="80 %" style="display: block; flex: none"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="full-screen" icon-only="{{yes}}" aria-label="Full screen (F11)" title="Full screen (F11)" style="display: inline-flex; flex: none"></x-import>
-</div>
+<div style="width: 1000px"><x-import component-from-global-scope="AtelierPaper.PlayerBar" playing="{{yes}}" at="{{v1}}" length="{{v2}}" at-text="3:42" length-text="24:10" place-text="3:42 of 24:10" volume="{{v3}}" volume-text="80 %" style="display: block; width: 100%"></x-import>
 </div>
 </div>
 </div>
@@ -50,11 +46,7 @@ body{margin:0}
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Nothing plays by itself. Space or a click on the picture plays and pauses.</span>
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Full screen: the bar over the picture</span>
-<div style="display: flex; flex-direction: column; gap: 8px"><div style=""><div style="position: relative; width: 420px; height: 236px; flex: none; overflow: hidden"><img src="/_blob/8491767e1aad6ba4e2827cf32e32d720" alt="A frame of the video" style="display: block; width: 100%; height: 100%; object-fit: cover"><div style="position: absolute; left: 8px; right: 8px; bottom: 8px"><div style="box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 4px 8px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pause" icon-only="{{yes}}" aria-label="Pause (Space)" title="Pause (Space)" style="display: inline-flex; flex: none"></x-import>
-<span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-variant-numeric: tabular-nums">3:42</span><x-import component-from-global-scope="AtelierPaper.Slider" aria-label="Place in the video" value="{{v8}}" max="{{v9}}" fill="{{yes}}" value-text="3:42 of 24:10" style="display: block; flex: 1; min-width: 0"></x-import>
-<span style="font-family: 'Geist Mono', monospace; font-size: 12px; font-variant-numeric: tabular-nums">24:10</span><span role="img" aria-label="Mute (M)" title="Mute (M)" style="display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6v4h2.5L8.5 13V3L5 6H2.5M11 5.8a3 3 0 0 1 0 4.4M12.8 4a5.5 5.5 0 0 1 0 8"/></svg></span><x-import component-from-global-scope="AtelierPaper.Slider" aria-label="Volume" value="{{v10}}" value-text="80 %" style="display: block; flex: none"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="full-screen" icon-only="{{yes}}" aria-label="Full screen (F11)" title="Full screen (F11)" style="display: inline-flex; flex: none"></x-import>
-</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style=""><div style="position: relative; width: 420px; height: 236px; flex: none; overflow: hidden"><img src="/_blob/8491767e1aad6ba4e2827cf32e32d720" alt="A frame of the video" style="display: block; width: 100%; height: 100%; object-fit: cover"><div style="position: absolute; left: 8px; right: 8px; bottom: 8px"><x-import component-from-global-scope="AtelierPaper.PlayerBar" playing="{{yes}}" at="{{v8}}" length="{{v9}}" at-text="3:42" length-text="24:10" place-text="3:42 of 24:10" volume="{{v10}}" volume-text="80 %" floating="{{yes}}" full-screen="{{yes}}" style="display: block; width: 100%"></x-import>
 </div>
 </div>
 </div>
@@ -97,14 +89,14 @@ body{margin:0}
 </div>
 <div style="flex: 1; min-width: 0"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Play as soon as it is opened? <span style="font-weight: 600">Recommended:</span> no. The app plays nothing by itself, and paging through a folder with the arrow keys would start the sound of each.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> A double click on a video in the grid: the viewer or your usual player? <span style="font-weight: 600">Recommended:</span> the viewer, as for a picture. Today it opens your usual player; that stays in the file's menu, as Open with the default program. It changes what you are used to, so it needs your word.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> A double click on a video in the grid: the viewer or your usual player? <span style="font-weight: 600">Recommended:</span> the viewer, as for a picture. Your usual player is in the file's menu, as Open with the default program.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Left and Right: seek, as video players do, or page, as the viewer does? <span style="font-weight: 600">Recommended:</span> page, with Shift to seek. They mean the same on every file that way.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Go on from where you stopped the last time, after the app was closed? <span style="font-weight: 600">Recommended:</span> not now. It needs a place to keep it for each video; say so if you want it.</span>
 </div>
 </div>
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The bar is a new part of the design system, PlayerBar, made of Button, Slider and the two new icons speaker and subtitles. It is added to the system once this board is agreed.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The bar is the system's PlayerBar: two Sliders and Buttons, with the icons speaker, speaker-off and subtitles.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> A video is read in pieces, so one of several GB starts at once and the slider reaches any place in it.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> The sound's level is kept for the next video, and the place in a video until the app closes.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Leaving the file, the tab or the viewer pauses it. Two videos never play at once.</span>
@@ -127,15 +119,15 @@ const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name
 const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
 return {
 yes: true,
-v1: 15,
-v2: 100,
+v1: 222,
+v2: 1450,
 v3: 80,
 v4: [{"label": "Name", "value": "harbour_film.mp4"}, {"label": "Kind", "value": "MP4 video"}, {"label": "Length", "value": "24:10"}, {"label": "Dimensions", "value": "1,920 × 1,080"}, {"label": "Size", "value": "1.2 GB"}],
 v5: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
 v6: ["Review", "Queue"],
 v7: el("Tabs", {"fit": "shrink", "items": ["Refs"], "value": "Refs", "aria-label": "Open tabs"}),
-v8: 15,
-v9: 100,
+v8: 222,
+v9: 1450,
 v10: 80,
 };
 }

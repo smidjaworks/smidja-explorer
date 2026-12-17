@@ -25,6 +25,7 @@ import { menuState } from "./menus";
 import * as meta from "./metadata";
 import * as nsfw from "./nsfw";
 import * as parts from "./panelparts";
+import * as player from "./player";
 import * as sel from "./selection";
 import * as seq from "./sequences";
 import * as s from "./state";
@@ -585,6 +586,10 @@ handle("viewer", {
   nsfw: changing(toggleNsfw),
   similar: changing(findSimilar),
   palette: changing(likePalette),
+  play: { run: player.toggle, enabled: player.ready },
+  seekBack: { run: () => player.seekBy(-1), enabled: player.ready },
+  seekOn: { run: () => player.seekBy(1), enabled: player.ready },
+  mute: { run: player.toggleMute, enabled: player.ready },
   tagPicture: changing(useAsTagPicture),
 });
 

@@ -34,12 +34,19 @@ const (
 	keyDateGroups   = "dateGroups"
 	keyPlayAnims    = "playAnimations"
 	keyPlayVideos   = "playVideos"
+	keyVideoVolume  = "videoVolume"
 	keySuggestedSeq = "suggestedSequences"
 	keyFoldSeq      = "foldSequences"
 )
 
 // themes are the themes the settings offer; the first is the default.
 var themes = []string{"system", "paper", "graphite"}
+
+// fullVolume is the loudest a video plays, in per cent of the system's own
+// level, and how loud one plays until the owner moves the slider.
+const fullVolume = 100
+
+func volumeOf(v int) int { return min(max(v, 0), fullVolume) }
 
 // isTheme says whether the settings offer a theme.
 func isTheme(v string) bool { return slices.Contains(themes, v) }
@@ -95,6 +102,11 @@ func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 		func() (err error) { s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); return err },
 		func() (err error) { s.PlayAnimations, err = readSettingOr(ctx, k.Lib, keyPlayAnims, true); return err },
 		func() (err error) { s.PlayVideos, err = readSettingOr(ctx, k.Lib, keyPlayVideos, true); return err },
+		func() (err error) {
+			s.VideoVolume, err = readSettingOr(ctx, k.Lib, keyVideoVolume, fullVolume)
+			s.VideoVolume = volumeOf(s.VideoVolume)
+			return err
+		},
 		func() (err error) {
 			s.SuggestedSequences, err = readSetting[bool](ctx, k.Lib, keySuggestedSeq)
 			return err
@@ -263,6 +275,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.Put(ctx, keyDateGroups, next.DateGroups) },
 		func() error { return k.Put(ctx, keyPlayAnims, next.PlayAnimations) },
 		func() error { return k.Put(ctx, keyPlayVideos, next.PlayVideos) },
+		func() error { return k.Put(ctx, keyVideoVolume, volumeOf(next.VideoVolume)) },
 		func() error { return k.Put(ctx, keySuggestedSeq, next.SuggestedSequences) },
 		func() error { return k.Put(ctx, keyFetchDropped, next.FetchDropped) },
 		func() error { return k.putFoldSequences(ctx, next.FoldSequences) },
