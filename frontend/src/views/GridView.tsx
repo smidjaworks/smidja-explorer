@@ -574,7 +574,6 @@ export function FileTile({
       />
     );
   }
-  const why = reason === undefined ? {} : { reason };
   const src = hasNoPreview(r) ? undefined : pictureUrl(r, failedPictures.value, wantsLargeAt(height));
   if (src !== undefined) {
     const tile = {
@@ -600,7 +599,7 @@ export function FileTile({
       title={plainTitle(r)}
       {...nsfwBadge(r, undefined)}
       {...stackOf(r)}
-      {...why}
+      {...(reason === undefined ? {} : { reason })}
       {...iconed}
       {...named}
       {...heart}

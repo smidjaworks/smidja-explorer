@@ -1807,6 +1807,7 @@ textarea {
   top: 100%;
   left: 0;
   z-index: var(--layer-float);
+  box-sizing: border-box;
   width: max-content;
   max-width: 100%;
   margin: var(--space-1) 0 0;
