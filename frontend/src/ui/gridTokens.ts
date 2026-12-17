@@ -5,7 +5,7 @@
 export const GRID_SPACING = {
   "grid-gap": { comfortable: 12, compact: 4 },
   "tile-gap": { comfortable: 6, compact: 2 },
-  "under-name": { comfortable: 12, compact: 4 },
+  "under-name": { comfortable: 16, compact: 4 },
   "name-leading": { comfortable: 20, compact: 16 },
   "tile-lines": { comfortable: 2, compact: 1 },
 } as const;

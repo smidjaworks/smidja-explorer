@@ -18,7 +18,7 @@ describe("gridspacing", () => {
     const { spacing } = await started();
     expect(spacing.spacing.value).toBe("comfortable");
     expect([spacing.underName(), spacing.gridGap(), spacing.nameLine(), spacing.nameAlone()]).toEqual([
-      12,
+      16,
       12,
       26,
       false,

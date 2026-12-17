@@ -24,5 +24,5 @@
   "docs": {
     "sections": []
   },
-  "lastChange": {"by": "Claude", "at": "2026-12-17T10:00:00Z", "via": "Claude Code", "note": "GridTile takes tags: the file's tags as chips on the foot of its picture, beside the badge, so a grid's rows are as close with tags as without; the token tag-lines is gone (board 154, D6). Strip is back as it was: its tiles space-2 apart."}
+  "lastChange": {"by": "Claude", "at": "2026-12-17T11:00:00Z", "via": "Claude Code", "note": "The token under-name is 16px in Comfortable, from 12px: a little more space between the rows of a picture grid (board 154)."}
 }
