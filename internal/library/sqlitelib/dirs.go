@@ -266,7 +266,7 @@ func (l *Library) DirByPath(ctx context.Context, path string) (c.Dir, error) {
 }
 
 // FileCounts counts the files directly in each folder with one grouped read.
-func (l *Library) FileCounts(ctx context.Context, dirs []c.DirID, showHidden bool, nsfw c.NsfwChoice) (map[c.DirID]int, error) {
+func (l *Library) FileCounts(ctx context.Context, dirs []c.DirID, showHidden, fold bool, nsfw c.NsfwChoice) (map[c.DirID]int, error) {
 	out := map[c.DirID]int{}
 	if len(dirs) == 0 {
 		return out, nil
@@ -281,7 +281,7 @@ func (l *Library) FileCounts(ctx context.Context, dirs []c.DirID, showHidden boo
 	if !showHidden {
 		q = q.Where("NOT f.hidden")
 	}
-	q = takesNsfw(q, nsfw)
+	q = takesNsfw(byGroups(q, c.Query{FoldGroups: fold, ShowHidden: showHidden}), nsfw)
 	if err := q.Scan(ctx, &rows); err != nil {
 		return nil, err
 	}

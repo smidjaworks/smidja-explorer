@@ -194,10 +194,11 @@ func (l *Library) confirmedTags(file c.FileID) []c.Tag {
 
 // matchesWords says whether a file matches every word of a query: one not
 // negated in its name, as any part of it, or in its row; a negated one in
-// neither. The caller holds mu.
-func (l *Library) matchesWords(f *c.File, words []c.SearchWord) bool {
+// neither. With fold the names of its parts count as its own. The caller
+// holds mu.
+func (l *Library) matchesWords(f *c.File, words []c.SearchWord, fold bool) bool {
 	for _, w := range words {
-		if l.hasWord(f, w) == w.Negated {
+		if (l.hasWord(f, w) || fold && l.inPartName(f.ID, w.Text)) == w.Negated {
 			return false
 		}
 	}

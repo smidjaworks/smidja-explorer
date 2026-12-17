@@ -46,6 +46,7 @@ var writeAreas = map[string]c.Area{
 	"SetFileAside": aF, "MoveDir": aF, "SetLibrary": aF, "SetExcluded": aF, "SetDirHidden": aF,
 	"MarkDirsMissing": aF, "MarkGone": aF, "PruneVisited": aF, "ClaimNew": aF, "AttachFile": aF, "ResolveIdentityChoice": aF,
 	"PurgeDeleted": aF, "SetDirsNsfw": aF, "SetKindByExtension": aF,
+	"SetFoundGroups": aF, "GroupFiles": aF, "Ungroup": aF,
 	// tags, suggestions, review; the four that can put the tag NSFW on a file
 	// or take it off mark the files too when they do (ADR 0079)
 	"SetState": aT | aS, "TakeOff": aT | aS, "SettleTags": aT | aS | aR, "MergeTags": aT | aS | aR,
@@ -114,7 +115,7 @@ var reads = []string{
 	"UnhashedTwins", "Views", "Palettes", "CountPalettesIn", "Unpaletted", "CountUnpaletted", "PalettesLike",
 	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceNotPairs", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "ConfirmedSequences", "SequenceLabels",
 	"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagsSaidByFace", "TagFaces", "FileTagFaces", "FacesApart", "FacesHidden", "FaceMarks", "FaceMarkFiles", "CountDescribeLeft", "EvidenceFiles",
-	"Extension", "Extensions", "ExtensionResultsFor", "NsfwTag", "NsfwDirs", "NsfwOf", "NsfwAt", "NsfwTwins",
+	"Extension", "Extensions", "ExtensionResultsFor", "NsfwTag", "NsfwDirs", "NsfwOf", "NsfwAt", "NsfwTwins", "FileGroups",
 }
 
 // A new method of the Library is a write in the table or a read, so a new
@@ -218,6 +219,17 @@ func (s *marksSeed) dir(t *testing.T, l Store) (c.DirID, c.FileID) {
 	return d.ID, id
 }
 
+// group makes two new files in /lib/m a group that was found, and returns
+// its lead.
+func (s *marksSeed) group(t *testing.T, l Store) c.FileID {
+	t.Helper()
+	lead, part := s.file(t, l), s.file(t, l)
+	files, err := l.Files(ctx, []c.FileID{lead, part})
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetFoundGroups(ctx, s.m, []c.FoundGroup{foundGroup(files[0].Name, files[1].Name)}))
+	return lead
+}
+
 func seedMarks(t *testing.T, l Store) *marksSeed {
 	t.Helper()
 	s := &marksSeed{lib: markLibrary(t, l, "/lib"), tags: makeTags(t, l, "a", "b", "c", "d")}
@@ -315,6 +327,21 @@ var fileWrites = []markedWrite{
 		testkit.Must(t, err)
 		s.start()
 		return l.MoveDir(ctx, d, out.ID, fmt.Sprintf("out%03d", s.n))
+	}},
+	{"SetFoundGroups", func(t *testing.T, l Store, s *marksSeed) error {
+		s.group(t, l)
+		s.start()
+		return l.SetFoundGroups(ctx, s.m, nil)
+	}},
+	{"GroupFiles", func(t *testing.T, l Store, s *marksSeed) error {
+		a, b := s.file(t, l), s.file(t, l)
+		s.start()
+		return l.GroupFiles(ctx, 0, a, one(b))
+	}},
+	{"Ungroup", func(t *testing.T, l Store, s *marksSeed) error {
+		lead := s.group(t, l)
+		s.start()
+		return l.Ungroup(ctx, 0, one(lead))
 	}},
 	{"SetExcluded", func(t *testing.T, l Store, s *marksSeed) error {
 		d, _ := s.dir(t, l)

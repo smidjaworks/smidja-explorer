@@ -345,7 +345,7 @@ func testNsfwLeavesTheFolders(t *testing.T, l Store) {
 	if kids, _ := l.HasChildren(ctx, ids, true, c.NsfwAll); !kids[dirA.ID] {
 		t.Error("while they are shown it can")
 	}
-	counts, err := l.FileCounts(ctx, ids, true, c.NsfwHide)
+	counts, err := l.FileCounts(ctx, ids, true, false, c.NsfwHide)
 	testkit.Must(t, err)
 	if want := map[c.DirID]int{dirA.ID: 2}; !maps.Equal(counts, want) {
 		t.Errorf("files: %v, want %v", counts, want)
