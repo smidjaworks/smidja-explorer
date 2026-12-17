@@ -175,14 +175,18 @@ export async function answerEnding(change: boolean): Promise<boolean> {
 /** Renames on disk and in the library, then shows the result. */
 async function apply(now: Target, name: string): Promise<boolean> {
   const along = await readAlso(now, name);
+  let kept = 0;
   try {
-    if (now.kind === "file") rows.rowChanged(await api.rename(now.id, name));
-    else await s.renamedDir(await api.renameDir(now.id, name));
+    if (now.kind === "file") {
+      const done = await api.rename(now.id, name);
+      rows.rowChanged(done.row);
+      kept = done.kept.length;
+    } else await s.renamedDir(await api.renameDir(now.id, name));
   } catch (err) {
     return failed(now, name, err);
   }
   if (target.value === now) cancel();
-  say({ kind: "renamed", name, also: along.length });
+  say({ kind: "renamed", name, also: along.length, kept });
   return true;
 }
 

@@ -5,31 +5,20 @@
 import type { JSX } from "preact";
 import * as api from "../api";
 import * as groups from "../filegroups";
-import { formatSize, formatLanguageName, t } from "../i18n";
-import { row } from "../rows";
+import { partText } from "../grouptext";
+import { formatSize, t } from "../i18n";
+import { row, rowsVersion } from "../rows";
 import { Button, Dialog, MenuButton, Popover, Status, Table, type TableColumn, type TableRow } from "../ui";
 
 /** The width the popover takes. */
 const WIDTH = 520;
 
-/** What a file of a group is, in words: "Shown", "Subtitles, English". */
-export function partText(f: api.GroupFile): string {
-  if (f.role !== "subtitle" || f.label === "") return t(`group.role.${f.role}`);
-  return t("group.role.subtitleOf", { label: labelText(f.label) });
-}
-
-/** A part's label: a language by its name, with what follows it as the file's name spells it. */
-export function labelText(label: string): string {
-  const [first = "", ...rest] = label.split(".");
-  return [/^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(first) ? formatLanguageName(first) : first, ...rest].join(" ");
-}
-
 type PartColumn = "name" | "what" | "size";
 
 const columns = (): readonly TableColumn<PartColumn>[] => [
   { key: "name", label: t("group.col.name") },
-  { key: "what", label: t("group.col.what"), width: "max-content" },
-  { key: "size", label: t("group.col.size"), width: "max-content", align: "end", mono: true },
+  { key: "what", label: t("group.col.what"), width: "var(--column-xs)" },
+  { key: "size", label: t("group.col.size"), width: "var(--column-short)", align: "end", mono: true },
 ];
 
 const drawPart = (f: api.GroupFile): TableRow => ({
@@ -87,6 +76,7 @@ const nameOf = (id: number): string => row(id)?.name ?? "";
 /** Group {count} files as one?, with the file shown to pick; or nothing. */
 export function GroupDialog(): JSX.Element | null {
   const asked = groups.asking.value;
+  void rowsVersion.value; // the names come with the rows
   if (!asked) return null;
   return (
     <Dialog

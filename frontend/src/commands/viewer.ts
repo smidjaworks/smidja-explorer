@@ -40,5 +40,6 @@ export const viewer = table({
   seekBack: { label: "player.seekBack", keys: ["shift+ArrowLeft"] }, // Left and Right go to the file before and after, as on a picture
   seekOn: { label: "player.seekOn", keys: ["shift+ArrowRight"] },
   mute: { label: "player.mute", keys: ["m"] },
+  subtitles: { label: "subtitles.title", keys: ["c"] },
   tagPicture: { label: "tagpic.use.menu" }, // the picture's menu alone (board 231)
 });

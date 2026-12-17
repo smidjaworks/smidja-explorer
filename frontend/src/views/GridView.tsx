@@ -563,10 +563,17 @@ export function FileTile({
   const heart = { ...controlsOf(r), ...(bare ? {} : tagsOnTile(r)) };
   if (r.thumbFailed && !hasNoPreview(r) && state === "default") {
     return (
-      <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} {...heart} />
+      <GridTile
+        state="error"
+        reason={failedText(r.thumbFailed)}
+        height={height}
+        title={r.name}
+        {...stackOf(r)}
+        {...named}
+        {...heart}
+      />
     );
   }
-  const why = reason === undefined ? {} : { reason };
   const src = hasNoPreview(r) ? undefined : pictureUrl(r, failedPictures.value, wantsLargeAt(height));
   if (src !== undefined) {
     const tile = {
@@ -592,7 +599,7 @@ export function FileTile({
       title={plainTitle(r)}
       {...nsfwBadge(r, undefined)}
       {...stackOf(r)}
-      {...why}
+      {...(reason === undefined ? {} : { reason })}
       {...iconed}
       {...named}
       {...heart}

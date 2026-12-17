@@ -47,7 +47,7 @@ Novou složku vytvoříte tak, že stisknete <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<k
 
 ## Soubory, které patří k sobě
 
-Video a jeho titulky jsou jedna dlaždice, stejně jako obrázek a jeho soubor metadat. Číslo na dlaždici říká, kolik souborů skupina obsahuje. Když přesunete, zkopírujete, přejmenujete nebo smažete soubor, který vidíte, jdou ostatní s ním a jedno Zpět je všechny vrátí.
+Video a jeho titulky jsou jedna dlaždice, stejně jako obrázek a jeho soubor metadat. Číslo na dlaždici říká, kolik souborů skupina obsahuje. Když přesunete, zkopírujete, přejmenujete nebo smažete soubor, který vidíte, jdou ostatní s ním a jedno Vrátit zpět je všechny vrátí.
 
 - Soubory uvidíte po stisknutí čísla. **Zobrazit v Průzkumníkovi** je ukáže na disku a **Zrušit skupinu** dá každému zase vlastní dlaždici.
 - Chcete-li soubory seskupit sami, vyberte je v jedné složce knihovny, klikněte pravým tlačítkem a zvolte **Seskupit jako jeden soubor**. Potom vyberte soubor, který se má zobrazovat.

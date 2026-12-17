@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"reflib/internal/api"
@@ -13,6 +14,8 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/formats"
 	"reflib/internal/transfer"
+
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -99,82 +102,100 @@ func makeFreeDir(ctx context.Context, files c.Files, parent, name string) (strin
 	return "", c.ErrNameTaken
 }
 
-func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
+func (s *FileOpsService) Rename(file int64, name string) (api.RenamedFile, error) {
 	ctx := s.core.Owner(c.ByRename)
 	f, path, err := s.core.fileAndPath(ctx, c.FileID(file))
 	if err != nil || name == f.Name {
-		return s.core.FileRow(f), err
+		return api.RenamedFile{Row: s.core.FileRow(f)}, err
 	}
 	if err := s.core.NameError(name); err != nil {
-		return api.FileRow{}, err
+		return api.RenamedFile{}, err
 	}
 	at := time.Now()
-	if err := s.core.renameFile(ctx, f, path, name); err != nil {
-		return api.FileRow{}, err
+	parts := s.core.PartPaths(ctx, []string{path})[c.PathKey(path)] // before a listing sees the new name and ends the group
+	turned, kept, err := s.core.renameFile(ctx, f, path, name, parts)
+	if err != nil {
+		return api.RenamedFile{}, err
 	}
 	to := filepath.Join(filepath.Dir(path), name)
 	size, modified := s.core.statOf(ctx, to)
-	s.core.FileStep(ctx, base.StepOf("file.rename", 1, "name", f.Name, "newName", name), []c.PathChange{
+	s.core.FileStep(ctx, base.StepOf("file.rename", 1, "name", f.Name, "newName", name), append([]c.PathChange{
 		{Kind: c.PathFile, ID: int64(f.ID), Before: path, After: to, Size: size, Modified: modified, At: at},
-	})
+	}, turned...))
 	f, _, err = s.core.fileAndPath(ctx, f.ID)
-	return s.core.FileRow(f), err
+	return api.RenamedFile{Row: s.core.FileRow(f), Kept: s.core.listedNames(ctx, kept)}, err
 }
 
-// renameFile gives the file at path another name, on disk and in its row.
-func (k *Browser) renameFile(ctx context.Context, f c.File, path, name string) error {
+// listedNames are the names of the files at paths that the window lists.
+func (k *Browser) listedNames(ctx context.Context, paths []string) []string {
+	out := []string{}
+	for _, p := range paths {
+		if name := filepath.Base(p); k.ListsName(name) && !k.HidesPath(ctx, p) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// renameFile gives the file at path another name, on disk and in its row,
+// and the files that go with it: the parts of the group it leads that are
+// given, and the companions of them all (ADR 0061 §5.4, ADR 0083). It says
+// which parts were renamed, for the step of undo, where a companion needs
+// no mention as it always goes with its file; and which kept their names,
+// as theirs was taken.
+func (k *Browser) renameFile(ctx context.Context, f c.File, path, name string, parts []string) (turned []c.PathChange, kept []string, err error) {
 	to := filepath.Join(filepath.Dir(path), name)
-	followers := k.followersOf(ctx, path) // before a listing sees the new name and ends the group
+	followers := conv.Distinct(append(slices.Clone(parts), k.CompanionsOf(ctx, append([]string{path}, parts...))...))
 	if err := k.Files.Rename(ctx, path, to); err != nil {
-		return k.takenError(ctx, err, f.Name, to)
+		return nil, nil, k.takenError(ctx, err, f.Name, to)
 	}
 	logger.Info("renamed", "path", path, "name", name)
 	if err := k.Lib.MoveFile(ctx, f.ID, f.Dir, name, formats.App().KindOf(name)); err != nil {
-		return k.notRecorded(ctx, filepath.Dir(path), f.Name, err)
+		return nil, nil, k.notRecorded(ctx, filepath.Dir(path), f.Name, err)
 	}
 	k.pinsFollow(ctx)
-	k.renameFollowers(ctx, f.Dir, path, to, followers)
-	return nil
-}
-
-// followersOf are the files that go with the one at path: its companions
-// (ADR 0061 §5.4), and the parts of the group it leads with theirs (ADR
-// 0083).
-func (k *Browser) followersOf(ctx context.Context, path string) []string {
-	parts := k.PartPaths(ctx, []string{path})[c.PathKey(path)]
-	return append(parts, k.CompanionsOf(ctx, append([]string{path}, parts...))...)
+	turned, kept = k.renameFollowers(ctx, f.Dir, path, to, followers)
+	return turned, kept, nil
 }
 
 // renameFollowers gives the files that go with a renamed one the name that
 // follows from its new one (c.PartName): each on disk and in its row and
 // record. One named otherwise keeps its name, and one whose new name is
-// taken stays as it is.
-func (k *Browser) renameFollowers(ctx context.Context, dir c.DirID, from, to string, followers []string) {
+// taken stays as it is, in kept.
+func (k *Browser) renameFollowers(ctx context.Context, dir c.DirID, from, to string, followers []string) (turned []c.PathChange, kept []string) {
 	for _, f := range followers {
 		dest := filepath.Join(filepath.Dir(to), c.PartName(filepath.Base(from), filepath.Base(to), filepath.Base(f)))
 		if dest == f {
 			continue
 		}
+		at := time.Now()
 		if err := k.Files.Rename(ctx, f, dest); err != nil {
 			logger.Warn("not renamed with its file", "path", f, "to", filepath.Base(to), "err", err)
+			kept = append(kept, f)
 			continue
 		}
-		k.companionRow(ctx, dir, f, dest)
+		id := k.companionRow(ctx, dir, f, dest)
 		k.writtenFollow(ctx, f, dest)
+		if _, _, companion := c.CompanionOf(f); id != 0 && !companion {
+			size, modified := k.statOf(ctx, dest)
+			turned = append(turned, c.PathChange{Kind: c.PathFile, ID: int64(id), Before: f, After: dest, Size: size, Modified: modified, At: at})
+		}
 	}
+	return turned, kept
 }
 
-// companionRow moves the row of a file renamed with another in its folder, when
-// it has one.
-func (k *Browser) companionRow(ctx context.Context, dir c.DirID, from, to string) {
+// companionRow moves the row of a file renamed with another in its folder, and
+// says which it is; 0 when it has none.
+func (k *Browser) companionRow(ctx context.Context, dir c.DirID, from, to string) c.FileID {
 	rows, err := k.Lib.FilesAt(ctx, []string{from})
 	if err != nil || len(rows) == 0 {
-		return
+		return 0
 	}
 	name := filepath.Base(to)
 	if err := k.Lib.MoveFile(ctx, rows[0].ID, dir, name, formats.App().KindOf(name)); err != nil {
 		logger.Error("rename the library row", "path", from, "err", err)
 	}
+	return rows[0].ID
 }
 
 // statOf is the size and the changed time of the file at path; zero when
@@ -248,7 +269,8 @@ func (k *Browser) RenameRowAt(ctx context.Context, p c.PathChange, from, name st
 	if err = errors.Join(err, at); err != nil || len(files) == 0 || c.PathKey(path) != c.PathKey(from) {
 		return errors.Join(err, errors.New("the file's row is elsewhere"))
 	}
-	return k.renameFile(ctx, files[0], path, name)
+	_, _, err = k.renameFile(ctx, files[0], path, name, nil) // the parts renamed with it are changes of their own
+	return err
 }
 
 // fileAndPath is a file's row and where it is.

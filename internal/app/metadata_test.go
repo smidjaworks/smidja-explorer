@@ -85,7 +85,7 @@ func TestThePanelIsRemembered(t *testing.T) {
 	core := newBareCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
-	first := panelOf(api.Panel{File: true, Tags: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true})
+	first := panelOf(api.Panel{File: true, Tags: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true, Group: true})
 	if err != nil || !reflect.DeepEqual(got.Panel, first) {
 		t.Fatalf("the default: %+v, %v", got.Panel, err)
 	}
@@ -138,7 +138,7 @@ func TestThePanelFoldsSourceAndColoursOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := s.get()
-	if err != nil || !reflect.DeepEqual(got.Panel, panelOf(api.Panel{File: true, View: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true})) {
+	if err != nil || !reflect.DeepEqual(got.Panel, panelOf(api.Panel{File: true, View: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true, Group: true})) {
 		t.Fatalf("after the step: %+v, %v", got.Panel, err)
 	}
 	if raw, _, _ := core.Lib.Setting(tctx, keyPanel); !strings.Contains(raw, `"version":2`) {
@@ -191,7 +191,7 @@ func TestThePanelKeepsItsStoredKeys(t *testing.T) {
 	t.Parallel()
 	core := newBareCore(t)
 	s := NewSettingsService(core)
-	if err := s.SavePanel(api.Panel{File: true, View: true, Source: true, Colours: true, Description: true, Sequence: true, Location: true, Faces: true}); err != nil {
+	if err := s.SavePanel(api.Panel{File: true, View: true, Source: true, Colours: true, Description: true, Sequence: true, Location: true, Faces: true, Group: true}); err != nil {
 		t.Fatal(err)
 	}
 	raw, _, _ := core.Lib.Setting(tctx, keyPanel)
@@ -205,7 +205,7 @@ func TestThePanelKeepsItsStoredKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := s.get()
-	want2 := panelOf(api.Panel{File: true, Source: true, Colours: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true})
+	want2 := panelOf(api.Panel{File: true, Source: true, Colours: true, Description: true, Navigator: true, Sequence: true, Location: true, Faces: true, Group: true})
 	if err != nil || !reflect.DeepEqual(got.Panel, want2) {
 		t.Errorf("an older value: %+v, %v", got.Panel, err)
 	}

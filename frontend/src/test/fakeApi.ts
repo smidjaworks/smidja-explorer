@@ -414,7 +414,7 @@ const folders: readonly Folder[] = [
 const made: Folder[] = [];
 const fileNames = new Map<number, string>();
 /** The file groups, which the rows' marks are read from. */
-const fileGroups: FileGroupData = { groups: [], renames: [] };
+const fileGroups: FileGroupData = { groups: [], renames: [], kept: [] };
 
 /** The mark of the group a file is in. */
 function groupMark(id: number): FileRow["group"] {
@@ -1994,11 +1994,11 @@ function fakeRenames({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
     checkName: vi.fn(async (dir: number, name: string, current: string): Promise<NameCheck> =>
       check(dir, name, current),
     ),
-    rename: vi.fn(async (id: number, name: string): Promise<FileRow> => {
+    rename: vi.fn(async (id: number, name: string): Promise<{ row: FileRow; kept: readonly string[] }> => {
       refuseName(dirOf(id), name, fileRow(id).name);
       await actOn(fileRow(id).name);
       fileNames.set(id, name);
-      return { ...fileRow(id), tags: tags.idsOn(id) };
+      return { row: { ...fileRow(id), tags: tags.idsOn(id) }, kept: fileGroups.kept };
     }),
     renameDir: vi.fn(async (id: number, name: string): Promise<DirNode> => {
       const f = folder(id);
@@ -2022,6 +2022,7 @@ function fakeRenames({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
     fileNames.clear();
     fileGroups.groups = [];
     fileGroups.renames = [];
+    fileGroups.kept = [];
     dirNames.clear();
     nextFolder = 100;
   };

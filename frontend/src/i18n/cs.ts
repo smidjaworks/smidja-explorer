@@ -10872,6 +10872,12 @@ export const cs = defineLanguage({
   "error.extension_no_background": "Toto rozšíření nehledá zdroje na pozadí",
   "error.extension_no_find": "Toto rozšíření nehledá zdroje",
   // Skupiny souborů (ADR 0083, board 257)
+  "subtitles.title": "Titulky",
+  "subtitles.off": "Vypnuto",
+  "help.subtitles": "Vypnout, zapnout titulky videa",
+  "settings.viewer.part.group": "Soubory v této skupině",
+  "settings.viewer.note.group": "Soubory zobrazené jako jeden, například video a jeho titulky",
+  "toast.subtitlesFailed": "Titulky „{name}“ nejdou přečíst",
   "group.title": "Soubory v této skupině",
   "group.close": "Zavřít soubory skupiny",
   "group.reading": "Načítání skupiny…",
@@ -10936,6 +10942,19 @@ export const cs = defineLanguage({
     many: "{count} souboru seskupeno jako {name}",
     other: "{count} souborů seskupeno jako {name}",
   },
+  "toast.renamedKept": {
+    one: "Přejmenováno na „{name}“. {count} soubor ze skupiny si nechal svůj název, protože nový už má jiný soubor",
+    few: "Přejmenováno na „{name}“. {count} soubory ze skupiny si nechaly svůj název, protože nový už mají jiné soubory",
+    many: "Přejmenováno na „{name}“. {count} souboru ze skupiny si nechalo svůj název, protože nový už mají jiné soubory",
+    other:
+      "Přejmenováno na „{name}“. {count} souborů ze skupiny si nechalo svůj název, protože nový už mají jiné soubory",
+  },
   "undo.step.group.end": "Skupina {name} zrušena",
+  "undo.step.group.endMany": {
+    one: "{count} soubor vyjmut ze skupiny",
+    few: "{count} soubory vyjmuty ze skupin",
+    many: "{count} souboru vyjmuto ze skupin",
+    other: "{count} souborů vyjmuto ze skupin",
+  },
   "error.group_bad": "Skupina je 2 až 100 souborů z jedné složky knihovny",
 });

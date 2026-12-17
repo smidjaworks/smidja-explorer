@@ -1,7 +1,12 @@
 package app
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 
 	"reflib/internal/api"
@@ -60,6 +65,13 @@ func (r *groupRig) tiles() []string {
 	return out
 }
 
+// rescan lists the folder as it is on disk now.
+func (r *groupRig) rescan() {
+	r.t.Helper()
+	_, err := r.core.Scan.ScanDir(tctx, r.root)
+	must(r.t, err)
+}
+
 func (r *groupRig) id(name string) int64 {
 	r.t.Helper()
 	rows, err := r.core.RowsIn(tctx, r.root)
@@ -98,6 +110,9 @@ func TestADeletedFilmTakesItsGroupAndBack(t *testing.T) {
 	t.Parallel()
 	r := newGroupRig(t)
 	allowDelete(t, r.core, true)
+	if n, err := r.groups.Count([]int64{r.id("film.mp4"), r.id("film.en.srt")}); err != nil || n != 4 {
+		t.Errorf("the question says %d files, %v", n, err)
+	}
 	res, err := r.lib.Delete([]int64{r.id("film.mp4")})
 	if err != nil || len(res.Recycled) != 4 || res.Skipped != 0 {
 		t.Fatalf("delete: %+v, %v", res, err)
@@ -119,8 +134,7 @@ func TestADeletedFilmCountsOnlyWhatTheWindowLists(t *testing.T) {
 	allowDelete(t, r.core, true)
 	meta := "film.mp4" + c.AppMetaSuffix
 	putFiles(t, r.root, map[string]string{meta: "{}"})
-	_, err := browse.NewNavService(r.core.Browser).Open(tctx, r.root)
-	must(t, err)
+	r.rescan()
 	mark := r.rows(r.dir)[0].Group
 	if mark == nil || mark.Files != 4 {
 		t.Fatalf("mark: %+v", mark)
@@ -158,6 +172,45 @@ func TestARenamedFilmRenamesItsGroupAndBack(t *testing.T) {
 		t.Errorf("after the undo: %s", fileNames(t, r.root))
 	}
 	testkit.Same(t, "tiles after the undo", r.tiles(), []string{"film.mp4"})
+}
+
+// The undo of a rename turns back exactly what the rename turned: the
+// subtitles though another film ended the group since, and no file that
+// only looks like one of them.
+func TestTheUndoOfARenameTurnsBackWhatItTurned(t *testing.T) {
+	t.Parallel()
+	r := newGroupRig(t)
+	ops := browse.NewFileOpsService(r.core.Browser)
+	film := r.id("film.mp4")
+	must(t, r.groups.Make(tctx, film, []int64{r.id("notes.txt")}))
+	putFiles(t, r.root, map[string]string{"trip.mkv": "another", "trip.de.srt": "its own", "trip.cs.srt": "in the way"})
+	done, err := ops.Rename(film, "trip.mp4")
+	must(t, err)
+	testkit.Same(t, "kept", done.Kept, []string{"film.cs.srt"})
+	r.rescan()
+	res, err := newUndo(r.core).Undo()
+	must(t, err)
+	if len(res.Left) != 0 {
+		t.Errorf("undo: %+v", res)
+	}
+	for _, name := range []string{"film.mp4", "film.en.srt", "film.cs.srt", "film.mp4.xmp", "notes.txt", "trip.mkv", "trip.de.srt", "trip.cs.srt"} {
+		if !exists(filepath.Join(r.root, name)) {
+			t.Errorf("%s is not there: %s", name, fileNames(t, r.root))
+		}
+	}
+}
+
+// A film cut or copied for another program takes its subtitles along, each
+// once.
+func TestTheClipboardTakesTheGroup(t *testing.T) {
+	t.Parallel()
+	r := newGroupRig(t)
+	must(t, browse.NewFileOpsService(r.core.Browser).ClipFiles([]int64{r.id("film.en.srt"), r.id("film.mp4"), r.id("notes.txt")}, nil, true))
+	now, err := r.core.Plat.ClipboardFiles()
+	must(t, err)
+	if len(now.Paths) != 5 || !now.Cut {
+		t.Errorf("on the clipboard: %+v", now)
+	}
 }
 
 func TestAMovedFilmTakesItsGroupAndBack(t *testing.T) {
@@ -217,5 +270,42 @@ func TestGroupsByHand(t *testing.T) {
 	must(t, r.core.Lib.SetLibrary(tctx, c.DirID(r.dir), false))
 	if err := r.groups.Make(tctx, notes, []int64{film}); reason(err) != api.ReasonGroupBad {
 		t.Errorf("outside the library: %v", err)
+	}
+}
+
+func TestASubtitleIsServedAsWebVTT(t *testing.T) {
+	t.Parallel()
+	r := newGroupRig(t)
+	putFiles(t, r.root, map[string]string{
+		"film.cs.srt": "1\n00:00:01,000 --> 00:00:02,000\nk\xf9\xf2\n", // kůň as Windows saved it
+		"film.mp4":    "film",
+		"notes.srt":   "nothing",
+	})
+	r.rescan()
+	h := r.core.Routes(http.NotFoundHandler())
+	get := func(name string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, api.RouteSubtitle+strconv.FormatInt(r.id(name), 10)+"?lang=en", nil))
+		return rec
+	}
+	got := get("film.cs.srt")
+	if got.Code != 200 || !strings.HasPrefix(got.Header().Get("Content-Type"), "text/vtt") {
+		t.Errorf("subtitles: %d %v", got.Code, got.Header())
+	}
+	testkit.Same(t, "as WebVTT", got.Body.String(), "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nkůň\n")
+	for _, name := range []string{"film.mp4", "notes.txt", "notes.srt"} {
+		if code := get(name).Code; code != http.StatusUnsupportedMediaType {
+			t.Errorf("%s: got %d, want 415", name, code)
+		}
+	}
+	markNsfw(t, r.core, c.FileID(r.id("film.cs.srt")))
+	r.core.ShowNsfw(false)
+	if code := get("film.cs.srt").Code; code == http.StatusOK {
+		t.Error("the subtitles of a hidden film are given")
+	}
+	r.core.ShowNsfw(true)
+	must(t, os.Remove(filepath.Join(r.root, "film.en.srt")))
+	if code := get("film.en.srt").Code; code != http.StatusNotFound {
+		t.Errorf("gone: got %d, want 404", code)
 	}
 }

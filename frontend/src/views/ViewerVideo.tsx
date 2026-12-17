@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import { fileUrl } from "../picture";
 import * as pf from "../picturefailure";
 import * as player from "../player";
+import * as subtitles from "../subtitles";
 import * as shellcalls from "../shellcalls";
 import { Button, EmptyState } from "../ui";
 import * as v from "../viewer";
@@ -61,6 +62,7 @@ function Screen({ row }: VideoStageProps): JSX.Element {
     return () => player.detach(video);
   }, []);
   const poster = stillUrl(row);
+  const on = subtitles.current.value;
   return (
     <video
       ref={el}
@@ -74,8 +76,42 @@ function Screen({ row }: VideoStageProps): JSX.Element {
       onPlay={(e) => player.turned(e.currentTarget)}
       onPause={(e) => player.turned(e.currentTarget)}
       onEnded={(e) => player.turned(e.currentTarget)}
-      onError={(e) => player.fail(e.currentTarget)}
-    />
+      onError={(e) => {
+        if (e.target === e.currentTarget) player.fail(e.currentTarget);
+      }}
+    >
+      {on ? <Track key={on.id} id={on.id} /> : null}
+    </video>
+  );
+}
+
+/** The subtitles read by the web engine, which says when each is due; the app draws the words itself (Words). */
+function Track({ id }: { id: number }): JSX.Element {
+  const el = useRef<HTMLTrackElement>(null);
+  useLayoutEffect(() => {
+    const track = el.current?.track;
+    if (!track) return;
+    const moved = (): void => subtitles.moved(track);
+    track.mode = "hidden"; // read and timed, not drawn
+    track.addEventListener("cuechange", moved);
+    return () => {
+      track.removeEventListener("cuechange", moved);
+      subtitles.words.value = [];
+    };
+  }, []);
+  return <track ref={el} kind="subtitles" src={subtitles.url(id)} onError={() => subtitles.failed(id)} />;
+}
+
+/** The words of the moment, over the foot of the picture, above the bar in full screen. */
+function Words(): JSX.Element | null {
+  const words = subtitles.words.value;
+  if (words.length === 0) return null;
+  return (
+    <div class={subtitles.lifted.value ? "viewer__words is-lifted" : "viewer__words"} data-theme="graphite">
+      {words.map((text, i) => (
+        <span key={i}>{text}</span>
+      ))}
+    </div>
   );
 }
 
@@ -99,6 +135,7 @@ export function VideoStage({ row }: VideoStageProps): JSX.Element {
     <div class="viewer__video">
       <div class="viewer__video-picture">
         <Screen key={row.id} row={row} />
+        <Words />
         <StartButton />
       </div>
       {v.fullScreen.value ? null : <VideoBar />}

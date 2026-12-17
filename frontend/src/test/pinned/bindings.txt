@@ -120,7 +120,9 @@ viewer	a	confirmAll
 viewer	shift+A	confirmAll
 viewer	win+a	confirmAll
 viewer	win+shift+A	confirmAll
+viewer	c	subtitles
 viewer	shift+C	palette
+viewer	win+c	subtitles
 viewer	win+shift+C	palette
 viewer	f	fit
 viewer	shift+F	fill

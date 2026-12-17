@@ -149,10 +149,47 @@ func TestASkippedLeadKeepsItsGroup(t *testing.T) {
 	r.put(filepath.Join(r.dest, "film.mp4"), "there")
 	r.group(film, en)
 	s := r.wait(r.e.Start(Request{Op: Move, Sources: []string{film, en}, Dest: r.dest, Ahead: Skip}), ended)
-	if s.Skipped != 1 || s.Done != 0 || s.FilesDone != 2 || s.Files != 2 || s.BytesDone != s.Bytes {
+	if s.Skipped != 2 || s.Done != 0 || s.FilesDone != 2 || s.Files != 2 || s.BytesDone != s.Bytes {
 		t.Fatalf("after the move: %+v", s)
 	}
 	if got := names(t, r.src); got != "film.en.srt film.mp4" {
 		t.Errorf("source holds %s", got)
+	}
+}
+
+// A copy made again brings the subtitles added since, though the film is
+// there and skipped; those there already are skipped with it.
+func TestASkippedCopyBringsTheNewParts(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	film := r.put(filepath.Join(r.src, "film.mp4"), "film")
+	en := r.put(filepath.Join(r.src, "film.en.srt"), "en")
+	cs := r.put(filepath.Join(r.src, "film.cs.srt"), "cs")
+	r.put(filepath.Join(r.dest, "film.mp4"), "there")
+	r.put(filepath.Join(r.dest, "film.cs.srt"), "there")
+	r.group(film, en, cs)
+	s := r.wait(r.e.Start(Request{Op: Copy, Sources: []string{film}, Dest: r.dest, Ahead: Skip}), ended)
+	if s.Skipped != 2 || s.Done != 1 || s.FilesDone != 3 || s.BytesDone != s.Bytes || len(s.Failed) != 0 {
+		t.Fatalf("after the copy: %+v", s)
+	}
+	if got := names(t, r.dest); got != "film.cs.srt film.en.srt film.mp4" {
+		t.Errorf("dest holds %s", got)
+	}
+}
+
+// A plan the owner was shown takes no file it left out, as one already
+// there under another name.
+func TestAPlannedCopyTakesOnlyWhatItNames(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []string{KindCopyUp, KindImport} {
+		r := newRig(t)
+		film := r.put(filepath.Join(r.src, "film.mp4"), "film")
+		en := r.put(filepath.Join(r.src, "film.en.srt"), "en")
+		cs := r.put(filepath.Join(r.src, "film.cs.srt"), "cs")
+		r.group(film, en, cs)
+		s := r.wait(r.e.Start(Request{Op: Copy, Kind: kind, Sources: []string{film, cs}, Dest: r.dest}), ended)
+		if got := names(t, r.dest); got != "film.cs.srt film.mp4" || s.Files != 2 || s.Done != 2 {
+			t.Errorf("%s: dest holds %s, %+v", kind, got, s)
+		}
 	}
 }

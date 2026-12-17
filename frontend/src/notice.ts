@@ -27,11 +27,18 @@ export interface MissingKept {
   back: number;
 }
 
-/** A file or folder renamed: its new name, and how many files of its group were renamed with it. */
+/** A file or folder renamed: its new name, how many files of its group were renamed with it, and how many kept their names, as theirs was taken. */
 export interface Renamed {
   kind: "renamed";
   name: string;
   also?: number;
+  kept?: number;
+}
+
+/** Subtitles that cannot be read (board 258), by their words in the menu. */
+export interface SubtitlesFailed {
+  kind: "subtitlesFailed";
+  name: string;
 }
 
 /** Files marked NSFW, or the marks taken off (board 232): how many; how many stay so by the folder they lie in, and one such folder; and whether such files are hidden now. */
@@ -513,6 +520,7 @@ export type Notice =
   | Counted
   | MissingKept
   | Renamed
+  | SubtitlesFailed
   | Transferred
   | CopiedUp
   | Imported

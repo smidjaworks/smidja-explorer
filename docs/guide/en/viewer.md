@@ -50,11 +50,14 @@ Space: Play or pause
 Shift Left: 5 seconds back
 Shift Right: 5 seconds on
 M: Turn the sound off or on
+C: Turn the subtitles off or on
 ```
 
 The bar under the picture shows where you are. Drag its slider to go anywhere in the video. <kbd>Left</kbd> and <kbd>Right</kbd> still go to the previous and next file. In full screen, the bar hides after two seconds and comes back when you move the mouse or press a key.
 
-If you leave a video and open it again, it continues from the same place, until you close the app.
+If there are subtitles beside the video, such as `film.srt` or `film.en.srt` beside `film.mp4`, the bar has a **Subtitles** button. Pick a language there, or **Off**. <kbd>C</kbd> turns them off and on again. The app remembers the language, and the next video starts with it when it has it. It reads `.srt`, `.vtt`, `.ass` and `.ssa` files, and shows their words without special styling. Subtitles stored inside the video file aren't shown.
+
+If you leave a video and open it again, it continues from the same place, until you close the app or leave it in the tray for more than five minutes.
 
 The app plays most MP4, MOV, MKV and WebM files. For others, such as AVI and WMV, and HEVC videos from many phones, the viewer says **This video does not play here**, and **Open with the default program** opens it in your usual player. You'll also find **Open with the default program** in the menu when you right-click a picture or a video in the grid.
 
@@ -77,6 +80,7 @@ The panel beside the picture is split into parts, and you can fold each one:
 - **Metadata**: what's stored in the file, such as the camera, the lens and any text a program wrote into it. **Show all** lists every field, and **Copy all** copies them.
 - **Location**: where a photo was taken, if the file says so, with the place, city and country, the coordinates and the altitude. **Copy coordinates** copies them for use in a map.
 - **Colours**: the picture's palette. Click a colour to search by it, or right-click it to copy its code. **Like this palette**, or <kbd>Shift</kbd>+<kbd>C</kbd>, finds pictures with similar colours.
+- **Files in this group**, when the file shown stands for several, such as a video and its subtitles. See [Files that belong together](file-operations.md).
 - **Description**, **Source**, **Sequence**, **Tags**, **Faces** and **Collections**, when the app knows them, and your own **Note**. A note is just for you: search finds it, but no model reads it.
 
 Some parts only appear when they have something to show for that file, such as **Location** for a photo that records where it was taken.

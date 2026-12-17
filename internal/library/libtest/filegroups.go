@@ -24,6 +24,11 @@ var groupTests = map[string]func(*testing.T, Store){
 	"GroupsAreUndone":                    testGroupsAreUndone,
 	"AGroupIsUndoneWithoutItsLead":       testAGroupIsUndoneWithoutItsLead,
 	"AGroupFollowsItsFiles":              testAGroupFollowsItsFiles,
+	"ACompanionGoesWithItsFile":          testACompanionGoesWithItsFile,
+	"ALeadByHandThatIsGoneHoldsNone":     testALeadByHandThatIsGoneHoldsNone,
+	"ALeadByHandIsNoPart":                testALeadByHandIsNoPart,
+	"AMovedGroupIsKept":                  testAMovedGroupIsKept,
+	"AStepInAGroupHidesNoOther":          testAStepInAGroupHidesNoOther,
 }
 
 // foundGroup is a group of subtitles as a grouper finds it.
@@ -257,4 +262,117 @@ func testAGroupFollowsItsFiles(t *testing.T, l Store) {
 	_, err = l.RemoveMissing(ctx, one(f[0]))
 	testkit.Must(t, err)
 	testkit.Same(t, "the lead's row gone", shown(t, l, sub.ID), one(f[1]))
+}
+
+// rawPair is /lib/d.jpg with d.nef, and d.nef.xmp, found as the groupers
+// find them: the sidecar under the raw.
+func rawPair(t *testing.T, l Store) (c.DirID, []c.FileID, []c.FoundGroup) {
+	t.Helper()
+	markLibrary(t, l, "/lib")
+	var ids []c.FileID
+	for i, n := range []string{"d.jpg", "d.nef", "d.nef.xmp", "z.psd"} {
+		ids = append(ids, scanOne(t, l, "/lib", n, int64(i+1), ""))
+	}
+	d, err := l.DirByPath(ctx, p("/lib"))
+	testkit.Must(t, err)
+	found := []c.FoundGroup{foundGroup("d.jpg", "d.nef"), foundGroup("d.nef", "d.nef.xmp")}
+	testkit.Must(t, l.SetFoundGroups(ctx, d.ID, found))
+	if _, parts := partsOf(t, l, ids[0]); len(parts) != 2 {
+		t.Fatalf("the sidecar of the raw is not with the JPEG: %v", parts)
+	}
+	return d.ID, ids, found
+}
+
+// The sidecar of a raw never stays with the JPEG the raw was taken from:
+// deleting the JPEG would take the raw's edits along.
+func testACompanionGoesWithItsFile(t *testing.T, l Store) {
+	dir, f, found := rawPair(t, l)
+	lead := func(when string, want c.FileID) {
+		t.Helper()
+		if got, _ := partsOf(t, l, f[2]); got != want {
+			t.Errorf("%s: the sidecar is with %d, want %d", when, got, want)
+		}
+	}
+	step, err := l.NewStep(ctx, c.StepInfo{Action: "ungroup"})
+	testkit.Must(t, err)
+	testkit.Must(t, l.Ungroup(ctx, step, one(f[1])))
+	lead("ungrouped", f[1])
+	testkit.Must(t, l.SetFoundGroups(ctx, dir, found))
+	lead("found again", f[1])
+	_, err = l.UndoStep(ctx, step)
+	testkit.Must(t, err)
+	lead("undone", f[0])
+	testkit.Must(t, l.GroupFiles(ctx, 0, f[3], one(f[1])))
+	lead("the raw grouped by hand", f[3])
+	testkit.Must(t, l.SetFoundGroups(ctx, dir, found))
+	lead("by hand, found again", f[3])
+	testkit.Must(t, l.Ungroup(ctx, 0, one(f[3])))
+	testkit.Must(t, l.SetFoundGroups(ctx, dir, found))
+	testkit.Same(t, "the whole group ended", query(t, l, c.Query{Dirs: []c.DirID{dir}, FoldGroups: true, Order: byName}), []c.FileID{f[0], f[2], f[3]})
+}
+
+func testALeadByHandThatIsGoneHoldsNone(t *testing.T, l Store) {
+	dir, f := film(t, l)
+	testkit.Must(t, l.GroupFiles(ctx, 0, f[3], one(f[0])))
+	testkit.Must(t, l.Ungroup(ctx, 0, one(f[1])))
+	testkit.Must(t, l.MarkMissing(ctx, one(f[3])))
+	extra := scanOne(t, l, "/lib", "film.de.srt", 9, "")
+	testkit.Must(t, l.SetFoundGroups(ctx, dir, []c.FoundGroup{foundGroup("film.mp4", "film.de.srt")}))
+	if lead, _ := partsOf(t, l, extra); lead != f[0] {
+		t.Errorf("a new part is with %d, not the film", lead)
+	}
+}
+
+// A lead by hand whose part is in another folder for now is found as no
+// part: its own part, back again, would be in a group in a group.
+func testALeadByHandIsNoPart(t *testing.T, l Store) {
+	dir, f := film(t, l)
+	testkit.Must(t, l.GroupFiles(ctx, 0, f[1], one(f[3])))
+	sub, err := l.EnsureDir(ctx, p("/lib/b"))
+	testkit.Must(t, err)
+	testkit.Must(t, l.MoveFile(ctx, f[3], sub.ID, "notes.txt", c.KindOther))
+	testkit.Must(t, l.SetFoundGroups(ctx, dir, []c.FoundGroup{foundGroup("film.mp4", "film.en.srt", "film.cs.srt")}))
+	testkit.Must(t, l.MoveFile(ctx, f[3], dir, "notes.txt", c.KindOther))
+	if lead, _ := partsOf(t, l, f[3]); lead != f[1] {
+		t.Errorf("back again, with %d", lead)
+	}
+	testkit.Same(t, "shown", shown(t, l, dir), []c.FileID{f[1], f[0]})
+}
+
+// A film and its subtitle moved outside the app, found as new files in
+// another folder, then known for the ones that went, in either order.
+func testAMovedGroupIsKept(t *testing.T, l Store) {
+	_, f := film(t, l)
+	testkit.Must(t, l.MarkMissing(ctx, f[:3]))
+	var found []c.FileID
+	for i, n := range []string{"film.mp4", "film.en.srt", "film.cs.srt"} {
+		found = append(found, scanOne(t, l, "/lib/b", n, int64(i+1), ""))
+	}
+	b, err := l.DirByPath(ctx, p("/lib/b"))
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetFoundGroups(ctx, b.ID, []c.FoundGroup{foundGroup("film.mp4", "film.en.srt", "film.cs.srt")}))
+	for _, i := range []int{1, 0, 2} {
+		testkit.Must(t, l.AttachFile(ctx, found[i], f[i]))
+	}
+	if _, parts := partsOf(t, l, f[0]); len(parts) != 2 {
+		t.Errorf("the film keeps %v", parts)
+	}
+	testkit.Same(t, "shown", shown(t, l, b.ID), one(f[0]))
+}
+
+// The first step of a sequence folded into a group stands for no later
+// one: the next has the tile.
+func testAStepInAGroupHidesNoOther(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
+	var f []c.FileID
+	for i, n := range []string{"a.png", "b.png", "c.png", "z.psd"} {
+		f = append(f, scanOne(t, l, "/lib", n, int64(i+1), ""))
+	}
+	makeSeq(t, l, "walk", steps(f[:3]...))
+	both := c.Query{FoldGroups: true, FoldSequences: true, Order: byName}
+	testkit.Same(t, "in no group", query(t, l, both), []c.FileID{f[0], f[3]})
+	testkit.Must(t, l.GroupFiles(ctx, 0, f[3], one(f[0])))
+	testkit.Same(t, "the first in a group", query(t, l, both), []c.FileID{f[1], f[3]})
+	testkit.Must(t, l.GroupFiles(ctx, 0, f[1], []c.FileID{f[0], f[2]}))
+	testkit.Same(t, "the second leads the others", query(t, l, both), []c.FileID{f[1], f[3]})
 }

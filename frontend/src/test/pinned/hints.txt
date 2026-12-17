@@ -148,6 +148,8 @@ key.stepSequence	cs	Šipka nahoru, Šipka dolů
 key.stepSequence	en	Up, Down
 key.stepTab	cs	Ctrl Tab, Ctrl Shift Tab
 key.stepTab	en	Ctrl Tab, Ctrl Shift Tab
+key.subtitles	cs	C
+key.subtitles	en	C
 key.tableAll	cs	Ctrl A
 key.tableAll	en	Ctrl A
 key.tableChoose	cs	Šipky

@@ -110,7 +110,8 @@ type FileGroupStore interface {
 	// found ones. A part the owner grouped by hand or took out of its
 	// lead's group stays as the owner left it, and a name with no row is
 	// passed over. A lead that is itself a part takes its parts to its own
-	// lead, so a group is never in another. It is no step of undo.
+	// lead, so a group is never in another, unless the owner took it apart
+	// (PlaceParts). It is no step of undo.
 	SetFoundGroups(ctx context.Context, dir DirID, found []FoundGroup) error
 	// GroupFiles makes the files one group by hand, lead the one shown,
 	// with the parts any of them was the lead of. ErrBadGroup when they are
@@ -118,8 +119,9 @@ type FileGroupStore interface {
 	// does not know.
 	GroupFiles(ctx context.Context, step StepID, lead FileID, files []FileID) error
 	// Ungroup takes the parts out of their groups; one found by a grouper
-	// is remembered, so it is not found for that lead again. A lead among
-	// the files ends its whole group. A file in no group is passed over.
+	// is remembered, so it is not found for that lead again. The companions
+	// of a part go with it (TakenOut). A lead among the files ends its whole
+	// group. A file in no group is passed over.
 	Ungroup(ctx context.Context, step StepID, files []FileID) error
 	// FileGroups reads the groups the files are in, as lead or as part, by
 	// the file asked for. A file in none, one whose lead is missing,

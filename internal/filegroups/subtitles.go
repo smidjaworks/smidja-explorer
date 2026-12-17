@@ -5,11 +5,10 @@ import (
 	"slices"
 	"strings"
 
+	"reflib/internal/subtitles"
+
 	c "reflib/internal/contracts"
 )
-
-// SubtitleExts are the extensions of the subtitles the app reads.
-var SubtitleExts = []string{"srt", "vtt", "ass", "ssa"}
 
 // Subtitles finds the subtitles of a video: film.srt, film.en.srt and
 // film.en.forced.srt of film.mp4.
@@ -31,7 +30,7 @@ func (Subtitles) Group(files []c.GroupInput) []c.FoundGroup {
 	}
 	byLead := map[string][]c.FoundPart{}
 	for _, f := range files {
-		if !slices.Contains(SubtitleExts, c.FileExt(f.Name)) {
+		if !slices.Contains(subtitles.Exts, c.FileExt(f.Name)) {
 			continue
 		}
 		if lead, label := videoOf(videos, stem(f.Name)); lead != "" {

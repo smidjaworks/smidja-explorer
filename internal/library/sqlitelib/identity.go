@@ -65,6 +65,9 @@ func (l *Library) attachFile(ctx context.Context, tx bun.Tx, found, missing int6
 	if err := moveAnswers(ctx, tx, from.ID, into.ID); err != nil {
 		return err
 	}
+	if err := moveGroups(ctx, tx, from.ID, into.ID); err != nil {
+		return err
+	}
 	if _, err := tx.NewDelete().Model((*fileRow)(nil)).Where("id = ?", from.ID).Exec(ctx); err != nil {
 		return err
 	}

@@ -1,6 +1,6 @@
 # 0083: File groups: several files shown and handled as one
 
-Status: Accepted (asked for by the owner on 2026-12-16: "this should be generic, not just for videos; videos are one of the adapters"; boards 257 and 258 agreed 2026-12-17). §1 to §4 are built; §5 is open.
+Status: Accepted (asked for by the owner on 2026-12-16: "this should be generic, not just for videos; videos are one of the adapters"; boards 257 and 258 agreed 2026-12-17). All of it is built.
 
 ## Context
 
@@ -49,14 +49,20 @@ It reads no file, so the same code serves the library, a folder outside it and a
 
 | Action | The parts |
 |---|---|
-| Grid, cards, tables, counts | Folded into the lead, whose tile has a mark with the count |
+| Grid, cards, tables, counts | Folded into the lead, whose tile in the grid and the cards has a mark with the count |
 | Move, copy, delete, undo | Go with the lead, in the same step; the question before a delete says how many files |
-| Rename | A part named after the lead gets the new stem and keeps its ending (`trip.en.srt`); one grouped by hand under another name keeps its own. The files renamed too stand under the name while it is typed, and the toast counts them |
+| Rename | A part named after the lead gets the new stem and keeps its ending (`trip.en.srt`); one grouped by hand under another name keeps its own. The files renamed too stand under the name while it is typed, and the toast counts them, or those that kept their names as theirs was taken. The undo turns back the files the rename turned, whatever the group is by then |
 | Tags, notes | On the lead; a part's own stay on it and come back when it is ungrouped |
 | Search | A part's name finds its lead |
 | Viewer | The lead, with the part Files in this group in the panel: open, show, take out |
 
 - A part whose name is taken at the destination stays and is listed as failed, as a companion does now.
+- A lead skipped because it is there already: a copy still brings the parts that are not there, so a copy made again brings the subtitles added since. A move leaves them with their lead. The files skipped are counted.
+- Copy files from subfolders and the import from a folder take only the files their plan names.
+- Cut and copied files stand on the system's clipboard with their parts, so another program takes them along.
+- **A companion belongs to its file, not to the group.** A raw taken out of its JPEG's group, or put in another, takes its `.xmp` along; otherwise deleting the JPEG would delete the raw's edits.
+- A lead hidden as NSFW hides its parts too, as their names tell its name; Show NSFW files brings them back.
+- A step of a sequence folded into a group stands for no later step: the next one has the tile.
 - A switch shows every file on its own, as Show sequences as one tile does.
 - The counts name only the files the window lists: not the app's own `.reflib.json` files, nor files hidden as NSFW. Those still go with their lead.
 - Choosing one kind of file or an ending in the filter, or the missing files, folds nothing, so subtitles can be looked for on their own.
@@ -70,11 +76,17 @@ It reads no file, so the same code serves the library, a folder outside it and a
 
 ### 5. Subtitles while a video plays
 
-- The viewer offers the group's subtitles by label, and Off. `/subtitle/<file id>` gives the file as WebVTT, converted in Go: text that is not UTF-8 is decoded first, and `.ass` keeps its words and loses its styling.
+- The viewer offers the group's subtitles by language, and Off; a file whose name says no language is called by its name. C turns them off and on. The language chosen is kept (`subtitleLanguage`, `subtitlesOff`): the next film starts with it, the first one with the app's own.
+- `/subtitle/<file id>` gives the file as WebVTT, converted in Go (`internal/subtitles`): `.ass` keeps its words and loses its styling, as does the markup in an `.srt`. Text that is not Unicode is decoded by the language in the file's name, then by its letters, then by the app's language.
+- The web engine times the words and the app draws them, so they stand above the player's bar in full screen and look the same on every system.
+- Files in this group is a part of the viewer's panel, for every group.
 - Subtitles inside an MKV are not read.
 
 ## Limits
 
+- The tables have no mark of a group yet, as they have none of a sequence.
+- The tag counts count each file on its own, so a tag only a part has is never taken for one no file has.
+- Two letters such as `hi` are read as a language, though some files mean "hard of hearing".
 - Duplicates deletes a copy with its companions only (`contracts.Companions`, which stays for this and for the folder import), so a film's subtitles are never deleted because the film has a twin.
 - A copy of a group made by hand is not grouped, as its parts are known by file and not by name.
 - Groups made by hand are not in the metadata files or the export.

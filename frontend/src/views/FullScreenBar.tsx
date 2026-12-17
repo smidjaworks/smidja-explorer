@@ -5,10 +5,11 @@
 // key shows it too, and the pointer goes with it.
 
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../i18n";
 import { Button } from "../ui";
 import * as player from "../player";
+import * as subtitles from "../subtitles";
 import { isVideo } from "../videos";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
@@ -88,6 +89,12 @@ function useShownOnMove(held: boolean, keys: boolean): boolean {
 
 /** The name and the player's bar over a video. */
 function VideoOverlay({ id, onHold }: Omit<OverlayProps, "index">): JSX.Element {
+  useLayoutEffect(() => {
+    subtitles.lifted.value = true;
+    return () => {
+      subtitles.lifted.value = false;
+    };
+  }, []);
   return (
     <>
       <div class="viewer__overlay-name">{v.row(id)?.name}</div>
@@ -104,6 +111,7 @@ export function FullScreenBar({ id, index }: OpenViewerProps): JSX.Element | nul
   const row = v.row(id);
   const video = row !== undefined && isVideo(row) && player.failed.value !== id;
   const shown = useShownOnMove(held, video);
+  useLayoutEffect(() => setHeld(false), [video]); // the other bar takes this one's place, and the pointer leaves none
   if (video && shown) return <VideoOverlay id={id} onHold={setHeld} />;
   if (video) return player.playing.value ? <div class="viewer__no-pointer" onClick={player.toggle} /> : null;
   return shown ? <Overlay id={id} index={index} onHold={setHeld} /> : null;

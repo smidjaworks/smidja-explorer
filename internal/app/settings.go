@@ -12,6 +12,7 @@ import (
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/undo"
 	"reflib/internal/conv"
+	"reflib/internal/subtitles"
 
 	c "reflib/internal/contracts"
 )
@@ -35,6 +36,8 @@ const (
 	keyPlayAnims    = "playAnimations"
 	keyPlayVideos   = "playVideos"
 	keyVideoVolume  = "videoVolume"
+	keySubtitleLang = "subtitleLanguage"
+	keySubtitlesOff = "subtitlesOff"
 	keySuggestedSeq = "suggestedSequences"
 	keyFoldSeq      = "foldSequences"
 	keyFoldGroups   = "foldGroups"
@@ -108,6 +111,11 @@ func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 			s.VideoVolume = volumeOf(s.VideoVolume)
 			return err
 		},
+		func() (err error) {
+			s.SubtitleLanguage, err = readSetting[string](ctx, k.Lib, keySubtitleLang)
+			return err
+		},
+		func() (err error) { s.SubtitlesOff, err = readSetting[bool](ctx, k.Lib, keySubtitlesOff); return err },
 		func() (err error) {
 			s.SuggestedSequences, err = readSetting[bool](ctx, k.Lib, keySuggestedSeq)
 			return err
@@ -278,6 +286,8 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.Put(ctx, keyPlayAnims, next.PlayAnimations) },
 		func() error { return k.Put(ctx, keyPlayVideos, next.PlayVideos) },
 		func() error { return k.Put(ctx, keyVideoVolume, volumeOf(next.VideoVolume)) },
+		func() error { return k.Put(ctx, keySubtitleLang, subtitles.LanguageOf(next.SubtitleLanguage)) },
+		func() error { return k.Put(ctx, keySubtitlesOff, next.SubtitlesOff) },
 		func() error { return k.Put(ctx, keySuggestedSeq, next.SuggestedSequences) },
 		func() error { return k.Put(ctx, keyFetchDropped, next.FetchDropped) },
 		func() error { return k.putFoldSequences(ctx, next.FoldSequences) },
@@ -384,7 +394,8 @@ func (s *SettingsService) SaveTabs(tabs string) error {
 
 // keptPanel is the viewer's panel as the setting keeps it. A part open at
 // first is kept as folded (SourceFolded, TagsFolded, ColoursFolded,
-// DescriptionFolded, SequenceFolded, LocationFolded, FacesFolded) and the navigator as hidden (NavigatorOff), so a
+// DescriptionFolded, SequenceFolded, LocationFolded, FacesFolded,
+// GroupFolded) and the navigator as hidden (NavigatorOff), so a
 // value stored before the part was kept reads as open; the rest are kept
 // as open. The UI sees api.Panel, where every part is true when open.
 // Order and Hidden are the parts' order and those not drawn (board 102), as
@@ -413,6 +424,7 @@ type keptPanel struct {
 	LocationFolded    bool     `json:"locationFolded,omitempty"`
 	FacesFolded       bool     `json:"facesFolded,omitempty"`
 	FaceBoxes         bool     `json:"faceBoxes,omitempty"`
+	GroupFolded       bool     `json:"groupFolded,omitempty"`
 	Order             []string `json:"order,omitempty"`
 	Hidden            []string `json:"hidden,omitempty"`
 	Extensions        []string `json:"extensions,omitempty"`
@@ -436,7 +448,7 @@ func (p keptPanel) open() api.Panel {
 		Navigator: !p.NavigatorOff, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
 		TagScoring: p.TagScoring, TagSuggested: p.TagSuggested, TagSeries: p.TagSeries, TagFaces: p.TagFaces,
 		Sequence: !p.SequenceFolded, Location: !p.LocationFolded,
-		Faces: !p.FacesFolded, FaceBoxes: p.FaceBoxes,
+		Faces: !p.FacesFolded, FaceBoxes: p.FaceBoxes, Group: !p.GroupFolded,
 		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Extensions: partKeysOf(p.Extensions),
 	}
 }
@@ -449,7 +461,7 @@ func keptOf(p api.Panel) keptPanel {
 		NavigatorOff: !p.Navigator, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
 		TagScoring: p.TagScoring, TagSuggested: p.TagSuggested, TagSeries: p.TagSeries, TagFaces: p.TagFaces,
 		SequenceFolded: !p.Sequence, LocationFolded: !p.Location,
-		FacesFolded: !p.Faces, FaceBoxes: p.FaceBoxes,
+		FacesFolded: !p.Faces, FaceBoxes: p.FaceBoxes, GroupFolded: !p.Group,
 		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Extensions: partKeysOf(p.Extensions),
 		Version: panelVersion,
 	}

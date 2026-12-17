@@ -65,4 +65,15 @@ type FileGroupAPI interface {
 	// Renamed says which files of its group take a new name when the file
 	// takes name: those named after it.
 	Renamed(file int64, name string) ([]NewName, error)
+	// Count is how many files go when these do: they and the files of the
+	// groups they lead, each once, of those the window lists.
+	Count(files []int64) (int, error)
+}
+
+// RenamedFile is what a rename did: the file's row as it is now, and the
+// names of the files grouped with it that should have been renamed too and
+// were not, as another file has the name.
+type RenamedFile struct {
+	Row  FileRow  `json:"row"`
+	Kept []string `json:"kept"`
 }

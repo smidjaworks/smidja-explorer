@@ -19,7 +19,7 @@ import (
 // Routes puts the byte routes in front of the UI's own assets. Image bytes
 // never travel through a call (ADR 0019).
 //
-// /file/ gives the original, /thumb/ its thumbnail, /preview/ a large
+// /file/ gives the original, /subtitle/ a subtitle file as WebVTT, /thumb/ its thumbnail, /preview/ a large
 // picture of an image the webview cannot draw and /anim/ the start of an
 // animated image for the tile that plays; /icon/ is the system's icon
 // for a file without a picture; /ext/ a picture an extension's view
@@ -39,6 +39,9 @@ func (k *Core) Routes(next http.Handler) http.Handler {
 		switch {
 		case strings.HasPrefix(r.URL.Path, api.RouteFile):
 			k.serveFile(w, r)
+			return
+		case strings.HasPrefix(r.URL.Path, api.RouteSubtitle):
+			k.serveSubtitle(w, r)
 			return
 		case strings.HasPrefix(r.URL.Path, api.RouteThumb):
 			k.serveThumb(w, r)

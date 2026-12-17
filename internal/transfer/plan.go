@@ -45,6 +45,7 @@ type plan struct {
 	bytes   int64
 	clashes int
 	failed  []Failure
+	named   bool            // only the files named go: what was left out was left out on purpose
 	planned map[string]bool // the files' targets, by c.PathKey: a second one there is a clash too
 }
 
@@ -59,7 +60,7 @@ type look struct {
 // lead (Library.Parts); it is not asked for a transfer that undoes one,
 // whose sources are all it moves.
 func makePlan(lk look, r Request, partsOf func(files []string) map[string][]string) plan {
-	p := plan{look: lk}
+	p := plan{look: lk, named: r.Kind == KindCopyUp || r.Kind == KindImport}
 	for _, d := range r.Dirs {
 		p.steps = append(p.steps, step{kind: stepMkdir, to: filepath.Clean(d)})
 	}

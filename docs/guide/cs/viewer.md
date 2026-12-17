@@ -6,7 +6,7 @@ lead: Otevřete obrázek ve velkém, procházejte jeho složku a přibližujte, 
 version: 0.1.0
 minutes: 6
 screens: [boards 3, 31, 35, 57, 79, 81, 88, 102, 149, 256]
-translatedFrom: ffe54a19027311b5ec1fb4ffc63c1e385e73ce2cce6d6046bb548501aba97e58
+translatedFrom: 5fb1cbaee7406e6d23eb659da41c10e4351cf8e41137da0a7676855a366c9934
 ---
 
 # Prohlížeč
@@ -51,11 +51,14 @@ Space: Přehrát nebo pozastavit
 Shift Left: 5 sekund zpět
 Shift Right: 5 sekund vpřed
 M: Vypnout nebo zapnout zvuk
+C: Vypnout nebo zapnout titulky
 ```
 
 Lišta pod obrazem ukazuje, kde ve videu jste. Tažením jejího posuvníku se dostanete kamkoli. <kbd>Left</kbd> a <kbd>Right</kbd> dál přecházejí na předchozí a další soubor. Na celé obrazovce se lišta po dvou sekundách schová a vrátí se, když pohnete myší nebo stisknete klávesu.
 
-Když video opustíte a znovu otevřete, pokračuje od stejného místa, dokud aplikaci nezavřete.
+Když jsou vedle videa titulky, například `film.srt` nebo `film.en.srt` vedle `film.mp4`, má lišta tlačítko **Titulky**. Vyberte v něm jazyk, nebo **Vypnuto**. <kbd>C</kbd> titulky vypne a zase zapne. Aplikace si jazyk pamatuje a další video jím začne, pokud ho má. Čte soubory `.srt`, `.vtt`, `.ass` a `.ssa` a ukazuje jejich text bez zvláštního vzhledu. Titulky uložené uvnitř videa neukáže.
+
+Když video opustíte a znovu otevřete, pokračuje od stejného místa, dokud aplikaci nezavřete nebo ji nenecháte v oznamovací oblasti déle než pět minut.
 
 Aplikace přehraje většinu souborů MP4, MOV, MKV a WebM. U ostatních, třeba AVI a WMV a videí HEVC z mnoha telefonů, prohlížeč napíše **Toto video se tady nepřehraje** a **Otevřít ve výchozím programu** ho otevře ve vašem obvyklém přehrávači. **Otevřít ve výchozím programu** najdete i v nabídce po kliknutí pravým tlačítkem na obrázek nebo video v mřížce.
 
@@ -78,6 +81,7 @@ Panel vedle obrázku je rozdělený na části a každou z nich můžete sbalit:
 - **Metadata**: co je uloženo v souboru, třeba fotoaparát, objektiv a text, který do něj zapsal nějaký program. **Zobrazit vše** vypíše všechna pole a **Kopírovat vše** je zkopíruje.
 - **Poloha**: kde byla fotografie pořízena, pokud to soubor uvádí, tedy místo, město a země, souřadnice a nadmořská výška. **Kopírovat souřadnice** je zkopíruje, třeba pro mapu.
 - **Barvy**: paleta obrázku. Kliknutím na barvu podle ní hledáte, kliknutím pravým tlačítkem zkopírujete její kód. **Podobná paleta**, nebo <kbd>Shift</kbd>+<kbd>C</kbd>, najde obrázky s podobnými barvami.
+- **Soubory v této skupině**, když zobrazený soubor zastupuje několik souborů, například video a jeho titulky. Viz [Soubory, které patří k sobě](file-operations.md).
 - **Popis**, **Zdroj**, **Sekvence**, **Štítky**, **Obličeje** a **Kolekce**, pokud je aplikace zná, a vaše vlastní **Poznámka**. Poznámka je jen pro vás: hledání ji najde, ale žádný model ji nečte.
 
 Některé části se ukážou jen tehdy, když mají u daného souboru co ukázat, třeba **Poloha** u fotografie, která uvádí, kde byla pořízena.

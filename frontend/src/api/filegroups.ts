@@ -38,6 +38,8 @@ export const groupFiles = (lead: number, files: readonly number[]): Promise<void
   FileGroupService.Make(lead, [...files]);
 /** Takes the files out of their groups; the group of a file shown for one ends. */
 export const ungroupFiles = (files: readonly number[]): Promise<void> => FileGroupService.Ungroup([...files]);
+/** How many files go when these do, those of the groups they lead among them. */
+export const countWithGroups = (files: readonly number[]): Promise<number> => FileGroupService.Count([...files]);
 /** The files a rename of a file to name renames with it. */
 export const renamedWith = (file: number, name: string): Promise<NewName[]> =>
   FileGroupService.Renamed(file, name).then((n) => n ?? []);

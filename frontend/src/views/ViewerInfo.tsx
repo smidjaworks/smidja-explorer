@@ -41,6 +41,7 @@ import { ViewerFaces } from "./ViewerFaces";
 import { ViewerTags } from "./ViewerTags";
 import { ViewerCollections } from "./ViewerCollections";
 import { ViewerSent } from "./ViewerSent";
+import { ViewerGroup } from "./ViewerGroup";
 import { ViewerExtensions } from "./ViewerExtensions";
 import { keysShown as reviewKeysShown, ViewerReview } from "./ViewerReview";
 
@@ -327,6 +328,7 @@ const PART_DRAW: Readonly<Record<parts.Part, (p: PanelPartProps) => JSX.Element 
   description: ({ id, row }) => (isImage(row) ? <ViewerDescription id={id} /> : null),
   source: ({ id }) => <ViewerSource id={id} />,
   sequence: ({ id, row }) => (isImage(row) ? <ViewerSequence id={id} /> : null),
+  group: ({ id }) => <ViewerGroup id={id} />,
   tags: ({ id }) => <ViewerTags id={id} />,
   faces: ({ id, row }) => (isImage(row) ? <ViewerFaces id={id} row={row} /> : null),
   collections: ({ id }) => <ViewerCollections id={id} />,

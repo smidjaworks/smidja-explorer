@@ -145,6 +145,22 @@ func (s *FileGroupService) Renamed(file int64, name string) ([]api.NewName, erro
 	return out, nil
 }
 
+// Count is how many files go when these do, for the question before a
+// delete: the window has not read the rows of all it can pick.
+func (s *FileGroupService) Count(files []int64) (int, error) {
+	ctx := context.Background()
+	ids := conv.Distinct(conv.Typed[c.FileID](files))
+	parts, err := s.core.PartFiles(ctx, ids)
+	if err != nil {
+		return 0, apierr.Store(err, apierr.FileUnknown())
+	}
+	unlisted, err := s.core.Unlisted(ctx, parts)
+	if err != nil {
+		return 0, apierr.Store(err, apierr.FileUnknown())
+	}
+	return len(ids) + len(parts) - len(unlisted), nil
+}
+
 func errBadGroup() error {
 	return apierr.New(api.APIInvalid, api.ReasonGroupBad, "A group is 2 to 100 files of one folder of the library", nil)
 }

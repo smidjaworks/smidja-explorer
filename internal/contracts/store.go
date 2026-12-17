@@ -131,7 +131,8 @@ type Query struct {
 	// FoldGroups shows a file group as its lead alone (ADR 0083): a part is
 	// left out while its lead is on disk beside it and not hidden from the
 	// query where the part would show. A word then matches a lead by the
-	// name of a part too. It is not read with Missing, Kinds or Exts,
+	// name of a part too. A lead left out by Nsfw leaves its parts out with
+	// it, as their names tell its own. It is not read with Missing, Kinds or Exts,
 	// which may ask for the parts themselves.
 	FoldGroups bool
 	// Colours are the colours a search names (ADR 0057): a file has each

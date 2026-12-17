@@ -5,7 +5,8 @@ import type { JSX } from "preact";
 import { titleWith } from "../commandtext";
 import { formatLength, formatPercent, formatPlace, t } from "../i18n";
 import * as player from "../player";
-import { PlayerBar, type PlayerLabels } from "../ui";
+import * as subtitles from "../subtitles";
+import { MenuButton, PlayerBar, type PlayerLabels } from "../ui";
 import * as v from "../viewer";
 
 const labels = (): PlayerLabels => ({
@@ -18,6 +19,24 @@ const labels = (): PlayerLabels => ({
   place: t("player.place"),
   volume: t("player.volume"),
 });
+
+/** The choice of the subtitles; nothing for a film without any (board 258). */
+function SubtitlesButton(): JSX.Element | null {
+  if (subtitles.list.value.length === 0) return null;
+  const label = titleWith(t("subtitles.title"), "viewer", "subtitles");
+  return (
+    <MenuButton
+      variant="plain"
+      icon="subtitles"
+      iconOnly
+      align="end"
+      aria-label={label}
+      title={label}
+      items={subtitles.choices()}
+      onSelect={subtitles.choose}
+    />
+  );
+}
 
 /** The bar, on the state of the player. */
 export function VideoBar(): JSX.Element {
@@ -33,7 +52,7 @@ export function VideoBar(): JSX.Element {
       lengthText={length}
       placeText={length === "" ? at : t("player.placeOf", { at, length })}
       volume={player.volume()}
-      volumeText={formatPercent(player.volume() / 100)}
+      volumeText={formatPercent(player.muted.value ? 0 : player.volume() / 100)}
       muted={player.muted.value}
       fullScreen={full}
       floating={full}
@@ -44,6 +63,8 @@ export function VideoBar(): JSX.Element {
       onMute={player.toggleMute}
       onVolume={player.setVolume}
       onFullScreen={() => v.setFullScreen(!full)}
-    />
+    >
+      <SubtitlesButton />
+    </PlayerBar>
   );
 }

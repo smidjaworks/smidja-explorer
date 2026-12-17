@@ -14,32 +14,29 @@ import (
 // goes to the first.
 func All() []c.FileGrouper { return []c.FileGrouper{Subtitles{}, Sidecars{}, RawPair{}} }
 
-// Find runs the groupers over the names of one folder's files. A lead that
-// is itself a part gives its parts to its own lead: the sidecar of a raw
-// goes with the JPEG the raw belongs to.
+// Find runs the groupers over the names of one folder's files. A lead may
+// itself be a part of another group, as a raw with a sidecar is a part of
+// its JPEG's: the store takes such parts to the lead at the top, once it
+// knows what the owner took apart (c.PlaceParts).
 func Find(names []string, groupers []c.FileGrouper) []c.FoundGroup {
 	files := make([]c.GroupInput, len(names))
 	for i, n := range names {
 		files[i] = c.GroupInput{Name: n, Kind: formats.App().KindOf(n)}
 	}
-	parts := map[string]c.FoundPart{} // by the part's key
-	leads := map[string]string{}      // a part's key to its lead's name
+	leads := map[string]string{} // a part's key to its lead's name
+	byLead := map[string][]c.FoundPart{}
 	for _, g := range groupers {
 		for _, group := range g.Group(files) {
 			for _, p := range group.Parts {
 				key := c.NameKey(p.Name)
-				if _, taken := parts[key]; taken || leadsTo(leads, group.Lead, key) {
+				if _, taken := leads[key]; taken || leadsTo(leads, group.Lead, key) {
 					continue
 				}
 				p.FoundBy = c.GrouperRef(g)
-				parts[key], leads[key] = p, group.Lead
+				leads[key] = group.Lead
+				byLead[group.Lead] = append(byLead[group.Lead], p)
 			}
 		}
-	}
-	byLead := map[string][]c.FoundPart{}
-	for key, p := range parts {
-		top := topLead(leads, leads[key])
-		byLead[top] = append(byLead[top], p)
 	}
 	return sorted(byLead)
 }

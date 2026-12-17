@@ -8737,6 +8737,12 @@ export const en = defineMessages({
   "error.extension_no_background": "This extension does not look for sources in the background",
   "error.extension_no_find": "This extension does not find sources",
   // File groups (ADR 0083, board 257)
+  "subtitles.title": "Subtitles",
+  "subtitles.off": "Off",
+  "help.subtitles": "Subtitles of a video off, on",
+  "settings.viewer.part.group": "Files in this group",
+  "settings.viewer.note.group": "Files shown as one, such as a video and its subtitles",
+  "toast.subtitlesFailed": 'The subtitles "{name}" cannot be read',
   "group.title": "Files in this group",
   "group.close": "Close the files of the group",
   "group.reading": "Reading the group…",
@@ -8782,6 +8788,11 @@ export const en = defineMessages({
     other: 'Renamed to "{name}", and {count} files grouped with it',
   },
   "undo.step.group.make": { one: "Grouped {count} file as {name}", other: "Grouped {count} files as {name}" },
+  "toast.renamedKept": {
+    one: 'Renamed to "{name}". {count} file grouped with it kept its name, as another file has the new one',
+    other: 'Renamed to "{name}". {count} files grouped with it kept their names, as other files have the new ones',
+  },
   "undo.step.group.end": "Ungrouped {name}",
+  "undo.step.group.endMany": { one: "Ungrouped {count} file", other: "Ungrouped {count} files" },
   "error.group_bad": "A group is 2 to 100 files of one library folder",
 });

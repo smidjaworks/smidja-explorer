@@ -19,7 +19,7 @@ import * as rows from "../rows";
 import * as shellcalls from "../shellcalls";
 import { changes, pictureTransform } from "../transform";
 import { isVideo } from "../videos";
-import { Button, EmptyState, GridTile, menuPointOf, Strip } from "../ui";
+import { Button, EmptyState, GridTile, letGo, menuPointOf, Strip } from "../ui";
 import { cx } from "../ui/cx";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
@@ -262,7 +262,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
           <Picture row={row} />
           {v.list.value.from === undefined || v.list.value.from === "faces" ? <FaceLayer id={id} /> : null}
         </div>
-        <div class="viewer__step viewer__step--previous">
+        <div class="viewer__step viewer__step--previous" onPointerUp={letGo}>
           <Button
             shape="round"
             icon="chevron-left"
@@ -273,7 +273,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
             onClick={() => v.step(-1)}
           />
         </div>
-        <div class="viewer__step viewer__step--next">
+        <div class="viewer__step viewer__step--next" onPointerUp={letGo}>
           <Button
             shape="round"
             icon="chevron-right"

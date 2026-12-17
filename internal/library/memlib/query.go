@@ -205,7 +205,7 @@ func (l *Library) suggestedOrConfirmed(f c.FileID, tag c.TagID) bool {
 // sequenced: the sequence: terms, and a later step left out while the
 // sequences are folded.
 func (m *matcher) sequenced(id c.FileID) bool {
-	return m.l.inSequences(id, m.q.Sequences) && (!m.q.FoldSequences || !m.l.laterStep(id))
+	return m.l.inSequences(id, m.q.Sequences) && (!m.q.FoldSequences || !m.laterStep(id))
 }
 
 // grouped: a part left out while the file groups are folded.
@@ -391,15 +391,17 @@ func (l *Library) inSequence(f c.FileID, t c.SequenceTerm) bool {
 }
 
 // laterStep says the file is a step of a confirmed sequence after another
-// of its steps on disk, neither offered, as sqlitelib's laterStep.
-func (l *Library) laterStep(f c.FileID) bool {
+// of its steps on disk, neither offered, as sqlitelib's laterStep; one
+// folded into a group has no tile to be under.
+func (m *matcher) laterStep(f c.FileID) bool {
+	l := m.l
 	me, ok := l.seqSteps[f]
 	if !ok || me.Offered || l.sequences[me.Seq].State != c.SequenceConfirmed {
 		return false
 	}
 	for id, st := range l.seqSteps {
 		other := l.files[id]
-		if st.Seq == me.Seq && !st.Offered && st.Position < me.Position && other != nil && other.DeletedAt.IsZero() && !other.Missing {
+		if st.Seq == me.Seq && !st.Offered && st.Position < me.Position && other != nil && other.DeletedAt.IsZero() && !other.Missing && !m.grouped(other) {
 			return true
 		}
 	}

@@ -199,3 +199,17 @@ func TestACollectionIsListedFromItsRows(t *testing.T) {
 		wantNoPlan(t, plan, "SCAN f")
 	}
 }
+
+// The parts folded into their leads are read from the groups, never by
+// reading every file to look for its group.
+func TestTheFoldedPartsAreReadFromTheGroups(t *testing.T) {
+	t.Parallel()
+	l := open(t)
+	sel, err := l.matching(c.Query{Dirs: []c.DirID{1}, FoldGroups: true, Words: []c.SearchWord{{Text: "film"}}})
+	testkit.Must(t, err)
+	plan := planOf(t, l, sel)
+	if strings.Contains(plan, "SCAN pf") || strings.Contains(plan, "SCAN lf") {
+		t.Errorf("every file is read for the groups:\n%s", plan)
+	}
+	wantPlan(t, plan, "SEARCH pf USING INTEGER PRIMARY KEY", "SEARCH lf USING INTEGER PRIMARY KEY")
+}

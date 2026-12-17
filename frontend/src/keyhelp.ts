@@ -150,6 +150,7 @@ export const groups = [
       row("play", v("play")),
       row("seek", v("seekBack"), v("seekOn")),
       row("mute", v("mute")),
+      row("subtitles", v("subtitles")),
       row("navigator", v("navigator")),
       row("faces", v("faces")),
       row("faceYes", v("faceYes")),

@@ -313,6 +313,7 @@ linters:
             - "**/internal/lookalike/**"
             - "**/internal/sequences/**"
             - "**/internal/filegroups/**"
+            - "**/internal/subtitles/**"
             - "**/internal/merge/**"
             - "**/internal/classify/**"
             - "**/internal/tagcompare/**"

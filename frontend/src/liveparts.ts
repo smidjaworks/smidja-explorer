@@ -24,6 +24,7 @@ import "./extensiondrop";
 import "./extensionruns";
 import "./extensions";
 import "./filedrag";
+import "./filegroups";
 import "./filelog";
 import "./filemodels";
 import "./filesource";

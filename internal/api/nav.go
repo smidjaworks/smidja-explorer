@@ -146,8 +146,9 @@ type FileOpsAPI interface {
 	// the first free "name (2)", "name (3)"; the owner names it next.
 	NewFolder(parent int64, name string) (DirNode, error)
 	// Rename and RenameDir never replace: a taken name is ReasonNameTaken.
-	// They return the row as it now is.
-	Rename(file int64, name string) (FileRow, error)
+	// They return the row as it now is, and Rename which files grouped with
+	// it kept their names.
+	Rename(file int64, name string) (RenamedFile, error)
 	RenameDir(dir int64, name string) (DirNode, error)
 	// Copy and Move take files and folders into a folder and return the
 	// transfer's ID. They run one after another; each change arrives as

@@ -26,6 +26,8 @@ import * as meta from "./metadata";
 import * as nsfw from "./nsfw";
 import * as parts from "./panelparts";
 import * as player from "./player";
+import * as groups from "./filegroups";
+import * as subtitles from "./subtitles";
 import * as sel from "./selection";
 import * as seq from "./sequences";
 import * as s from "./state";
@@ -255,6 +257,7 @@ function show(index: number): void {
   needRows(idsIn(stripAround(index, ids().length)));
   readDetail(id);
   seq.read(id);
+  groups.read(id);
   meta.read(id);
   source.read(id);
   readSuggestions(id);
@@ -347,6 +350,7 @@ function letGo(): void {
   shown = undefined;
   meta.forget();
   seq.read(undefined);
+  groups.forget();
   source.forget();
   sugg.forget();
   models.forget();
@@ -590,6 +594,7 @@ handle("viewer", {
   seekBack: { run: () => player.seekBy(-1), enabled: player.ready },
   seekOn: { run: () => player.seekBy(1), enabled: player.ready },
   mute: { run: player.toggleMute, enabled: player.ready },
+  subtitles: { run: subtitles.toggle, enabled: () => player.ready() && subtitles.list.value.length > 0 },
   tagPicture: changing(useAsTagPicture),
 });
 

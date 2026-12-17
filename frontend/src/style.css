@@ -782,6 +782,34 @@ textarea {
   pointer-events: auto;
 }
 
+/* The subtitles over the picture's foot, light on dark in either theme; a press goes to the picture. */
+.viewer__words {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: center;
+  pointer-events: none;
+}
+
+.viewer__words.is-lifted {
+  bottom: calc(var(--space-3) * 2 + var(--control) + var(--space-1) * 2);
+}
+
+.viewer__words > span {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font: var(--type-heading);
+  font-weight: 400;
+  text-align: center;
+  white-space: pre-line;
+}
+
 .viewer__picture {
   position: absolute;
   top: 50%;
@@ -1773,9 +1801,21 @@ textarea {
   font: var(--type-body); /* a selected row is bold; the name typed is not */
 }
 
+/* Over what is below, as a row of a list has no room for it. */
 .name-field__also {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: var(--layer-float);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
   margin: var(--space-1) 0 0;
-  color: var(--muted);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--mute);
   font: var(--type-small);
 }
 

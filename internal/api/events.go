@@ -8,6 +8,10 @@ const (
 	RoutePreview = "/preview/" // /preview/<file id>?v=<thumb version>  a large JPEG, for formats the webview cannot show
 	RouteAnim    = "/anim/"    // /anim/<file id>?v=<thumb version>  the start of an animated image as an animated WebP (ADR 0068)
 	RouteIcon    = "/icon/"    // /icon/<type>?s=<px>[&id=<file id>]  the system's icon of a type, or of a file that carries its own
+	// RouteSubtitle gives a subtitle file as WebVTT (ADR 0083 §5):
+	// /subtitle/<file id>[?lang=<the app's language>], which helps to read
+	// an old file when neither its name nor its letters say the language.
+	RouteSubtitle = "/subtitle/"
 	// RouteExtension is what the app serves of an extension's:
 	// /ext/<extension id>/image/<token>, a picture of a view it keeps, and
 	// /ext/<extension id>/component/<component>/… or /canvas/<token>/, its
