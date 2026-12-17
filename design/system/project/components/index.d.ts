@@ -308,6 +308,8 @@ export interface GridTileProps {
   ratio?: string;
   /** Format badge, bottom left: GIF, a video length, a page count. */
   badge?: string;
+  /** The file's tags as small Chips on the foot of the picture, beside the badge (board 154): one line, the space of the corner's two controls kept free at its right, those that do not fit left out and named in the line's tooltip by the screen. They take no room under the tile, so a grid's rows are as close with tags as without. */
+  tags?: ReactNode;
   /** The medium's group as a MediumBadge, top right: Photo, Art, AI-generated, Screenshot. */
   medium?: string;
   /** Filled when confirmed, dashed when only suggested. */

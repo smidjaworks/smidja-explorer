@@ -218,42 +218,43 @@ describe("Applies to", () => {
 });
 
 describe("tags on the tiles", () => {
-  it("are drawn under the tile as chips once a kind is set to show them", async () => {
+  it("are drawn on the tile's picture as chips once a kind is set to show them", async () => {
     const { show, tagging } = await tagged();
     const rows = await import("../rows");
     const { GridCell } = await import("./GridView");
     rows.need([103]);
     await vi.waitFor(() => expect(rows.row(103)?.tags?.length).toBe(2));
     const before = render(<GridCell item={103} selected={false} editing={false} />);
-    expect(before.container.querySelector(".tile-tags")).toBeNull();
+    expect(before.container.querySelector(".ap-tile__tags")).toBeNull();
     before.unmount();
     await show.setKind("general", { tiles: "confirmed" });
     const after = render(<GridCell item={103} selected={false} editing={false} />);
-    const chips = after.container.querySelector(".tile-tags");
+    const chips = after.container.querySelector(".ap-tile__img .ap-tile__tags");
     expect(chips?.textContent).toBe("dusk");
     expect(tagging.tagById(2)?.type).toBe("artist");
   });
 
-  it("hold the two lines of chips while the tiles show a kind's tags, whatever rows a scroll reads (board 154), in either spacing", async () => {
+  it("take no room under the tiles, so the rows are as close as without tags, whatever a scroll reads (board 154), in either spacing", async () => {
     const { show } = await tagged();
     const rows = await import("../rows");
     const spacing = await import("../gridspacing");
     const { GridCell, gridSections } = await import("./GridView");
     const filesRow = (ids: number[]): number | undefined =>
       gridSections([], { ids, groups: null }).find((x) => x.key === "files")?.rowHeight;
-    expect(filesRow([101, 103])).toBe(168 + 6 + 20 + 12); // no kind shows on the tiles: no lines held
+    expect(filesRow([101, 103])).toBe(168 + 6 + 20 + 12); // no kind shows on the tiles
     await show.setKind("general", { tiles: "confirmed" });
+    expect(filesRow([101, 103])).toBe(168 + 6 + 20 + 12);
     spacing.setSpacing("compact");
     rows.need([101]); // the first screen: a file with no tag to show
     await vi.waitFor(() => expect(rows.row(101)).toBeDefined());
     const first = filesRow([101, 103]);
-    expect(first).toBe(168 + 2 + 16 + 4 + 4 + 24); // tile-gap, name-leading and under-name of Compact, and one line of chips under space-1
+    expect(first).toBe(168 + 2 + 16 + 4); // tile-gap, name-leading and under-name of Compact
     rows.need([103]); // a scroll reads a file that shows dusk: the rows stay as they were
     await vi.waitFor(() => expect(rows.row(103)?.tags?.length).toBe(2));
     expect(filesRow([101, 103])).toBe(first);
     const files = gridSections([], { ids: [101], groups: null }).find((x) => x.key === "files");
     expect([files?.gap, files?.cellWidth]).toEqual([4, 224 + 4]); // grid-gap of Compact beside a 224 wide tile
     const plain = render(<GridCell item={101} selected={false} editing={false} />);
-    expect(plain.container.querySelector(".tile-tags")).toBeNull(); // a tile with nothing to show draws no empty box
+    expect(plain.container.querySelector(".ap-tile__foot")).toBeNull(); // a tile with nothing to show draws no empty box
   });
 });

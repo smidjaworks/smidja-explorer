@@ -269,7 +269,10 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile--hover .ap-tile__action,.ap-tile--focus .ap-tile__action,.ap-tile:hover .ap-tile__action,.ap-tile:focus-within .ap-tile__action{opacity:1}
 .ap-tile__corner .ap-btn,.ap-tile__corner .ap-btn[aria-pressed=true],.ap-tile__corner .ap-btn--plain:hover{background:$panel;color:$text;box-shadow:0 0 0 1px $line}
 .ap-tile__corner .ap-btn:focus-visible{box-shadow:$ring}
-.ap-tile__badge{position:absolute;left:6px;bottom:6px;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-family:$mono;font-size:11px}
+.ap-tile__foot{position:absolute;left:6px;right:6px;bottom:6px;display:flex;align-items:flex-end;gap:$sone}
+.ap-tile__tags{position:relative;display:flex;flex:1;flex-wrap:wrap;gap:$sone;min-width:0;max-height:$ctlxs;margin-right:calc(2 * $ctlxs + $stwo);overflow:hidden}
+.ap-tile__tags .ap-chip{max-width:100%;background:$panel}
+.ap-tile__badge{flex:none;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-family:$mono;font-size:11px}
 .ap-tile__label{color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:var(--name-leading, 20px)}
 .ap-tile--stack{isolation:isolate}
 .ap-tile--stack .ap-tile__img{overflow:visible}
@@ -1298,6 +1301,7 @@ add("GridTile", "Content", 800, [
     ("state", "'default' | 'hover' | 'selected' | 'focus' | 'loading' | 'error' | 'cut' | 'gone'", "`cut`: on the clipboard, waiting for paste. `gone`: the file or folder is no longer there or cannot be reached: in the recycle bin, not found, its drive not connected."),
     ("ratio", "string", "CSS aspect ratio of the image. Default `3 / 4`."),
     ("badge", "string", "Format badge, bottom left: GIF, a video length, a page count."),
+    ("tags", "ReactNode", "The file's tags as small Chips on the foot of the picture, beside the badge (board 154): one line, the space of the corner's two controls kept free at its right, those that do not fit left out and named in the line's tooltip by the screen. They take no room under the tile, so a grid's rows are as close with tags as without."),
     ("medium", "string", "The medium's group as a MediumBadge, top right: `Photo`, `Art`, `AI-generated`, `Screenshot`."),
     ("mediumState", "'confirmed' | 'suggested'", "Filled when confirmed, dashed when only suggested."),
     ("mediumStateLabel", "string", "The state in words, for the badge's tooltip."),
