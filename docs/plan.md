@@ -50,7 +50,7 @@ Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 an
 
 Asked for by the owner on 2026-12-16. Built: the thumbnails and the length of videos by ffmpeg, its optional download, Video as a medium, the short preview on hover, and the viewer playing videos ([0082](adr/0082-video-thumbnails-playing-and-hover.md); boards 253 to 256), file groups and the subtitles of a film ([0083](adr/0083-file-groups.md), boards 257 and 258; [design/video-implementation.md](design/video-implementation.md)). Open:
 
-1. **Before a release**: read the patent question of the ffmpeg download (0082 §1), and check the pin's age.
+1. **Before a release**: check the age of the ffmpeg download's pin.
 2. An Update of the downloaded ffmpeg when a new version of the app pins a newer one; until then Remove and Download.
 
 ### Animated previews in the grid
@@ -92,7 +92,6 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 - The installer and uninstall (board 121): written, in English and Czech, with `smidja-setup` and `internal/uninstall`; compiled and tried once NSIS is installed (above).
 - Code signing, later: the installer and uninstaller signed (the `!finalize` lines); until then the release page says how to pass SmartScreen and gives each file's SHA-256.
 - The grid at 100, 125, 150 and 200% scaling and on two monitors of different scaling, checked by hand by the owner: the list on board 136 (the code's part is built: the ratio followed, the thumbnail by the tile's width, the rows on device pixels).
-- NVIDIA's terms for fetching CUDA and cuDNN for another user, read; their files keep coming only from NVIDIA's addresses, no mirror, none in the installer.
 
 ### The user guide and the site
 
@@ -149,6 +148,6 @@ Agreed with the owner; no work planned.
 ## Risks
 
 - A Zig release breaks the worker build: one release pinned, the C shims keep library headers from Zig.
-- NVIDIA's licences may not allow the app to fetch CUDA and cuDNN for another user: read before sharing (phase 8); the fallback is a user-installed CUDA.
+- NVIDIA's licences and the H.264 and HEVC patents do not speak of an app that downloads CUDA, cuDNN or ffmpeg for its user; read, and both downloads kept by the owner ([0047](adr/0047-phase-4-fast-models.md) §11, [0082](adr/0082-video-thumbnails-playing-and-hover.md) §1). The fallbacks are a CUDA and an ffmpeg the user installs.
 - Wails v3 and Preact 11 are recent: exact pins; the Go core does not import Wails.
 - VRAM contention with other GPU work: the governor holds model work while other programs use the card; models unload when idle.

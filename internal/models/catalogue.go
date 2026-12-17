@@ -134,7 +134,9 @@ type LicencePart struct {
 	// SPDX's), or the text of a licence of its own, pinned.
 	LicenceURL string `json:"licence_url"`
 	// Text is where the text is kept, in the entry's folder; it comes from
-	// the app's own copy named by Embedded, or from an archive's Extract.
+	// the app's own copy named by Embedded, or from an archive's Extract. A
+	// part with both (NVIDIA's) is shown from the app's copy before the
+	// download and kept from the archive, the same bytes.
 	Text     string `json:"text"`
 	Embedded string `json:"embedded,omitempty"`
 	SHA256   string `json:"sha256"`

@@ -37,7 +37,7 @@ Phase 8 makes the release:
   - **A change of folder** moves nothing: the copies made before stay where they are, are no longer counted among those kept, and the restore lists both.
   - **The folder away when a copy is due** (its drive taken out): no copy is made, and none elsewhere instead. It is logged and said once, in Settings beside the copies (`folder_away`, with the time since), and tried again at every look, each hour and after each start, so the copy is made once the folder is back. No room for a copy (`disk_full`) is found before the library is checked and read. A restore that waits for a copy whose drive is away at the start is dropped and told, as one whose copy is gone.
 - **The grid checked at 100, 150 and 200% scaling and on several monitors.**
-- **NVIDIA's files come only from NVIDIA.** The app downloads CUDA and cuDNN from NVIDIA's own addresses after the owner accepts their licence; there is no mirror, and the installer ships none of them. NVIDIA's terms for the app fetching them for another user are read before the release (a listed risk).
+- **NVIDIA's files come only from NVIDIA.** The app downloads CUDA and cuDNN from NVIDIA's own addresses after the owner accepts their licence; there is no mirror, and the installer ships none of them. NVIDIA's terms were read on 2026-12-17 and say nothing of an app that fetches for its user; the download stays ([0047](0047-phase-4-fast-models.md) §11).
 - **The app's own name and icon**, given by the owner, are in place before this phase ([plan](../plan.md), phase 7).
 
 ### The release's contract with the installer (board 120 D11, board 121)
@@ -55,7 +55,7 @@ The app installs an update by running the release's own installer silently; the 
 
 ### Publishing a release
 
-0. The ffmpeg the app downloads ([0082](0082-video-thumbnails-playing-and-hover.md)): its patent question is read, and its pin in `catalogue.json` is less than a year old; a month's last build is kept for two years, so move the pin to a newer one otherwise.
+0. The ffmpeg the app downloads ([0082](0082-video-thumbnails-playing-and-hover.md)): its pin in `catalogue.json` is less than a year old; a month's last build is kept for two years, so move the pin to a newer one otherwise.
 1. Once: make the key pair with any Ed25519 tool, for example OpenSSL 3: `openssl genpkey -algorithm ed25519 -out reflib-release.pem` and `openssl pkey -in reflib-release.pem -pubout -outform DER | tail -c 32 | base64` for the public key. Keep the private key off the repository, backed up.
 2. Build with the address and the key: `REFLIB_UPDATES_URL=https://api.github.com/repos/<owner>/<repo>/releases/latest REFLIB_UPDATES_KEY=<base64 public key> wails3 build` (then the installer and the portable zip).
 3. In the folder of the release's files, the installer named exactly for the tag's version: `sha256sum smidja-explorer-<version>-amd64-installer.exe smidja-explorer-portable.zip > SHA256SUMS`, then `openssl pkeyutl -sign -rawin -inkey reflib-release.pem -in SHA256SUMS -out SHA256SUMS.sig`.
