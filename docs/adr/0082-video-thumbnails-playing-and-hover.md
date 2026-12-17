@@ -41,7 +41,7 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 - **Straight from BtbN's releases on GitHub** (the owner, 2026-12-16), no copy of our own; the repository is `FFmpeg-Builds/FFmpeg-Builds` since November 2026. The pin names the last build of a month, which is kept for two years; a daily one goes after 14. So a release of the app moves the pin within that time. It gets its rows in `THIRD-PARTY-NOTICES.md` and `docs/build.md`.
 - 78 MB to download, about 161 MB on disk (n8.1.3 of 30 November 2026, `win64-lgpl-shared`).
 - Always run as a separate program, never linked into the worker.
-- **The patent question is read before the release**: fetched from BtbN, the app's publisher does not distribute the H.264 and HEVC decoders, which may not settle it.
+- **The patent question was read, and the download stays** (the owner, 2026-12-17). The LGPL covers copyright, not the patents on H.264 and HEVC. The app is free and MIT, ffmpeg is not bundled, and it comes from BtbN only when the owner asks, so the app's publisher does not distribute the decoders. No source read speaks of an app that only starts such a download, so this is a risk taken, not a question settled. It is read again before ffmpeg is ever bundled or the app charged for.
 - A smaller build of our own can take its place later; only the download changes.
 
 - **In a process of its own.** Codecs reading an untrusted file can crash or hang. Each runs as a short-lived process through `Programs.StartInJob`, with a memory cap and a time limit, never in the app's process.

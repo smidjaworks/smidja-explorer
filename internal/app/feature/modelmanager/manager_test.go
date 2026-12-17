@@ -233,6 +233,35 @@ func TestTheEmbeddedLicencesAreTheOnesNamed(t *testing.T) {
 		if err := writeLicences(e, t.TempDir()); err != nil {
 			t.Errorf("%s: %v", e.ID, err)
 		}
+		for _, l := range e.Licences {
+			if l.Embedded != "" && models.EmbeddedText(l) == "" {
+				t.Errorf("%s: no text of %s with the SHA-256 named", e.ID, l.Embedded)
+			}
+		}
+	}
+}
+
+// NVIDIA's terms are read in the app before anything is downloaded, as the
+// pinned archives have them; the pack keeps the archive's own file.
+func TestNvidiasLicencesAreShownBeforeTheDownload(t *testing.T) {
+	t.Parallel()
+	cat, _ := models.BuiltIn()
+	pack, _ := cat.Pack()
+	shown := 0
+	for _, l := range pack.Licences {
+		if !strings.Contains(l.SPDX, "NVIDIA") {
+			continue
+		}
+		shown++
+		if !strings.Contains(models.EmbeddedText(l), "legal age") {
+			t.Errorf("the terms of %s are not held by the app", l.Part)
+		}
+		if pack.Writes(l) || partFrom(pack.Files, l.Text) == "" {
+			t.Errorf("the terms of %s are not kept from the archive", l.Part)
+		}
+	}
+	if shown != 2 {
+		t.Errorf("%d parts of NVIDIA's, want 2", shown)
 	}
 }
 

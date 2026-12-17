@@ -141,8 +141,7 @@ func licenceNote(spdx string) string {
 }
 
 // LicenceText is a licence part's text: the app's own copy, the one kept
-// with the files, or, before NVIDIA's comes with its archive, where to
-// read it.
+// with the files, or, before one comes with its archive, where to read it.
 func (m *Manager) LicenceText(ctx context.Context, id, part string) (api.LicenceText, error) {
 	e, ok := m.Catalogue().Entry(id)
 	if _, installed, err := m.installed(ctx, id); err == nil {

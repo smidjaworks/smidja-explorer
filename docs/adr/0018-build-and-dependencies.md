@@ -33,7 +33,7 @@ The native libraries (libvips, ONNX Runtime, CUDA, cuDNN) are hard to build on W
 - A clean machine needs Go, Node, Zig and NSIS. The app ships as a folder: two executables and the libvips DLL.
 - libvips' build uses llvm-mingw, matching Zig's GNU target; ONNX Runtime is MSVC-built behind a plain C API.
 - ONNX Runtime's source (NuGet) must be re-checked before pinning.
-- Whether an app may download NVIDIA's libraries onto a user's machine is unresolved; read the CUDA and cuDNN licences before sharing. The fallback is the user installing the CUDA Toolkit. The exact DLL list is set once per pinned version.
+- NVIDIA's licences do not speak of an app that downloads the libraries for its user; they were read and the download stays ([0047](0047-phase-4-fast-models.md) §11). The fallback is the user installing the CUDA Toolkit. The exact DLL list is set once per pinned version.
 - libvips is LGPL as a replaceable DLL (the `web` variant has no GPL parts); model licences are shown in the catalogue.
 - Rejected: cgo in the Go build ([0005](0005-worker-process.md)), libvips from source, vcpkg or Conan, linking ONNX Runtime at build time.
 - A Linux build changes where libraries come from, not how the build works.
