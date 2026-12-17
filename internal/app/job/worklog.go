@@ -219,6 +219,13 @@ func (w *WorkLog) gaveLocked(key string, file c.FileID, out WorkOut) bool {
 	}
 	h := l.hand[at]
 	l.hand = slices.Delete(l.hand, at, at+1)
+	w.keepLocked(l, h, out)
+	return true
+}
+
+// keepLocked puts what came of a file in the lane's ring. The caller holds
+// the lock.
+func (w *WorkLog) keepLocked(l *workLane, h inHand, out WorkOut) {
 	w.seq++
 	row := w.row(l.task, h, out)
 	l.last = h.f
@@ -228,7 +235,21 @@ func (w *WorkLog) gaveLocked(key string, file c.FileID, out WorkOut) bool {
 		l.ring = slices.Delete(l.ring, 0, len(l.ring)-api.WorkKept)
 	}
 	w.ended++
-	return true
+}
+
+// Did keeps a file the lane finished that was never said to be in hand: a
+// thumbnail the screen asked for, at sent.
+func (w *WorkLog) Did(t WorkTask, f api.LaneFile, sent time.Time, out WorkOut) {
+	if w == nil {
+		return
+	}
+	f.SentMs = sent.UnixMilli()
+	w.mu.Lock()
+	l := w.laneLocked(t.Lane)
+	l.task = t
+	w.keepLocked(l, inHand{f: f, batch: 1}, out)
+	w.mu.Unlock()
+	w.changed()
 }
 
 // row is a file finished as Processed files lists it: its own time when

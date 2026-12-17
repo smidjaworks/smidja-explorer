@@ -42,6 +42,9 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 		b.problem(ctx, j.File, job.RetryReason(err))
 		err = b.lib.Retry(ctx, j.ID, time.Now().Add(job.Retry), job.RetryReason(err))
 	}
+	if errors.Is(err, c.ErrNoRow) {
+		return nil // Shown ended the job as it was taken, and counted it
+	}
 	if b.stop(err) {
 		return errStopped
 	}

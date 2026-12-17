@@ -9,9 +9,10 @@
 // in their place (keptpreviews.go); the videos' frames and previews, and the
 // ffmpeg that comes and goes (videos.go, ADR 0082); the backlog, its kinds'
 // pauses and the owner's pause kept across a restart (backlog.go,
-// backlogjob.go, backlogkinds.go, ownerpause.go); the clean-up of thumbs.db and of the
-// vectors (cleanup.go, cleanupsched.go, vecsweep.go); the repair of the
-// vectors (vecrepair.go); the hasher (hasher.go, ADR 0043); the sweep that
+// backlogjob.go, backlogkinds.go, ownerpause.go) and the jobs the screen ends
+// (backlogshown.go); the clean-up of thumbs.db and of the vectors
+// (cleanup.go, cleanupsched.go, vecsweep.go); the repair of the vectors
+// (vecrepair.go); the hasher (hasher.go, ADR 0043); the sweep that
 // reads the length of the animations read before (animsweep.go); the
 // system's icons (icons.go).
 //

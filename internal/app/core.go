@@ -341,6 +341,9 @@ func (k *Core) UseBacklog(b *thumbwork.Backlog) {
 	b.Problems = k.Problems
 	b.Line = k.Jobs.Line(api.JobThumbnail, "")
 	b.Work = k.Work
+	if k.Thumbs != nil {
+		k.Thumbs.Shown = b.Shown
+	}
 	b.Line.Fill(b.FillLine)
 	k.Jobs.UseState(b.Background)
 	b.Skip = func(name string) bool { return k.Scan.Rules().SkipsName(name) }
