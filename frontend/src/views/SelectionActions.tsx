@@ -162,8 +162,8 @@ function FileButtons({ files, rows, onFindSimilar, onMakeSequence, onCompare }: 
         {every ? t("action.unfavourite") : t("action.favourite")}
       </Button>
       <PickerButton label={t("action.addToCollection")} files={() => files} />
-      {onMakeSequence ? <GroupButtons files={files} /> : null}
       {onMakeSequence ? <SequenceButtons files={files} onMakeSequence={onMakeSequence} /> : null}
+      {onMakeSequence ? <GroupButtons files={files} /> : null}
       <NsfwButton files={files} rows={rows} />
       {suggesting.offered() ? (
         <Button size="sm" onClick={() => void suggesting.suggestTags(files)}>

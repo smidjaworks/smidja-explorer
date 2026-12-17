@@ -119,8 +119,9 @@ function tagItems(): MenuEntry<MenuCommand>[] {
     collectionSubmenu(false),
     nsfwItem(),
     ...tagPictureItems(),
+    ...offered("makeSequence", "addToSequence", "explainSequence"),
     ...groupItems(),
-    ...offered("makeSequence", "addToSequence", "explainSequence", "suggest", "describe"),
+    ...offered("suggest", "describe"),
     line("metadataFiles"),
   ];
 }
