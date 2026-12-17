@@ -4,6 +4,7 @@
 // an image's tile Find similar left of it (board 71); in a
 // collection a missing file keeps its place, muted with "Missing" (board 40).
 
+import * as groups from "../filegroups";
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { renameNext } from "../actions";
@@ -434,6 +435,40 @@ function sequenceStack(r: FileRow): { stack?: JSX.Element } {
   };
 }
 
+/** A file group folded into its tile (board 257): the count, which opens its files; null for none. */
+function groupCount(r: FileRow): JSX.Element | null {
+  const mark = groups.foldedMark(r);
+  if (!mark) return null;
+  const label = t("group.open", { count: mark.files });
+  return (
+    <Button
+      variant="plain"
+      size="xs"
+      icon="layers"
+      aria-label={label}
+      title={label}
+      onClick={(event) => groups.open(r.id, under(event.currentTarget))}
+    >
+      {formatNumber(mark.files)}
+    </Button>
+  );
+}
+
+/** What is folded into a tile, a sequence, a file group or both, as the tile's stack; nothing otherwise. */
+function stackOf(r: FileRow): { stack?: JSX.Element } {
+  const { stack } = sequenceStack(r);
+  const group = groupCount(r);
+  if (!group) return stack ? { stack } : {};
+  return {
+    stack: (
+      <>
+        {stack}
+        {group}
+      </>
+    ),
+  };
+}
+
 /** How well a file found by a sentence fits it, as its tile's badge in place of the turn's (board 73); nothing otherwise. */
 function fitBadge(id: number): { badge?: string } {
   const fit = searched.value.fit.get(id);
@@ -486,7 +521,7 @@ function PictureTile({
       {...animationProps(r, cursor)}
       {...said}
       {...nsfwBadge(r, said.badge)}
-      {...sequenceStack(r)}
+      {...stackOf(r)}
       {...badgeProps(r)}
       {...(named ? { name: r.name } : {})}
       {...(label ? { label } : {})}
@@ -543,6 +578,7 @@ export function FileTile({
       height={height}
       title={plainTitle(r)}
       {...nsfwBadge(r, undefined)}
+      {...stackOf(r)}
       {...why}
       {...iconed}
       {...named}

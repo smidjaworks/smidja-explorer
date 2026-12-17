@@ -124,6 +124,7 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 // renameFile gives the file at path another name, on disk and in its row.
 func (k *Browser) renameFile(ctx context.Context, f c.File, path, name string) error {
 	to := filepath.Join(filepath.Dir(path), name)
+	followers := k.followersOf(ctx, path) // before a listing sees the new name and ends the group
 	if err := k.Files.Rename(ctx, path, to); err != nil {
 		return k.takenError(ctx, err, f.Name, to)
 	}
@@ -132,33 +133,38 @@ func (k *Browser) renameFile(ctx context.Context, f c.File, path, name string) e
 		return k.notRecorded(ctx, filepath.Dir(path), f.Name, err)
 	}
 	k.pinsFollow(ctx)
-	k.renameCompanions(ctx, f.Dir, path, to)
+	k.renameFollowers(ctx, f.Dir, path, to, followers)
 	return nil
 }
 
-// renameCompanions gives a renamed picture's companions, its sidecar and
-// its XMP file, its new name (ADR 0061 §5.4): each there, on disk and in
-// its row and record. One whose new name is taken stays as it is.
-func (k *Browser) renameCompanions(ctx context.Context, dir c.DirID, from, to string) {
-	if c.IsCompanionName(from) {
-		return
-	}
-	for _, comp := range c.Companions(from) {
-		e, err := k.Files.Stat(ctx, comp)
-		if err != nil || e.Dir || e.Link {
+// followersOf are the files that go with the one at path: its companions
+// (ADR 0061 §5.4), and the parts of the group it leads with theirs (ADR
+// 0083).
+func (k *Browser) followersOf(ctx context.Context, path string) []string {
+	parts := k.PartPaths(ctx, []string{path})[c.PathKey(path)]
+	return append(parts, k.CompanionsOf(ctx, append([]string{path}, parts...))...)
+}
+
+// renameFollowers gives the files that go with a renamed one the name that
+// follows from its new one (c.PartName): each on disk and in its row and
+// record. One named otherwise keeps its name, and one whose new name is
+// taken stays as it is.
+func (k *Browser) renameFollowers(ctx context.Context, dir c.DirID, from, to string, followers []string) {
+	for _, f := range followers {
+		dest := filepath.Join(filepath.Dir(to), c.PartName(filepath.Base(from), filepath.Base(to), filepath.Base(f)))
+		if dest == f {
 			continue
 		}
-		dest := to + comp[len(from):]
-		if err := k.Files.Rename(ctx, comp, dest); err != nil {
-			logger.Warn("companion file not renamed", "path", comp, "to", filepath.Base(to), "err", err)
+		if err := k.Files.Rename(ctx, f, dest); err != nil {
+			logger.Warn("not renamed with its file", "path", f, "to", filepath.Base(to), "err", err)
 			continue
 		}
-		k.companionRow(ctx, dir, comp, dest)
-		k.writtenFollow(ctx, comp, dest)
+		k.companionRow(ctx, dir, f, dest)
+		k.writtenFollow(ctx, f, dest)
 	}
 }
 
-// companionRow moves the row of a companion renamed in its folder, when
+// companionRow moves the row of a file renamed with another in its folder, when
 // it has one.
 func (k *Browser) companionRow(ctx context.Context, dir c.DirID, from, to string) {
 	rows, err := k.Lib.FilesAt(ctx, []string{from})

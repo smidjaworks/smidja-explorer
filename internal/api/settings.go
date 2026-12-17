@@ -77,7 +77,16 @@ type Settings struct {
 	// step with how many (ADR 0061 §4, board 128). Off until the owner
 	// turns it on.
 	FoldSequences bool `json:"foldSequences"`
-	RemoteOn      bool `json:"remoteOn"`
+	// FoldGroups shows a group of files as one tile, the file shown for it
+	// with how many (ADR 0083, board 257). On until the owner turns it off.
+	FoldGroups bool `json:"foldGroups"`
+	// What is grouped by its name: a video's subtitles and a picture's
+	// metadata files, on at first, and a camera raw with its JPEG, off at
+	// first. A change looks at the library folders again.
+	GroupSubtitles bool `json:"groupSubtitles"`
+	GroupSidecars  bool `json:"groupSidecars"`
+	GroupRaws      bool `json:"groupRaws"`
+	RemoteOn       bool `json:"remoteOn"`
 	// Panel is which parts of the viewer's panel are open (board 31).
 	Panel Panel `json:"panel"`
 	// CloseAction is what closing the window does: CloseToTray (the

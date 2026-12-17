@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -11,7 +12,8 @@ import (
 
 // Delete moves files to the recycle bin and hides their rows. A file that is
 // no longer what the library listed (gone, changed, not a plain file) is
-// skipped, not deleted.
+// skipped, not deleted. The parts of the group a deleted file leads go with
+// it, in the same step (ADR 0083).
 func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 	ctx := s.core.Owner(c.ByDelete)
 	none := api.DeleteResult{Recycled: []int64{}}
@@ -23,10 +25,16 @@ func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 		return none, storeError(err, errFileUnknown())
 	}
 	ready := s.core.Unchanged(ctx, files)
+	parts, err := s.core.PartFiles(ctx, conv.Map(ready, func(d base.Doomed) c.FileID { return d.ID }))
+	if err != nil {
+		return none, storeError(err, errFileUnknown())
+	}
+	asked := len(fileIDs) + len(parts)
+	files, ready = append(files, parts...), append(ready, s.core.Unchanged(ctx, parts)...)
 	at := time.Now()
 	moved, companions, err := s.core.RecycleAll(ctx, ready)
 	s.core.DeleteStep(ctx, files, ready, moved, companionChanges(companions, at), at)
-	res := api.DeleteResult{Recycled: conv.Plain(moved), Skipped: len(fileIDs) - len(ready)}
+	res := api.DeleteResult{Recycled: conv.Plain(moved), Skipped: asked - len(ready)}
 	if err != nil {
 		return res, trashError(err)
 	}

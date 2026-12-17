@@ -223,6 +223,10 @@ func (f *follower) DirMoved(ctx context.Context, from, to string) error {
 	return nil
 }
 
+func (f *follower) Parts(ctx context.Context, files []string) map[string][]string {
+	return f.k.PartPaths(ctx, files)
+}
+
 func (f *follower) Hold(path string) func(now string) {
 	return f.k.releaseWatches(context.Background(), path)
 }

@@ -51,6 +51,8 @@ export const browser = table({
   toEnd: { label: "action.toEnd" },
   recycle: { label: "action.recycle" }, // in a collection, where Delete takes the file out of it (board 41)
   makeSequence: { label: "command.makeSequence" },
+  groupFiles: { label: "group.make" }, // board 257
+  ungroupFiles: { label: "group.ungroup" },
   addToSequence: { label: "sequences.addTo.menu" }, // board 128
   explainSequence: { label: "sequences.explain.menu" }, // board 127
   suggest: { label: "action.suggestTags" },

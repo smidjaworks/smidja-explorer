@@ -27,6 +27,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/app/feature/filegrouping"
 	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/layouts"
 	"reflib/internal/app/feature/lookalikes"
@@ -271,6 +272,9 @@ func (sh *shell) openParts(plat contracts.Platform) (core *app.Core, again remad
 	core = app.NewCore(app.WatchForExtensions(opened.lib), plat, sh.gw.files, sh.gw.run)
 	if err := core.LoadShowNsfw(context.Background()); err != nil { // before the window asks for a file
 		logger.Error("the switch for files marked NSFW", "err", err)
+	}
+	if err := core.LoadGrouping(context.Background()); err != nil { // and before it lists or folds one
+		logger.Error("the switches of the file groups", "err", err)
 	}
 	return core, opened.remade, nil
 }
@@ -637,6 +641,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(outside.NewOutsideService(core.Outside)),
 		application.NewService(palettes.NewPaletteService(core.Base, formats.App().Drawn)),
 		application.NewService(sequencing.NewSequenceService(core.Sequencing)),
+		application.NewService(filegrouping.NewFileGroupService(core.Base)),
 		application.NewService(metafiles.NewMetadataService(core.Metafiles)),
 		application.NewService(app.NewDescribeService(core)),
 		application.NewService(app.NewDescriptionsService(core)),

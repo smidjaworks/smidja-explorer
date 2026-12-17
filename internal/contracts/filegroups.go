@@ -151,4 +151,3 @@ func after(name, prefix string) (string, bool) {
 	}
 	return name[len(prefix):], true
 }
-

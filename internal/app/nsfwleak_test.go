@@ -19,6 +19,7 @@ import (
 	"reflib/internal/app/feature/exchanges"
 	"reflib/internal/app/feature/extensionmarket"
 	"reflib/internal/app/feature/extensions"
+	"reflib/internal/app/feature/filegrouping"
 	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/guidetab"
 	"reflib/internal/app/feature/lookalikes"
@@ -54,9 +55,10 @@ func leakServices(k *Core) map[string]any {
 		"NewRoleService": NewRoleService(k), "NewFileLogService": undo.NewFileLogService(k.Undoing),
 		"NewFolderImportService": folderimport.NewFolderImportService(k.Importing),
 		"NewStorageService":      datafolder.NewStorageService(k.Data), "NewOutsideService": outside.NewOutsideService(k.Outside),
-		"NewPaletteService":  palettes.NewPaletteService(k.Base, func() []string { return []string{"png"} }),
-		"NewSequenceService": sequencing.NewSequenceService(k.Sequencing),
-		"NewMetadataService": metafiles.NewMetadataService(k.Metafiles), "NewDescribeService": NewDescribeService(k),
+		"NewPaletteService":   palettes.NewPaletteService(k.Base, func() []string { return []string{"png"} }),
+		"NewFileGroupService": filegrouping.NewFileGroupService(k.Base),
+		"NewSequenceService":  sequencing.NewSequenceService(k.Sequencing),
+		"NewMetadataService":  metafiles.NewMetadataService(k.Metafiles), "NewDescribeService": NewDescribeService(k),
 		"NewDescriptionsService": NewDescriptionsService(k), "NewSuggestService": NewSuggestService(k),
 		"NewServerService": NewServerService(k), "NewAssistantService": NewAssistantService(k),
 		"NewPrivacyService": NewPrivacyService(k), "NewWorkService": NewWorkService(k),

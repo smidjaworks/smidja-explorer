@@ -22,12 +22,11 @@ import (
 type Browser struct {
 	*base.Base
 
-	// AppFiles says the browse lists the app's own metadata files
-	// (settings' ShowAppFiles), and FoldSeq that it shows a confirmed
-	// sequence as its first step (settings' FoldSequences); the settings
-	// set them.
-	AppFiles atomic.Bool
-	FoldSeq  atomic.Bool
+	// FoldSeq says the browse shows a confirmed sequence as its first step
+	// (settings' FoldSequences), and FoldGroups a group of files as the one
+	// shown (settings' FoldGroups); the settings set them.
+	FoldSeq    atomic.Bool
+	FoldGroups atomic.Bool
 	// Open watches the open folder when it is not in the library.
 	Open *scans.OpenWatch
 	// Walks walks folders outside the library for their expanded view.

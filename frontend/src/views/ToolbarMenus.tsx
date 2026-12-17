@@ -4,6 +4,7 @@
 // switches of the sequences; and More, New folder and Import a folder. They
 // keep the toolbar on one line.
 
+import * as groups from "../filegroups";
 import type { JSX } from "preact";
 import { importTarget, run } from "../actions";
 import { hintOf, labelOf } from "../commandtext";
@@ -108,7 +109,7 @@ export function KindFilterMenu(): JSX.Element {
 }
 
 /** A switch of View options. */
-export type ViewOption = "groups" | "suggested" | "fold" | "nsfw";
+export type ViewOption = "groups" | "suggested" | "fold" | "foldGroups" | "nsfw";
 
 /** Grid and Cards show the suggested sequences' badge; List and Details do not. */
 const showsBadges = (): boolean => viewmode.view.value === "grid" || viewmode.view.value === "cards";
@@ -126,6 +127,7 @@ export function viewOptionLines(): MenuEntry<ViewOption>[] {
       disabled: !showsBadges(),
     },
     { value: "fold", label: t("toolbar.foldSequences"), toggle: true, checked: seq.foldShown() },
+    { value: "foldGroups", label: t("toolbar.foldGroups"), toggle: true, checked: groups.foldShown() },
     "-",
     {
       value: "nsfw",
@@ -142,6 +144,7 @@ export function toggleViewOption(option: ViewOption): void {
   if (option === "groups") void setGroupsOn(!groupsOn());
   else if (option === "suggested") void seq.setSuggestedShown(!seq.suggestedShown());
   else if (option === "nsfw") hiding.toggle();
+  else if (option === "foldGroups") void groups.setFoldShown(!groups.foldShown());
   else void settings.setFoldShown(!seq.foldShown());
 }
 

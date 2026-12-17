@@ -140,7 +140,7 @@ func (k *Browser) folderTiles(ctx context.Context, parent c.DirID) ([]api.DirNod
 		return nil, err
 	}
 	listed := listedIDs(kids)
-	counts, err := k.Lib.FileCounts(ctx, listed, k.ShowsHidden(), k.Nsfw())
+	counts, err := k.Lib.FileCounts(ctx, listed, k.ShowsHidden(), k.FoldGroups.Load(), k.Nsfw())
 	if err != nil {
 		return nil, err
 	}

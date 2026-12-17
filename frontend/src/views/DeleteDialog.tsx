@@ -20,7 +20,7 @@ async function confirmed(): Promise<void> {
 export function DeleteDialog(): JSX.Element | null {
   const asked = del.asking.value;
   if (!asked) return null;
-  const count = asked.ids.length;
+  const { count } = asked;
   return (
     <Dialog
       title={t("delete.title", { count })}
@@ -30,6 +30,7 @@ export function DeleteDialog(): JSX.Element | null {
       onConfirm={() => void confirmed()}
     >
       <p class="delete__names">{named(asked)}</p>
+      {count > asked.ids.length ? <p>{t("delete.grouped", { count: count - asked.ids.length })}</p> : null}
       <p>{t("delete.body")}</p>
     </Dialog>
   );

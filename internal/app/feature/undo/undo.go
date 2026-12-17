@@ -189,6 +189,9 @@ func (k *Undoing) rowsTurned(ctx context.Context, res c.UndoResult) {
 	if tables["sequences"] || tables["sequence_steps"] || tables["sequence_not"] {
 		k.SequencesChanged.Reset()
 	}
+	if tables["file_group_parts"] || tables["file_ungrouped"] {
+		k.Scans.Changed(nil, true) // the tiles fold and unfold
+	}
 	for _, t := range k.Turns.Tables {
 		if t.wrote(tables) {
 			t.Turned(ctx, res, tables)

@@ -20,6 +20,7 @@ import { CloseDialog, QuitDialog } from "./ClosingDialogs";
 import { DeleteDialog } from "./DeleteDialog";
 import { SequencePick } from "./SequencePick";
 import { SequenceExplain } from "./SequenceExplain";
+import { GroupDialog, GroupFiles } from "./FileGroups";
 import { SequenceAddTo } from "./SequenceAddTo";
 import { SequenceRename } from "./SequenceRename";
 import { DragLabel } from "./DragHint";
@@ -70,6 +71,8 @@ function Overlays(): JSX.Element {
   return (
     <>
       <DeleteDialog />
+      <GroupFiles />
+      <GroupDialog />
       <SequencePick />
       <SequenceExplain />
       <SequenceAddTo />

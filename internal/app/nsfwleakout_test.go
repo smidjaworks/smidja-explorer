@@ -92,7 +92,7 @@ var leftOut = map[string]string{
 		Collection.Add Collection.Create Collection.Delete Collection.Move Collection.Remove Collection.Rename Collection.Reorder
 		Collection.ToggleFavourites Descriptions.Edit Descriptions.GroupsLooser Descriptions.GroupsTighter Descriptions.Remove Faces.Answer Faces.Apart Faces.Hide Faces.Name Faces.NotFace
 		Faces.Show Faces.TakeBack FileOps.AnswerClash FileOps.CancelTransfer FileOps.ClipFiles FileOps.Copy FileOps.CopyUp
-		FileOps.Move FileOps.NewFolder FileOps.PasteFiles FileOps.Rename FileOps.RenameDir FileOps.RetryTransfer
+		FileGroup.Make FileGroup.Ungroup FileOps.Move FileOps.NewFolder FileOps.PasteFiles FileOps.Rename FileOps.RenameDir FileOps.RetryTransfer
 		FileOps.StopCopyUpPlan Library.CopyPaths Library.Delete Library.KeepAllDuplicates Library.KeepCopies Library.KeepCopy
 		Library.KeepOnlyCopies Library.KeepSuggestedInExact Library.NotADuplicate Library.NotDuplicates Library.OpenExternal
 		Library.RemoveDuplicates Library.RemoveMissing Library.ResolveIdentityChoice Library.Reveal Library.SetNote Library.SetTurn

@@ -113,8 +113,8 @@ type Library struct {
 	taggings    map[string]map[c.TagID]bool // the copies of imports waiting for their tags (ADR 0052); made on first use
 	palettes    map[c.FileID]c.Palette      // each file's palette (ADR 0057); made on first use
 
-	phase4    // the models, their roles and the classifier's tables (ADR 0047); models.go
-	seqTables // the sequences (ADR 0061); sequences.go
+	phase4      // the models, their roles and the classifier's tables (ADR 0047); models.go
+	seqTables   // the sequences (ADR 0061); sequences.go
 	groupTables // the file groups (ADR 0083); filegroups.go
 
 	changes changes.Teller // tells each write's areas (ADR 0051)

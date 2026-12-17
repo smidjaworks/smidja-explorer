@@ -35,7 +35,14 @@ type fakeLib struct {
 	landErrs []error         // ctx.Err() as each Landed was called
 	finished []Done
 	arrived  []Done
-	holdFor  int // how many times Held says the work waits
+	parts    map[string][]string // what Parts says, by the leads' keys
+	holdFor  int                 // how many times Held says the work waits
+}
+
+func (l *fakeLib) Parts(context.Context, []string) map[string][]string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.parts
 }
 
 func (l *fakeLib) Arrived(_ context.Context, _ Request, d Done) {

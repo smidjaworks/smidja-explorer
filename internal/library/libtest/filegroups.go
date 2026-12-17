@@ -22,7 +22,7 @@ var groupTests = map[string]func(*testing.T, Store){
 	"AGroupByHandTakesTheGroupsOfItsOwn": testAGroupByHandTakesTheGroupsOfItsOwn,
 	"AGroupByHandIsOfOneFolder":          testAGroupByHandIsOfOneFolder,
 	"GroupsAreUndone":                    testGroupsAreUndone,
-	"AGroupIsUndoneWithoutItsLead": testAGroupIsUndoneWithoutItsLead,
+	"AGroupIsUndoneWithoutItsLead":       testAGroupIsUndoneWithoutItsLead,
 	"AGroupFollowsItsFiles":              testAGroupFollowsItsFiles,
 }
 
