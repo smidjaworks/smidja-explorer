@@ -24,7 +24,7 @@ In a kind's row, under **Tiles**, choose one of these:
 - **Confirmed**: the confirmed tags, shown filled.
 - **Suggested too**: the suggested tags as well, shown dashed.
 
-The medium appears as a badge on the picture. Every other kind appears as small chips underneath it.
+The medium appears as a badge at the top of the picture. Every other kind appears as small chips along its bottom edge, on one line. If some do not fit, point at the chips to see their names.
 
 ## Show or hide the suggestions in the viewer
 

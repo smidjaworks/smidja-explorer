@@ -2500,7 +2500,7 @@ export const en = defineMessages({
   "settings.tags.hint.sidebar":
     'Most used in the sidebar: ticked, the kind\'s tags are among the most used of "Tags in this view". A tag you chose shows first whatever its kind; the medium has its own section.',
   "settings.tags.hint.tiles":
-    "Tiles: None draws no tags; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge, every other kind as small chips under the picture.",
+    "Tiles: None draws no tags; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge, every other kind as small chips on the picture.",
   "settings.tags.hint.viewer":
     'Viewer: Suggested too shows the suggestions to answer; Confirmed hides them, and "Review this file" still finds them.',
   "settings.tags.pinned.count": { one: "{count} tag", other: "{count} tags" },

@@ -6,7 +6,7 @@ lead: Druh po druhu zvolte, které štítky se objevují na dlaždicích, v proh
 version: 0.1.0
 minutes: 3
 screens: [board 59]
-translatedFrom: 7f130d71e246d47c585b3123f56d7d40e25ddb881dc8a8aba852c317370d2b7a
+translatedFrom: 41d98bc7ac23ec398aae31b63906d8858a031955a770e088b6e80e305c6d1738
 ---
 
 # Které štítky se kde zobrazují
@@ -25,7 +25,7 @@ V řádku druhu zvolte ve sloupci **Dlaždice** jednu z možností:
 - **Potvrzené**: potvrzené štítky, vyplněné.
 - **I navržené**: k nim i navržené štítky, s přerušovaným okrajem.
 
-Médium se objeví jako odznak na obrázku. Všechny ostatní druhy se objeví jako malé štítky pod ním.
+Médium se objeví jako odznak nahoře na obrázku. Všechny ostatní druhy se objeví jako malé štítky podél jeho spodního okraje, na jednom řádku. Když se tam některé nevejdou, jejich názvy uvidíte po najetí na štítky.
 
 ## Zobrazte nebo skryjte návrhy v prohlížeči
 

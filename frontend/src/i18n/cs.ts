@@ -3029,7 +3029,7 @@ export const cs = defineLanguage({
   "settings.tags.hint.sidebar":
     "Nejpoužívanější v postranním panelu: když je zaškrtnuto, štítky daného druhu patří mezi nejpoužívanější v části „Štítky v tomto zobrazení“. Štítek, který jste zvolili, se zobrazí první bez ohledu na druh; médium má vlastní oddíl.",
   "settings.tags.hint.tiles":
-    "Dlaždice: Žádné nekreslí žádné štítky; Potvrzené kreslí potvrzené, plné; I navržené přidá navržené, čárkované. Médium se zobrazuje jako odznak, každý jiný druh jako malé čipy pod obrázkem.",
+    "Dlaždice: Žádné nekreslí žádné štítky; Potvrzené kreslí potvrzené, plné; I navržené přidá navržené, čárkované. Médium se zobrazuje jako odznak, každý jiný druh jako malé čipy na obrázku.",
   "settings.tags.hint.viewer":
     "Prohlížeč: I navržené zobrazuje návrhy k zodpovězení; Potvrzené je skryje a „Zkontrolovat tento soubor“ je stále najde.",
   "settings.tags.pinned.count": {

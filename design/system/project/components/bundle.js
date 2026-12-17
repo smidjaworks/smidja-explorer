@@ -729,7 +729,7 @@
         state === 'gone' && has(p.reason) ? h('span', { className: 'ap-tile__gone' }, p.reason) : null,
         state !== 'error' && has(p.icon) ? h('img', { className: 'ap-tile__icon', src: p.icon, alt: '', onError: p.onIconError }) : null,
         state !== 'error' && has(p.kind) ? h('span', { className: 'ap-mono' }, p.kind) : null,
-        p.badge ? h('span', { className: 'ap-tile__badge' }, p.badge) : null,
+        p.badge || has(p.tags) ? h('div', { className: 'ap-tile__foot' }, p.badge ? h('span', { className: 'ap-tile__badge' }, p.badge) : null, has(p.tags) ? h('div', { className: 'ap-tile__tags' }, p.tags) : null) : null,
         // A folded group (board 128): its count at the top left, a press of its own; the stack's edges come from the class.
         p.stack ? h('span', { className: 'ap-tile__stack', onMouseDown: function (e) { e.stopPropagation(); }, onClick: function (e) { e.stopPropagation(); }, onDoubleClick: function (e) { e.stopPropagation(); } }, p.stack) : null,
         has(p.medium) && !flat ? h('span', { className: 'ap-tile__medium' }, h(MediumBadge, { state: p.mediumState, stateLabel: p.mediumStateLabel, title: p.mediumTitle }, p.medium)) : null,

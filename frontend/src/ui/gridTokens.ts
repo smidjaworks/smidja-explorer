@@ -8,7 +8,6 @@ export const GRID_SPACING = {
   "under-name": { comfortable: 12, compact: 4 },
   "name-leading": { comfortable: 20, compact: 16 },
   "tile-lines": { comfortable: 2, compact: 1 },
-  "tag-lines": { comfortable: 2, compact: 1 },
 } as const;
 
 /** The name of a grid spacing token. */
