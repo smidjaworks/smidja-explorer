@@ -6,7 +6,7 @@ lead: Kopírujte a přesouvejte soubory a složky klávesami nebo přetažením 
 version: 0.1.0
 minutes: 5
 screens: [boards 15, 23, 55, 104]
-translatedFrom: f42ea3a391804a1a5732dd8c2d75d439557f8619bda04e17dbc24d01589fe65d
+translatedFrom: a1d6a3d5e84e47e9ca1c6b5c629e409e3b6e7ae8d07d2d849f27d48a8738d768
 ---
 
 # Kopírování, přesouvání a přejmenování
@@ -44,6 +44,16 @@ Když je kolizí víc, je zaškrtnuté **Totéž provést u 4 dalších kolizí*
 Název se kontroluje už při psaní. Pokud ve složce už je, nebo obsahuje znak, který Windows nedovolí, uvidíte pod polem upozornění. Když změníte příponu, třeba z `.png` na `.jpg`, aplikace se nejdřív zeptá, protože se tím soubor nepřevede. Zvolte **Změnit**, nebo ponechte starou příponu. Přejmenovat lze vždy jen jeden soubor nebo složku.
 
 Novou složku vytvoříte tak, že stisknete <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>, napíšete její název a stisknete <kbd>Enter</kbd>.
+
+## Soubory, které patří k sobě
+
+Video a jeho titulky jsou jedna dlaždice, stejně jako obrázek a jeho soubor metadat. Číslo na dlaždici říká, kolik souborů skupina obsahuje. Když přesunete, zkopírujete, přejmenujete nebo smažete soubor, který vidíte, jdou ostatní s ním a jedno Zpět je všechny vrátí.
+
+- Soubory uvidíte po stisknutí čísla. **Zobrazit v Průzkumníkovi** je ukáže na disku a **Zrušit skupinu** dá každému zase vlastní dlaždici.
+- Chcete-li soubory seskupit sami, vyberte je v jedné složce knihovny, klikněte pravým tlačítkem a zvolte **Seskupit jako jeden soubor**. Potom vyberte soubor, který se má zobrazovat.
+- Soubor, který má název zobrazeného souboru, například `film.en.srt` vedle `film.mp4`, dostane při přejmenování nový název. Ostatní si nechají svůj.
+
+Co se seskupuje podle názvu, zvolíte v **Nastavení** v části **Soubory**. Rawy z fotoaparátu s jejich JPEG jsou zpočátku vypnuté. Chcete-li vidět každý soubor zvlášť, vypněte **Skupiny jako jedna dlaždice** v nabídce **Možnosti zobrazení** na panelu nástrojů.
 
 ## Zkopírujte soubory z podsložek
 

@@ -107,6 +107,25 @@ func (k *Base) withGroups(ctx context.Context, rows []api.FileRow) error {
 	return nil
 }
 
+// Unlisted are the files of these the window does not show: hidden as NSFW,
+// or the app's own metadata files.
+func (k *Base) Unlisted(ctx context.Context, files []c.File) (map[c.FileID]bool, error) {
+	if len(files) == 0 {
+		return nil, nil
+	}
+	hidden, err := k.HiddenFiles(ctx, conv.Map(files, func(f c.File) c.FileID { return f.ID }))
+	if err != nil {
+		return nil, err
+	}
+	out := map[c.FileID]bool{}
+	for _, f := range files {
+		if hidden[f.ID] || !k.ListsName(f.Name) {
+			out[f.ID] = true
+		}
+	}
+	return out, nil
+}
+
 // ListsName says whether the lists show a file by its name: the app's own
 // metadata files only when the settings say so.
 func (k *Base) ListsName(name string) bool {

@@ -44,6 +44,16 @@ The name is checked as you type. If the name is already used in the folder, or h
 
 To make a new folder, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>, type its name and press <kbd>Enter</kbd>.
 
+## Files that belong together
+
+A video and its subtitles show as one tile, and so do a picture and its metadata file. The number on the tile says how many files the group holds. The files go together when you move, copy, rename or delete the one you see, and one Undo brings them all back.
+
+- Press the number to see the files. **Show in Explorer** shows them on disk, and **Ungroup** gives each its own tile again.
+- To group files yourself, select them in one library folder, right-click and choose **Group as one file**. Then pick the file to show.
+- A file that has the name of the one shown, such as `film.en.srt` beside `film.mp4`, gets the new name in a rename. Others keep their own.
+
+Choose what is grouped by name in **Settings**, under **Files**. Camera raws with their JPEG are off at first. To see every file on its own, turn off **Groups as one tile** in **View options** on the toolbar.
+
 ## Copy files up from subfolders
 
 If a folder's pictures are spread across many subfolders, you can gather copies of them into the folder itself.

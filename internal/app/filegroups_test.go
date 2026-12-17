@@ -112,6 +112,28 @@ func TestADeletedFilmTakesItsGroupAndBack(t *testing.T) {
 	testkit.Same(t, "tiles back", r.tiles(), []string{"film.mp4", "notes.txt"})
 }
 
+// What the window does not list goes along, and is not named in the answer.
+func TestADeletedFilmCountsOnlyWhatTheWindowLists(t *testing.T) {
+	t.Parallel()
+	r := newGroupRig(t)
+	allowDelete(t, r.core, true)
+	meta := "film.mp4" + c.AppMetaSuffix
+	putFiles(t, r.root, map[string]string{meta: "{}"})
+	_, err := browse.NewNavService(r.core.Browser).Open(tctx, r.root)
+	must(t, err)
+	mark := r.rows(r.dir)[0].Group
+	if mark == nil || mark.Files != 4 {
+		t.Fatalf("mark: %+v", mark)
+	}
+	res, err := r.lib.Delete([]int64{r.id("film.mp4")})
+	if err != nil || len(res.Recycled) != mark.Files || res.Skipped != 0 {
+		t.Errorf("delete: %+v, %v", res, err)
+	}
+	if exists(filepath.Join(r.root, meta)) {
+		t.Error("the metadata file stayed")
+	}
+}
+
 func TestARenamedFilmRenamesItsGroupAndBack(t *testing.T) {
 	t.Parallel()
 	r := newGroupRig(t)

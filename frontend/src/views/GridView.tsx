@@ -8,7 +8,7 @@ import * as groups from "../filegroups";
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { renameNext } from "../actions";
-import type { DirNode, FileRow, SourceFit } from "../api";
+import type { DirNode, FileRow, GroupMark, SourceFit } from "../api";
 import { animationProps } from "../animations";
 import * as coll from "../collections";
 import * as medium from "../medium";
@@ -34,6 +34,7 @@ import {
   FaceBox,
   FolderTile,
   GridTile,
+  under,
   Marked,
   Palette,
   SourceChip,
@@ -435,35 +436,41 @@ function sequenceStack(r: FileRow): { stack?: JSX.Element } {
   };
 }
 
-/** A file group folded into its tile (board 257): the count, which opens its files; null for none. */
-function groupCount(r: FileRow): JSX.Element | null {
-  const mark = groups.foldedMark(r);
-  if (!mark) return null;
+interface GroupCountProps {
+  row: FileRow;
+  mark: GroupMark;
+}
+
+/** A file group folded into its tile (board 257): the count, which opens its files under it. */
+function GroupCount({ row: r, mark }: GroupCountProps): JSX.Element {
+  const box = useRef<HTMLSpanElement>(null);
   const label = t("group.open", { count: mark.files });
   return (
-    <Button
-      variant="plain"
-      size="xs"
-      icon="layers"
-      aria-label={label}
-      title={label}
-      onClick={(event) => groups.open(r.id, under(event.currentTarget))}
-    >
-      {formatNumber(mark.files)}
-    </Button>
+    <span ref={box}>
+      <Button
+        variant="plain"
+        size="xs"
+        icon="layers"
+        aria-label={label}
+        title={label}
+        onClick={() => groups.open(r.id, under(box.current))}
+      >
+        {formatNumber(mark.files)}
+      </Button>
+    </span>
   );
 }
 
 /** What is folded into a tile, a sequence, a file group or both, as the tile's stack; nothing otherwise. */
 function stackOf(r: FileRow): { stack?: JSX.Element } {
   const { stack } = sequenceStack(r);
-  const group = groupCount(r);
-  if (!group) return stack ? { stack } : {};
+  const mark = groups.foldedMark(r);
+  if (!mark) return stack ? { stack } : {};
   return {
     stack: (
       <>
         {stack}
-        {group}
+        <GroupCount row={r} mark={mark} />
       </>
     ),
   };

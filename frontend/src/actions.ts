@@ -28,7 +28,7 @@ import { menuState } from "./menus";
 import type { Point } from "./ui";
 import * as rn from "./renaming";
 import * as sel from "./selection";
-import * as groups from "./filegroups";
+import * as filegroups from "./filegroups";
 import * as sequences from "./sequences";
 import { allowDelete } from "./settings";
 import type { Asked } from "./similar";
@@ -520,8 +520,11 @@ handle("browser", {
     enabled: canMakeSequence,
     label: () => t("action.makeSequenceOf", { count: selectedFiles().length }),
   },
-  groupFiles: { run: () => groups.ask(selectedFiles()), enabled: () => selectedFiles().length > 1 },
-  ungroupFiles: { run: () => void groups.ungroup(selectedFiles()), enabled: () => groups.canUngroup(selectedFiles()) },
+  groupFiles: { run: () => filegroups.ask(selectedFiles()), enabled: () => selectedFiles().length > 1 },
+  ungroupFiles: {
+    run: () => void filegroups.ungroup(selectedFiles()),
+    enabled: () => filegroups.canUngroup(selectedFiles()),
+  },
   addToSequence: { run: () => sequences.askAdd(selectedFiles()), enabled: () => selectedFiles().length > 0 },
   explainSequence: { run: () => sequences.explain(selectedFiles()), enabled: canMakeSequence },
   suggest: { run: () => void suggesting.suggestTags(selectedFiles()), enabled: suggesting.offered },

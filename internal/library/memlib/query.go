@@ -208,6 +208,9 @@ func (m *matcher) sequenced(id c.FileID) bool {
 	return m.l.inSequences(id, m.q.Sequences) && (!m.q.FoldSequences || !m.l.laterStep(id))
 }
 
+// grouped: a part left out while the file groups are folded.
+func (m *matcher) grouped(f *c.File) bool { return m.q.Folds() && m.l.folded(f, m.q.ShowHidden) }
+
 // rest: batch, site, review and words.
 func (m *matcher) rest(f *c.File) bool {
 	switch {
@@ -216,8 +219,7 @@ func (m *matcher) rest(f *c.File) bool {
 	case m.q.Batch != 0 && m.l.inBatch[f.ID] != m.q.Batch:
 	case m.q.Site != "" && !m.l.fromSite(f.ID, m.q.Site):
 	case m.q.NeedsReview && !m.l.needsReview(f.ID):
-	case !m.sequenced(f.ID):
-	case m.q.Folds() && m.l.folded(f, m.q.ShowHidden):
+	case !m.sequenced(f.ID) || m.grouped(f):
 	case !m.l.matchesWords(f, m.q.Words, m.q.Folds()):
 	case !m.l.colours(f.ID, m.q.Colours):
 	default:

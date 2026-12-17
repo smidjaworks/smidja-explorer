@@ -18,6 +18,7 @@ import type {
   Hinted,
   Notice,
   PlaceReplied,
+  Renamed,
   Reviewed,
   WebRefused,
 } from "./notice";

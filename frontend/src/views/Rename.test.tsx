@@ -68,6 +68,19 @@ describe("renaming a file", () => {
     expect(st.s.ids.value).toEqual([103, 102, 101]);
   });
 
+  it("says which files of its group are renamed too, under the field and in the toast (board 257)", async () => {
+    const st = await started();
+    st.fake.fileGroups.renames = [{ from: "file_103.en.srt", to: "pose.en.srt" }];
+    const shown = st.rows.row(103);
+    if (!shown) throw new Error("the row of 103 is not read");
+    st.rows.rowChanged({ ...shown, group: { lead: 103, files: 2 } });
+    const field = await renameAt(st, 2);
+    typeIn(field, "pose.png");
+    await screen.findByText("file_103.en.srt", { exact: false });
+    key(field, "Enter");
+    await screen.findByText(/^Renamed to "pose.png".*1/);
+  });
+
   it("shows what is wrong while typing, and Enter does nothing until it is right", async () => {
     const st = await started();
     const field = await renameAt(st, 2);

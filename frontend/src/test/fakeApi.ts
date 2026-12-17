@@ -117,6 +117,7 @@ import { fakeFaces, type FacesData } from "./fakeFaces";
 import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
 import { fakeOutside, type OutsideData } from "./fakeOutside";
 import { fakePalette, type PaletteData } from "./fakePalette";
+import { fakeFileGroups, type FileGroupData } from "./fakeFileGroups";
 import { fakeSequences, type SequenceData } from "./fakeSequences";
 import type { OutsideImage } from "../api";
 import { fakeReview, type ReviewData } from "./fakeReview";
@@ -334,6 +335,8 @@ export interface Controls {
   lookalikes: LookalikeData;
   /** The faces of files and of tags, and what find pictures with this face answers (boards 146 and 147). */
   faces: FacesData;
+  /** The file groups (board 257), as a test sets them; each file's row has its mark. */
+  fileGroups: FileGroupData;
   /** The sequences (board 117), as a test sets them. */
   sequences: SequenceData;
   /** Sends sequences.changed for the files, or for all. */
@@ -410,6 +413,14 @@ const folders: readonly Folder[] = [
 /** Folders made by NewFolder, and names given by a rename, over the fixed disk. */
 const made: Folder[] = [];
 const fileNames = new Map<number, string>();
+/** The file groups, which the rows' marks are read from. */
+const fileGroups: FileGroupData = { groups: [], renames: [] };
+
+/** The mark of the group a file is in. */
+function groupMark(id: number): FileRow["group"] {
+  const g = fileGroups.groups.find((x) => x.files.some((f) => f.id === id));
+  return g ? { lead: g.lead, files: g.files.length } : null;
+}
 const dirNames = new Map<number, string>();
 let nextFolder = 100;
 
@@ -571,6 +582,8 @@ export function fileRow(id: number): FileRow {
     suggested: [],
     turn: 0,
     sequence: null,
+    dir: 1,
+    group: groupMark(id),
     nsfw: nsfwOf(id),
     ...videoOf(id),
   };
@@ -2007,6 +2020,8 @@ function fakeRenames({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
   const reset = (): void => {
     made.length = 0;
     fileNames.clear();
+    fileGroups.groups = [];
+    fileGroups.renames = [];
     dirNames.clear();
     nextFolder = 100;
   };
@@ -2192,6 +2207,7 @@ export async function fakeApi() {
   const faces = fakeFaces(refused.act);
   const outside = fakeOutside(refused.act, rejection);
   const palettes = fakePalette();
+  const groups = fakeFileGroups(fileGroups, { act: refused.act, made: undo.made });
   const sequences = fakeSequences({ act: refused.act, reject: rejection, made: undo.made, row: fileRow });
   const review = fakeReview(refused.act);
   const exchange = fakeExchange();
@@ -2267,6 +2283,7 @@ export async function fakeApi() {
     ...outside.spies,
     ...palettes.spies,
     ...sequences.spies,
+    ...groups,
     ...describing.spies,
     ...suggesting.spies,
     ...search.spies,
@@ -2342,6 +2359,7 @@ export async function fakeApi() {
     facesChanged: faces.changed,
     lookalikesChanged: lookalikes.changed,
     sequences: sequences.data,
+    fileGroups,
     sequencesChanged: sequences.send,
     outside: outside.data,
     palette: palettes.data,
