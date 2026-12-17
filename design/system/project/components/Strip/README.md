@@ -1,6 +1,6 @@
 A row of tiles of one height that scrolls sideways: the viewer's strip of the folder's files, a sequence's strip and its film (board 167). The one shown is chosen and kept in view.
 
-- Each tile is a button around a GridTile `thumb-sm` (54px) wide, `space-2` apart; the one shown is a selected GridTile (the 3px `accent` edge) and `aria-current`, and it is scrolled into view whenever it changes, the strip scrolling and nothing around it.
+- Each tile is a button around a GridTile `thumb-sm` (54px) wide, `space-1` apart whatever the Spacing in the grids, as tiles this small need less between them; the strip keeps `space-1` of room around the tiles, reaching out over its panel's padding, so nothing cuts the edge or the focus ring; the one shown is a selected GridTile (the 3px `accent` edge) and `aria-current`, and it is scrolled into view whenever it changes, the strip scrolling and nothing around it.
 - Left and Right from a tile show the one before or after and move the focus with it; their keys stay in the strip, so the viewer's own Left and Right do not run twice. A click shows the tile. Each button is named by the file's name.
 - The tiles take a caption (a step's role) or a dashed edge (a step only offered) from the screen, through GridTile; the strip draws nothing of its own on them.
 - `centred` centres a short strip, as the viewer's; a sequence's strip starts at the left.

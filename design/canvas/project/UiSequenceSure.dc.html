@@ -69,7 +69,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="plus">Add a picture…</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not a step of this</x-import>
 </div>
-<div style="display: flex; gap: 6px; align-items: flex-start">
+<div style="display: flex; gap: 4px; align-items: flex-start">
 <sc-for list="{{film}}" as="s" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{s.bg}}" state="{{s.state}}" label="{{s.role}}" title="{{s.name}}" style="flex: 0 0 {{s.w}}"></x-import></sc-for>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="found by the names and the likeness" style="display: flex">Suggested</x-import>
@@ -115,7 +115,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Confirmed</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Sequence: knight" note="Left and Right, or Up and Down, step through it" style="display: block"></x-import>
-<div style="display: flex; gap: 6px"><sc-for list="{{filmDone}}" as="s" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{s.bg}}" state="{{s.state}}" label="{{s.role}}" style="flex: 0 0 {{s.w}}"></x-import></sc-for></div>
+<div style="display: flex; gap: 4px"><sc-for list="{{filmDone}}" as="s" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{s.bg}}" state="{{s.state}}" label="{{s.role}}" style="flex: 0 0 {{s.w}}"></x-import></sc-for></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="plus">Add a picture…</x-import></div>
 <span style="color: var(--mute)">A confirmed sequence is shown as such: its heading without the question, no Confirm or Not a sequence; Add a picture… stays. In the grid its steps get the badge "2 / 4"; opened from the folder, its strip is board 117's second row.</span>
 </div>
