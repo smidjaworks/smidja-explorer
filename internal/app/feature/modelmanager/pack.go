@@ -370,7 +370,7 @@ func extractSize(f models.File) int64 {
 // into the model's folder, for About › Licences offline.
 func writeLicences(e models.CatalogueEntry, dir string) error {
 	for _, l := range e.Licences {
-		if l.Embedded == "" {
+		if !e.Writes(l) {
 			continue // it comes with an archive
 		}
 		text, err := models.HeldText(l)

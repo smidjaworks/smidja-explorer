@@ -5,9 +5,11 @@ import (
 	"embed"
 	"encoding/hex"
 	"fmt"
+	"slices"
 )
 
-// The licence texts the app holds itself (Apache-2.0 and the like),
+// The licence texts the app holds itself (Apache-2.0 and the like, and
+// NVIDIA's as they are in the pinned archives),
 // embedded, each given only when its SHA-256 is the one the catalogue
 // names: written beside a model for About › Licences offline, and shown
 // before a download.
@@ -17,6 +19,14 @@ const licencesFolderName = "licences/"
 
 //go:embed licences/*.txt
 var licenceTexts embed.FS
+
+// Writes says whether the app writes a licence's text into the entry's
+// folder from its own copy: it holds one, and no archive brings it.
+func (e CatalogueEntry) Writes(l LicencePart) bool {
+	return l.Embedded != "" && !slices.ContainsFunc(e.Files, func(f File) bool {
+		return slices.ContainsFunc(f.Extract, func(x Extract) bool { return x.To == l.Text })
+	})
+}
 
 // EmbeddedText is the app's own copy of a licence's text, "" when it has
 // none, or none of the bytes the catalogue names.

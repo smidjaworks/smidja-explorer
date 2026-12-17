@@ -161,7 +161,7 @@ func OwnFiles(e CatalogueEntry, dir string) []OwnFile {
 		}
 	}
 	for _, l := range e.Licences {
-		if l.Embedded != "" {
+		if e.Writes(l) {
 			out = append(out, OwnFile{Path: at(l.Text), SHA256: l.SHA256})
 		}
 	}
