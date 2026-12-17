@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soukromí · smidja explorer</title>
+<meta name="description" content="Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.">
+<link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="../../privacy/">
+<link rel="stylesheet" href="../../assets/ui/fonts.css">
+<link rel="stylesheet" href="../../assets/ui/tokens.css">
+<link rel="stylesheet" href="../../assets/ui/components.css">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="site-skip" href="#main">Přejít na obsah</a>
+<header class="ap-site-head">
+<div class="ap-site-head__bar"><a class="ap-wordmark" href="../../cs/"><span class="ap-wordmark__mark" aria-hidden="true"><img src="../../assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><nav class="ap-site-head__nav" aria-label="Stránky"><a class="ap-site-head__link" href="../../cs/screenshots/">Snímky obrazovky</a><a class="ap-site-head__link" href="../../cs/features/">Funkce</a><a class="ap-site-head__link" href="../../cs/guide/">Příručka</a><a class="ap-site-head__link" href="../../cs/download/">Stažení</a><a class="ap-site-head__link is-current" href="../../cs/privacy/" aria-current="page">Soukromí</a></nav><span class="ap-site-head__end"><a class="ap-site-head__link" href="../../privacy/" lang="en" hreflang="en">English</a><a class="ap-btn ap-btn--primary site-wide" href="../../cs/download/"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Stažení</a><button type="button" class="ap-btn ap-btn--plain ap-btn--icon site-menu" aria-label="Stránky" aria-expanded="false"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg></button></span></div>
+<nav class="ap-site-head__nav" aria-label="Stránky"><a class="ap-site-head__link" href="../../cs/screenshots/">Snímky obrazovky</a><a class="ap-site-head__link" href="../../cs/features/">Funkce</a><a class="ap-site-head__link" href="../../cs/guide/">Příručka</a><a class="ap-site-head__link" href="../../cs/download/">Stažení</a><a class="ap-site-head__link is-current" href="../../cs/privacy/" aria-current="page">Soukromí</a></nav>
+</header>
+<main id="main">
+
+<div class="site-band site-band--top"><div class="site-band__inner"><div class="site-sheet">
+<article class="ap-article"><header class="ap-article__head"><h1 class="ap-article__title">Soukromí</h1><p class="ap-article__lead">Vaše obrázky, štítky a odpovědi z kontroly zůstávají na vašem počítači. Tady je seznam všech situací, kdy aplikace jde na internet, a co přitom posílá.</p><span class="ap-article__meta">Pro verzi 0.1.0</span></header>
+<div class="ap-article__body"><h2 id="co-zustava-na-vasem-pocitaci">Co zůstává na vašem počítači</h2>
+<p>Všechno, co v aplikaci máte, je v její datové složce: náhledy, štítky, popisy, odpovědi z kontroly, kolekce a protokoly. Obrázky zůstávají ve vašich vlastních složkách. Žádný účet nepotřebujete a nikam se nepřihlašujete.</p>
+<p>Modely, které navrhují štítky, hledají podobné obrázky a píší popisy, běží na vaší vlastní grafické kartě. Žádný obrázek ani jeho část se nikam neposílá k rozpoznání.</p>
+<h2 id="kdy-aplikace-jde-na-internet">Kdy aplikace jde na internet</h2>
+<p>Důvodů je jen pět. Žádný z nich neposílá vaše soubory, názvy složek, štítky ani počty a žádný nenese cookie ani identifikátor.</p>
+<dl class="ap-facts ap-facts--rows"><div class="ap-fact"><dt>Kontrola aktualizací</dt><dd>Když stisknete Zkontrolovat aktualizace, nebo jednou denně, pokud jste to zapnuli.</dd><dd class="ap-fact__note">Zeptá se GitHubu na nejnovější vydání. Požadavek říká jen to, že přichází od smidja-explorer, nic dalšího, ani verzi aplikace.</dd></div><div class="ap-fact"><dt>Instalace aktualizace</dt><dd>Jen když stisknete Nainstalovat a souhlasíte s ní.</dd><dd class="ap-fact__note">Stáhne z GitHubu instalační program a jeho podepsané kontrolní součty.</dd></div><div class="ap-fact"><dt>Modely</dt><dd>Když otevřete Modely (nejvýše jednou denně), stisknete Zkontrolovat nové modely nebo stáhnete model po přečtení jeho licence.</dd><dd class="ap-fact__note">Stáhne seznam modelů a pak soubory modelu, který jste vybrali, z Hugging Face, od NVIDIA, z NuGetu společnosti Microsoft nebo z GitHubu.</dd></div><div class="ap-fact"><dt>Podpora videa</dt><dd>Když v Nastavení, Náhledy stisknete Stáhnout a potvrdíte to.</dd><dd class="ap-fact__note">Stáhne z GitHubu ffmpeg, program, který čte videa. O vašich videích se nic neposílá.</dd></div><div class="ap-fact"><dt>Obrázek přetažený z prohlížeče</dt><dd>Když prohlížeč předá jen adresu obrázku. Většina prohlížečů předá rovnou obrázek a pak se nic nestahuje.</dd><dd class="ap-fact__note">Stáhne ten jeden obrázek z webu, na kterém je, bez cookies. Vypnout to můžete v Nastavení › Soukromí.</dd></div><div class="ap-fact"><dt>Hledání rozšíření</dt><dd>Jen když zapnete Připojovat se k tržišti: když otevřete Objevovat nebo Aktualizace, kontrolujete nebo instalujete, nebo jednou denně, pokud jste to zapnuli.</dd><dd class="ap-fact__note">Stáhne celý seznam rozšíření každého zdroje a jeho podpis, README rozšíření, když otevřete jeho stránku, a jeho balíček, když ho instalujete. Co máte nainstalované, neříká.</dd></div></dl>
+<p>Aplikace nesleduje, jak ji používáte, a neposílá hlášení o pádech. Každý požadavek najdete v Nastavení › Soukromí, pod Požadavky na internet: kdy proběhl, kam šel a co se vrátilo.</p>
+<h2 id="asistenti">Asistenti</h2>
+<p>Když zapnete asistenty (MCP), může se program jako Claude Desktop ptát aplikace na vaši knihovnu přes místní spojení. Vidí jen to, co povolíte v nastavení, nikdy složky a štítky, které jste z odesílání vyloučili, a každé volání se zapisuje do protokolu, který si můžete přečíst.</p>
+<aside class="ap-callout ap-callout--note" role="note"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 7.5V11M8 5.2v.01"/></svg><div class="ap-callout__text"><span class="ap-callout__label">Poznámka</span><div class="ap-callout__body"><p>Co asistent s těmi informacemi udělá, záleží na tom programu a jeho pravidlech ochrany soukromí.</p>
+</div></div></aside>
+<h2 id="rozsireni">Rozšíření</h2>
+<p>Rozšíření, které přidáte, je samostatný program ve vašem počítači. Aplikace mu dá jen to, co povolíte, a zapíše, co mu dala. Nevidí, co rozšíření pak posílá na internet, proto přidávejte jen ta, kterým důvěřujete.</p>
+<h2 id="tento-web">Tento web</h2>
+<p>Tento web nenastavuje cookies, nepočítá návštěvníky a nic nenačítá z jiných webů. Běží na GitHub Pages a stažení jde z GitHubu, takže na obojí platí podmínky GitHubu.</p>
+</div></article>
+</div></div></div>
+
+</main>
+<div class="site-band">
+<footer class="ap-site-foot">
+<div class="ap-site-foot__cols">
+<div class="ap-site-foot__col"><a class="ap-wordmark" href="../../cs/"><span class="ap-wordmark__mark" aria-hidden="true"><img src="../../assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><p class="ap-site-foot__about">Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.</p></div>
+<div class="ap-site-foot__col"><span class="ap-site-foot__label">Aplikace</span><ul><li><a href="../../cs/screenshots/">Snímky obrazovky</a></li><li><a href="../../cs/features/">Funkce</a></li><li><a href="../../cs/download/">Stažení</a></li><li><a href="../../cs/download/#release-notes">Co je nového</a></li><li><a href="../../cs/download/#requirements">Systémové požadavky</a></li></ul></div>
+<div class="ap-site-foot__col"><span class="ap-site-foot__label">Příručka</span><ul><li><a href="../../cs/guide/">Obsah</a></li><li><a href="../../cs/guide/installing/">Instalace aplikace</a></li><li><a href="../../cs/guide/first-start/">První spuštění</a></li></ul></div>
+<div class="ap-site-foot__col"><span class="ap-site-foot__label">O projektu</span><ul><li><a href="../../cs/privacy/">Soukromí</a></li><li><a href="../../cs/credits/">Zdroje obrázků</a></li><li><a href="../../privacy/">English</a></li></ul></div>
+</div>
+<div class="ap-site-foot__note">Kód aplikace je pod licencí MIT. Obrázky na tomto webu jsou volná díla ze sbírky Open Access Clevelandského muzea umění (CC0). Nic, co v aplikaci máte, neopustí váš počítač.</div>
+</footer>
+</div>
+<dialog class="site-lightbox" aria-label="Snímky obrazovky">
+<div class="site-lightbox__body">
+<div class="site-lightbox__head"><span class="site-lightbox__caption"></span><span class="site-lightbox__place site-muted"></span><button type="button" class="ap-btn ap-btn--plain ap-btn--icon site-close" aria-label="Zavřít"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+<img src="data:," alt="">
+<div class="site-lightbox__foot"><button type="button" class="ap-btn ap-btn--quiet site-prev site-step"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4 6 8l4 4"/></svg>Předchozí</button><button type="button" class="ap-btn ap-btn--quiet site-next site-step"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>Další</button></div>
+</div>
+</dialog>
+<script type="application/json" id="site-text">{"book":"\u003csvg class=\"ap-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"\u003e\u003cpath d=\"M8 4.5C6.8 3.5 5 3 2.5 3v9.5c2.5 0 4.3.5 5.5 1.5 1.2-1 3-1.5 5.5-1.5V3C11 3 9.2 3.5 8 4.5zM8 4.5V14\"/\u003e\u003c/svg\u003e","matches":{"one":"Odpovídá {n} článek","few":"Odpovídají {n} články","many":"Odpovídá {n} článku","other":"Odpovídá {n} článků"},"nothing":"Výrazu „{q}“ v příručce nic neodpovídá","of":"{n} z {count}","pause":"Pozastavit","play":"Přehrát","playAgain":"Přehrát znovu"}</script>
+</body>
+</html>

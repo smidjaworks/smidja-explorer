@@ -1,0 +1,18 @@
+/* Geist and Geist Mono, shipped inside the app (ADR 0023). Variable fonts: one
+   file carries every weight. Nothing is loaded from the network. The files come
+   from the npm package geist 1.9.2; their licence is fonts/OFL.txt. */
+@font-face {
+  font-family: Geist;
+  src: url("./fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}

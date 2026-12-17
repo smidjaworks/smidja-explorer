@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · smidja explorer</title>
+<meta name="description" content="A file explorer and reference library for artists, running on your own Windows PC.">
+<link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="cs" href="../cs/privacy/">
+<link rel="stylesheet" href="../assets/ui/fonts.css">
+<link rel="stylesheet" href="../assets/ui/tokens.css">
+<link rel="stylesheet" href="../assets/ui/components.css">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<a class="site-skip" href="#main">Skip to the content</a>
+<header class="ap-site-head">
+<div class="ap-site-head__bar"><a class="ap-wordmark" href="../"><span class="ap-wordmark__mark" aria-hidden="true"><img src="../assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><nav class="ap-site-head__nav" aria-label="Pages"><a class="ap-site-head__link" href="../screenshots/">Screenshots</a><a class="ap-site-head__link" href="../features/">Features</a><a class="ap-site-head__link" href="../guide/">Guide</a><a class="ap-site-head__link" href="../download/">Download</a><a class="ap-site-head__link is-current" href="../privacy/" aria-current="page">Privacy</a></nav><span class="ap-site-head__end"><a class="ap-site-head__link" href="../cs/privacy/" lang="cs" hreflang="cs">Čeština</a><a class="ap-btn ap-btn--primary site-wide" href="../download/"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Download</a><button type="button" class="ap-btn ap-btn--plain ap-btn--icon site-menu" aria-label="Pages" aria-expanded="false"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg></button></span></div>
+<nav class="ap-site-head__nav" aria-label="Pages"><a class="ap-site-head__link" href="../screenshots/">Screenshots</a><a class="ap-site-head__link" href="../features/">Features</a><a class="ap-site-head__link" href="../guide/">Guide</a><a class="ap-site-head__link" href="../download/">Download</a><a class="ap-site-head__link is-current" href="../privacy/" aria-current="page">Privacy</a></nav>
+</header>
+<main id="main">
+
+<div class="site-band site-band--top"><div class="site-band__inner"><div class="site-sheet">
+<article class="ap-article"><header class="ap-article__head"><h1 class="ap-article__title">Privacy</h1><p class="ap-article__lead">Your pictures, tags and review answers stay on your computer. This page lists every time the app goes online and what it sends.</p><span class="ap-article__meta">For version 0.1.0</span></header>
+<div class="ap-article__body"><h2 id="what-stays-on-your-computer">What stays on your computer</h2>
+<p>Everything you keep in the app lives in its data folder: thumbnails, tags, descriptions, review answers, collections and logs. Your pictures stay in your own folders. There's no account and nothing to sign in to.</p>
+<p>The models that suggest tags, find similar pictures and write descriptions run on your own graphics card. No picture, or any part of one, is ever sent off to be identified.</p>
+<h2 id="when-the-app-goes-online">When the app goes online</h2>
+<p>There are only five reasons. None of them sends your files, folder names, tags or counts, and none carries a cookie or an ID.</p>
+<dl class="ap-facts ap-facts--rows"><div class="ap-fact"><dt>Checking for updates</dt><dd>When you press Check for updates, or once a day if you&#39;ve turned that on.</dd><dd class="ap-fact__note">Asks GitHub for the newest release. The request says it comes from smidja-explorer and nothing else, not even the app&#39;s version.</dd></div><div class="ap-fact"><dt>Installing an update</dt><dd>Only when you press Install and agree to it.</dd><dd class="ap-fact__note">Downloads the installer and its signed checksums from GitHub.</dd></div><div class="ap-fact"><dt>Models</dt><dd>When you open Models (at most once a day), press Check for new models, or download a model after reading its licence.</dd><dd class="ap-fact__note">Fetches the list of models, then the files of the model you picked, from Hugging Face, NVIDIA, Microsoft&#39;s NuGet or GitHub.</dd></div><div class="ap-fact"><dt>Video support</dt><dd>When you press Download in Settings, Thumbnails, and agree.</dd><dd class="ap-fact__note">Fetches ffmpeg, the program that reads videos, from GitHub. Nothing about your videos is sent.</dd></div><div class="ap-fact"><dt>A picture dragged from a browser</dt><dd>When a browser hands over only the picture&#39;s address. Most browsers hand over the picture itself, and then nothing is fetched.</dd><dd class="ap-fact__note">Downloads that one picture from the site it&#39;s on, with no cookies. You can turn this off in Settings › Privacy.</dd></div><div class="ap-fact"><dt>Finding extensions</dt><dd>Only if you turn on Reach the marketplace: when you open Discover or Updates, check or install, or once a day if you&#39;ve turned that on.</dd><dd class="ap-fact__note">Fetches each source&#39;s whole list of extensions and its signature, an extension&#39;s README when you open its page, and its package when you install it. It doesn&#39;t say what you have installed.</dd></div></dl>
+<p>There's no usage tracking and no crash reporting. Every request the app makes is listed in Settings › Privacy, under Requests to the internet, with when it happened, where it went and what came back.</p>
+<h2 id="assistants">Assistants</h2>
+<p>If you turn on Assistants (MCP), a program such as Claude Desktop can ask the app about your library over a local connection. It sees only what you allow in Settings, never the folders and tags you've marked as off limits, and every call is logged where you can read it.</p>
+<aside class="ap-callout ap-callout--note" role="note"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 7.5V11M8 5.2v.01"/></svg><div class="ap-callout__text"><span class="ap-callout__label">Note</span><div class="ap-callout__body"><p>What the assistant does with that information is up to that program and its own privacy terms.</p>
+</div></div></aside>
+<h2 id="extensions">Extensions</h2>
+<p>An extension you add is a program of its own on your computer. The app gives it only what you allow and records what it gave. It can't see what the extension then sends to the internet, so add only ones you trust.</p>
+<h2 id="this-website">This website</h2>
+<p>This site doesn't set cookies, doesn't count visitors and doesn't load anything from other sites. It's hosted on GitHub Pages and the download comes from GitHub, so GitHub's terms apply to both.</p>
+</div></article>
+</div></div></div>
+
+</main>
+<div class="site-band">
+<footer class="ap-site-foot">
+<div class="ap-site-foot__cols">
+<div class="ap-site-foot__col"><a class="ap-wordmark" href="../"><span class="ap-wordmark__mark" aria-hidden="true"><img src="../assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><p class="ap-site-foot__about">A file explorer and reference library for artists, running on your own Windows PC.</p></div>
+<div class="ap-site-foot__col"><span class="ap-site-foot__label">Product</span><ul><li><a href="../screenshots/">Screenshots</a></li><li><a href="../features/">Features</a></li><li><a href="../download/">Download</a></li><li><a href="../download/#release-notes">Release notes</a></li><li><a href="../download/#requirements">System requirements</a></li></ul></div>
+<div class="ap-site-foot__col"><span class="ap-site-foot__label">Guide</span><ul><li><a href="../guide/">Contents</a></li><li><a href="../guide/installing/">Installing the app</a></li><li><a href="../guide/first-start/">The first start</a></li></ul></div>
+<div class="ap-site-foot__col"><span class="ap-site-foot__label">About</span><ul><li><a href="../privacy/">Privacy</a></li><li><a href="../credits/">Picture credits</a></li><li><a href="../cs/privacy/">Čeština</a></li></ul></div>
+</div>
+<div class="ap-site-foot__note">The app&#39;s code is MIT-licensed. The pictures on this site are public-domain works from The Cleveland Museum of Art&#39;s Open Access collection (CC0). Nothing you keep in the app leaves your computer.</div>
+</footer>
+</div>
+<dialog class="site-lightbox" aria-label="Screenshots">
+<div class="site-lightbox__body">
+<div class="site-lightbox__head"><span class="site-lightbox__caption"></span><span class="site-lightbox__place site-muted"></span><button type="button" class="ap-btn ap-btn--plain ap-btn--icon site-close" aria-label="Close"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+<img src="data:," alt="">
+<div class="site-lightbox__foot"><button type="button" class="ap-btn ap-btn--quiet site-prev site-step"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4 6 8l4 4"/></svg>Previous</button><button type="button" class="ap-btn ap-btn--quiet site-next site-step"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>Next</button></div>
+</div>
+</dialog>
+<script type="application/json" id="site-text">{"book":"\u003csvg class=\"ap-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"\u003e\u003cpath d=\"M8 4.5C6.8 3.5 5 3 2.5 3v9.5c2.5 0 4.3.5 5.5 1.5 1.2-1 3-1.5 5.5-1.5V3C11 3 9.2 3.5 8 4.5zM8 4.5V14\"/\u003e\u003c/svg\u003e","matches":{"one":"{n} article matches","other":"{n} articles match"},"nothing":"Nothing in the guide matches “{q}”","of":"{n} of {count}","pause":"Pause","play":"Play","playAgain":"Play again"}</script>
+</body>
+</html>

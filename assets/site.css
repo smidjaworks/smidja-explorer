@@ -1,0 +1,970 @@
+/* The site's layout (boards 145, 165, 166 and v2's 185 to 188): where the design system's components sit on a page.
+   The look is theirs (components.css); every value here is a token or made of tokens. The breakpoints are
+   the design system's: narrow 640px, medium 900px. */
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font: var(--type-body);
+  scroll-padding-top: var(--story-top);
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+.site-skip {
+  position: absolute;
+  left: var(--space-2);
+  top: calc(var(--space-6) * -2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  box-shadow: var(--shadow-float);
+}
+
+.site-skip:focus {
+  top: var(--space-2);
+}
+
+/* The header stays at the top of every page, a line under it once the page has scrolled (board 186, D5). */
+.ap-site-head {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-float);
+}
+
+.ap-site-head.is-scrolled {
+  box-shadow: 0 var(--stroke) 0 0 var(--line);
+}
+
+.ap-site-head__link,
+.ap-row,
+.ap-pagenav__link {
+  text-decoration: none;
+}
+
+a.ap-btn,
+a.ap-wordmark,
+a.ap-dlbutton {
+  text-decoration: none;
+}
+
+/* A SidebarRow that is a link takes the button's box. */
+a.ap-row,
+summary.ap-row {
+  box-sizing: border-box;
+  color: var(--text);
+}
+
+/* A band of the page: the ground or a panel, the content at the site's width. */
+.site-band {
+  padding: calc(var(--space-6) * 2 + var(--space-4)) var(--space-6);
+}
+
+.site-band--panel {
+  background: var(--panel);
+}
+
+.site-band--top {
+  padding-top: calc(var(--space-6) * 2);
+}
+
+.site-band__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: var(--site-max, 1200px);
+  margin: 0 auto;
+}
+
+.site-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-md)), 1fr));
+  gap: var(--space-2);
+}
+
+.site-cards .ap-card {
+  display: flex;
+}
+
+.site-cards--chapters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-md)), 1fr));
+}
+
+/* The wall of the demo library under the hero, its credit under it (board 185, D3, D9). */
+.site-wall {
+  --site-wall-h: var(--thumb-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: calc(var(--space-6) * 2 + var(--space-4));
+}
+
+.site-wall .ap-tilewall__cell {
+  width: calc(var(--site-wall-h) * var(--site-ratio));
+}
+
+.site-wall .ap-tile__img {
+  height: var(--site-wall-h);
+}
+
+.site-credit {
+  margin: 0;
+  padding: 0 var(--space-6);
+  text-align: center;
+}
+
+/* The features as four tiles, each playing a scene over its screenshot (board 240). Under reduced motion and without
+   script a tile shows its screenshot, cut to the part its words are about; Review's, which has none, its scene still. */
+.ap-ftile .site-tile__shot {
+  position: absolute;
+  left: calc(var(--site-x) * var(--site-scale) * -0.01px);
+  top: calc(var(--site-y) * var(--site-scale) * -0.01px);
+  width: calc(var(--site-scale) * 14.4px);
+}
+
+/* A scene: only transform and opacity move. Over a screenshot it shows where it can play; Review's always. */
+.site-scene {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow: hidden;
+  background: var(--raised);
+  color: var(--text);
+  font: var(--type-body);
+  text-align: left;
+}
+
+.site-moves .site-scene,
+.site-scene--review {
+  display: flex;
+}
+
+a.site-shot:has(> .site-scene) {
+  text-decoration: none;
+}
+
+.site-scene .ap-tile__img img,
+.site-scene__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.site-scene__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control-sm);
+}
+
+/* Words that change with the step, one over the other in the same place. */
+.site-scene__turns {
+  display: inline-grid;
+}
+
+.site-scene__turns > * {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity var(--motion-reveal);
+}
+
+.site-scene[data-at="0"] [data-on~="0"],
+.site-scene[data-at="1"] [data-on~="1"],
+.site-scene[data-at="2"] [data-on~="2"],
+.site-scene[data-at="3"] [data-on~="3"] {
+  opacity: 1;
+}
+
+/* The pictures of Browsing and Search: their places are transforms, drawn by site.js. */
+.site-scene__area {
+  position: relative;
+  flex: 1;
+  column-gap: var(--space-2);
+  margin: 0 calc(var(--space-4) * -1) calc(var(--space-4) * -1) 0;
+  overflow: hidden;
+}
+
+.site-scene__thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--thumb-md);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  transform-origin: 0 0;
+  transition:
+    transform var(--motion-lens),
+    opacity var(--motion-reveal);
+}
+
+.site-scene__thumb.is-out {
+  opacity: 0;
+}
+
+.site-scene.is-placed .site-scene__thumb {
+  transition: none;
+}
+
+.site-scene__slider {
+  position: relative;
+  width: var(--column-short);
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.site-scene__slider i {
+  position: absolute;
+  left: 0;
+  top: calc((var(--space-1) - var(--space-4)) / 2);
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transition: transform var(--motion-lens);
+}
+
+/* Two sizes up of the slider's six. */
+.site-scene--browse:not([data-at="0"]) .site-scene__slider i {
+  transform: translateX(calc((var(--column-short) - var(--space-4)) * 0.4));
+}
+
+/* Review: four files ticked, the wrong one unticked, the rest confirmed: they leave the list, and a toast says so. */
+.site-scene__answers {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+
+.site-scene__answers .ap-btn {
+  cursor: inherit;
+  transition:
+    transform var(--motion-quick),
+    opacity var(--motion-reveal);
+}
+
+.site-scene--review[data-at="2"] .site-scene__confirm {
+  transform: scale(0.93);
+}
+
+.site-scene__files {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.site-scene__file {
+  min-height: 0;
+  transition: opacity var(--motion-reveal);
+}
+
+.site-scene__file > .ap-tile__img {
+  flex: 1;
+}
+
+.site-scene--review[data-at="3"] .site-scene__file:not(:last-child) {
+  opacity: 0;
+}
+
+.site-scene--review[data-at="3"] .site-scene__answers .ap-btn {
+  opacity: var(--opacity-cut);
+}
+
+.site-scene--review[data-at="3"] .site-scene__file:last-child {
+  transition: transform var(--motion-reveal) var(--wait-slow);
+  transform: translateX(calc(-300% - var(--space-2) * 3));
+}
+
+.site-scene__tick {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: opacity var(--motion-reveal);
+}
+
+.site-scene--review:not([data-at="0"]) .site-scene__file:last-child .site-scene__tick {
+  opacity: 0;
+}
+
+.site-scene__toast {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, var(--reveal-rise));
+  transition:
+    transform var(--motion-reveal),
+    opacity var(--motion-reveal);
+}
+
+.site-scene--review[data-at="3"] .site-scene__toast {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Search: typed into the field, how many match on the line under it, the pictures found first. */
+.site-scene__field {
+  flex: none;
+  gap: var(--space-2);
+  color: var(--text);
+}
+
+.site-scene__typed {
+  white-space: pre;
+}
+
+.site-scene__field > i {
+  width: var(--stroke-strong);
+  height: var(--space-4);
+  margin-left: calc(var(--space-2) * -1);
+  background: var(--text);
+}
+
+.site-scene__found {
+  min-height: var(--space-4);
+  color: var(--mute);
+}
+
+/* Copies: two of one picture come together, each is told what becomes of it, and the one that goes steps back. */
+.site-scene__pair {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, var(--column-md)));
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.site-scene__copy {
+  gap: var(--space-1);
+  min-height: 0;
+  padding: var(--space-2);
+  background: var(--panel);
+  transition: transform var(--motion-lens);
+}
+
+.site-scene__copy > .ap-tile {
+  flex: 1;
+  min-height: 0;
+}
+
+.site-scene__copy .ap-tile__img {
+  flex: 1;
+  min-height: 0;
+}
+
+.site-scene__status {
+  align-items: baseline;
+  transition: opacity var(--motion-reveal);
+}
+
+.site-scene__status i {
+  flex: none;
+}
+
+.site-scene__size {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-scene--copies:is([data-at="0"], [data-at="1"]) .site-scene__status {
+  opacity: 0;
+}
+
+.site-scene--copies[data-at="0"] .site-scene__copy:first-child {
+  transform: translateX(-5%) rotate(-2deg);
+}
+
+.site-scene--copies[data-at="0"] .site-scene__copy:last-child {
+  transform: translateX(5%) rotate(2deg);
+}
+
+.site-scene--copies[data-at="3"] .site-scene__copy:last-child {
+  transform: scale(0.9);
+}
+
+/* Words at the left, the thing at the right: the search to try (board 185, D5). */
+.site-split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: calc(var(--space-6) * 2);
+  align-items: start;
+}
+
+.site-demo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.site-demo > p {
+  margin: 0;
+}
+
+.site-try {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+/* The Extensions band's figure: an extension's panel as the app draws it, a BlockFrame of ListRows with
+   their pictures, on the ground of the band's panel (board 204). */
+.site-ext {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.site-ext .ap-bframe--panel {
+  background: var(--bg);
+}
+
+.site-ext__mark {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.site-ext__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.site-ext__row {
+  grid-template-columns: var(--thumb-sm) minmax(0, 1fr);
+  align-items: center;
+}
+
+.site-ext__row .ap-tile__img {
+  height: var(--thumb-sm);
+}
+
+.site-ext__words {
+  display: flex;
+  flex-direction: column;
+}
+
+.site-ext__words > span:first-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.site-ext__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.site-ext__credit {
+  margin: 0;
+}
+
+.site-measure {
+  max-width: var(--measure-text, 680px);
+}
+
+.site-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+
+.site-muted {
+  color: var(--mute);
+}
+
+/* Screenshots: two a row, one on a narrow page. */
+.site-shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-xl)), 1fr));
+  gap: var(--space-6);
+}
+
+.ap-figure__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Screenshots v2: one on the stage, Previous and Next beside it, the strip under it (board 188). Without
+   script the grid of v1 is shown in its place. */
+.site-stage {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.has-js .site-stage {
+  display: flex;
+}
+
+.has-js .site-shots {
+  display: none;
+}
+
+.site-stage__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.site-stage__slides {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.site-stage__slide {
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-crossfade);
+}
+
+.site-stage__slide.is-current {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.site-stage__caption,
+.site-stage__strip {
+  margin: 0 calc(var(--space-6) * 2 + var(--space-2));
+}
+
+.site-stage__caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.site-stage__place {
+  font-family: var(--font-mono);
+}
+
+/* The stage's caption is the one under it; the strip's screens are as wide as a screenshot's shape. */
+.site-stage .ap-figure__caption {
+  display: none;
+}
+
+.site-stage__strip .ap-film__thumb {
+  flex-basis: calc(var(--thumb-sm) * 1.6);
+}
+
+a.site-shot {
+  display: block;
+  cursor: zoom-in;
+}
+
+a.site-shot:focus-visible {
+  outline: 0;
+  box-shadow: var(--ring);
+}
+
+/* A page that is one Article (privacy, download, credits). */
+.site-sheet {
+  box-sizing: border-box;
+  padding: calc(var(--space-6) + var(--space-2));
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  display: flex;
+  justify-content: center;
+}
+
+.site-sheet > .ap-article {
+  width: 100%;
+}
+
+.site-dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The guide: the chapters at the left, the article, On this page at the right (board 166). */
+.site-guide {
+  display: grid;
+  grid-template-columns: var(--column-sm) minmax(0, 1fr) var(--column-xs);
+  gap: var(--space-6);
+  align-items: start;
+  max-width: var(--site-max, 1200px);
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.site-rail {
+  position: sticky;
+  top: var(--story-top);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.site-rail--nav {
+  box-sizing: border-box;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.site-folded {
+  display: none;
+}
+
+.site-folded > summary,
+.site-group > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.site-folded > summary::-webkit-details-marker,
+.site-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-folded > summary .ap-icon,
+.site-group > summary .ap-icon {
+  transition: transform var(--motion-quick);
+}
+
+.site-folded[open] > summary .ap-icon,
+.site-group[open] > summary .ap-icon {
+  transform: rotate(90deg);
+}
+
+/* The rail's chapters fold: the article's chapter is open, the others closed until clicked (board 166, D8). */
+.site-group > .site-rows {
+  padding-left: var(--space-3);
+}
+
+/* A long title in a rail wraps, never cut off (board 166, D8). */
+.site-rail .ap-row {
+  height: auto;
+  min-height: var(--row);
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+.site-rail .ap-row__label {
+  white-space: normal;
+}
+
+.site-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+
+.site-paper {
+  box-sizing: border-box;
+  padding: calc(var(--space-6) + var(--space-2));
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.site-paper > .ap-article {
+  width: 100%;
+}
+
+/* The search's results, in the chapters' place on the guide's home. */
+.site-results {
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--measure-text, 680px);
+}
+
+.site-js-only {
+  display: none;
+}
+
+.has-js .site-js-only {
+  display: block;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* A screenshot seen whole: over the page, with its caption, Previous, Next and Close (board 164, D3). */
+.site-lightbox {
+  box-sizing: border-box;
+  width: min(100vw - var(--space-6) * 2, 1600px);
+  max-height: calc(100vh - var(--space-6) * 2);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
+}
+
+.site-lightbox::backdrop {
+  background: rgba(21, 21, 21, 0.55);
+}
+
+.site-lightbox__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.site-lightbox__head,
+.site-lightbox__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.site-lightbox__head > span:first-child {
+  flex: 1;
+  font-weight: 600;
+}
+
+.site-lightbox__foot {
+  justify-content: space-between;
+}
+
+.site-lightbox img {
+  transition: opacity var(--motion-crossfade);
+}
+
+.site-lightbox img.is-loading {
+  opacity: 0;
+}
+
+.site-lightbox img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - var(--space-6) * 8);
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 var(--stroke) var(--line);
+}
+
+.ap-site-head__end > .site-menu,
+.ap-site-head > .ap-site-head__nav {
+  display: none;
+}
+
+.ap-site-head.is-open > .ap-site-head__nav {
+  display: flex;
+}
+
+/* The Features page (board 202): the filter and the legend over one Table of every feature, its groups the guide's
+   chapters; the systems, what Linux still needs (board 252) and
+   what the app won't do under it. Narrow, the table gives way to Facts' rows per group (D7). */
+.site-features__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.site-features__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.site-features__panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.site-features__notdoing {
+  padding-top: var(--space-4);
+}
+
+.site-features__table .ap-lrow {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) var(--column-xs) var(--column-xs);
+}
+
+/* The two tables under it (board 252): what, its state, and why. */
+.site-features__states .ap-lrow {
+  grid-template-columns: minmax(0, 3fr) var(--column-xs) minmax(0, 6fr);
+}
+
+.site-features__narrow {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Medium: the guide's rails fold into Contents over the article; On this page is left out (board 166, D5). */
+@media (max-width: 900px) {
+  .site-guide {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3);
+  }
+
+  .site-rail {
+    position: static;
+  }
+
+  .site-rail--nav > .site-rail__full,
+  .site-rail--page {
+    display: none;
+  }
+
+  .site-folded {
+    display: block;
+  }
+
+  .site-paper,
+  .site-sheet {
+    padding: var(--space-4);
+  }
+
+  .site-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+
+/* Narrow: the header's pages fold into the menu; every band stacks (board 143, D7). */
+@media (max-width: 640px) {
+  .site-band {
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .ap-site-head__bar {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .has-js .ap-site-head__bar > .ap-site-head__nav,
+  .ap-site-head__end > .site-wide {
+    display: none;
+  }
+
+  .ap-site-head__end > .site-menu {
+    display: inline-flex;
+  }
+
+  .ap-site-head > .ap-site-head__nav {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 var(--space-3) var(--space-3);
+  }
+
+  .ap-feature--hero .ap-feature__title {
+    font: var(--type-display);
+  }
+
+  /* The wall is one row, lower; the showcase's tabs have no icons; the demo shows the first twelve of its answer;
+     the stage is swiped (board 185, D8; 188, D4). */
+  .site-wall {
+    --site-wall-h: calc(var(--thumb-md) * 0.6);
+    padding-bottom: var(--space-6);
+  }
+
+  .site-wall .ap-tilewall__row--back,
+  .ap-showcase__tab .ap-icon,
+  .site-stage__step,
+  .site-demo .ap-trydemo__cell:nth-child(n + 13) {
+    display: none;
+  }
+
+  .site-scene {
+    padding: var(--space-3);
+  }
+
+  .site-scene__area {
+    margin: 0 calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0;
+  }
+
+  .site-scene__reject {
+    display: none;
+  }
+
+  .site-scene__status {
+    min-height: calc(var(--name-leading) * 3);
+  }
+
+  .site-stage__slides {
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .site-stage__slide {
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .site-stage__caption,
+  .site-stage__strip {
+    margin: 0;
+  }
+
+  .site-features__wide {
+    display: none;
+  }
+
+  .site-features__narrow {
+    display: flex;
+  }
+
+  .site-features__bar > .ap-seg {
+    flex: 1 1 100%;
+  }
+}
+
+/* Under reduced motion each movement draws its end at once (board 186, D4). */
+@media (prefers-reduced-motion: reduce) {
+  .site-stage__slide,
+  .site-lightbox img,
+  .site-scene,
+  .site-scene * {
+    transition: none;
+  }
+}
+
+/* Without script nothing stops the wall after its 30 seconds, so it stands still (ADR 0064). */
+@media (scripting: none) {
+  .ap-tilewall__row {
+    animation: none;
+  }
+}

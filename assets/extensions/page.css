@@ -1,0 +1,437 @@
+/* The extensions page (design/extensions-page): the site's guide layout, the design system's components.
+   Only what the site lacks is here, and only from the tokens.
+   VOICE: the guide's own, calm and exact; IDEA: a reference sheet beside a working sample;
+   PICTURE: the sample's viewer part, live, drawn by the same renderer as every block;
+   COLOUR and TYPE: Atelier Paper, Geist; LAYOUT: the guide's three columns. */
+
+.xp .ap-article {
+  max-width: var(--measure, 820px);
+}
+
+.xp .ap-article__body h2 {
+  scroll-margin-top: var(--space-6);
+}
+
+.xp-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* A code sample: the Snippet, taller than in the app. */
+.xp .ap-snippet__text {
+  max-height: 520px;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.xp .ap-article__body > .ap-snippet,
+.xp .ap-article__body > .xp-table,
+.xp .ap-article__body > .xp-pair,
+.xp .ap-article__body > .xp-demo,
+.xp .ap-article__body > .xp-figure {
+  margin: var(--space-4) 0;
+}
+
+/* A plain table of the article, in the system's lines and type. */
+.xp-table {
+  overflow-x: auto;
+}
+
+.xp-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body);
+}
+
+.xp-table th {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--stroke) solid var(--line);
+  color: var(--mute);
+  font: var(--type-body-strong);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.xp-table td {
+  padding: var(--space-2);
+  border-bottom: var(--stroke) solid var(--raised);
+  vertical-align: top;
+}
+
+.xp-table td:first-child {
+  white-space: nowrap;
+}
+
+/* A block: its preview as the app draws it, beside its JSON. */
+.xp-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.xp-pair > .ap-snippet .ap-snippet__text {
+  max-height: 320px;
+}
+
+.xp-place {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 var(--stroke) var(--line);
+  background: var(--panel);
+  font: var(--type-body);
+}
+
+.xp-place__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--mute);
+  font: var(--type-label);
+}
+
+.xp-place__head > span:first-of-type {
+  flex: 1;
+}
+
+.xp-block-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--mute);
+  font: var(--type-body);
+}
+
+.xp-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--thumb-sm), 1fr));
+  gap: var(--space-2);
+}
+
+.xp-files--medium {
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--thumb-md) * 0.75), 1fr));
+}
+
+.xp-files .ap-tile__img {
+  aspect-ratio: 1;
+}
+
+.xp-tags,
+.xp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.xp-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.xp-list__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+}
+
+.xp-list__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.xp-list__title {
+  font: var(--type-body-strong);
+}
+
+.xp-list__detail {
+  color: var(--mute);
+}
+
+.xp-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.xp-form > .ap-field {
+  width: 100%;
+}
+
+.xp-md p {
+  margin: 0 0 var(--space-2);
+}
+
+.xp-md ul {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-6);
+}
+
+.xp-hot {
+  position: relative;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.xp-hot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.xp-hot a {
+  cursor: pointer;
+  outline: none;
+}
+
+.xp-hot a rect {
+  fill: transparent;
+  stroke: var(--on-accent);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.xp-hot a:hover rect,
+.xp-hot a:focus-visible rect {
+  stroke: var(--accent);
+  stroke-dasharray: none;
+  stroke-width: 3;
+}
+
+.xp-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font: var(--type-count);
+}
+
+.xp-chart .bar {
+  fill: var(--thumb-cool);
+}
+
+.xp-chart .bar:hover {
+  fill: var(--accent);
+}
+
+.xp-chart .axis {
+  stroke: var(--line);
+}
+
+.xp-chart text {
+  fill: var(--mute);
+}
+
+.xp-canvas {
+  position: relative;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 var(--stroke) var(--line);
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.xp-canvas canvas {
+  display: block;
+  width: 100%;
+}
+
+.xp-canvas__by {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.xp-canvas__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+}
+
+/* The sample, live: a part of the viewer beside the request and reply it is drawn from. */
+.xp-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.xp-demo__pic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.xp-demo__img {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.xp-demo__img svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.xp-wire {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.xp-wire .ap-snippet__text {
+  max-height: 260px;
+}
+
+.xp-toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  z-index: var(--layer-toast);
+  transform: translateX(-50%);
+}
+
+.xp-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font: var(--type-body);
+}
+
+.xp-figure .box {
+  fill: var(--raised);
+  stroke: var(--line);
+}
+
+.xp-figure .box--app {
+  fill: var(--panel);
+}
+
+.xp-figure .ink {
+  fill: var(--text);
+}
+
+.xp-figure .mute {
+  fill: var(--mute);
+}
+
+.xp-figure .line {
+  stroke: var(--text);
+  fill: none;
+}
+
+.xp-figure .dash {
+  stroke: var(--mute);
+  stroke-dasharray: 4 4;
+  fill: none;
+}
+
+.xp-figure .strong {
+  font: var(--type-body-strong);
+}
+
+@media (max-width: 900px) {
+  .xp-pair,
+  .xp-demo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .xp-toast {
+    animation: xp-rise var(--motion-quick);
+  }
+}
+
+@keyframes xp-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+/* The use cases page (use-cases.html): one section a case, the same pair of preview and JSON. */
+.xp-uc {
+  margin: var(--space-6) 0;
+  padding-top: var(--space-4);
+  border-top: var(--stroke) solid var(--line);
+}
+
+h2 + .xp-uc {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.xp-uc .ap-facts,
+.xp-uc .ap-banner {
+  margin: var(--space-3) 0;
+}
+
+.xp .ap-article__body .xp-uc__title {
+  margin: 0 0 var(--space-1);
+  font: var(--type-heading);
+  scroll-margin-top: var(--space-6);
+}
+
+.xp-uc h4 {
+  margin: var(--space-4) 0 var(--space-1);
+  font: var(--type-body-strong);
+}
+
+.xp-uc__steps {
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+.xp-uc__steps li + li {
+  margin-top: var(--space-1);
+}
+
+.xp-uc__perm {
+  color: var(--mute);
+}
+
+.xp-uc-toast {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.xp-uc-note {
+  color: var(--mute);
+}
+
+@media (max-width: 600px) {
+  .xp-table table.stack thead {
+    display: none;
+  }
+
+  .xp-table table.stack tr {
+    display: grid;
+    padding-block: var(--space-2);
+    border-bottom: var(--stroke) solid var(--raised);
+  }
+
+  .xp-table table.stack td {
+    border: 0;
+    padding: var(--space-half) 0;
+  }
+}
+
+.xp-nowrap {
+  white-space: nowrap;
+}
