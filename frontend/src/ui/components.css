@@ -739,7 +739,7 @@ button.ap-facebox{cursor:pointer}
 .ap-facebox__label{position:absolute;left:calc(-1 * var(--stroke-strong, 2px));top:100%;margin-top:var(--space-1, 4px);padding:0 6px;border-radius:4px;background:var(--panel, #ffffff);color:var(--text, #151515);font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none}
 .ap-facebox--suggested .ap-facebox__label{background:color-mix(in srgb,var(--accent, #151515) 80%,transparent);color:var(--on-accent, var(--on, #ffffff))}
 .ap-dlbutton--md{gap:var(--space-2, 8px);padding:6px 14px 6px 12px;font-size:13px;line-height:20px}
-.ap-film{display:flex;gap:var(--space-2, 8px);min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.ap-film{display:flex;gap:var(--space-1, 4px);min-width:0;margin:calc(-1 * var(--space-1, 4px));padding:var(--space-1, 4px);scroll-padding:var(--space-1, 4px);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
 .ap-film--centred{justify-content:safe center}
 .ap-film__thumb{flex:0 0 var(--thumb-sm, 54px);padding:0;border:0;border-radius:var(--radius-sm, 6px);background:none;color:inherit;font:inherit;cursor:pointer}
 .ap-film__thumb .ap-tile{width:100%}
