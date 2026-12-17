@@ -105,7 +105,7 @@ def viewer():
     still = f'<img src="{src("twilight")}" alt="clouds_timelapse.mov, a frame" style="display: block; width: 900px; height: 506px; object-fit: cover">'
     strip = div("".join(div(vid(k, n, t, state=s), "flex: 0 0 96px") for k, n, t, s in [
         ("arabian", "", "0:08", "default"), ("twilight", "", "1:24", "selected"), ("hands", "", "1:02:45", "default"), ("pond", "", "0:31", "default")]),
-        "box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 8px; display: flex; gap: 8px; justify-content: center")
+        "box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 8px; display: flex; gap: 4px; justify-content: center")
     left = div(stage(still + btn("Open with the default program", variant="primary", icon="external")) + strip, "flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px")
     right = panel(c("Disclosure", c("PropertyList", items=FACTS), st="display: block", title="File", default_open=True) +
                   c("Disclosure", row(c("Chip", "timelapse", st="display: inline-flex", removable=True) + c("Chip", "clouds", st="display: inline-flex", removable=True)), st="display: block", title="Tags", default_open=True), st="flex: 0 0 340px")

@@ -16,4 +16,8 @@ describe("components.css", () => {
     expect(css).toMatch(/^\.ap-film\{[^}]*overflow-x:auto/m);
     expect(css).not.toMatch(/^\.ap-strip\{[^}]*overflow-x:auto/m);
   });
+
+  it("leaves room around the film strip's tiles, so its scrolling cuts neither the chosen edge nor the focus ring", () => {
+    expect(css).toMatch(/^\.ap-film\{[^}]*;padding:var\(--space-1, 4px\)/m);
+  });
 });
