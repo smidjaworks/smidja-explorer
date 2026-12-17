@@ -57,8 +57,11 @@ var detail = FileDetail{
 // samples are every answer of the shape, filled in, by their golden
 // file's name.
 var samples = map[string]any{
-	"listing":   Listing{Folder: Folder{Path: "Refs", Name: "Refs", FullPath: `C:\Pictures\Refs`}, Folders: []Folder{{Path: "Refs/cats", Name: "cats", FullPath: `C:\Pictures\Refs\cats`}}, Files: []File{file}},
-	"hits":      Hits{Total: 1, Offset: 0, Files: []File{file}, UnknownTags: []string{"dgo"}},
+	"listing": Listing{Folder: Folder{Path: "Refs", Name: "Refs", FullPath: `C:\Pictures\Refs`}, Folders: []Folder{{Path: "Refs/cats", Name: "cats", FullPath: `C:\Pictures\Refs\cats`}}, Files: []File{file}},
+	"hits": Hits{Total: 1, Offset: 0, Files: []File{file}, Unknown: Unknown{
+		UnknownTags: []string{"dgo"}, UnknownBatches: []string{"last week"}, UnknownKinds: []string{"picture"},
+		UnknownColours: []string{"redd"}, UnknownSizes: []string{"big"},
+	}},
 	"file":      detail,
 	"tags":      Tags{Total: 1, Offset: 0, Tags: []Tag{tagDetail.Tag}},
 	"tag":       tagDetail,

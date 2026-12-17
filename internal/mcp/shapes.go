@@ -40,7 +40,7 @@ var FileParts = []string{PartTags, PartSuggestions, PartDescription, PartPalette
 type NoArgs struct{}
 
 type SearchArgs struct {
-	Query  string `json:"query,omitempty" jsonschema:"the search line: words, \"a phrase\", arm* for words starting so, tag:name (also artist:, character:, series:, meta:), site:, batch:, kind:image, color:#rrggbb, like:\"a sentence\" to search by meaning, and - before a term to leave it out"`
+	Query  string `json:"query,omitempty" jsonschema:"the search line: words, \"a phrase\", arm* for words starting so, tag:name (or by the tag's kind: artist:, character:, series:, person:, medium:, subject:, general:, meta:), site:, batch:, kind:image (or video, media, document, text, other), color:#rrggbb, width:, height: and long: (the longer side) in pixels as 1920, >=1920 or 1000..2000, ratio:16:9, orientation:portrait (or landscape, square), sequence:any for steps of one drawing, like:\"a sentence\" to search by meaning, and - before a term to leave it out"`
 	Folder string `json:"folder,omitempty" jsonschema:"search only this folder and below it, as a path such as Refs/poses; the whole library when empty"`
 	Sort   string `json:"sort,omitempty" jsonschema:"added (the default, newest first), modified, name, size, or match (the best match first, with words, a colour or a sentence)"`
 	Offset int    `json:"offset,omitempty" jsonschema:"how many files to skip"`
@@ -58,7 +58,7 @@ type ThumbnailArgs struct {
 }
 
 type ListTagsArgs struct {
-	Kind   string `json:"kind,omitempty" jsonschema:"only tags of this kind: general, artist, character, series, meta, medium, rating"`
+	Kind   string `json:"kind,omitempty" jsonschema:"only tags of this kind: character, series, person, artist, medium, subject, general, meta"`
 	Prefix string `json:"prefix,omitempty" jsonschema:"only tags whose name or other name starts so"`
 	Query  string `json:"query,omitempty" jsonschema:"only tags on the files of this search line"`
 	Offset int    `json:"offset,omitempty"`
@@ -153,6 +153,7 @@ type SuggestionPage struct {
 	Total       int          `json:"total"`
 	Offset      int          `json:"offset"`
 	Suggestions []Suggestion `json:"suggestions"`
+	shape.Unknown
 }
 
 type DescribeAnswer struct {

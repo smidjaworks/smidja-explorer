@@ -56,9 +56,18 @@ type Hits struct {
 	Total  int    `json:"total"`
 	Offset int    `json:"offset"`
 	Files  []File `json:"files"`
-	// UnknownTags are the tags the line names that the library lacks: the
-	// search then finds nothing.
-	UnknownTags []string `json:"unknownTags,omitempty"`
+	Unknown
+}
+
+// Unknown are the terms of a search line the library lacks or that cannot
+// be read, as typed: any of them makes the search find nothing. A page of
+// tags or suggestions kept to a search line has them too.
+type Unknown struct {
+	UnknownTags    []string `json:"unknownTags,omitempty"`
+	UnknownBatches []string `json:"unknownBatches,omitempty"`
+	UnknownKinds   []string `json:"unknownKinds,omitempty"`   // kind: values that are no kind of file
+	UnknownColours []string `json:"unknownColours,omitempty"` // color: values that are no hex code
+	UnknownSizes   []string `json:"unknownSizes,omitempty"`   // width:, ratio:, orientation: ... values that cannot be read
 }
 
 // FileTag is a confirmed tag on a file. The metadata files beside the
@@ -186,6 +195,7 @@ type Tags struct {
 	Total  int   `json:"total"`
 	Offset int   `json:"offset"`
 	Tags   []Tag `json:"tags"`
+	Unknown
 }
 
 // TagDetail is one tag with its series, the tags most often on the same
@@ -229,7 +239,9 @@ type Similar struct {
 	Files []SimilarFile `json:"files"`
 }
 
-// Write is what a write did: the files it named and the tags.
+// Write is what a write did: how many files it named, the tags, and how
+// many of the files it changed: a file that had the tag already, or did
+// not have the one taken off, is not changed.
 type Write struct {
 	Files   int      `json:"files"`
 	Tags    []string `json:"tags"`

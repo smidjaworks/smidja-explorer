@@ -372,3 +372,76 @@ func TestAnAssistantsDescriptionNeedsAModelAndAFewFiles(t *testing.T) {
 		t.Errorf("%d files: %q, want invalid", len(many), code)
 	}
 }
+
+// A search that finds nothing says which term made it so, in search and in
+// the lists kept to a search line; a tag never sent is unknown like any
+// other; a sentence needs a model.
+func TestAnAssistantIsToldWhyASearchFindsNothing(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	for query, want := range map[string]string{
+		"tag:nothing": "unknownTags", "tag:secret": "unknownTags", "-tag:secret": "unknownTags", "batch:nothing": "unknownBatches",
+		"kind:picture": "unknownKinds", "color:redd": "unknownColours", "width:big": "unknownSizes",
+	} {
+		_, value, _ := strings.Cut(query, ":")
+		for _, tool := range []string{"search", "list_tags", "list_suggestions"} {
+			out, code := r.call(t, tool, map[string]any{"query": query})
+			if code != "" || fmt.Sprint(out[want]) != "["+value+"]" {
+				t.Errorf("%s %s: %q %v, want %s", tool, query, code, out, want)
+			}
+		}
+	}
+	for _, query := range []string{"", "-tag:nsfw", "tag:cat"} {
+		if out, _ := r.call(t, "search", map[string]any{"query": query}); out["total"] != 1.0 || out["unknownTags"] != nil {
+			t.Errorf("search %q: %v, want the one file", query, out)
+		}
+	}
+	if _, code := r.call(t, "search", map[string]any{"query": `like:"a cat"`}); code != mcp.CodeUnavailable {
+		t.Errorf("a sentence without a model: %q, want unavailable", code)
+	}
+}
+
+// A write says how many files it changed, not how many it named.
+func TestAWriteSaysHowManyFilesItChanged(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	a := NewCommandLine(r.k).a
+	both := []string{filepath.Join(r.root, "a.png"), filepath.Join(r.root, "b.png")}
+	write := func(what string, want int, got mcp.WriteAnswer, err error) {
+		t.Helper()
+		must(t, err)
+		if got.Files != 2 || got.Changed != want {
+			t.Errorf("%s: %+v, want %d of 2 changed", what, got, want)
+		}
+	}
+	cat := mcp.TagWriteArgs{Files: both, Tags: []string{"cat"}}
+	got, err := a.AddTags(tctx, cat)
+	write("add, one has it", 1, got, err)
+	got, err = a.AddTags(tctx, cat)
+	write("add again", 0, got, err)
+	got, err = a.RemoveTags(tctx, mcp.TagWriteArgs{Files: both, Tags: []string{"secret"}})
+	write("remove, one has it", 1, got, err)
+	got, err = a.AnswerSuggestions(tctx, mcp.AnswerArgs{Files: both, Tag: "dog", Accept: true})
+	write("accept", 2, got, err)
+	got, err = a.AnswerSuggestions(tctx, mcp.AnswerArgs{Files: both, Tag: "secret"})
+	write("reject what neither has", 0, got, err)
+}
+
+// A connected client is told when the tools it may use change.
+func TestAChangeOfAccessReachesTheSessions(t *testing.T) {
+	t.Parallel()
+	k := newBareCore(t)
+	told := &toldSessions{}
+	k.Assistants.Sessions = told
+	svc := NewAssistantService(k)
+	must(t, svc.SetAccess(mcp.AccessRead))
+	must(t, svc.SetTool("search", false))
+	if told.times != 2 {
+		t.Errorf("told %d times, want 2", told.times)
+	}
+}
+
+type toldSessions struct{ times int }
+
+func (*toldSessions) Connected() []mcp.Connected { return nil }
+func (s *toldSessions) AccessChanged()           { s.times++ }

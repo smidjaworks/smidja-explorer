@@ -112,7 +112,7 @@ func TestTagAddReadsFilesFromStandardInput(t *testing.T) {
 	if req.Command != instance.CmdTagAdd || req.Tag != "cat" || len(req.Files) != 2 || req.Files[0] != `C:\Refs\a.png` {
 		t.Fatalf("request %+v", req)
 	}
-	if !strings.Contains(out, "cat: added to 2 files") {
+	if !strings.Contains(out, "cat: added to 2 files, 2 changed") {
 		t.Fatalf("printed %q", out)
 	}
 }
@@ -166,8 +166,16 @@ func TestHelpListsEveryCommand(t *testing.T) {
 
 func TestFindOfATagTheLibraryLacksSaysSo(t *testing.T) {
 	t.Parallel()
-	code, out, errs, _ := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Files: []shape.File{}, UnknownTags: []string{"dogs"}}}, "", "find", "tag:dogs")
+	code, out, errs, _ := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Files: []shape.File{}, Unknown: shape.Unknown{UnknownTags: []string{"dogs"}}}}, "", "find", "tag:dogs")
 	if code != exitNotFound || out != "" || !strings.Contains(errs, "dogs") {
+		t.Fatalf("exit %d, out %q, errs %q", code, out, errs)
+	}
+}
+
+func TestFindWithAValueThatCannotBeReadIsWrongUse(t *testing.T) {
+	t.Parallel()
+	code, out, errs, _ := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Files: []shape.File{}, Unknown: shape.Unknown{UnknownKinds: []string{"picture"}}}}, "", "find", "kind:picture")
+	if code != exitUsage || out != "" || !strings.Contains(errs, "picture") {
 		t.Fatalf("exit %d, out %q, errs %q", code, out, errs)
 	}
 }
