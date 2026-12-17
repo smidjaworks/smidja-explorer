@@ -118,9 +118,9 @@ const names = ['F4csPPebAAAyNlh.jpg', 'F4NPIN_bOAAsx6L.jpg', 'F4HZ-cmbEAAvot7.jp
 const labels = ['2,400 × 1,800', '1,920 × 1,080', '3,000 × 2,000', '1,200 × 1,600', '2,048 × 2,048', '1,080 × 1,350', '4,096 × 2,304', '1,600 × 900', '2,400 × 1,800', '3,840 × 2,880', '6,000 × 4,000', '1,500 × 2,000'];
 const tiles = (two) => names.map((name, i) => ({ bg: tones[i], name, label: two ? labels[i] : undefined, tip: two ? undefined : name + ', ' + labels[i] }));
 const modes = [
-  { vars: '', gap: '12px', under: '12px', panelGap: '16px', tiles: tiles(true),
+  { vars: '', gap: '12px', under: '16px', panelGap: '16px', tiles: tiles(true),
     gridTitle: '1. Comfortable: the browser\'s grid', gridMeta: 'today\'s, the default',
-    gridNote: 'grid-gap 12, tile-gap 6, a name and its second line on 20 px lines, 12 under the last line. Three rows of 120 px pictures take 3 × (120 + 6 + 40 + 12) = 534 px.',
+    gridNote: 'grid-gap 12, tile-gap 6, a name and its second line on 20 px lines, 16 under the last line (12 until 2026-12-17). Three rows of 120 px pictures take 3 × (120 + 6 + 40 + 16) = 546 px.',
     restTitle: '2. Comfortable: the tree, a table and the viewer\'s panel', restMeta: 'row 32, panel-gap 16, in both',
     restNote: 'Rows of 32 px in the sidebar, the folder tree, Settings\' sections and every table; 16 px between the parts of a panel.' },
   { vars: '--tile-gap: 2px; --name-leading: 16px;', gap: '4px', under: '4px', panelGap: '16px', tiles: tiles(false),
@@ -138,7 +138,7 @@ const tagTiles = (on) => names.slice(0, 10).map((name, i) => {
 });
 const tagged = [
   { title: 'Comfortable with tags: before', meta: '94 px between the pictures', row: '262px', tiles: tagTiles(false), note: 'Every tile kept room for two lines of chips under its name, tagged or not: 168 + 6 + 20 + 56 + 12 = 262 px a row.' },
-  { title: 'Comfortable with tags: as built', meta: '38 px between the pictures', row: '206px', tiles: tagTiles(true), note: 'The chips lie on the foot of the picture, beside the badge and clear of the heart: 168 + 6 + 20 + 12 = 206 px a row, the same as without tags. Compact: 190 px.' },
+  { title: 'Comfortable with tags: as built', meta: '42 px between the pictures', row: '210px', tiles: tagTiles(true), note: 'The chips lie on the foot of the picture, beside the badge and clear of the heart: 168 + 6 + 20 + 16 = 210 px a row, the same as without tags. Compact: 190 px.' },
 ];
 const tree = [
   { label: 'D:\\Refs', level: 0, count: '148,212' }, { label: 'Armor', level: 1, count: '4,210' }, { label: 'Gold', level: 2, count: '812', current: true }, { label: 'Knights', level: 2, count: '1,904' },
@@ -172,7 +172,7 @@ const tokCols = [
 const tokRows = [
   { key: 't1', cells: ['grid-gap', '12px', '4px', 'Between the tiles of a grid with names: the browser\'s grid, Find similar and the found tiles, Duplicates\' copies, Sequences\' steps', 'The screens\' grids: GridView.tsx and FoundTiles.tsx through gridspacing.ts; .dupes__cards and .seqs__steps in style.css'] },
   { key: 't2', cells: ['tile-gap', '6px', '2px', 'Inside a tile, the picture to its name', 'GridTile'] },
-  { key: 't3', cells: ['under-name', '12px', '4px', 'Under a tile\'s last line, before the next row', 'gridspacing.ts (in place of its UNDER numbers)'] },
+  { key: 't3', cells: ['under-name', '16px', '4px', 'Under a tile\'s last line, before the next row', 'gridspacing.ts (in place of its UNDER numbers)'] },
   { key: 't4', cells: ['name-leading', '20px', '16px', 'The line height of a tile\'s name and its second line', 'GridTile'] },
   { key: 't5', cells: ['tile-lines', '2', '1', 'The name and its second line (size, kind), or the name alone with the rest in the tooltip; the extra lines a grid shows (where a search matched, the palette) stay', 'The screens: at 1 they leave GridTile\'s label out'] },
   { key: 't6', cells: ['row', '32px', '32px', 'Not a grid spacing token (size.row): every row of a Table, ListRow, SidebarRow, ReorderList, the Chooser, KeyHints; the setting leaves it alone', 'SidebarRow, ListRow and Table, ReorderList, Chooser, KeyHints; ROW in gridTokens.ts for the layout code'] },
@@ -197,7 +197,7 @@ const decide = [
   { n: 'D3', text: 'The name alone under a picture in Compact, its size and kind in the tooltip?', rec: 'yes: a second line costs 20 px a row; the extra lines a grid shows by choice (palette, where a search matched) stay; the tags lie on the picture and take no room (D6).' },
   { n: 'D4', text: 'Compact also in Cards?', rec: 'only the gap between cards: a card\'s inside is its own design (board 115).' },
   { n: 'D5', text: 'Rename the setting?', rec: 'no: "Spacing in the grids" is exactly what it does after D1; the hint says nothing else changes.' },
-  { n: 'D6', text: 'The tags on the tiles: room for them under every tile, or on the picture?', rec: 'on the picture, one line at its foot beside the badge, clear of the heart and Find similar; the rest in the tooltip. Agreed and built 2026-12-17 (fix/grid-rows): the room kept under every tile, tagged or not, put Comfortable\'s pictures 94 px apart and Compact\'s 50; now 38 and 22, with tags or without, and no row changes its height as a scroll reads the files.' },
+  { n: 'D6', text: 'The tags on the tiles: room for them under every tile, or on the picture?', rec: 'on the picture, one line at its foot beside the badge, clear of the heart and Find similar; the rest in the tooltip. Agreed and built 2026-12-17 (fix/grid-rows): the room kept under every tile, tagged or not, put Comfortable\'s pictures 94 px apart and Compact\'s 50; now 42 and 22, with tags or without (Comfortable 38 at first; the owner asked for a little more the same day, under-name 12 to 16), and no row changes its height as a scroll reads the files.' },
 ];
 return { yes: true, pic, modes, tagged, tree, side, cols, rows, panel, themeCtl, spacingCtl, themeCtlCs, spacingCtlCs, tokCols, tokRows, goCalls, rules, decide };
 }
