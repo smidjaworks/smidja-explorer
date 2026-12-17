@@ -123,6 +123,54 @@ describe("the subtitles of a film", () => {
   });
 });
 
+describe("the words", () => {
+  layoutEachTest();
+  videoEachTest();
+
+  it("follow the track, and go with it", async () => {
+    // jsdom has no text tracks: the element is given one, as the web engine does.
+    const tracks = new WeakMap<Element, EventTarget & { mode: string; activeCues: unknown[] }>();
+    class Cue {
+      constructor(readonly text: string) {}
+      getCueAsHTML(): DocumentFragment {
+        return document.createRange().createContextualFragment(this.text);
+      }
+    }
+    vi.stubGlobal("VTTCue", Cue);
+    Object.defineProperty(HTMLTrackElement.prototype, "track", {
+      configurable: true,
+      get(this: Element) {
+        const now = tracks.get(this) ?? Object.assign(new EventTarget(), { mode: "disabled", activeCues: [] });
+        tracks.set(this, now);
+        return now;
+      },
+    });
+    try {
+      await opened();
+      const el = track();
+      const now = el && tracks.get(el);
+      if (!now) throw new Error("no track");
+      expect(now.mode).toBe("hidden");
+      now.activeCues = [new Cue("<i>Hello</i> &amp; you")];
+      act(() => void now.dispatchEvent(new Event("cuechange")));
+      expect(document.querySelector(".viewer__words")?.textContent).toBe("Hello & you");
+      key("c");
+      await waitFor(() => expect(document.querySelector(".viewer__words")?.textContent ?? "").toBe(""));
+    } finally {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(HTMLTrackElement.prototype, "track");
+    }
+  });
+});
+
+describe("the names of languages", () => {
+  it("come from a country's letters too", async () => {
+    const { languageOf, partName } = await import("../grouptext");
+    expect(["cz", "eng", "pob.forced", "sdh", "commentary"].map(languageOf)).toEqual(["cs", "en", "pt-br", "", ""]);
+    expect(partName("cz.forced")).toBe("Czech forced");
+  });
+});
+
 describe("Files in this group", () => {
   layoutEachTest();
   videoEachTest();

@@ -9,6 +9,8 @@ export interface FileGroupData {
   groups: FileGroup[];
   /** What a rename renames too. */
   renames: NewName[];
+  /** The names of those that keep theirs. */
+  kept: string[];
 }
 
 export interface FileGroupHooks {
@@ -33,6 +35,11 @@ export function fakeFileGroups(data: FileGroupData, { act, made }: FileGroupHook
       await act();
       data.groups = data.groups.filter((g) => !files.includes(g.lead));
       made({ action: "group.end", files: files.length });
+    }),
+    countWithGroups: vi.fn(async (files: readonly number[]): Promise<number> => {
+      await Promise.resolve();
+      const along = data.groups.filter((g) => files.includes(g.lead)).flatMap((g) => g.files.map((f) => f.id));
+      return new Set([...files, ...along]).size;
     }),
     renamedWith: vi.fn(async (): Promise<NewName[]> => {
       await Promise.resolve();

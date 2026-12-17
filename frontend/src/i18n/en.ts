@@ -8788,6 +8788,11 @@ export const en = defineMessages({
     other: 'Renamed to "{name}", and {count} files grouped with it',
   },
   "undo.step.group.make": { one: "Grouped {count} file as {name}", other: "Grouped {count} files as {name}" },
+  "toast.renamedKept": {
+    one: 'Renamed to "{name}". {count} file grouped with it kept its name, as another file has the new one',
+    other: 'Renamed to "{name}". {count} files grouped with it kept their names, as other files have the new ones',
+  },
   "undo.step.group.end": "Ungrouped {name}",
+  "undo.step.group.endMany": { one: "Ungrouped {count} file", other: "Ungrouped {count} files" },
   "error.group_bad": "A group is 2 to 100 files of one library folder",
 });

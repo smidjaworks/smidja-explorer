@@ -1801,9 +1801,20 @@ textarea {
   font: var(--type-body); /* a selected row is bold; the name typed is not */
 }
 
+/* Over what is below, as a row of a list has no room for it. */
 .name-field__also {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: var(--layer-float);
+  width: max-content;
+  max-width: 100%;
   margin: var(--space-1) 0 0;
-  color: var(--muted);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--mute);
   font: var(--type-small);
 }
 

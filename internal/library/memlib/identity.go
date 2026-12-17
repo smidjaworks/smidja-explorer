@@ -55,6 +55,7 @@ func (l *Library) attach(found, missing c.FileID) error {
 	l.foldOwned(found, missing)
 	l.foldJobs(found, missing)
 	l.moveAnswers(found, missing)
+	l.moveGroups(found, missing)
 	was := *from
 	l.dropFile(found)
 	l.takePlace(was, into)

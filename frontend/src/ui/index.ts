@@ -100,7 +100,7 @@ export { SegmentedControl, type SegmentedControlProps, type SegmentOption } from
 export { SelectionBar, type SelectionBarProps } from "./SelectionBar";
 export { SettingRow, type SettingRowProps } from "./SettingRow";
 export { SidebarRow, type SidebarRowProps } from "./SidebarRow";
-export { PlayerBar, type PlayerBarProps, type PlayerLabels } from "./PlayerBar";
+export { letGo, PlayerBar, type PlayerBarProps, type PlayerLabels } from "./PlayerBar";
 export { Slider, type SliderProps } from "./Slider";
 export { Prose, type ProseProps } from "./Prose";
 export { Snippet, type SnippetProps } from "./Snippet";

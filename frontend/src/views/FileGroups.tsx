@@ -7,7 +7,7 @@ import * as api from "../api";
 import * as groups from "../filegroups";
 import { partText } from "../grouptext";
 import { formatSize, t } from "../i18n";
-import { row } from "../rows";
+import { row, rowsVersion } from "../rows";
 import { Button, Dialog, MenuButton, Popover, Status, Table, type TableColumn, type TableRow } from "../ui";
 
 /** The width the popover takes. */
@@ -76,6 +76,7 @@ const nameOf = (id: number): string => row(id)?.name ?? "";
 /** Group {count} files as one?, with the file shown to pick; or nothing. */
 export function GroupDialog(): JSX.Element | null {
   const asked = groups.asking.value;
+  void rowsVersion.value; // the names come with the rows
   if (!asked) return null;
   return (
     <Dialog

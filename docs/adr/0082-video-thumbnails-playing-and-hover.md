@@ -55,7 +55,7 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 
 ### 2. The viewer plays with the web engine
 
-- A `<video>` on `/file/<id>`, with the design system's own controls (`PlayerBar`, board 256). No ffmpeg is needed for it. Nothing plays by itself; a video pauses when it is left or the window is hidden; its place is kept until the app closes and the level of the sound for good.
+- A `<video>` on `/file/<id>`, with the design system's own controls (`PlayerBar`, board 256). No ffmpeg is needed for it. Nothing plays by itself; a video pauses when it is left or the window is hidden; its place is kept while the window is open, so it is forgotten when the app closes or has been in the tray for five minutes, and the level of the sound for good.
 - A double click on a video opens the viewer, as on a picture; the owner's usual player is Open with the default program in the file's menu.
 - **`/file/` answers a video in pieces**: a range is cut to 4 MB and answered 206 with its true `Content-Range`; a video asked for without a range gets its first piece the same way.
 - A file that does not open, or opens with no picture (`videoWidth` 0: HEVC, ProRes), says so and offers Open with the default program. Nothing is converted.

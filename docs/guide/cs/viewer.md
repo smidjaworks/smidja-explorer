@@ -6,7 +6,7 @@ lead: Otevřete obrázek ve velkém, procházejte jeho složku a přibližujte, 
 version: 0.1.0
 minutes: 6
 screens: [boards 3, 31, 35, 57, 79, 81, 88, 102, 149, 256]
-translatedFrom: c7ae6eee8b34ab88755f92f8578956d09bce7a790a86d4b6382f88316d8c6d63
+translatedFrom: 5fb1cbaee7406e6d23eb659da41c10e4351cf8e41137da0a7676855a366c9934
 ---
 
 # Prohlížeč
@@ -58,7 +58,7 @@ Lišta pod obrazem ukazuje, kde ve videu jste. Tažením jejího posuvníku se d
 
 Když jsou vedle videa titulky, například `film.srt` nebo `film.en.srt` vedle `film.mp4`, má lišta tlačítko **Titulky**. Vyberte v něm jazyk, nebo **Vypnuto**. <kbd>C</kbd> titulky vypne a zase zapne. Aplikace si jazyk pamatuje a další video jím začne, pokud ho má. Čte soubory `.srt`, `.vtt`, `.ass` a `.ssa` a ukazuje jejich text bez zvláštního vzhledu. Titulky uložené uvnitř videa neukáže.
 
-Když video opustíte a znovu otevřete, pokračuje od stejného místa, dokud aplikaci nezavřete.
+Když video opustíte a znovu otevřete, pokračuje od stejného místa, dokud aplikaci nezavřete nebo ji nenecháte v oznamovací oblasti déle než pět minut.
 
 Aplikace přehraje většinu souborů MP4, MOV, MKV a WebM. U ostatních, třeba AVI a WMV a videí HEVC z mnoha telefonů, prohlížeč napíše **Toto video se tady nepřehraje** a **Otevřít ve výchozím programu** ho otevře ve vašem obvyklém přehrávači. **Otevřít ve výchozím programu** najdete i v nabídce po kliknutí pravým tlačítkem na obrázek nebo video v mřížce.
 

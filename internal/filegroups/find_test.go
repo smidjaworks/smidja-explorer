@@ -39,9 +39,9 @@ func TestFind(t *testing.T) {
 		"two of the longest name either": {"a.mp4 a.b.mp4 a.b.mkv a.b.srt", ""},
 		"a name is ended by a dot":       {"film.mp4 filming.srt", ""},
 		"no film":                        {"film.srt film.png", ""},
-		"a raw, with its own sidecar":    {"d.jpg d.nef d.nef.xmp d.jpg.xmp", "d.jpg: d.jpg.xmp sidecar, d.nef raw, d.nef.xmp sidecar"},
+		"a raw, with its own sidecar":    {"d.jpg d.nef d.nef.xmp d.jpg.xmp", "d.jpg: d.jpg.xmp sidecar, d.nef raw\nd.nef: d.nef.xmp sidecar"},
 		"a raw alone":                    {"d.nef d.nef.xmp d.png", "d.nef: d.nef.xmp sidecar"},
-		"a subtitle's own sidecar":       {"f.mp4 f.srt f.srt.xmp", "f.mp4: f.srt subtitle, f.srt.xmp sidecar"},
+		"a subtitle's own sidecar":       {"f.mp4 f.srt f.srt.xmp", "f.mp4: f.srt subtitle\nf.srt: f.srt.xmp sidecar"},
 	} {
 		if got := told(Find(strings.Fields(tc.files), All())); got != tc.want {
 			t.Errorf("%s:\n%s\nwant\n%s", name, got, tc.want)

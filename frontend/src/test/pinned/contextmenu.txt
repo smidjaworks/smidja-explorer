@@ -40,7 +40,7 @@ on two files
   Make a sequence of 2
   Add to a sequence…
   Why isn't this a sequence?
-  Group as one file	Only files in a library folder can be grouped by hand	(off)
+  Group as one file
   Write metadata files…
   -
   Move to the recycle bin	Switched off in Settings	(off)

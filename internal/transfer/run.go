@@ -115,18 +115,24 @@ func (e *Engine) tidy(ctx context.Context, j *job, emptied []string) {
 // under a part name and takes its own only once whole (land), so the app
 // stopped midway never leaves a file cut short under the name it goes to.
 func (e *Engine) file(ctx context.Context, j *job, st step) {
-	to, replace, ok := e.settle(ctx, j, st)
-	if !ok {
+	to, how := e.settle(ctx, j, st)
+	switch how {
+	case skips:
+		e.skipped(ctx, j, st)
+		return
+	case fails:
 		e.staysBehind(j, st)
 		return
 	}
+	replace := how == replaces
 	var base int64
 	e.update(j, func(s *State) { base = s.BytesDone })
 	progress := func(done int64) bool {
 		e.update(j, func(s *State) { s.BytesDone = base + done })
 		return !j.stopped()
 	}
-	if to, ok = e.land(ctx, j, st, to, replace, progress); !ok {
+	to, ok := e.land(ctx, j, st, to, replace, progress)
+	if !ok {
 		e.staysBehind(j, st)
 		return
 	}
@@ -261,21 +267,31 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 	})
 }
 
+// outcome is what becomes of a file once its name is settled.
+type outcome int
+
+const (
+	fails    outcome = iota // it stays, listed as failed or the transfer stopped
+	goes                    // to a free name
+	replaces                // the file there
+	skips                   // it stays, as the owner said
+)
+
 // settle says where a file goes when its name is taken there, asking the
 // owner unless an answer for all was given. replace: the file there is to
 // be replaced. false: it does not go.
-func (e *Engine) settle(ctx context.Context, j *job, st step) (to string, replace, ok bool) {
+func (e *Engine) settle(ctx context.Context, j *job, st step) (to string, how outcome) {
 	lk := e.look(ctx)
 	if st.auto {
 		return e.freeOrFail(ctx, j, st, lk)
 	}
 	here, err := lk.stat(st.to)
 	if errors.Is(err, fs.ErrNotExist) {
-		return st.to, false, true
+		return st.to, goes
 	}
 	if err != nil {
 		e.fail(ctx, j, st, err)
-		return "", false, false
+		return "", fails
 	}
 	if here.Dir || here.Link {
 		return e.freeOrFail(ctx, j, st, lk)
@@ -287,24 +303,25 @@ func (e *Engine) settle(ctx context.Context, j *job, st step) (to string, replac
 		if lk.sameFile(st.from, st.to) {
 			logger.Warn("the same file; not replaced", "op", j.Op, "path", st.to, "from", st.from)
 			e.failCode(j, st, CodeSameFile, st.size)
-			return "", false, false
+			return "", fails
 		}
-		return st.to, true, true
+		return st.to, replaces
 	case Skip:
 		e.update(j, func(s *State) { s.Skipped++; s.FilesDone++; s.BytesDone += st.size })
+		return "", skips
 	}
-	return "", false, false
+	return "", fails
 }
 
 // freeOrFail is the first free name for the step's file, or else the step
 // failed.
-func (e *Engine) freeOrFail(ctx context.Context, j *job, st step, lk look) (to string, replace, ok bool) {
+func (e *Engine) freeOrFail(ctx context.Context, j *job, st step, lk look) (to string, how outcome) {
 	to, err := lk.freeName(st.to)
 	if err != nil {
 		e.fail(ctx, j, st, err)
-		return "", false, false
+		return "", fails
 	}
-	return to, false, true
+	return to, goes
 }
 
 // opOf is the disk's copy or move, as the transfer is.

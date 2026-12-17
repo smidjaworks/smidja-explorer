@@ -36,6 +36,8 @@ var leftOut = map[string]string{
 		Settings.SetStartWithWindows Storage.RemoveBeforeRestore`,
 	"the diagnostics the owner copies for a report: totals of the whole library, as the Queue counts them, and no name": `
 		App.Diagnostics`,
+	"counts the files it is given, which the window picked from what it shows; the count leaves out a hidden part": `
+		FileGroup.Count`,
 	"writes a setting or the window's own state and answers with none of it": `
 		Settings.Set Settings.SaveFolded Settings.SaveGridSpacing Settings.SaveItemOrder Settings.SaveList
 		Settings.SaveDescriptionsView Settings.SaveNotInLibraryHidden Settings.SavePanel Settings.SaveRecentColour Settings.SaveSidebarHidden

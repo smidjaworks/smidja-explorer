@@ -9,6 +9,7 @@ import { filesWith } from "./filegroups";
 import { say } from "./notice";
 import { allowDelete } from "./settings";
 import * as s from "./state";
+import { latest } from "./latest";
 import * as problem from "./problem";
 import * as rows from "./rows";
 
@@ -23,6 +24,9 @@ export interface Asking {
 
 /** How many names the question shows before it counts the rest. */
 export const NAMES_SHOWN = 3;
+
+/** A newer question makes the count for an older one unwanted. */
+const counts = latest();
 
 /** The question on screen, or null. */
 export const asking = signal<Asking | null>(null);
@@ -39,7 +43,19 @@ export function ask(ids: readonly number[]): void {
     const name = rows.row(id)?.name;
     if (name !== undefined) names.push(name);
   }
-  asking.value = { ids: [...ids], count: filesWith(ids), names };
+  const picked = [...ids];
+  if (ids.every((id) => rows.row(id))) {
+    asking.value = { ids: picked, count: filesWith(ids), names };
+    return;
+  }
+  // Rows not read yet may lead groups: Go knows how many files go.
+  void counts.read(
+    () => api.countWithGroups(picked),
+    (count) => {
+      asking.value = { ids: picked, count, names };
+    },
+    problem.complain,
+  );
 }
 
 /** The answer was no. */

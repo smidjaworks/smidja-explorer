@@ -3,6 +3,7 @@ package transfer
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"path/filepath"
 
 	c "reflib/internal/contracts"
@@ -89,7 +90,8 @@ func (p *plan) companionsBeside(st *step, path string, planned map[string]int, d
 
 // attachParts gives each lead of a group its parts, with their companions:
 // the steps of those planned, and the files on disk of those that are not,
-// beside a lead the request names.
+// beside a lead the request names. A plan the owner was shown (named) takes
+// no file it left out.
 func (p *plan) attachParts(planned map[string]int, dirs map[string]map[string]c.Entry, parts map[string][]string, taken map[int]bool) {
 	for i := range p.steps {
 		st := &p.steps[i]
@@ -106,7 +108,7 @@ func (p *plan) attachParts(planned map[string]int, dirs map[string]map[string]c.
 				taken[j] = true
 				continue
 			}
-			if e, ok := p.entryIn(dirs, part); ok && st.top && !e.Dir && !e.Link {
+			if e, ok := p.entryIn(dirs, part); ok && st.top && !p.named && !e.Dir && !e.Link {
 				st.follow(follower{from: e.Path, size: e.Size, counted: counted})
 				p.companionsBeside(st, e.Path, planned, dirs)
 			}
@@ -219,6 +221,28 @@ func (e *Engine) carried(j *job, f follower, dest string, err error) {
 			s.Done++
 		}
 	})
+}
+
+// skipped counts as skipped the files that go with one the owner skipped,
+// as it is there already. Of a copy, a part that is not there yet goes all
+// the same: a copy made again brings the subtitles added since. A move
+// leaves them with their lead.
+func (e *Engine) skipped(ctx context.Context, j *job, st step) {
+	var fresh, stay []follower
+	for _, f := range st.followers {
+		dest := filepath.Join(filepath.Dir(st.to), c.PartName(filepath.Base(st.from), filepath.Base(st.to), filepath.Base(f.from)))
+		if _, err := e.look(ctx).stat(dest); f.counted && j.Op == Copy && errors.Is(err, fs.ErrNotExist) {
+			fresh = append(fresh, f)
+		} else {
+			stay = append(stay, f)
+		}
+	}
+	st.followers = stay
+	n, _ := st.followersCounted()
+	e.update(j, func(s *State) { s.Skipped += n })
+	e.staysBehind(j, st)
+	st.followers = fresh
+	e.carry(ctx, j, st, st.to)
 }
 
 // staysBehind counts as past the files that would have gone with one that

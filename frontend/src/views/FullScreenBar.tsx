@@ -111,6 +111,7 @@ export function FullScreenBar({ id, index }: OpenViewerProps): JSX.Element | nul
   const row = v.row(id);
   const video = row !== undefined && isVideo(row) && player.failed.value !== id;
   const shown = useShownOnMove(held, video);
+  useLayoutEffect(() => setHeld(false), [video]); // the other bar takes this one's place, and the pointer leaves none
   if (video && shown) return <VideoOverlay id={id} onHold={setHeld} />;
   if (video) return player.playing.value ? <div class="viewer__no-pointer" onClick={player.toggle} /> : null;
   return shown ? <Overlay id={id} index={index} onHold={setHeld} /> : null;

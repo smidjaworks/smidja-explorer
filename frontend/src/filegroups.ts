@@ -70,6 +70,11 @@ const reads = latest();
 /** Opens the files of the group a tile stands for. */
 export function open(lead: number, at: Point): void {
   opened.value = { at, group: null };
+  readOpened(lead, at);
+}
+
+/** Reads the group of the popover, which stays as it is until then. */
+function readOpened(lead: number, at: Point): void {
   void reads.read(
     () => api.groupOfFile(lead),
     (group) => {
@@ -122,13 +127,20 @@ export const read = (id: number): void => void reader.read(id);
 /** The viewer closed. */
 export const forget = (): void => reader.forget();
 
-/** Reads it again when files changed on disk or groups were made or ended. Returns the call that stops it. */
+/** Reads the group of the file shown and the one open in the popover again. */
+function again(): void {
+  void reader.again();
+  const now = opened.value;
+  if (now?.group) readOpened(now.group.lead, now.at);
+}
+
+/** Reads them again when files changed on disk or groups were made or ended. Returns the call that stops it. */
 export function listen(): () => void {
-  const stops = [api.onFilesReset(() => void reader.again()), api.onDirsChanged(() => void reader.again())];
+  const stops = [api.onFilesReset(again), api.onDirsChanged(again)];
   return () => stops.forEach((stop) => stop());
 }
 
-live("filegroups", { listen, readAgain: () => void reader.again() });
+live("filegroups", { listen, readAgain: again });
 
 // ---- by hand ----
 
@@ -143,13 +155,16 @@ export function offReason(files: readonly number[]): GroupOff | undefined {
   if (files.length > MOST) return "many";
   const dirs = new Set(files.map((f) => rows.row(f)?.dir).filter((d) => d !== undefined));
   if (dirs.size > 1) return "folders";
+  // Of files listed from elsewhere, in a search or a collection, Go says whether their folder is the library's.
   const here = s.location.value?.dir;
-  return here && !takesImport(here) ? "outside" : undefined;
+  return here && dirs.has(here.id) && !takesImport(here) ? "outside" : undefined;
 }
 
-/** Whether every file picked is in a group, so Ungroup is offered. */
-export const canUngroup = (files: readonly number[]): boolean =>
-  files.length > 0 && files.every((f) => Boolean(rows.row(f)?.group));
+/** Whether every file picked is in a group, as far as the rows are read, so Ungroup is offered. */
+export function canUngroup(files: readonly number[]): boolean {
+  const read = files.map((f) => rows.row(f)).filter((r) => r !== undefined);
+  return read.length > 0 && read.every((r) => Boolean(r.group));
+}
 
 /** The files asked about, and the one to show for them. */
 export interface Asked {
@@ -161,7 +176,9 @@ export const asking = signal<Asked | null>(null);
 /** Group as one file…: asks which file is shown, the first picked at first. */
 export function ask(files: readonly number[]): void {
   const [lead] = files;
-  if (lead !== undefined && files.length > 1 && offReason(files) === undefined) asking.value = { files, lead };
+  if (lead === undefined || files.length < 2 || offReason(files) !== undefined) return;
+  rows.need(files); // the dialog names them all
+  asking.value = { files, lead };
 }
 
 /** Another file is the one to show. */

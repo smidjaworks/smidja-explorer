@@ -7,10 +7,25 @@ import { formatLanguageName, t } from "./i18n";
 /** A language as file names write it; "sdh" says they are for the deaf. */
 const LANGUAGE = /^(?!sdh$)[a-z]{2,3}(-[a-z0-9]{2,8})*$/i;
 
-/** The language a label starts with, "en" of "en.forced"; "" for none. "eng" is "en". */
+/** A country's letters some files name its language with; none is a language of its own. */
+const COUNTRIES: Readonly<Record<string, string>> = {
+  cz: "cs",
+  ua: "uk",
+  gr: "el",
+  jp: "ja",
+  kr: "ko",
+  cn: "zh",
+  chs: "zh-Hans",
+  cht: "zh-Hant",
+  pob: "pt-BR",
+};
+
+/** The language a label starts with, "en" of "en.forced"; "" for none. "eng" is "en", "cz" is "cs". */
 export function languageOf(label: string): string {
   const [first = ""] = label.split(".");
   if (!LANGUAGE.test(first)) return "";
+  const country = COUNTRIES[first.toLowerCase()];
+  if (country !== undefined) return country.toLowerCase();
   try {
     return (Intl.getCanonicalLocales(first)[0] ?? first).toLowerCase();
   } catch {
@@ -21,7 +36,7 @@ export function languageOf(label: string): string {
 /** A part's label: a language by its name, with what follows it as the file's name spells it. */
 export function partName(label: string): string {
   const [first = "", ...rest] = label.split(".");
-  return [languageOf(label) === "" ? first : formatLanguageName(first), ...rest].join(" ");
+  return [languageOf(label) === "" ? first : formatLanguageName(languageOf(label)), ...rest].join(" ");
 }
 
 /** What a file of a group is, as short as a row has room for: "Shown", "English", "Metadata". */

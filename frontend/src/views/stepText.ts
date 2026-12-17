@@ -12,7 +12,7 @@ import { named } from "../nsfwshown";
 export const MENU_CHARS = 48;
 
 /** The actions whose names are files' and folders': Go leaves out those of what is hidden (ADR 0079). */
-const ofFiles = (action: string): boolean => /^(files?|library|nsfw)\./.test(action);
+const ofFiles = (action: string): boolean => /^(files?|group|library|nsfw)\./.test(action);
 
 /** The actions whose name is a folder's. */
 const FOLDERS: ReadonlySet<string> = new Set(["library.remove", "library.exclude", "file.newFolder", "nsfw.dirs"]);
@@ -47,6 +47,7 @@ export function labelKey(step: Step): string {
   const two = TWO[step.action];
   let action = two !== undefined && step.args["tags"] === "2" && step.args["second"] ? two : step.action;
   if (action === "nsfw.dirs" && Number(step.args["count"]) > 1) action = "nsfw.dirsMany"; // one folder by its name
+  if (action === "group.end" && step.files > 1) action = "group.endMany";
   return step.args["by"] === "mcp" ? `undo.step.mcp.${action}` : `undo.step.${action}`;
 }
 

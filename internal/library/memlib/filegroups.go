@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -21,7 +23,7 @@ type memPart struct {
 }
 
 // groupKey is a part and its lead: one taken out, or a row of the undo log.
-type groupKey struct{ lead, file c.FileID }
+type groupKey = c.GroupLink
 
 // groupTables holds them.
 type groupTables struct {
@@ -37,7 +39,7 @@ func newGroupTables() groupTables {
 func partRows(l *Library) map[groupKey]memPart {
 	out := make(map[groupKey]memPart, len(l.parts))
 	for f, p := range l.parts {
-		out[groupKey{p.Lead, f}] = p
+		out[groupKey{Lead: p.Lead, File: f}] = p
 	}
 	return out
 }
@@ -46,16 +48,16 @@ func partRows(l *Library) map[groupKey]memPart {
 // key's: the part may have its other lead by then, in any order of the rows.
 func setPart(l *Library, k groupKey, v *memPart) {
 	if v != nil {
-		l.parts[k.file] = *v
-	} else if l.parts[k.file].Lead == k.lead {
-		delete(l.parts, k.file)
+		l.parts[k.File] = *v
+	} else if l.parts[k.File].Lead == k.Lead {
+		delete(l.parts, k.File)
 	}
 }
 
 // dropGroupFile drops what is kept of a file whose row goes.
 func (l *Library) dropGroupFile(id c.FileID) {
 	maps.DeleteFunc(l.parts, func(f c.FileID, p memPart) bool { return f == id || p.Lead == id })
-	maps.DeleteFunc(l.apart, func(k groupKey, _ bool) bool { return k.file == id || k.lead == id })
+	maps.DeleteFunc(l.apart, func(k groupKey, _ bool) bool { return k.File == id || k.Lead == id })
 }
 
 // standing is the lead of a part when both are on disk in one folder; nil
@@ -115,31 +117,55 @@ func (l *Library) SetFoundGroups(_ context.Context, dir c.DirID, found []c.Found
 // foundParts are the rows of the groups found in a folder, less what the
 // owner grouped or took apart. The lock is held.
 func (l *Library) foundParts(dir c.DirID, found []c.FoundGroup) map[c.FileID]memPart {
-	own := map[c.FileID]bool{}
+	own := c.OwnGroups{LeadOf: map[c.FileID]c.FileID{}, Held: map[c.FileID]bool{}, Apart: l.apart}
 	for f, p := range l.parts {
-		if p.FoundBy == c.GroupedByOwner {
-			own[f], own[p.Lead] = true, true
+		if p.FoundBy != c.GroupedByOwner {
+			continue
+		}
+		own.Held[f], own.Held[p.Lead] = true, true
+		if l.standing(f) != nil {
+			own.LeadOf[f] = p.Lead
+		}
+	}
+	ids := map[string]c.FileID{}
+	for k, id := range l.fileByKey {
+		if k.dir == dir {
+			ids[k.name] = id
 		}
 	}
 	out := map[c.FileID]memPart{}
-	for _, g := range found {
-		named, ok := l.fileByKey[fileKey{dir, c.NameKey(g.Lead)}]
-		if !ok {
-			continue
-		}
-		lead := named
-		if up := l.parts[named]; up.FoundBy == c.GroupedByOwner {
-			lead = up.Lead
-		}
-		for _, p := range g.Parts {
-			id, ok := l.fileByKey[fileKey{dir, c.NameKey(p.Name)}]
-			if !ok || id == lead || own[id] || l.apart[groupKey{lead, id}] || l.apart[groupKey{named, id}] {
-				continue
-			}
-			out[id] = memPart{Lead: lead, Role: p.Role, Label: p.Label, FoundBy: p.FoundBy}
-		}
+	for id, p := range c.PlaceParts(found, ids, own) {
+		out[id] = memPart{Lead: p.Lead, Role: p.Role, Label: p.Label, FoundBy: p.FoundBy}
 	}
 	return out
+}
+
+// namedParts are the parts with their names, as the rules both stores
+// share take them. The lock is held.
+func (l *Library) namedParts() []c.NamedPart {
+	out := make([]c.NamedPart, 0, len(l.parts))
+	for f, p := range l.parts {
+		out = append(out, c.NamedPart{GroupLink: groupKey{Lead: p.Lead, File: f}, Name: l.files[f].Name})
+	}
+	return out
+}
+
+// moveGroups gives into the place from has in the file groups, as
+// sqlitelib's moveGroups. The lock is held.
+func (l *Library) moveGroups(from, into c.FileID) {
+	if p, ok := l.parts[from]; ok && l.parts[into].FoundBy != c.GroupedByOwner {
+		delete(l.parts, from)
+		delete(l.parts, into)
+		if p.Lead != into {
+			l.parts[into] = p
+		}
+	}
+	for f, p := range l.parts {
+		if p.Lead == from && f != into {
+			p.Lead = into
+			l.parts[f] = p
+		}
+	}
 }
 
 func (l *Library) GroupFiles(_ context.Context, step c.StepID, lead c.FileID, files []c.FileID) (err error) {
@@ -155,11 +181,10 @@ func (l *Library) GroupFiles(_ context.Context, step c.StepID, lead c.FileID, fi
 		for _, id := range all {
 			rows[id] = memPart{Lead: lead, Role: c.PartOther, FoundBy: c.GroupedByOwner}
 		}
-		for f, p := range l.parts {
-			if slices.Contains(all, f) || slices.Contains(all, p.Lead) {
-				p.Lead, p.FoundBy = lead, c.GroupedByOwner
-				rows[f] = p
-			}
+		for _, f := range c.GoesAlong(conv.Set(all), l.namedParts()) {
+			p := l.parts[f]
+			p.Lead, p.FoundBy = lead, c.GroupedByOwner
+			rows[f] = p
 		}
 		delete(rows, lead)
 		if len(rows) >= c.MaxGroupFiles {
@@ -190,11 +215,15 @@ func (l *Library) Ungroup(_ context.Context, step c.StepID, files []c.FileID) (e
 	return l.inStep(step, func() error {
 		l.mu.Lock()
 		defer l.mu.Unlock()
-		for f, p := range l.parts {
-			if slices.Contains(files, f) || slices.Contains(files, p.Lead) {
-				l.apart[groupKey{p.Lead, f}] = true
-				delete(l.parts, f)
-			}
+		apart, follow := c.TakenOut(conv.Set(files), l.namedParts())
+		for _, k := range apart {
+			l.apart[k] = true
+			delete(l.parts, k.File)
+		}
+		for _, k := range follow {
+			p := l.parts[k.File]
+			p.Lead = k.Lead
+			l.parts[k.File] = p
 		}
 		return nil
 	})

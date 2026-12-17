@@ -35,8 +35,9 @@ type ungroupedRow struct {
 }
 
 // standing joins a part gp to its file pf and its lead lf, both on disk in
-// one folder.
-const standing = `file_group_parts AS gp JOIN files AS pf ON pf.id = gp.file_id JOIN files AS lf ON lf.id = gp.lead_id
+// one folder. CROSS JOIN has SQLite start from the parts, which are few:
+// left to choose, it reads every file to look for its part.
+const standing = `file_group_parts AS gp CROSS JOIN files AS pf ON pf.id = gp.file_id CROSS JOIN files AS lf ON lf.id = gp.lead_id
 	AND lf.dir_id = pf.dir_id AND lf.deleted_at = 0 AND NOT lf.missing AND pf.deleted_at = 0 AND NOT pf.missing`
 
 // foldedParts are the parts left out of a query that folds the groups, its
@@ -100,22 +101,8 @@ func foundRows(ctx context.Context, tx bun.Tx, dir c.DirID, found []c.FoundGroup
 		return nil, err
 	}
 	rows := []groupPartRow{}
-	for _, g := range found {
-		named := ids[c.NameKey(g.Lead)]
-		if named == 0 {
-			continue
-		}
-		lead := named
-		if up, ok := own.leadOf[named]; ok {
-			lead = up
-		}
-		for _, p := range g.Parts {
-			id := ids[c.NameKey(p.Name)]
-			if id == 0 || id == lead || own.holds(id) || own.apart[ungroupedRow{LeadID: lead, FileID: id}] || own.apart[ungroupedRow{LeadID: named, FileID: id}] {
-				continue
-			}
-			rows = append(rows, groupPartRow{FileID: id, LeadID: lead, Role: string(p.Role), Label: p.Label, FoundBy: p.FoundBy})
-		}
+	for id, p := range c.PlaceParts(found, ids, own) {
+		rows = append(rows, groupPartRow{FileID: int64(id), LeadID: int64(p.Lead), Role: string(p.Role), Label: p.Label, FoundBy: p.FoundBy})
 	}
 	slices.SortFunc(rows, byFile)
 	return rows, nil
@@ -125,50 +112,73 @@ func foundRows(ctx context.Context, tx bun.Tx, dir c.DirID, found []c.FoundGroup
 func byFile(a, b groupPartRow) int { return cmp.Compare(a.FileID, b.FileID) }
 
 // idsByName are the rows of a folder's files, by the key of their names.
-func idsByName(ctx context.Context, db bun.IDB, dir c.DirID) (map[string]int64, error) {
+func idsByName(ctx context.Context, db bun.IDB, dir c.DirID) (map[string]c.FileID, error) {
 	var rows []fileRow
 	if err := db.NewSelect().Model(&rows).Column("id", "name_key").Where("dir_id = ?", int64(dir)).Scan(ctx); err != nil {
 		return nil, err
 	}
-	out := make(map[string]int64, len(rows))
+	out := make(map[string]c.FileID, len(rows))
 	for _, r := range rows {
-		out[r.NameKey] = r.ID
+		out[r.NameKey] = c.FileID(r.ID)
 	}
 	return out, nil
 }
 
-// owners is what the owner said of the groups of a folder.
-type owners struct {
-	leadOf map[int64]int64 // the parts grouped by hand, to their leads
-	leads  map[int64]bool
-	apart  map[ungroupedRow]bool
-}
-
-// holds says a file is in a group made by hand.
-func (o owners) holds(id int64) bool {
-	_, part := o.leadOf[id]
-	return part || o.leads[id]
-}
-
-func ownGroups(ctx context.Context, tx bun.Tx, dir c.DirID) (owners, error) {
-	o := owners{leadOf: map[int64]int64{}, leads: map[int64]bool{}, apart: map[ungroupedRow]bool{}}
-	var parts []groupPartRow
-	err := tx.NewSelect().Model(&parts).Join("JOIN files AS f ON f.id = gp.file_id").
-		Where("f.dir_id = ?", int64(dir)).Where("gp.found_by = ?", c.GroupedByOwner).Scan(ctx)
+// ownGroups is what the owner said of the groups of a folder.
+func ownGroups(ctx context.Context, tx bun.Tx, dir c.DirID) (c.OwnGroups, error) {
+	o := c.OwnGroups{LeadOf: map[c.FileID]c.FileID{}, Held: map[c.FileID]bool{}, Apart: map[c.GroupLink]bool{}}
+	var parts, here []groupPartRow
+	err := tx.NewSelect().Model(&parts).Join("JOIN files AS pf ON pf.id = gp.file_id").Join("JOIN files AS lf ON lf.id = gp.lead_id").
+		Where("gp.found_by = ?", c.GroupedByOwner).Where("pf.dir_id = ? OR lf.dir_id = ?", int64(dir), int64(dir)).Scan(ctx)
 	if err != nil {
 		return o, err
 	}
 	for _, p := range parts {
-		o.leadOf[p.FileID], o.leads[p.LeadID] = p.LeadID, true
+		o.Held[c.FileID(p.FileID)], o.Held[c.FileID(p.LeadID)] = true, true
+	}
+	if len(parts) > 0 {
+		err := tx.NewRaw("SELECT gp.* FROM "+standing+" WHERE pf.dir_id = ? AND gp.found_by = ?", int64(dir), c.GroupedByOwner).Scan(ctx, &here)
+		if err != nil {
+			return o, err
+		}
+	}
+	for _, p := range here {
+		o.LeadOf[c.FileID(p.FileID)] = c.FileID(p.LeadID)
 	}
 	var apart []ungroupedRow
 	if err := tx.NewSelect().Model(&apart).Join("JOIN files AS f ON f.id = gu.file_id").Where("f.dir_id = ?", int64(dir)).Scan(ctx); err != nil {
 		return o, err
 	}
 	for _, a := range apart {
-		o.apart[a] = true
+		o.Apart[c.GroupLink{Lead: c.FileID(a.LeadID), File: c.FileID(a.FileID)}] = true
 	}
 	return o, nil
+}
+
+// partsAround are the parts of every group the files are in, as lead or as
+// part, with their names.
+func partsAround(ctx context.Context, tx bun.Tx, files []c.FileID) ([]standingPart, error) {
+	var rows []standingPart
+	in := bun.List(conv.Plain(files))
+	err := tx.NewRaw(`SELECT gp.*, f.name, f.size FROM file_group_parts AS gp JOIN files AS f ON f.id = gp.file_id
+		WHERE gp.file_id IN (?) OR gp.lead_id IN (?)
+		OR gp.lead_id IN (SELECT mine.lead_id FROM file_group_parts AS mine WHERE mine.file_id IN (?)) ORDER BY gp.file_id`, in, in, in).Scan(ctx, &rows)
+	return rows, err
+}
+
+// namedParts are the rows as the rules both stores share take them.
+func namedParts(rows []standingPart) []c.NamedPart {
+	return conv.Map(rows, func(r standingPart) c.NamedPart {
+		return c.NamedPart{GroupLink: c.GroupLink{Lead: c.FileID(r.LeadID), File: c.FileID(r.FileID)}, Name: r.Name}
+	})
+}
+
+// dropParts takes the rows of the parts out.
+func dropParts(ctx context.Context, tx bun.Tx, files []c.FileID) error {
+	return sqlitedb.EachChunk(conv.Plain(files), func(ids []int64) error {
+		_, err := tx.NewDelete().Model((*groupPartRow)(nil)).Where("file_id IN (?)", bun.List(ids)).Exec(ctx)
+		return err
+	})
 }
 
 func (l *Library) GroupFiles(ctx context.Context, step c.StepID, lead c.FileID, files []c.FileID) (err error) {
@@ -178,25 +188,27 @@ func (l *Library) GroupFiles(ctx context.Context, step c.StepID, lead c.FileID, 
 		if err := oneFolder(ctx, tx, all); err != nil {
 			return err
 		}
-		ids := bun.List(conv.Plain(all))
-		var old []groupPartRow // the groups any of them is in, as lead or part
-		err := tx.NewSelect().Model(&old).Where("file_id IN (?) OR lead_id IN (?)", ids, ids).Scan(ctx)
+		around, err := partsAround(ctx, tx, all)
 		if err != nil {
 			return err
 		}
+		along := c.GoesAlong(conv.Set(all), namedParts(around))
+		goes := conv.Set(along)
 		rows := map[int64]groupPartRow{}
 		for _, id := range all {
 			rows[int64(id)] = groupPartRow{FileID: int64(id), LeadID: int64(lead), Role: string(c.PartOther), FoundBy: c.GroupedByOwner}
 		}
-		for _, r := range old {
-			r.LeadID, r.FoundBy = int64(lead), c.GroupedByOwner
-			rows[r.FileID] = r // it keeps its role and its label
+		for _, r := range around {
+			if goes[c.FileID(r.FileID)] {
+				r.LeadID, r.FoundBy = int64(lead), c.GroupedByOwner
+				rows[r.FileID] = r.groupPartRow // it keeps its role and its label
+			}
 		}
 		delete(rows, int64(lead))
 		if len(rows) >= c.MaxGroupFiles {
 			return c.ErrBadGroup
 		}
-		if _, err := tx.NewDelete().Model((*groupPartRow)(nil)).Where("file_id IN (?) OR lead_id IN (?)", ids, ids).Exec(ctx); err != nil {
+		if err := dropParts(ctx, tx, along); err != nil {
 			return err
 		}
 		return insertParts(ctx, tx, slices.SortedFunc(maps.Values(rows), byFile))
@@ -223,20 +235,80 @@ func oneFolder(ctx context.Context, tx bun.Tx, files []c.FileID) error {
 func (l *Library) Ungroup(ctx context.Context, step c.StepID, files []c.FileID) (err error) {
 	defer l.changes.Told(c.AreaFiles, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
-		ids := bun.List(conv.Plain(files))
-		var rows []groupPartRow
-		if err := tx.NewSelect().Model(&rows).Where("file_id IN (?) OR lead_id IN (?)", ids, ids).Scan(ctx); err != nil || len(rows) == 0 {
+		rows, err := partsAround(ctx, tx, files)
+		if err != nil || len(rows) == 0 {
 			return err
 		}
-		if _, err := tx.NewDelete().Model((*groupPartRow)(nil)).Where("file_id IN (?) OR lead_id IN (?)", ids, ids).Exec(ctx); err != nil {
+		apart, follow := c.TakenOut(conv.Set(files), namedParts(rows))
+		gone := conv.Set(conv.Map(append(slices.Clone(apart), follow...), func(l c.GroupLink) c.FileID { return l.File }))
+		if err := dropParts(ctx, tx, slices.Sorted(maps.Keys(gone))); err != nil {
 			return err
 		}
-		apart := conv.Map(rows, func(r groupPartRow) ungroupedRow { return ungroupedRow{LeadID: r.LeadID, FileID: r.FileID} })
-		return sqlitedb.EachChunk(apart, func(part []ungroupedRow) error {
+		if err := insertParts(ctx, tx, following(rows, follow)); err != nil {
+			return err
+		}
+		ended := conv.Map(apart, func(l c.GroupLink) ungroupedRow { return ungroupedRow{LeadID: int64(l.Lead), FileID: int64(l.File)} })
+		return sqlitedb.EachChunk(ended, func(part []ungroupedRow) error {
 			_, err := tx.NewInsert().Model(&part).On("CONFLICT DO NOTHING").Exec(ctx)
 			return err
 		})
 	})
+}
+
+// following are the rows of the parts that go with a file taken out, under
+// it.
+func following(rows []standingPart, follow []c.GroupLink) []groupPartRow {
+	leads := make(map[int64]int64, len(follow))
+	for _, l := range follow {
+		leads[int64(l.File)] = int64(l.Lead)
+	}
+	var out []groupPartRow
+	for _, r := range rows {
+		if lead, ok := leads[r.FileID]; ok {
+			r.LeadID = lead
+			out = append(out, r.groupPartRow)
+		}
+	}
+	return out
+}
+
+// moveGroups gives into the place from has in the file groups (a file moved
+// outside the app, found again): the group it was found in where it is now,
+// unless into is in one by hand, and the parts it leads.
+func moveGroups(ctx context.Context, tx bun.Tx, from, into int64) error {
+	var rows []groupPartRow
+	if err := tx.NewSelect().Model(&rows).Where("file_id IN (?, ?)", from, into).Scan(ctx); err != nil {
+		return err
+	}
+	if err := takePart(ctx, tx, rows, from, into); err != nil {
+		return err
+	}
+	_, err := tx.NewUpdate().Model((*groupPartRow)(nil)).Set("lead_id = ?", into).Where("lead_id = ? AND file_id <> ?", from, into).Exec(ctx)
+	return err
+}
+
+// takePart gives into the row from has as a part; rows are the two's.
+func takePart(ctx context.Context, tx bun.Tx, rows []groupPartRow, from, into int64) error {
+	var now []groupPartRow
+	for _, r := range rows {
+		switch {
+		case r.FileID == into && r.FoundBy == c.GroupedByOwner:
+			return nil
+		case r.FileID == from:
+			r.FileID = into
+			now = append(now, r)
+		}
+	}
+	if len(now) == 0 {
+		return nil
+	}
+	if err := dropParts(ctx, tx, []c.FileID{c.FileID(from), c.FileID(into)}); err != nil {
+		return err
+	}
+	if now[0].LeadID == into {
+		return nil
+	}
+	return insertParts(ctx, tx, now)
 }
 
 // standingPart is a part with what its file says.

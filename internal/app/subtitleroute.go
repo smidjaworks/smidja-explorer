@@ -40,15 +40,15 @@ func (k *Core) serveSubtitle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the file cannot be read", http.StatusServiceUnavailable)
 		return
 	}
-	lang := r.URL.Query().Get("lang")
+	hint := subtitles.Hint{App: r.URL.Query().Get("lang")}
 	if groups, err := k.Lib.FileGroups(r.Context(), []c.FileID{f.ID}); err == nil {
 		for _, p := range groups[f.ID].Parts {
-			if said := subtitles.LanguageOf(p.Label); p.File == f.ID && said != "" {
-				lang = said
+			if p.File == f.ID {
+				hint.Named = subtitles.LanguageOf(p.Label)
 			}
 		}
 	}
-	text, err := subtitles.WebVTT(data, ext, lang)
+	text, err := subtitles.WebVTT(data, ext, hint)
 	if err != nil {
 		http.Error(w, "no subtitles in the file", http.StatusUnsupportedMediaType)
 		return

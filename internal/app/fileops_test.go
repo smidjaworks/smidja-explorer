@@ -45,7 +45,8 @@ func TestRenameKeepsTheRowAndItsNote(t *testing.T) {
 	if err := o.lib.SetNote(a.ID, "keep"); err != nil {
 		t.Fatal(err)
 	}
-	row, err := browse.NewFileOpsService(core.Browser).Rename(a.ID, "pose.jpg")
+	renamed, err := browse.NewFileOpsService(core.Browser).Rename(a.ID, "pose.jpg")
+	row := renamed.Row
 	if err != nil || row.ID != a.ID || row.Name != "pose.jpg" || row.Kind != "image" {
 		t.Fatalf("rename: %+v, %v", row, err)
 	}

@@ -63,7 +63,40 @@ describe("the files that go along", () => {
   });
 });
 
+describe("files whose rows are not read", () => {
+  it("are counted by Go for the question before a delete", async () => {
+    const { rows } = await started(film());
+    const set = await import("./settings");
+    const del = await import("./deleting");
+    await set.setAllowDelete(true);
+    rows.forget();
+    del.ask([103, 101]);
+    await vi.waitFor(() => expect(del.asking.value?.count).toBe(3));
+  });
+
+  it("do not take Ungroup away, and files of two folders are no group", async () => {
+    const { g, rows } = await started(film());
+    expect(g.canUngroup([103, 9999])).toBe(true);
+    expect(g.canUngroup([103, 101])).toBe(false);
+    expect(g.canUngroup([9999])).toBe(false);
+    const r = rows.row(101);
+    if (!r) throw new Error("the row of 101 is not read");
+    rows.rowChanged({ ...r, dir: r.dir + 1 });
+    expect(g.offReason([103, 101])).toBe("folders");
+  });
+});
+
 describe("the tile of a group", () => {
+  it("shows the number on a picture that cannot be drawn too", async () => {
+    const { rows } = await started(film());
+    const { FileTile } = await import("./views/GridView");
+    const r = rows.row(103);
+    if (!r) throw new Error("the row of 103 is not read");
+    rows.rowChanged({ ...r, thumbFailed: "damaged" });
+    render(<FileTile id={103} selected={false} editing={false} cut={false} gone={false} />);
+    expect(screen.getByRole("button", { name: "2 files in this group" })).toBeTruthy();
+  });
+
   it("shows how many files it holds, which opens them, and Ungroup takes it apart", async () => {
     const { api } = await started(film());
     const { Folder } = await import("./views/Folder");
@@ -116,7 +149,13 @@ describe("grouping by hand", () => {
   });
 
   it("says why it is off, and then asks nothing", async () => {
-    const { g } = await started();
+    const { g, s, rows } = await started();
+    const here = s.location.value?.dir.id ?? 0;
+    expect(g.offReason([103, 102])).toBeUndefined(); // of another folder, as a search lists them: Go says
+    for (const id of [103, 102]) {
+      const r = rows.row(id);
+      if (r) rows.rowChanged({ ...r, dir: here });
+    }
     expect(g.offReason([103, 102])).toBe("outside");
     g.ask([103, 102]);
     expect(g.asking.value).toBeNull();
@@ -138,7 +177,14 @@ describe("the labels of subtitles", () => {
     expect(partName("cs.forced")).toBe("Czech forced");
     expect(partName("commentary")).toBe("commentary");
     expect(partName("sdh")).toBe("sdh");
-    expect(["en.forced", "eng", "pt-BR", "sdh", "commentary", ""].map(languageOf)).toEqual(["en", "en", "pt-br", "", "", ""]);
+    expect(["en.forced", "eng", "pt-BR", "sdh", "commentary", ""].map(languageOf)).toEqual([
+      "en",
+      "en",
+      "pt-br",
+      "",
+      "",
+      "",
+    ]);
   });
 });
 

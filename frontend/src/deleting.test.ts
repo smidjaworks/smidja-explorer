@@ -71,7 +71,7 @@ describe("the question", () => {
   it("names only the first few files", async () => {
     const { del } = await allowed();
     del.ask([103, 102, 101, 999, 998]);
-    expect(del.asking.value?.ids.length).toBe(5);
+    await vi.waitFor(() => expect(del.asking.value?.ids.length).toBe(5)); // Go counted the files with no row yet
     expect(del.asking.value?.names.length).toBe(del.NAMES_SHOWN);
   });
 

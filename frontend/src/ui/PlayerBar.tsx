@@ -51,9 +51,10 @@ export interface PlayerBarProps {
 
 const STEPS: Readonly<Record<string, -1 | 1>> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
 
-/** A slider let go by the pointer gives the focus back, so the arrow keys are the screen's again. */
-function letGo(event: PointerEvent): void {
-  if (event.target instanceof HTMLInputElement) event.target.blur();
+/** A slider or a button let go by the pointer gives the focus back: the arrow keys are the screen's again, and Space plays instead of pressing the button once more. */
+export function letGo(event: PointerEvent): void {
+  const { target } = event;
+  if (target instanceof Element) target.closest<HTMLElement>("input, button")?.blur();
 }
 
 /** A button of the bar: its icon alone, its label as the tooltip too. */

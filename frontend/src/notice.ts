@@ -27,11 +27,12 @@ export interface MissingKept {
   back: number;
 }
 
-/** A file or folder renamed: its new name, and how many files of its group were renamed with it. */
+/** A file or folder renamed: its new name, how many files of its group were renamed with it, and how many kept their names, as theirs was taken. */
 export interface Renamed {
   kind: "renamed";
   name: string;
   also?: number;
+  kept?: number;
 }
 
 /** Subtitles that cannot be read (board 258), by their words in the menu. */

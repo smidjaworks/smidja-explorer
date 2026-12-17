@@ -31,7 +31,8 @@ export const checkName = (dir: number, name: string, current: string): Promise<N
 /** Makes a folder; when the name is taken, the first free "name (2)". */
 export const newFolder = (parent: number, name: string): Promise<DirNode> => FileOpsService.NewFolder(parent, name);
 /** Renames a file without ever replacing another; the row as it now is. */
-export const rename = (file: number, name: string): Promise<FileRow> => FileOpsService.Rename(file, name);
+export const rename = (file: number, name: string): Promise<{ row: FileRow; kept: readonly string[] }> =>
+  FileOpsService.Rename(file, name).then((r) => ({ row: r.row, kept: r.kept ?? [] }));
 /** Renames a folder without ever replacing another; the folder as it now is. */
 export const renameDir = (dir: number, name: string): Promise<DirNode> => FileOpsService.RenameDir(dir, name);
 

@@ -567,7 +567,15 @@ export function FileTile({
   const heart = controlsOf(r);
   if (r.thumbFailed && !hasNoPreview(r) && state === "default") {
     return (
-      <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} {...heart} />
+      <GridTile
+        state="error"
+        reason={failedText(r.thumbFailed)}
+        height={height}
+        title={r.name}
+        {...stackOf(r)}
+        {...named}
+        {...heart}
+      />
     );
   }
   const why = reason === undefined ? {} : { reason };

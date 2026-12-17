@@ -52,7 +52,7 @@ export function VideoBar(): JSX.Element {
       lengthText={length}
       placeText={length === "" ? at : t("player.placeOf", { at, length })}
       volume={player.volume()}
-      volumeText={formatPercent(player.volume() / 100)}
+      volumeText={formatPercent(player.muted.value ? 0 : player.volume() / 100)}
       muted={player.muted.value}
       fullScreen={full}
       floating={full}

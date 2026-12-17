@@ -63,6 +63,7 @@ describe("Settings › Viewer (board 102)", () => {
       "Description",
       "Source",
       "Sequence",
+      "Files in this group",
       "Tags",
       "Faces",
       "Collections",

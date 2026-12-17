@@ -44,7 +44,8 @@ func errNoClipFiles() error {
 }
 
 // ClipFiles puts files and folders on the system's clipboard, copied, or
-// cut to be moved where they are pasted. ReasonCopyFailed when the
+// cut to be moved where they are pasted, with the files of the groups they
+// lead, which another program would not know of (ADR 0083). ReasonCopyFailed when the
 // clipboard did not take them: the page then keeps them itself.
 func (s *FileOpsService) ClipFiles(files, dirs []int64, cut bool) error {
 	k := s.core
@@ -52,13 +53,32 @@ func (s *FileOpsService) ClipFiles(files, dirs []int64, cut bool) error {
 	if err != nil {
 		return err
 	}
-	put := c.ClipboardFiles{Paths: paths, Cut: cut}
+	put := c.ClipboardFiles{Paths: k.withParts(context.Background(), paths), Cut: cut}
 	if err := k.Plat.SetClipboardFiles(put); err != nil {
 		logger.Error("set the clipboard", "err", err)
 		return apierr.CopyFailed()
 	}
 	k.clip.set(put)
 	return nil
+}
+
+// withParts are the paths, each lead of a group followed by its parts; one
+// among them already stands once.
+func (k *Browser) withParts(ctx context.Context, paths []string) []string {
+	parts := k.PartPaths(ctx, paths)
+	if len(parts) == 0 {
+		return paths
+	}
+	out, seen := make([]string, 0, len(paths)), map[string]bool{}
+	for _, p := range paths {
+		for _, f := range append([]string{p}, parts[c.PathKey(p)]...) {
+			if key := c.PathKey(f); !seen[key] {
+				seen[key] = true
+				out = append(out, f)
+			}
+		}
+	}
+	return out
 }
 
 // Clipboard says what files the system's clipboard holds: how many,

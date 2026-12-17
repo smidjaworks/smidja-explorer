@@ -81,6 +81,15 @@ describe("renaming a file", () => {
     await screen.findByText(/^Renamed to "pose.png".*1/);
   });
 
+  it("says when a file of its group kept its name", async () => {
+    const st = await started();
+    st.fake.fileGroups.kept = ["file_103.en.srt"];
+    const field = await renameAt(st, 2);
+    typeIn(field, "pose.png");
+    key(field, "Enter");
+    await screen.findByText(/^Renamed to "pose.png"\. 1 file grouped with it kept its name/);
+  });
+
   it("shows what is wrong while typing, and Enter does nothing until it is right", async () => {
     const st = await started();
     const field = await renameAt(st, 2);

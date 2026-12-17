@@ -57,7 +57,7 @@ The bar under the picture shows where you are. Drag its slider to go anywhere in
 
 If there are subtitles beside the video, such as `film.srt` or `film.en.srt` beside `film.mp4`, the bar has a **Subtitles** button. Pick a language there, or **Off**. <kbd>C</kbd> turns them off and on again. The app remembers the language, and the next video starts with it when it has it. It reads `.srt`, `.vtt`, `.ass` and `.ssa` files, and shows their words without special styling. Subtitles stored inside the video file aren't shown.
 
-If you leave a video and open it again, it continues from the same place, until you close the app.
+If you leave a video and open it again, it continues from the same place, until you close the app or leave it in the tray for more than five minutes.
 
 The app plays most MP4, MOV, MKV and WebM files. For others, such as AVI and WMV, and HEVC videos from many phones, the viewer says **This video does not play here**, and **Open with the default program** opens it in your usual player. You'll also find **Open with the default program** in the menu when you right-click a picture or a video in the grid.
 

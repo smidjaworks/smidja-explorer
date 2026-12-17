@@ -23,30 +23,52 @@ var Exts = []string{"srt", "vtt", "ass", "ssa"}
 // ErrNone is a file that holds no subtitles.
 var ErrNone = errors.New("no subtitles in the file")
 
-// cue is some words and when they are shown.
+// cue is some words, line by line, and when they are shown.
 type cue struct {
 	from, to time.Duration
-	text     string
+	lines    []string
 }
 
+// Hint is what helps to read a file that is not Unicode: the language its
+// name says, and the app's, which counts only where the letters do not
+// decide. "" for none.
+type Hint struct{ Named, App string }
+
 // WebVTT is a subtitle file as WebVTT. ext is its extension, without the
-// dot; lang is the language its name says, or the app's, and helps to read
-// a file that is not Unicode.
-func WebVTT(data []byte, ext, lang string) ([]byte, error) {
-	lines := strings.Split(strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(decode(data, lang)), "\n")
+// dot.
+func WebVTT(data []byte, ext string, hint Hint) ([]byte, error) {
+	lines := strings.Split(strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(decode(data, hint)), "\n")
 	var cues []cue
 	switch strings.ToLower(ext) {
 	case "ass", "ssa":
 		cues = readEvents(lines)
 	default:
-		cues = readBlocks(lines)
+		cues = readBlocks(lines, strings.EqualFold(ext, "vtt") || strings.HasPrefix(lines[0], "WEBVTT"))
 	}
-	cues = slices.DeleteFunc(cues, func(c cue) bool { return c.text == "" || c.to <= c.from })
-	if len(cues) == 0 {
+	if cues = shown(cues); len(cues) == 0 {
 		return nil, ErrNone
 	}
-	slices.SortStableFunc(cues, func(a, b cue) int { return cmp.Compare(a.from, b.from) })
 	return write(cues), nil
+}
+
+// shown are the cues with words, by their start. The same words at the same
+// time stand once: a .ass file draws a line on two layers for its glow.
+func shown(cues []cue) []cue {
+	type key struct {
+		from, to time.Duration
+		text     string
+	}
+	seen := map[key]bool{}
+	cues = slices.DeleteFunc(cues, func(c cue) bool {
+		k := key{c.from, c.to, strings.Join(c.lines, "\n")}
+		if k.text == "" || c.to <= c.from || seen[k] {
+			return true
+		}
+		seen[k] = true
+		return false
+	})
+	slices.SortStableFunc(cues, func(a, b cue) int { return cmp.Compare(a.from, b.from) })
+	return cues
 }
 
 // write is the cues as a WebVTT file.
@@ -54,7 +76,7 @@ func write(cues []cue) []byte {
 	var b strings.Builder
 	b.WriteString("WEBVTT\n")
 	for _, c := range cues {
-		fmt.Fprintf(&b, "\n%s --> %s\n%s\n", stamp(c.from), stamp(c.to), html.EscapeString(c.text))
+		fmt.Fprintf(&b, "\n%s --> %s\n%s\n", stamp(c.from), stamp(c.to), html.EscapeString(strings.Join(c.lines, "\n")))
 	}
 	return []byte(b.String())
 }
@@ -65,7 +87,7 @@ func stamp(d time.Duration) string {
 	return fmt.Sprintf("%02d:%02d:%02d.%03d", ms/3_600_000, ms/60_000%60, ms/1000%60, ms%1000)
 }
 
-const clock = `(?:(\d{1,3}):)?(\d{1,2}):(\d{1,2})(?:[.,:](\d{1,3}))?`
+const clock = `(?:(\d{1,3}):)?(\d{1,2}):(\d{1,2})(?:[.,:] ?(\d{1,3}))?`
 
 var (
 	timing    = regexp.MustCompile(`^\s*` + clock + `\s*-->\s*` + clock)
@@ -85,15 +107,16 @@ func timeOf(part []string) time.Duration {
 	return n(part[0])*time.Hour + n(part[1])*time.Minute + n(part[2])*time.Second + n(fraction)*time.Millisecond
 }
 
-// readBlocks reads SubRip and WebVTT: a line with the times, then the words
-// up to an empty line. What stands outside is a number, a name, a note or a
-// style, and is left out.
-func readBlocks(lines []string) []cue {
+// readBlocks reads SubRip and WebVTT: a line with the times, then the words.
+// In WebVTT an empty line ends them, and what stands outside is a name, a
+// note or a style. In SubRip some files have empty lines among the words,
+// so they go on to the next times, less the number that stands before those.
+func readBlocks(lines []string, vtt bool) []cue {
 	var cues []cue
 	open := false
 	for _, line := range lines {
 		if m := timing.FindStringSubmatch(line); m != nil {
-			if open {
+			if open && !vtt {
 				dropNumber(&cues[len(cues)-1])
 			}
 			cues = append(cues, cue{from: timeOf(m[1:5]), to: timeOf(m[5:9])})
@@ -101,37 +124,34 @@ func readBlocks(lines []string) []cue {
 			continue
 		}
 		words := strings.TrimSpace(line)
-		if words == "" {
-			open = open && cues[len(cues)-1].text == "" // an empty line before the words ends nothing
-			continue
-		}
-		if open {
-			addLine(&cues[len(cues)-1], plain(words))
+		switch {
+		case words == "":
+			open = open && !vtt
+		case open:
+			cues[len(cues)-1].add(plain(words))
 		}
 	}
 	return cues
 }
 
-// dropNumber takes off the number of the next subtitle, which stands as the
-// last line where no empty line is between the two.
+// dropNumber takes off the number of the next subtitle, the last line
+// before its times.
 func dropNumber(c *cue) {
-	before, last := "", c.text
-	if at := strings.LastIndexByte(c.text, '\n'); at >= 0 {
-		before, last = c.text[:at], c.text[at+1:]
-	}
-	if _, err := strconv.Atoi(last); err == nil {
-		c.text = before
+	if last := len(c.lines) - 1; last >= 0 {
+		if _, err := strconv.Atoi(c.lines[last]); err == nil {
+			c.lines = c.lines[:last]
+		}
 	}
 }
 
-// addLine adds a line of words, if any is left of it.
-func addLine(c *cue, line string) {
-	switch {
-	case line == "":
-	case c.text == "":
-		c.text = line
-	default:
-		c.text += "\n" + line
+// maxLines is the most lines one cue keeps: more is no subtitle, and would
+// cover the film.
+const maxLines = 20
+
+// add adds a line of words, if any is left of it.
+func (c *cue) add(line string) {
+	if line != "" && len(c.lines) < maxLines {
+		c.lines = append(c.lines, line)
 	}
 }
 
@@ -191,12 +211,12 @@ func eventOf(columns []string, value string) (cue, bool) {
 	if from == nil || to == nil {
 		return cue{}, false
 	}
-	return cue{from: timeOf(from[1:]), to: timeOf(to[1:]), text: eventText(at("text"))}, true
+	return cue{from: timeOf(from[1:]), to: timeOf(to[1:]), lines: eventLines(at("text"))}, true
 }
 
-// eventText is the words of a Dialogue line: without its {\…} overrides, and
+// eventLines is the words of a Dialogue line: without its {\…} overrides, and
 // without what is drawn between {\p1} and {\p0}.
-func eventText(s string) string {
+func eventLines(s string) []string {
 	var b strings.Builder
 	drawing := false
 	for s != "" {
@@ -214,7 +234,7 @@ func eventText(s string) string {
 	}
 	var c cue
 	for line := range strings.SplitSeq(strings.NewReplacer(`\N`, "\n", `\n`, "\n", `\h`, " ").Replace(b.String()), "\n") {
-		addLine(&c, strings.TrimSpace(line))
+		c.add(strings.TrimSpace(line))
 	}
-	return c.text
+	return c.lines
 }

@@ -74,7 +74,7 @@ def player_body():
     rules = numbered("Rules", [
         "The bar is the system's PlayerBar: two Sliders and Buttons, with the icons speaker, speaker-off and subtitles.",
         "A video is read in pieces, so one of several GB starts at once and the slider reaches any place in it.",
-        "The sound's level is kept for the next video, and the place in a video until the app closes.",
+        "The sound's level is kept for the next video, and the place in a video while the window is open.",
         "Leaving the file, the tab or the viewer pauses it. Two videos never play at once.",
         "Turn, zoom, faces and colours are not offered on a video, as on board 254.",
         "Playing needs no ffmpeg: a video with no thumbnail plays too.",
@@ -109,7 +109,7 @@ def opened():
 
 
 def by_hand():
-    bar = c("SelectionBar", btn("Copy to…", size="sm") + btn("Move to…", size="sm") + btn("Group as one file", size="sm", icon="layers") + btn("Clear", size="sm", variant="plain"), st="display: block", summary="4 selected", detail="38 MB")
+    bar = c("SelectionBar", btn("Copy to…", size="sm") + btn("Move to…", size="sm") + btn("Group as one file", size="sm", icon="layers") + btn("Clear", size="sm", variant="plain"), st="display: block", summary="4 selected")
     ask = c("Dialog", div(text("The file shown is the one you pick here. The others go with it when it is moved, copied, renamed or deleted.") +
             c("MenuButton", st="display: block", label="Shown", value="poster_final.png", items=["poster_final.png", "poster_final.psd", "poster_fonts.txt", "poster_notes.txt"], fill=True), "display: flex; flex-direction: column; gap: 12px"), title="Group 4 files as one?", confirm="Group", cancel="Cancel")
     return panel(cap("4 By hand: select files in one folder, then Group as one file") + bar + ask + small("Offered only for files of one folder; else the button is off and says why. Undo takes it back."))
@@ -140,7 +140,7 @@ def groups_body():
         "When the file shown goes missing, the others have their tiles again: no file is ever out of reach.",
         "No new component: GridTile's stack, Popover, Table, SelectionBar, Dialog and SettingRow."])
     qs = questions([("The same stack for a group as for a sequence?", "yes. Both are several files in one tile; the number opens what is in it."),
-                    ("Count a group as one file in the folder's count and the status bar?", "yes, one. The selection's size counts all of them, and the questions before a delete say the true number."),
+                    ("Count a group as one file in the folder's count and the status bar?", "yes, one. The questions before a delete say the true number."),
                     ("Raw and JPEG pairs on from the start?", "no, for those who sort them apart."),
                     ("Groups in the folders outside the library too?", "yes for the ones found by name; by hand only inside it, where the app has a place to keep them.")])
     return div(col(folded() + by_hand() + operations(), st="flex: 0 0 1500px", gap=12) + col(opened() + switches() + rules + qs + small(CREDIT + " They stand in for frames of videos."), st="flex: 1", gap=12), "display: flex; gap: 12px; align-items: flex-start")

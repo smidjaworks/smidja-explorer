@@ -202,17 +202,22 @@ const inSequence = `EXISTS (SELECT 1 FROM sequence_steps AS qs JOIN sequences AS
 	WHERE qs.file_id = f.id AND NOT qs.offered AND NOT q.maybe AND q.state IN (?) AND (? = '' OR q.name = ? COLLATE NOCASE))`
 
 // laterStep tests a file for a step of a confirmed sequence after another
-// of its steps on disk; neither offered.
+// of its steps on disk; neither offered. Its end is open, for a condition
+// on the earlier step.
 const laterStep = `EXISTS (SELECT 1 FROM sequence_steps AS me JOIN sequences AS q ON q.id = me.sequence_id
 	JOIN sequence_steps AS fs ON fs.sequence_id = me.sequence_id AND NOT fs.offered AND fs.position < me.position
 	JOIN files AS ff ON ff.id = fs.file_id AND ff.deleted_at = 0 AND NOT ff.missing
-	WHERE me.file_id = f.id AND NOT me.offered AND q.state = ?)`
+	WHERE me.file_id = f.id AND NOT me.offered AND q.state = ?`
 
 // bySequences: the sequence: terms of a search, and a confirmed sequence
 // folded into its first step (ADR 0061 §4).
 func bySequences(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	if q.FoldSequences {
-		sel = sel.Where("NOT "+laterStep, c.SequenceConfirmed)
+		if q.Folds() { // a step folded into a group's lead has no tile for the later ones to be under
+			sel = sel.Where("NOT "+laterStep+" AND fs.file_id NOT IN "+foldedParts+")", c.SequenceConfirmed, q.ShowHidden)
+		} else {
+			sel = sel.Where("NOT "+laterStep+")", c.SequenceConfirmed)
+		}
 	}
 	for _, term := range q.Sequences {
 		states := []c.SequenceState{c.SequenceConfirmed, c.SequenceSuggested}
