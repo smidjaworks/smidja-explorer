@@ -13,8 +13,8 @@ var icons = []string{
 	"heart-filled", "help", "home", "image", "images", "info", "key", "layers",
 	"lock", "mask", "maximise", "menu", "minimise", "more", "palette", "pause",
 	"pencil", "pin", "play", "plus", "refresh", "restore", "rotate-left",
-	"rotate-right", "search", "shield", "sparkle", "star", "tag", "target",
-	"terminal", "trash", "user", "users", "zoom-in", "zoom-out",
+	"rotate-right", "search", "shield", "sparkle", "speaker", "speaker-off",
+	"star", "subtitles", "tag", "target", "terminal", "trash", "user", "users", "zoom-in", "zoom-out",
 }
 
 // isIcon reports an icon the design system has.
