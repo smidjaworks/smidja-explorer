@@ -124,6 +124,10 @@ const ICONS = {
   ],
   "full-screen": [["path", { d: "M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" }]],
   "exit-full-screen": [["path", { d: "M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5" }]],
+  // A video's player (board 256): its sound, off, and its subtitles.
+  speaker: [["path", { d: "M2.5 6v4h2.5L8.5 13V3L5 6H2.5M11 5.8a3 3 0 0 1 0 4.4M12.8 4a5.5 5.5 0 0 1 0 8" }]],
+  "speaker-off": [["path", { d: "M2.5 6v4h2.5L8.5 13V3L5 6H2.5M11 6.5l3 3M14 6.5l-3 3" }]],
+  subtitles: [["path", { d: "M2 3.5h12v9H2zM4.5 7.5h3M9.5 7.5h2M4.5 10h2M8.5 10h3" }]],
   // A mark that something waits for an answer, in warn beside its words.
   alert: [
     ["path", { d: "M8 2.5 14 13H2z" }],

@@ -45,6 +45,7 @@ export const browser = table({
   // ---- the menu's own: no key of the map asks for them ----
   tagPicture: { label: "tagpic.use.menu" }, // the picture of a tag (board 231), done rarely
   open: { label: "action.open", hint: "Enter" }, // Enter is the list's
+  openExternal: { label: "viewer.openExternal" }, // a file that opens in the viewer, in its own program instead (board 256)
   showInFolder: { label: "action.showInFolder" },
   toStart: { label: "action.toStart" },
   toEnd: { label: "action.toEnd" },

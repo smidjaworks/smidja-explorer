@@ -1,0 +1,24 @@
+<!-- @dsCard group="Actions" height=170 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12,width:640}},h(A.PlayerBar,{playing:true,at:222,length:1450,atText:'3:42',lengthText:'24:10',placeText:'3:42 of 24:10',volume:80,volumeText:'80 %'}),h(A.PlayerBar,{floating:true,fullScreen:true,muted:true,at:0,length:84,atText:'0:00',lengthText:'1:24',placeText:'0:00 of 1:24',volume:80,volumeText:'80 %'})));
+})();
+</script>
+</body>
+</html>

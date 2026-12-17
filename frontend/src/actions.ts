@@ -122,10 +122,26 @@ function target(): Entry<DirNode> | undefined {
   return first ? entry(first.from) : undefined;
 }
 
-/** A folder opens here, an image in the viewer, any other file with its program. */
+/** The viewer shows this file: an image or a video (board 256). */
+const opensHere = (r: api.FileRow | undefined): boolean => r?.kind === "image" || r?.kind === "video";
+
+/** The one file selected, when it opens in the viewer. */
+function shownHere(): number | undefined {
+  const files = selectedFiles();
+  const id = files.length === 1 ? files[0] : undefined;
+  return id !== undefined && opensHere(rows.row(id)) ? id : undefined;
+}
+
+/** "Open with the default program" on a file the viewer opens. */
+function openExternal(): void {
+  const id = shownHere();
+  if (id !== undefined) void shellcalls.openFile(id);
+}
+
+/** A folder opens here, an image or a video in the viewer, any other file with its program. */
 function openEntry(e: Entry<DirNode> | undefined): void {
   if (e?.kind === "dir") void s.openDir(e.dir.id);
-  else if (e && rows.row(e.id)?.kind === "image") viewer.open(e.id);
+  else if (e && opensHere(rows.row(e.id))) viewer.open(e.id);
   else if (e) void shellcalls.openFile(e.id);
 }
 
@@ -493,6 +509,7 @@ handle("browser", {
   compare: { run: () => compare.open(selectedFiles()), enabled: () => compare.takes(selectedFiles().length) },
   tagPicture: useAsTagPicture,
   open: openTarget,
+  openExternal: { run: openExternal, enabled: () => shownHere() !== undefined },
   showInFolder: () => void showInFolder(),
   toStart: () => moveInCollection("start"),
   toEnd: () => moveInCollection("end"),

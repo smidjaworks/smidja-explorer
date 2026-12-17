@@ -20,6 +20,7 @@ import {
   keyPartsIn,
   languageNameIn,
   lengthIn,
+  placeIn,
   dateTimeIn,
   compareIn,
   listIn,
@@ -139,6 +140,8 @@ export const formatDayMonth = (ms: number): string => dayMonthIn(language.value,
 export const formatLanguageName = (tag: string): string => languageNameIn(language.value, tag);
 /** How long a video plays: "1:24", "1:02:45". */
 export const formatLength = (ms: number): string => lengthIn(ms);
+/** A place in a video, "3:42". */
+export const formatPlace = (ms: number): string => placeIn(ms);
 
 export const formatPercent = (share: number): string => percentIn(language.value, share);
 /** A weight or a part of a sum, to one place, with its sign (board 127). */

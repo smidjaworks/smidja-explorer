@@ -35,5 +35,10 @@ export const viewer = table({
   nsfw: { label: "nsfw.mark", keys: ["shift+n"] }, // N alone is the navigator (board 232)
   similar: { label: "action.findSimilar", keys: ["shift+s"] }, // find similar (board 25)
   palette: { label: "action.likePalette", keys: ["shift+c"] }, // like this palette (board 80)
+  // ---- while a video is shown (board 256) ----
+  play: { label: "player.play", keys: [" "] },
+  seekBack: { label: "player.seekBack", keys: ["shift+ArrowLeft"] }, // Left and Right go to the file before and after, as on a picture
+  seekOn: { label: "player.seekOn", keys: ["shift+ArrowRight"] },
+  mute: { label: "player.mute", keys: ["m"] },
   tagPicture: { label: "tagpic.use.menu" }, // the picture's menu alone (board 231)
 });

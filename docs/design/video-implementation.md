@@ -1,6 +1,6 @@
 # Videos: thumbnails, Video as a medium, the preview on hover
 
-The plan of [ADR 0082](../adr/0082-video-thumbnails-playing-and-hover.md) §1, §3 and §4, read against the code on 2026-12-16. Boards 253 (canvas page Browse), 254 (Viewer) and 255 (Settings), agreed 2026-12-16 with every recommendation on them. Playing videos (0082 §2), file groups and subtitles (0083) are not part of it.
+The plan of [ADR 0082](../adr/0082-video-thumbnails-playing-and-hover.md) §1, §3 and §4, read against the code on 2026-12-16. Boards 253 (canvas page Browse), 254 (Viewer) and 255 (Settings), agreed 2026-12-16 with every recommendation on them. Playing videos (0082 §2, board 256) came after it and is told in the ADR; file groups and subtitles (0083) are not part of it.
 
 All six steps are built. The app is not released with them before the patent question is read (step 6).
 

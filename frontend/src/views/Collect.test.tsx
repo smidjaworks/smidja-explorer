@@ -137,8 +137,9 @@ describe("collections from the menu, the sidebar and the tab (boards 40 and 41)"
     fireEvent.contextMenu(tile);
     const menu = await screen.findByRole("menu");
     const lines = within(menu).getAllByRole("menuitem");
-    expect(lines.slice(0, 4).map((m) => m.textContent)).toEqual([
+    expect(lines.slice(0, 5).map((m) => m.textContent)).toEqual([
       "OpenEnter",
+      "Open with the default program",
       "Find similarShift S",
       "Like this paletteShift C",
       "Show in Explorer",

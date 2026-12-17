@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise' | 'restore' | 'dimensions' | 'help' | 'menu' | 'external' | 'extension' | 'shield' | 'key' | 'refresh' | 'more' | 'terminal';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'speaker' | 'speaker-off' | 'subtitles' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise' | 'restore' | 'dimensions' | 'help' | 'menu' | 'external' | 'extension' | 'shield' | 'key' | 'refresh' | 'more' | 'terminal';
 
 /** The one shape of an action handed to a component (Toast, JobCard). */
 export interface UiAction {
@@ -461,7 +461,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise, restore, dimensions, help, menu, external, extension, shield, key, refresh, more, terminal. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, speaker, speaker-off, subtitles, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise, restore, dimensions, help, menu, external, extension, shield, key, refresh, more, terminal. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -565,6 +565,45 @@ export interface SliderProps {
   onChange?: (value: number) => void;
 }
 export declare function Slider(props: SliderProps): JSX.Element;
+
+export interface PlayerBarProps {
+  /** Pause in place of Play. */
+  playing?: boolean;
+  /** The place, in seconds. */
+  at?: number;
+  /** How long the video is, in seconds; the place's slider is disabled while it is 0. */
+  length?: number;
+  /** The place as the language writes it, 3:42, before the slider, in mono. */
+  atText?: string;
+  /** The length, 24:10, after it. */
+  lengthText?: string;
+  /** The place for a screen reader, 3:42 of 24:10. */
+  placeText?: string;
+  /** The sound's level, 0 to 100. */
+  volume?: number;
+  /** The level in words, 80 %. */
+  volumeText?: string;
+  /** The sound is off: the speaker crossed, its slider at 0. */
+  muted?: boolean;
+  /** The button leaves full screen. */
+  fullScreen?: boolean;
+  /** Over the picture, in full screen: on panel, lifted as a Menu is. Else it lies on raised under the picture. */
+  floating?: boolean;
+  /** The buttons' tooltips, each with its key, and the names of the two sliders. */
+  labels?: { play: string; pause: string; mute: string; unmute: string; fullScreen: string; leaveFullScreen: string; place: string; volume: string };
+  /** Play or Pause, also Space on a slider. */
+  onToggle?: () => void;
+  /** Called while the place is dragged, with the second it asks for. */
+  onSeek?: (to: number) => void;
+  /** An arrow key on the place's slider: a step back or on, as the screen's own key for it. */
+  onStep?: (by: -1 | 1) => void;
+  onMute?: () => void;
+  onVolume?: (to: number) => void;
+  onFullScreen?: () => void;
+  /** Between the sound and full screen: the subtitles' MenuButton (board 258). */
+  children?: ReactNode;
+}
+export declare function PlayerBar(props: PlayerBarProps): JSX.Element;
 
 export interface IconPickerProps {
   /** The icons to choose from, six to a row. */

@@ -62,6 +62,9 @@ type Settings struct {
 	// PlayVideos plays a short silent preview of a video on its tile in the
 	// same way (ADR 0082 §3, board 253). On until the owner turns it off.
 	PlayVideos bool `json:"playVideos"`
+	// VideoVolume is how loud the viewer plays videos, 0 to 100 (board 256):
+	// the slider of the last one, 100 until it is moved.
+	VideoVolume int `json:"videoVolume"`
 	// SuggestedSequences shows a suggested sequence's step on the tiles
 	// too, not only a confirmed one's (ADR 0061, board 117 D5). Off until
 	// the owner turns it on.

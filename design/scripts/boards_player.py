@@ -7,27 +7,12 @@ from boardkit import (CREDIT, board, btn, c, cap, col, div, el, grid, iconbtn, n
 
 OWNER = "2026-12-16: enable to view video with srts as one file, not as multiple; group some files into one in our app, generic, videos are one of the adapters; build all features"
 
-# Two glyphs the system lacks, drawn as its icons are (16 px, a 1.5 stroke): speaker and subtitles.
-GLYPHS = {"speaker": "M2.5 6v4h2.5L8.5 13V3L5 6H2.5M11 5.8a3 3 0 0 1 0 4.4M12.8 4a5.5 5.5 0 0 1 0 8", "subtitles": "M2 3.5h12v9H2zM4.5 7.5h3M9.5 7.5h2M4.5 10h2M8.5 10h3"}
-
-
-def glyph(name, label):
-    return (f'<span role="img" aria-label="{label}" title="{label}" style="display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center">'
-            f'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="{GLYPHS[name]}"/></svg></span>')
-
-
-def mono(t):
-    return f'<span style="font-family: \'Geist Mono\', monospace; font-size: 12px; font-variant-numeric: tabular-nums">{t}</span>'
-
-
-def player(at, of, value, playing=True, subs=True, label="Place in the video"):
+def player(at, of, playing=True, subs=True, floating=False, full=False):
     """The bar under the picture: Play or Pause, the place, the times, the sound, the subtitles, full screen."""
-    return div(
-        iconbtn("pause" if playing else "play", "Pause (Space)" if playing else "Play (Space)") + mono(at) +
-        c("Slider", st="display: block; flex: 1; min-width: 0", aria_label=label, value=value, max=100, fill=True, value_text=f"{at} of {of}") + mono(of) +
-        glyph("speaker", "Mute (M)") + c("Slider", st="display: block; flex: none", aria_label="Volume", value=80, value_text="80 %") +
-        (glyph("subtitles", "Subtitles (C)") if subs else "") + iconbtn("full-screen", "Full screen (F11)"),
-        "box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 4px 8px; border-radius: 8px; background: var(--raised)")
+    def secs(clock):
+        return sum(int(n) * 60 ** i for i, n in enumerate(reversed(clock.split(":"))))
+    return c("PlayerBar", iconbtn("subtitles", "Subtitles (C)") if subs else "", st="display: block; width: 100%", playing=playing, at=secs(at), length=secs(of),
+             at_text=at, length_text=of, place_text=f"{at} of {of}", volume=80, volume_text="80 %", floating=floating or None, full_screen=full or None)
 
 
 def picture(k, w, h, inner=""):
@@ -61,7 +46,7 @@ def part(title, inner):
 # ---- 256 ----
 
 def playing():
-    left = div(stage(picture("twilight", 1000, 562) + div(player("3:42", "24:10", 15, subs=False), "width: 1000px")), "flex: 1; min-width: 0; display: flex")
+    left = div(stage(picture("twilight", 1000, 562) + div(player("3:42", "24:10", subs=False), "width: 1000px")), "flex: 1; min-width: 0; display: flex")
     return window("1 Playing: the bar under the picture, the place in the video in the middle", ["Refs"], "Refs",
                   div(left + side(part("File", c("PropertyList", items=FACTS))), "flex: 1; min-height: 0; display: flex; gap: 8px"), w=1440, h=860)
 
@@ -71,7 +56,7 @@ def states():
         return panel(cap(t) + div(inner, "display: flex; flex-direction: column; gap: 8px") + small(note))
     big = btn("Play", variant="primary", icon="play")
     still = picture("twilight", 420, 236, div(big, "position: absolute; inset: 0; display: flex; align-items: center; justify-content: center"))
-    full = div(picture("twilight", 420, 236, div(player("3:42", "24:10", 15, subs=False), "position: absolute; left: 8px; right: 8px; bottom: 8px")), "")
+    full = div(picture("twilight", 420, 236, div(player("3:42", "24:10", subs=False, floating=True, full=True), "position: absolute; left: 8px; right: 8px; bottom: 8px")), "")
     cannot = c("EmptyState", "Its format is one the app cannot play. Your usual player may.", plain=True, icon="film", title="This video does not play here", action="Open with the default program")
     over = div(picture("twilight", 420, 236, div(btn("Play again", icon="play"), "position: absolute; inset: 0; display: flex; align-items: center; justify-content: center")), "")
     return grid(one("2 Opened: the still, and Play", still, "Nothing plays by itself. Space or a click on the picture plays and pauses.") +
@@ -87,7 +72,7 @@ def keys():
 
 def player_body():
     rules = numbered("Rules", [
-        "The bar is a new part of the design system, PlayerBar, made of Button, Slider and the two new icons speaker and subtitles. It is added to the system once this board is agreed.",
+        "The bar is the system's PlayerBar: two Sliders and Buttons, with the icons speaker, speaker-off and subtitles.",
         "A video is read in pieces, so one of several GB starts at once and the slider reaches any place in it.",
         "The sound's level is kept for the next video, and the place in a video until the app closes.",
         "Leaving the file, the tab or the viewer pauses it. Two videos never play at once.",
@@ -95,7 +80,7 @@ def player_body():
         "Playing needs no ffmpeg: a video with no thumbnail plays too.",
         "Hidden to the tray or minimised, the video pauses."])
     qs = questions([("Play as soon as it is opened?", "no. The app plays nothing by itself, and paging through a folder with the arrow keys would start the sound of each."),
-                    ("A double click on a video in the grid: the viewer or your usual player?", "the viewer, as for a picture. Today it opens your usual player; that stays in the file's menu, as Open with the default program. It changes what you are used to, so it needs your word."),
+                    ("A double click on a video in the grid: the viewer or your usual player?", "the viewer, as for a picture. Your usual player is in the file's menu, as Open with the default program."),
                     ("Left and Right: seek, as video players do, or page, as the viewer does?", "page, with Shift to seek. They mean the same on every file that way."),
                     ("Go on from where you stopped the last time, after the app was closed?", "not now. It needs a place to keep it for each video; say so if you want it.")])
     return div(col(playing(), st="flex: none") + col(states() + div(keys() + div(qs, "flex: 1; min-width: 0"), "display: flex; gap: 12px; align-items: flex-start") + rules + small(CREDIT + " They stand in for frames of videos."), st="flex: 1", gap=12), "display: flex; gap: 12px; align-items: flex-start")
@@ -170,7 +155,7 @@ def in_group(current):
 
 
 def subtitled():
-    left = div(stage(picture("twilight", 1000, 562, line("The boats come in before the light goes.")) + div(player("3:42", "24:10", 15), "width: 1000px")), "flex: 1; min-width: 0; display: flex")
+    left = div(stage(picture("twilight", 1000, 562, line("The boats come in before the light goes.")) + div(player("3:42", "24:10"), "width: 1000px")), "flex: 1; min-width: 0; display: flex")
     return window("1 A film with its subtitles: one file, the words over the picture", ["Refs"], "Refs",
                   div(left + side(part("File", c("PropertyList", items=FACTS)), part("Files in this group", in_group("harbour_film.mp4"))), "flex: 1; min-height: 0; display: flex; gap: 8px"), w=1440, h=860)
 
@@ -194,9 +179,9 @@ def subtitles_body():
 
 
 def write(out):
-    board(out, "UiVideoPlayer", "The viewer plays videos", 1180, OWNER, "2026-12-16: playing a video in the viewer (ADR 0082 §2), to agree", player_body)
-    board(out, "UiFileGroups", "File groups: several files shown and handled as one", 1380, OWNER, "2026-12-16: a film with its subtitles, a raw with its JPEG, or files picked by hand (ADR 0083), to agree", groups_body)
-    board(out, "UiVideoSubtitles", "A group in the viewer, and a film's subtitles", 960, OWNER, "2026-12-16: the subtitles of a film's group while it plays (ADR 0083 §5), to agree", subtitles_body)
+    board(out, "UiVideoPlayer", "The viewer plays videos", 1180, OWNER, "2026-12-16: playing a video in the viewer (ADR 0082 §2), agreed and built 2026-12-17", player_body)
+    board(out, "UiFileGroups", "File groups: several files shown and handled as one", 1380, OWNER, "2026-12-16: a film with its subtitles, a raw with its JPEG, or files picked by hand (ADR 0083), agreed", groups_body)
+    board(out, "UiVideoSubtitles", "A group in the viewer, and a film's subtitles", 960, OWNER, "2026-12-16: the subtitles of a film's group while it plays (ADR 0083 §5), agreed", subtitles_body)
 
 
 if __name__ == "__main__":
