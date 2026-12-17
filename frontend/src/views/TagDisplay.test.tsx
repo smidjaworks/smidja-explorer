@@ -241,9 +241,9 @@ describe("tags on the tiles", () => {
     const { GridCell, gridSections } = await import("./GridView");
     const filesRow = (ids: number[]): number | undefined =>
       gridSections([], { ids, groups: null }).find((x) => x.key === "files")?.rowHeight;
-    expect(filesRow([101, 103])).toBe(168 + 6 + 20 + 12); // no kind shows on the tiles
+    expect(filesRow([101, 103])).toBe(168 + 6 + 20 + 16); // no kind shows on the tiles
     await show.setKind("general", { tiles: "confirmed" });
-    expect(filesRow([101, 103])).toBe(168 + 6 + 20 + 12);
+    expect(filesRow([101, 103])).toBe(168 + 6 + 20 + 16);
     spacing.setSpacing("compact");
     rows.need([101]); // the first screen: a file with no tag to show
     await vi.waitFor(() => expect(rows.row(101)).toBeDefined());
