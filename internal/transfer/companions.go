@@ -8,18 +8,29 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// A picture's companions, its JSON sidecar and its XMP file
-// (c.Companions), go where it goes (ADR 0061 §5.4): under its name there,
-// "x (2).png.reflib.json" when the picture took "x (2).png", so no file
-// ever describes another picture. A companion is never written over: when
-// its name is taken there it stays where it is, listed as failed. One the
-// owner picked too goes with its picture, once.
+// What goes where a file goes (ADR 0061 §5.4, ADR 0083 §3): its companions,
+// the JSON sidecar and the XMP file (c.Companions), and the parts of the
+// group it leads, each under its name there: "x (2).png.reflib.json" and
+// "x (2).srt" when the file took "x (2)", so no file ever belongs to
+// another by mistake. None is ever written over: when its name is taken
+// there it stays where it is, listed as failed. One the owner picked too
+// goes with its file, once.
 
-// attachCompanions gives each file step its companions: those planned as
-// steps of their own (picked too, or met in a folder walked) are taken out
-// of the plan; those beside a file the request names are found by listing
-// its folder once.
-func (p *plan) attachCompanions() {
+// follower is a file that goes with another.
+type follower struct {
+	from string
+	size int64
+	// counted says it is one of the files the transfer counts: a part of a
+	// group the owner sees, not a companion.
+	counted bool
+}
+
+// attachFollowers gives each file step what goes with it: the files planned
+// as steps of their own (picked too, or met in a folder walked) are taken
+// out of the plan; those beside a file the request names are found by
+// listing its folder once. parts are the groups' parts by the key of their
+// lead's path.
+func (p *plan) attachFollowers(parts map[string][]string) {
 	byFrom := map[string]int{}
 	for i, st := range p.steps {
 		if st.kind == stepFile {
@@ -30,32 +41,98 @@ func (p *plan) attachCompanions() {
 	for i, st := range p.steps {
 		picture, _, ok := c.CompanionOf(st.from)
 		if j, there := byFrom[c.PathKey(picture)]; st.kind == stepFile && ok && there {
-			p.steps[j].companions = append(p.steps[j].companions, st.from)
+			p.steps[j].follow(follower{from: st.from, size: st.size})
 			taken[i] = true
 		}
 	}
-	p.besideTop(byFrom)
+	dirs := map[string]map[string]c.Entry{}
+	p.besideTop(byFrom, dirs)
+	p.attachParts(byFrom, dirs, parts, taken)
 	p.dropSteps(taken)
+	p.countFollowers()
+}
+
+// follow adds a file to those that go with the step's, once; a part is
+// counted though it was found as a companion first.
+func (st *step) follow(f follower) {
+	for i := range st.followers {
+		if c.PathKey(st.followers[i].from) == c.PathKey(f.from) {
+			st.followers[i].counted = st.followers[i].counted || f.counted
+			return
+		}
+	}
+	st.followers = append(st.followers, f)
 }
 
 // besideTop finds the companions beside each file the request names that
 // are not planned already.
-func (p *plan) besideTop(planned map[string]int) {
-	dirs := map[string]map[string]c.Entry{}
+func (p *plan) besideTop(planned map[string]int, dirs map[string]map[string]c.Entry) {
 	for i := range p.steps {
 		st := &p.steps[i]
-		if st.kind != stepFile || !st.top {
+		if st.kind == stepFile && st.top {
+			p.companionsBeside(st, st.from, planned, dirs)
+		}
+	}
+}
+
+// companionsBeside gives a step the companions on disk of the file at path.
+func (p *plan) companionsBeside(st *step, path string, planned map[string]int, dirs map[string]map[string]c.Entry) {
+	for _, comp := range c.Companions(path) {
+		if _, ok := planned[c.PathKey(comp)]; ok {
 			continue
 		}
-		for _, comp := range c.Companions(st.from) {
-			if _, ok := planned[c.PathKey(comp)]; ok {
+		if e, ok := p.entryIn(dirs, comp); ok && !e.Dir && !e.Link {
+			st.follow(follower{from: e.Path, size: e.Size})
+		}
+	}
+}
+
+// attachParts gives each lead of a group its parts, with their companions:
+// the steps of those planned, and the files on disk of those that are not,
+// beside a lead the request names.
+func (p *plan) attachParts(planned map[string]int, dirs map[string]map[string]c.Entry, parts map[string][]string, taken map[int]bool) {
+	for i := range p.steps {
+		st := &p.steps[i]
+		if st.kind != stepFile || taken[i] {
+			continue
+		}
+		for _, part := range parts[c.PathKey(st.from)] {
+			counted := !c.IsAppMetaFile(part)
+			if j, ok := planned[c.PathKey(part)]; ok && j != i {
+				st.follow(follower{from: p.steps[j].from, size: p.steps[j].size, counted: counted})
+				for _, f := range p.steps[j].followers {
+					st.follow(f)
+				}
+				taken[j] = true
 				continue
 			}
-			if e, ok := p.entryIn(dirs, comp); ok && !e.Dir && !e.Link {
-				st.companions = append(st.companions, e.Path)
+			if e, ok := p.entryIn(dirs, part); ok && st.top && !e.Dir && !e.Link {
+				st.follow(follower{from: e.Path, size: e.Size, counted: counted})
+				p.companionsBeside(st, e.Path, planned, dirs)
 			}
 		}
 	}
+}
+
+// countFollowers adds the groups' parts to what the plan counts.
+func (p *plan) countFollowers() {
+	for _, st := range p.steps {
+		n, bytes := st.followersCounted()
+		p.files += n
+		p.bytes += bytes
+	}
+}
+
+// followersCounted is how many of the files that go with a step's are
+// counted, and their bytes.
+func (st step) followersCounted() (n int, bytes int64) {
+	for _, f := range st.followers {
+		if f.counted {
+			n++
+			bytes += f.size
+		}
+	}
+	return n, bytes
 }
 
 // entryIn is the entry at path, its folder listed the first time.
@@ -99,25 +176,62 @@ func (p *plan) dropSteps(gone map[int]bool) {
 	p.steps = kept
 }
 
-// carry takes the companions of a file that landed at to after it, and
+// carry takes the files that go with one that landed at to after it, and
 // notes each as done; one that cannot go stays, listed as failed.
 func (e *Engine) carry(ctx context.Context, j *job, st step, to string) {
-	for _, from := range st.companions {
-		_, suffix, _ := c.CompanionOf(from)
-		dest := to + suffix
-		if err := e.carryOne(ctx, j, from, dest); err != nil {
-			logger.Warn("a companion stays beside no file", "op", j.Op, "path", from, "file", filepath.Base(to), "err", err)
-			e.update(j, func(s *State) { s.Failed = append(s.Failed, Failure{Path: from, To: dest, Code: codeOf(err)}) })
+	for _, f := range st.followers {
+		dest := filepath.Join(filepath.Dir(to), c.PartName(filepath.Base(st.from), filepath.Base(to), filepath.Base(f.from)))
+		var err error
+		if st.auto && c.PathKey(dest) == c.PathKey(f.from) { // a copy beside it, of a part with a name of its own
+			dest, err = e.look(ctx).freeName(dest)
+		}
+		if err == nil {
+			err = e.carryOne(ctx, j, f.from, dest)
+		}
+		e.carried(j, f, dest, err)
+		if err != nil {
+			logger.Warn("stays, though its file went", "op", j.Op, "path", f.from, "file", filepath.Base(to), "err", err)
 			continue
 		}
-		j.done = append(j.done, Done{From: from, To: dest})
+		d := Done{From: f.from, To: dest}
+		j.done = append(j.done, d)
 		if j.Op == Move {
-			e.followMove(ctx, from, dest)
+			e.followMove(ctx, f.from, dest)
+		}
+		if f.counted {
+			e.lib.Arrived(ctx, j.Request, d)
 		}
 	}
 }
 
-// carryOne moves or copies one companion to a free name; a name taken is
+// carried counts a file that went with another, or lists it as failed.
+func (e *Engine) carried(j *job, f follower, dest string, err error) {
+	e.update(j, func(s *State) {
+		if err != nil {
+			s.Failed = append(s.Failed, Failure{Path: f.from, To: dest, Code: codeOf(err)})
+		}
+		if !f.counted {
+			return
+		}
+		s.FilesDone++
+		s.BytesDone += f.size
+		if err == nil {
+			s.Done++
+		}
+	})
+}
+
+// staysBehind counts as past the files that would have gone with one that
+// did not go.
+func (e *Engine) staysBehind(j *job, st step) {
+	n, bytes := st.followersCounted()
+	e.update(j, func(s *State) {
+		s.FilesDone += n
+		s.BytesDone += bytes
+	})
+}
+
+// carryOne moves or copies one such file to a free name; a name taken is
 // never replaced (ErrNameTaken).
 func (e *Engine) carryOne(ctx context.Context, j *job, from, to string) error {
 	if j.Op == Copy {

@@ -11,6 +11,7 @@
 // the sections at the top of the list (Ctrl+F) finds a setting by its words.
 // The only markup written here is layout.
 
+import * as groups from "../filegroups";
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { LibraryDir } from "../api";
@@ -341,6 +342,26 @@ function ScanState({ folder }: ScanStateProps): JSX.Element | null {
   }
 }
 
+/** What is grouped by its name (board 257). */
+function GroupSettings(): JSX.Element {
+  return (
+    <>
+      <Heading level={2} title={t("settings.groups")}>
+        {t("settings.groups.hint")}
+      </Heading>
+      {groups.GROUPED.map((by) => (
+        <SettingRow
+          key={by}
+          title={t(`settings.groups.${by}`)}
+          hint={t(`settings.groups.${by}.hint`)}
+          controlId={`settings-${by}`}
+          control={<Switch checked={groups.isGrouped(by)} onChange={(on) => void groups.setGrouped(by, on)} />}
+        />
+      ))}
+    </>
+  );
+}
+
 /** The section on what the app may do to files, and the file log. */
 function Files(): JSX.Element {
   return (
@@ -356,6 +377,7 @@ function Files(): JSX.Element {
         {set.allowDelete() ? null : <span class="hint">{t("settings.allowDelete.off")}</span>}
       </SettingRow>
       <FileLogSettings />
+      <GroupSettings />
     </section>
   );
 }

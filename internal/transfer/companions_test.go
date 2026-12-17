@@ -3,6 +3,8 @@ package transfer
 import (
 	"path/filepath"
 	"testing"
+
+	c "reflib/internal/contracts"
 )
 
 // A moved picture takes its sidecar and XMP file with it, once even when
@@ -77,5 +79,80 @@ func TestAWalkedFolderCountsCompanionsWithTheirPicture(t *testing.T) {
 	}
 	if got := names(t, r.dest); got != "set set/a.png set/a.png.reflib.json" {
 		t.Errorf("dest holds %s", got)
+	}
+}
+
+// group says the lead's parts as the library would.
+func (r *rig) group(lead string, parts ...string) {
+	r.lib.mu.Lock()
+	defer r.lib.mu.Unlock()
+	r.lib.parts = map[string][]string{c.PathKey(lead): parts}
+}
+
+// The parts of a group go where its lead goes, counted, one picked too only
+// once; a companion of a part goes with them.
+func TestAMovedLeadTakesItsGroup(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	film := r.put(filepath.Join(r.src, "film.mp4"), "film")
+	en := r.put(filepath.Join(r.src, "film.en.srt"), "en")
+	cs := r.put(filepath.Join(r.src, "film.cs.srt"), "cs")
+	notes := r.put(filepath.Join(r.src, "notes.txt"), "by hand")
+	r.put(filepath.Join(r.src, "notes.txt.xmp"), "<x/>")
+	r.put(filepath.Join(r.src, "other.srt"), "another's")
+	r.group(film, en, cs, notes, filepath.Join(r.src, "gone.srt"))
+	s := r.wait(r.e.Start(Request{Op: Move, Sources: []string{en, film}, Dest: r.dest}), ended)
+	if s.Phase != Finished || s.Files != 4 || s.Done != 4 || s.FilesDone != 4 || s.BytesDone != s.Bytes || len(s.Failed) != 0 {
+		t.Fatalf("after the move: %+v", s)
+	}
+	if got := names(t, r.dest); got != "film.cs.srt film.en.srt film.mp4 notes.txt notes.txt.xmp" {
+		t.Errorf("dest holds %s", got)
+	}
+	if got := names(t, r.src); got != "other.srt" {
+		t.Errorf("source holds %s", got)
+	}
+	if len(r.lib.arrived) != 4 || len(r.lib.moved) != 5 {
+		t.Errorf("arrived %+v, followed %v", r.lib.arrived, r.lib.moved)
+	}
+}
+
+// Parts take their lead's new name when Keep both gives it one, keep a name
+// of their own, and stay when theirs is taken.
+func TestACopiedGroupTakesItsLeadsName(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	film := r.put(filepath.Join(r.src, "film.mp4"), "film")
+	en := r.put(filepath.Join(r.src, "film.en.srt"), "en")
+	notes := r.put(filepath.Join(r.src, "notes.txt"), "ours")
+	r.put(filepath.Join(r.dest, "film.mp4"), "there")
+	r.put(filepath.Join(r.dest, "notes.txt"), "theirs")
+	r.group(film, en, notes)
+	s := r.wait(r.e.Start(Request{Op: Copy, Sources: []string{film}, Dest: r.dest, Ahead: KeepBoth}), ended)
+	if s.Files != 3 || s.Done != 2 || s.FilesDone != 3 || len(s.Failed) != 1 || s.Failed[0].Path != notes || s.Failed[0].Code != CodeTaken {
+		t.Fatalf("after the copy: %+v", s)
+	}
+	if got := names(t, r.dest); got != "film (2).en.srt film (2).mp4 film.mp4 notes.txt" {
+		t.Errorf("dest holds %s", got)
+	}
+	s = r.wait(r.e.Start(Request{Op: Copy, Sources: []string{film}, Dest: r.src}), ended)
+	if got := names(t, r.src); len(s.Failed) != 0 || got != "film (2).en.srt film (2).mp4 film.en.srt film.mp4 notes (2).txt notes.txt" {
+		t.Errorf("copied beside it: %s, %+v", got, s.Failed)
+	}
+}
+
+// A lead that stays keeps its parts with it.
+func TestASkippedLeadKeepsItsGroup(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	film := r.put(filepath.Join(r.src, "film.mp4"), "film")
+	en := r.put(filepath.Join(r.src, "film.en.srt"), "en")
+	r.put(filepath.Join(r.dest, "film.mp4"), "there")
+	r.group(film, en)
+	s := r.wait(r.e.Start(Request{Op: Move, Sources: []string{film, en}, Dest: r.dest, Ahead: Skip}), ended)
+	if s.Skipped != 1 || s.Done != 0 || s.FilesDone != 2 || s.Files != 2 || s.BytesDone != s.Bytes {
+		t.Fatalf("after the move: %+v", s)
+	}
+	if got := names(t, r.src); got != "film.en.srt film.mp4" {
+		t.Errorf("source holds %s", got)
 	}
 }

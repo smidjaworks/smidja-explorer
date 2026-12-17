@@ -25,7 +25,7 @@ func (e *Engine) run(ctx context.Context, j *job) {
 		return
 	}
 	ctx = c.WithActor(ctx, j.actor(e.appRun))
-	p := makePlan(e.look(ctx), j.Request)
+	p := makePlan(e.look(ctx), j.Request, func(files []string) map[string][]string { return e.lib.Parts(ctx, files) })
 	j.clashes = p.clashes
 	e.update(j, func(s *State) {
 		s.Phase, s.Files, s.Bytes, s.Failed = Running, p.files, p.bytes, p.failed
@@ -117,6 +117,7 @@ func (e *Engine) tidy(ctx context.Context, j *job, emptied []string) {
 func (e *Engine) file(ctx context.Context, j *job, st step) {
 	to, replace, ok := e.settle(ctx, j, st)
 	if !ok {
+		e.staysBehind(j, st)
 		return
 	}
 	var base int64
@@ -126,6 +127,7 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 		return !j.stopped()
 	}
 	if to, ok = e.land(ctx, j, st, to, replace, progress); !ok {
+		e.staysBehind(j, st)
 		return
 	}
 	j.wrote(filepath.Dir(to))
@@ -134,7 +136,6 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 	if j.Op == Move {
 		e.followMove(ctx, st.from, to)
 	}
-	e.carry(ctx, j, st, to)
 	e.lib.Arrived(ctx, j.Request, d)
 	renamed := filepath.Base(to) != filepath.Base(st.to)
 	e.update(j, func(s *State) {
@@ -145,6 +146,7 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 			s.Renamed++
 		}
 	})
+	e.carry(ctx, j, st, to)
 }
 
 // land puts the file at to and says the name it took. A move on one drive

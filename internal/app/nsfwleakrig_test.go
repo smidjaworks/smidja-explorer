@@ -186,6 +186,7 @@ func (r *leakRig) shown(t *testing.T) {
 	r.batch(t, "day", "a.png", "d.png")
 	r.sequence(t, "walk", c.SequenceConfirmed, "a.png", "b.png")
 	r.sequence(t, "run", c.SequenceSuggested, "d.png", "f.png")
+	r.group(t, "c.png", "b.png")
 	r.picture(t, "bird", c.TagPicture{From: c.TagPictureLibrary, File: r.ids["a.png"]})
 }
 
@@ -207,10 +208,17 @@ func (r *leakRig) marked(t *testing.T) {
 	must(t, r.core.Lib.SetDirsNsfw(tctx, 0, []c.DirID{d.ID}, true))
 	r.sequence(t, "zzhidwalk", c.SequenceConfirmed, "zzhid1.png", "zzhid2.png")
 	r.sequence(t, "zzhidrun", c.SequenceSuggested, "zzhidfile.png", "e.png")
+	r.group(t, "c.png", "zzhidfile.png")
 	r.picture(t, "cat", c.TagPicture{From: c.TagPictureLibrary, File: r.ids["zzhidfile.png"]})
 	r.picture(t, "dog", c.TagPicture{From: c.TagPictureDisk, Path: filepath.Join(r.root, "zzhiddir", "zzhid1.png")})
 	_, err = r.core.Lib.AddPin(tctx, c.Pin{Kind: c.PinDir, Path: filepath.Join(r.root, "zzhiddir", "zzhidaway"), Icon: "star", Tint: "ink"}, 0)
 	must(t, err) // a pin an import brought: its folder is not on this computer
+}
+
+// group puts a file in the group another is shown for.
+func (r *leakRig) group(t *testing.T, lead, part string) {
+	t.Helper()
+	must(t, r.core.Lib.GroupFiles(tctx, 0, r.ids[lead], []c.FileID{r.ids[part]}))
 }
 
 // picture gives a tag a picture cut from a file.

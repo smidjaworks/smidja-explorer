@@ -39,6 +39,7 @@ func (k *Browser) toQuery(f api.Filter) c.Query {
 		Nsfw:          k.Nsfw(),
 		AppFiles:      k.AppFiles.Load(),
 		FoldSequences: k.FoldSeq.Load() && f.Collection == 0,
+		FoldGroups:    k.FoldGroups.Load() && f.Collection == 0,
 		Missing:       f.Missing,
 		Text:          f.Text,
 		Semantic:      f.Semantic,

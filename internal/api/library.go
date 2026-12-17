@@ -90,6 +90,7 @@ type FileRow struct {
 	LastSeen   int64  `json:"lastSeen"`
 	ID         int64  `json:"id"`
 	Name       string `json:"name"`
+	Dir        int64  `json:"dir"` // the folder it is in
 	Kind       string `json:"kind"`
 	Width      int    `json:"width"`
 	Height     int    `json:"height"`
@@ -125,6 +126,8 @@ type FileRow struct {
 	Undrawn string `json:"undrawn"`
 	// Sequence is the file's step of a sequence (ADR 0061); nil for none.
 	Sequence *SequenceMark `json:"sequence"`
+	// Group is the group of files the file is in (ADR 0083); nil for none.
+	Group *GroupMark `json:"group"`
 	// AnimMs is how long an animated image plays, in milliseconds, as the
 	// webview plays it; 0 for a file that is not animated. A tile of an
 	// animated file has the format's badge and plays RouteAnim under the

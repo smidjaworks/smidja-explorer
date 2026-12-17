@@ -60,6 +60,7 @@ func (k *Base) FileRow(f c.File) api.FileRow {
 		Suggested:  []int64{},
 		ID:         int64(f.ID),
 		Name:       f.Name,
+		Dir:        int64(f.Dir),
 		Kind:       string(f.Kind),
 		Width:      f.Width,
 		Height:     f.Height,
@@ -136,6 +137,9 @@ func (k *Base) Rows(ctx context.Context, ids []c.FileID) ([]api.FileRow, error) 
 		return nil, err
 	}
 	if err := k.withSequences(ctx, rows); err != nil {
+		return nil, err
+	}
+	if err := k.withGroups(ctx, rows); err != nil {
 		return nil, err
 	}
 	return rows, k.withTags(ctx, rows)

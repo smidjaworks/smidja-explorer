@@ -10,6 +10,7 @@
 // own buttons, Show in Explorer for one, and Clear, plain. One view for the browse grid, Find similar,
 // Palette like and a look-alike group, handed the files picked.
 
+import * as groups from "../filegroups";
 import type { ComponentChildren, JSX } from "preact";
 import * as act from "../actions";
 import { titleWith } from "../commandtext";
@@ -79,6 +80,30 @@ function SimilarButton({ files, rows, onFindSimilar }: SimilarButtonProps): JSX.
   );
 }
 
+/** Group as one file from two files picked, greyed with its reason, and Ungroup when every one is in a group (board 257). */
+function GroupButtons({ files }: { files: readonly number[] }): JSX.Element {
+  const off = groups.offReason(files);
+  return (
+    <>
+      {files.length > 1 ? (
+        <Button
+          size="sm"
+          icon="layers"
+          {...(off === undefined ? {} : { disabled: true, reason: t(`group.off.${off}`) })}
+          onClick={() => groups.ask(files)}
+        >
+          {t("group.make")}
+        </Button>
+      ) : null}
+      {groups.canUngroup(files) ? (
+        <Button size="sm" onClick={() => void groups.ungroup(files)}>
+          {t("group.ungroup")}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
 export interface SequenceButtonsProps {
   files: readonly number[];
   onMakeSequence: () => void;
@@ -138,6 +163,7 @@ function FileButtons({ files, rows, onFindSimilar, onMakeSequence, onCompare }: 
       </Button>
       <PickerButton label={t("action.addToCollection")} files={() => files} />
       {onMakeSequence ? <SequenceButtons files={files} onMakeSequence={onMakeSequence} /> : null}
+      {onMakeSequence ? <GroupButtons files={files} /> : null}
       <NsfwButton files={files} rows={rows} />
       {suggesting.offered() ? (
         <Button size="sm" onClick={() => void suggesting.suggestTags(files)}>

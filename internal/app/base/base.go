@@ -143,6 +143,10 @@ type Base struct {
 	// 0051); it sends counts.changed once UseEvents gives it the emitter.
 	Counts *counts.Counts
 
+	// AppFiles says the lists show the app's own metadata files (settings'
+	// ShowAppFiles); the settings set it.
+	AppFiles atomic.Bool
+
 	// hideNsfw says the window does not show files marked NSFW (ADR 0079);
 	// read it by Nsfw and HidesNsfw. False until the settings are read.
 	hideNsfw atomic.Bool

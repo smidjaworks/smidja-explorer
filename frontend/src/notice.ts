@@ -27,10 +27,11 @@ export interface MissingKept {
   back: number;
 }
 
-/** A file or folder renamed: its new name. */
+/** A file or folder renamed: its new name, and how many files of its group were renamed with it. */
 export interface Renamed {
   kind: "renamed";
   name: string;
+  also?: number;
 }
 
 /** Files marked NSFW, or the marks taken off (board 232): how many; how many stay so by the folder they lie in, and one such folder; and whether such files are hidden now. */

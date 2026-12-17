@@ -128,6 +128,12 @@ type Query struct {
 	// (ADR 0061 §4, board 128): a step, not offered, is left out while an
 	// earlier step of its confirmed sequence, not offered, is on disk.
 	FoldSequences bool
+	// FoldGroups shows a file group as its lead alone (ADR 0083): a part is
+	// left out while its lead is on disk beside it and not hidden from the
+	// query where the part would show. A word then matches a lead by the
+	// name of a part too. It is not read with Missing, Kinds or Exts,
+	// which may ask for the parts themselves.
+	FoldGroups bool
 	// Colours are the colours a search names (ADR 0057): a file has each
 	// one not negated and none of the negated ones.
 	Colours []ColourTerm
@@ -154,6 +160,12 @@ type Query struct {
 	// (ADR 0079).
 	Nsfw  NsfwChoice
 	Order []SortBy // the keys in turn, then the ID; empty = DefaultOrder
+}
+
+// Folds says the query leaves the parts of the file groups out
+// (FoldGroups).
+func (q Query) Folds() bool {
+	return q.FoldGroups && !q.Missing && len(q.Kinds) == 0 && len(q.Exts) == 0
 }
 
 // Sorts reports whether a key of the order is this one.
@@ -247,6 +259,7 @@ type FileLookup interface {
 type FileStore interface {
 	FileLookup
 	NsfwStore
+	FileGroupStore
 
 	// UpsertScan writes a scan batch in one transaction. It touches only the
 	// ScanEntry columns, except for a file whose size or modified time
@@ -342,8 +355,9 @@ type FileStore interface {
 	// FileCounts says how many files each folder holds directly, in one
 	// read for all of them: files on disk and not deleted, hidden ones only
 	// with showHidden, and those that count as NSFW as nsfw says. A folder
-	// with none is left out of the map.
-	FileCounts(ctx context.Context, dirs []DirID, showHidden bool, nsfw NsfwChoice) (map[DirID]int, error)
+	// with none is left out of the map. With fold a file group counts as
+	// one file, as Query.FoldGroups shows it.
+	FileCounts(ctx context.Context, dirs []DirID, showHidden, fold bool, nsfw NsfwChoice) (map[DirID]int, error)
 	SetLibrary(ctx context.Context, id DirID, on bool) error
 	// SetExcluded sets why a folder is left out of the library, an Excluded
 	// constant, or clears it with "". The folder and everything below it are

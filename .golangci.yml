@@ -208,6 +208,7 @@ linters:
             - "!**/internal/vectors/vectest/**"
             - "!**/internal/sqlitedb/dbtest/**"
             - "!**/internal/sequences/seqtest/**"
+            - "!**/internal/filegroups/grouptest/**"
             - "!**/internal/classify/classtest/**"
             - "!**/internal/suite/**"
             - "!**/internal/metadata/metatest/**"
@@ -237,6 +238,8 @@ linters:
               desc: "Test support, the tests every schema passes: only a _test file imports it."
             - pkg: reflib/internal/sequences/seqtest
               desc: "Test support, the tests every sequence finder runs, and its fake: only a _test file imports it."
+            - pkg: reflib/internal/filegroups/grouptest
+              desc: "Test support, the tests every grouper runs: only a _test file imports it."
             - pkg: reflib/internal/classify/classtest
               desc: "Test support, the classifier's generated vectors: only a _test file imports it."
             - pkg: reflib/internal/metadata/metatest
@@ -309,6 +312,7 @@ linters:
             - "**/internal/facegroups/**"
             - "**/internal/lookalike/**"
             - "**/internal/sequences/**"
+            - "**/internal/filegroups/**"
             - "**/internal/merge/**"
             - "**/internal/classify/**"
             - "**/internal/tagcompare/**"

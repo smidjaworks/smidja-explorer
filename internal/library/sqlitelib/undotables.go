@@ -54,6 +54,18 @@ var faceTables = []undoTable{
 	},
 }
 
+// groupTables are the tables of the file groups (ADR 0083).
+var groupTables = []undoTable{
+	{
+		name: "file_group_parts", keys: []string{"file_id", "lead_id"}, files: []string{"file_id", "lead_id"},
+		cols: []string{"file_id", "lead_id", "role", "label", "found_by"},
+	},
+	{
+		name: "file_ungrouped", keys: []string{"lead_id", "file_id"}, files: []string{"lead_id", "file_id"},
+		cols: []string{"lead_id", "file_id"},
+	},
+}
+
 // ownCaptionTable is the owner's own descriptions: the triggers log no
 // other row of evidence.
 var ownCaptionTable = undoTable{
@@ -117,7 +129,7 @@ func init() {
 	} {
 		undoTables[t.name] = t
 	}
-	for _, t := range append(faceTables, ownCaptionTable) {
+	for _, t := range append(append(faceTables, groupTables...), ownCaptionTable) {
 		undoTables[t.name] = t
 	}
 }

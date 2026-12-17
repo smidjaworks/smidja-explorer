@@ -12,6 +12,7 @@ import (
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/extensions"
+	"reflib/internal/app/feature/filegrouping"
 	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/metafiles"
@@ -220,6 +221,11 @@ func walkAlike(r *leakRig, ctx context.Context, out map[string]leakCall) {
 		v, err := seq.Explain(r.int64s("a.png", "zzhidfile.png"))
 		return v, err
 	}
+	groups := filegrouping.NewFileGroupService(r.core.Base)
+	out["FileGroup.Of"] = each([]int64{r.file("b.png"), r.file("c.png"), r.file("zzhidfile.png")}, groups.Of)
+	out["FileGroup.Renamed"] = each([]int64{r.file("c.png"), r.file("zzhidfile.png")}, func(f int64) ([]api.NewName, error) {
+		return groups.Renamed(f, "d.png")
+	})
 	faces := NewFacesService(r.core)
 	out["Faces.Overview"] = func() (any, error) { v, err := faces.Overview(); return v, err }
 }

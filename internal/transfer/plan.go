@@ -32,10 +32,9 @@ type step struct {
 	asked   bool     // the name was taken when planned: counted as a clash
 	auto    bool     // a copy into its own folder: a free name without asking
 	emptied []string // stepTidy: the folders, deepest first
-	// companions are the files that describe the file and go with it
-	// (c.Companions): its sidecar and its XMP file, found beside it.
-	companions []string
-	top        bool // a file the request names itself, not one of a folder walked
+	// followers are the files that go where the file goes (companions.go).
+	followers []follower
+	top       bool // a file the request names itself, not one of a folder walked
 }
 
 // plan is the work of a request, with what is known before it starts.
@@ -56,7 +55,10 @@ type look struct {
 	disk c.Files
 }
 
-func makePlan(lk look, r Request) plan {
+// makePlan plans a request. partsOf names the parts of the groups some files
+// lead (Library.Parts); it is not asked for a transfer that undoes one,
+// whose sources are all it moves.
+func makePlan(lk look, r Request, partsOf func(files []string) map[string][]string) plan {
 	p := plan{look: lk}
 	for _, d := range r.Dirs {
 		p.steps = append(p.steps, step{kind: stepMkdir, to: filepath.Clean(d)})
@@ -64,8 +66,23 @@ func makePlan(lk look, r Request) plan {
 	for i, src := range r.Sources {
 		p.add(r.Op, filepath.Clean(src), target(r, i))
 	}
-	p.attachCompanions()
+	var parts map[string][]string
+	if files := p.filesOf(); !r.Undoing && len(files) > 0 {
+		parts = partsOf(files)
+	}
+	p.attachFollowers(parts)
 	return p
+}
+
+// filesOf are the files planned one by one.
+func (p *plan) filesOf() []string {
+	var out []string
+	for _, st := range p.steps {
+		if st.kind == stepFile {
+			out = append(out, st.from)
+		}
+	}
+	return out
 }
 
 // target is where the source at index i goes.

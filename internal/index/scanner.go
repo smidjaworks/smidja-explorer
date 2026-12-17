@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 
 	"reflib/internal/conv"
+	"reflib/internal/filegroups"
 	"reflib/internal/formats"
 
 	c "reflib/internal/contracts"
@@ -48,8 +49,27 @@ type Scanner struct {
 	// (nsfw.go). nil tells no one.
 	Marked func()
 
-	box        ruleBox     // what is left out of the library; see SetRules
-	showHidden atomic.Bool // walks go into hidden folders; see SetShowHidden
+	box        ruleBox                         // what is left out of the library; see SetRules
+	groupers   atomic.Pointer[[]c.FileGrouper] // what finds the file groups; see SetGroupers
+	showHidden atomic.Bool                     // walks go into hidden folders; see SetShowHidden
+}
+
+// SetGroupers sets what finds the file groups of the folders listed from
+// now on (ADR 0083); none end the groups found before in a folder as it is
+// listed.
+func (s *Scanner) SetGroupers(groupers []c.FileGrouper) { s.groupers.Store(&groupers) }
+
+// group finds the groups among a folder's files by their names.
+func (s *Scanner) group(ctx context.Context, dir c.DirID, files []c.ScanEntry) error {
+	groupers := s.groupers.Load()
+	if groupers == nil {
+		return nil
+	}
+	names := make([]string, len(files))
+	for i, f := range files {
+		names[i] = f.Name
+	}
+	return s.Store.SetFoundGroups(ctx, dir, filegroups.Find(names, *groupers))
 }
 
 // SetShowHidden says whether walks go into hidden and system folders. The
@@ -121,6 +141,9 @@ func (s *Scanner) store(ctx context.Context, path string, listing []c.Entry, tel
 	}
 	goneDirs, forgotten, err := s.settleGone(ctx, dir, state, files, onDisk)
 	if err != nil {
+		return listed{}, err
+	}
+	if err := s.group(ctx, dir.ID, files); err != nil {
 		return listed{}, err
 	}
 	seen := seenIn(dir.Path, state, files, goneDirs)

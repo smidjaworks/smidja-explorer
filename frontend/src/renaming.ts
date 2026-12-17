@@ -46,6 +46,8 @@ export const draft = signal("");
 /** What is wrong with the name typed, or null while nothing is. */
 export const problem = signal<NameCheck | null>(null);
 export const ending = signal<EndingQuestion | null>(null);
+/** The files of its group that take a new name with the one typed (board 257). */
+export const also = signal<readonly api.NewName[]>([]);
 export const refused = signal<Refused | null>(null);
 
 /** How long typing rests before the name is checked. */
@@ -71,6 +73,7 @@ export function start(next: Target): void {
   refused.value = null;
   ending.value = null;
   problem.value = null;
+  also.value = [];
   draft.value = next.name;
   target.value = next;
 }
@@ -81,6 +84,7 @@ export function cancel(): void {
   checks.drop();
   target.value = null;
   problem.value = null;
+  also.value = [];
   ending.value = null;
 }
 
@@ -91,7 +95,12 @@ export function type(text: string): void {
   const now = target.value;
   if (!now) return;
   checks.drop();
-  timer = setTimeout(() => void checkNow(now, text), CHECK_MS);
+  timer = setTimeout(() => {
+    void checkNow(now, text);
+    void readAlso(now, text).then((files) => {
+      if (target.value === now && draft.value === text) also.value = files;
+    });
+  }, CHECK_MS);
 }
 
 /** Checks the name typed; a failed check says nothing: it is a help while typing, and saving checks again. */
@@ -102,6 +111,12 @@ function checkNow(now: Target, text: string): Promise<void> {
       if (target.value === now) problem.value = found.problem ? found : null;
     },
   );
+}
+
+/** The files a rename takes along: none for a folder, for a file in no group, and when they cannot be read. */
+async function readAlso(now: Target, name: string): Promise<readonly api.NewName[]> {
+  if (now.kind !== "file" || rows.row(now.id)?.group?.lead !== now.id) return [];
+  return api.renamedWith(now.id, name).catch(() => []);
 }
 
 /** The question to ask before the rename, if any: only a file whose ending changes. */
@@ -159,6 +174,7 @@ export async function answerEnding(change: boolean): Promise<boolean> {
 
 /** Renames on disk and in the library, then shows the result. */
 async function apply(now: Target, name: string): Promise<boolean> {
+  const along = await readAlso(now, name);
   try {
     if (now.kind === "file") rows.rowChanged(await api.rename(now.id, name));
     else await s.renamedDir(await api.renameDir(now.id, name));
@@ -166,7 +182,7 @@ async function apply(now: Target, name: string): Promise<boolean> {
     return failed(now, name, err);
   }
   if (target.value === now) cancel();
-  say({ kind: "renamed", name });
+  say({ kind: "renamed", name, also: along.length });
   return true;
 }
 

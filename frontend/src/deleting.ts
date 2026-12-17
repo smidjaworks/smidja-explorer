@@ -5,6 +5,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { filesWith } from "./filegroups";
 import { say } from "./notice";
 import { allowDelete } from "./settings";
 import * as s from "./state";
@@ -14,6 +15,8 @@ import * as rows from "./rows";
 /** The files the owner is being asked about. */
 export interface Asking {
   ids: readonly number[];
+  /** How many files go: those asked about and the files grouped with them (board 257). */
+  count: number;
   /** The names of the first few, as far as their rows are loaded. */
   names: readonly string[];
 }
@@ -36,7 +39,7 @@ export function ask(ids: readonly number[]): void {
     const name = rows.row(id)?.name;
     if (name !== undefined) names.push(name);
   }
-  asking.value = { ids: [...ids], names };
+  asking.value = { ids: [...ids], count: filesWith(ids), names };
 }
 
 /** The answer was no. */

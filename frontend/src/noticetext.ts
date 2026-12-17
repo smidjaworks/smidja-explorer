@@ -18,6 +18,7 @@ import type {
   Hinted,
   Notice,
   PlaceReplied,
+  Renamed,
   Reviewed,
   WebRefused,
 } from "./notice";
@@ -600,6 +601,10 @@ const hints = {
   facesNotPhoto: "toast.hint.facesNotPhoto",
 } as const satisfies Record<Hinted["hint"], PlainKey>;
 
+/** A rename, with the files of its group (board 257). */
+const renamedSentence = ({ name, also = 0 }: Renamed): Said =>
+  also > 0 ? say("toast.renamedWith", { name, count: also }) : say("toast.renamed", { name });
+
 /** What any other toast says. */
 function otherSentence(told: OtherTold): Said {
   if (told.kind === "asked") return askedSentence(told);
@@ -607,7 +612,7 @@ function otherSentence(told: OtherTold): Said {
   if (told.kind === "compareClosed") return say("comparePicked.closed");
   if (told.kind === "hint") return say(hints[told.hint]);
   if (told.kind === "photoRule") return photoRuleSentence(told);
-  if (told.kind === "renamed") return say("toast.renamed", { name: told.name });
+  if (told.kind === "renamed") return renamedSentence(told);
   if (told.kind === "missingKept")
     return say("toast.missingKept", {
       removed: within(say("toast.missingRemoved", { count: told.removed })),

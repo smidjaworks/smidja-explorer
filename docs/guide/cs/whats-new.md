@@ -6,7 +6,7 @@ lead: Co přinesla každá verze aplikace, nejnovější nahoře. Stejné pozná
 version: 0.1.0
 minutes: 2
 screens: [board 120]
-translatedFrom: 66d70842af049476c53c7c24fa58e7d8025328b71d0c6e0b98cf2e9c6642591a
+translatedFrom: 09cdf131e17799ad6213ce1bfa792ec3379d98ae5c72f0f24f2fb7ffde5ae530
 ---
 
 # Co je nového
@@ -25,6 +25,7 @@ První vydání.
 - Najít podobné hledá podle obsahu obrázku, nebo podle jeho rozvržení, takže skica může najít hotovou malbu. Viz [Hledání podobných obrázků](find-similar.md).
 - Porovnání dvou až čtyř obrázků vedle sebe, se společným přibližováním a posouváním. Viz [Složky, karty a postranní panel](browsing.md).
 - Označení souborů a složek jako NSFW a jejich skrytí jedním přepínačem. Viz [Skrytí souborů NSFW](nsfw.md).
+- Videa mají náhledy, krátkou ukázku pod ukazatelem a přehrávají se v prohlížeči obrázků. Video a jeho titulky jsou jeden soubor. Viz [Prohlížeč](viewer.md) a [Kopírování, přesouvání a přejmenování](file-operations.md).
 - Duplikáty, skupiny podobných obrázků a sekvence. Viz [Duplikáty](duplicates.md).
 - Popisy, které píše model na vaší grafické kartě. Můžete je procházet jako řádky nebo karty a číst a opravovat jeden za druhým. Viz [Popisy](descriptions.md).
 - Import složky se štítky a soubory metadat uložené vedle obrázků. Viz [Import složky](import-folder.md).

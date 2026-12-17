@@ -5,6 +5,7 @@
 // key and whether a line is greyed come from there. It floats over
 // everything; a press anywhere else closes it.
 
+import * as groups from "../filegroups";
 import type { JSX } from "preact";
 import * as act from "../actions";
 import * as cmp from "../compare";
@@ -118,7 +119,9 @@ function tagItems(): MenuEntry<MenuCommand>[] {
     collectionSubmenu(false),
     nsfwItem(),
     ...tagPictureItems(),
-    ...offered("makeSequence", "addToSequence", "explainSequence", "suggest", "describe"),
+    ...offered("makeSequence", "addToSequence", "explainSequence"),
+    ...groupItems(),
+    ...offered("suggest", "describe"),
     line("metadataFiles"),
   ];
 }
@@ -143,6 +146,16 @@ function tagPictureItems(): MenuEntry<MenuCommand>[] {
 function compareItem(): MenuEntry<MenuCommand> {
   const off = cmp.offReason(act.selectedFiles().length);
   return line("compare", off === undefined ? {} : { reason: off, disabled: true });
+}
+
+/** Group as one file…, greyed with its reason, and Ungroup (board 257), each only when offered. */
+function groupItems(): MenuEntry<MenuCommand>[] {
+  const off = groups.offReason(act.selectedFiles());
+  return offered("groupFiles", "ungroupFiles").map((item) =>
+    off !== undefined && item !== "-" && "value" in item && item.value === "groupFiles"
+      ? { ...item, reason: t(`group.off.${off}`), disabled: true }
+      : item,
+  );
 }
 
 /** "Photo tagger ›" while library folders are selected (board 48). */

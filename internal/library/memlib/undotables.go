@@ -160,6 +160,15 @@ var undoTables = []undoTable{
 		set:    setIn(func(l *Library) map[c.DuplicatePair]bool { return l.seqNot }),
 		fileOf: func(k c.DuplicatePair) []c.FileID { return []c.FileID{k.A, k.B} },
 	},
+	table[groupKey, memPart]{
+		tbl: "file_group_parts", rows: partRows, set: setPart,
+		fileOf: func(k groupKey) []c.FileID { return []c.FileID{k.lead, k.file} },
+	},
+	table[groupKey, bool]{
+		tbl: "file_ungrouped", rows: func(l *Library) map[groupKey]bool { return maps.Clone(l.apart) },
+		set:    setIn(func(l *Library) map[groupKey]bool { return l.apart }),
+		fileOf: func(k groupKey) []c.FileID { return []c.FileID{k.lead, k.file} },
+	},
 	table[labelKey, c.SequenceLabel]{
 		tbl: "sequence_labels", rows: func(l *Library) map[labelKey]c.SequenceLabel { return maps.Clone(l.seqLabels) },
 		set:    setIn(func(l *Library) map[labelKey]c.SequenceLabel { return l.seqLabels }),

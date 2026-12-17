@@ -26,6 +26,8 @@ export interface DuplicateData {
 export const dupRow = (id: number, name: string, size = 1000): FileRow => ({
   lastSeen: 0,
   sequence: null,
+  dir: 1,
+  group: null,
   id,
   name,
   kind: "image",

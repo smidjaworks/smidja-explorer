@@ -6,8 +6,8 @@
 
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
-import type { NameCheck } from "../api";
-import { formatChoices, t } from "../i18n";
+import type { NameCheck, NewName } from "../api";
+import { formatChoices, formatList, t } from "../i18n";
 import * as rn from "../renaming";
 import { Field } from "../ui";
 import { takeFocus } from "../ui/focus";
@@ -36,6 +36,10 @@ export function problemText(found: NameCheck, kind: rn.Target["kind"]): string {
   }
   return found.problem;
 }
+
+/** The files renamed with the one typed (board 257): each from and to. */
+const alsoText = (also: readonly NewName[]): string =>
+  t("rename.also", { names: formatList(also.map((n) => t("rename.also.one", { from: n.from, to: n.to }))) });
 
 /** Enter, Escape and Tab do what the field says; every key stays in the field. */
 function onKey(event: KeyboardEvent, onTab: ((from: rn.Target) => void) | undefined): void {
@@ -83,6 +87,7 @@ export function NameField({ ground, onTab }: NameFieldProps): JSX.Element | null
   useSelectStem(box, now ? rn.stemLength(now) : 0);
   if (!now) return null;
   const found = rn.problem.value;
+  const also = rn.also.value;
   const stop = (event: Event): void => event.stopPropagation();
   return (
     <div
@@ -103,6 +108,7 @@ export function NameField({ ground, onTab }: NameFieldProps): JSX.Element | null
         {...(ground ? { ground } : {})}
         {...(found ? { error: problemText(found, now.kind) } : {})}
       />
+      {also.length > 0 && !found ? <p class="name-field__also">{alsoText(also)}</p> : null}
     </div>
   );
 }

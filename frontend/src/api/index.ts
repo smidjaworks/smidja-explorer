@@ -22,6 +22,7 @@ export * from "./extensions";
 export type { ExtensionRefusal, ExtensionWritten } from "./extensionwrites";
 export * from "./faces";
 export * from "./faceview";
+export * from "./filegroups";
 export * from "./filelog";
 export * from "./fileops";
 export * from "./files";

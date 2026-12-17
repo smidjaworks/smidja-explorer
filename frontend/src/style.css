@@ -1773,6 +1773,12 @@ textarea {
   font: var(--type-body); /* a selected row is bold; the name typed is not */
 }
 
+.name-field__also {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font: var(--type-small);
+}
+
 .name-spot {
   position: absolute;
   right: 0;

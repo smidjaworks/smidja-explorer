@@ -1,6 +1,6 @@
 # 0083: File groups: several files shown and handled as one
 
-Status: Proposed (the owner asked for it on 2026-12-16: "this should be generic, not just for videos; videos are one of the adapters"). Nothing is built; the screens need boards first.
+Status: Accepted (asked for by the owner on 2026-12-16: "this should be generic, not just for videos; videos are one of the adapters"; boards 257 and 258 agreed 2026-12-17). §1 to §4 are built; §5 is open.
 
 ## Context
 
@@ -43,26 +43,28 @@ It reads no file, so the same code serves the library, a folder outside it and a
 
 - A part belongs to the lead with the longest name that it starts with, ended by a dot. With two leads of the same stem (`film.mp4`, `film.mkv`), it is left alone.
 - The names decide, so a group found is used at once, with no suggestion to confirm. Each adapter has a switch; `rawpair` starts off, as some owners sort raws and JPEGs apart.
-- **By hand**: Group as one file on a selection in one folder, and Ungroup. Ungroup on a found group is remembered, so it is not found again. A group made by hand wins over a found one.
+- **By hand**: Group as one file on a selection of at most 100 files in one library folder, and Ungroup. Ungroup on a found group is remembered, so it is not found again. A group made by hand wins over a found one.
 
 ### 3. What being one file means
 
 | Action | The parts |
 |---|---|
 | Grid, cards, tables, counts | Folded into the lead, whose tile has a mark with the count |
-| Move, copy, delete, undo | Go with the lead, in the same step; the dialog says how many files |
-| Rename | A part named after the lead gets the new stem and keeps its ending (`trip.en.srt`); one grouped by hand under another name keeps its own |
+| Move, copy, delete, undo | Go with the lead, in the same step; the question before a delete says how many files |
+| Rename | A part named after the lead gets the new stem and keeps its ending (`trip.en.srt`); one grouped by hand under another name keeps its own. The files renamed too stand under the name while it is typed, and the toast counts them |
 | Tags, notes | On the lead; a part's own stay on it and come back when it is ungrouped |
 | Search | A part's name finds its lead |
 | Viewer | The lead, with the part Files in this group in the panel: open, show, take out |
 
 - A part whose name is taken at the destination stays and is listed as failed, as a companion does now.
 - A switch shows every file on its own, as Show sequences as one tile does.
+- The counts name only the files the window lists: not the app's own `.reflib.json` files, nor files hidden as NSFW. Those still go with their lead.
+- Choosing one kind of file or an ending in the filter, or the missing files, folds nothing, so subtitles can be looked for on their own.
 - A lead that goes missing ends the folding: its parts are shown again, so no file is ever hidden with nothing to reach it by.
 
 ### 4. How it is kept
 
-- `library.db`: `file_groups` (the lead, the adapter and its version, or by hand), `file_group_parts` (one row per file, its role and label) and the pairs the owner ungrouped. Found again when a folder's listing changes.
+- `library.db`: `file_group_parts` (one row per part: its lead, role, label, and the adapter or by hand) and `file_ungrouped`, the pairs the owner took apart. Found again when a folder's listing changes, and over the library when a switch changes.
 - `Query.FoldGroups`, beside `FoldSequences`, leaves out a part while its lead is on disk.
 - The moves, copies, renames and deletes ask one function for a file's parts in place of `Companions`. **This replaces the companions' rule rather than adding a second one**, and their tests hold the change.
 
@@ -70,6 +72,12 @@ It reads no file, so the same code serves the library, a folder outside it and a
 
 - The viewer offers the group's subtitles by label, and Off. `/subtitle/<file id>` gives the file as WebVTT, converted in Go: text that is not UTF-8 is decoded first, and `.ass` keeps its words and loses its styling.
 - Subtitles inside an MKV are not read.
+
+## Limits
+
+- Duplicates deletes a copy with its companions only (`contracts.Companions`, which stays for this and for the folder import), so a film's subtitles are never deleted because the film has a twin.
+- A copy of a group made by hand is not grouped, as its parts are known by file and not by name.
+- Groups made by hand are not in the metadata files or the export.
 
 ## Alternatives considered
 

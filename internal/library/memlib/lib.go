@@ -113,8 +113,9 @@ type Library struct {
 	taggings    map[string]map[c.TagID]bool // the copies of imports waiting for their tags (ADR 0052); made on first use
 	palettes    map[c.FileID]c.Palette      // each file's palette (ADR 0057); made on first use
 
-	phase4    // the models, their roles and the classifier's tables (ADR 0047); models.go
-	seqTables // the sequences (ADR 0061); sequences.go
+	phase4      // the models, their roles and the classifier's tables (ADR 0047); models.go
+	seqTables   // the sequences (ADR 0061); sequences.go
+	groupTables // the file groups (ADR 0083); filegroups.go
 
 	changes changes.Teller // tells each write's areas (ADR 0051)
 }
@@ -170,6 +171,7 @@ func New() *Library {
 	}
 	l.phase4 = newPhase4()
 	l.seqTables = newSeqTables()
+	l.groupTables = newGroupTables()
 	l.seedMedia()
 	l.seedNsfw()
 	return l
@@ -355,7 +357,7 @@ func (l *Library) DirByPath(_ context.Context, path string) (c.Dir, error) {
 }
 
 // FileCounts counts the files directly in each folder.
-func (l *Library) FileCounts(_ context.Context, dirs []c.DirID, showHidden bool, nsfw c.NsfwChoice) (map[c.DirID]int, error) {
+func (l *Library) FileCounts(_ context.Context, dirs []c.DirID, showHidden, fold bool, nsfw c.NsfwChoice) (map[c.DirID]int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	wanted := map[c.DirID]bool{}
@@ -364,7 +366,7 @@ func (l *Library) FileCounts(_ context.Context, dirs []c.DirID, showHidden bool,
 	}
 	out := map[c.DirID]int{}
 	for _, f := range l.files {
-		if wanted[f.Dir] && !f.Missing && f.DeletedAt.IsZero() && (showHidden || !f.Hidden) && l.takes(nsfw, f) {
+		if wanted[f.Dir] && !f.Missing && f.DeletedAt.IsZero() && (showHidden || !f.Hidden) && l.takes(nsfw, f) && (!fold || !l.folded(f, showHidden)) {
 			out[f.Dir]++
 		}
 	}
@@ -609,6 +611,7 @@ func (l *Library) dropFile(id c.FileID) {
 	maps.DeleteFunc(l.faceMarks, func(k markKey, _ markVal) bool { return k.file == id })
 	maps.DeleteFunc(l.extResults, func(k resultKey, _ c.ExtensionResult) bool { return k.file == id })
 	l.dropSeqFile(id)
+	l.dropGroupFile(id)
 	l.dropPhase4File(id)
 	l.dropFileRows(id)
 }

@@ -160,6 +160,9 @@ type Library interface {
 	FileMoved(ctx context.Context, from, to string) error
 	// DirMoved moves the rows of a folder and everything below it.
 	DirMoved(ctx context.Context, from, to string) error
+	// Parts are the paths of the parts of the groups some of the files lead
+	// (ADR 0083), by the key of the lead's path: they go where it goes.
+	Parts(ctx context.Context, files []string) map[string][]string
 	// Hold stops the watches at or below path before it moves; resume
 	// starts them again at the path it then has.
 	Hold(path string) (resume func(now string))
@@ -181,7 +184,8 @@ type Library interface {
 	// Finished is told what a transfer did, once it ended and Landed was
 	// told, in the order done: the step of undo it is. id is its State's.
 	Finished(ctx context.Context, id int64, r Request, done []Done)
-	// Arrived is told of each file as it lands, in the order done.
+	// Arrived is told of each file as it lands, in the order done, a
+	// companion left out.
 	Arrived(ctx context.Context, r Request, d Done)
 	// Held says why a transfer waits before its next file: the pause and
 	// the governor hold an import (board 54); "" lets it go on.
