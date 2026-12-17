@@ -23,8 +23,12 @@ import (
 type Assistants struct {
 	// Calls is the call log; nil means calls are not kept.
 	Calls *datafolder.CallFile
-	// Sessions are the sessions open now; nil means no server runs.
-	Sessions interface{ Connected() []mcp.Connected }
+	// Sessions are the sessions open now, told when the access changes;
+	// nil means no server runs.
+	Sessions interface {
+		Connected() []mcp.Connected
+		AccessChanged()
+	}
 	// Program is smidja.exe beside the app, and Found whether it is there.
 	Program string
 	Found   bool
@@ -115,6 +119,9 @@ func (k *Core) setAccess(ctx context.Context, change func(a *mcp.Access)) error 
 		k.Assistants.mu.Lock()
 		k.Assistants.refused = api.AssistantAttempt{}
 		k.Assistants.mu.Unlock()
+	}
+	if s := k.Assistants.Sessions; s != nil {
+		s.AccessChanged()
 	}
 	k.AssistantsChanged()
 	return nil

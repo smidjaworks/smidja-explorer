@@ -11,6 +11,7 @@ import (
 	"reflib/internal/conv"
 	"reflib/internal/mcp"
 	"reflib/internal/search"
+	"reflib/internal/shape"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -65,9 +66,9 @@ func (a *Assistant) Tags(ctx context.Context, args mcp.ListTagsArgs) (mcp.TagPag
 	if err != nil {
 		return mcp.TagPage{}, err
 	}
-	q, found, err := a.searched(ctx, s, args.Query)
+	q, unknown, found, err := a.searched(ctx, s, args.Query)
 	if err != nil || !found {
-		return mcp.TagPage{Tags: []mcp.TagInfo{}}, err
+		return mcp.TagPage{Tags: []mcp.TagInfo{}, Unknown: unknown}, err
 	}
 	v, err := a.vocabIn(ctx, s, q)
 	if err != nil {
@@ -99,21 +100,22 @@ func (v vocabView) picks(t c.Tag, args mcp.ListTagsArgs) bool {
 }
 
 // searched is the scope's query, kept to the files of a search line when
-// one is given; found is false when the line names what the library lacks.
-func (a *Assistant) searched(ctx context.Context, s *assistantScope, line string) (c.Query, bool, error) {
+// one is given; found is false when the line names what the library lacks,
+// which unknown says.
+func (a *Assistant) searched(ctx context.Context, s *assistantScope, line string) (q c.Query, unknown shape.Unknown, found bool, err error) {
 	if strings.TrimSpace(line) == "" {
-		return s.base, true, nil
+		return s.base, unknown, true, nil
 	}
-	q, _, found, err := a.k.TagFilterQuery(ctx, api.Filter{Text: line, Scope: api.ScopeLibrary})
+	q, state, found, err := a.searchLine(ctx, s, api.Filter{Text: line, Scope: api.ScopeLibrary})
 	if err != nil || !found {
-		return q, false, err
+		return q, unknownOf(state), false, err
 	}
 	q.Dirs, q.Recursive = nil, false
 	q.Order = nil
 	if outside.SentenceOf(api.Filter{Text: line}) != "" {
-		return q, false, mcp.Fail(mcp.CodeInvalid, "a sentence (like:) only searches; it does not filter tags or suggestions")
+		return q, unknown, false, mcp.Fail(mcp.CodeInvalid, "a sentence (like:) only searches; it does not filter tags or suggestions")
 	}
-	return s.limited(q), true, nil
+	return s.limited(q), unknown, true, nil
 }
 
 // Tag is one tag with its series, the tags most often on the same files,

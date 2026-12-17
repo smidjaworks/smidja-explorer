@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -96,6 +97,30 @@ func (ss *session) allowed(ctx context.Context, t Tool) error {
 		return Fail(code, refusals[code])
 	}
 	return nil
+}
+
+// listAllowed keeps a list of the tools to those the owner allows now. A
+// client that calls another all the same is refused by guard, with the
+// reason.
+func (ss *session) listAllowed(next sdk.MethodHandler) sdk.MethodHandler {
+	return func(ctx context.Context, method string, req sdk.Request) (sdk.Result, error) {
+		res, err := next(ctx, method, req)
+		list, ok := res.(*sdk.ListToolsResult)
+		if err != nil || !ok {
+			return res, err
+		}
+		access, err := ss.lib.Access(ctx)
+		if err != nil {
+			return nil, err
+		}
+		list.Tools = slices.DeleteFunc(list.Tools, func(def *sdk.Tool) bool {
+			return !slices.ContainsFunc(Tools, func(t Tool) bool {
+				allowed, _ := access.Allows(t)
+				return allowed && t.Name == def.Name
+			})
+		})
+		return list, nil
+	}
 }
 
 // refusals are the messages of the refusals, in English, for the client's

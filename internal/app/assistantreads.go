@@ -10,6 +10,9 @@ import (
 	"reflib/internal/conv"
 	"reflib/internal/instance"
 	"reflib/internal/mcp"
+	"reflib/internal/search"
+	"reflib/internal/shape"
+	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
 )
@@ -142,11 +145,14 @@ func (a *Assistant) Search(ctx context.Context, args mcp.SearchArgs) (mcp.Search
 		return mcp.SearchAnswer{}, err
 	}
 	f := api.Filter{Text: args.Query, Order: assistantOrder(args.Sort), Scope: api.ScopeLibrary}
-	q, state, found, err := a.k.TagFilterQuery(ctx, f)
+	q, state, found, err := a.searchLine(ctx, s, f)
 	if err != nil {
 		return mcp.SearchAnswer{}, err
 	}
-	empty := mcp.SearchAnswer{Files: []mcp.FileRef{}, UnknownTags: state.UnknownTags}
+	if state.Sentence.Reason != "" {
+		return mcp.SearchAnswer{}, mcp.Fail(mcp.CodeUnavailable, "no model that searches by a sentence (like:) is in use")
+	}
+	empty := mcp.SearchAnswer{Files: []mcp.FileRef{}, Unknown: unknownOf(state)}
 	if !found {
 		return empty, nil
 	}
@@ -159,7 +165,44 @@ func (a *Assistant) Search(ctx context.Context, args mcp.SearchArgs) (mcp.Search
 	}
 	offset, limit := a.page(args.Offset, args.Limit)
 	refs, err := s.refs(ctx, conv.Typed[c.FileID](conv.Window(ids, offset, limit)))
-	return mcp.SearchAnswer{Total: len(ids), Offset: offset, Files: refs, UnknownTags: state.UnknownTags}, err
+	return mcp.SearchAnswer{Total: len(ids), Offset: offset, Files: refs}, err
+}
+
+// searchLine is a search line's query, and whether it can find anything: a
+// term the library lacks is in the state, and so is a tag the rules never
+// name, which is unknown to an assistant like any other.
+func (a *Assistant) searchLine(ctx context.Context, s *assistantScope, f api.Filter) (c.Query, api.SearchState, bool, error) {
+	q, state, found, err := a.k.TagFilterQuery(ctx, f)
+	if err != nil || len(s.tags) == 0 {
+		return q, state, found, err
+	}
+	named, err := a.k.TagsByKey(ctx)
+	if err != nil {
+		return q, state, false, err
+	}
+	line := search.Parse(f.Text)
+	terms := line.Tags
+	for _, m := range line.Media {
+		terms = append(terms, search.TagTerm{Name: m.Value, Type: c.TagMedium})
+	}
+	for _, term := range terms {
+		tags := slices.DeleteFunc(slices.Clone(named[tagkey.Alias(term.Name)]), func(t c.Tag) bool {
+			return (term.Type != "" && t.Type != term.Type) || t.Builtin == c.TagNsfw
+		})
+		if len(tags) > 0 && !slices.ContainsFunc(tags, func(t c.Tag) bool { return s.tagShown(t.ID) }) {
+			state.UnknownTags, found = append(state.UnknownTags, term.Name), false
+		}
+	}
+	return q, state, found, nil
+}
+
+// unknownOf are the terms of a search line that made it find nothing.
+func unknownOf(state api.SearchState) shape.Unknown {
+	return shape.Unknown{
+		UnknownTags: state.UnknownTags, UnknownBatches: state.UnknownBatches, UnknownKinds: state.UnknownKinds,
+		UnknownColours: state.UnknownColours,
+		UnknownSizes:   conv.Map(state.UnknownSizes, func(b api.BadSize) string { return b.Value }),
+	}
 }
 
 // inFolder is a search's query kept to the scope and, when one is given,

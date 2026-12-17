@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -19,6 +20,7 @@ import (
 	"reflib/internal/capabilities"
 	"reflib/internal/contracts"
 	"reflib/internal/instance"
+	"reflib/internal/search"
 )
 
 // fakeLib answers every tool with a little, and records what the server
@@ -132,6 +134,12 @@ func (m *memLog) all() []Call {
 // answer, then MCP over the same connection.
 func dial(t *testing.T, srv *Server, name string) (*sdk.ClientSession, instance.Answer) {
 	t.Helper()
+	return dialWith(t, srv, name, nil)
+}
+
+// dialWith is dial with the client's options.
+func dialWith(t *testing.T, srv *Server, name string, opts *sdk.ClientOptions) (*sdk.ClientSession, instance.Answer) {
+	t.Helper()
 	client, server := net.Pipe()
 	go srv.handle(context.Background(), server)
 	if err := instance.WriteLine(client, instance.Hello{Mode: instance.ModeMCP, Client: name}); err != nil {
@@ -146,7 +154,7 @@ func dial(t *testing.T, srv *Server, name string) (*sdk.ClientSession, instance.
 		_ = client.Close()
 		return nil, ans
 	}
-	c := sdk.NewClient(&sdk.Implementation{Name: name, Version: "1"}, nil)
+	c := sdk.NewClient(&sdk.Implementation{Name: name, Version: "1"}, opts)
 	cs, err := c.Connect(context.Background(), &sdk.IOTransport{Reader: io.NopCloser(r), Writer: client}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -340,6 +348,68 @@ func TestEveryToolIsDeclaredForMCP(t *testing.T) {
 		name := c.Surfaces[capabilities.MCP]
 		if !slices.ContainsFunc(Tools, func(x Tool) bool { return x.Name == name }) {
 			t.Errorf("capabilities.json gives mcp %s (%s), which is no tool", name, c.Name)
+		}
+	}
+}
+
+// The list holds only the tools the owner allows now, and a connected
+// client is told to list them again when that changes.
+func TestTheListHoldsOnlyTheToolsAllowed(t *testing.T) {
+	srv, lib, _ := newTestServer(AccessRead)
+	lib.setAccess(Access{Level: AccessRead, Off: []string{"search"}})
+	changed := make(chan struct{}, 8)
+	cs, _ := dialWith(t, srv, "test", &sdk.ClientOptions{
+		ToolListChangedHandler: func(context.Context, *sdk.ToolListChangedRequest) { changed <- struct{}{} },
+	})
+	count := func() (reads, writes int) {
+		res, err := cs.ListTools(context.Background(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tool := range res.Tools {
+			if tool.Annotations.ReadOnlyHint {
+				reads++
+			} else {
+				writes++
+			}
+		}
+		return reads, writes
+	}
+	if reads, writes := count(); reads != 7 || writes != 0 {
+		t.Errorf("read only without search: %d reads, %d writes", reads, writes)
+	}
+	lib.setAccess(Access{Level: AccessTag})
+	srv.AccessChanged()
+	select {
+	case <-changed:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the client was not told")
+	}
+	if reads, writes := count(); reads != 8 || writes != 4 {
+		t.Errorf("read and tag: %d reads, %d writes", reads, writes)
+	}
+}
+
+// What the tools say of their arguments is what the library takes: every
+// kind of tag, and only keys the search line reads.
+func TestTheArgumentsAreDescribedAsTheLibraryReadsThem(t *testing.T) {
+	kinds, _ := reflect.TypeFor[ListTagsArgs]().FieldByName("Kind")
+	_, named, _ := strings.Cut(kinds.Tag.Get("jsonschema"), ": ")
+	got := strings.Split(named, ", ")
+	var want []string
+	for _, k := range contracts.TagKinds {
+		want = append(want, string(k))
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("list_tags names the kinds %v, the library has %v", got, want)
+	}
+	line, _ := reflect.TypeFor[SearchArgs]().FieldByName("Query")
+	keys := regexp.MustCompile(`([a-z]+):`).FindAllStringSubmatch(line.Tag.Get("jsonschema"), -1)
+	for _, key := range keys[1:] { // the first is "the search line:"
+		if p := search.Parse(key[1] + ":1"); len(p.Words) > 0 {
+			t.Errorf("search describes %s:, which the search line does not read", key[1])
 		}
 	}
 }

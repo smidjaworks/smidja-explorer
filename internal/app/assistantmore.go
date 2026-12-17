@@ -126,8 +126,9 @@ func (a *Assistant) Suggestions(ctx context.Context, args mcp.SuggestionArgs) (m
 	if err != nil {
 		return empty, err
 	}
-	q, found, err := a.searched(ctx, s, args.Query)
+	q, unknown, found, err := a.searched(ctx, s, args.Query)
 	if err != nil || !found {
+		empty.Unknown = unknown
 		return empty, err
 	}
 	v, err := a.vocabIn(ctx, s, s.base)
@@ -245,43 +246,69 @@ func (a *Assistant) writeScope(ctx context.Context, names, tagNames []string) ([
 	return files, tags, shown, nil
 }
 
-// AddTags puts tags the library has on files, as one step naming the
-// client.
-func (a *Assistant) AddTags(ctx context.Context, args mcp.TagWriteArgs) (mcp.WriteAnswer, error) {
-	files, tags, names, err := a.writeScope(ctx, args.Files, args.Tags)
-	if err == nil {
-		err = a.k.addTags(ctx, files, tags)
-	}
+// write runs a write of tags on files and says what it did. touches says
+// whether it changes a file that has one of the tags confirmed, or
+// suggested; it is asked before the write.
+func (a *Assistant) write(ctx context.Context, names, tagNames []string, touches func(confirmed, suggested bool) bool, do func(files, tags []int64) error) (mcp.WriteAnswer, error) {
+	files, tags, shown, err := a.writeScope(ctx, names, tagNames)
 	if err != nil {
 		return mcp.WriteAnswer{}, err
 	}
-	return mcp.WriteAnswer{Files: len(files), Tags: conv.Distinct(names), Changed: len(files)}, nil
+	ids := conv.Typed[c.FileID](files)
+	confirmed, err := a.k.Lib.TagsOf(ctx, ids)
+	if err != nil {
+		return mcp.WriteAnswer{}, err
+	}
+	suggested, err := a.k.Lib.SuggestedTagsOf(ctx, ids)
+	if err != nil {
+		return mcp.WriteAnswer{}, err
+	}
+	changed := 0
+	for _, f := range ids {
+		if slices.ContainsFunc(conv.Typed[c.TagID](tags), func(t c.TagID) bool {
+			return touches(slices.Contains(confirmed[f], t), slices.Contains(suggested[f], t))
+		}) {
+			changed++
+		}
+	}
+	if err := do(files, tags); err != nil {
+		return mcp.WriteAnswer{}, err
+	}
+	return mcp.WriteAnswer{Files: len(files), Tags: conv.Distinct(shown), Changed: changed}, nil
+}
+
+// What a write changes: a file without the tag, one with it, and one with
+// it or its suggestion.
+func lacksTag(confirmed, _ bool) bool              { return !confirmed }
+func hasTag(confirmed, _ bool) bool                { return confirmed }
+func hasOrSuggests(confirmed, suggested bool) bool { return confirmed || suggested }
+
+// AddTags puts tags the library has on files, as one step naming the
+// client.
+func (a *Assistant) AddTags(ctx context.Context, args mcp.TagWriteArgs) (mcp.WriteAnswer, error) {
+	return a.write(ctx, args.Files, args.Tags, lacksTag, func(files, tags []int64) error {
+		return a.k.addTags(ctx, files, tags)
+	})
 }
 
 // RemoveTags takes confirmed tags off files, as one step naming the
 // client.
 func (a *Assistant) RemoveTags(ctx context.Context, args mcp.TagWriteArgs) (mcp.WriteAnswer, error) {
-	files, tags, names, err := a.writeScope(ctx, args.Files, args.Tags)
-	if err == nil {
-		err = a.k.takeOff(ctx, files, tags)
-	}
-	if err != nil {
-		return mcp.WriteAnswer{}, err
-	}
-	return mcp.WriteAnswer{Files: len(files), Tags: conv.Distinct(names), Changed: len(files)}, nil
+	return a.write(ctx, args.Files, args.Tags, hasTag, func(files, tags []int64) error {
+		return a.k.takeOff(ctx, files, tags)
+	})
 }
 
 // AnswerSuggestions accepts or rejects a suggested tag on files, as one
 // step naming the client.
 func (a *Assistant) AnswerSuggestions(ctx context.Context, args mcp.AnswerArgs) (mcp.WriteAnswer, error) {
-	files, tags, names, err := a.writeScope(ctx, args.Files, []string{args.Tag})
-	if err == nil {
-		err = a.k.settleSuggestion(ctx, files, tags[0], args.Accept)
+	touches := hasOrSuggests
+	if args.Accept {
+		touches = lacksTag
 	}
-	if err != nil {
-		return mcp.WriteAnswer{}, err
-	}
-	return mcp.WriteAnswer{Files: len(files), Tags: names, Changed: len(files)}, nil
+	return a.write(ctx, args.Files, []string{args.Tag}, touches, func(files, tags []int64) error {
+		return a.k.settleSuggestion(ctx, files, tags[0], args.Accept)
+	})
 }
 
 // RequestDescription puts files first in the description model's line,

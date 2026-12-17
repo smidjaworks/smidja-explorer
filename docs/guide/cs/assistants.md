@@ -6,7 +6,7 @@ lead: Asistent, například Claude Desktop nebo Claude Code, může prohledávat
 version: 0.1.0
 minutes: 4
 screens: [boards 105, 106]
-translatedFrom: ad93d74bda8f2e47fb9c22a2ed61efceea0b0435d267f6a7f65bdc66c57d5677
+translatedFrom: 93d86ebb845faeed7a928c5fff6b6e8fa42d62bad51d79572c49936786f2801c
 ---
 
 # Přístup asistenta ke knihovně
@@ -38,7 +38,7 @@ Pokud aplikace neběží, program ji spustí v oznamovací oblasti. Pro jakýkol
 
 ## Zvolte jednotlivé nástroje
 
-Rozbalte **Nástroje**: uvidíte vše, oč může asistent požádat, rozdělené na **Čtení** a **Štítky**, každé se zaškrtávacím políčkem. Když zaškrtnutí zrušíte, nástroj se odmítne, ať je přístup jakýkoli. Při přístupu **Jen čtení** jsou nástroje pro štítky zašedlé.
+Rozbalte **Nástroje**: uvidíte vše, oč může asistent požádat, rozdělené na **Čtení** a **Štítky**, každé se zaškrtávacím políčkem. Když zaškrtnutí zrušíte, nástroj se odmítne, ať je přístup jakýkoli. Při přístupu **Jen čtení** jsou nástroje pro štítky zašedlé. Připojený program vidí jen nástroje, které povolíte, a když je změníte, dozví se to.
 
 Některé věci se nenabízejí nikdy, ať nastavíte cokoli: přesouvání, kopírování, přejmenování nebo mazání souborů, zápis do jakéhokoli souboru a změny nastavení, modelů nebo stahování.
 

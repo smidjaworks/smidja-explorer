@@ -210,6 +210,7 @@ func (s *Server) serve(ctx context.Context, r io.ReadCloser, w io.WriteCloser, c
 		Instructions: instructions,
 	})
 	ss.addTools()
+	ss.server.AddReceivingMiddleware(ss.listAllowed)
 	open, err := ss.server.Connect(ctx, &sdk.IOTransport{Reader: r, Writer: w}, nil)
 	if err != nil {
 		logger.Warn("a session did not start", "err", err)
@@ -239,6 +240,18 @@ func (s *Server) leave(ss *session) {
 	s.sessions = slices.DeleteFunc(s.sessions, func(o *session) bool { return o == ss })
 	s.mu.Unlock()
 	s.changed()
+}
+
+// AccessChanged tells the connected clients that the tools they may use
+// changed, so they list them again. The app calls it after the level or a
+// tool's switch was set.
+func (s *Server) AccessChanged() {
+	s.mu.Lock()
+	sessions := slices.Clone(s.sessions)
+	s.mu.Unlock()
+	for _, ss := range sessions {
+		ss.addTools() // the same tools again: the SDK then sends tools/list_changed, once
+	}
 }
 
 func (s *Server) changed() {

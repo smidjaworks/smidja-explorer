@@ -37,7 +37,7 @@ If the app isn't running, the program starts it in the tray. For any other progr
 
 ## Choose each tool
 
-Open **Tools** to see everything an assistant may ask for, grouped under **Read** and **Tag**, each with a checkbox. Untick one to refuse it, whatever the access level. The tag tools are greyed out while access is **Read only**.
+Open **Tools** to see everything an assistant may ask for, grouped under **Read** and **Tag**, each with a checkbox. Untick one to refuse it, whatever the access level. The tag tools are greyed out while access is **Read only**. A connected program is shown only the tools you allow, and hears about it when you change them.
 
 Some things are never offered, whatever you set: moving, copying, renaming or deleting files, writing to any file, and changing settings, models or downloads.
 

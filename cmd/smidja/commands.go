@@ -125,11 +125,24 @@ func runFind(c *call) int {
 	}
 	return do(c, req, func(c *call, h shape.Hits) {
 		c.files(h.Files)
-		if len(h.UnknownTags) > 0 {
-			c.say("smidja: the library has no tag %s\n", joinNames(h.UnknownTags))
-			c.code = exitNotFound
-		}
+		c.unknown(h.Unknown)
 	})
+}
+
+// unknown says which terms of the search line made it find nothing: what
+// the library lacks, and values that cannot be read, which are wrong use.
+func (c *call) unknown(u shape.Unknown) {
+	say := func(what string, names []string, code int) {
+		if len(names) > 0 {
+			c.say("smidja: %s %s\n", what, joinNames(names))
+			c.code = code
+		}
+	}
+	say("the library has no tag", u.UnknownTags, exitNotFound)
+	say("the library has no batch", u.UnknownBatches, exitNotFound)
+	say("no such kind of file:", u.UnknownKinds, exitUsage)
+	say("not a colour (write #rrggbb):", u.UnknownColours, exitUsage)
+	say("not a size:", u.UnknownSizes, exitUsage)
 }
 
 func runInfo(c *call) int {

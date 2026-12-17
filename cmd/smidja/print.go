@@ -175,7 +175,7 @@ func (c *call) wrote(cmd string, w shape.Write) {
 	if cmd == instance.CmdTagRm {
 		verb = "taken off"
 	}
-	c.line(fmt.Sprintf("%s: %s %d files", joinNames(w.Tags), verb, w.Files))
+	c.line(fmt.Sprintf("%s: %s %d files, %d changed", joinNames(w.Tags), verb, w.Files, w.Changed))
 }
 
 func showStatus(c *call, s shape.Status) {
