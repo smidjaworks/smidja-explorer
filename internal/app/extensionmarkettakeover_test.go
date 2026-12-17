@@ -11,7 +11,6 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/extensions/market"
 	"reflib/internal/extensions/market/markettest"
-	marketreach "reflib/internal/extensions/market/reach"
 )
 
 // The golden package installed from a file is offered to the mirror that
@@ -119,7 +118,7 @@ func TestAnOlderVersionListedIsNoUpdate(t *testing.T) {
 	older, at := servedSource(t, "own", market.KindStatic)
 	older.Add(markettest.Item, "0.1.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.1.0", markettest.KeyA))
 	older.SetSerial(101)
-	r.m.Use(&marketreach.Client{HTTP: http.DefaultClient}, []market.Source{at})
+	r.m.Use(r.client, []market.Source{at}) // by the sources' clock: their documents expire
 	_, err := r.m.Refresh(tctx, "own")
 	must(t, err)
 	d, err := r.m.Item(tctx, "own", markettest.Item)
