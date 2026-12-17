@@ -18,6 +18,8 @@ export interface GridTileProps {
   ratio?: string;
   /** Format badge, bottom left: GIF, a video length, a page count. */
   badge?: string;
+  /** The file's tags as small Chips on the foot of the picture, beside the badge: one line, clear of the corner's controls, so they take no room under the tile (board 154). Their box has the class ap-tile__tags. */
+  tags?: ComponentChildren;
   /** The medium's group as a MediumBadge, top right: Photo, Art, AI-generated, Screenshot. */
   medium?: string;
   /** Filled when confirmed, dashed when only suggested. Default confirmed. */
@@ -284,16 +286,17 @@ function TileStill({ src, alt, onError }: TileStillProps): JSX.Element {
 
 export interface TileMarksProps extends Pick<
   GridTileProps,
-  "badge" | "stack" | "medium" | "mediumState" | "mediumStateLabel" | "mediumTitle" | "corner" | "action"
+  "badge" | "tags" | "stack" | "medium" | "mediumState" | "mediumStateLabel" | "mediumTitle" | "corner" | "action"
 > {
   /** A flat tile (a kind's icon, a stand-in) shows no medium. */
   flat: boolean;
   cornerShown: boolean;
 }
 
-/** What lies over a tile's picture: the badge, the folded group, the medium and the corner. */
+/** What lies over a tile's picture: the badge and the tags, the folded group, the medium and the corner. */
 function TileMarks({
   badge,
+  tags,
   stack,
   medium,
   mediumState,
@@ -306,7 +309,12 @@ function TileMarks({
 }: TileMarksProps): JSX.Element {
   return (
     <>
-      {badge ? <span class="ap-tile__badge">{badge}</span> : null}
+      {badge || tags ? (
+        <div class="ap-tile__foot">
+          {badge ? <span class="ap-tile__badge">{badge}</span> : null}
+          {tags}
+        </div>
+      ) : null}
       {stack ? <TileStack>{stack}</TileStack> : null}
       {flat ? null : (
         <TileMedium medium={medium} state={mediumState} stateLabel={mediumStateLabel} title={mediumTitle} />

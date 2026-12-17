@@ -43,7 +43,7 @@ body{margin:0}
 </div>
 <div style="display: flex; flex-direction: column; gap: 6px; max-width: 820px; color: var(--mute)">
 <span>Most used in the sidebar: ticked, the kind's tags are among the most used of "Tags in this view". A tag you chose shows first whatever its kind; the medium has its own section.</span>
-<span>Tiles: None draws no tags; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge, every other kind as small chips under the picture.</span>
+<span>Tiles: None draws no tags; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge, every other kind as small chips on the picture.</span>
 <span>Viewer: Suggested too shows the suggestions to answer; Confirmed hides them, and "Review this file" still finds them.</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line)">
@@ -130,9 +130,9 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags on the tiles" style="display: block"></x-import>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
-<sc-for list="{{tileDemo}}" as="t" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="{{t.tone}}" medium="{{t.medium}}" medium-state="{{t.mstate}}" style="display: block"></x-import><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{t.tags}}" as="g" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.Chip" variant="{{g.v}}">{{g.name}}</x-import></sc-for></div></div></sc-for>
+<sc-for list="{{tileDemo}}" as="t" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="{{t.tone}}" medium="{{t.medium}}" medium-state="{{t.mstate}}" tags="{{t.chips}}" style="display: block"></x-import></div></sc-for>
 </div>
-<span style="color: var(--mute)">Here: Character on tiles, confirmed; Artist, suggested too; the medium as its badge. At most two lines of chips, one in Compact (tag-lines, board 154); the rest is "+3" in the tooltip.</span>
+<span style="color: var(--mute)">Here: Character on tiles, confirmed; Artist, suggested too; the medium as its badge. One line of chips on the foot of the picture, so the rows are as close as without tags (board 154); the rest is "+3" in the tooltip.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -205,19 +205,19 @@ const tileDemo = [
   { tone: 'var(--thumb-cool)', medium: 'Art', mstate: 'confirmed', tags: [{ name: 'hatsune miku', v: 'tag' }] },
   { tone: 'var(--thumb-warm)', medium: 'Photo', mstate: 'suggested', tags: [{ name: 'mira cos', v: 'suggested' }] },
   { tone: 'var(--thumb-cool)', medium: '', mstate: '', tags: [{ name: 'raiden shogun', v: 'tag' }, { name: 'xyz', v: 'suggested' }] },
-];
+].map((t) => ({ ...t, chips: window.React && window.AtelierPaper ? t.tags.map((g) => window.React.createElement(window.AtelierPaper.Chip, { key: g.name, variant: g.v }, g.name)) : null }));
 const rules = [
   { n: '1', text: 'Settings › Tags is a section of its own, after Files: one row per kind in the kind order, with Sidebar (all, pinned only, off; phase 4c), Tiles (none, confirmed, suggested too) and Viewer (confirmed, suggested too). Back to the defaults restores today\'s behaviour.' },
   { n: '2', text: 'The sidebar is one flat list (board 89): the tags shown first, whatever their kind, then the most used here from the kinds ticked, 10 rows in all, or nothing (Only my tags). A kind is ticked only by its Settings choice (tagDisplay[kind].sidebar: all, off), from Settings or from Choose tags; there is no second, sidebar-only hide. The medium is never listed nor offered.' },
   { n: '3', text: '"Choose tags" is a Popover from the section\'s menu: find and tick tags to show first, untick them or put them in order (a drag with a drop line, or Ctrl Shift Up and Down), say what follows them, and tick the kinds among the most used. The same choices as Settings, nearer at hand.' },
   { n: '4', text: 'Applies to (any, images, videos) is a SegmentedControl in the tag manager and a submenu of the tag\'s menu; it is one undo step and stops suggestions on the other kind of file.' },
-  { n: '5', text: 'Tiles draw tags as small Chips under the picture (two lines at most, one in Compact: tag-lines, board 154) and the medium as its MediumBadge; the viewer\'s panel hides suggestions of a kind set to Confirmed.' },
+  { n: '5', text: 'Tiles draw tags as small Chips on the foot of the picture (one line, board 154) and the medium as its MediumBadge; the viewer\'s panel hides suggestions of a kind set to Confirmed.' },
   { n: '6', text: 'Every switch and choice takes effect at once and is saved; none is an undo step.' },
 ];
 const agreed = [
   { n: 'Q1', text: 'Variant 2: one control. tagDisplay[kind].sidebar is the one switch; sidebarHiddenKinds goes (ADR 0054).' },
   { n: 'Q2', text: '"Choose tags" pins tags and ticks the kinds, the same switches as Settings, as drawn.' },
-  { n: 'Q3', text: 'Tags on tiles as small chips under the picture, as drawn.' },
+  { n: 'Q3', text: 'Tags on tiles as small chips on the picture, as drawn (first under it; changed 2026-12-17, the rows were too far apart).' },
   { n: 'Q4', text: 'A video-only tag can be added to an image by hand after a question, as drawn.' },
   { n: 'Q5', text: 'The Settings section is called Tags.' },
   { n: 'Q6', text: 'Replaced 2026-12-03 (board 89): the sidebar choice per kind is a tick, among the most used or not; an old All reads as ticked, an old Pinned only or Off as not; meta is not ticked at first.' },

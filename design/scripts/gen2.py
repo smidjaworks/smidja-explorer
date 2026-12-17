@@ -269,7 +269,10 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile--hover .ap-tile__action,.ap-tile--focus .ap-tile__action,.ap-tile:hover .ap-tile__action,.ap-tile:focus-within .ap-tile__action{opacity:1}
 .ap-tile__corner .ap-btn,.ap-tile__corner .ap-btn[aria-pressed=true],.ap-tile__corner .ap-btn--plain:hover{background:$panel;color:$text;box-shadow:0 0 0 1px $line}
 .ap-tile__corner .ap-btn:focus-visible{box-shadow:$ring}
-.ap-tile__badge{position:absolute;left:6px;bottom:6px;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-family:$mono;font-size:11px}
+.ap-tile__foot{position:absolute;left:6px;right:6px;bottom:6px;display:flex;align-items:flex-end;gap:$sone}
+.ap-tile__tags{position:relative;display:flex;flex:1;flex-wrap:wrap;gap:$sone;min-width:0;max-height:$ctlxs;margin-right:calc(2 * $ctlxs + $stwo);overflow:hidden}
+.ap-tile__tags .ap-chip{max-width:100%;background:$panel}
+.ap-tile__badge{flex:none;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-family:$mono;font-size:11px}
 .ap-tile__label{color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:var(--name-leading, 20px)}
 .ap-tile--stack{isolation:isolate}
 .ap-tile--stack .ap-tile__img{overflow:visible}
@@ -779,7 +782,7 @@ button.ap-facebox{cursor:pointer}
 .ap-facebox__label{position:absolute;left:calc(-1 * $strong);top:100%;margin-top:$sone;padding:0 6px;border-radius:4px;background:$panel;color:$text;font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none}
 .ap-facebox--suggested .ap-facebox__label{background:color-mix(in srgb,$accent 80%,transparent);color:$on}
 .ap-dlbutton--md{gap:$stwo;padding:6px 14px 6px 12px;font-size:13px;line-height:20px}
-.ap-film{display:flex;gap:$sone;min-width:0;margin:calc(-1 * $sone);padding:$sone;scroll-padding:$sone;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.ap-film{display:flex;gap:$stwo;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
 .ap-film--centred{justify-content:safe center}
 .ap-film__thumb{flex:0 0 var(--thumb-sm, 54px);padding:0;border:0;border-radius:$rsm;background:none;color:inherit;font:inherit;cursor:pointer}
 .ap-film__thumb .ap-tile{width:100%}
@@ -1298,6 +1301,7 @@ add("GridTile", "Content", 800, [
     ("state", "'default' | 'hover' | 'selected' | 'focus' | 'loading' | 'error' | 'cut' | 'gone'", "`cut`: on the clipboard, waiting for paste. `gone`: the file or folder is no longer there or cannot be reached: in the recycle bin, not found, its drive not connected."),
     ("ratio", "string", "CSS aspect ratio of the image. Default `3 / 4`."),
     ("badge", "string", "Format badge, bottom left: GIF, a video length, a page count."),
+    ("tags", "ReactNode", "The file's tags as small Chips on the foot of the picture, beside the badge (board 154): one line, the space of the corner's two controls kept free at its right, those that do not fit left out and named in the line's tooltip by the screen. They take no room under the tile, so a grid's rows are as close with tags as without."),
     ("medium", "string", "The medium's group as a MediumBadge, top right: `Photo`, `Art`, `AI-generated`, `Screenshot`."),
     ("mediumState", "'confirmed' | 'suggested'", "Filled when confirmed, dashed when only suggested."),
     ("mediumStateLabel", "string", "The state in words, for the badge's tooltip."),
@@ -2283,7 +2287,7 @@ add("Strip", "Content", 150, [
     ("aria-label", "string", "What the strip shows: `Files in this folder`, `Steps of this sequence`."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:520}},h(A.Strip,{'aria-label':'Files in this folder',centred:true,current:2,items:[{tone:'var(--thumb-cool)',height:54,name:'pose-012.png'},{tone:'var(--thumb-warm)',height:54,name:'pose-013.png'},{tone:'var(--thumb-cool)',height:54,name:'pose-014.png'},{tone:'var(--thumb-warm)',height:54,name:'pose-015.png'},{tone:'var(--thumb-cool)',height:54,name:'pose-016.png'}]}),h(A.Strip,{'aria-label':'Steps of this sequence',current:1,items:[{tone:'var(--thumb-warm)',height:54,label:'Sketch',name:'knight-1.png'},{tone:'var(--thumb-cool)',height:54,label:'Lines',name:'knight-2.png'},{tone:'var(--thumb-warm)',height:54,label:'Flats',name:'knight-3.png',suggested:true}]}))""",
     "A row of tiles of one height that scrolls sideways: the viewer's strip of the folder's files, a sequence's strip and its film (board 167). The one shown is chosen and kept in view.",
-    ["Each tile is a button around a GridTile `thumb-sm` (54px) wide, `space-1` apart whatever the Spacing in the grids, as tiles this small need less between them; the strip keeps `space-1` of room around the tiles, reaching out over its panel's padding, so nothing cuts the edge or the focus ring; the one shown is a selected GridTile (the 3px `accent` edge) and `aria-current`, and it is scrolled into view whenever it changes, the strip scrolling and nothing around it.",
+    ["Each tile is a button around a GridTile `thumb-sm` (54px) wide, `space-2` apart; the one shown is a selected GridTile (the 3px `accent` edge) and `aria-current`, and it is scrolled into view whenever it changes, the strip scrolling and nothing around it.",
      "Left and Right from a tile show the one before or after and move the focus with it; their keys stay in the strip, so the viewer's own Left and Right do not run twice. A click shows the tile. Each button is named by the file's name.",
      "The tiles take a caption (a step's role) or a dashed edge (a step only offered) from the screen, through GridTile; the strip draws nothing of its own on them.",
      "`centred` centres a short strip, as the viewer's; a sequence's strip starts at the left.",

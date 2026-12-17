@@ -25,7 +25,7 @@ import * as viewer from "../viewer";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { size, tileWidth, wantsLargeAt } from "../tilesize";
-import { gridGap, nameLine, tagLines, underName } from "../gridspacing";
+import { gridGap, nameLine, underName } from "../gridspacing";
 import {
   Button,
   Chip,
@@ -61,13 +61,13 @@ const STRIP = 4 + 8; // the space above, and the palette's strip while a colour 
 /**
  * A tile's row in the grid: one line more while words are searched, for where each file matched, or a sentence, for
  * the sources that found it (board 86); the palette's strip while a colour is; a line for its size while a size is
- * (board 114); the chips' lines (tag-lines: two, one in Compact) more while the tiles show a kind's tags (board 154). Every term follows a setting or
- * the search, never the rows read: a row read on a scroll would make every row of its section taller.
+ * (board 114). Tags take none: they lie on the picture (board 154). Every term follows a setting or the search, never
+ * the rows read: a row read on a scroll would make every row of its section taller.
  */
 const rowFor = (picture: number): number => {
-  const { line, strip, size: sized, chips } = extraLines();
+  const { line, strip, size: sized } = extraLines();
   const words = lineHeight();
-  return rowOf(picture) + (line ? words : 0) + (strip ? STRIP : 0) + (sized ? words : 0) + (chips ? tagLines() : 0);
+  return rowOf(picture) + (line ? words : 0) + (strip ? STRIP : 0) + (sized ? words : 0);
 };
 
 /** Where a file matched the words searched; nothing while not known or not searched, nor for a sentence, whose sources show as chips (board 86). */
@@ -219,6 +219,8 @@ export function gridSections(
 
 export interface TileTagsProps {
   tags: readonly show.TileTag[];
+  /** On a tile's picture, one line beside its badge; else under a card's words, two lines. */
+  onPicture?: boolean;
 }
 
 /** The chips of the tags hidden below the last line. */
@@ -227,8 +229,8 @@ function cutChips(box: HTMLElement): number {
   return [...box.children].filter((c) => c instanceof HTMLElement && c.offsetTop + c.offsetHeight > limit).length;
 }
 
-/** A file's tags under its tile (board 59): filled when confirmed, dashed when suggested, as many lines as tag-lines; the rest named in the tooltip. */
-export function TileTags({ tags }: TileTagsProps): JSX.Element {
+/** A file's tags on its tile's picture or under its card's words (boards 59, 154): filled when confirmed, dashed when suggested; those past the last line named in the tooltip. */
+export function TileTags({ tags, onPicture = false }: TileTagsProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [cut, setCut] = useState(0);
   // Measured when the chips change or the box is resized, not on every draw of a tile (a scroll draws them all).
@@ -242,7 +244,7 @@ export function TileTags({ tags }: TileTagsProps): JSX.Element {
   const rest = tags.slice(tags.length - cut).map((x) => x.name);
   const title = cut > 0 ? t("tile.tags.more", { count: cut, names: formatList(rest) }) : undefined;
   return (
-    <div class="tile-tags" ref={box} title={title}>
+    <div class={onPicture ? "ap-tile__tags" : "tile-tags"} ref={box} title={title}>
       {tags.map((x) => (
         <Chip key={`${x.id}-${x.suggested}`} variant={x.suggested ? "suggested" : "tag"} truncate title={x.name}>
           {x.name}
@@ -258,16 +260,10 @@ export function tileTagsOf(r: FileRow): show.TileTag[] | null {
   return show.tilesHaveChips(d) ? show.tileTags(r, tagging.tagById, d) : null;
 }
 
-/** A file's tile with its tags under it, while it has tags the tiles show. */
-function withTags(tile: JSX.Element, r: FileRow | undefined): JSX.Element {
-  const tags = r ? tileTagsOf(r) : null;
-  if (!tags || tags.length === 0) return tile;
-  return (
-    <div class="tile-tagged">
-      {tile}
-      <TileTags tags={tags} />
-    </div>
-  );
+/** The tags of a file's tile, for its picture's foot; nothing without one to show, so the tile draws no empty box. */
+function tagsOnTile(r: FileRow): { tags?: JSX.Element } {
+  const tags = tileTagsOf(r);
+  return tags && tags.length > 0 ? { tags: <TileTags tags={tags} onPicture /> } : {};
 }
 
 /** One entry of the grid: a folder tile or a file tile, with the name field over it while it is renamed. */
@@ -281,10 +277,7 @@ export function GridCell({
 }: CellProps): JSX.Element {
   const tile =
     typeof item === "number" ? (
-      withTags(
-        <FileTile id={item} selected={selected} editing={editing} cut={cut} gone={gone} cursor={cursor} />,
-        row(item),
-      )
+      <FileTile id={item} selected={selected} editing={editing} cut={cut} gone={gone} cursor={cursor} />
     ) : (
       <FolderTile
         name={editing ? "" : item.name}
@@ -324,6 +317,8 @@ export interface Heart {
   corner: JSX.Element;
   cornerShown: boolean;
   action?: JSX.Element;
+  /** The file's tags, at the left of the same foot (board 154). */
+  tags?: JSX.Element;
 }
 
 /** The heart and Find similar of a file's tile; the open folder is the scope's. */
@@ -354,6 +349,7 @@ export function heartOf(id: number): Heart {
 
 export interface PictureTileProps {
   row: FileRow;
+  /** What lies on the picture's foot: the heart, Find similar and the tags. */
   heart: Heart;
   /** Where the file matched the words searched. */
   label: JSX.Element | undefined;
@@ -522,7 +518,7 @@ export function FileTile({
   if (!r) return <GridTile state="loading" height={height} />;
   const { state, reason } = lookOf(r, { selected, cut, gone });
   const named: { name?: string; label?: JSX.Element } = editing || bare ? {} : { name: r.name, ...caption(r) };
-  const heart = controlsOf(r);
+  const heart = { ...controlsOf(r), ...(bare ? {} : tagsOnTile(r)) };
   if (r.thumbFailed && !hasNoPreview(r) && state === "default") {
     return (
       <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} {...heart} />
@@ -531,7 +527,17 @@ export function FileTile({
   const why = reason === undefined ? {} : { reason };
   const src = hasNoPreview(r) ? undefined : pictureUrl(r, failedPictures.value, wantsLargeAt(height));
   if (src !== undefined) {
-    const tile = { row: r, heart, label: named.label, src, state, reason, height, named: !editing && !bare, cursor };
+    const tile = {
+      row: r,
+      heart,
+      label: named.label,
+      src,
+      state,
+      reason,
+      height,
+      named: !editing && !bare,
+      cursor,
+    };
     return <PictureTile {...tile} />;
   }
   const icon = iconUrl(r, iconWidth(height) * screenRatio.value, failedPictures.value);
