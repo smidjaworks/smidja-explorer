@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import * as groups from "../filegroups";
-import { partText } from "../grouptext";
+import { partShort } from "../grouptext";
 import { formatNumber, t } from "../i18n";
 import * as meta from "../metadata";
 import { Disclosure, SidebarRow } from "../ui";
@@ -27,17 +27,19 @@ export function ViewerGroup({ id }: ViewerGroupProps): JSX.Element | null {
       onToggle={(open) => meta.setOpen("group", open)}
       summary={formatNumber(group.files.length)}
     >
-      {group.files.map((f) => (
-        <SidebarRow
-          key={f.id}
-          icon={f.kind === "video" ? "film" : f.kind === "image" ? "image" : "file"}
-          label={f.name}
-          note={partText(f)}
-          current={f.id === id}
-          title={f.name}
-          {...(f.id === id ? {} : { onClick: () => void groups.openFile(f.id) })}
-        />
-      ))}
+      <div>
+        {group.files.map((f) => (
+          <SidebarRow
+            key={f.id}
+            icon={f.kind === "video" ? "film" : f.kind === "image" ? "image" : "file"}
+            label={f.name}
+            count={partShort(f)}
+            current={f.id === id}
+            title={f.name}
+            {...(f.id === id ? {} : { onClick: () => void groups.openFile(f.id) })}
+          />
+        ))}
+      </div>
       <div class="viewer__actions">
         <GroupActions lead={group.lead} />
       </div>

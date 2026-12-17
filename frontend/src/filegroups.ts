@@ -9,6 +9,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as boot from "./boot";
 import { takesImport } from "./folderimport";
+import { live } from "./live";
 import { fileRead } from "./fileread";
 import { latest } from "./latest";
 import * as problem from "./problem";
@@ -126,6 +127,8 @@ export function listen(): () => void {
   const stops = [api.onFilesReset(() => void reader.again()), api.onDirsChanged(() => void reader.again())];
   return () => stops.forEach((stop) => stop());
 }
+
+live("filegroups", { listen, readAgain: () => void reader.again() });
 
 // ---- by hand ----
 

@@ -1,10 +1,11 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"net/http"
-	"os"
 	"slices"
 
 	"reflib/internal/api"
@@ -29,12 +30,13 @@ func (k *Core) serveSubtitle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not a subtitle file", http.StatusUnsupportedMediaType)
 		return
 	}
-	data, err := readSubtitle(path)
-	if errors.Is(err, os.ErrNotExist) {
+	data, err := readSubtitle(k.Browsing(r.Context()), k.Files, path)
+	if errors.Is(err, fs.ErrNotExist) {
 		http.NotFound(w, r)
 		return
 	}
 	if err != nil {
+		logger.Error("read the subtitles", "path", path, "err", err)
 		http.Error(w, "the file cannot be read", http.StatusServiceUnavailable)
 		return
 	}
@@ -58,8 +60,8 @@ func (k *Core) serveSubtitle(w http.ResponseWriter, r *http.Request) {
 }
 
 // readSubtitle reads a file no larger than a subtitle file is.
-func readSubtitle(path string) ([]byte, error) {
-	f, err := os.Open(path)
+func readSubtitle(ctx context.Context, files c.Files, path string) ([]byte, error) {
+	f, err := files.Open(ctx, path)
 	if err != nil {
 		return nil, err
 	}

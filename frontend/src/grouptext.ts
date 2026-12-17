@@ -24,6 +24,10 @@ export function partName(label: string): string {
   return [languageOf(label) === "" ? first : formatLanguageName(first), ...rest].join(" ");
 }
 
+/** What a file of a group is, as short as a row has room for: "Shown", "English", "Metadata". */
+export const partShort = (f: GroupFile): string =>
+  f.role === "subtitle" && f.label !== "" ? partName(f.label) : t(`group.role.${f.role}`);
+
 /** What a file of a group is, in words: "Shown", "Subtitles, English". */
 export function partText(f: GroupFile): string {
   if (f.role !== "subtitle" || f.label === "") return t(`group.role.${f.role}`);

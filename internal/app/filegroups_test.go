@@ -65,6 +65,13 @@ func (r *groupRig) tiles() []string {
 	return out
 }
 
+// rescan lists the folder as it is on disk now.
+func (r *groupRig) rescan() {
+	r.t.Helper()
+	_, err := r.core.Scan.ScanDir(tctx, r.root)
+	must(r.t, err)
+}
+
 func (r *groupRig) id(name string) int64 {
 	r.t.Helper()
 	rows, err := r.core.RowsIn(tctx, r.root)
@@ -124,8 +131,7 @@ func TestADeletedFilmCountsOnlyWhatTheWindowLists(t *testing.T) {
 	allowDelete(t, r.core, true)
 	meta := "film.mp4" + c.AppMetaSuffix
 	putFiles(t, r.root, map[string]string{meta: "{}"})
-	_, err := browse.NewNavService(r.core.Browser).Open(tctx, r.root)
-	must(t, err)
+	r.rescan()
 	mark := r.rows(r.dir)[0].Group
 	if mark == nil || mark.Files != 4 {
 		t.Fatalf("mark: %+v", mark)
@@ -233,8 +239,7 @@ func TestASubtitleIsServedAsWebVTT(t *testing.T) {
 		"film.mp4":    "film",
 		"notes.srt":   "nothing",
 	})
-	_, err := browse.NewNavService(r.core.Browser).Open(tctx, r.root)
-	must(t, err)
+	r.rescan()
 	h := r.core.Routes(http.NotFoundHandler())
 	get := func(name string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()

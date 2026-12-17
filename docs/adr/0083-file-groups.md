@@ -1,6 +1,6 @@
 # 0083: File groups: several files shown and handled as one
 
-Status: Accepted (asked for by the owner on 2026-12-16: "this should be generic, not just for videos; videos are one of the adapters"; boards 257 and 258 agreed 2026-12-17). §1 to §4 are built; §5 is open.
+Status: Accepted (asked for by the owner on 2026-12-16: "this should be generic, not just for videos; videos are one of the adapters"; boards 257 and 258 agreed 2026-12-17). All of it is built.
 
 ## Context
 
@@ -70,7 +70,10 @@ It reads no file, so the same code serves the library, a folder outside it and a
 
 ### 5. Subtitles while a video plays
 
-- The viewer offers the group's subtitles by label, and Off. `/subtitle/<file id>` gives the file as WebVTT, converted in Go: text that is not UTF-8 is decoded first, and `.ass` keeps its words and loses its styling.
+- The viewer offers the group's subtitles by language, and Off; a file whose name says no language is called by its name. C turns them off and on. The language chosen is kept (`subtitleLanguage`, `subtitlesOff`): the next film starts with it, the first one with the app's own.
+- `/subtitle/<file id>` gives the file as WebVTT, converted in Go (`internal/subtitles`): `.ass` keeps its words and loses its styling, as does the markup in an `.srt`. Text that is not Unicode is decoded by the language in the file's name, then by its letters.
+- The web engine times the words and the app draws them, so they stand above the player's bar in full screen and look the same on every system.
+- Files in this group is a part of the viewer's panel, for every group.
 - Subtitles inside an MKV are not read.
 
 ## Limits

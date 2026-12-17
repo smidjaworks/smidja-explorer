@@ -800,7 +800,7 @@ textarea {
 }
 
 .viewer__words > span {
-  padding: var(--space-05, 2px) var(--space-2);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--panel);
   color: var(--text);

@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1380px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: 2026-12-16: enable to view video with srts as one file, not as multiple; group some files into one in our app, generic, videos are one of the adapters; build all features -->
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-16: a film with its subtitles, a raw with its JPEG, or files picked by hand (ADR 0083), agreed" style="display: flex">Proposed</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-16: a film with its subtitles, a raw with its JPEG, or files picked by hand (ADR 0083), built 2026-12-17" style="display: flex">Agreed and built</x-import>
 </div>
 
 <div style="display: flex; gap: 12px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 0 0 1500px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Now: five files</span>
@@ -49,10 +49,11 @@ body{margin:0}
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 What you do to one is done to all of them, and the questions say so</span>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; "><x-import component-from-global-scope="AtelierPaper.Dialog" title="Delete 3 files?" confirm="Delete" cancel="Cancel" style="display: block">harbour_film.mp4 and the 2 files grouped with it go to the recycle bin.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Rename harbour_film.mp4" confirm="Rename" cancel="Cancel" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Harbour 1962.mp4" style="display: block"></x-import>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="New name" value="Harbour 1962.mp4" style="display: block"></x-import>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Also renamed: harbour_film.en.srt to Harbour 1962.en.srt, harbour_film.cs.srt to Harbour 1962.cs.srt.</span>
 </div>
-</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo" style="display: block">Renamed to "Harbour 1962.mp4", and 2 files grouped with it</x-import>
+</div>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Toast" action="Undo" style="display: block">3 files moved to Films.</x-import>
 </div>
@@ -66,9 +67,9 @@ body{margin:0}
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Settings, Files: what is grouped by itself</span>
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="Subtitles with their video" hint="film.srt and film.en.srt with film.mp4." control="{{v6}}" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Metadata files with their picture" hint="The .xmp and .reflib.json files that go with a picture already." control="{{v7}}" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Camera raw with its JPEG" hint="DSC_0142.nef with DSC_0142.jpg. Off, as some keep them apart on purpose." control="{{v8}}" style="display: block"></x-import>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">View in the toolbar gets Groups as one tile, beside Sequences as one tile: off, every file has its own tile and nothing else changes.</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Metadata files with their picture" hint="picture.jpg.xmp with picture.jpg. Off, they still go with it." control="{{v7}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Camera raw with its JPEG" hint="DSC_0142.nef with DSC_0142.jpg. Off at first, as some keep them apart." control="{{v8}}" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">View options in the toolbar has Groups as one tile, beside Sequences as one tile: off, every file has its own tile and nothing else changes.</span>
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> Found by the names alone, in one folder, so it is right at once and never waits in Review. With film.mp4 and film.mkv both there, film.srt belongs to neither.</span>
@@ -104,7 +105,7 @@ v1: el("Button", {"size": "xs", "icon": "layers", "aria-label": "3 files in this
 v2: el("Button", {"size": "xs", "icon": "layers", "aria-label": "2 files in this group", "title": "2 files in this group"}, "2"),
 v3: ["poster_final.png", "poster_final.psd", "poster_fonts.txt", "poster_notes.txt"],
 v4: [{"key": "n", "label": "Name"}, {"key": "r", "label": "What it is", "width": "160px"}, {"key": "s", "label": "Size", "width": "90px", "align": "end", "mono": true}],
-v5: [{"key": "a", "cells": ["harbour_film.mp4", "Video, shown", "1.2 GB"]}, {"key": "b", "cells": ["harbour_film.en.srt", "Subtitles, English", "84 kB"]}, {"key": "d", "cells": ["harbour_film.cs.srt", "Subtitles, Czech", "88 kB"]}],
+v5: [{"key": "a", "cells": ["harbour_film.mp4", "Shown", "1.2 GB"]}, {"key": "b", "cells": ["harbour_film.en.srt", "Subtitles, English", "84 kB"]}, {"key": "d", "cells": ["harbour_film.cs.srt", "Subtitles, Czech", "88 kB"]}],
 v6: el("Switch", {"defaultChecked": true, "aria-label": "Subtitles with their video"}),
 v7: el("Switch", {"defaultChecked": true, "aria-label": "Metadata files with their picture"}),
 v8: el("Switch", {"defaultChecked": false, "aria-label": "Camera raw with its JPEG"}),

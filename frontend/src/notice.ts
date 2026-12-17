@@ -34,6 +34,12 @@ export interface Renamed {
   also?: number;
 }
 
+/** Subtitles that cannot be read (board 258), by their words in the menu. */
+export interface SubtitlesFailed {
+  kind: "subtitlesFailed";
+  name: string;
+}
+
 /** Files marked NSFW, or the marks taken off (board 232): how many; how many stay so by the folder they lie in, and one such folder; and whether such files are hidden now. */
 export interface NsfwFiles {
   kind: "nsfwFiles";
@@ -513,6 +519,7 @@ export type Notice =
   | Counted
   | MissingKept
   | Renamed
+  | SubtitlesFailed
   | Transferred
   | CopiedUp
   | Imported

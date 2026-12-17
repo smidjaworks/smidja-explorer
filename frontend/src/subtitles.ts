@@ -34,7 +34,9 @@ export const list = computed<readonly Subtitle[]>(() => {
   if (!group || groups.shown.value?.file !== group.lead) return [];
   const files = group.files.filter((f) => f.id !== group.lead && READ.test(f.name));
   const all = files.map(subtitleOf);
-  return all.map((s, i) => (all.filter((x) => x.label === s.label).length > 1 ? { ...s, label: files[i]?.name ?? "" } : s));
+  return all.map((s, i) =>
+    all.filter((x) => x.label === s.label).length > 1 ? { ...s, label: files[i]?.name ?? "" } : s,
+  );
 });
 
 /** What was chosen for the film shown, 0 for Off; by its file, so the next film starts anew. */
@@ -48,8 +50,7 @@ function inLanguage(lang: string): Subtitle | undefined {
 }
 
 /** The one to start with: in the language chosen last, else none; before any was chosen, in the app's. */
-const preferred = (): Subtitle | undefined =>
-  inLanguage(boot.info.value?.settings?.subtitleLanguage || language.value);
+const preferred = (): Subtitle | undefined => inLanguage(boot.info.value?.settings?.subtitleLanguage || language.value);
 
 /** The subtitles shown now; undefined for Off. */
 export const current = computed<Subtitle | undefined>(() => {

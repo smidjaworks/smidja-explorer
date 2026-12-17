@@ -17,8 +17,8 @@ type PartColumn = "name" | "what" | "size";
 
 const columns = (): readonly TableColumn<PartColumn>[] => [
   { key: "name", label: t("group.col.name") },
-  { key: "what", label: t("group.col.what"), width: "max-content" },
-  { key: "size", label: t("group.col.size"), width: "max-content", align: "end", mono: true },
+  { key: "what", label: t("group.col.what"), width: "var(--column-xs)" },
+  { key: "size", label: t("group.col.size"), width: "var(--column-short)", align: "end", mono: true },
 ];
 
 const drawPart = (f: api.GroupFile): TableRow => ({

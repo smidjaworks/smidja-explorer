@@ -622,6 +622,7 @@ function otherSentence(told: OtherTold): Said {
   if (told.kind === "lookalikes") return lookalikesSentence(told);
   if (told.kind === "sequencesLooked") return lookedSentence(told);
   if (told.kind === "resumed") return say("toast.resumed", { name: told.name });
+  if (told.kind === "subtitlesFailed") return say("toast.subtitlesFailed", { name: told.name });
   if (told.kind === "runningNow") return say("toast.runningNow", { time: time(told.untilMs) });
   return say(told.made ? "toast.taggerMade" : "toast.taggerKept", { name: told.name });
 }

@@ -103,7 +103,7 @@ def folded():
 
 def opened():
     cols = [{"key": "n", "label": "Name"}, {"key": "r", "label": "What it is", "width": "160px"}, {"key": "s", "label": "Size", "width": "90px", "align": "end", "mono": True}]
-    rows = [{"key": "a", "cells": ["harbour_film.mp4", "Video, shown", "1.2 GB"]}, {"key": "b", "cells": ["harbour_film.en.srt", "Subtitles, English", "84 kB"]}, {"key": "d", "cells": ["harbour_film.cs.srt", "Subtitles, Czech", "88 kB"]}]
+    rows = [{"key": "a", "cells": ["harbour_film.mp4", "Shown", "1.2 GB"]}, {"key": "b", "cells": ["harbour_film.en.srt", "Subtitles, English", "84 kB"]}, {"key": "d", "cells": ["harbour_film.cs.srt", "Subtitles, Czech", "88 kB"]}]
     return panel(cap("3 The files of a group, from the number on its tile") + c("Table", st="display: flex", aria_label="Files in this group", columns=cols, rows=rows) +
                  row(btn("Show in Explorer", size="sm") + btn("Ungroup", size="sm")) + small("A popover at the tile. A double click opens the file with its own program."))
 
@@ -117,7 +117,7 @@ def by_hand():
 
 def operations():
     dele = c("Dialog", "harbour_film.mp4 and the 2 files grouped with it go to the recycle bin.", title="Delete 3 files?", confirm="Delete", cancel="Cancel")
-    ren = c("Dialog", div(c("Field", st="display: block", label="Name", value="Harbour 1962.mp4") + small("Also renamed: harbour_film.en.srt to Harbour 1962.en.srt, harbour_film.cs.srt to Harbour 1962.cs.srt."), "display: flex; flex-direction: column; gap: 8px"), title="Rename harbour_film.mp4", confirm="Rename", cancel="Cancel")
+    ren = panel(div(c("Field", st="display: block", label="New name", value="Harbour 1962.mp4") + small("Also renamed: harbour_film.en.srt to Harbour 1962.en.srt, harbour_film.cs.srt to Harbour 1962.cs.srt."), "display: flex; flex-direction: column; gap: 8px") + c("Toast", 'Renamed to "Harbour 1962.mp4", and 2 files grouped with it', st="display: block", action="Undo"))
     return panel(cap("5 What you do to one is done to all of them, and the questions say so") + grid(dele + ren, 2, 12) + c("Toast", "3 files moved to Films.", st="display: block", action="Undo"))
 
 
@@ -125,9 +125,9 @@ def switches():
     sw = lambda t, h, on: c("SettingRow", title=t, hint=h, control=el("Switch", default_checked=on, aria_label=t))
     return panel(cap("6 Settings, Files: what is grouped by itself") +
                  sw("Subtitles with their video", "film.srt and film.en.srt with film.mp4.", True) +
-                 sw("Metadata files with their picture", "The .xmp and .reflib.json files that go with a picture already.", True) +
-                 sw("Camera raw with its JPEG", "DSC_0142.nef with DSC_0142.jpg. Off, as some keep them apart on purpose.", False) +
-                 small("View in the toolbar gets Groups as one tile, beside Sequences as one tile: off, every file has its own tile and nothing else changes."))
+                 sw("Metadata files with their picture", "picture.jpg.xmp with picture.jpg. Off, they still go with it.", True) +
+                 sw("Camera raw with its JPEG", "DSC_0142.nef with DSC_0142.jpg. Off at first, as some keep them apart.", False) +
+                 small("View options in the toolbar has Groups as one tile, beside Sequences as one tile: off, every file has its own tile and nothing else changes."))
 
 
 def groups_body():
@@ -151,7 +151,7 @@ def groups_body():
 def in_group(current):
     def one(n, what):
         return c("SidebarRow", st="display: block", icon="file" if "srt" in n else "film", label=n, count=what, pressed=True if n == current else None)
-    return (one("harbour_film.mp4", "shown") + one("harbour_film.en.srt", "English") + one("harbour_film.cs.srt", "Czech") + row(btn("Show in Explorer", size="sm") + btn("Ungroup", size="sm"), st="padding-top: 8px"))
+    return (one("harbour_film.mp4", "Shown") + one("harbour_film.en.srt", "English") + one("harbour_film.cs.srt", "Czech") + row(btn("Show in Explorer", size="sm") + btn("Ungroup", size="sm"), st="padding-top: 8px"))
 
 
 def subtitled():
@@ -179,9 +179,9 @@ def subtitles_body():
 
 
 def write(out):
-    board(out, "UiVideoPlayer", "The viewer plays videos", 1180, OWNER, "2026-12-16: playing a video in the viewer (ADR 0082 §2), agreed and built 2026-12-17", player_body)
-    board(out, "UiFileGroups", "File groups: several files shown and handled as one", 1380, OWNER, "2026-12-16: a film with its subtitles, a raw with its JPEG, or files picked by hand (ADR 0083), agreed", groups_body)
-    board(out, "UiVideoSubtitles", "A group in the viewer, and a film's subtitles", 960, OWNER, "2026-12-16: the subtitles of a film's group while it plays (ADR 0083 §5), agreed", subtitles_body)
+    board(out, "UiVideoPlayer", "The viewer plays videos", 1180, OWNER, "2026-12-16: playing a video in the viewer (ADR 0082 §2), built 2026-12-17", player_body, tone="ok", state="Agreed and built")
+    board(out, "UiFileGroups", "File groups: several files shown and handled as one", 1380, OWNER, "2026-12-16: a film with its subtitles, a raw with its JPEG, or files picked by hand (ADR 0083), built 2026-12-17", groups_body, tone="ok", state="Agreed and built")
+    board(out, "UiVideoSubtitles", "A group in the viewer, and a film's subtitles", 960, OWNER, "2026-12-16: the subtitles of a film's group while it plays (ADR 0083 §5), built 2026-12-17", subtitles_body, tone="ok", state="Agreed and built")
 
 
 if __name__ == "__main__":
