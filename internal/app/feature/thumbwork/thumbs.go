@@ -106,6 +106,11 @@ type Thumbs struct {
 	// after Stored: the match of a new file against the missing files runs
 	// there (ADR 0043). nil tells no one.
 	Probed func(ctx context.Context, id c.FileID)
+	// Shown is told of each normal thumbnail made because the screen asked,
+	// and not the backlog as well: its version and when it was asked for. It
+	// runs after those who wait have their answer. nil tells no one. Set it
+	// before the first thumbnail is made.
+	Shown func(ctx context.Context, id c.FileID, version string, asked time.Time)
 	// Coloured is handed each normal thumbnail stored, to make the file's
 	// palette from (ADR 0057), before Stored. nil makes none. Set it
 	// before the first thumbnail is made.
@@ -144,6 +149,9 @@ type thumbCall struct {
 	done chan struct{}
 	data []byte
 	err  error
+	// queued says the backlog waits for it too. Guarded by Thumbs.mu, and
+	// final once the call is no longer in making.
+	queued bool
 }
 
 func NewThumbs(store c.ThumbStore, maker ThumbMaker, probes ProbeStore, files c.Files) *Thumbs {
@@ -281,9 +289,14 @@ func (t *Thumbs) Close() {
 // with ctx, so the app's end halting the backlog ends the thumbnail it
 // waits on. Close ends it either way.
 func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, detach bool) ([]byte, error) {
-	call, mine := t.join(key)
+	asked := time.Now()
+	call, mine := t.join(key, !detach)
 	if mine {
-		run := func(life context.Context) { t.run(base.SameActor(life, ctx), key, call, path, probe) }
+		run := func(life context.Context) {
+			life = base.SameActor(life, ctx)
+			t.run(life, key, call, path, probe)
+			t.shown(life, key, call, asked)
+		}
 		start := t.runs.Do // on the caller's goroutine, which waits for it anyway
 		if detach {
 			start = t.runs.Go
@@ -308,8 +321,8 @@ func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, de
 
 // join returns the call that makes key, starting one when none is running;
 // mine says the caller has to run it. For a refused file it is a call
-// already done with the worker's answer.
-func (t *Thumbs) join(key thumbKey) (call *thumbCall, mine bool) {
+// already done with the worker's answer. queued says the backlog asks.
+func (t *Thumbs) join(key thumbKey, queued bool) (call *thumbCall, mine bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if err, ok := t.refused[key]; ok {
@@ -318,9 +331,10 @@ func (t *Thumbs) join(key thumbKey) (call *thumbCall, mine bool) {
 		return &thumbCall{done: done, err: err}, false
 	}
 	if call, ok := t.making[key]; ok {
+		call.queued = call.queued || queued
 		return call, false
 	}
-	call = &thumbCall{done: make(chan struct{})}
+	call = &thumbCall{done: make(chan struct{}), queued: queued}
 	t.making[key] = call
 	return call, true
 }
@@ -390,6 +404,20 @@ func (t *Thumbs) finish(ctx context.Context, key thumbKey, call *thumbCall, path
 	}
 	t.mu.Unlock()
 	close(call.done)
+}
+
+// shown tells Shown of a call the screen started, once it has ended well.
+// One the backlog joined is the backlog's to tell of.
+func (t *Thumbs) shown(ctx context.Context, key thumbKey, call *thumbCall, asked time.Time) {
+	if t.Shown == nil || key.size != c.ThumbNormal || call.err != nil {
+		return
+	}
+	t.mu.Lock()
+	queued := call.queued
+	t.mu.Unlock()
+	if !queued {
+		t.Shown(ctx, key.id, key.version, asked)
+	}
 }
 
 // make asks the worker for one thumbnail, with the probe when probe is
