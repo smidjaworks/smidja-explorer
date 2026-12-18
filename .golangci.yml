@@ -70,6 +70,8 @@ linters:
           msg: "The app never deletes a file for good: a file of the owner's goes through Files.Trash (ADR 0033)."
         - pattern: SHEmptyRecycleBin|SHFileOperation
           msg: "The app never empties the recycle bin and moves files to it only in internal/platform (ADR 0033)."
+        - pattern: ^contracts\.SetNamesFoldCase$
+          msg: "The name rule is the platform's: internal/platform sets it once from its package init, and tests to check both rules (ADR 0011)."
     depguard:
       rules:
         # Windows' own calls stay in the Windows package; the code every

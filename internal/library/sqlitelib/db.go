@@ -8,6 +8,8 @@
 //     and a down script. They are compiled into the app and applied by Open.
 //   - models.go holds one struct per table and the conversions to and from
 //     the contracts types. Nothing outside this package sees a model.
+//   - namerule.go makes the keys of names and paths again when the library
+//     is opened under the other name rule than it was made by (ADR 0011).
 //   - nsfw.go has the marks NSFW and the one condition every query that
 //     takes a c.NsfwChoice puts them in (ADR 0079).
 //   - the other files implement one part of contracts.Library each.
@@ -21,6 +23,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"slices"
 	"sync"
 	"time"
@@ -51,11 +54,15 @@ type Library struct {
 var _ c.Library = (*Library)(nil)
 
 // Open opens the library file, creating it and its folder if needed, and
-// brings its schema up to date.
+// brings its schema up to date; keys made by the other name rule are made
+// again (namerule.go).
 func Open(ctx context.Context, path string) (*Library, error) {
 	db, err := sqlitedb.Open(ctx, path, Schema)
 	if err != nil {
 		return nil, err
+	}
+	if err := keepNameRule(ctx, db, c.NamesFoldCase()); err != nil {
+		return nil, errors.Join(fmt.Errorf("make the library's keys for the name rule: %w", err), sqlitedb.Close(db))
 	}
 	return &Library{db: db, path: path, clock: time.Now, visible: map[c.FileID]int{}}, nil
 }

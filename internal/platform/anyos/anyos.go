@@ -23,6 +23,9 @@ type System struct {
 	Files    contracts.Files
 	Desktop  contracts.Desktop
 	Marks    Marks
+	// NamesFoldCase is the system's name rule: whether two file names that
+	// differ only in case are one name (contracts.SetNamesFoldCase).
+	NamesFoldCase bool
 }
 
 // AppFolder is the name of the app's folder inside the system's data folder.

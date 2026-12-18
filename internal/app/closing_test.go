@@ -268,7 +268,7 @@ func TestShowWhatFailedOpensTheWindowOnTheQueueOnceBooted(t *testing.T) {
 	if !slices.Equal(info.Requests, []string{api.ShowQueue}) {
 		t.Fatalf("Boot: %v", info.Requests)
 	}
-	if info.PathSep != string(filepath.Separator) || info.NamesFoldCase != c.NamesFoldCase {
+	if info.PathSep != string(filepath.Separator) || info.NamesFoldCase != c.NamesFoldCase() {
 		t.Fatalf("Boot's path rule: %q, fold %v", info.PathSep, info.NamesFoldCase)
 	}
 	if info.System != "linux" {

@@ -16,9 +16,11 @@
 // is nsfw.go (ADR 0079).
 //
 // How two file or folder names, or two paths, compare is files.go alone:
-// NameKey, PathKey, Within, SameName and SamePath, without regard to case
-// as Windows has it. No other package folds a file name or a path itself,
-// so another system changes only these.
+// NameKey, PathKey, Within, SameName and SamePath, by the name rule: without
+// regard to case as Windows has it, with case as Linux has it. The rule is
+// the platform's, set once by internal/platform from its package init
+// (SetNamesFoldCase); a program that never imports it folds case. No other
+// package folds a file name or a path itself (ADR 0011).
 //
 // The wide stores are cut into the parts their readers take (FileLookup of
 // FileStore; TagNames and TagAnswers of TagStore), and the machine as well:

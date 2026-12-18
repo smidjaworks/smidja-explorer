@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -185,27 +186,66 @@ func CleanDirPath(path string) string {
 	return path
 }
 
-// NameKey is what two spellings of one file or folder name share, as
-// Windows compares them: the name without regard to case. Every *_key
-// column of the library is made by it, and the SQL function fold is it.
-func NameKey(name string) string { return strings.ToLower(name) }
+// The name rule: how two file or folder names compare on the system the app
+// runs on. Windows folds case ("a.jpg" and "A.jpg" are one name); Linux
+// compares with case (they are two). The rule is the platform's:
+// internal/platform sets it once from its package init, before main runs
+// and so before anything keys a name, and nothing else may (the linter
+// keeps SetNamesFoldCase to internal/platform and the tests). A program
+// that never imports internal/platform, as the tests of most packages, has
+// Windows's rule, the one every library was made with until the Linux port.
+// The library records the rule its keys were made by and makes them again
+// when it is opened under the other (ADR 0011).
+var namesWithCase atomic.Bool // false: names fold case, Windows's rule
 
-// NamesFoldCase says that NameKey folds case: two names that differ only in
-// case are one name. The UI takes it at boot (api.BootInfo) and compares
-// names and paths by it; the Linux port will make it the platform's rule.
-const NamesFoldCase = true
+// SetNamesFoldCase sets the name rule: fold true for Windows's, false for
+// names that compare with case. internal/platform calls it once, from its
+// package init; a test calls it to check both rules and defers the restore
+// it returns. Nothing calls it while the app runs.
+func SetNamesFoldCase(fold bool) (restore func()) {
+	was := namesWithCase.Swap(!fold)
+	return func() { namesWithCase.Store(was) }
+}
 
-// PathKey is what two spellings of one folder path share: CleanDirPath,
-// without regard to case.
-func PathKey(path string) string { return NameKey(CleanDirPath(path)) }
+// NamesFoldCase says whether NameKey folds case: two names that differ only
+// in case are one name. The UI takes it at boot (api.BootInfo) and compares
+// names and paths by it.
+func NamesFoldCase() bool { return !namesWithCase.Load() }
 
-// SameName says whether a and b spell one file or folder name: the rule of
-// NameKey, without regard to case. It compares by strings.EqualFold, whose
-// simple folding also matches the few letters lower-casing leaves apart
-// (long s and s, final and plain sigma); every other name it decides as
-// NameKey equality does. The rule that names compare without case lives
-// here, in NameKey, PathKey, Within and these two, and nowhere else.
-func SameName(a, b string) bool { return strings.EqualFold(a, b) }
+// NameKey is what two spellings of one file or folder name share, by the
+// name rule: the name without regard to case where names fold case, the
+// name as it is where they do not. Every *_key column of the library made of
+// a name or a path is made by it, and the SQL function fold is it.
+func NameKey(name string) string { return NameKeyBy(NamesFoldCase(), name) }
+
+// PathKey is what two spellings of one folder path share: CleanDirPath, by
+// the name rule.
+func PathKey(path string) string { return PathKeyBy(NamesFoldCase(), path) }
+
+// NameKeyBy is NameKey under the rule given, not the system's: the library
+// makes its keys again by it when it is opened under the other rule.
+func NameKeyBy(fold bool, name string) string {
+	if !fold {
+		return name
+	}
+	return strings.ToLower(name)
+}
+
+// PathKeyBy is PathKey under the rule given, as NameKeyBy.
+func PathKeyBy(fold bool, path string) string { return NameKeyBy(fold, CleanDirPath(path)) }
+
+// SameName says whether a and b spell one file or folder name, by the name
+// rule. Where names fold case it compares by strings.EqualFold, whose simple
+// folding also matches the few letters lower-casing leaves apart (long s and
+// s, final and plain sigma); every other name it decides as NameKey
+// equality does. The name rule lives here, in NameKey, PathKey, Within and
+// these two, and nowhere else.
+func SameName(a, b string) bool {
+	if namesWithCase.Load() {
+		return a == b
+	}
+	return strings.EqualFold(a, b)
+}
 
 // SamePath says whether a and b spell one path as written, by the rule of
 // SameName. Neither is cleaned: clean them first where they may not be,
@@ -245,11 +285,29 @@ func LibraryPath(roots []Dir, path string) string {
 	if !ok {
 		return filepath.Base(path)
 	}
-	rel, err := filepath.Rel(root.Path, path)
-	if err != nil || rel == "." {
+	rel := elementsBelow(root.Path, path)
+	if len(rel) == 0 {
 		return root.Name
 	}
-	return root.Name + "/" + filepath.ToSlash(rel)
+	return root.Name + "/" + strings.Join(rel, "/")
+}
+
+// elementsBelow is the names of path below root, which path is Within:
+// counted by elements, not compared again, so a root spelt in another case
+// than the path, where names fold case, is cut off as well.
+func elementsBelow(root, path string) []string {
+	p, r := elements(path), elements(root)
+	if len(r) >= len(p) {
+		return nil
+	}
+	return p[len(r):]
+}
+
+// elements is the names of a path after its volume, the empty ones left out.
+func elements(path string) []string {
+	path = filepath.Clean(path)
+	rest := path[len(filepath.VolumeName(path)):]
+	return strings.FieldsFunc(rest, func(r rune) bool { return r == filepath.Separator })
 }
 
 // Overlap is how one folder meets another (board 160).

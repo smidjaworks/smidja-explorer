@@ -63,17 +63,77 @@ func TestFoldersOverlapEitherWay(t *testing.T) {
 func TestLibraryPathIsFromTheLibraryFolderDown(t *testing.T) {
 	p := filepath.FromSlash
 	roots := []c.Dir{{Path: p("/lib/art"), Name: "Refs"}, {Path: p("/lib/art/inner"), Name: "Inner"}}
-	cases := []struct{ path, want string }{
-		{"/lib/art/cats/a.png", "Refs/cats/a.png"},
-		{"/LIB/Art/a.png", "Refs/a.png"},
-		{"/lib/art", "Refs"},
-		{"/lib/art/inner/b.png", "Inner/b.png"},
-		{"/elsewhere/c.png", "c.png"},
+	cases := []struct{ path, fold, withCase string }{
+		{"/lib/art/cats/a.png", "Refs/cats/a.png", "Refs/cats/a.png"},
+		{"/LIB/Art/a.png", "Refs/a.png", "a.png"},
+		{"/LIB/Art/Cats/a.png", "Refs/Cats/a.png", "a.png"},
+		{"/lib/art", "Refs", "Refs"},
+		{"/lib/art/", "Refs", "Refs"},
+		{"/lib/art/inner/b.png", "Inner/b.png", "Inner/b.png"},
+		{"/elsewhere/c.png", "c.png", "c.png"},
 	}
-	for _, tc := range cases {
-		if got := c.LibraryPath(roots, p(tc.path)); got != tc.want {
-			t.Errorf("%s: %q, want %q", tc.path, got, tc.want)
+	eachRule(t, func(t *testing.T, fold bool) {
+		for _, tc := range cases {
+			want := tc.withCase
+			if fold {
+				want = tc.fold
+			}
+			if got := c.LibraryPath(roots, p(tc.path)); got != want {
+				t.Errorf("%s: %q, want %q", tc.path, got, want)
+			}
 		}
+	})
+}
+
+// eachRule runs fn under each name rule in turn and restores the one there
+// was. The rule is the package's, so these tests never run in parallel.
+func eachRule(t *testing.T, fn func(t *testing.T, fold bool)) {
+	for _, fold := range []bool{true, false} {
+		t.Run(map[bool]string{true: "fold", false: "with case"}[fold], func(t *testing.T) {
+			defer c.SetNamesFoldCase(fold)()
+			fn(t, fold)
+		})
+	}
+}
+
+// Under the rule of names with case, as Linux has it, a.jpg and A.jpg are
+// two names, and every comparison of names and paths keeps them apart.
+func TestNamesWithCaseKeepCaseApart(t *testing.T) {
+	p := filepath.FromSlash
+	defer c.SetNamesFoldCase(false)()
+	if c.NamesFoldCase() {
+		t.Fatal("the rule should say names keep their case")
+	}
+	if c.NameKey("Photo.PNG") != "Photo.PNG" || c.PathKey(p("/Lib/Art/")) != p("/Lib/Art") {
+		t.Errorf("keys: %q, %q", c.NameKey("Photo.PNG"), c.PathKey(p("/Lib/Art/")))
+	}
+	if c.SameName("a.jpg", "A.jpg") || !c.SameName("a.jpg", "a.jpg") {
+		t.Error("SameName should compare with case")
+	}
+	if c.SamePath(p("/Lib/Art/a.png"), p("/lib/art/a.png")) {
+		t.Error("SamePath should compare with case")
+	}
+	if c.Within(p("/LIB/Art/2024"), p("/lib/art")) || !c.Within(p("/lib/art/2024"), p("/lib/art")) {
+		t.Error("Within should compare with case")
+	}
+	if c.OverlapOf(p("/refs"), p("/REFS")) != c.Apart {
+		t.Error("/refs and /REFS should be two folders")
+	}
+}
+
+// The rule a test sets is undone by the function it returns, and a program
+// that never sets it folds case, as Windows does.
+func TestTheNameRuleFoldsCaseUnlessSet(t *testing.T) {
+	if !c.NamesFoldCase() || c.NameKey("A.JPG") != "a.jpg" {
+		t.Fatal("the rule should fold case by default")
+	}
+	restore := c.SetNamesFoldCase(false)
+	if c.NamesFoldCase() {
+		t.Error("the rule should be set")
+	}
+	restore()
+	if !c.NamesFoldCase() || !c.SameName("a.jpg", "A.JPG") {
+		t.Error("the rule should be restored")
 	}
 }
 

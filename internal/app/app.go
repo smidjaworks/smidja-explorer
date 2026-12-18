@@ -70,7 +70,7 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 		Requests:   s.core.TakeRequests(),
 
 		PathSep:       string(filepath.Separator),
-		NamesFoldCase: c.NamesFoldCase,
+		NamesFoldCase: c.NamesFoldCase(),
 		System:        s.core.About.System,
 	}, nil
 }

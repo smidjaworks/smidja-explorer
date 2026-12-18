@@ -6,7 +6,7 @@ Later, outside any phase ([ADR 0011](adr/0011-windows-first-portable.md)): Windo
 
 - All of `internal/...` and `cmd/...` compiles for Linux: `GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go vet -tags purego ./...` (Wails v3.1 needs the `purego` tag or cgo on Linux).
 - All OS code is in `internal/platform`, behind `contracts.Files`, `contracts.Desktop` and `contracts.Platform`, which is the sum of small roles (`Machine`, `Processes`, `Programs`, `Storage`, `LocalChannel`, `Clipboard`, `SystemInfo`, `SystemUI`, `Install`; [ADR 0011](adr/0011-windows-first-portable.md)). `other.go` stubs every method for other systems, each with `ErrNotImplemented` (a kind of `contracts.ErrNotOnThisSystem`) or a documented answer; a Linux package goes beside `windows/` (the package doc says how). The role suites (`internal/platform/rolestest`) already pass over `other.go` on Linux, the unsupported ones skipped.
-- Names compare in one place: `contracts.NameKey`, `PathKey`, `Within`, `SameName`, `SamePath`. `NamesFoldCase` says whether they fold case.
+- Names compare in one place: `contracts.NameKey`, `PathKey`, `Within`, `SameName`, `SamePath`. `NamesFoldCase` says whether they fold case. On Linux they compare with case, the rule set by `internal/platform` at start; a library opened under the other rule makes its keys again ([ADR 0011](adr/0011-windows-first-portable.md), branch `feat/name-rule-linux`).
 - The UI handles paths only in `frontend/src/folderpath.ts`, with the separator and the case rule from Go's `BootInfo`; ESLint forbids hand-written Windows paths elsewhere. Its tests cover a POSIX rule.
 - The worker's `os.zig` has a working POSIX side (sleep, timed wait, env, full path, file stamp, dlopen of ONNX Runtime), compiled for Linux but never run. ORT paths are `os.OrtPath`, UTF-16 on Windows and UTF-8 elsewhere.
 - Every library and runtime names its `system`: the entries of `deps.lock.json` and the runtimes of `internal/models/catalogue.json`. The app and `cmd/fetchdeps` take only their own system's, so Linux ones are added beside the Windows ones. None is yet, so the app on Linux offers no GPU pack, rather than Windows'.
@@ -14,7 +14,7 @@ Later, outside any phase ([ADR 0011](adr/0011-windows-first-portable.md)): Windo
 ## Next steps, in order
 
 1. **Try WebKitGTK first (1–2 days).** Start the app on Linux and see whether the frameless window, the tab strip and the big image grid work and are fast enough. If not, the plan changes.
-2. **Decide how names compare.** On Linux `a.jpg` and `A.jpg` are two files. Recommended: with case on Linux, the rule from the platform; a library moved between systems then needs its keys rebuilt.
+2. **How names compare: done** (branch `feat/name-rule-linux`, [ADR 0011](adr/0011-windows-first-portable.md)). On Linux `a.jpg` and `A.jpg` are two files: names compare with case there, the rule from the platform, and a library moved between systems has its keys made again when it is opened.
 3. **The Linux part of `internal/platform`** (the biggest piece):
    - recycle bin by the freedesktop trash spec, with restore; never a deletion for good ([ADR 0033](adr/0033-deleting-is-an-option-with-guards.md))
    - folder watching with inotify (one watch per folder; `max_user_watches`)

@@ -48,8 +48,13 @@ func System() string {
 }
 
 // native is the fallback: every system without a package of its own.
+// Linux compares names with case; the others it stands in for (macOS's
+// usual disks) fold it.
 func native() anyos.System {
-	return anyos.System{Platform: machine{}, Files: disk{anyos.Disk{Marks: marks{}}}, Desktop: desktop{}, Marks: marks{}}
+	return anyos.System{
+		Platform: machine{}, Files: disk{anyos.Disk{Marks: marks{}}}, Desktop: desktop{}, Marks: marks{},
+		NamesFoldCase: runtime.GOOS != "linux",
+	}
 }
 
 // Created falls back to the modified time: most of these systems do not
