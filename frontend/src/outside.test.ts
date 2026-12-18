@@ -132,6 +132,13 @@ describe("a drop on the search field", () => {
     expect(app.notice.notice.value).toEqual({ kind: "imageSearch", refusal: "notImage" });
     expect(app.tabs.similarShown()).toBeUndefined();
   });
+
+  it("says a BMP from outside the library is not searched with, and opens nothing", async () => {
+    const app = await started();
+    app.fake.outsideDropped({}, "not_searched");
+    expect(app.notice.notice.value).toEqual({ kind: "imageSearch", refusal: "notSearched" });
+    expect(app.tabs.similarShown()).toBeUndefined();
+  });
 });
 
 describe("Ctrl+V", () => {

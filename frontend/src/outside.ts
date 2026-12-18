@@ -40,6 +40,8 @@ export const popover = signal<Point | null>(null);
 export const REASON_NO_PICTURE = "no_picture";
 export const REASON_NOT_IMAGE = "not_image";
 export const REASON_TOO_MANY = "too_many";
+/** A BMP from outside the library: the worker reads one only through the stand-in the app makes of a library file (ADR 0056). */
+export const REASON_NOT_SEARCHED = "not_searched";
 
 /** Asks Go whether an image can be searched with now. */
 export async function loadBlocked(): Promise<void> {
@@ -76,6 +78,7 @@ export function take(img: api.OutsideImage): void {
 function refuse(reason: string, err?: unknown): void {
   if (reason === api.REASON_NO_EMBEDDER) say({ kind: "imageSearch", refusal: cardOff() ? "noCard" : "noModel" });
   else if (reason === REASON_NOT_IMAGE) say({ kind: "imageSearch", refusal: "notImage" });
+  else if (reason === REASON_NOT_SEARCHED) say({ kind: "imageSearch", refusal: "notSearched" });
   else if (reason === REASON_TOO_MANY) say({ kind: "imageSearch", refusal: "tooMany" });
   else if (err !== undefined) problem.complain(err);
 }

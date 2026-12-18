@@ -450,6 +450,7 @@ const refusalKeys = {
   noCard: "similar.off.noCard",
   noModel: "outside.noModel",
   notImage: "outside.notImage",
+  notSearched: "outside.notSearched",
   tooMany: "outside.tooMany",
 } as const satisfies Record<Extract<Told, { kind: "imageSearch" }>["refusal"], MessageKey>;
 

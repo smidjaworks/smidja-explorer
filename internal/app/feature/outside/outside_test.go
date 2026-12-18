@@ -231,6 +231,9 @@ func TestWhatADropOrAPasteRefuses(t *testing.T) {
 	if d := r.drop(t, filepath.Join(r.out, "notes.txt")); d.Reason != api.ReasonNotImage {
 		t.Errorf("a text file: %q", d.Reason)
 	}
+	if d := r.drop(t, filepath.Join(r.out, "a.png"), filepath.Join(r.out, "scan.BMP")); d.Reason != api.ReasonNotSearched {
+		t.Errorf("a bitmap: %q", d.Reason)
+	}
 	many := make([]string, api.OutsideMost+1)
 	for i := range many {
 		many[i] = filepath.Join(r.out, fmt.Sprintf("%d.png", i))

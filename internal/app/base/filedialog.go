@@ -22,8 +22,9 @@ const (
 const ExtensionPattern = "*.smidja-extension"
 
 // ImagePattern is the filter of an image to search with: the images the
-// worker reads.
-const ImagePattern = "*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.gif;*.webp;*.bmp;*.avif;*.heic;*.heif;*.tif;*.tiff;*.jxl"
+// worker reads. BMP is not one: the worker reads it only through the app's
+// stand-in, which a file outside the library is not given (ADR 0056).
+const ImagePattern = "*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.gif;*.webp;*.avif;*.heic;*.heif;*.tif;*.tiff;*.jxl"
 
 // keyDialogFolders is the setting with the last folder of each kind of
 // file dialog, by kind.

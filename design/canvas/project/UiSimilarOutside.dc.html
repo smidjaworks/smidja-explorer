@@ -169,6 +169,7 @@ const rules = [
   { n: '6', text: 'A file already in the library is Find similar on that file; up to 20 images are searched together as "Find images like these".' },
   { n: '7', text: 'Without the image similarity model, or a supported card, the button is disabled with the reason, and a drop or a paste says it.' },
   { n: '8', text: 'Only Windows\' clipboard reading goes in internal/platform; the worker needs no new command (ADR 0055).' },
+  { n: '9', text: '2026-12-18: a BMP from outside the library is not searched with, as the worker reads BMP only through a library file\'s stand-in (ADR 0056). Choose a file… does not offer it; a drop says so in a toast, "A BMP picture from outside the library can\'t be searched with. Save it as PNG or JPEG first, or add its folder to the library." A BMP in the library is searched with as any picture.' },
 ];
 const questions = [
   { n: 'Q1', text: 'Ctrl+V anywhere, or only in the search field and the popover? Recommended: anywhere but a text field, when nothing is cut or copied in the app; "Copy image" in a browser, then Ctrl+V in the app, is the shortest way. The alternative asks for the field first (Ctrl+K, then Ctrl+V).' },
