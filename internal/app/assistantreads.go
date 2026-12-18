@@ -195,8 +195,48 @@ func (a *Assistant) searchLine(ctx context.Context, s *assistantScope, f api.Fil
 		return line{}, err
 	}
 	l.unknown = unknownOf(l.state)
+	if err := a.unseenSources(ctx, s, parsed, &l.unknown); err != nil {
+		return line{}, err
+	}
 	l.found = found && l.unknown.Empty()
 	return l, nil
+}
+
+// unseenSources puts in u the site and the sequences a line names that only
+// files the assistant may not see have, as if the library lacked them: a
+// site known only from never-sent files is not told apart from one no file
+// comes from. The owner's scope sees every file, and is told as it is.
+func (a *Assistant) unseenSources(ctx context.Context, s *assistantScope, parsed search.Parsed, u *shape.Unknown) error {
+	if s.owner {
+		return nil
+	}
+	site := parsed.Site
+	if site != "" && site != c.SiteUnknown && !slices.Contains(u.UnknownSites, site) {
+		q := s.base
+		q.Site = site
+		seen, err := a.k.Lib.CountQuery(ctx, q)
+		if err != nil {
+			return err
+		}
+		if seen == 0 {
+			u.UnknownSites = append(u.UnknownSites, site)
+		}
+	}
+	for _, term := range parsed.Sequences {
+		if term.Name == "" || slices.Contains(u.UnknownSequences, term.Name) {
+			continue
+		}
+		q := s.base
+		q.Sequences = []c.SequenceTerm{{Name: term.Name}}
+		seen, err := a.k.Lib.CountQuery(ctx, q)
+		if err != nil {
+			return err
+		}
+		if seen == 0 {
+			u.UnknownSequences = append(u.UnknownSequences, term.Name)
+		}
+	}
+	return nil
 }
 
 // unknownTags puts in the state the tags a line names that the rules never
