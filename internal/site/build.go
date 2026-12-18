@@ -5,7 +5,7 @@
 // relative, so the same files work under any address (GitHub Pages'
 // <user>.github.io/<repo>, a domain later).
 //
-// Its sources in site/: site.json, the name and the release;
+// Its sources in site/: site.json, the name, the release and the GitHub addresses of the code and the extensions;
 // text/<lang>.json, the site's sentences; features.json, every feature in
 // one table in both languages (board 202); pages/<lang>/, Download and
 // Privacy in Markdown; img/<lang>/, the screenshots of the demo library;

@@ -507,3 +507,42 @@ func TestAnAssistantReadsTheStatusLayoutAndGroups(t *testing.T) {
 		t.Errorf("a file of no group: %q %v", code, out)
 	}
 }
+
+// A site or a sequence only files the assistant may not see have is
+// unknown to it, as one no file has: never-sent by folder (c.png), by tag
+// (b.png) or marked NSFW (d.png). The owner is told as it is.
+func TestASiteOrSequenceSeenOnlyInHiddenFilesIsUnknown(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	r.scan(t, r.root, "a.png", "b.png", "d.png")
+	r.k.ShowNsfw(false)
+	nsfw, err := r.k.Lib.NsfwTag(tctx)
+	must(t, err)
+	must(t, r.k.Lib.SetState(tctx, 0, []c.FileID{r.ids["d.png"]}, nsfw, c.TagConfirmed))
+	for file, site := range map[string]string{"a.png": "pixiv", "b.png": "artstation", "c.png": "deviantart", "d.png": "danbooru"} {
+		src, err := r.k.Lib.PutSource(tctx, c.Source{Site: site, PostURL: "https://" + site + "/post/" + file})
+		must(t, err)
+		must(t, r.k.Lib.LinkSource(tctx, r.ids[file], src))
+	}
+	_, err = r.k.Lib.MakeSequence(tctx, 0, c.Sequence{
+		UID: "uid-knight", Name: "knight", State: c.SequenceConfirmed, FoundBy: c.FoundByOwner,
+		Steps: []c.SequenceStep{{File: r.ids["b.png"]}, {File: r.ids["c.png"]}, {File: r.ids["d.png"]}},
+	})
+	must(t, err)
+	for _, query := range []string{"site:artstation", "site:deviantart", "site:danbooru", `sequence:"knight"`} {
+		out, code := r.call(t, "search", map[string]any{"query": query})
+		if code != "" || (out["unknownSites"] == nil && out["unknownSequences"] == nil) || out["total"] != 0.0 {
+			t.Errorf("search %s: %q %v; only hidden files have it, so it is unknown", query, code, out)
+		}
+	}
+	if out, _ := r.call(t, "search", map[string]any{"query": "site:pixiv"}); out["total"] != 1.0 || out["unknownSites"] != nil {
+		t.Errorf("site:pixiv, which a.png has: %v", out)
+	}
+	cl := NewCommandLine(r.k)
+	for _, query := range []string{"site:deviantart", `sequence:"knight"`} {
+		hits := runCmd[mcp.SearchAnswer](t, cl, instance.Request{Command: instance.CmdFind, Query: query})
+		if len(hits.UnknownSites)+len(hits.UnknownSequences) != 0 {
+			t.Errorf("the owner's %s: %+v; it is there", query, hits)
+		}
+	}
+}
