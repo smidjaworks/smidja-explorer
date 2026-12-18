@@ -71,22 +71,26 @@ func (cl *CommandLine) answer(ctx context.Context, req instance.Request) (any, e
 	case instance.CmdList:
 		return cl.list(ctx, req)
 	case instance.CmdFind:
-		return a.Search(ctx, mcp.SearchArgs{Query: req.Query, Folder: req.Path, Sort: req.Sort})
+		return a.Search(ctx, mcp.SearchArgs{
+			Query: req.Query, Folder: req.Path, Sort: req.Sort, Collection: req.Collection, Offset: req.Offset, Limit: req.Limit,
+		})
 	case instance.CmdInfo:
 		return a.File(ctx, mcp.FileArgs{File: req.Path})
 	case instance.CmdTags:
 		if req.Tag != "" {
 			return cl.tagFiles(ctx, req.Tag)
 		}
-		return a.Tags(ctx, mcp.ListTagsArgs{})
+		return a.Tags(ctx, mcp.ListTagsArgs{Kind: req.Kind})
 	case instance.CmdSimilar:
 		return a.Similar(ctx, mcp.SimilarArgs{File: req.Path, By: req.By, Limit: req.Limit})
 	case instance.CmdTagAdd:
-		return a.AddTags(ctx, mcp.TagWriteArgs{Files: req.Files, Tags: []string{req.Tag}})
+		return a.AddTags(ctx, mcp.TagWriteArgs{Files: req.Files, Tags: tagsOf(req)})
 	case instance.CmdTagRm:
-		return a.RemoveTags(ctx, mcp.TagWriteArgs{Files: req.Files, Tags: []string{req.Tag}})
+		return a.RemoveTags(ctx, mcp.TagWriteArgs{Files: req.Files, Tags: tagsOf(req)})
 	case instance.CmdStatus:
-		return cl.status(ctx)
+		return a.Status(ctx)
+	case instance.CmdAnswer, instance.CmdDescribe, instance.CmdCollections, instance.CmdCollectionAdd:
+		return cl.more(ctx, req)
 	case instance.CmdRestore:
 		return cl.restore(req)
 	case instance.CmdExtensions, instance.CmdExtensionsOn, instance.CmdExtensionsOff:
@@ -201,15 +205,29 @@ func (cl *CommandLine) tagFiles(ctx context.Context, name string) (shape.TagFile
 	return shape.TagFiles{Tag: detail, Files: files}, err
 }
 
-// status is the library and its background work, as the Queue shows it.
-func (cl *CommandLine) status(ctx context.Context) (shape.Status, error) {
-	info, err := cl.a.Info(ctx)
-	if err != nil {
-		return shape.Status{}, err
+// more answers the commands that came after the first set: answering
+// suggestions, asking for descriptions, and the collections.
+func (cl *CommandLine) more(ctx context.Context, req instance.Request) (any, error) {
+	a := cl.a
+	switch req.Command {
+	case instance.CmdAnswer:
+		return a.AnswerSuggestions(ctx, mcp.AnswerArgs{Files: req.Files, Tag: req.Tag, Accept: !req.Reject})
+	case instance.CmdDescribe:
+		return a.RequestDescription(ctx, mcp.DescribeArgs{Files: req.Files})
+	case instance.CmdCollectionAdd:
+		return a.AddToCollection(ctx, mcp.CollectionArgs{Collection: req.Collection, Files: req.Files})
 	}
-	jobs, err := cl.a.k.JobStatus(ctx)
-	if err != nil {
-		return shape.Status{}, err
+	if req.Collection == "" {
+		return a.Collections(ctx)
 	}
-	return shapeStatus(info.Library, cl.a.k.Background(), jobs), nil
+	return a.Search(ctx, mcp.SearchArgs{Collection: req.Collection})
+}
+
+// tagsOf are the tags a write names: Tags, or Tag alone from an earlier
+// smidja.
+func tagsOf(req instance.Request) []string {
+	if len(req.Tags) > 0 {
+		return req.Tags
+	}
+	return []string{req.Tag}
 }

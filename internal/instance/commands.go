@@ -17,6 +17,14 @@ const (
 	CmdTagAdd  = "tag add"
 	CmdTagRm   = "tag rm"
 	CmdStatus  = "status"
+	// CmdAnswer accepts a suggested tag on files, or with Reject rejects
+	// it; CmdDescribe puts files first in the description model's line.
+	CmdAnswer   = "answer"
+	CmdDescribe = "describe"
+	// CmdCollections lists the collections, or with Collection that
+	// collection's files; CmdCollectionAdd puts Files in Collection.
+	CmdCollections   = "collections"
+	CmdCollectionAdd = "collection add"
 	// CmdRestore lists the copies of library.db, with Query names the one
 	// to restore at the next start, with Cancel clears that restore (board
 	// 122).
@@ -47,9 +55,20 @@ type Request struct {
 	Sort string `json:"sort,omitempty"`
 	// Query is the search line of find, the copy restore names.
 	Query string `json:"query,omitempty"`
-	// Tag is the tag of tags and of the writes.
-	Tag string `json:"tag,omitempty"`
-	// By is similar's way, look or palette; Limit how many it finds.
+	// Tag is the tag of tags and of the writes; Tags more of them, for
+	// tag add and tag rm.
+	Tag  string   `json:"tag,omitempty"`
+	Tags []string `json:"tags,omitempty"`
+	// Kind keeps tags to one kind of tag.
+	Kind string `json:"kind,omitempty"`
+	// Offset and Limit are the page of find; no limit is every file.
+	Offset int `json:"offset,omitempty"`
+	// Collection is the collection of find, collections and collection add.
+	Collection string `json:"collection,omitempty"`
+	// Reject rejects the suggestion answer names, in place of accepting it.
+	Reject bool `json:"reject,omitempty"`
+	// By is similar's way, look, palette or layout; Limit how many it or
+	// find gives.
 	By    string `json:"by,omitempty"`
 	Limit int    `json:"limit,omitempty"`
 	// Files are the files of the writes.

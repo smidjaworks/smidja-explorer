@@ -15,12 +15,12 @@ func TestTheFileHoldsTheDecision(t *testing.T) {
 	if len(For(CLI)) == len(All()) {
 		t.Error("smidja may use every capability; it gets the important ones only")
 	}
-	for _, name := range []string{"library.restore", "status", "files.list", "extensions.list", "extensions.on", "extensions.off", "extension.check", "extension.pack", "extension.keygen"} {
+	for _, name := range []string{"library.restore", "files.list", "extensions.list", "extensions.on", "extensions.off", "extension.check", "extension.pack", "extension.keygen"} {
 		if c := byName(t, name); c.Surfaces[MCP] != "" || c.Surfaces[CLI] == "" {
 			t.Errorf("%s: %v; smidja's, not MCP's", name, c.Surfaces)
 		}
 	}
-	for _, name := range []string{"file.thumbnail", "suggestions.answer", "description.request"} {
+	for _, name := range []string{"file.thumbnail", "tag.info", "suggestions.list"} {
 		if c := byName(t, name); c.Surfaces[CLI] != "" {
 			t.Errorf("%s is MCP's only", name)
 		}

@@ -19,8 +19,8 @@ An assistant is a program you talk to, such as Claude. Once it's connected to th
 
 ```props
 Off: No program can connect. This is the default.
-Read only: Search, and read files' tags, suggestions, descriptions, palettes, metadata and sources. Find similar pictures and see thumbnails.
-Read and tag: Everything above, plus adding and removing tags, accepting or rejecting suggestions, and asking for a description sooner. Each change is a step you can undo.
+Read only: Search, and read files' tags, suggestions, descriptions, palettes, metadata and sources. Find similar pictures, see thumbnails, read your collections and see what the app is working on.
+Read and tag: Everything above, plus adding and removing tags, accepting or rejecting suggestions, asking for a description sooner, and putting files in your collections. Each change is a step you can undo.
 ```
 
 Next to **Access**, the app shows **Connected** with the program's name, or **Not connected**. If a program tried to connect while assistants were off, a note tells you which one and when, with a **Turn on read only** button.

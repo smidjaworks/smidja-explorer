@@ -125,6 +125,20 @@
         "knight_04.png",
         "knight_05.png"
       ]
+    },
+    "group": {
+      "lead": "Refs/cats/a.png",
+      "files": [
+        {
+          "path": "Refs/cats/a.png",
+          "role": "lead"
+        },
+        {
+          "path": "Refs/cats/a.en.srt",
+          "role": "subtitle",
+          "label": "en"
+        }
+      ]
     }
   }
 }

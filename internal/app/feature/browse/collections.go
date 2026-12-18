@@ -74,9 +74,15 @@ func (s *CollectionService) Delete(id int64) error {
 }
 
 func (s *CollectionService) Add(id int64, files []int64) (api.AddResult, error) {
+	return s.core.AddToCollection(context.Background(), id, files)
+}
+
+// AddToCollection is Add, by whoever ctx names: the owner, or an
+// assistant (ADR 0028).
+func (k *Browser) AddToCollection(ctx context.Context, id int64, files []int64) (api.AddResult, error) {
 	var added int
-	err := s.change(id, "collection.add", len(files), func(ctx context.Context, step c.StepID) error {
-		n, err := s.core.Lib.AddToCollection(ctx, step, c.CollectionID(id), conv.Typed[c.FileID](files))
+	err := k.changeIn(ctx, id, "collection.add", len(files), func(ctx context.Context, step c.StepID) error {
+		n, err := k.Lib.AddToCollection(ctx, step, c.CollectionID(id), conv.Typed[c.FileID](files))
 		added = n
 		return collectionError(err)
 	})
@@ -175,13 +181,17 @@ func (s *CollectionService) ToggleFavourites(files []int64) (bool, error) {
 // change runs one change of a collection as a step whose label names it,
 // then says the collections changed.
 func (s *CollectionService) change(id int64, action string, files int, do func(ctx context.Context, step c.StepID) error, pairs ...string) error {
-	ctx := context.Background()
+	return s.core.changeIn(context.Background(), id, action, files, do, pairs...)
+}
+
+// changeIn is change, by whoever ctx names.
+func (k *Browser) changeIn(ctx context.Context, id int64, action string, files int, do func(ctx context.Context, step c.StepID) error, pairs ...string) error {
 	info := base.StepOf(action, files, pairs...)
-	if named, err := s.core.collection(ctx, c.CollectionID(id)); err == nil {
+	if named, err := k.collection(ctx, c.CollectionID(id)); err == nil {
 		info.Args["name"], info.Args["builtin"] = named.Name, named.Builtin
 	}
-	err := s.core.InStep(ctx, info, func(step c.StepID) error { return do(ctx, step) })
-	s.core.Colls.Send()
+	err := k.InStep(ctx, info, func(step c.StepID) error { return do(ctx, step) })
+	k.Colls.Send()
 	return err
 }
 

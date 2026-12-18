@@ -1,0 +1,16 @@
+{
+  "shape": 1,
+  "data": {
+    "collections": [
+      {
+        "name": "Favourites",
+        "favourites": true,
+        "files": 3
+      },
+      {
+        "name": "Coats",
+        "files": 12
+      }
+    ]
+  }
+}

@@ -178,6 +178,35 @@ func (c *call) wrote(cmd string, w shape.Write) {
 	c.line(fmt.Sprintf("%s: %s %d files, %d changed", joinNames(w.Tags), verb, w.Files, w.Changed))
 }
 
+// answered says what answering a suggestion did.
+func (c *call) answered(w shape.Write, rejected bool) {
+	verb := "accepted on"
+	if rejected {
+		verb = "rejected on"
+	}
+	c.line(fmt.Sprintf("%s: %s %d files, %d changed", joinNames(w.Tags), verb, w.Files, w.Changed))
+}
+
+// describeAnswer is what smidja describe is answered: how many files went
+// first in the line. Its shape is MCP's own (request_description).
+type describeAnswer struct {
+	Queued int `json:"queued"`
+}
+
+func showDescribe(c *call, d describeAnswer) {
+	c.line(fmt.Sprintf("%d files put first in the description line", d.Queued))
+}
+
+func showCollections(c *call, cs shape.Collections) {
+	for _, col := range cs.Collections {
+		c.line(fmt.Sprintf("%d\t%s", col.Files, col.Name))
+	}
+}
+
+func showCollected(c *call, w shape.CollectionWrite) {
+	c.line(fmt.Sprintf("%s: %d files put in, %d of them new", w.Collection, w.Files, w.Changed))
+}
+
 func showStatus(c *call, s shape.Status) {
 	lib := s.Library
 	c.line(fmt.Sprintf("%s %s, shape %d: %d files in %d library folders", lib.App, lib.Version, lib.Shape, lib.Files, len(lib.Folders)))

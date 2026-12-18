@@ -174,6 +174,7 @@ func TestTheCommandLineAnswersOnlyWhatCLIIsGiven(t *testing.T) {
 	cmds := []string{
 		instance.CmdList, instance.CmdFind, instance.CmdInfo, instance.CmdTags, instance.CmdSimilar,
 		instance.CmdTagAdd, instance.CmdTagRm, instance.CmdStatus, instance.CmdRestore,
+		instance.CmdAnswer, instance.CmdDescribe, instance.CmdCollections, instance.CmdCollectionAdd,
 		instance.CmdExtensions, instance.CmdExtensionsOn, instance.CmdExtensionsOff,
 		"extension check", "extension pack", "extension keygen", // smidja's own, never sent to the app
 	}
@@ -186,7 +187,7 @@ func TestTheCommandLineAnswersOnlyWhatCLIIsGiven(t *testing.T) {
 	r := newAssistantRig(t)
 	must(t, NewAssistantService(r.k).SetAccess(mcp.AccessOff))
 	cl := NewCommandLine(r.k)
-	for _, cmd := range []string{"get_thumbnail", "answer_suggestions", "trash", ""} {
+	for _, cmd := range []string{"get_thumbnail", "answer_suggestions", "list_collections", "trash", ""} {
 		if _, err := cl.Run(tctx, instance.Request{Command: cmd}); mcp.ErrorOf(err).Code != mcp.CodeInvalid {
 			t.Errorf("%q: %v", cmd, err)
 		}
@@ -204,4 +205,37 @@ func (r *assistantRig) dirID(t *testing.T, path string) c.DirID {
 	d, err := r.k.Lib.DirByPath(tctx, path)
 	must(t, err)
 	return d.ID
+}
+
+// The commands that came after the first set: several tags in one write,
+// a page of find, the tags of one kind, an answer, and the collections.
+func TestTheLaterCommandsAnswer(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	cl := NewCommandLine(r.k)
+	a, b := filepath.Join(r.root, "a.png"), filepath.Join(r.root, "b.png")
+	w := runCmd[mcp.WriteAnswer](t, cl, instance.Request{Command: instance.CmdTagAdd, Tags: []string{"dog", "secret"}, Files: []string{a}})
+	if fmt.Sprint(w.Tags) != "[dog secret]" || w.Changed != 1 {
+		t.Errorf("tag add of two tags: %+v", w)
+	}
+	hits := runCmd[mcp.SearchAnswer](t, cl, instance.Request{Command: instance.CmdFind, Limit: 1, Offset: 1})
+	if hits.Total != 3 || len(hits.Files) != 1 || hits.Offset != 1 {
+		t.Errorf("find -n 1 --offset 1: %+v", hits)
+	}
+	tags := runCmd[mcp.TagPage](t, cl, instance.Request{Command: instance.CmdTags, Kind: "artist"})
+	if len(tags.Tags) != 0 {
+		t.Errorf("tags --kind artist: %+v", tags)
+	}
+	w = runCmd[mcp.WriteAnswer](t, cl, instance.Request{Command: instance.CmdAnswer, Tag: "cat", Files: []string{b}, Reject: true})
+	if w.Changed != 0 {
+		t.Errorf("rejecting what b.png lacks: %+v", w)
+	}
+	cw := runCmd[shape.CollectionWrite](t, cl, instance.Request{Command: instance.CmdCollectionAdd, Collection: "favourites", Files: []string{a, b}})
+	if cw.Changed != 2 || cw.Collection != "Favourites" {
+		t.Errorf("collection add: %+v", cw)
+	}
+	in := runCmd[mcp.SearchAnswer](t, cl, instance.Request{Command: instance.CmdCollections, Collection: "Favourites"})
+	if in.Total != 2 {
+		t.Errorf("collections Favourites: %+v; the owner sees b.png too", in)
+	}
 }

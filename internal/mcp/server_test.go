@@ -102,6 +102,14 @@ func (f *fakeLib) RequestDescription(context.Context, DescribeArgs) (DescribeAns
 	return DescribeAnswer{}, nil
 }
 
+func (f *fakeLib) Status(context.Context) (StatusAnswer, error) { return StatusAnswer{}, nil }
+
+func (f *fakeLib) Collections(context.Context) (Collections, error) { return Collections{}, nil }
+
+func (f *fakeLib) AddToCollection(context.Context, CollectionArgs) (CollectionOut, error) {
+	return CollectionOut{}, nil
+}
+
 func (f *fakeLib) RecordSent(_ context.Context, client string, files []int64, what []string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -211,8 +219,8 @@ func TestOffRefusesTheSession(t *testing.T) {
 	}
 }
 
-// Exactly the twelve tools, each marked as reading or writing.
-func TestTheToolsAreTheTwelve(t *testing.T) {
+// Exactly the fifteen tools, each marked as reading or writing.
+func TestTheToolsAreTheFifteen(t *testing.T) {
 	srv, _, _ := newTestServer(AccessTag)
 	cs, _ := dial(t, srv, "test")
 	res, err := cs.ListTools(context.Background(), nil)
@@ -229,8 +237,8 @@ func TestTheToolsAreTheTwelve(t *testing.T) {
 	}
 	slices.Sort(names)
 	want := []string{
-		"add_tags", "answer_suggestions", "find_similar", "get_file", "get_tag", "get_thumbnail",
-		"library_info", "list_suggestions", "list_tags", "remove_tags", "request_description", "search",
+		"add_tags", "add_to_collection", "answer_suggestions", "find_similar", "get_file", "get_status", "get_tag", "get_thumbnail",
+		"library_info", "list_collections", "list_suggestions", "list_tags", "remove_tags", "request_description", "search",
 	}
 	if !slices.Equal(names, want) {
 		t.Errorf("tools: %v", names)
@@ -375,7 +383,7 @@ func TestTheListHoldsOnlyTheToolsAllowed(t *testing.T) {
 		}
 		return reads, writes
 	}
-	if reads, writes := count(); reads != 7 || writes != 0 {
+	if reads, writes := count(); reads != 9 || writes != 0 {
 		t.Errorf("read only without search: %d reads, %d writes", reads, writes)
 	}
 	lib.setAccess(Access{Level: AccessTag})
@@ -385,7 +393,7 @@ func TestTheListHoldsOnlyTheToolsAllowed(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("the client was not told")
 	}
-	if reads, writes := count(); reads != 8 || writes != 4 {
+	if reads, writes := count(); reads != 10 || writes != 5 {
 		t.Errorf("read and tag: %d reads, %d writes", reads, writes)
 	}
 }
