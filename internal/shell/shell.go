@@ -16,6 +16,7 @@ import (
 	"reflib/frontend"
 	"reflib/internal/app/feature/guidetab"
 	"reflib/internal/formats"
+	"reflib/internal/platform"
 
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/metafiles"
@@ -279,11 +280,12 @@ func (sh *shell) openParts(plat contracts.Platform) (core *app.Core, again remad
 	return core, opened.remade, nil
 }
 
-// wireCore hands the core what the shell knows: the WebView, the
+// wireCore hands the core what the shell knows: the WebView, the system, the
 // library's format, the clipboard, and how to restart the app and the
 // worker; and the host the core's problems.
 func (sh *shell) wireCore(core *app.Core) {
 	core.About.WebView = sh.webView
+	core.About.System = platform.System()
 	var err error
 	if core.About.DatabaseFormat, err = sqlitelib.Schema.Version(); err != nil {
 		logger.Error("the format of the library", "err", err)

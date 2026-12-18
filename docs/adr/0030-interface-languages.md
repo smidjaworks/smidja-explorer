@@ -26,6 +26,7 @@ The app ships in English and Czech (board 119); a further language is a new file
 - **Names are sorted as the library sorts them** (the lower-case key), in either language.
 - **Layout does not assume English lengths**: text may grow by 40 %; a control sizes to its text, wraps, or truncates with the whole text as its tooltip. No width is set for English; every board is checked once with the Czech text. Stylesheets use logical properties (`margin-inline-start`) so right-to-left stays possible.
 - **What the user owns is never translated**: file and folder names, tags, aliases, notes, captions, source text. English text is sentence case.
+- **A text that names a thing of Windows's has a Linux version.** Explorer, the recycle bin, `C:\`, an `.exe`, WebView2, This PC and Windows itself are said the Linux way (the file manager, the trash, `/home/you/Pictures`, WebKitGTK, Computer, the system) in a file per language holding only those keys (`frontend/src/i18n/linux/`), typed as a language is. `t` reads it when Go's `BootInfo.system` is `linux`, and the language's own text on Windows, on any other system and before Boot; Windows's texts do not change. Whole sentences, not a word put in: Czech declines the words. A test holds every text that names Windows's things to a Linux one, or to a reason it needs none.
 - **No library.** `t` is our own small function (lookup, named values, plurals).
 
 ## Not decided here

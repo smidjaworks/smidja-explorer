@@ -20,7 +20,7 @@ export type Catalogue = { readonly [K in MessageKey]: English[K] extends string 
  * Fails a message that names a value the English one does not take, one
  * that leaves out a value English names, and a key English does not have.
  */
-export type Checked<T extends Catalogue> = {
+export type Checked<T extends Partial<Catalogue>> = {
   readonly [K in keyof T]: K extends MessageKey
     ? [NamesOf<T[K]>] extends [keyof MessageValues<K>]
       ? [NamesOf<English[K]>] extends [NamesOf<T[K]>]
@@ -35,6 +35,15 @@ export type Checked<T extends Catalogue> = {
  * name or a value left out does not compile. Keeps the exact text, as `en` does.
  */
 export function defineLanguage<const T extends Catalogue>(messages: T & Checked<T>): T {
+  return messages;
+}
+
+/**
+ * Declares the texts of one language that differ on one system (ADR 0030):
+ * some keys of the catalogue, each checked as `defineLanguage` checks a
+ * whole one. `t` reads them in place of the language's own on that system.
+ */
+export function defineOverrides<const T extends Partial<Catalogue>>(messages: T & Checked<T>): T {
   return messages;
 }
 

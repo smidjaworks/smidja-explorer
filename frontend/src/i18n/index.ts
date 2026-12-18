@@ -40,10 +40,14 @@ import {
   yearIn,
 } from "./format";
 import { language, type Language } from "./language";
+import { linuxCs } from "./linux/cs";
+import { linuxEn } from "./linux/en";
 import type { Values } from "./message";
+import { system, type System } from "./system";
 
 export type { ListPart } from "./format";
 export type { Catalogue, MessageArgs, MessageKey, MessageValues } from "./catalogue";
+export { setSystem, system, type System } from "./system";
 export {
   asChoice,
   language,
@@ -55,16 +59,24 @@ export {
   type LanguageChoice,
 } from "./language";
 
-/** One catalogue per language of the build: a language without one does not compile. */
-const catalogues: Readonly<Record<Language, Catalogue>> = { en, cs };
+/**
+ * One catalogue per system and language of the build: a language without
+ * one does not compile. On Linux a text that names a thing of Windows's is
+ * the override's (linux/), every other the language's own.
+ */
+const catalogues: Readonly<Record<System, Readonly<Record<Language, Catalogue>>>> = {
+  windows: { en, cs },
+  linux: { en: { ...en, ...linuxEn }, cs: { ...cs, ...linuxCs } },
+};
 
-/** The text under a key, with its values. Reads the active language, so a component that calls it follows it. */
+/** The catalogue on screen: the active language's, as the system the app runs on writes it. */
+const active = (): Catalogue => catalogues[system.value][language.value];
+
+/** The text under a key, with its values. Reads the active language and system, so a component that calls it follows them. */
 export function t<K extends MessageKey>(key: K, ...args: MessageArgs<K>): string {
-  const active = language.value;
-  return translate(catalogues[active], active, key, ...args);
+  return translate(active(), language.value, key, ...args);
 }
 
-/** The text for a key built from a code, or undefined when the catalogue does not know it. */
 /** The first names as a list, and how many more there are of total: "a.jpg, b.jpg and 3 more". */
 export function namesAndMore(names: readonly string[], total: number): string {
   const list = formatList(names);
@@ -72,14 +84,14 @@ export function namesAndMore(names: readonly string[], total: number): string {
   return more > 0 && names.length > 0 ? t("list.andMore", { names: list, count: more }) : list;
 }
 
+/** The text for a key built from a code, or undefined when the catalogue does not know it. */
 export function textFor(key: string, values?: Values): string | undefined {
-  const active = language.value;
-  return textIn(catalogues[active], active, key, values);
+  return textIn(active(), language.value, key, values);
 }
 
 /** The plural forms of a message in the active language, for Go to fill in. */
 export function formsFor(key: MessageKey): Readonly<Record<string, string>> {
-  return formsIn(catalogues[language.value], key);
+  return formsIn(active(), key);
 }
 
 /** What an API error carries, as far as its text is concerned. */

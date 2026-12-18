@@ -151,6 +151,11 @@ type BootInfo struct {
 	// compares them by these (frontend/src/folderpath.ts).
 	PathSep       string `json:"pathSep"`
 	NamesFoldCase bool   `json:"namesFoldCase"`
+	// System is the system the app runs on, as a code: "windows", "linux"
+	// or "other" (platform.System). The UI shows Linux's own texts where
+	// Windows's name a thing of Windows's (ADR 0030); any other code reads
+	// the Windows texts.
+	System string `json:"system"`
 	// Requests is what the shell asked of the UI before it listened, as
 	// AppRequest kinds: the window was built again to ask or show it.
 	Requests []string `json:"requests"`

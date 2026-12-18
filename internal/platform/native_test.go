@@ -10,6 +10,13 @@ import (
 	"time"
 )
 
+// System is one of the codes the UI knows (api.BootInfo.System).
+func TestSystemCode(t *testing.T) {
+	if code := System(); code != "windows" && code != "linux" && code != "other" {
+		t.Fatalf("System() = %q", code)
+	}
+}
+
 // The owner's files and the marks of the real system, whichever it is,
 // through the interfaces; the platform's roles are roles_test.go's.
 func TestNative(t *testing.T) {

@@ -25,6 +25,7 @@ type About struct {
 	WebView        string // the version of the WebView2 runtime
 	DatabaseFormat int    // how many migrations library.db has in this build
 	Started        time.Time
+	System         string // the system's code, platform.System, which Boot hands the UI
 }
 
 // Diagnostics is what the page shows.

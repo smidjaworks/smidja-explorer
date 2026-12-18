@@ -29,7 +29,7 @@ Later, outside any phase ([ADR 0011](adr/0011-windows-first-portable.md)): Windo
    - The app and `cmd/fetchdeps` open zip archives only: they need `.tar.gz` (Go's standard library) and `.tar.xz` (a new dependency, or the system's `tar`), with the links a `.so` comes with.
    - Each file taken out is pinned by size and SHA-256, so each archive is downloaded once and hashed.
 5. **The shell:** Linux window options, the tray (StatusNotifier; GNOME needs an extension), start with the system.
-6. **UI texts:** words that name Windows, `C:\`, the recycle bin or Explorer get a Linux version.
+6. **UI texts:** done in the app. A text that names Windows, Explorer, the recycle bin, `C:\`, an `.exe`, WebView2 or This PC has a Linux version in `frontend/src/i18n/linux/` (English and Czech), chosen by `BootInfo.system` (`platform.System`); `linux.test.ts` holds every such text to one. Left: the user guide (`docs/guide/`, English and Czech), which still names Windows's things, and the site built from it.
 7. **Build tasks:** `build/linux/` beside `build/windows/`; the worker's build task moves out of the root `Taskfile.yml` (today it spells `.exe` and calls PowerShell).
 8. **Package:** an AppImage or a `.deb`, with its notices.
 9. **CI:** a Linux job with the Go suite, the worker's tests and one start under Xvfb.

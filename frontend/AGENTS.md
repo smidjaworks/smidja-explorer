@@ -25,6 +25,7 @@ No import cycles: ESLint's `import-x/no-cycle` holds it.
 - `strict` stays on in `tsconfig.json`; the type check and ESLint (`eslint.config.js`: the typing rules, the rules of hooks, and the size limits of the root guide for every function and component outside the tests) are part of `wails3 task lint`.
 - A `ui/` component with behaviour (keyboard, selection, windowing) gets a test beside it (`Name.test.tsx`, Vitest) in the same change.
 - **No interface text in components or views.** Every string the app writes is in `src/i18n`, read with `t(key, values)`; `ui/` components take labels through props. Whole sentences with named values, never joined pieces; counts through plural forms; dates, numbers and sizes through the one formatting module. Go and the worker send codes and data, not sentences ([ADR 0030](../docs/adr/0030-interface-languages.md)).
+- **A text that names a thing of Windows's** (Windows, Explorer, the recycle bin, `C:\`, an `.exe`, WebView2, This PC) gets its Linux text in the same change, in `src/i18n/linux/en.ts` and `linux/cs.ts` under the same key: the whole sentence again, said the Linux way (the file manager, the trash, `/home/you/Pictures`, the system), with the same values and plural forms. `t` picks it by the system Go names at boot; nothing else changes. `src/i18n/linux.test.ts` fails on a text without one; a text that only Windows ever shows goes in its list with the reason instead.
 - UI code uses the design system's tokens and components, no values typed into a stylesheet.
 
 ```tsx

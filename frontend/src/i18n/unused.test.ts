@@ -12,9 +12,9 @@
 import { describe, expect, it } from "vitest";
 import { en } from "./en";
 
-/** The sources of the app, without the tests and the catalogues themselves: another language holds every key, and reads none. */
+/** The sources of the app, without the tests and the catalogues themselves: another language and the Linux texts hold keys, and read none. */
 const sources: Readonly<Record<string, string>> = import.meta.glob<string>(
-  ["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", "!../test/**", "!./en.ts", "!./cs.ts"],
+  ["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", "!../test/**", "!./en.ts", "!./cs.ts", "!./linux/**"],
   { query: "?raw", import: "default", eager: true },
 );
 

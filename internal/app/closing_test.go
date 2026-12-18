@@ -260,6 +260,7 @@ func TestShowWhatFailedOpensTheWindowOnTheQueueOnceBooted(t *testing.T) {
 		t.Fatalf("shown: %v", got)
 	}
 	core.Gate = NewGate(func(string, any) {})
+	core.About.System = "linux"
 	info, err := NewAppService("t", NewWorkerHost(nil, nil), core).Boot()
 	if err != nil {
 		t.Fatal(err)
@@ -269,6 +270,9 @@ func TestShowWhatFailedOpensTheWindowOnTheQueueOnceBooted(t *testing.T) {
 	}
 	if info.PathSep != string(filepath.Separator) || info.NamesFoldCase != c.NamesFoldCase {
 		t.Fatalf("Boot's path rule: %q, fold %v", info.PathSep, info.NamesFoldCase)
+	}
+	if info.System != "linux" {
+		t.Fatalf("Boot's system: %q", info.System)
 	}
 	if got := core.TakeRequests(); len(got) != 0 {
 		t.Fatalf("handed over twice: %v", got)
