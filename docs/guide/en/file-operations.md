@@ -46,7 +46,7 @@ To make a new folder, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>, type 
 
 ## Files that belong together
 
-A video and its subtitles show as one tile, and so do a picture and its metadata file. The number on the tile says how many files the group holds. The files go together when you move, copy, rename or delete the one you see, and one Undo brings them all back.
+A video and its subtitles show as one tile, and so do a picture and its metadata files, such as `sea.jpg.xmp` or the `sea.jpg.json` a downloader saved beside `sea.jpg`. The number on the tile says how many files the group holds. The files go together when you move, copy, rename or delete the one you see, and one Undo brings them all back.
 
 - Press the number to see the files. **Show in Explorer** shows them on disk, and **Ungroup** gives each its own tile again.
 - To group files yourself, select them in one library folder, right-click and choose **Group as one file**. Then pick the file to show.

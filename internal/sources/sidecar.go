@@ -6,7 +6,11 @@
 // results (Extra, extra.go) are weighed with the file's own; their
 // evidence is the extensions'.
 //
-// Sidecar files are .txt, .json and .yaml; a batch ends at a 10-minute gap.
+// Sidecar files are .txt, .json and .yaml, the image's whole name with the
+// ending looked for before its name without its own; a batch ends at a
+// 10-minute gap. A JSON sidecar that names itself smidja downloader's media
+// source (ADR 0084) is read only in the version the app knows, and its
+// tags' stated kinds are taken; one of another version is refused whole.
 // The job and its service are internal/app/feature/origins.
 package sources
 
@@ -40,6 +44,10 @@ type Sidecar struct {
 	// read (Derive); an artist's account proposed with it.
 	Names []c.RawTag
 	Site  string // as written: a site's ID or name, or an address
+	// Refused is the version of a media source the app does not read, as
+	// the file writes it (ADR 0084): the file gave nothing. "" for any
+	// other file.
+	Refused string
 }
 
 // Empty says whether the file gave nothing.
@@ -119,7 +127,18 @@ var (
 	tagStringPrefix = "tag_string_"
 )
 
-// fromObject reads the well-known keys of a decoded object.
+// The media source smidja downloader writes (ADR 0084): its format's name,
+// the one version the app reads, and the kinds its tags may state.
+const (
+	mediaSourceFormat  = "smidja-media-source"
+	mediaSourceVersion = 1
+)
+
+var mediaSourceKinds = []string{"general", "artist", "character", "copyright"}
+
+// fromObject reads the well-known keys of a decoded object. A JSON media
+// source of a version the app does not know gives nothing but its version:
+// a new version is a change of meaning.
 func fromObject(format string, v any) Sidecar {
 	obj, ok := v.(map[string]any)
 	if !ok {
@@ -129,6 +148,12 @@ func fromObject(format string, v any) Sidecar {
 	for k, val := range obj {
 		low[strings.ToLower(k)] = val
 	}
+	media := format == FormatJSON && low["format"] == mediaSourceFormat
+	if media {
+		if version, known := mediaVersion(low); !known {
+			return Sidecar{Format: format, Refused: version}
+		}
+	}
 	s := Sidecar{
 		Format:  format,
 		PostURL: firstText(low, postKeys),
@@ -136,8 +161,23 @@ func fromObject(format string, v any) Sidecar {
 		Site:    firstText(low, siteKeys),
 		Names:   fieldNames(low),
 	}
-	s.Tags = objectTags(low)
+	s.Tags = objectTags(low, media)
 	return s
+}
+
+// mediaVersion is a media source's version as the file writes it, and
+// whether it is the JSON number the app reads; a missing one is "missing".
+func mediaVersion(obj map[string]any) (string, bool) {
+	v, there := obj["version"]
+	if !there {
+		return "missing", false
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return "unreadable", false // a decoded JSON value always marshals
+	}
+	n, isNumber := v.(float64)
+	return string(b), isNumber && n == mediaSourceVersion
 }
 
 // firstText is the text of the first key present that holds one; an object
@@ -171,10 +211,15 @@ func text(v any) string {
 	return ""
 }
 
-// objectTags gathers the tags of every tag key, in a fixed order.
-func objectTags(obj map[string]any) []c.RawTag {
+// objectTags gathers the tags of every tag key, in a fixed order. A media
+// source's tags list may state each tag's kind (statedKinds).
+func objectTags(obj map[string]any, statedKinds bool) []c.RawTag {
 	out := []c.RawTag{}
 	for _, k := range tagKeys {
+		if list, ok := obj[k].([]any); ok && statedKinds && k == "tags" {
+			out = append(out, listTagsBy(list, statedKind)...)
+			continue
+		}
 		out = append(out, valueTags(obj[k], "")...)
 	}
 	keys := make([]string, 0, len(obj))
@@ -217,12 +262,18 @@ func valueTags(v any, ns string) []c.RawTag {
 // tags with their translation ({name, translated_name}), which give both
 // names, each the other's pair (ADR 0049 §3).
 func listTags(items []any, ns string) []c.RawTag {
+	return listTagsBy(items, func(any) string { return ns })
+}
+
+// listTagsBy is listTags with each tag's namespace given by nsOf.
+func listTagsBy(items []any, nsOf func(item any) string) []c.RawTag {
 	out := []c.RawTag{}
 	for _, x := range items {
 		name, translated := translatedPair(x)
 		if name == "" {
 			continue
 		}
+		ns := nsOf(x)
 		t := c.RawTag{Text: name, Namespace: ns, Score: 1, Pair: translated}
 		out = append(out, t)
 		if translated != "" {
@@ -230,6 +281,16 @@ func listTags(items []any, ns string) []c.RawTag {
 		}
 	}
 	return dedupe(out)
+}
+
+// statedKind is the kind a media source's tag states, as its namespace:
+// one of mediaSourceKinds, or "" for none or another.
+func statedKind(item any) string {
+	obj, _ := item.(map[string]any)
+	if kind, _ := obj["kind"].(string); slices.Contains(mediaSourceKinds, kind) {
+		return kind
+	}
+	return ""
 }
 
 // translatedPair is a tag of a list and its translation, if it has one
