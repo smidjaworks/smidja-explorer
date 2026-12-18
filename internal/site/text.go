@@ -12,6 +12,10 @@ type Config struct {
 	Zip       string `json:"zip"`
 	// Sums is the release's SHA256SUMS, shown under the buttons.
 	Sums string `json:"sums"`
+	// Source is the address of the app's code on GitHub, Extensions of the extensions' repository; both in the
+	// footer's About column.
+	Source     string `json:"source"`
+	Extensions string `json:"extensions"`
 }
 
 // Released reports whether the download page offers files.
@@ -263,6 +267,8 @@ type FooterText struct {
 	Project      string `json:"project"`
 	ReleaseNotes string `json:"releaseNotes"`
 	Requirements string `json:"requirements"`
+	Source       string `json:"source"`
+	Extensions   string `json:"extensions"`
 }
 
 // ChapterText is a chapter of docs/guide/outline.md in one language: Key is its English name as the outline

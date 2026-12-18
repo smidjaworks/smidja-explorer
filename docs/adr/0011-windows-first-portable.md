@@ -16,6 +16,7 @@ Build and test on Windows. A Linux build is later, after the release and outside
 | Creation time            | Always available           | May fall back to modified time              |
 | Worker dies with the app | Job Object                 | Parent-death signal                         |
 | Reveal in file manager   | Explorer                   | Desktop-specific                            |
+| Recycle bin              | The shell (`IFileOperation`) | The freedesktop.org trash, on the file's device |
 | Installer                | Signed installer (phase 8) | Package (later)                             |
 | Native libraries         | Prebuilt DLLs              | System packages, release archive            |
 

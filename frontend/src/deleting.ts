@@ -16,7 +16,7 @@ import * as rows from "./rows";
 /** The files the owner is being asked about. */
 export interface Asking {
   ids: readonly number[];
-  /** How many files go: those asked about and the files grouped with them (board 257). */
+  /** How many files go: those asked about and the files that go with them, their groups' and their source files (board 257). */
   count: number;
   /** The names of the first few, as far as their rows are loaded. */
   names: readonly string[];
@@ -44,15 +44,14 @@ export function ask(ids: readonly number[]): void {
     if (name !== undefined) names.push(name);
   }
   const picked = [...ids];
-  if (ids.every((id) => rows.row(id))) {
-    asking.value = { ids: picked, count: filesWith(ids), names };
-    return;
-  }
-  // Rows not read yet may lead groups: Go knows how many files go.
+  const shown = ids.every((id) => rows.row(id)) ? { ids: picked, count: filesWith(ids), names } : null;
+  asking.value = shown;
+  // Rows not read yet may lead groups, and the files that go with a picture
+  // or a video are on disk: Go knows how many files go.
   void counts.read(
     () => api.countWithGroups(picked),
     (count) => {
-      asking.value = { ids: picked, count, names };
+      if (asking.value === shown) asking.value = { ids: picked, count, names };
     },
     problem.complain,
   );

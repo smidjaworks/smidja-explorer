@@ -84,6 +84,12 @@ linters:
               desc: "Windows-specific code lives only in internal/platform/windows (ADR 0050)."
             - pkg: github.com/go-ole/go-ole
               desc: "Windows-specific code lives only in internal/platform/windows (ADR 0050)."
+        # Linux's own calls stay in the Linux package, as Windows' in its own.
+        system-linux:
+          files: ["$all", "!**/internal/platform/linux/**"]
+          deny:
+            - pkg: golang.org/x/sys/unix
+              desc: "Linux-specific code lives only in internal/platform/linux (ADR 0050)."
         # The app logs through log/slog, by internal/applog (ADR 0075): one
         # JSON line per record, with its area and fields. Tests and the
         # development tools may use the standard log.
@@ -100,8 +106,11 @@ linters:
             - "$all"
             - "!**/internal/platform/*.go"
             - "!**/internal/platform/windows/**"
+            - "!**/internal/platform/linux/**"
           deny:
             - pkg: reflib/internal/platform/windows
+              desc: "Only internal/platform imports a system's implementation; everything else takes platform.New, NewFiles or NewDesktop behind the contracts (ADR 0050)."
+            - pkg: reflib/internal/platform/linux
               desc: "Only internal/platform imports a system's implementation; everything else takes platform.New, NewFiles or NewDesktop behind the contracts (ADR 0050)."
         assistants:
           files: ["**/internal/mcp/**"]
@@ -498,7 +507,12 @@ linters:
         linters: [forbidigo]
       - path: ^internal/notices/(collect|build)\.go$ # run by cmd/notices at build time: the module's own sources and licences
         linters: [forbidigo]
-      - path: ^internal/platform/ # the implementation, shared (anyos), Windows' (windows) and the fallback; a failed copy removes the part it wrote
+      - path: ^internal/platform/([^/]+\.go|(anyos|windows|program|platformtest|rolestest)/.*)$ # the implementation, shared (anyos), Windows' (windows) and the fallback; a failed copy removes the part it wrote
+        linters: [forbidigo]
+      - path: ^internal/platform/linux/ # Linux's: it changes and reads the disk, but removes nothing but in trashinfo_linux.go, below
+        text: "(goes through contracts\\.Files|Programs are started)"
+        linters: [forbidigo]
+      - path: ^internal/platform/linux/trashinfo_linux\.go$ # a .trashinfo the trash wrote for a move that did not happen, or of a file restored; never a file of the owner's (ADR 0033)
         linters: [forbidigo]
       - path: ^internal/audit/ # the file log; the oldest past the ten kept (ADR 0050 §5)
         linters: [forbidigo]

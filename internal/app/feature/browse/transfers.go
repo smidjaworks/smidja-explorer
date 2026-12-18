@@ -245,9 +245,10 @@ func (f *follower) Replace(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	// The file replaced takes its companions with it: they describe it,
-	// not the file arriving (ADR 0061 §5.4).
-	if err := f.k.Files.Trash(ctx, append([]string{path}, f.k.CompanionsOf(ctx, []string{path})...)); err != nil {
+	// The file replaced takes its travellers with it, its companions and
+	// source files: they describe it, not the file arriving (ADR 0061
+	// §5.4, ADR 0083 §3).
+	if err := f.k.Files.Trash(ctx, append([]string{path}, f.k.TravellersOf(ctx, []string{path})...)); err != nil {
 		return err
 	}
 	logger.Info("replaced file moved to the recycle bin", "path", path)

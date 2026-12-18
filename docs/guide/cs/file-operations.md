@@ -6,7 +6,7 @@ lead: Kopírujte a přesouvejte soubory a složky klávesami nebo přetažením 
 version: 0.1.0
 minutes: 5
 screens: [boards 15, 23, 55, 104]
-translatedFrom: 212c53a1969a53ae3b8a97ebc0728378017cbbf7b31bf8d9caea472272d3664c
+translatedFrom: 01e3c8028d20608595a6c3475a2187d74dad0734a162d7188bf2596b7c1bd4cb
 ---
 
 # Kopírování, přesouvání a přejmenování
@@ -52,6 +52,7 @@ Video a jeho titulky jsou jedna dlaždice, stejně jako obrázek a jeho soubory 
 - Soubory uvidíte po stisknutí čísla. **Zobrazit v Průzkumníkovi** je ukáže na disku a **Zrušit skupinu** dá každému zase vlastní dlaždici.
 - Chcete-li soubory seskupit sami, vyberte je v jedné složce knihovny, klikněte pravým tlačítkem a zvolte **Seskupit jako jeden soubor**. Potom vyberte soubor, který se má zobrazovat.
 - Soubor, který má název zobrazeného souboru, například `film.en.srt` vedle `film.mp4`, dostane při přejmenování nový název. Ostatní si nechají svůj.
+- Soubory metadat obrázku nebo videa, například `sea.jpg.xmp` a `sea.jpg.json`, jdou s ním, i když nejsou ve skupině, a dostanou jeho nový název: `wave.jpg.json`. Otázka před smazáním je započítá.
 
 Co se seskupuje podle názvu, zvolíte v **Nastavení** v části **Soubory**. Rawy z fotoaparátu s jejich JPEG jsou zpočátku vypnuté. Chcete-li vidět každý soubor zvlášť, vypněte **Skupiny jako jedna dlaždice** v nabídce **Možnosti zobrazení** na panelu nástrojů.
 

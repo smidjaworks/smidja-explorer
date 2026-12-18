@@ -1,6 +1,7 @@
 // Package filegrouping is the file groups as the window has them (ADR 0083,
 // board 257): which files a group holds, grouping by hand and taking apart
-// (FileGroupService). The groups found by name are found as a folder is
+// (FileGroupService), and what goes with a file for the questions before a
+// rename and a delete, travellers included (c.Travellers). The groups found by name are found as a folder is
 // listed (internal/filegroups, run by internal/index); what moves with a
 // file is asked of the base (base/parts.go).
 package filegrouping
@@ -130,35 +131,67 @@ func (s *FileGroupService) change(ctx context.Context, info c.StepInfo, do func(
 	return nil
 }
 
-// Renamed is what else a rename of the file renames, for the question.
+// Renamed is what else a rename of the file renames, for the question and
+// the toast: the files of the group it leads, and its travellers the
+// window lists (c.Travellers), each once.
 func (s *FileGroupService) Renamed(file int64, name string) ([]api.NewName, error) {
-	g, err := s.Of(file)
-	out := []api.NewName{}
-	if err != nil || g == nil || g.Lead != file {
-		return out, err
+	ctx := context.Background()
+	f, err := s.core.File(ctx, c.FileID(file))
+	if err != nil {
+		return []api.NewName{}, err
 	}
-	for _, f := range g.Files[1:] {
-		if to := c.PartName(g.Files[0].Name, name, f.Name); to != f.Name {
-			out = append(out, api.NewName{From: f.Name, To: to})
+	names, err := s.alongNames(ctx, f)
+	out := []api.NewName{}
+	for _, n := range names {
+		if to := c.PartName(f.Name, name, n); to != n {
+			out = append(out, api.NewName{From: n, To: to})
 		}
 	}
-	return out, nil
+	return out, err
+}
+
+// alongNames are the names of the files a rename of f takes along that
+// the window lists: the group's after its lead, then the travellers'.
+func (s *FileGroupService) alongNames(ctx context.Context, f c.File) ([]string, error) {
+	var names []string
+	g, err := s.Of(int64(f.ID))
+	if err != nil {
+		return nil, err
+	}
+	if g != nil && g.Lead == int64(f.ID) {
+		names = conv.Map(g.Files[1:], func(p api.GroupFile) string { return p.Name })
+	}
+	travellers, err := s.core.TravellerFiles(ctx, []c.FileID{f.ID})
+	if err != nil {
+		return nil, apierr.Store(err, apierr.FileUnknown())
+	}
+	unlisted, err := s.core.Unlisted(ctx, travellers)
+	if err != nil {
+		return nil, apierr.Store(err, apierr.FileUnknown())
+	}
+	for _, t := range travellers {
+		if !unlisted[t.ID] && !slices.ContainsFunc(names, func(n string) bool { return c.SameName(n, t.Name) }) {
+			names = append(names, t.Name)
+		}
+	}
+	return names, nil
 }
 
 // Count is how many files go when these do, for the question before a
-// delete: the window has not read the rows of all it can pick.
+// delete: those given and what goes with them (GoingWith) that the window
+// lists.
 func (s *FileGroupService) Count(files []int64) (int, error) {
 	ctx := context.Background()
 	ids := conv.Distinct(conv.Typed[c.FileID](files))
-	parts, err := s.core.PartFiles(ctx, ids)
+	going, err := s.core.GoingWith(ctx, ids)
 	if err != nil {
 		return 0, apierr.Store(err, apierr.FileUnknown())
 	}
-	unlisted, err := s.core.Unlisted(ctx, parts)
+	unlisted, err := s.core.Unlisted(ctx, going)
 	if err != nil {
 		return 0, apierr.Store(err, apierr.FileUnknown())
 	}
-	return len(ids) + len(parts) - len(unlisted), nil
+	return len(ids) + len(going) - len(unlisted), nil
 }
 
 func errBadGroup() error {
