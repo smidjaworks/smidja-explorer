@@ -11,7 +11,7 @@
       "name": "status",
       "access": "read",
       "about": "The library and its background work: what runs, what is paused and why.",
-      "surfaces": { "cli": "status" }
+      "surfaces": { "mcp": "get_status", "cli": "status" }
     },
     {
       "name": "files.list",
@@ -52,7 +52,7 @@
     {
       "name": "similar",
       "access": "read",
-      "about": "The files most like a file, by look or by palette.",
+      "about": "The files most like a file, by look, by palette or by layout.",
       "surfaces": { "mcp": "find_similar", "cli": "similar", "extension": "similar" }
     },
     {
@@ -60,6 +60,12 @@
       "access": "read",
       "about": "The tags the models suggest that the owner has not answered, with their confidence.",
       "surfaces": { "mcp": "list_suggestions" }
+    },
+    {
+      "name": "collections.list",
+      "access": "read",
+      "about": "The owner's collections, Favourites first, with how many files each holds; with a name, the files of that collection.",
+      "surfaces": { "mcp": "list_collections", "cli": "collections" }
     },
     {
       "name": "tags.add",
@@ -77,13 +83,19 @@
       "name": "suggestions.answer",
       "access": "write",
       "about": "Accepts or rejects a suggested tag on files; one step of undo.",
-      "surfaces": { "mcp": "answer_suggestions" }
+      "surfaces": { "mcp": "answer_suggestions", "cli": "answer" }
     },
     {
       "name": "description.request",
       "access": "write",
       "about": "Puts files first in the local description model's line.",
-      "surfaces": { "mcp": "request_description" }
+      "surfaces": { "mcp": "request_description", "cli": "describe" }
+    },
+    {
+      "name": "collections.add",
+      "access": "write",
+      "about": "Puts files in a collection the owner made; one step of undo.",
+      "surfaces": { "mcp": "add_to_collection", "cli": "collection add" }
     },
     {
       "name": "file.preview",

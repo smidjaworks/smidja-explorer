@@ -38,7 +38,7 @@ body{margin:0}
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tools" summary="12 of 12 on" default-open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tools" summary="15 of 15 on" default-open="{{yes}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Read" flush="{{yes}}"></x-import>
 <sc-for list="{{reads}}" as="r" hint-placeholder-count="8"><div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="{{r.label}}" style="flex: 1 1 auto"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.tool}}</span></div></sc-for>
@@ -132,24 +132,27 @@ const sections = [
 ];
 const levels = [
   { label: "Off", value: "No program can connect. The default." },
-  { label: "Read only", value: "Search, and read files' tags, suggestions, descriptions, palettes, metadata and sources; find similar; see thumbnails." },
-  { label: "Read and tag", value: "Also add and take off tags, accept or reject suggestions, and ask for a description sooner. Each change is a step in Undo." },
+  { label: "Read only", value: "Search, and read files' tags, suggestions, descriptions, palettes, metadata and sources; find similar; see thumbnails; read collections and what the app is working on." },
+  { label: "Read and tag", value: "Also add and take off tags, accept or reject suggestions, ask for a description sooner, and put files in collections. Each change is a step in Undo." },
 ];
 const reads = [
   { label: "See the library's folders and what is ready", tool: "library_info" },
+  { label: "See what the app is working on, and what is paused and why", tool: "get_status" },
   { label: "Search the library", tool: "search" },
-  { label: "Read a file: tags, suggestions, description, palette, metadata, sources, note", tool: "get_file" },
+  { label: "Read a file: tags, suggestions, description, palette, metadata, sources, note, group", tool: "get_file" },
   { label: "See thumbnails", tool: "get_thumbnail" },
   { label: "List tags", tool: "list_tags" },
   { label: "Read a tag", tool: "get_tag" },
-  { label: "Find similar files, by look or by palette", tool: "find_similar" },
+  { label: "Find similar files, by look, palette or layout", tool: "find_similar" },
   { label: "List suggestions", tool: "list_suggestions" },
+  { label: "List collections", tool: "list_collections" },
 ];
 const writes = [
   { label: "Add tags", tool: "add_tags" },
   { label: "Take tags off", tool: "remove_tags" },
   { label: "Accept or reject suggestions", tool: "answer_suggestions" },
   { label: "Ask for a description sooner", tool: "request_description" },
+  { label: "Put files in a collection", tool: "add_to_collection" },
 ];
 const snipDesktop = '{\n  "mcpServers": {\n    "smidja-explorer": {\n      "command": "C:\\\\Users\\\\you\\\\AppData\\\\Local\\\\Programs\\\\smidja explorer\\\\smidja.exe",\n      "args": ["mcp"]\n    }\n  }\n}';
 const snipCode = 'claude mcp add smidja-explorer -- "C:\\Users\\you\\AppData\\Local\\Programs\\smidja explorer\\smidja.exe" mcp';

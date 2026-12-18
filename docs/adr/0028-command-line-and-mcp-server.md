@@ -26,46 +26,51 @@ Extensions ([0072](0072-extensions-hooks-and-blocks.md)) are a third way in besi
 
 **What each surface may use is one file**, `internal/capabilities/capabilities.json`, embedded and checked when the package loads (a version, each operation once by a stable name, `read` or `write`, a line about it, and the surfaces that may use it with their own names there). MCP gets the agent's subset; `smidja` gets more, but only the operations that make sense at a terminal. Tests hold both to it: the MCP server's tools are exactly those given `mcp`, each reading or writing as declared, and a tool not given `mcp` is never put on the server; `smidja`'s commands are exactly those given `smidja`, `smidja help` lists each with its line from the file, and the app's command handler refuses any command not given `smidja`.
 
-| Capability            | Access | MCP tool              | smidja command   |
-|-----------------------|--------|-----------------------|--------------|
-| library.info          | read   | `library_info`        |              |
-| status                | read   |                       | `status`     |
-| files.list            | read   |                       | `ls`         |
-| search                | read   | `search`              | `find`       |
-| file.info             | read   | `get_file`            | `info`       |
-| file.thumbnail        | read   | `get_thumbnail`       |              |
-| tags.list             | read   | `list_tags`           | `tags`       |
-| tag.info              | read   | `get_tag`             |              |
-| similar               | read   | `find_similar`        | `similar`    |
-| suggestions.list      | read   | `list_suggestions`    |              |
-| tags.add              | write  | `add_tags`            | `tag add`    |
-| tags.remove           | write  | `remove_tags`         | `tag rm`     |
-| suggestions.answer    | write  | `answer_suggestions`  |              |
-| description.request   | write  | `request_description` |              |
-| library.restore       | write  |                       | `restore`    |
-| extensions.list       | read   |                       | `extensions list` |
-| extensions.on         | write  |                       | `extensions on`   |
-| extensions.off        | write  |                       | `extensions off`  |
-| extension.check       | read   |                       | `extension check` |
-| extension.pack        | read   |                       | `extension pack`  |
-| extension.keygen      | read   |                       | `extension keygen` |
+| Capability          | Access | MCP tool              | smidja command     |
+|---------------------|--------|-----------------------|--------------------|
+| library.info        | read   | `library_info`        |                    |
+| status              | read   | `get_status`          | `status`           |
+| files.list          | read   |                       | `ls`               |
+| search              | read   | `search`              | `find`             |
+| file.info           | read   | `get_file`            | `info`             |
+| file.thumbnail      | read   | `get_thumbnail`       |                    |
+| tags.list           | read   | `list_tags`           | `tags`             |
+| tag.info            | read   | `get_tag`             |                    |
+| similar             | read   | `find_similar`        | `similar`          |
+| suggestions.list    | read   | `list_suggestions`    |                    |
+| collections.list    | read   | `list_collections`    | `collections`      |
+| tags.add            | write  | `add_tags`            | `tag add`          |
+| tags.remove         | write  | `remove_tags`         | `tag rm`           |
+| suggestions.answer  | write  | `answer_suggestions`  | `answer`           |
+| description.request | write  | `request_description` | `describe`         |
+| collections.add     | write  | `add_to_collection`   | `collection add`   |
+| library.restore     | write  |                       | `restore`          |
+| extensions.list     | read   |                       | `extensions list`  |
+| extensions.on       | write  |                       | `extensions on`    |
+| extensions.off      | write  |                       | `extensions off`   |
+| extension.check     | read   |                       | `extension check`  |
+| extension.pack      | read   |                       | `extension pack`   |
+| extension.keygen    | read   |                       | `extension keygen` |
 
 Left out of both: everything under [Not offered](#not-offered). Moving the owner's files to the recycle bin stays in the window, behind its switch ([0033](0033-deleting-is-an-option-with-guards.md)). A new operation for either surface is a row in the file first.
 
 ### Commands, first set
 
-| Command                   | Does                                                                                                                                       |
-|---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| `smidja ls [folder]`          | Lists a library folder as the browser shows it with no filter: its subfolders in the library, then its files in the folder's order. `-r` (the files below too), `--tags`, `--long` (kind, size, date), `--sort`. A folder outside the library is refused, for now |
-| `smidja find <query>`         | Search with the search bar's filter syntax                                                                                                 |
-| `smidja info <file>`          | Facts, tags with origin, description, palette, sources, note                                                                               |
-| `smidja tags [name]`          | Tags with counts; with a name, the files carrying it                                                                                       |
-| `smidja similar <file>`       | The closest images                                                                                                                         |
-| `smidja tag add`, `smidja tag rm` | Adds or removes a tag on files                                                                                                             |
-| `smidja status`               | Background work: what runs, what is paused and why                                                                                         |
-| `smidja restore [copy]`       | Lists the copies of the library; with a name or local time, sets that copy to be restored at the next start; `--cancel` clears it. Through the pipe when the app runs, else in the data folder; never starts the app ([0058](0058-release-installer-updates-and-languages.md), board 122) |
-| `smidja extensions list`, `smidja extensions on [id]`, `smidja extensions off [id]` | The extensions ([0072](0072-extensions-hooks-and-blocks.md)): each with its switch, whether its tool answers and its last failure; on and off switch one by its ID, or with none the switch for all |
-| `smidja extension check <folder or address>` | For an extension's author, without the app: a folder's manifest checked as the app checks it on add; a tool at an address put through the conformance check (`internal/extensions/conform`) with generated data only; a folder with `--address` both, its served manifest held to the file. `--key`, else `SMIDJA_KEY`. Exit 1 when a check fails |
+| Command                                                                                                  | Does                                                                                                                                                                                                                                                                                                                                                                                      |
+|----------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `smidja ls [folder]`                                                                                     | Lists a library folder as the browser shows it with no filter: its subfolders in the library, then its files in the folder's order. `-r` (the files below too), `--tags`, `--long` (kind, size, date), `--sort`. A folder outside the library is refused, for now                                                                                                                         |
+| `smidja find <query>`                                                                                    | Search with the search bar's filter syntax; `--collection` keeps it to a collection, `-n` and `--offset` give a page                                                                                                                                                                                                                                                                      |
+| `smidja info <file>`                                                                                     | Facts, tags with origin, description, palette, sources, note                                                                                                                                                                                                                                                                                                                              |
+| `smidja tags [name]`                                                                                     | Tags with counts, `--kind` of one kind; with a name, the files carrying it                                                                                                                                                                                                                                                                                                                |
+| `smidja similar <file>`                                                                                  | The closest images, `--by look`, `palette` or `layout`                                                                                                                                                                                                                                                                                                                                    |
+| `smidja tag add`, `smidja tag rm`                                                                        | Adds or removes tags on files; several tags split by commas                                                                                                                                                                                                                                                                                                                               |
+| `smidja status`                                                                                          | Background work: what runs, what is paused and why                                                                                                                                                                                                                                                                                                                                        |
+| `smidja answer <tag> <file>...`                                                                          | Accepts a suggested tag on files, or with `--reject` rejects it                                                                                                                                                                                                                                                                                                                           |
+| `smidja describe <file>...`                                                                              | Puts files first in the local description model's line                                                                                                                                                                                                                                                                                                                                    |
+| `smidja collections [name]`, `smidja collection add <collection> <file>...`                              | The collections with their files; with a name, that collection's files. Puts files in a collection the owner made; a name it does not have is refused                                                                                                                                                                                                                                     |
+| `smidja restore [copy]`                                                                                  | Lists the copies of the library; with a name or local time, sets that copy to be restored at the next start; `--cancel` clears it. Through the pipe when the app runs, else in the data folder; never starts the app ([0058](0058-release-installer-updates-and-languages.md), board 122)                                                                                                 |
+| `smidja extensions list`, `smidja extensions on [id]`, `smidja extensions off [id]`                      | The extensions ([0072](0072-extensions-hooks-and-blocks.md)): each with its switch, whether its tool answers and its last failure; on and off switch one by its ID, or with none the switch for all                                                                                                                                                                                       |
+| `smidja extension check <folder or address>`                                                             | For an extension's author, without the app: a folder's manifest checked as the app checks it on add; a tool at an address put through the conformance check (`internal/extensions/conform`) with generated data only; a folder with `--address` both, its served manifest held to the file. `--key`, else `SMIDJA_KEY`. Exit 1 when a check fails                                         |
 | `smidja extension pack <folder> [--key <key file>] [--out <file>]`, `smidja extension keygen <key file>` | For an author, without the app (smidja-extensions' distribution.md §2, §3): the folder packed as `<id>-<version>.smidja-extension` (`.git` and `META` left out), `META/files.sha256` written and signed with the key, then checked as the app reads a package; keygen writes an Ed25519 key pair (the seed, and `.pub`, in base64) and prints the fingerprint. Neither writes over a file |
 
 These are the capabilities the file gives `smidja` ([above](#smidja-and-mcp-one-capabilities-file)). Every command takes `--json` and prints the app's answer in the public shape of [0062](0062-the-public-json-shape.md), made from what the window shows. Plain output is one full path per line, first, with `--long` and `--tags` columns after it split by tabs, so it pipes into another command (`smidja find cat | smidja tag add pets -`). Files and folders are named by path, relative ones from the current folder; IDs are internal. `smidja help` lists the commands.
@@ -89,13 +94,15 @@ Each takes the library's search line where it filters, and pages of at most 100 
 | Tool               | Answers                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Service under it                                                                          |
 |--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
 | `library_info`     | The library folders by name with their counts; what is ready (vectors, descriptions, palettes, as shares of the files); the tag kinds; the MCP access level and the limits below; the app's version and the JSON shape's version                                                                                                                                                                                                                         | `LibraryAPI.Query`, `JobAPI.Describe`, counts                                             |
+| `get_status`       | The library and its background work, as `smidja status` gives it: what runs, what is paused and why, each model's queue; so an assistant can tell why a description, a palette or similarity is not ready                                                                                                                                                                                                                                                | `JobAPI.Background`, `Status`                                                             |
 | `search`           | Files matching a search line: words, phrases, `arm*`, `tag:` and the kind keys, `site:`, `batch:`, `kind:`, `color:`, `like:"…"` (by meaning), minus ([0045](0045-phase-3-merge-review-and-search.md), [0057](0057-colour-palette-and-search-by-colour.md), [0059](0059-model-contracts-and-search-by-meaning.md)); optional folder; sort; offset and limit. Each file: its reference, name, folder, kind, size, dates, width and height, confirmed tags | `LibraryAPI.Query`, `Rows`, `Matches`                                                     |
-| `get_file`         | One file, with the parts asked for: `tags` (confirmed, with kind and whether by hand or accepted), `suggestions` (pending, with confidence and producer), `description`, `palette` (hex codes and shares), `metadata` (the viewer panel's parts), `sources` (site, post, artist, batch, sidecar), `note`                                                                                                                                                 | `LibraryAPI.Detail`, `FileMetadata`, `ReviewAPI.FileReview`, the palette and source reads |
+| `get_file`         | One file, with the parts asked for: `tags` (confirmed, with kind and whether by hand or accepted), `suggestions` (pending, with confidence and producer), `description`, `palette` (hex codes and shares), `metadata` (the viewer panel's parts), `sources` (site, post, artist, batch, sidecar), `note`, `sequence`, `group` (the other files shown as one with it, each with its role, as a video's subtitles)                                         | `LibraryAPI.Detail`, `FileMetadata`, `ReviewAPI.FileReview`, the palette and source reads |
 | `get_thumbnail`    | The stored thumbnail as an image, 256 or 512 px on the long side; never the original, never a bigger one                                                                                                                                                                                                                                                                                                                                                 | the thumbnail store                                                                       |
 | `list_tags`        | The vocabulary: name, kind, aliases, description, uses; filtered by kind, by a prefix, or by the files of a search line; paged                                                                                                                                                                                                                                                                                                                           | `TagAPI.Tags`, `Complete`, `InView`                                                       |
 | `get_tag`          | One tag: kind, aliases, description, links, series and relations, uses, pending suggestions of it                                                                                                                                                                                                                                                                                                                                                        | `TagAPI.Related`, counts                                                                  |
-| `find_similar`     | The files closest to a file, `by: "look"` (image vectors) or `by: "palette"`                                                                                                                                                                                                                                                                                                                                                                             | `LookalikeAPI.FindSimilar`, the palette's "like this image's palette"                     |
+| `find_similar`     | The files closest to a file, `by: "look"` (image vectors), `by: "palette"` or `by: "layout"` (where the light and dark masses lie)                                                                                                                                                                                                                                                                                                                       | `LookalikeAPI.FindSimilar`, the palette's "like this image's palette"                     |
 | `list_suggestions` | Pending suggestions: for one tag, or for the files of a search line, with confidence; paged                                                                                                                                                                                                                                                                                                                                                              | `ReviewAPI.Groups`, `GroupFiles`                                                          |
+| `list_collections` | The owner's collections, Favourites first, each with how many of its files the assistant may see; `search` takes a collection's name to search only its files                                                                                                                                                                                                                                                                                            | `CollectionAPI.Collections`, `Files`                                                      |
 
 #### Write tools
 
@@ -107,10 +114,11 @@ Every write is one undo step in the app's history ([0046](0046-phase-3b-views-un
 | `remove_tags`         | Takes confirmed tags off files; taking a tag off is not a delete                                                                                                                                                 | `TagAPI.TakeOff`              |
 | `answer_suggestions`  | Accepts or rejects a suggested tag on files                                                                                                                                                                      | `ReviewAPI.Confirm`, `Reject` |
 | `request_description` | Puts files first in the local describe line ([0008](0008-two-tier-image-description.md)); the description appears in `get_file` once made. Only while the describe line is switched on; nothing is sent anywhere | the describe backlog          |
+| `add_to_collection`   | Puts files in a collection the owner made, by its name. A name the library does not have is refused, with the names there are; an assistant never makes, renames, reorders or empties a collection               | `CollectionAPI.Add`           |
 
 #### Not offered
 
-Moving, copying, renaming, deleting, trashing or restoring files; new folders, import from a folder, explode, export; opening a file or showing it in Explorer; writing a note, a description, a sidecar or any file; the tag manager's edits (new tags, renames, kinds, aliases, merges, deleting tags); collections and saved views; duplicates and look-alike answers; undo and redo; settings, library folders, exclusions and rescans; models, roles, downloads and the GPU pack.
+Moving, copying, renaming, deleting, trashing or restoring files; new folders, import from a folder, explode, export; opening a file or showing it in Explorer; writing a note, a description, a sidecar or any file; the tag manager's edits (new tags, renames, kinds, aliases, merges, deleting tags); making, renaming, reordering or emptying collections, and taking files out of them; saved views; duplicates and look-alike answers; undo and redo; settings, library folders, exclusions and rescans; models, roles, downloads and the GPU pack.
 
 ### How MCP reaches the library: through the running app
 
@@ -125,12 +133,12 @@ Moving, copying, renaming, deleting, trashing or restoring files; new folders, i
 Why not read `library.db` directly from `smidja`, read-only, as WAL allows:
 
 |                          | Through the app                                                                      | `smidja` opens the databases                   |
-|--------------------------|--------------------------------------------------------------------------------------|--------------------------------------------|
-| Writes                   | One writer; the step, the marks and the events are in-process                        | A second writer, or writes relayed anyway  |
-| Counts after a write     | Marked and recounted ([0051](0051-keep-the-last-count-recount-in-the-background.md)) | Not marked: the window's counts go stale   |
+|--------------------------|--------------------------------------------------------------------------------------|------------------------------------------------|
+| Writes                   | One writer; the step, the marks and the events are in-process                        | A second writer, or writes relayed anyway      |
+| Counts after a write     | Marked and recounted ([0051](0051-keep-the-last-count-recount-in-the-background.md)) | Not marked: the window's counts go stale       |
 | Find similar             | The vectors already in memory                                                        | `smidja` loads 150,000 vectors per start       |
-| Search by meaning        | The worker's text encoder                                                            | Unavailable                                |
-| Describe request         | The governor's describe line                                                         | Unavailable                                |
+| Search by meaning        | The worker's text encoder                                                            | Unavailable                                    |
+| Describe request         | The governor's describe line                                                         | Unavailable                                    |
 | Privacy rules, sent list | One filter, one writer of `sent_log`                                                 | Copied into `smidja`; `sent_log` needs a write |
 | Version                  | The app's own migrations                                                             | `smidja` must refuse a newer database          |
 
@@ -182,13 +190,13 @@ The command line has none of these limits: it is the owner at a terminal ([smidj
 
 The owner's answers, 2026-12-03, each as recommended:
 
-1. **The tool list**: the eight reads and four writes of the tables above, no more.
+1. **The tool list**: the reads and writes of the tables above, no more.
 2. **Through the running app**: `smidja mcp` is a relay over the named pipe; nothing else opens the databases.
 3. **When the app is not running**, `smidja mcp` starts it in the tray; MCP being on is the owner's consent.
 4. **The command line goes through the app too**, one path; `smidja` starts the app in the tray as for MCP.
 5. **New tag names from an assistant are refused**, with the closest names; the owner makes new tags.
 6. **Descriptions** are read, and `request_description` has the local model describe a file sooner; an assistant never writes a description or a note.
-7. **Collections, saved views, duplicate and look-alike groups** are left out, even to read.
+7. **Collections are read, and files put in them; saved views, duplicate and look-alike groups** are left out, even to read. Only the owner makes a collection (the owner, 2026-12-18).
 8. **Paths are relative to the library folder**, under its name.
 9. **Hidden files and folders** are not there for MCP, as excluded ones.
 10. **The note** is readable through `get_file`; the never-send rules apply.
@@ -200,3 +208,7 @@ The owner's answers, 2026-12-03, each as recommended:
 The owner's decision, 2026-12-04:
 
 15. **`smidja` does not follow MCP's settings**: it is the owner's command-line tool, MCP is for assistants; one capabilities file says what each may use, `smidja` more than MCP but not everything; Settings › Assistants (MCP) says so in one line (board 105).
+
+The owner's decision, 2026-12-18:
+
+16. **More of the app to both**: MCP gets `get_status`, `list_collections` and `add_to_collection`, `find_similar` by layout, a file's group in `get_file` and a video's length in every file; `smidja` gets `answer`, `describe`, `collections` and `collection add`, several tags in one `tag add`, and pages of `find`.

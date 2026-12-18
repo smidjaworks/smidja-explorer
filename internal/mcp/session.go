@@ -218,8 +218,14 @@ func filesOf(out any, named []int64) int {
 	if d, ok := out.(DescribeAnswer); ok {
 		return d.Queued
 	}
+	if w, ok := out.(CollectionOut); ok {
+		return w.Files
+	}
 	return len(conv.Distinct(named))
 }
+
+// valueCount is the value a call's result counts with.
+const valueCount = "count"
 
 // valuesOf are the numbers and names the latest calls word an answer with.
 func valuesOf(out any) map[string]string {
@@ -227,11 +233,15 @@ func valuesOf(out any) map[string]string {
 	case SearchAnswer:
 		return map[string]string{"total": strconv.Itoa(a.Total)}
 	case TagPage:
-		return map[string]string{"count": strconv.Itoa(len(a.Tags))}
+		return map[string]string{valueCount: strconv.Itoa(len(a.Tags))}
 	case WriteAnswer:
-		return map[string]string{"tags": strings.Join(a.Tags, ", "), "count": strconv.Itoa(len(a.Tags))}
+		return map[string]string{"tags": strings.Join(a.Tags, ", "), valueCount: strconv.Itoa(len(a.Tags))}
 	case FileAnswer:
 		return map[string]string{"parts": strings.Join(partsOf(a), ",")}
+	case CollectionOut:
+		return map[string]string{"collection": a.Collection, valueCount: strconv.Itoa(a.Files)}
+	case Collections:
+		return map[string]string{valueCount: strconv.Itoa(len(a.Collections))}
 	}
 	return nil
 }
@@ -252,6 +262,7 @@ func partsOf(a FileAnswer) []string {
 	add(a.Sources != nil, PartSources)
 	add(a.Note != "", PartNote)
 	add(a.Sequence != nil, PartSequence)
+	add(a.Group != nil, PartGroup)
 	return parts
 }
 

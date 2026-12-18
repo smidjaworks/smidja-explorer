@@ -25,14 +25,16 @@ type File struct {
 	Folder string `json:"folder"` // Path's folder
 	// FullPath is the path on disk: only on the command line, never to
 	// an assistant.
-	FullPath string   `json:"fullPath,omitempty"`
-	Kind     string   `json:"kind"` // image, video, document, text, other
-	Size     int64    `json:"size"` // bytes
-	Added    string   `json:"added"`
-	Modified string   `json:"modified"`
-	Width    int      `json:"width,omitempty"`
-	Height   int      `json:"height,omitempty"`
-	Tags     []string `json:"tags"` // the confirmed tags' names, sorted
+	FullPath string `json:"fullPath,omitempty"`
+	Kind     string `json:"kind"` // image, video, document, text, other
+	Size     int64  `json:"size"` // bytes
+	Added    string `json:"added"`
+	Modified string `json:"modified"`
+	Width    int    `json:"width,omitempty"`
+	Height   int    `json:"height,omitempty"`
+	// DurationMs is how long a video or a moving picture plays.
+	DurationMs int64    `json:"durationMs,omitempty"`
+	Tags       []string `json:"tags"` // the confirmed tags' names, sorted
 }
 
 // Folder is a folder a listing names.
@@ -68,6 +70,16 @@ type Unknown struct {
 	UnknownKinds   []string `json:"unknownKinds,omitempty"`   // kind: values that are no kind of file
 	UnknownColours []string `json:"unknownColours,omitempty"` // color: values that are no hex code
 	UnknownSizes   []string `json:"unknownSizes,omitempty"`   // width:, ratio:, orientation: ... values that cannot be read
+	// UnknownSites and UnknownSequences are the site: and sequence: names
+	// no file has.
+	UnknownSites     []string `json:"unknownSites,omitempty"`
+	UnknownSequences []string `json:"unknownSequences,omitempty"`
+}
+
+// Empty says the line names nothing unknown.
+func (u Unknown) Empty() bool {
+	return len(u.UnknownTags)+len(u.UnknownBatches)+len(u.UnknownKinds)+len(u.UnknownColours)+
+		len(u.UnknownSizes)+len(u.UnknownSites)+len(u.UnknownSequences) == 0
 }
 
 // FileTag is a confirmed tag on a file. The metadata files beside the
@@ -167,6 +179,45 @@ type FileDetail struct {
 	// Sequence is the picture's place in a confirmed sequence; added in
 	// version 1, so a reader that does not know it passes over it.
 	Sequence *Sequence `json:"sequence,omitempty"`
+	// Group is the file group the file is in (ADR 0083); added in
+	// version 1.
+	Group *Group `json:"group,omitempty"`
+}
+
+// Group is a file group: the file shown for it, and each of its files with
+// what it is to that one ("lead", "subtitle", "sidecar", "raw", "part")
+// and the label that tells parts of one role apart ("en" of film.en.srt).
+type Group struct {
+	Lead  string      `json:"lead"`
+	Files []GroupFile `json:"files"`
+}
+
+// GroupFile is one file of a group.
+type GroupFile struct {
+	Path  string `json:"path"`
+	Role  string `json:"role"`
+	Label string `json:"label,omitempty"`
+}
+
+// Collection is one of the owner's collections, Favourites among them,
+// with how many of its files are there to see.
+type Collection struct {
+	Name       string `json:"name"`
+	Favourites bool   `json:"favourites,omitempty"`
+	Files      int    `json:"files"`
+}
+
+// Collections are the collections in the owner's order.
+type Collections struct {
+	Collections []Collection `json:"collections"`
+}
+
+// CollectionWrite is what putting files in a collection did: how many
+// files it named, the collection, and how many of them were not in it.
+type CollectionWrite struct {
+	Files      int    `json:"files"`
+	Collection string `json:"collection"`
+	Changed    int    `json:"changed"`
 }
 
 // Sequence is a picture's place in a confirmed sequence, the steps of one

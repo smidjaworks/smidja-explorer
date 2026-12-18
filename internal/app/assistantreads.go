@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"slices"
+	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/outside"
@@ -145,21 +146,25 @@ func (a *Assistant) Search(ctx context.Context, args mcp.SearchArgs) (mcp.Search
 		return mcp.SearchAnswer{}, err
 	}
 	f := api.Filter{Text: args.Query, Order: assistantOrder(args.Sort), Scope: api.ScopeLibrary}
-	q, state, found, err := a.searchLine(ctx, s, f)
+	l, err := a.searchLine(ctx, s, f)
 	if err != nil {
 		return mcp.SearchAnswer{}, err
 	}
-	if state.Sentence.Reason != "" {
+	if l.state.Sentence.Reason != "" {
 		return mcp.SearchAnswer{}, mcp.Fail(mcp.CodeUnavailable, "no model that searches by a sentence (like:) is in use")
 	}
-	empty := mcp.SearchAnswer{Files: []mcp.FileRef{}, Unknown: unknownOf(state)}
-	if !found {
+	empty := mcp.SearchAnswer{Files: []mcp.FileRef{}, Unknown: l.unknown}
+	if !l.found {
 		return empty, nil
 	}
-	if q, err = a.inFolder(ctx, s, q, args.Folder); err != nil {
+	q, err := a.inFolder(ctx, s, l.q, args.Folder)
+	if err == nil {
+		q, err = a.inCollection(ctx, s, q, args.Collection)
+	}
+	if err != nil {
 		return empty, err
 	}
-	ids, err := a.found(ctx, q, f, &state)
+	ids, err := a.found(ctx, q, f, &l.state)
 	if err != nil {
 		return empty, err
 	}
@@ -168,21 +173,48 @@ func (a *Assistant) Search(ctx context.Context, args mcp.SearchArgs) (mcp.Search
 	return mcp.SearchAnswer{Total: len(ids), Offset: offset, Files: refs}, err
 }
 
-// searchLine is a search line's query, and whether it can find anything: a
-// term the library lacks is in the state, and so is a tag the rules never
-// name, which is unknown to an assistant like any other.
-func (a *Assistant) searchLine(ctx context.Context, s *assistantScope, f api.Filter) (c.Query, api.SearchState, bool, error) {
+// line is a search line read: its query and the search's state, what it
+// names that the library lacks, and whether it can find anything.
+type line struct {
+	q       c.Query
+	state   api.SearchState
+	unknown shape.Unknown
+	found   bool
+}
+
+// searchLine reads a search line. Beside what the window says the library
+// lacks, it names the sites and sequences no file has, and a tag the rules
+// never name, which is unknown to an assistant like any other.
+func (a *Assistant) searchLine(ctx context.Context, s *assistantScope, f api.Filter) (line, error) {
 	q, state, found, err := a.k.TagFilterQuery(ctx, f)
-	if err != nil || len(s.tags) == 0 {
-		return q, state, found, err
+	if err != nil {
+		return line{}, err
+	}
+	parsed := search.Parse(f.Text)
+	l := line{q: q, state: state}
+	if err := a.unknownTags(ctx, s, parsed, &l.state); err != nil {
+		return line{}, err
+	}
+	l.unknown = unknownOf(l.state)
+	if err := a.unknownSources(ctx, parsed, &l.unknown); err != nil {
+		return line{}, err
+	}
+	l.found = found && l.unknown.Empty()
+	return l, nil
+}
+
+// unknownTags puts in the state the tags a line names that the rules never
+// name, as if the library lacked them.
+func (a *Assistant) unknownTags(ctx context.Context, s *assistantScope, parsed search.Parsed, state *api.SearchState) error {
+	if len(s.tags) == 0 {
+		return nil
 	}
 	named, err := a.k.TagsByKey(ctx)
 	if err != nil {
-		return q, state, false, err
+		return err
 	}
-	line := search.Parse(f.Text)
-	terms := line.Tags
-	for _, m := range line.Media {
+	terms := parsed.Tags
+	for _, m := range parsed.Media {
 		terms = append(terms, search.TagTerm{Name: m.Value, Type: c.TagMedium})
 	}
 	for _, term := range terms {
@@ -190,13 +222,49 @@ func (a *Assistant) searchLine(ctx context.Context, s *assistantScope, f api.Fil
 			return (term.Type != "" && t.Type != term.Type) || t.Builtin == c.TagNsfw
 		})
 		if len(tags) > 0 && !slices.ContainsFunc(tags, func(t c.Tag) bool { return s.tagShown(t.ID) }) {
-			state.UnknownTags, found = append(state.UnknownTags, term.Name), false
+			state.UnknownTags = append(state.UnknownTags, term.Name)
 		}
 	}
-	return q, state, found, nil
+	return nil
 }
 
-// unknownOf are the terms of a search line that made it find nothing.
+// unknownSources puts in u the site and the sequences a line names that no
+// file has: the window shows an empty page for them, an assistant is told.
+func (a *Assistant) unknownSources(ctx context.Context, parsed search.Parsed, u *shape.Unknown) error {
+	if parsed.Site != "" && parsed.Site != c.SiteUnknown {
+		sites, err := a.k.Counts.Sites(ctx)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(sites, func(sc c.SiteCount) bool { return c.NameKey(sc.Site) == c.NameKey(parsed.Site) }) {
+			u.UnknownSites = append(u.UnknownSites, parsed.Site)
+		}
+	}
+	names, err := a.sequenceNames(ctx, parsed.Sequences)
+	for _, term := range parsed.Sequences {
+		if term.Name != "" && !slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(n, term.Name) }) {
+			u.UnknownSequences = append(u.UnknownSequences, term.Name)
+		}
+	}
+	return err
+}
+
+// sequenceNames are the names of the sequences a search finds, when the
+// terms name one; nil otherwise, without a read.
+func (a *Assistant) sequenceNames(ctx context.Context, terms []c.SequenceTerm) ([]string, error) {
+	if !slices.ContainsFunc(terms, func(t c.SequenceTerm) bool { return t.Name != "" }) {
+		return nil, nil
+	}
+	confirmed, err := a.k.Lib.ConfirmedSequences(ctx)
+	if err != nil {
+		return nil, err
+	}
+	suggested, err := a.k.Lib.SuggestedSequences(ctx)
+	return conv.Map(append(confirmed, suggested...), func(q c.Sequence) string { return q.Name }), err
+}
+
+// unknownOf are the terms of a search line that made it find nothing, as
+// the window's state names them.
 func unknownOf(state api.SearchState) shape.Unknown {
 	return shape.Unknown{
 		UnknownTags: state.UnknownTags, UnknownBatches: state.UnknownBatches, UnknownKinds: state.UnknownKinds,

@@ -17,6 +17,7 @@ import (
 const (
 	similarByLook    = "look"
 	similarByPalette = "palette"
+	similarByLayout  = "layout"
 )
 
 // Similar is the files most like a file, by look or by palette, in what
@@ -26,8 +27,9 @@ func (a *Assistant) Similar(ctx context.Context, args mcp.SimilarArgs) (mcp.Simi
 	if by == "" {
 		by = similarByLook
 	}
-	if by != similarByLook && by != similarByPalette {
-		return mcp.SimilarAnswer{}, &mcp.Error{Code: mcp.CodeInvalid, Message: "by is look or palette", Name: by}
+	find, ok := map[string]similarFind{similarByLook: a.byLook, similarByPalette: a.byPalette, similarByLayout: a.byLayout}[by]
+	if !ok {
+		return mcp.SimilarAnswer{}, &mcp.Error{Code: mcp.CodeInvalid, Message: "by is look, palette or layout", Name: by}
 	}
 	s, err := a.scope(ctx)
 	if err != nil {
@@ -38,14 +40,7 @@ func (a *Assistant) Similar(ctx context.Context, args mcp.SimilarArgs) (mcp.Simi
 		return mcp.SimilarAnswer{}, err
 	}
 	_, limit := page(0, args.Limit)
-	id := c.FileID(ref.Ref)
-	var likeness map[c.FileID]float64
-	var order []c.FileID
-	if by == similarByLook {
-		order, likeness, err = a.byLook(ctx, s, id, limit)
-	} else {
-		order, likeness, err = a.byPalette(ctx, s, id, limit)
-	}
+	order, likeness, err := find(ctx, s, c.FileID(ref.Ref), limit)
 	if err != nil {
 		return mcp.SimilarAnswer{}, err
 	}
@@ -63,6 +58,35 @@ func (a *Assistant) similarAnswer(ctx context.Context, s *assistantScope, by str
 		out.Files = append(out.Files, mcp.SimilarFile{File: r, Likeness: share(likeness[c.FileID(r.Ref)])})
 	}
 	return out, nil
+}
+
+// similarFind finds the files most like one, with how alike.
+type similarFind func(ctx context.Context, s *assistantScope, id c.FileID, limit int) ([]c.FileID, map[c.FileID]float64, error)
+
+// byLayout is the files whose layouts are nearest the file's.
+func (a *Assistant) byLayout(ctx context.Context, s *assistantScope, id c.FileID, limit int) ([]c.FileID, map[c.FileID]float64, error) {
+	if a.k.Vectors == nil {
+		return nil, nil, mcp.Fail(mcp.CodeUnavailable, "no layout is read yet")
+	}
+	keep, _, err := a.k.KeepIn(ctx, s.base, []c.FileID{id})
+	if err != nil {
+		return nil, nil, err
+	}
+	hits, _, err := a.k.Lookalikes.LayoutHits(ctx, []c.FileID{id}, limit, keep)
+	if err != nil {
+		return nil, nil, err
+	}
+	return hitsOrder(hits)
+}
+
+// hitsOrder is hits in their order, with how alike each is.
+func hitsOrder(hits []c.Hit) ([]c.FileID, map[c.FileID]float64, error) {
+	like := map[c.FileID]float64{}
+	order := make([]c.FileID, 0, len(hits))
+	for _, h := range hits {
+		order, like[h.File] = append(order, h.File), max(0, float64(h.Similarity))
+	}
+	return order, like, nil
 }
 
 // byLook is the files whose image vectors are nearest the file's.
@@ -87,12 +111,7 @@ func (a *Assistant) byLook(ctx context.Context, s *assistantScope, id c.FileID, 
 	if err != nil {
 		return nil, nil, err
 	}
-	like := map[c.FileID]float64{}
-	order := make([]c.FileID, 0, len(hits))
-	for _, h := range hits {
-		order, like[h.File] = append(order, h.File), max(0, float64(h.Similarity))
-	}
-	return order, like, nil
+	return hitsOrder(hits)
 }
 
 // byPalette is the files whose palette is nearest the file's.
@@ -314,7 +333,7 @@ func (a *Assistant) AnswerSuggestions(ctx context.Context, args mcp.AnswerArgs) 
 // RequestDescription puts files first in the description model's line,
 // while one is in use.
 func (a *Assistant) RequestDescription(ctx context.Context, args mcp.DescribeArgs) (mcp.DescribeAnswer, error) {
-	if len(args.Files) > writeMax {
+	if !a.owner && len(args.Files) > writeMax {
 		return mcp.DescribeAnswer{}, mcp.Fail(mcp.CodeInvalid, "at most 100 files at a time")
 	}
 	s, err := a.scope(ctx)

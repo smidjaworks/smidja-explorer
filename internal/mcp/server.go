@@ -5,7 +5,7 @@
 // the platform, the settings or the models, and the linter keeps it from
 // importing them.
 //
-// It serves the twelve tools of the ADR's tables and nothing else, checks
+// It serves the fifteen tools of the ADR's tables and nothing else, checks
 // the access and each tool's switch at every call, and writes the call log's
 // lines and the sent list's. internal/app/assistant*.go implements Library
 // (the scope and the never-send rules: assistantscope.go); the call log file

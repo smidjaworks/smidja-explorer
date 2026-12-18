@@ -29,22 +29,32 @@ func errLayoutNotRead() error {
 // the query's in layout, in its scope.
 func (s *LookalikeService) FindSimilarByLayout(ctx context.Context, q api.SimilarQuery) (api.SimilarResult, error) {
 	asked := conv.Typed[c.FileID](q.Files)
-	query, err := s.l.layoutQuery(ctx, asked)
-	if err != nil {
-		return api.SimilarResult{}, err
-	}
 	keep, inScope, err := s.l.base.SimilarScope(ctx, q, asked)
 	if err != nil {
 		return api.SimilarResult{}, apierr.Store(err, apierr.FolderUnknown())
 	}
-	near := layout.NewNearest(query, base.ScopedLimit(q.ScopeQuery), keep)
-	if err := s.l.base.Vectors.EachLayout(ctx, layout.Version, near.Offer); err != nil {
-		return api.SimilarResult{}, apierr.Store(err, errLayoutNotRead())
+	hits, read, err := s.l.LayoutHits(ctx, asked, base.ScopedLimit(q.ScopeQuery), keep)
+	if err != nil {
+		return api.SimilarResult{}, err
 	}
-	hits, read := near.Found()
 	out, err := s.l.base.SimilarRows(ctx, hits)
 	out.InScope, out.Read = inScope, read
 	return out, err
+}
+
+// LayoutHits are the n files keep takes whose layouts are most like the
+// asked files', most alike first, and how many layouts were read.
+func (l *Lookalikes) LayoutHits(ctx context.Context, asked []c.FileID, n int, keep func(c.FileID) bool) ([]c.Hit, int, error) {
+	query, err := l.layoutQuery(ctx, asked)
+	if err != nil {
+		return nil, 0, err
+	}
+	near := layout.NewNearest(query, n, keep)
+	if err := l.base.Vectors.EachLayout(ctx, layout.Version, near.Offer); err != nil {
+		return nil, 0, apierr.Store(err, errLayoutNotRead())
+	}
+	hits, read := near.Found()
+	return hits, read, nil
 }
 
 // LayoutWhy is the layout of the files asked about beside the file's, the

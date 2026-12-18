@@ -18,6 +18,7 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/instance"
 	"reflib/internal/mcp"
 	"reflib/internal/models/modeltest"
@@ -445,3 +446,64 @@ type toldSessions struct{ times int }
 
 func (*toldSessions) Connected() []mcp.Connected { return nil }
 func (s *toldSessions) AccessChanged()           { s.times++ }
+
+// A site or a sequence no file has is named as unknown.
+func TestAnAssistantIsToldOfASiteOrSequenceNoFileHas(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	for query, want := range map[string]string{"site:nowhere": "unknownSites", `sequence:"knight"`: "unknownSequences"} {
+		out, code := r.call(t, "search", map[string]any{"query": query})
+		if code != "" || out[want] == nil || out["total"] != 0.0 {
+			t.Errorf("search %s: %q %v, want %s", query, code, out, want)
+		}
+	}
+	if out, _ := r.call(t, "search", map[string]any{"query": "sequence:any"}); out["unknownSequences"] != nil {
+		t.Errorf("sequence:any is a state, not a name: %v", out)
+	}
+}
+
+// An assistant lists the collections, searches one, and puts files in one
+// the owner made; a name the owner did not make is refused.
+func TestAnAssistantUsesTheCollections(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	cols := browse.NewCollectionService(r.k.Browser)
+	_, err := cols.Create("Coats", []int64{int64(r.ids["b.png"])})
+	must(t, err)
+	out, code := r.call(t, "list_collections", map[string]any{})
+	if code != "" || fmt.Sprint(out["collections"]) != "[map[favourites:true files:0 name:Favourites] map[files:0 name:Coats]]" {
+		t.Fatalf("list_collections: %q %v; the never-sent b.png is not counted", code, out)
+	}
+	out, code = r.call(t, "add_to_collection", map[string]any{"collection": "coats", "files": []string{"Refs/a.png"}})
+	if code != "" || out["changed"] != 1.0 || out["collection"] != "Coats" {
+		t.Fatalf("add_to_collection: %q %v", code, out)
+	}
+	hist, err := newUndo(r.k).History(10)
+	if err != nil || hist.Undo.Args[StepBy] != StepByMCP {
+		t.Errorf("the step: %+v, %v", hist.Undo, err)
+	}
+	out, _ = r.call(t, "search", map[string]any{"collection": "Coats"})
+	if out["total"] != 1.0 {
+		t.Errorf("search in Coats: %v", out)
+	}
+	if _, code := r.call(t, "add_to_collection", map[string]any{"collection": "Boots", "files": []string{"Refs/a.png"}}); code != mcp.CodeNotFound {
+		t.Errorf("a collection the owner did not make: %q", code)
+	}
+}
+
+// get_status gives the library and the queue; similar by layout without a
+// layout read is not available yet; a file of no group has no group.
+func TestAnAssistantReadsTheStatusLayoutAndGroups(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	out, code := r.call(t, "get_status", map[string]any{})
+	if lib, _ := out["library"].(map[string]any); code != "" || lib["files"] != 1.0 || out["jobs"] == nil {
+		t.Errorf("get_status: %q %v; the library as the assistant sees it", code, out)
+	}
+	if _, code := r.call(t, "find_similar", map[string]any{"file": "Refs/a.png", "by": "layout"}); code != mcp.CodeUnavailable {
+		t.Errorf("by layout, none read: %q", code)
+	}
+	if out, code := r.call(t, "get_file", map[string]any{"file": "Refs/a.png", "parts": []string{"group"}}); code != "" || out["group"] != nil {
+		t.Errorf("a file of no group: %q %v", code, out)
+	}
+}

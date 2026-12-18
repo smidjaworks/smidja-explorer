@@ -27,7 +27,7 @@ You'll see every command with a one-line description.
 
 `smidja ls` lists a library folder the way the browser shows it without a filter: subfolders first, then files in the folder's order. Add `-r` to include the subfolders' contents.
 
-`smidja find` takes a search in the same syntax as the search bar: words, `"a phrase"`, `arm*`, `tag:knight`, `site:`, `batch:`, `kind:`, and a minus to leave something out. `--folder` limits the search to one folder.
+`smidja find` takes a search in the same syntax as the search bar: words, `"a phrase"`, `arm*`, `tag:knight`, `site:`, `batch:`, `kind:`, and a minus to leave something out. `--folder` limits the search to one folder and `--collection` to one collection. `-n` sets how many files it lists and `--offset` how many it skips first, for a page at a time.
 
 ```
 smidja ls D:\Refs\Armor -r
@@ -36,7 +36,7 @@ smidja find "red cloak" --folder D:\Refs
 smidja find armor --sort modified
 ```
 
-The first command lists every file under Armor. The second finds files tagged knight but not sketch. The third looks for a phrase in one folder, and the last puts the most recently changed files first. Each line of output is one full path, so you can pass it on to another program. `--tags` adds each file's tags, and `--long` adds its size and dates.
+The first command lists every file under Armor. The second finds files tagged knight but not sketch. If a search finds nothing because of something the library doesn't have, such as a tag, a site or a sequence, or a value it can't read, such as `kind:picture`, `smidja` says which on its error output. The third looks for a phrase in one folder, and the last puts the most recently changed files first. Each line of output is one full path, so you can pass it on to another program. `--tags` adds each file's tags, and `--long` adds its size and dates.
 
 ## Read a file, the tags and similar pictures
 
@@ -44,8 +44,10 @@ The first command lists every file under Armor. The second finds files tagged kn
 smidja info <file>: A file's details, tags, suggestions, description, palette, metadata, sources and note
 smidja tags: Every tag with its kind and how many files have it
 smidja tags knight: That tag, and the files that have it
+smidja tags --kind artist: Only the tags of one kind
 smidja similar <file>: The 50 files most like it; -n sets how many
 smidja similar <file> --by palette: The files with the most similar colours
+smidja similar <file> --by layout: The files whose light and dark masses lie in the same places, so a sketch finds the finished picture
 smidja status: The library's folders and the background work: what's running, what's paused and why
 ```
 
@@ -55,6 +57,7 @@ smidja status: The library's folders and the background work: what's running, wh
 
 ```props
 smidja tag add knight <file>...: Adds the tag knight to the files
+smidja tag add knight,sketch <file>...: Adds both tags; put commas between them
 smidja tag rm knight <file>...: Takes it off the files; the tag itself stays
 ```
 
@@ -65,6 +68,19 @@ smidja find armor --folder D:\Refs\Armor | smidja tag add knight -
 ```
 
 Each command is one step of undo in the app, as if you had tagged the files there.
+
+## Suggestions, descriptions and collections
+
+```props
+smidja answer knight <file>...: Accepts the suggested tag knight on the files
+smidja answer knight <file>... --reject: Rejects it
+smidja describe <file>...: Puts the files first in the line of the description model
+smidja collections: Your collections, Favourites first, with how many files each holds
+smidja collections Coats: The files of the collection Coats
+smidja collection add Coats <file>...: Puts the files in Coats
+```
+
+Like `tag add`, these take a minus in place of the files and read them from standard input, and each change is one step of undo. `smidja` never makes a collection; make it in the app first. `smidja describe` needs a description model in use.
 
 ## Read the answer as JSON
 

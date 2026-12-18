@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -219,5 +220,32 @@ func TestADigitsWordThatIsAFileHereIsRefused(t *testing.T) {
 	code, _, errs, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 1, Tags: []string{"cat"}, Changed: 1}}, "", "tag", "add", "cat", "./2024", "42")
 	if code != exitOK || len(req.Files) != 2 || !filepath.IsAbs(req.Files[0]) || req.Files[1] != "42" {
 		t.Fatalf("exit %d: %s, files %q", code, errs, req.Files)
+	}
+}
+
+// The later commands send what they were given: several tags split by
+// commas, a page of find, a rejection, a collection.
+func TestTheLaterCommandsSendWhatTheyWereGiven(t *testing.T) {
+	t.Parallel()
+	write := shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 1, Tags: []string{"cat", "sketch"}, Changed: 1}}
+	code, out, _, req := cliRun(t, write, "", "tag", "add", "cat, sketch", "./a.png")
+	if code != exitOK || fmt.Sprint(req.Tags) != "[cat sketch]" || !strings.Contains(out, "1 changed") {
+		t.Errorf("tag add cat,sketch: exit %d, %q, %+v", code, out, req)
+	}
+	_, _, _, req = cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{}}, "", "find", "cat", "-n", "10", "--offset", "20", "--collection", "Coats")
+	if req.Limit != 10 || req.Offset != 20 || req.Collection != "Coats" || req.Query != "cat" {
+		t.Errorf("find with a page: %+v", req)
+	}
+	code, out, _, req = cliRun(t, write, "", "answer", "cat", "./a.png", "--reject")
+	if code != exitOK || !req.Reject || req.Tag != "cat" || !strings.Contains(out, "rejected") {
+		t.Errorf("answer --reject: exit %d, %q, %+v", code, out, req)
+	}
+	cw := shape.Reply{Shape: shape.Version, Data: shape.CollectionWrite{Files: 1, Collection: "Coats", Changed: 1}}
+	code, out, _, req = cliRun(t, cw, "", "collection", "add", "Coats", "./a.png")
+	if code != exitOK || req.Collection != "Coats" || len(req.Files) != 1 || !strings.Contains(out, "Coats") {
+		t.Errorf("collection add: exit %d, %q, %+v", code, out, req)
+	}
+	if code, _, _, _ := cliRun(t, write, "", "find", "cat", "-n", "0"); code != exitUsage {
+		t.Errorf("find -n 0: exit %d", code)
 	}
 }
