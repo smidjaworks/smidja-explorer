@@ -139,13 +139,14 @@ func (k *Browser) listedNames(ctx context.Context, paths []string) []string {
 
 // renameFile gives the file at path another name, on disk and in its row,
 // and the files that go with it: the parts of the group it leads that are
-// given, and the companions of them all (ADR 0061 §5.4, ADR 0083). It says
-// which parts were renamed, for the step of undo, where a companion needs
-// no mention as it always goes with its file; and which kept their names,
+// given, and the travellers of them all, companions and source files
+// (c.Travellers; ADR 0061 §5.4, ADR 0083). It says which parts were
+// renamed, for the step of undo, where a traveller needs no mention as it
+// always goes with its file; and which kept their names,
 // as theirs was taken.
 func (k *Browser) renameFile(ctx context.Context, f c.File, path, name string, parts []string) (turned []c.PathChange, kept []string, err error) {
 	to := filepath.Join(filepath.Dir(path), name)
-	followers := conv.Distinct(append(slices.Clone(parts), k.CompanionsOf(ctx, append([]string{path}, parts...))...))
+	followers := conv.Distinct(append(slices.Clone(parts), k.TravellersOf(ctx, append([]string{path}, parts...))...))
 	if err := k.Files.Rename(ctx, path, to); err != nil {
 		return nil, nil, k.takenError(ctx, err, f.Name, to)
 	}
@@ -176,12 +177,25 @@ func (k *Browser) renameFollowers(ctx context.Context, dir c.DirID, from, to str
 		}
 		id := k.companionRow(ctx, dir, f, dest)
 		k.writtenFollow(ctx, f, dest)
-		if _, _, companion := c.CompanionOf(f); id != 0 && !companion {
+		if id != 0 && !travelsWith(f, from, followers) {
 			size, modified := k.statOf(ctx, dest)
 			turned = append(turned, c.PathChange{Kind: c.PathFile, ID: int64(id), Before: f, After: dest, Size: size, Modified: modified, At: at})
 		}
 	}
 	return turned, kept
+}
+
+// travelsWith says whether the file at path always goes with the renamed
+// file at from or one of the others renamed with it (c.TravellerOf): it
+// needs no change of its own in the step, as it goes with its file there
+// and back.
+func travelsWith(path, from string, followers []string) bool {
+	lead, _, ok := c.TravellerOf(path, formats.App().KindOf)
+	if !ok {
+		return false
+	}
+	key := c.PathKey(lead)
+	return key == c.PathKey(from) || slices.ContainsFunc(followers, func(f string) bool { return c.PathKey(f) == key })
 }
 
 // companionRow moves the row of a file renamed with another in its folder, and

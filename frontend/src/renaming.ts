@@ -113,9 +113,9 @@ function checkNow(now: Target, text: string): Promise<void> {
   );
 }
 
-/** The files a rename takes along: none for a folder, for a file in no group, and when they cannot be read. */
+/** The files a rename takes along, its group's and its source files: none for a folder, and when they cannot be read. */
 async function readAlso(now: Target, name: string): Promise<readonly api.NewName[]> {
-  if (now.kind !== "file" || rows.row(now.id)?.group?.lead !== now.id) return [];
+  if (now.kind !== "file") return [];
   return api.renamedWith(now.id, name).catch(() => []);
 }
 

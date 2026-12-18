@@ -185,7 +185,7 @@ type Library interface {
 	// told, in the order done: the step of undo it is. id is its State's.
 	Finished(ctx context.Context, id int64, r Request, done []Done)
 	// Arrived is told of each file as it lands, in the order done, a
-	// companion left out.
+	// traveller (c.Travellers) that is no part of a group left out.
 	Arrived(ctx context.Context, r Request, d Done)
 	// Held says why a transfer waits before its next file: the pause and
 	// the governor hold an import (board 54); "" lets it go on.
