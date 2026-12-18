@@ -50,6 +50,7 @@ func (sh *shell) fileDrag() contracts.FileDrag {
 			if s.Phase == api.DragEnter && sh.core != nil {
 				s.Files = sh.core.LibraryFiles(context.Background(), s.Paths)
 				s.Extension = sh.core.DraggedExtension(context.Background(), s.Paths).Way
+				s.Unsearched = !s.Web && sh.core.DragUnsearched(context.Background(), s.Paths)
 			}
 			sh.send(api.EvFileDrag, s)
 		}

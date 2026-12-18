@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/outside"
 	"reflib/internal/formats"
 
 	c "reflib/internal/contracts"
@@ -50,6 +51,23 @@ func draggedType(path string) string {
 		return "application/octet-stream" // an image the app does not read is not one to search with
 	}
 	return known
+}
+
+// DragUnsearched says whether an image dragged cannot be searched with: one
+// outside the library of a format not approved (base.Searched, ADR 0056).
+// The search field's hint says so before the drop (board 72); a file that
+// is no image has its type say so.
+func (k *Core) DragUnsearched(ctx context.Context, paths []string) bool {
+	listed := map[string]map[string]c.FileID{}
+	for _, p := range paths {
+		if !strings.HasPrefix(draggedType(p), "image/") || outside.Approved(p) {
+			continue
+		}
+		if _, ok := k.libraryFile(ctx, listed, p); !ok {
+			return true
+		}
+	}
+	return false
 }
 
 // DraggedExtension is the way Add takes what is dragged over the window or

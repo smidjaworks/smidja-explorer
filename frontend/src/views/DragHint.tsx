@@ -43,6 +43,7 @@ export function webLines(name: string, dest: string): [string, string] {
 export function searchLines(search: drag.SearchDrop): [string, string] {
   if (search === "noCard" || search === "noModel") return [outsideOffText(search), ""];
   if (search === "notImage") return [t("outside.notImage"), ""];
+  if (search === "notSearched") return [t("outside.drop.notSearched"), t("outside.drop.notSearched.how")];
   return [t(search === "images" ? "outside.drop.many" : "outside.drop.one"), t("outside.drop.notAdded")];
 }
 

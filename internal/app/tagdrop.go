@@ -98,21 +98,28 @@ func (k *Core) LibraryFiles(ctx context.Context, paths []string) []int64 {
 	out := []int64{}
 	listed := map[string]map[string]c.FileID{}
 	for _, p := range paths {
-		if !filepath.IsAbs(p) {
-			continue
-		}
-		p = filepath.Clean(p)
-		dir := filepath.Dir(p)
-		names, ok := listed[dir]
-		if !ok {
-			names = k.libraryNames(ctx, dir)
-			listed[dir] = names
-		}
-		if id, ok := names[c.NameKey(filepath.Base(p))]; ok {
+		if id, ok := k.libraryFile(ctx, listed, p); ok {
 			out = append(out, int64(id))
 		}
 	}
 	return out
+}
+
+// libraryFile is the library's file at a full path, not hidden; each folder
+// is listed once into listed.
+func (k *Core) libraryFile(ctx context.Context, listed map[string]map[string]c.FileID, p string) (c.FileID, bool) {
+	if !filepath.IsAbs(p) {
+		return 0, false
+	}
+	p = filepath.Clean(p)
+	dir := filepath.Dir(p)
+	names, ok := listed[dir]
+	if !ok {
+		names = k.libraryNames(ctx, dir)
+		listed[dir] = names
+	}
+	id, ok := names[c.NameKey(filepath.Base(p))]
+	return id, ok
 }
 
 // libraryNames are the files of a library folder by their name in lower

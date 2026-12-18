@@ -7554,6 +7554,8 @@ export const cs = defineLanguage({
   "outside.drop.one": "Najít obrázky podobné tomuto",
   "outside.drop.many": "Najít obrázky podobné těmto",
   "outside.drop.notAdded": "Nepřidá se do knihovny",
+  "outside.drop.notSearched": "Podle tohoto formátu hledat nelze",
+  "outside.drop.notSearched.how": "Mimo knihovnu jen JPEG, PNG, WebP, GIF, AVIF a TIFF",
   "outside.notImage": "Hledat lze jen pomocí obrázku",
   "outside.notSearched":
     "Mimo knihovnu lze hledat jen podle obrázků JPEG, PNG, WebP, GIF, AVIF a TIFF. Uložte tento obrázek v jednom z těchto formátů, nebo přidejte jeho složku do knihovny.",

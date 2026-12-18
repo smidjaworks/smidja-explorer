@@ -34,6 +34,10 @@ type FileDrag struct {
 	// is one .smidja-extension or one extension's folder (ExtensionDrop's
 	// Way): the window takes it to add it (board 189, 3). Empty otherwise.
 	Extension string `json:"extension"`
+	// Unsearched says, on entering, that an image dragged is outside the
+	// library and of a format not searched with (base.Searched, ADR 0056):
+	// the search field's hint refuses it before the drop (board 72).
+	Unsearched bool `json:"unsearched"`
 	// X and Y are where the pointer is in the window, in the window's pixels
 	// (the page divides by its device pixel ratio).
 	X     int  `json:"x"`
