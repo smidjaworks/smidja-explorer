@@ -151,6 +151,8 @@ const srcRows = [
   { key: 'c', cells: ['canvas-preview', 'CLIP', 'The canvas preview, {w} × {h}', 'about 2048'] },
   { key: 'd', cells: ['embedded-jpeg', 'CR2, CR3, NEF, ARW, DNG, RAF and others', 'The camera\'s embedded preview, {w} × {h}. The raw data is not decoded.', '256 to full size'] },
   { key: 'e', cells: ['board-thumbnail', 'PUR', 'The board\'s thumbnail, {w} × {h}', '256, small'] },
+  { key: 'f', cells: ['merged-png', 'KRA', 'The file\'s merged image, {w} × {h}', 'full size'] },
+  { key: 'g', cells: ['document-preview', 'KRA', 'The file\'s preview, {w} × {h}', 'small, without the merged image'] },
 ];
 const rules = [
   { n: '1', text: 'A file shown from a stand-in says so in the File part: the row Shown names the source and the preview\'s size, beside the original\'s dimensions; the folded summary ends with "preview", or "small preview".' },
@@ -163,9 +165,9 @@ const rules = [
   { n: '8', text: 'Tags, find similar, the palette and the descriptions read the stand-in with no word of their own: the File part has said it once.' },
 ];
 const goSide = [
-  { n: '1', text: 'FileDetail.StandIn {Source, Width, Height} (built): the adapter\'s source code (merged-image, embedded-thumbnail, canvas-preview, embedded-jpeg) and the preview\'s size, an empty source for a file the worker reads itself.' },
+  { n: '1', text: 'FileDetail.StandIn {Source, Width, Height} (built): the adapter\'s source code (merged-image, embedded-thumbnail, canvas-preview, embedded-jpeg, board-thumbnail, merged-png, document-preview) and the preview\'s size, an empty source for a file the worker reads itself.' },
   { n: '2', text: 'FileRow.StandIn (built) is the same source code on the listing row, so the badge and Kind need nothing more; "small" is decided in the screen from the long side.' },
-  { n: '3', text: 'The reason code no_preview (built) on the failed job, so FileRow.ThumbFailed and the Queue\'s JobFailure.Code carry it, worded by the screen; only for a file of its format without a preview: one that is not of its format, or is cut short, is decode_failed (Damaged). FileDetail.StandIn.Adapter (raw, psd, clip, pureref) names the format for the viewer\'s words, also without a source.' },
+  { n: '3', text: 'The reason code no_preview (built) on the failed job, so FileRow.ThumbFailed and the Queue\'s JobFailure.Code carry it, worded by the screen; only for a file of its format without a preview: one that is not of its format, or is cut short, is decode_failed (Damaged). FileDetail.StandIn.Adapter (raw, psd, clip, pureref, krita, bmp) names the format for the viewer\'s words, also without a source.' },
 ];
 const questions = [
   { n: 'Q1', text: 'A tile drawn from a preview carries its format on the badge, as GIF does: it tells at a glance that the picture is not the file itself.' },
@@ -178,6 +180,8 @@ const asBuilt = [
   { n: '3', text: 'A file that is not of its extension\'s format, or is cut short, is Damaged (decode_failed), not No embedded preview: the words are kept for a file its format\'s reader understood.' },
   { n: '4', text: 'About\'s problems say it too: "name: no embedded preview". Files that failed as Not supported before keep it until Retry in the Queue; no adapter version was raised for it.' },
   { n: '5', text: '2026-12-15, PureRef boards (PUR): Kind "PureRef (PUR)", the badge PUR, Shown "The board\'s thumbnail, 256 × 256", no Dimensions. The Banner: "PureRef keeps a 256-pixel thumbnail of the board in the file. Tags and find similar read that. Open the board in PureRef to see it in full." The EmptyState: "This board carries no thumbnail. Saved again in PureRef 2 with scene thumbnails on, it shows here."' },
+  { n: '6', text: '2026-12-18, Krita (KRA): Kind "Krita (KRA)", the badge KRA, Shown "The file\'s merged image, {w} × {h}", or "The file\'s preview" for a file without it. The small Banner: "This file carries only Krita\'s {size}-pixel preview, not its merged image. Tags and find similar read that. Saved again in a recent Krita, it shows in full." The EmptyState: "This file carries neither its merged image nor a preview, and the app does not read its layers."' },
+  { n: '7', text: '2026-12-18, BMP: decoded by the app, the whole picture, so it carries no source and says nothing here: no badge, no Shown, as any image the worker reads.' },
 ];
 return { yes: true, rawFacts, psdFacts, clipFacts, tiles, srcCols, srcRows, rules, goSide, questions, asBuilt };
 }

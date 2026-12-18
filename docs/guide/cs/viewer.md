@@ -86,13 +86,14 @@ Panel vedle obrázku je rozdělený na části a každou z nich můžete sbalit:
 
 Některé části se ukážou jen tehdy, když mají u daného souboru co ukázat, třeba **Poloha** u fotografie, která uvádí, kde byla pořízena.
 
-## Photoshop, Clip Studio Paint, PureRef a raw z fotoaparátu
+## Photoshop, Clip Studio Paint, Krita, PureRef a raw z fotoaparátu
 
 U těchto souborů aplikace ukazuje náhled, který do nich uložil program nebo fotoaparát, v mřížce i v prohlížeči. Program k tomu nepotřebujete a štítky, hledání i Najít podobné pracují se stejným náhledem.
 
 ```props
 Photoshop (.psd, .psb): Celý obrázek, pokud byl uložen s maximální kompatibilitou; jinak malý náhled.
 Clip Studio Paint (.clip): Náhled plátna.
+Krita (.kra): Celý obrázek se sloučenými vrstvami; u souboru, který ho nemá, malý náhled z Krity.
 PureRef (.pur): Náhled nástěnky, široký 256 pixelů.
 Raw z fotoaparátu (.cr2, .cr3, .nef, .arw, .dng, .raf a další): Náhled, který vytvořil fotoaparát. Data raw se nedekódují.
 ```

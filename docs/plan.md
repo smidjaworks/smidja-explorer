@@ -6,7 +6,7 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (
 
 ## Waiting on the owner
 
-- **Real sample files** of what phase 4e could not verify ([0056](adr/0056-stand-in-images-for-more-formats.md)): a PSD saved without maximum compatibility, zip-compressed merged images, a 16 or 32-bit document's transparency; `.clip` files with a large canvas, a WebP preview or no preview row; `.cmc` projects; `.pur` boards with several pictures, crops and notes, without a thumbnail, and of PureRef 1.
+- **Real sample files** of what phase 4e could not verify ([0056](adr/0056-stand-in-images-for-more-formats.md)): a PSD saved without maximum compatibility, zip-compressed merged images, a 16 or 32-bit document's transparency; `.clip` files with a large canvas, a WebP preview or no preview row; `.cmc` projects; `.pur` boards with several pictures, crops and notes, without a thumbnail, and of PureRef 1; `.kra` files saved by Krita 4 and 5 (the adapter was checked on generated ones), and a `.krz`.
 - **A PureRef board drawn whole** ([0056](adr/0056-stand-in-images-for-more-formats.md)), from the pictures and places in its database, in place of its 256-pixel thumbnail: needs those samples, and a way to read a database of any size without loading it into memory.
 - **NSIS 3 installed** (`winget install NSIS.NSIS` or `scoop install nsis`), so `wails3 task installer` can compile; then the install, update and uninstall checked on a clean Windows 11 machine ([build.md](build.md#the-installer)).
 - **The release signing key**: the Ed25519 key the updates check `SHA256SUMS` with, and the repository public under the app's name for the updates' address ([build.md](build.md#the-updates-address-and-key)). Later, a code-signing certificate for the installer.

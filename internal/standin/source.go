@@ -37,6 +37,16 @@ func (s *source) fill(buf []byte, off int64) bool {
 	return false
 }
 
+// readError is broken after err, a read inside the file that failed: an
+// end of file is the file's being cut short, any other the file's own
+// error, kept.
+func (s *source) readError(err error) error {
+	if !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) && s.err == nil {
+		s.err = err
+	}
+	return s.broken()
+}
+
 // readRoom is read with room free bytes before what is read, for a header
 // to grow into: the buffer is returned whole, what was read starts at
 // room.

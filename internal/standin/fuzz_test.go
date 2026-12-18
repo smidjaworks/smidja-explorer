@@ -9,7 +9,7 @@ import (
 
 // The fuzzers run their seeds, the generated files, in every go test; a
 // longer run is `go test -fuzz FuzzRaw ./internal/standin` by hand (and
-// FuzzPSD, FuzzClip, FuzzPureRef). They
+// FuzzPSD, FuzzClip, FuzzPureRef, FuzzKrita, FuzzBMP). They
 // call the adapter itself, not Extract, so a panic fails them instead of
 // being turned into ErrMalformed.
 
@@ -100,6 +100,41 @@ func FuzzPureRef(f *testing.F) {
 		w, h, ok := pictureSize(p.Data)
 		if !ok || w != p.PreviewWidth || h != p.PreviewHeight {
 			t.Fatalf("sizes: %+v, the picture %dx%d", p.About, w, h)
+		}
+	})
+}
+
+func FuzzKrita(f *testing.F) {
+	for _, k := range []kra{kraOf(f, 30, 20), {mimetype: kritaType, preview: tinyPNG(f, 4, 3)}} {
+		f.Add(k.file(f))
+	}
+	f.Fuzz(func(t *testing.T, data []byte) {
+		p, err := Krita{}.Extract(ctx, bytes.NewReader(data), int64(len(data)))
+		if err != nil {
+			return
+		}
+		w, h, ok := pictureSize(p.Data)
+		if !ok || w != p.PreviewWidth || h != p.PreviewHeight {
+			t.Fatalf("sizes: %+v, the picture %dx%d", p.About, w, h)
+		}
+	})
+}
+
+func FuzzBMP(f *testing.F) {
+	pal := [][3]byte{{0, 0, 0}, {255, 0, 0}, {0, 255, 0}, {0, 0, 255}}
+	for _, s := range [][]byte{
+		encoded(f, quad()),
+		bmpOf(bmpHead{headerSize: bmpInfo, w: 4, h: 3, bpp: 8, comp: bmpRLE8, palette: pal}, []byte{3, 1, 0, 0, 0, 3, 2, 3, 2, 0, 0, 2, 1, 1, 0, 1}),
+		bmpOf(bmpHead{headerSize: bmpInfo, w: 5, h: 2, bpp: 4, comp: bmpRLE4, palette: pal}, []byte{3, 0x12, 0, 3, 0x21, 0x20, 0, 0}),
+		bmpOf(bmpHead{headerSize: 108, w: 2, h: -1, bpp: 32, comp: bmpBitFields, masks: []uint32{0xFF0000, 0xFF00, 0xFF, 0xFF000000}}, make([]byte, 8)),
+		bmpOf(bmpHead{headerSize: bmpInfo, w: 2, h: 1, bpp: 16, comp: bmpBitFields, masks: []uint32{0xF800, 0x07E0, 0x001F}}, make([]byte, 4)),
+	} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, data []byte) {
+		p, err := BMP{}.Extract(ctx, bytes.NewReader(data), int64(len(data)))
+		if err == nil {
+			checkDrawn(t, p)
 		}
 	})
 }

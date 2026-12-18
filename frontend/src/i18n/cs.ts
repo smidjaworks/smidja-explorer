@@ -7412,6 +7412,8 @@ export const cs = defineLanguage({
   "standin.shown.embedded-thumbnail": "Náhled uložený v souboru, {width} × {height}",
   "standin.shown.canvas-preview": "Náhled plátna, {width} × {height}",
   "standin.shown.board-thumbnail": "Náhled nástěnky, {width} × {height}",
+  "standin.shown.merged-png": "Sloučený obrázek souboru, {width} × {height}",
+  "standin.shown.document-preview": "Náhled uložený v souboru, {width} × {height}",
   "standin.shown.embedded-jpeg": "Náhled vložený fotoaparátem, {width} × {height}. Data raw se nedekódují.",
   "standin.shown.extension": "Obrázek od rozšíření {name}, {width} × {height}",
   "standin.shown.other": "Vložený náhled, {width} × {height}",
@@ -7422,6 +7424,8 @@ export const cs = defineLanguage({
     "Tento soubor byl uložen bez maximální kompatibility, takže obsahuje náhled o velikosti {size} pixelů. Štítky i hledání podobných čtou ten. Po uložení s maximální kompatibilitou se zobrazí celý.",
   "standin.small.board-thumbnail":
     "PureRef ukládá do souboru náhled nástěnky o velikosti {size} pixelů. Štítky i hledání podobných čtou ten. Celou nástěnku uvidíte v PureRefu.",
+  "standin.small.document-preview":
+    "Tento soubor obsahuje jen náhled z Krity o velikosti {size} pixelů, ne sloučený obrázek. Štítky i hledání podobných čtou ten. Po uložení v novější Kritě se zobrazí celý.",
   "standin.small.extension": "Obrázek od rozšíření má jen {size} pixelů. Štítky i hledání podobných čtou ten.",
   "standin.small.other": "Soubor obsahuje jen náhled o velikosti {size} pixelů. Štítky i hledání podobných čtou ten.",
   "standin.kind.embedded-jpeg": "Raw z fotoaparátu ({type})",
@@ -7429,6 +7433,8 @@ export const cs = defineLanguage({
   "standin.kind.embedded-thumbnail": "Photoshop ({type})",
   "standin.kind.canvas-preview": "Clip Studio Paint ({type})",
   "standin.kind.board-thumbnail": "PureRef ({type})",
+  "standin.kind.merged-png": "Krita ({type})",
+  "standin.kind.document-preview": "Krita ({type})",
   "standin.tile": "{name}, z náhledu vloženého v souboru",
   "standin.tile.extension": "{name}, obrázek od rozšíření {extension}",
   "video.tile": "{name}, {length}",
@@ -7467,6 +7473,7 @@ export const cs = defineLanguage({
   "standin.none.clip": "Tento soubor neobsahuje náhled plátna a aplikace nečte jeho vrstvy.",
   "standin.none.pureref":
     "Tato nástěnka neobsahuje náhled. Po uložení v PureRefu 2 se zapnutými náhledy scén se tu zobrazí.",
+  "standin.none.krita": "Tento soubor neobsahuje sloučený obrázek ani náhled a aplikace nečte jeho vrstvy.",
   "standin.none.other": "Tento soubor neobsahuje žádný svůj obrázek, který by aplikace mohla zobrazit.",
   "standin.none.tile": "{name}, žádný vložený náhled",
   "palette.title": "Barvy",
