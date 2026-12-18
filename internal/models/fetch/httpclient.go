@@ -15,7 +15,7 @@ import (
 // proxy: a server that sends no answer for stallAfter stops the request.
 // It has no limit on the whole request: a download takes as long as it
 // takes, and its stall watch ends one that stops sending.
-func ExternalClient(plat c.Platform) *http.Client {
+func ExternalClient(plat c.SystemInfo) *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.Proxy = func(r *http.Request) (*url.URL, error) { return plat.Proxy(r.URL) }
 	tr.ResponseHeaderTimeout = stallAfter

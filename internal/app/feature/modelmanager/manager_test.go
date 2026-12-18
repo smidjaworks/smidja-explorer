@@ -277,7 +277,7 @@ func TestTheFeaturesAreOffWithAReason(t *testing.T) {
 		{c.GPUInfo{Name: "Other card"}, nil, ReasonNoNVIDIA},
 		{c.GPUInfo{NVIDIA: true, Driver: "577.00", ComputeMajor: 8, ComputeMinor: 6}, nil, ReasonDriverOld},
 		{c.GPUInfo{NVIDIA: true, Driver: "580.88", ComputeMajor: 7, ComputeMinor: 0}, nil, ReasonCardOld},
-		{c.GPUInfo{NVIDIA: true, Driver: "580.88", ComputeMajor: 7, ComputeMinor: 5, VCMissing: []string{"MSVCP140.dll"}}, nil, ReasonVCRuntime},
+		{c.GPUInfo{NVIDIA: true, Driver: "580.88", ComputeMajor: 7, ComputeMinor: 5, RuntimeMissing: []string{"MSVCP140.dll"}}, nil, ReasonVCRuntime},
 	}
 	for _, tc := range cases {
 		m, plat, _ := newTestManager(t)

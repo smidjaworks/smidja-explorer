@@ -22,7 +22,11 @@ const (
 // WebView returns the version of the web view, and whether the window can
 // be drawn. When it cannot, it says so in a message box that offers the
 // download page. It runs before the log is open; the caller logs the version.
-func WebView(plat c.Platform) (string, bool) {
+func WebView(plat interface {
+	c.SystemInfo
+	c.SystemUI
+},
+) (string, bool) {
 	version, err := plat.WebViewVersion()
 	if err == nil {
 		return version, true

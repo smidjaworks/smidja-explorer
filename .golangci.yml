@@ -201,6 +201,7 @@ linters:
             - "!$test"
             - "!**/internal/platform/platformtest/**"
             - "!**/internal/platform/filestest/**"
+            - "!**/internal/platform/rolestest/**"
             - "!**/internal/worker/workertest/**"
             - "!**/internal/models/modeltest/**"
             - "!**/internal/library/libtest/**"
@@ -222,6 +223,8 @@ linters:
               desc: "Test support, the fakes of the platform and of the owner's files: only a _test file imports it."
             - pkg: reflib/internal/platform/filestest
               desc: "Test support, the tests every Files runs: only a _test file imports it."
+            - pkg: reflib/internal/platform/rolestest
+              desc: "Test support, the tests every role of the Platform passes: only a _test file imports it."
             - pkg: reflib/internal/worker/workertest
               desc: "Test support, the scripted fake worker: only a _test file imports it."
             - pkg: reflib/internal/models/modeltest
@@ -470,7 +473,7 @@ linters:
       # what a case is about. The product's code is checked.
       - path: _test\.go
         linters: [goconst]
-      - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest|platform/filestest|models/modeltest|worker/workertest|classify/classtest)/
+      - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest|platform/filestest|platform/rolestest|models/modeltest|worker/workertest|classify/classtest)/
         linters: [goconst]
       - path: ^cmd/
         linters: [goconst]

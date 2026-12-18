@@ -31,10 +31,18 @@ type reach struct {
 	call string
 }
 
+// system is what smidja asks of the system: the data folder, the app's
+// channel, and starting the app apart from itself.
+type system interface {
+	contracts.Storage
+	contracts.LocalChannel
+	contracts.Processes
+}
+
 // systemReach reaches the app as installed: REFLIB_DATA or the system's
 // data folder, the bootstrap file in it, smidja-explorer.exe beside smidja.exe;
 // SMIDJA_CALL when an extension's tool runs smidja during a call.
-func systemReach(plat contracts.Platform) reach {
+func systemReach(plat system) reach {
 	return reach{
 		dataDir: func() (string, error) { return dataFolder(plat) },
 		dial:    plat.DialLocal,
@@ -52,7 +60,7 @@ func systemReach(plat contracts.Platform) reach {
 }
 
 // dataFolder is the data folder the app uses, found as the app finds it.
-func dataFolder(plat contracts.Platform) (string, error) {
+func dataFolder(plat contracts.Storage) (string, error) {
 	f, err := instance.FindFolders(plat.DataDir, os.ReadFile)
 	return f.Data, err
 }

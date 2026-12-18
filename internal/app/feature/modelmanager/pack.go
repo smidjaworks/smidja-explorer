@@ -38,7 +38,7 @@ const (
 // Features says whether the model features can run here, and if not, why.
 func (m *Manager) Features() api.Features {
 	info, err := m.plat.GPUInfo()
-	f := api.Features{Card: info.Name, Driver: info.Driver, VCMissing: append([]string{}, info.VCMissing...)}
+	f := api.Features{Card: info.Name, Driver: info.Driver, VCMissing: append([]string{}, info.RuntimeMissing...)}
 	switch {
 	case err != nil:
 		f.Reason = ReasonNoReading
@@ -48,7 +48,7 @@ func (m *Manager) Features() api.Features {
 		f.Reason = ReasonDriverOld
 	case info.ComputeMajor < minComputeMajor || (info.ComputeMajor == minComputeMajor && info.ComputeMinor < minComputeMinor):
 		f.Reason = ReasonCardOld
-	case len(info.VCMissing) > 0:
+	case len(info.RuntimeMissing) > 0:
 		f.Reason = ReasonVCRuntime
 	default:
 		f.On = true
