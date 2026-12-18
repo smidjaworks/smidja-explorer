@@ -91,7 +91,7 @@ The artifacts (sources in brackets):
 
 - Design canvas, every screen, boards 1 to 258 and Start here, on sixteen pages by flow (Browse, Viewer, Search, Tags and review, Tag manager widths, Library and sources, Duplicates and look-alikes, Queue and work, Models, Settings, Extensions, App, Guide and site, Components, Earlier versions, Exploration): https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M (`design/canvas/project/`)
 - Design system "Atelier Paper", tokens, 88 components and 69 icons: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW (`design/system/project/`)
-- Architecture diagrams, ten on one page: https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 (`design/diagram-page.html`, `docs/diagrams/`)
+- Architecture diagrams, thirteen on one page (the first two in plain words, for the README; the README's three in the logo's slate and amber, the rest in the system's greys): https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 (`design/diagram-page.html`, `docs/diagrams/`)
 
 ### Documents
 

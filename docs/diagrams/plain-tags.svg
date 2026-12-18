@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 520" width="1400" height="520" role="img" aria-label="Four kinds of evidence, from beside and inside the file, from what the picture shows, from a tagged face and from your earlier answers, are weighed together into suggestions; you confirm or reject them in Review, and only confirmed tags become your tags. Your answers go back as examples.">
+<title>smidja explorer: How the app suggests tags</title>
+<style>
+.bg{fill:#ffffff}
+.node{fill:#ffffff;stroke:#34495e;stroke-width:1.3}
+.inner{fill:#ffffff}
+.ext{fill:#ffffff;stroke:#34495e;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#f3efe8;stroke:#34495e;stroke-width:1.3}
+.lip{fill:none;stroke:#34495e;stroke-width:1.3}
+.group{fill:#edf0f3;stroke:#9aa6b2;stroke-width:1}
+.edge{fill:none;stroke:#34495e;stroke-width:1.4}
+.dash{stroke:#b06a12;stroke-dasharray:6 4}
+.head{fill:#34495e}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#151515}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#34495e}
+.s{font-size:12px;fill:#5a5a5a}
+.strong{fill:#151515;font-weight:600}
+.l{font-size:12px;fill:#34495e}
+@media (prefers-color-scheme:dark){
+.bg{fill:#1a1a1a}
+.node,.inner{fill:#1a1a1a;stroke:#9fb1c3}
+.ext{fill:#1a1a1a;stroke:#9fb1c3}
+.store{fill:#2a2622;stroke:#9fb1c3}
+.lip{stroke:#9fb1c3}
+.group{fill:#1d252e;stroke:#4f6478}
+.edge{stroke:#9fb1c3}
+.dash{stroke:#f0b35a}
+.head{fill:#9fb1c3}
+text{fill:#eeeeee}
+.g{fill:#9fb1c3}
+.s{fill:#a6a6a6}
+.strong{fill:#eeeeee}
+.l{fill:#9fb1c3}
+}
+</style>
+<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="520"/>
+<rect x="20" y="20" width="1360" height="480" rx="10" class="group"/>
+<text x="36" y="42" class="g">On your computer</text>
+<text x="36" y="59" class="s">the models run on your graphics card; no picture is sent anywhere</text>
+
+<rect x="50" y="80" width="280" height="70" rx="8" class="node"/>
+<text x="66" y="108" class="t">Beside and inside the file</text>
+<text x="66" y="128" class="s">keywords, sidecar files, the file's name</text>
+<rect x="50" y="170" width="280" height="70" rx="8" class="node"/>
+<text x="66" y="198" class="t">What the picture shows</text>
+<text x="66" y="218" class="s">the Art tagger and the Photo tagger</text>
+<rect x="50" y="260" width="280" height="70" rx="8" class="node"/>
+<text x="66" y="288" class="t">A face you've tagged</text>
+<text x="66" y="308" class="s">person tags with Recognise by face on</text>
+<rect x="50" y="350" width="280" height="70" rx="8" class="node"/>
+<text x="66" y="378" class="t">Your earlier answers</text>
+<text x="66" y="398" class="s">confirmed tags teach the app</text>
+
+<path class="edge" d="M330 115 H360 V250"/>
+<path class="edge" d="M330 205 H360"/>
+<path class="edge" d="M330 295 H360"/>
+<path class="edge" d="M330 385 H360 V250"/>
+<path class="edge" d="M360 250 H480" marker-end="url(#arr)"/>
+<text x="420" y="242" class="l" text-anchor="middle">what each found</text>
+
+<rect x="480" y="205" width="240" height="90" rx="8" class="node"/>
+<text x="496" y="235" class="t">Weighed together</text>
+<text x="496" y="257" class="s">each source by how far it's trusted</text>
+<text x="496" y="275" class="s">anything unclear stays Not sure</text>
+
+<path class="edge" d="M720 250 H820" marker-end="url(#arr)"/>
+<text x="770" y="242" class="l" text-anchor="middle">suggestions</text>
+
+<rect x="820" y="205" width="240" height="90" rx="8" class="node"/>
+<text x="836" y="235" class="t">Review</text>
+<text x="836" y="257" class="s">you confirm or reject</text>
+<text x="836" y="275" class="s">a no is never asked again</text>
+
+<path class="edge" d="M1060 250 H1160" marker-end="url(#arr)"/>
+<text x="1110" y="242" class="l" text-anchor="middle">confirmed</text>
+
+<path class="store" d="M1160 212 V288 A100 12 0 0 0 1360 288 V212 A100 12 0 0 0 1160 212 Z"/>
+<path class="lip" d="M1160 212 A100 12 0 0 0 1360 212"/>
+<text x="1260" y="250" class="t" text-anchor="middle">Your tags</text>
+<text x="1260" y="270" class="s" text-anchor="middle">only what you confirmed</text>
+
+<path class="edge dash" d="M940 295 V470 H190 V420" marker-end="url(#arr)"/>
+<text x="565" y="462" class="l" text-anchor="middle">your answers become examples</text>
+</svg>

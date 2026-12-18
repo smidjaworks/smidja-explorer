@@ -50,6 +50,10 @@ Models trained on illustrations and photos (SigLIP 2, PixAI, JoyTag) suggest tag
 - A model never touches the tags you added yourself
 - Faces: a person tag learns its person, and the faces nobody is named for are grouped
 
+![How the app suggests tags: what is beside and inside the file, what the picture shows, a tagged face and your earlier answers are weighed together into suggestions, which you confirm or reject in Review](docs/diagrams/plain-tags.svg)
+
+![How the app recognises a person: it finds the faces in a photo, reads each one, compares it with the faces of a person tag and suggests the tag in Review; faces nobody has tagged are grouped in People](docs/diagrams/plain-faces.svg)
+
 ### Search by word, colour, meaning or size
 
 Type a tag, a word or a whole sentence. Pick a colour. Or start from a picture, even one pasted in from outside, and look for ones like it.
