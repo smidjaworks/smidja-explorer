@@ -93,7 +93,10 @@ var samples = map[string]any{
 	"status": Status{
 		Library: library, Light: "run", Heavy: "paused", Reason: "", HeavyReason: "game", Until: "2026-12-04T12:00:00Z",
 		PausedKinds: []string{"palette"},
-		Jobs:        []Job{{Kind: "describe", Model: "qwen3-vl-8b", State: "held", Reason: "game", Done: 10, Total: 40, Pending: 30, Failed: 1, Paused: false}},
+		Jobs: []Job{
+			{Kind: "describe", Model: "qwen3-vl-8b", State: "held", Reason: "game", Done: 10, Total: 40, Pending: 30, Failed: 1, Paused: false},
+			{Kind: "describe", Role: "tagger", State: "idle", Reason: "not_in_use"},
+		},
 	},
 }
 

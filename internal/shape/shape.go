@@ -358,8 +358,11 @@ type Status struct {
 
 // Job is one line of the Queue: one kind of work, for the models one model.
 type Job struct {
-	Kind    string `json:"kind"`
-	Model   string `json:"model,omitempty"`
+	Kind  string `json:"kind"`
+	Model string `json:"model,omitempty"`
+	// Role is the role of a describe line, as "tagger"; a line of a role
+	// no model holds has a role and no model (added in version 1).
+	Role    string `json:"role,omitempty"`
 	State   string `json:"state"`            // "idle", "working", "waiting", "held" or "paused"
 	Reason  string `json:"reason,omitempty"` // why it waits or is held, a code
 	Done    int    `json:"done"`
