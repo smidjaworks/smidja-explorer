@@ -1,12 +1,13 @@
 // What the app reads once, when its window opens: the boot information
 // (the settings as they were, the versions, how the system writes paths:
-// folderpath.ts takes that), the worker's state, which then follows its
+// folderpath.ts takes that, and which system it is: the texts follow it), the worker's state, which then follows its
 // events, and the top of the folder tree. state.ts starts it
 // with the browser (`start` there); app.tsx starts everything else after it.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { setPathRule } from "./folderpath";
+import { setSystem } from "./i18n";
 import { attempt, complain } from "./problem";
 import { applyTheme, asTheme } from "./theme";
 
@@ -51,6 +52,7 @@ export function start(first: (boot: api.BootInfo | null) => void): Promise<api.B
     (b) => {
       info.value = b;
       setPathRule(b.pathSep, b.namesFoldCase);
+      setSystem(b.system);
       applyTheme(asTheme(b.settings.theme));
       workerNow(b.worker);
       return b;

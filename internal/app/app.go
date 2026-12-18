@@ -71,6 +71,7 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 
 		PathSep:       string(filepath.Separator),
 		NamesFoldCase: c.NamesFoldCase,
+		System:        s.core.About.System,
 	}, nil
 }
 
