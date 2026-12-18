@@ -12,8 +12,8 @@ type Config struct {
 	Zip       string `json:"zip"`
 	// Sums is the release's SHA256SUMS, shown under the buttons.
 	Sums string `json:"sums"`
-	// Source is the address of the app's code on GitHub, Extensions of the extensions' repository; both in the
-	// footer's About column.
+	// Source is the address of the app's code on GitHub, in the footer's About column; Extensions is the
+	// extensions' own site on GitHub Pages, in the footer and the home page's Extensions band (board 259).
 	Source     string `json:"source"`
 	Extensions string `json:"extensions"`
 }
@@ -123,7 +123,9 @@ type ExtensionsText struct {
 	Text   string   `json:"text"`
 	Points []string `json:"points"`
 	More   string   `json:"more"`
-	Alt    string   `json:"alt"`
+	// Browse opens the extensions' own site (board 259).
+	Browse string `json:"browse"`
+	Alt    string `json:"alt"`
 	Panel  struct {
 		Name   string `json:"name"`
 		View   string `json:"view"`
