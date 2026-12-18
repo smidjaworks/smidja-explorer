@@ -6,7 +6,7 @@ lead: Kopírujte a přesouvejte soubory a složky klávesami nebo přetažením 
 version: 0.1.0
 minutes: 5
 screens: [boards 15, 23, 55, 104]
-translatedFrom: a1d6a3d5e84e47e9ca1c6b5c629e409e3b6e7ae8d07d2d849f27d48a8738d768
+translatedFrom: 212c53a1969a53ae3b8a97ebc0728378017cbbf7b31bf8d9caea472272d3664c
 ---
 
 # Kopírování, přesouvání a přejmenování
@@ -47,7 +47,7 @@ Novou složku vytvoříte tak, že stisknete <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<k
 
 ## Soubory, které patří k sobě
 
-Video a jeho titulky jsou jedna dlaždice, stejně jako obrázek a jeho soubor metadat. Číslo na dlaždici říká, kolik souborů skupina obsahuje. Když přesunete, zkopírujete, přejmenujete nebo smažete soubor, který vidíte, jdou ostatní s ním a jedno Vrátit zpět je všechny vrátí.
+Video a jeho titulky jsou jedna dlaždice, stejně jako obrázek a jeho soubory metadat, například `sea.jpg.xmp` nebo `sea.jpg.json`, který vedle `sea.jpg` uložil program pro stahování. Číslo na dlaždici říká, kolik souborů skupina obsahuje. Když přesunete, zkopírujete, přejmenujete nebo smažete soubor, který vidíte, jdou ostatní s ním a jedno Vrátit zpět je všechny vrátí.
 
 - Soubory uvidíte po stisknutí čísla. **Zobrazit v Průzkumníkovi** je ukáže na disku a **Zrušit skupinu** dá každému zase vlastní dlaždici.
 - Chcete-li soubory seskupit sami, vyberte je v jedné složce knihovny, klikněte pravým tlačítkem a zvolte **Seskupit jako jeden soubor**. Potom vyberte soubor, který se má zobrazovat.

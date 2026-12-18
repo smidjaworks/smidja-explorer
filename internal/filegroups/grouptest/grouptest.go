@@ -17,7 +17,7 @@ import (
 // leave alone.
 var names = []string{
 	"film.mp4", "film.srt", "film.en.srt", "Film.CS.SRT", "film.en.forced.ass", "filming.srt", "film", ".srt", "twice.mp4", "twice.mkv", "twice.srt",
-	"part.mp4", "part.two.mp4", "part.two.en.vtt", "a.png", "a.png.xmp", "a.png.reflib.json", "b.png.xmp", "knight.sequence.reflib.json",
+	"part.mp4", "part.two.mp4", "part.two.en.vtt", "a.png", "a.png.xmp", "a.png.reflib.json", "a.png.json", "a.json", "data.csv.json", "b.png.xmp", "knight.sequence.reflib.json",
 	"DSC_1.jpg", "DSC_1.NEF", "DSC_1.NEF.xmp", "DSC_2.nef", "DSC_3.jpg", "DSC_3.jpeg", "DSC_3.cr2", "ž.mp4", "Ž.cs.srt", "notes.txt",
 }
 

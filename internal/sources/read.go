@@ -18,16 +18,18 @@ import (
 const maxSidecar = 1 << 20
 
 // sidecarNames are the names a sidecar of an image may have, by format,
-// in the order looked for: the image's name without its ending, then with
-// it (gallery-dl writes "picture.png.json").
+// in the order looked for: the image's whole name first, as gallery-dl and
+// smidja downloader write it ("picture.png.json", ADR 0084), then without
+// its ending, which a picture of another ending may share ("picture.json").
+// The first that is there is the format's one file.
 var sidecarNames = []struct {
 	format string
 	names  func(stem, base string) []string
 }{
-	{FormatText, func(stem, base string) []string { return []string{stem + ".txt", base + ".txt"} }},
-	{FormatJSON, func(stem, base string) []string { return []string{stem + ".json", base + ".json"} }},
+	{FormatText, func(stem, base string) []string { return []string{base + ".txt", stem + ".txt"} }},
+	{FormatJSON, func(stem, base string) []string { return []string{base + ".json", stem + ".json"} }},
 	{FormatYAML, func(stem, base string) []string {
-		return []string{stem + ".yaml", stem + ".yml", base + ".yaml", base + ".yml"}
+		return []string{base + ".yaml", base + ".yml", stem + ".yaml", stem + ".yml"}
 	}},
 }
 
@@ -64,10 +66,13 @@ type Pass struct {
 	artists map[string]bool              // the known artists' keys, read once a pass; nil until then
 	version string                       // the reads' version, read once a pass; "" until then
 	extra   map[c.FileID][]Extra         // the extensions' claims of the chunk being read
+	refused map[string]bool              // the versions of media sources refused and logged this pass
 }
 
 // NewPass starts a pass.
-func (r Reader) NewPass() *Pass { return &Pass{r: r, names: map[string]map[string]string{}} }
+func (r Reader) NewPass() *Pass {
+	return &Pass{r: r, names: map[string]map[string]string{}, refused: map[string]bool{}}
+}
 
 // Tally counts what a pass did with the files it was given: read and
 // saved, skipped for now (their origin cannot be read), or failed (the
@@ -206,7 +211,9 @@ type NamedSidecar struct {
 
 // Sidecars are the sidecar files beside the file at path, read as the
 // pass reads them, each with its file's name: what an extension is given
-// with file.sources.
+// with file.sources. A media source of a version the app does not know is
+// left out and logged, once a pass for each version (ADR 0084); it is
+// still its format's one file.
 func (p *Pass) Sidecars(ctx context.Context, path string) []NamedSidecar {
 	dir, base := filepath.Split(path)
 	stem := strings.TrimSuffix(base, filepath.Ext(base))
@@ -220,17 +227,39 @@ func (p *Pass) Sidecars(ctx context.Context, path string) []NamedSidecar {
 			if !ok || c.SameName(name, base) || c.IsAppMetaFile(name) {
 				continue
 			}
-			text, err := p.readLimited(ctx, filepath.Join(dir, real))
-			if err != nil {
-				continue
+			if s, read := p.sidecar(ctx, f.format, filepath.Join(dir, real)); read {
+				if !s.Empty() {
+					out = append(out, NamedSidecar{Name: real, Sidecar: s})
+				}
+				break
 			}
-			if s := Parse(f.format, text); !s.Empty() {
-				out = append(out, NamedSidecar{Name: real, Sidecar: s})
-			}
-			break
 		}
 	}
 	return out
+}
+
+// sidecar reads one sidecar file in its format, logging a media source
+// refused; read is false when the file could not be read.
+func (p *Pass) sidecar(ctx context.Context, format, path string) (s Sidecar, read bool) {
+	text, err := p.readLimited(ctx, path)
+	if err != nil {
+		return Sidecar{}, false
+	}
+	s = Parse(format, text)
+	if s.Refused != "" {
+		p.logRefused(path, s.Refused)
+	}
+	return s, true
+}
+
+// logRefused logs a media source of a version the app does not read, the
+// first of each version a pass meets.
+func (p *Pass) logRefused(path, version string) {
+	if p.refused[version] {
+		return
+	}
+	p.refused[version] = true
+	logger.Warn("a media source of a version this app does not read", "version", version, "path", path)
 }
 
 // list is the names in a folder by their lower-case form, read once a pass.

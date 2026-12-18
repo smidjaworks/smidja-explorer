@@ -37,7 +37,7 @@ It reads no file, so the same code serves the library, a folder outside it and a
 | Adapter | Lead | Parts |
 |---|---|---|
 | `subtitles` | a video | `film.srt`, `film.en.srt`, `film.en.forced.srt`; also `.vtt`, `.ass`, `.ssa` |
-| `sidecars` | any file | `<whole name>.xmp`, `<whole name>.reflib.json`: today's companions |
+| `sidecars` | any file; a picture or a video for the source files | `<whole name>.xmp`, `<whole name>.reflib.json`: today's companions; `<whole name>.json`, `.txt`, `.yaml`, `.yml`: the source files a downloader saves ([0084](0084-media-source-sidecar.md)), never the name without its ending |
 | `rawpair` | the JPEG | the camera raw of the same name |
 | by hand | the one the owner picks | the others picked |
 

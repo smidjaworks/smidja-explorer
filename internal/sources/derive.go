@@ -12,7 +12,7 @@ import (
 
 // readerVersion changes when what a read derives changes; with the site
 // list's version it makes Version.
-const readerVersion = "3"
+const readerVersion = "4"
 
 // Version is what a read is made with: when it changes, every file is read
 // again in the background.
