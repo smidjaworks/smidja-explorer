@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site: links to the code and the extensions' own site</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1250px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-18: "the site should have link to the smidja extensions github page, not to the repo, maybe add the link also to the extension section on site, maybe do design first". -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built: the band in internal/site/templates/home.html, the footer in internal/site/page.go, the addresses in site/site.json. Extends board 204's band and the footer of every site board; the links go to github.com/smidjaworks/smidja-explorer and smidjaworks.github.io/smidja-explorer-extensions" style="display: flex">Agreed by recommendation, built</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The home page's Extensions band at 1,440: a second plain button, Browse the extensions, beside Read about extensions; it opens the extensions' own site (D1, D2)</span>
+<div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; box-shadow: 0 0 0 1px var(--line); overflow: hidden">
+<div style="padding: 72px 24px; background: var(--panel)"><div style="max-width: 1200px; margin: 0 auto"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" kicker="Extensions" title="Add your own tools" points="{{points}}" actions="{{actions}}" figure="{{panel}}" style="display: block">An extension is a small program of yours, on this computer. The app asks it for help at the moments it's made for, and draws what it answers in the app's own style, so its panels look like the rest of the app.</x-import></div></div>
+</div></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. The footer of every page, About column: Source code on GitHub opens the repository, Browse the extensions the extensions' site (D3)</span>
+<div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; padding: 24px"><div style="max-width: 1200px; margin: 0 auto"><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 12px">3. The same in Czech: Procházet rozšíření, Zdrojový kód na GitHubu (D4)</span>
+<div lang="cs" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; padding: 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" kicker="Rozšíření" title="Přidejte si vlastní nástroje" points="{{pointsCs}}" actions="{{actionsCs}}" stacked="{{yes}}" style="display: block">Rozšíření je malý program, který máte u sebe v počítači.</x-import><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAboutCs}}" columns="{{footColsCs}}" note="{{footNoteCs}}" style="display: block"></x-import></div></div>
+</div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1250}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper, R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+const span = (style, ...k) => R.createElement('span', { style }, ...k);
+// On the site the rows are three pictures of the demo library (CC0, The Cleveland Museum of Art), with the credit under
+// the panel; here their tones.
+const found = [
+  { tone: '#3f4a55', title: 'Cuirassier\'s Armor', detail: 'pinterest.com · Not found (404)' },
+  { tone: '#927a6a', title: 'Portrait of Tieleman Roosterman', detail: 'tumblr.com · Gone (410)' },
+  { tone: '#c9b79c', title: 'Study of Hands', detail: 'oldsketchblog.net · No such site' },
+];
+const row = (f, i) => R.createElement('div', { key: i, className: 'ap-lrow ap-lrow--wrap', style: { gridTemplateColumns: '54px minmax(0, 1fr)', alignItems: 'center' } },
+  el('GridTile', { tone: f.tone, height: 54 }),
+  span({ display: 'flex', flexDirection: 'column' }, span({ color: 'var(--text)', fontWeight: 600 }, f.title), span(null, f.detail)));
+const frame = el('BlockFrame', { title: 'Dead link checker', viewTitle: 'Dead links: 3' },
+  el('Status', { tone: 'warn' }, 'Links checked: 120 of 120'),
+  R.createElement('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } }, found.map(row)),
+  R.createElement('div', { style: { display: 'flex', gap: 8 } }, el('Button', { size: 'sm', variant: 'primary' }, 'Tag them "dead link"'), el('Button', { size: 'sm' }, 'Close')));
+const panel = R.createElement('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+  R.createElement('div', { style: { padding: 12, borderRadius: 10, background: 'var(--bg)', boxShadow: '0 0 0 1px var(--line)' } }, frame,
+    span({ display: 'block', paddingTop: 8, fontSize: 12, color: 'var(--mute)' }, 'From Dead link checker')),
+  span({ color: 'var(--mute)' }, 'The pictures are public-domain works from The Cleveland Museum of Art\'s Open Access collection (CC0). ', R.createElement('a', { href: '#' }, 'Picture credits')));
+const points = ['You choose what each one is given, and see what was sent', 'It runs only after you\'ve seen the command that starts it', 'For example, one that finds pictures whose page has gone'];
+const pointsCs = ['Sami určíte, co které dostane, a uvidíte, co bylo odesláno', 'Spustí se, až když uvidíte příkaz, kterým se spouští', 'Například takové, které najde obrázky, jejichž stránka zmizela'];
+const actions = [el('Button', { key: 'g', variant: 'plain', icon: 'book' }, 'Read about extensions'), el('Button', { key: 'x', variant: 'plain', icon: 'extension' }, 'Browse the extensions')];
+const actionsCs = [el('Button', { key: 'g', variant: 'plain', icon: 'book' }, 'Přečtěte si o rozšířeních'), el('Button', { key: 'x', variant: 'plain', icon: 'extension' }, 'Procházet rozšíření')];
+const wordmark = el('Wordmark', { name: 'smidja explorer' });
+const footAbout = 'A file explorer and reference library for artists, running on your own Windows PC.';
+const footAboutCs = 'Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.';
+const footCols = [
+  { title: 'Product', links: ['Screenshots', 'Features', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Guide', links: ['Contents', 'Installing', 'The first start'] },
+  { title: 'About', links: ['Privacy', 'Picture credits', 'Source code on GitHub', 'Browse the extensions', 'Čeština'] },
+];
+const footColsCs = [
+  { title: 'Aplikace', links: ['Snímky obrazovky', 'Funkce', 'Stažení', 'Co je nového', 'Systémové požadavky'] },
+  { title: 'Příručka', links: ['Obsah', 'Instalace', 'První spuštění'] },
+  { title: 'O projektu', links: ['Soukromí', 'Zdroje obrázků', 'Zdrojový kód na GitHubu', 'Procházet rozšíření', 'English'] },
+];
+const footNote = 'The app\'s code is MIT-licensed. The pictures on this site are public-domain works from The Cleveland Museum of Art\'s Open Access collection (CC0). Nothing you keep in the app leaves your computer.';
+const footNoteCs = 'Kód aplikace je pod licencí MIT. Obrázky na tomto webu jsou volná díla ze sbírky Open Access Clevelandského muzea umění (CC0). Nic, co v aplikaci máte, neopustí váš počítač.';
+const decide = [
+  { n: 'D1', text: 'Where does Browse the extensions go?', rec: 'the extensions\' own site, smidjaworks.github.io/smidja-explorer-extensions, where each extension has its page and how to install it; not the repository, which is for authors and is one link further on that site.' },
+  { n: 'D2', text: 'Which button?', rec: 'a second plain Button with the extension icon, after Read about extensions: the guide stays first, as it explains what an extension is before anyone picks one. No primary button: the band\'s one action is not a download.' },
+  { n: 'D3', text: 'The footer?', rec: 'in About, Source code on GitHub stays and goes to the app\'s repository; Extensions on GitHub becomes Browse the extensions and goes to the extensions\' site, the same words and address as the band\'s button.' },
+  { n: 'D4', text: 'Czech?', rec: 'Procházet rozšíření, in the band and the footer; the extensions\' site is in English only, which needs no note, as the guide\'s pages for authors already say their examples are in English.' },
+];
+return { yes: true, points, pointsCs, actions, actionsCs, panel, wordmark, footAbout, footAboutCs, footCols, footColsCs, footNote, footNoteCs, decide };
+}
+}
+</script>
+</body>
+</html>

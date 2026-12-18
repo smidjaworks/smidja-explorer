@@ -151,6 +151,7 @@
       "text": "An extension is a small program of yours, on this computer. The app asks it for help at the moments it's made for, and draws what it answers in the app's own style, so its panels look like the rest of the app.",
       "points": ["You choose what each one is given, and see what was sent", "It runs only after you've seen the command that starts it", "For example, one that finds pictures whose page has gone"],
       "more": "Read about extensions",
+      "browse": "Browse the extensions",
       "alt": "The dead-link checker's answer in the app: three pictures whose pages are gone, with a button to tag them",
       "panel": {
         "name": "Dead link checker",
@@ -257,7 +258,7 @@
     "releaseNotes": "Release notes",
     "requirements": "System requirements",
     "source": "Source code on GitHub",
-    "extensions": "Extensions on GitHub"
+    "extensions": "Browse the extensions"
   },
   "chapters": [
     { "key": "Getting started", "title": "Getting started", "lead": "Installing, the first start and finding your way around." },

@@ -2,7 +2,7 @@
   "name": "smidja explorer",
   "version": "0.1.0",
   "source": "https://github.com/smidjaworks/smidja-explorer",
-  "extensions": "https://github.com/smidjaworks/smidja-explorer-extensions",
+  "extensions": "https://smidjaworks.github.io/smidja-explorer-extensions/",
   "installer": "",
   "zip": "",
   "sums": ""

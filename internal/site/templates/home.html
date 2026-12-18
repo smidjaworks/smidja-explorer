@@ -45,7 +45,7 @@
 <section class="ap-feature ap-reveal">
 <div class="ap-feature__words"><span class="ap-feature__kicker">{{.Kicker}}</span><h2 class="ap-feature__title">{{.Title}}</h2><div class="ap-feature__text"><p>{{.Text}}</p></div>
 <ul class="ap-feature__points">{{range .Points}}<li>{{$.Icon "check"}}<span>{{.}}</span></li>{{end}}</ul>
-<div class="ap-feature__actions"><a class="ap-btn ap-btn--plain" href="{{$d.ExtGuide}}">{{$.Icon "book"}}{{.More}}</a></div></div>
+<div class="ap-feature__actions"><a class="ap-btn ap-btn--plain" href="{{$d.ExtGuide}}">{{$.Icon "book"}}{{.More}}</a><a class="ap-btn ap-btn--plain" href="{{$d.ExtSite}}">{{$.Icon "extension"}}{{.Browse}}</a></div></div>
 <div class="ap-feature__figure site-ext"><div role="img" aria-label="{{.Alt}}"><section class="ap-bframe ap-bframe--panel">
 <div class="ap-bframe__head"><span class="ap-exticon site-ext__mark">{{$.Icon "extension"}}</span><span class="ap-bframe__title">{{.Panel.Name}}<span class="ap-bframe__view">{{.Panel.View}}</span></span></div>
 <div class="ap-bframe__body"><span class="ap-status ap-status--warn"><i></i><span>{{.Panel.Status}}</span></span>

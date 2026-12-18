@@ -156,6 +156,7 @@
       "text": "Rozšíření je malý program, který máte u sebe v počítači. Aplikace ho požádá o pomoc ve chvílích, pro které je udělaný, a co odpoví, vykreslí ve vlastním stylu, takže jeho panely vypadají jako zbytek aplikace.",
       "points": ["Sami určíte, co které dostane, a uvidíte, co bylo odesláno", "Spustí se, až když uvidíte příkaz, kterým se spouští", "Například takové, které najde obrázky, jejichž stránka zmizela"],
       "more": "Přečtěte si o rozšířeních",
+      "browse": "Procházet rozšíření",
       "alt": "Odpověď kontroly mrtvých odkazů v aplikaci: tři obrázky, jejichž stránky už neexistují, a tlačítko, které je označí štítkem",
       "panel": {
         "name": "Kontrola mrtvých odkazů",
@@ -262,7 +263,7 @@
     "releaseNotes": "Co je nového",
     "requirements": "Systémové požadavky",
     "source": "Zdrojový kód na GitHubu",
-    "extensions": "Rozšíření na GitHubu"
+    "extensions": "Procházet rozšíření"
   },
   "chapters": [
     { "key": "Getting started", "title": "Začínáme", "lead": "Instalace, první spuštění a orientace v aplikaci." },
