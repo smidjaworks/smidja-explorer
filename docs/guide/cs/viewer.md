@@ -6,7 +6,7 @@ lead: Otevřete obrázek ve velkém, procházejte jeho složku a přibližujte, 
 version: 0.1.0
 minutes: 6
 screens: [boards 3, 31, 35, 57, 79, 81, 88, 102, 149, 256]
-translatedFrom: 5fb1cbaee7406e6d23eb659da41c10e4351cf8e41137da0a7676855a366c9934
+translatedFrom: 5183c3b89c7b4e6ec483957f7b5168d5faad8daf64fb4e2c0956ed2203633843
 ---
 
 # Prohlížeč
