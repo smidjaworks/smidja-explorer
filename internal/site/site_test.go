@@ -80,6 +80,24 @@ func TestBuildMakesEveryPageInBothLanguages(t *testing.T) {
 	}
 }
 
+// Every page's footer links to the app's code and to the extensions on GitHub, in both languages.
+func TestFooterLinksToGitHub(t *testing.T) {
+	t.Parallel()
+	files := build(t)
+	want := []string{
+		`href="https://github.com/smidjaworks/smidja-explorer"`,
+		`href="https://github.com/smidjaworks/smidja-explorer-extensions"`,
+	}
+	for _, lang := range Langs {
+		page := string(files[langRoot(lang)+"index.html"])
+		for _, w := range want {
+			if !strings.Contains(page, w) {
+				t.Errorf("%s home page: no %s", lang, w)
+			}
+		}
+	}
+}
+
 var linkAttr = regexp.MustCompile(`(?:href|src)="([^"]*)"`)
 
 // Every link of every page leads to a file of the site, and an anchor to an id on that page: the site is

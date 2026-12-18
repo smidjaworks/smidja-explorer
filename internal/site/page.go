@@ -107,6 +107,8 @@ func (b *builder) footer(p *Page) []FootCol {
 		{Title: t.Footer.Project, Links: []Link{
 			{Label: t.Nav.Privacy, Href: p.href("privacy/")},
 			{Label: t.Nav.Credits, Href: p.href("credits/")},
+			{Label: t.Footer.Source, Href: b.cfg.Source},
+			{Label: t.Footer.Extensions, Href: b.cfg.Extensions},
 			{Label: p.OtherLabel, Href: p.OtherHref},
 		}},
 	}
