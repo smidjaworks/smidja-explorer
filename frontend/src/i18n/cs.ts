@@ -4745,7 +4745,7 @@ export const cs = defineLanguage({
   "error.no_picture": "Ve schránce není žádný obrázek",
   "error.not_image": "Hledat lze jen podle obrázku",
   "error.not_searched":
-    "Podle obrázku BMP mimo knihovnu hledat nelze. Nejdřív ho uložte jako PNG nebo JPEG, nebo přidejte jeho složku do knihovny.",
+    "Mimo knihovnu lze hledat jen podle obrázků JPEG, PNG, WebP, GIF, AVIF a TIFF. Uložte tento obrázek v jednom z těchto formátů, nebo přidejte jeho složku do knihovny.",
   "error.too_many": "Najednou lze hledat podle obrázků v počtu nejvýše {most}; vybráno je {count}",
   "error.cannot_read": "Tento obrázek nelze přečíst: aplikace jeho formát neotevírá. Nic nebylo uloženo.",
   "error.outside_gone": "Tento obrázek už není k dispozici: jeho karta byla zavřena",
@@ -7556,7 +7556,7 @@ export const cs = defineLanguage({
   "outside.drop.notAdded": "Nepřidá se do knihovny",
   "outside.notImage": "Hledat lze jen pomocí obrázku",
   "outside.notSearched":
-    "Podle obrázku BMP mimo knihovnu hledat nelze. Nejdřív ho uložte jako PNG nebo JPEG, nebo přidejte jeho složku do knihovny.",
+    "Mimo knihovnu lze hledat jen podle obrázků JPEG, PNG, WebP, GIF, AVIF a TIFF. Uložte tento obrázek v jednom z těchto formátů, nebo přidejte jeho složku do knihovny.",
   "outside.tooMany": "Najednou lze hledat pomocí nejvýše 20 obrázků. Přetáhněte jich méně.",
   "outside.noModel":
     "Hledání pomocí obrázku vyžaduje model podobnosti obrázků. Stáhněte ho v Modelech; obrázky se najdou, jakmile budou přečteny.",

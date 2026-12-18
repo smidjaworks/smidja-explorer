@@ -40,7 +40,7 @@ export const popover = signal<Point | null>(null);
 export const REASON_NO_PICTURE = "no_picture";
 export const REASON_NOT_IMAGE = "not_image";
 export const REASON_TOO_MANY = "too_many";
-/** A BMP from outside the library: the worker reads one only through the stand-in the app makes of a library file (ADR 0056). */
+/** A picture from outside the library of a format not approved for the search (Go's base.Searched, ADR 0056). */
 export const REASON_NOT_SEARCHED = "not_searched";
 
 /** Asks Go whether an image can be searched with now. */

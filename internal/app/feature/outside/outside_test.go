@@ -231,8 +231,10 @@ func TestWhatADropOrAPasteRefuses(t *testing.T) {
 	if d := r.drop(t, filepath.Join(r.out, "notes.txt")); d.Reason != api.ReasonNotImage {
 		t.Errorf("a text file: %q", d.Reason)
 	}
-	if d := r.drop(t, filepath.Join(r.out, "a.png"), filepath.Join(r.out, "scan.BMP")); d.Reason != api.ReasonNotSearched {
-		t.Errorf("a bitmap: %q", d.Reason)
+	for _, name := range []string{"scan.BMP", "study.psd", "shot.cr3", "board.pur", "painting.kra", "photo.heic"} {
+		if d := r.drop(t, filepath.Join(r.out, "a.png"), filepath.Join(r.out, name)); d.Reason != api.ReasonNotSearched {
+			t.Errorf("%s: %q, want not_searched", name, d.Reason)
+		}
 	}
 	many := make([]string, api.OutsideMost+1)
 	for i := range many {

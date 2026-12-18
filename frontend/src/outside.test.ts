@@ -133,7 +133,7 @@ describe("a drop on the search field", () => {
     expect(app.tabs.similarShown()).toBeUndefined();
   });
 
-  it("says a BMP from outside the library is not searched with, and opens nothing", async () => {
+  it("says a picture from outside the library of a format not approved is not searched with, and opens nothing", async () => {
     const app = await started();
     app.fake.outsideDropped({}, "not_searched");
     expect(app.notice.notice.value).toEqual({ kind: "imageSearch", refusal: "notSearched" });

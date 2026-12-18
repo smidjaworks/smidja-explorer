@@ -6,7 +6,7 @@ lead: Začněte od kteréhokoli obrázku, nebo od obrázku, který přetáhnete 
 version: 0.1.0
 minutes: 4
 screens: [boards 25, 71, 72, 112, 221]
-translatedFrom: 25d444f783c9baf690ae74a1184ba12cba4113ce7a55dd4183dc78a4e92fe92a
+translatedFrom: 620abe8691416c1f49c7b4f2e790856764673054acff4ef1141e116591e45c0a
 ---
 
 # Hledání podobných obrázků
@@ -40,7 +40,7 @@ Když je zvolené Rozvržení, stiskněte na obrázku <kbd>I</kbd> a uvidíte **
 
 Obrázek můžete přetáhnout i rovnou na tlačítko nebo na pole hledání. Nebo, když máte obrázek ve schránce, třeba snímek obrazovky, stiskněte ve složce <kbd>Ctrl</kbd>+<kbd>V</kbd>. Najednou můžete hledat pomocí až 20 obrázků. Karta funguje stejně jako výše a nahoře ukazuje obrázek, pomocí kterého jste hledali.
 
-Podle obrázku BMP mimo knihovnu hledat nelze. Nejdřív ho uložte jako PNG nebo JPEG, nebo přidejte jeho složku do knihovny: podle obrázku BMP v knihovně se hledá jako podle každého jiného.
+Obrázek mimo knihovnu může být JPEG, PNG, WebP, GIF, AVIF nebo TIFF. Podle jiných formátů, třeba BMP, Photoshopu, raw z fotoaparátu, Clip Studio Paint, PureRefu nebo Krity, mimo knihovnu hledat nelze. Nejdřív obrázek uložte v jednom z těchto formátů, nebo přidejte jeho složku do knihovny: v knihovně se hledá stejně podle každého obrázku, který má náhled.
 
 Vložený obrázek si ponecháte, když na jeho kartě stisknete **Uložit do složky…**.
 
