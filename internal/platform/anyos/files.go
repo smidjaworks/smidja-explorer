@@ -21,8 +21,8 @@ import (
 // Disk is the part of the real contracts.Files (ADR 0050) that is the same
 // on every system: the reads and the folder made. A system's own Files
 // embeds it and adds the rest (in internal/platform/windows: trash, copy,
-// rename, watch, shell, icon, newfile; internal/platform's other.go
-// elsewhere).
+// rename, watch, shell, icon, newfile; internal/platform's fallback.go
+// elsewhere, with internal/platform/linux's trash over it on Linux).
 type Disk struct {
 	// Marks reads what this system keeps of an entry; never nil.
 	Marks Marks

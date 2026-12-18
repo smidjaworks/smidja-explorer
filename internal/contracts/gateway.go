@@ -75,9 +75,11 @@ type Files interface {
 	Trash(ctx context.Context, paths []string) error
 	// Restore puts a file the app sent to the recycle bin back where it was:
 	// the newest item of the bin whose original path is path and that was
-	// deleted at after or later, through the shell's own Restore (ADR 0046
-	// §3), never by moving the bin's files by hand. A name taken at path is
-	// ErrNameTaken and nothing moves; no such item is ErrNotInBin.
+	// deleted at after or later, the system's own way: on Windows through
+	// the shell's Restore (ADR 0046 §3), never by moving the bin's files by
+	// hand; on Linux by the freedesktop.org trash's entry for it. A name
+	// taken at path is ErrNameTaken and nothing moves; no such item is
+	// ErrNotInBin.
 	Restore(ctx context.Context, path string, after time.Time) error
 	// CreateNew writes a new file at path: under a part name of its own,
 	// made only if free, and given path on Commit only if path is free.

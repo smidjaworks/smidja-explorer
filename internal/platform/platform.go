@@ -5,12 +5,19 @@
 //
 //	platform             New, NewFiles, NewDesktop: the only place that
 //	                     picks an implementation, by build tag
-//	                     (native_windows.go; other.go, the fallback for
-//	                     every system without one of its own); System,
-//	                     the system's code the UI picks its texts by;
-//	                     the places of REFLIB_PLACES (internal/shell/places.go)
+//	                     (native_windows.go, native_linux.go; other.go for
+//	                     every system without one of its own); fallback.go,
+//	                     the answers of a system without its own, which
+//	                     other.go hands over whole and Linux's package
+//	                     builds on; System, the system's code the UI picks
+//	                     its texts by; the places of REFLIB_PLACES
+//	                     (internal/shell/places.go)
 //	platform/windows     the Windows implementation, all of it; only this
 //	                     package imports it (depguard)
+//	platform/linux       the Linux implementation, role by role over the
+//	                     fallback's answers: so far the trash by the
+//	                     freedesktop.org specification; only this package
+//	                     imports it (depguard)
 //	platform/anyos       what every implementation shares
 //	platform/program     a program's file name on this system
 //	platform/filestest   the tests every Files runs
@@ -20,7 +27,9 @@
 // Another system is one new package beside windows that returns an
 // anyos.System, and one file here of one line that picks it
 // (native_<system>.go, as native_windows.go); other.go's build tag then
-// leaves that system out. contracts.Platform is the sum of small roles
+// leaves that system out. Such a package may start from the fallback's
+// answers and put its own parts over them, as linux does
+// (linux.System(fallback())), so it is written one part at a time. contracts.Platform is the sum of small roles
 // (Machine, Processes, Programs, Storage, LocalChannel, Clipboard,
 // SystemInfo, SystemUI, Install), so the package can be written and
 // checked role by role; each role's doc says what a system without it
@@ -35,13 +44,14 @@
 // ErrNotImplemented, which is contracts.ErrNotOnThisSystem to errors.Is:
 // a gap to fill. contracts.ErrNotOnThisSystem itself is for what the
 // system will not have (the installer's PATH off Windows). A method with
-// no error says on it what it answers instead (other.go's ProcessRunning
+// no error says on it what it answers instead (fallback.go's ProcessRunning
 // false, DriveKind "fixed").
 //
 // Desktop is the window's side: the owner of the system's questions and the
 // files dragged in from the file manager. The depguard rules: one-door (only
 // this package imports windows) and system (only windows imports
-// golang.org/x/sys/windows and go-ole). anyos has Disk, the reads of Files,
+// golang.org/x/sys/windows and go-ole; system-linux: only linux imports
+// golang.org/x/sys/unix). anyos has Disk, the reads of Files,
 // and System; program also has the installer's ending and how running
 // programs' names are compared, one table by system; platformtest's Fake is
 // both on the real disk, FakeFiles is in memory with every call recorded
