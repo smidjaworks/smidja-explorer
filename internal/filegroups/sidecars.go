@@ -14,9 +14,9 @@ import (
 // alone: picture.png and picture.jpg could both own it.
 type Sidecars struct{}
 
-// sourceExts end the names of the source files of a picture or a video,
-// after its whole name.
-var sourceExts = []string{"json", "txt", "yaml", "yml"}
+// isSourceExt says whether a file type (c.FileExt) is a source file's
+// (c.SourceSuffixes).
+func isSourceExt(ext string) bool { return slices.Contains(c.SourceSuffixes, "."+ext) }
 
 func (Sidecars) Name() string { return "sidecars" }
 
@@ -44,7 +44,7 @@ func describedBy(byKey map[string]c.GroupInput, name string) (string, bool) {
 		return lead.Name, there && !c.IsCompanionName(of)
 	}
 	ext := c.FileExt(name)
-	if !slices.Contains(sourceExts, ext) || c.IsCompanionName(name) || len(name) <= len(ext)+1 {
+	if !isSourceExt(ext) || c.IsCompanionName(name) || len(name) <= len(ext)+1 {
 		return "", false
 	}
 	lead, there := byKey[c.NameKey(name[:len(name)-len(ext)-1])]
@@ -57,5 +57,5 @@ func describedBy(byKey map[string]c.GroupInput, name string) (string, bool) {
 // isSidecarName says whether a name ends as a sidecar's may: a companion's
 // or a source file's ending.
 func isSidecarName(name string) bool {
-	return c.IsCompanionName(name) || slices.Contains(sourceExts, c.FileExt(name))
+	return c.IsCompanionName(name) || isSourceExt(c.FileExt(name))
 }

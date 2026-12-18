@@ -8801,14 +8801,14 @@ export const en = defineMessages({
   "settings.groups.groupRaws": "Camera raw with its JPEG",
   "settings.groups.groupRaws.hint": "DSC_0142.nef with DSC_0142.jpg. Off at first, as some keep them apart.",
   "delete.grouped": {
-    one: "{count} of them is grouped with what you picked and goes with it.",
-    other: "{count} of them are grouped with what you picked and go with it.",
+    one: "{count} of them goes with what you picked.",
+    other: "{count} of them go with what you picked.",
   },
   "rename.also": "Also renamed: {names}",
   "rename.also.one": "{from} to {to}",
   "toast.renamedWith": {
-    one: 'Renamed to "{name}", and {count} file grouped with it',
-    other: 'Renamed to "{name}", and {count} files grouped with it',
+    one: 'Renamed to "{name}", and {count} file that goes with it',
+    other: 'Renamed to "{name}", and {count} files that go with it',
   },
   "undo.step.group.make": { one: "Grouped {count} file as {name}", other: "Grouped {count} files as {name}" },
   "toast.renamedKept": {

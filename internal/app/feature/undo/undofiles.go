@@ -332,7 +332,7 @@ func turnCopy(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) 
 		}
 		doomed = append(doomed, k.DoomedAt(ctx, p.After))
 	}
-	moved, err := k.Recycle(ctx, doomed)
+	moved, err := k.RecycleJust(ctx, doomed) // the step names each file the copy wrote, its travellers too
 	r.Done = len(moved)
 	if err != nil {
 		return r, base.TrashError(err)

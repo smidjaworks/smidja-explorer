@@ -51,6 +51,7 @@ A video and its subtitles show as one tile, and so do a picture and its metadata
 - Press the number to see the files. **Show in Explorer** shows them on disk, and **Ungroup** gives each its own tile again.
 - To group files yourself, select them in one library folder, right-click and choose **Group as one file**. Then pick the file to show.
 - A file that has the name of the one shown, such as `film.en.srt` beside `film.mp4`, gets the new name in a rename. Others keep their own.
+- A picture's or a video's metadata files, such as `sea.jpg.xmp` and `sea.jpg.json`, go with it even when they are not grouped, and get its new name: `wave.jpg.json`. The question before a delete counts them.
 
 Choose what is grouped by name in **Settings**, under **Files**. Camera raws with their JPEG are off at first. To see every file on its own, turn off **Groups as one tile** in **View options** on the toolbar.
 

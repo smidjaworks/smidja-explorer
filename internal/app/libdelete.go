@@ -13,9 +13,10 @@ import (
 
 // Delete moves files to the recycle bin and hides their rows. A file that is
 // no longer what the library listed (gone, changed, not a plain file) is
-// skipped, not deleted. The parts of the group a deleted file leads go with
-// it, in the same step (ADR 0083); what is answered names only those the
-// window lists, as the question before it counted them.
+// skipped, not deleted. The parts of the group a deleted file leads and the
+// travellers of them all, companions and source files, go with it, in the
+// same step (ADR 0083); what is answered names only those the window
+// lists, as the question before it counted them.
 func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 	ctx := s.core.Owner(c.ByDelete)
 	none := api.DeleteResult{Recycled: []int64{}}
@@ -27,7 +28,7 @@ func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 		return none, storeError(err, errFileUnknown())
 	}
 	ready := s.core.Unchanged(ctx, files)
-	parts, err := s.core.PartFiles(ctx, conv.Map(ready, func(d base.Doomed) c.FileID { return d.ID }))
+	parts, err := s.core.GoingWith(ctx, conv.Map(ready, func(d base.Doomed) c.FileID { return d.ID }))
 	if err != nil {
 		return none, storeError(err, errFileUnknown())
 	}
