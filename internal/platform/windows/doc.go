@@ -11,6 +11,9 @@
 //
 // The files that call Windows carry its build tag (a name ending in
 // _windows.go, or the tag itself); the parts that only compute (the
-// clipboard's bitmap, the zone stream, the proxy list, the card's counters, an alias's reparse data)
-// carry none, so their tests run on any system.
+// clipboard's bitmap and file list, the zone stream, the proxy list, the
+// card's counters, an alias's reparse data, the Run key's command lines,
+// the VC++ runtime's DLLs) carry none, so their tests run on any system.
+// They stay here, not in anyos: each reads or writes a form only Windows
+// has, which no other system's implementation would share.
 package windows

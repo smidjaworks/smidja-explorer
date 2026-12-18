@@ -16,7 +16,7 @@ import (
 // GitHub Releases address and the key the build names, or off when it
 // names none; the installer's place beside the app says whether this copy
 // is installed or portable.
-func (sh *shell) useUpdates(plat contracts.Platform, core *app.Core) {
+func (sh *shell) useUpdates(plat contracts.SystemInfo, core *app.Core) {
 	quit := func(agreed func()) {
 		core.Leave(func() {
 			agreed()

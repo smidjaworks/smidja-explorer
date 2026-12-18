@@ -13,15 +13,29 @@
 //	platform/anyos       what every implementation shares
 //	platform/program     a program's file name on this system
 //	platform/filestest   the tests every Files runs
+//	platform/rolestest   the tests every role of the Platform passes
 //	platform/platformtest the stand-ins for tests
 //
 // Another system is one new package beside windows that returns an
 // anyos.System, and one file here of one line that picks it
 // (native_<system>.go, as native_windows.go); other.go's build tag then
-// leaves that system out. Its Programs (finding a program, its
-// short run) can be anyos's; its StartInJob needs the system's own way to
-// cap and end a group of processes (a cgroup on Linux). The conformance it must pass is filestest, run
-// here over NewFiles (files_test.go), and native_test.go.
+// leaves that system out. contracts.Platform is the sum of small roles
+// (Machine, Processes, Programs, Storage, LocalChannel, Clipboard,
+// SystemInfo, SystemUI, Install), so the package can be written and
+// checked role by role; each role's doc says what a system without it
+// answers. Its Programs (finding a program, its short run) can be
+// anyos's; its StartInJob needs the system's own way to cap and end a
+// group of processes (a cgroup on Linux). The conformance it must pass is
+// filestest, run here over NewFiles (files_test.go), rolestest's suites,
+// run here over New (roles_test.go, whose TestMain lets the test binary be
+// the suites' child process), and native_test.go.
+//
+// An operation a system's implementation does not have answers
+// ErrNotImplemented, which is contracts.ErrNotOnThisSystem to errors.Is:
+// a gap to fill. contracts.ErrNotOnThisSystem itself is for what the
+// system will not have (the installer's PATH off Windows). A method with
+// no error says on it what it answers instead (other.go's ProcessRunning
+// false, DriveKind "fixed").
 //
 // Desktop is the window's side: the owner of the system's questions and the
 // files dragged in from the file manager. The depguard rules: one-door (only
@@ -41,7 +55,8 @@ import (
 )
 
 // ErrNotImplemented is returned by an operation this system's
-// implementation does not have yet.
+// implementation does not have yet; it is contracts.ErrNotOnThisSystem to
+// errors.Is, which a caller checks.
 var ErrNotImplemented = anyos.ErrNotImplemented
 
 // New returns the platform for the running system.

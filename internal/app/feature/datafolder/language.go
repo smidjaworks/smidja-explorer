@@ -19,7 +19,7 @@ var languages = []string{api.LanguageSystem, api.LanguageEnglish, api.LanguageCz
 // folder, which both can read.
 type LanguageService struct {
 	dir  string // the default data folder
-	plat c.Platform
+	plat c.SystemInfo
 	mu   sync.Mutex // one write at a time
 }
 
@@ -27,7 +27,7 @@ var _ api.LanguageAPI = (*LanguageService)(nil)
 
 // NewLanguageService keeps the choice in defaultDir and reads Windows's
 // display language from plat.
-func NewLanguageService(defaultDir string, plat c.Platform) *LanguageService {
+func NewLanguageService(defaultDir string, plat c.SystemInfo) *LanguageService {
 	return &LanguageService{dir: defaultDir, plat: plat}
 }
 

@@ -407,7 +407,7 @@ func (f *Fake) SetClipboardFiles(files contracts.ClipboardFiles) error {
 		return f.Err
 	}
 	if f.NoClipboard {
-		return errors.ErrUnsupported
+		return contracts.ErrNotOnThisSystem
 	}
 	f.ClipFiles = contracts.ClipboardFiles{Paths: slices.Clone(files.Paths), Cut: files.Cut}
 	return nil

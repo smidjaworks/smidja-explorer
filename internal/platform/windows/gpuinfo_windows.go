@@ -20,9 +20,9 @@ var (
 // GPUInfo reads the first NVIDIA card NVML lists, and looks for the VC++
 // runtime in the system folder.
 func (native) GPUInfo() (contracts.GPUInfo, error) {
-	info := contracts.GPUInfo{VCMissing: slices.Clone(contracts.VCRuntimeDLLs)}
+	info := contracts.GPUInfo{RuntimeMissing: slices.Clone(vcRuntimeDLLs)}
 	if dir, err := windows.GetSystemDirectory(); err == nil {
-		info.VCMissing = vcMissing(dir)
+		info.RuntimeMissing = vcMissing(dir)
 	}
 	gpuState.mu.Lock()
 	defer gpuState.mu.Unlock()

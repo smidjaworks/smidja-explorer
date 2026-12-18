@@ -8,7 +8,7 @@ The owner works on Windows 11. Most of the stack is portable; a few pieces are t
 
 ## Decision
 
-Build and test on Windows. A Linux build is later, after the release and outside any phase, with CUDA as on Windows; its estimate is on the branch `docs/linux-port-plan`, kept for it, and noted under "Not doing, or later" in the [plan](../plan.md#not-doing-or-later). **macOS is not planned**: it has no CUDA, and the owner chose to keep CUDA only rather than add another GPU path. Windows-specific pieces sit behind small interfaces, one file per operating system, so Linux means adding files:
+Build and test on Windows. A Linux build is later, after the release and outside any phase, with CUDA as on Windows; its estimate is on the branch `docs/linux-port-plan`, kept for it, and noted under "Not doing, or later" in the [plan](../plan.md#not-doing-or-later). **macOS is not planned**: it has no CUDA, and the owner chose to keep CUDA only rather than add another GPU path. Windows-specific pieces sit behind small interfaces in `internal/contracts`, implemented once per operating system in `internal/platform`, so Linux means adding a package beside `windows/`. The owner's files are `Files`, the window's side `Desktop`, and the machine `Platform`, the sum of its roles: `Machine` (activity, the card, running programs), `Processes` (children, their priority and lifetime, listeners, memory, starting apart), `Programs` (finding and running the programs extensions use), `Storage` (places, the data folder, drives, names), `LocalChannel`, `Clipboard`, `SystemInfo` (versions, display language, proxy), `SystemUI` (opening a web page, a message box) and `Install` (the user's PATH, the move of starting with the system). A consumer takes only the roles it uses. Each role says what a system without it answers (`ErrNotOnThisSystem`, or a documented value), and a system's implementation passes the shared suites: `filestest` for `Files`, `rolestest` for the roles. What differs:
 
 | Piece                    | Windows                    | Linux                                       |
 |--------------------------|----------------------------|---------------------------------------------|
@@ -23,7 +23,7 @@ CUDA is the only GPU backend ([0007](0007-ml-runtime-without-python.md)); Zig cr
 
 **Sharing later.** Installer, signing and updates come in phase 8 ([0058](0058-release-installer-updates-and-languages.md)); until then nothing may block them: no hard-coded path, settings and data outside the program folder, third-party notices kept, a schema version in every database.
 
-**WebView2 at start.** Without it Wails shows a blank window. First the app reads the `pv` value of the runtime's EdgeUpdate client key, per machine or per user (`Platform.WebViewVersion`), and logs it. If missing, a system message box (`Platform.Tell`) says so and the app ends; OK opens the Evergreen Runtime download page. It is the one message written in Go, not the catalogue ([0030](0030-interface-languages.md)).
+**WebView2 at start.** Without it Wails shows a blank window. First the app reads the `pv` value of the runtime's EdgeUpdate client key, per machine or per user (`SystemInfo.WebViewVersion`), and logs it. If missing, a system message box (`SystemUI.Tell`) says so and the app ends; OK opens the Evergreen Runtime download page. It is the one message written in Go, not the catalogue ([0030](0030-interface-languages.md)).
 
 **Long paths.** Every `Platform` operation takes paths over 260 characters (`MAX_PATH`) or says why not:
 
