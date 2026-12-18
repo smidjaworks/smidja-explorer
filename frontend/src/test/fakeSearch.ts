@@ -105,6 +105,8 @@ export function searchStateOf(listing: Listing, known: (name: string) => boolean
     sentence: sentenceStateOf(text, data),
     people: peopleOf(text, data),
     unknownPeople: [],
+    unknownSites: [],
+    unknownSequences: [],
   };
 }
 

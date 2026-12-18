@@ -58,6 +58,8 @@ export const searchState = (s: SearchStateDTO): SearchState => ({
   sentence: { ...s.sentence, sources: (s.sentence.sources ?? []).map(fitSourceOf) },
   people: (s.people ?? []).map((p) => ({ ...p, faces: personFacesOf(p.faces) })),
   unknownPeople: s.unknownPeople ?? [],
+  unknownSites: s.unknownSites ?? [],
+  unknownSequences: s.unknownSequences ?? [],
 });
 
 /** How a person searched is found, as Go sent it; by the tag alone for a code this UI does not know. */

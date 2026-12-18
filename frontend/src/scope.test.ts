@@ -21,6 +21,8 @@ const searched: SearchState = {
   sentence: { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0, sources: [], described: 0 },
   people: [],
   unknownPeople: [],
+  unknownSites: [],
+  unknownSequences: [],
 };
 
 describe("where a search looks", () => {

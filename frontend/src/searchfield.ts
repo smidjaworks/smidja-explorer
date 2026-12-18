@@ -173,7 +173,15 @@ export function unknownText(search: api.SearchState): string | undefined {
   if (kind !== undefined) return t("search.unknown.kind", { name: kind });
   const colour = search.unknownColours[0];
   if (colour !== undefined) return t("search.unknown.colour", { name: colour });
-  return badSizeText(search.unknownSizes[0]);
+  return sourceText(search) ?? badSizeText(search.unknownSizes[0]);
+}
+
+/** The site or the sequence a search named that no file has. */
+function sourceText(search: api.SearchState): string | undefined {
+  const site = search.unknownSites[0];
+  if (site !== undefined) return t("search.unknown.site", { name: site });
+  const sequence = search.unknownSequences[0];
+  return sequence === undefined ? undefined : t("search.unknown.sequence", { name: sequence });
 }
 
 /** The error of a size term Go could not read, by its code; a code this UI does not know reads as a size. */

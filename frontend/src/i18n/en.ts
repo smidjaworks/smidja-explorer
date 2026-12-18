@@ -49,6 +49,8 @@ export const en = defineMessages({
   "search.unknown.tag": 'No tag is named "{name}".',
   "search.unknown.batch": 'No batch is labelled "{name}".',
   "search.unknown.kind": 'No kind of file is named "{name}".',
+  "search.unknown.site": 'No file comes from the site "{name}".',
+  "search.unknown.sequence": 'No sequence is named "{name}".',
   "search.scope.label": "Where to search",
   "search.scope.folder": "This folder",
   "search.scope.below": "With subfolders",

@@ -49,6 +49,8 @@ export const cs = defineLanguage({
   "search.unknown.tag": "Žádný štítek se nejmenuje „{name}“.",
   "search.unknown.batch": "Žádná dávka nemá popisek „{name}“.",
   "search.unknown.kind": "Žádný druh souboru se nejmenuje „{name}“.",
+  "search.unknown.site": "Žádný soubor nepochází z webu „{name}“.",
+  "search.unknown.sequence": "Žádná sekvence se nejmenuje „{name}“.",
   "search.scope.label": "Kde hledat",
   "search.scope.folder": "Tato složka",
   "search.scope.below": "S podsložkami",

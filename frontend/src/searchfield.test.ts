@@ -22,6 +22,8 @@ const state = (over: Partial<SearchState> = {}): SearchState => ({
   sentence: { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0, sources: [], described: 0 },
   people: [],
   unknownPeople: [],
+  unknownSites: [],
+  unknownSequences: [],
   ...over,
 });
 
@@ -109,6 +111,10 @@ describe("what the search says", () => {
       'No batch is labelled "refs".',
     );
     expect(searchfield.unknownText(state({ unknownKinds: ["gif"] }))).toBe('No kind of file is named "gif".');
+    expect(searchfield.unknownText(state({ unknownSites: ["nowhere"] }))).toBe(
+      'No file comes from the site "nowhere".',
+    );
+    expect(searchfield.unknownText(state({ unknownSequences: ["knight"] }))).toBe('No sequence is named "knight".');
     expect(searchfield.unknownText(state({ unknownPeople: ["sunset"], unknownTags: ["x"] }))).toBe(
       'No person is named "sunset".',
     );

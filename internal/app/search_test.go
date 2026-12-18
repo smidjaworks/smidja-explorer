@@ -139,6 +139,19 @@ func TestSearchTextBecomesTheQuery(t *testing.T) {
 	if !slices.Equal(state.UnknownBatches, []string{"nowhere"}) {
 		t.Errorf("unknown batches %+v", state.UnknownBatches)
 	}
+	got, state = r.find(t, in("site:nowhere", ""))
+	sameIDs(t, "a site no file comes from finds nothing", got, nil)
+	if !slices.Equal(state.UnknownSites, []string{"nowhere"}) {
+		t.Errorf("unknown sites %+v", state.UnknownSites)
+	}
+	got, state = r.find(t, in(`sequence:"knight"`, ""))
+	sameIDs(t, "a sequence no file has finds nothing", got, nil)
+	if !slices.Equal(state.UnknownSequences, []string{"knight"}) {
+		t.Errorf("unknown sequences %+v", state.UnknownSequences)
+	}
+	if _, state = r.find(t, in("-sequence:confirmed", "")); len(state.UnknownSequences) != 0 {
+		t.Errorf("sequence:confirmed is a state, not a name: %+v", state.UnknownSequences)
+	}
 	got, state = r.find(t, api.Filter{Dirs: []int64{int64(r.dirs["lib"])}})
 	sameIDs(t, "no search: the folder as shown", got, top)
 	if state.Active {
