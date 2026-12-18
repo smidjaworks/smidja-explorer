@@ -78,6 +78,22 @@ func TestASourceFileGoesWithItsPictureToTheBinAndBack(t *testing.T) {
 	}
 }
 
+func TestAChangedSourceFileIsSkippedAndStays(t *testing.T) {
+	t.Parallel()
+	for _, grouped := range []bool{false, true} {
+		r := newSourceRig(t, grouped, map[string]string{"sea.jpg": "sea", "sea.jpg.json": "{}"})
+		sea := r.id(t, "sea.jpg")
+		must(t, os.WriteFile(filepath.Join(r.root, "sea.jpg.json"), []byte(`{"changed": true}`), 0o600))
+		res, err := r.lib.Delete([]int64{sea})
+		if err != nil || len(res.Recycled) != 1 || res.Skipped != 1 {
+			t.Fatalf("grouped %v: delete: %+v, %v", grouped, res, err)
+		}
+		if got := fileNames(t, r.root); got != "sea.jpg.json" {
+			t.Errorf("grouped %v: left %s", grouped, got)
+		}
+	}
+}
+
 func TestASourceFileIsRenamedWithItsPictureAndBack(t *testing.T) {
 	t.Parallel()
 	for _, grouped := range []bool{false, true} {

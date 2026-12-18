@@ -76,8 +76,18 @@ func (k *Base) Recycle(ctx context.Context, files []Doomed) ([]c.FileID, error) 
 // and source files, c.Travellers) in the same call to the bin (ADR 0061
 // §5.4, ADR 0083 §3), and says which travellers went.
 func (k *Base) RecycleAll(ctx context.Context, files []Doomed) ([]c.FileID, []string, error) {
+	return k.RecycleAllBut(ctx, files, nil)
+}
+
+// RecycleAllBut is RecycleAll with the travellers at held left where they
+// are: files the library lists that were held back, as changed on disk
+// since they were listed, so a delete that says it skipped one never bins
+// it beside its picture.
+func (k *Base) RecycleAllBut(ctx context.Context, files []Doomed, held []string) ([]c.FileID, []string, error) {
 	paths := conv.Map(files, func(d Doomed) string { return d.Path })
-	return k.recycle(ctx, files, k.TravellersOf(ctx, paths))
+	keep := conv.Set(conv.Map(held, c.PathKey))
+	others := slices.DeleteFunc(k.TravellersOf(ctx, paths), func(p string) bool { return keep[c.PathKey(p)] })
+	return k.recycle(ctx, files, others)
 }
 
 // RecycleJust is recycle of the files alone, none beside them: the files

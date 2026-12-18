@@ -8812,8 +8812,8 @@ export const en = defineMessages({
   },
   "undo.step.group.make": { one: "Grouped {count} file as {name}", other: "Grouped {count} files as {name}" },
   "toast.renamedKept": {
-    one: 'Renamed to "{name}". {count} file grouped with it kept its name, as another file has the new one',
-    other: 'Renamed to "{name}". {count} files grouped with it kept their names, as other files have the new ones',
+    one: 'Renamed to "{name}". {count} file that goes with it kept its name, as another file has the new one',
+    other: 'Renamed to "{name}". {count} files that go with it kept their names, as other files have the new ones',
   },
   "undo.step.group.end": "Ungrouped {name}",
   "undo.step.group.endMany": { one: "Ungrouped {count} file", other: "Ungrouped {count} files" },

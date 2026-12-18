@@ -10972,11 +10972,10 @@ export const cs = defineLanguage({
     other: "{count} souborů seskupeno jako {name}",
   },
   "toast.renamedKept": {
-    one: "Přejmenováno na „{name}“. {count} soubor ze skupiny si nechal svůj název, protože nový už má jiný soubor",
-    few: "Přejmenováno na „{name}“. {count} soubory ze skupiny si nechaly svůj název, protože nový už mají jiné soubory",
-    many: "Přejmenováno na „{name}“. {count} souboru ze skupiny si nechalo svůj název, protože nový už mají jiné soubory",
-    other:
-      "Přejmenováno na „{name}“. {count} souborů ze skupiny si nechalo svůj název, protože nový už mají jiné soubory",
+    one: "Přejmenováno na „{name}“. {count} soubor si nechal svůj název, protože nový už má jiný soubor",
+    few: "Přejmenováno na „{name}“. {count} soubory si nechaly svůj název, protože nový už mají jiné soubory",
+    many: "Přejmenováno na „{name}“. {count} souboru si nechalo svůj název, protože nový už mají jiné soubory",
+    other: "Přejmenováno na „{name}“. {count} souborů si nechalo svůj název, protože nový už mají jiné soubory",
   },
   "undo.step.group.end": "Skupina {name} zrušena",
   "undo.step.group.endMany": {
