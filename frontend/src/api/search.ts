@@ -59,6 +59,10 @@ export interface SearchState {
   people: PersonSearch[];
   /** Names after those keys that no person tag has, as typed. */
   unknownPeople: string[];
+  /** The site of site: when no file comes from it, as typed. */
+  unknownSites: string[];
+  /** Names after sequence: that no sequence has, as typed. */
+  unknownSequences: string[];
 }
 /** No sentence asked for, and none can be. */
 const noSentence: Sentence = {
@@ -86,6 +90,8 @@ export const notSearched: SearchState = {
   sentence: noSentence,
   people: [],
   unknownPeople: [],
+  unknownSites: [],
+  unknownSequences: [],
 };
 /** Where a row matched the words: the field, as a code; a short excerpt, with text cut before or after it; the words in it by UTF-16 offsets. */
 export interface RowMatch extends Omit<RowMatchDTO, "marks"> {

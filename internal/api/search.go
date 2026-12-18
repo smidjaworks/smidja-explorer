@@ -71,6 +71,11 @@ type SearchState struct {
 	// typed: the field says "No person is named …"; they too make the
 	// search find nothing.
 	UnknownPeople []string `json:"unknownPeople"`
+	// UnknownSites is the site of site: when no file comes from it, and
+	// UnknownSequences the names of sequence: no sequence has, as typed;
+	// they too make the search find nothing.
+	UnknownSites     []string `json:"unknownSites"`
+	UnknownSequences []string `json:"unknownSequences"`
 }
 
 // How a person searched is found (PersonSearch.Faces, board 159).

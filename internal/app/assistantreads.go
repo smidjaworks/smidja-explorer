@@ -4,7 +4,6 @@ import (
 	"context"
 	"math"
 	"slices"
-	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/outside"
@@ -196,9 +195,6 @@ func (a *Assistant) searchLine(ctx context.Context, s *assistantScope, f api.Fil
 		return line{}, err
 	}
 	l.unknown = unknownOf(l.state)
-	if err := a.unknownSources(ctx, parsed, &l.unknown); err != nil {
-		return line{}, err
-	}
 	l.found = found && l.unknown.Empty()
 	return l, nil
 }
@@ -228,41 +224,6 @@ func (a *Assistant) unknownTags(ctx context.Context, s *assistantScope, parsed s
 	return nil
 }
 
-// unknownSources puts in u the site and the sequences a line names that no
-// file has: the window shows an empty page for them, an assistant is told.
-func (a *Assistant) unknownSources(ctx context.Context, parsed search.Parsed, u *shape.Unknown) error {
-	if parsed.Site != "" && parsed.Site != c.SiteUnknown {
-		sites, err := a.k.Counts.Sites(ctx)
-		if err != nil {
-			return err
-		}
-		if !slices.ContainsFunc(sites, func(sc c.SiteCount) bool { return c.NameKey(sc.Site) == c.NameKey(parsed.Site) }) {
-			u.UnknownSites = append(u.UnknownSites, parsed.Site)
-		}
-	}
-	names, err := a.sequenceNames(ctx, parsed.Sequences)
-	for _, term := range parsed.Sequences {
-		if term.Name != "" && !slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(n, term.Name) }) {
-			u.UnknownSequences = append(u.UnknownSequences, term.Name)
-		}
-	}
-	return err
-}
-
-// sequenceNames are the names of the sequences a search finds, when the
-// terms name one; nil otherwise, without a read.
-func (a *Assistant) sequenceNames(ctx context.Context, terms []c.SequenceTerm) ([]string, error) {
-	if !slices.ContainsFunc(terms, func(t c.SequenceTerm) bool { return t.Name != "" }) {
-		return nil, nil
-	}
-	confirmed, err := a.k.Lib.ConfirmedSequences(ctx)
-	if err != nil {
-		return nil, err
-	}
-	suggested, err := a.k.Lib.SuggestedSequences(ctx)
-	return conv.Map(append(confirmed, suggested...), func(q c.Sequence) string { return q.Name }), err
-}
-
 // unknownOf are the terms of a search line that made it find nothing, as
 // the window's state names them.
 func unknownOf(state api.SearchState) shape.Unknown {
@@ -270,6 +231,7 @@ func unknownOf(state api.SearchState) shape.Unknown {
 		UnknownTags: state.UnknownTags, UnknownBatches: state.UnknownBatches, UnknownKinds: state.UnknownKinds,
 		UnknownColours: state.UnknownColours,
 		UnknownSizes:   conv.Map(state.UnknownSizes, func(b api.BadSize) string { return b.Value }),
+		UnknownSites:   state.UnknownSites, UnknownSequences: state.UnknownSequences,
 	}
 }
 

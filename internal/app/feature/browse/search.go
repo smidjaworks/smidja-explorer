@@ -39,6 +39,7 @@ func (k *Browser) filterQuery(ctx context.Context, f api.Filter, faces faceSearc
 	state = api.SearchState{
 		UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}, UnknownColours: []string{},
 		UnknownSizes: []api.BadSize{}, People: []api.PersonSearch{}, UnknownPeople: []string{},
+		UnknownSites: []string{}, UnknownSequences: []string{},
 	}
 	state.Sentence.Ready, state.Sentence.Sources = k.MeaningReady(), []string{}
 	if f.Semantic {
@@ -60,7 +61,7 @@ func (k *Browser) filterQuery(ctx context.Context, f api.Filter, faces faceSearc
 		q.Nsfw = c.NsfwHide
 	}
 	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds) + len(state.UnknownColours) +
-		len(state.UnknownSizes) + len(state.UnknownPeople)
+		len(state.UnknownSizes) + len(state.UnknownPeople) + len(state.UnknownSites) + len(state.UnknownSequences)
 	return q, state, unknown == 0 && !hidden && !noKinds(q, f, p) && state.Sentence.Reason == "", nil
 }
 
@@ -84,6 +85,9 @@ func (k *Browser) applySearch(ctx context.Context, q *c.Query, p search.Parsed, 
 		return err
 	}
 	if err := k.applyMedia(ctx, q, p.Media, state); err != nil {
+		return err
+	}
+	if err := k.unknownSources(ctx, p, state); err != nil {
 		return err
 	}
 	if p.Batch == "" {
