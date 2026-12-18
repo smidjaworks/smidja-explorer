@@ -226,7 +226,11 @@ func showStatus(c *call, s shape.Status) {
 
 // jobLine is one line of the Queue.
 func jobLine(j shape.Job) string {
-	name := strings.Join(nonEmpty(j.Kind, j.Model), " ")
+	model := j.Model
+	if model == "" {
+		model = j.Role
+	}
+	name := strings.Join(nonEmpty(j.Kind, model), " ")
 	count := strconv.Itoa(j.Done)
 	if j.Total > 0 {
 		count += "/" + strconv.Itoa(j.Total)

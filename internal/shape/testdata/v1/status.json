@@ -40,6 +40,17 @@
         "pending": 30,
         "failed": 1,
         "paused": false
+      },
+      {
+        "kind": "describe",
+        "role": "tagger",
+        "state": "idle",
+        "reason": "not_in_use",
+        "done": 0,
+        "total": 0,
+        "pending": 0,
+        "failed": 0,
+        "paused": false
       }
     ]
   }

@@ -249,3 +249,16 @@ func TestTheLaterCommandsSendWhatTheyWereGiven(t *testing.T) {
 		t.Errorf("find -n 0: exit %d", code)
 	}
 }
+
+// A describe line of a role no model holds names the role.
+func TestStatusNamesTheRoleOfALineWithNoModel(t *testing.T) {
+	t.Parallel()
+	st := shape.Status{Jobs: []shape.Job{
+		{Kind: "describe", Model: "pixai", State: "idle"},
+		{Kind: "describe", Role: "tagger", State: "idle", Reason: "not_in_use"},
+	}}
+	code, out, _, _ := cliRun(t, shape.Reply{Shape: shape.Version, Data: st}, "", "status")
+	if code != exitOK || !strings.Contains(out, "describe pixai\t") || !strings.Contains(out, "describe tagger\tidle not_in_use") {
+		t.Errorf("exit %d:\n%s", code, out)
+	}
+}

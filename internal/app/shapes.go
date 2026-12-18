@@ -59,7 +59,7 @@ func shapeStatus(lib shape.Library, bg api.BackgroundState, jobs []api.JobStatus
 // shapeJob is one line of the Queue.
 func shapeJob(j api.JobStatus) shape.Job {
 	return shape.Job{
-		Kind: j.Kind, Model: j.Model, State: j.State, Reason: j.Reason,
+		Kind: j.Kind, Model: j.Model, Role: j.Role, State: j.State, Reason: j.Reason,
 		Done: j.Done, Total: j.Total, Pending: j.Pending, Failed: j.Failed, Paused: j.Paused,
 	}
 }
