@@ -48,11 +48,17 @@ body{margin:0}
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Offered only for files of one folder; else the button is off and says why. Undo takes it back.</span>
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 What you do to one is done to all of them, and the questions say so</span>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; "><x-import component-from-global-scope="AtelierPaper.Dialog" title="Delete 3 files?" confirm="Delete" cancel="Cancel" style="display: block">harbour_film.mp4 and the 2 files grouped with it go to the recycle bin.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Move 3 files to the recycle bin?" confirm="Move 3 files" cancel="Cancel" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><span style="">harbour_film.mp4</span>
+<span style="">2 of them go with what you picked.</span>
+<span style="">You can put them back from the Windows recycle bin. Their tags and notes are kept, and Undo puts the files back with them.</span>
+</div>
+</x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Counted with it: the files grouped with it, and the files that always go with a picture or video, its .xmp and the downloader's .json, .txt or .yaml (harbour_film.mp4.json), even with grouping off.</span>
+</div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="New name" value="Harbour 1962.mp4" style="display: block"></x-import>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Also renamed: harbour_film.en.srt to Harbour 1962.en.srt, harbour_film.cs.srt to Harbour 1962.cs.srt.</span>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo" style="display: block">Renamed to "Harbour 1962.mp4", and 2 files grouped with it</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo" style="display: block">Renamed to "Harbour 1962.mp4", and 2 files that go with it</x-import>
 </div>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Toast" action="Undo" style="display: block">3 files moved to Films.</x-import>
