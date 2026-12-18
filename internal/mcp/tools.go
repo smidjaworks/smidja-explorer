@@ -18,7 +18,7 @@ type Tool struct {
 }
 
 // The tools, exactly those of ADR 0028's tables and the capabilities
-// capabilities.json gives MCP: eight reads and four writes. A test fails
+// capabilities.json gives MCP: ten reads and five writes. A test fails
 // when one lacks its row or its capability, or a capability its tool.
 var (
 	toolInfo = Tool{
@@ -53,6 +53,14 @@ var (
 		Name: "list_suggestions", Sends: []string{PartFacts, PartSuggestions},
 		About: "Tags the app's models suggest and the owner has not answered: of one tag, or on the files of a search line, with their confidence.",
 	}
+	toolStatus = Tool{
+		Name: "get_status", Sends: nil,
+		About: "The library and its background work: what runs, what is paused and why, and how far each model has read. Use it to tell why a description, a palette or similarity is not ready yet.",
+	}
+	toolCollections = Tool{
+		Name: "list_collections", Sends: nil,
+		About: "The owner's collections, Favourites first, with how many files each holds. search takes a collection's name to search only its files.",
+	}
 	toolAdd = Tool{
 		Name: "add_tags", Write: true,
 		About: "Puts tags the library already has on files, by name or other name. A name it does not have is refused, with the closest names. One step the owner can undo.",
@@ -65,6 +73,10 @@ var (
 		Name: "answer_suggestions", Write: true,
 		About: "Accepts or rejects a suggested tag on files. One step the owner can undo.",
 	}
+	toolCollect = Tool{
+		Name: "add_to_collection", Write: true,
+		About: "Puts files in a collection the owner made, by its name. A name it does not have is refused; only the owner makes collections. One step the owner can undo.",
+	}
 	toolDescribe = Tool{
 		Name: "request_description", Write: true,
 		About: "Puts files first in the line of the local description model; get_file gives the description once it is made. Nothing is sent anywhere. Only while a description model is in use.",
@@ -73,13 +85,14 @@ var (
 
 // Tools are every tool, the reads first, in the order Settings lists them.
 var Tools = []Tool{
-	toolInfo, toolSearch, toolFile, toolThumbnail, toolTags, toolTag, toolSimilar, toolSuggestions,
-	toolAdd, toolRemove, toolAnswer, toolDescribe,
+	toolInfo, toolStatus, toolSearch, toolFile, toolThumbnail, toolTags, toolTag, toolSimilar, toolSuggestions, toolCollections,
+	toolAdd, toolRemove, toolAnswer, toolDescribe, toolCollect,
 }
 
 // addTools puts every tool on the server, each over the session's guard.
 func (s *session) addTools() {
 	add(s, toolInfo, func(ctx context.Context, _ NoArgs) (LibraryInfo, error) { return s.lib.Info(ctx) })
+	add(s, toolStatus, func(ctx context.Context, _ NoArgs) (StatusAnswer, error) { return s.lib.Status(ctx) })
 	add(s, toolSearch, s.lib.Search)
 	add(s, toolFile, s.lib.File)
 	s.addThumbnail()
@@ -87,10 +100,12 @@ func (s *session) addTools() {
 	add(s, toolTag, s.lib.Tag)
 	add(s, toolSimilar, s.lib.Similar)
 	add(s, toolSuggestions, s.lib.Suggestions)
+	add(s, toolCollections, func(ctx context.Context, _ NoArgs) (Collections, error) { return s.lib.Collections(ctx) })
 	add(s, toolAdd, s.lib.AddTags)
 	add(s, toolRemove, s.lib.RemoveTags)
 	add(s, toolAnswer, s.lib.AnswerSuggestions)
 	add(s, toolDescribe, s.lib.RequestDescription)
+	add(s, toolCollect, s.lib.AddToCollection)
 }
 
 // declared says whether capabilities.json gives MCP the tool; a tool it

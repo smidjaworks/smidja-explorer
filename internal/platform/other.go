@@ -22,8 +22,10 @@ import (
 )
 
 // machine is the placeholder for systems without an implementation yet
-// (Linux is planned, see docs/plan.md). Browsing works; the rest reports
-// ErrNotImplemented.
+// (Linux is planned, see docs/linux-port.md). Browsing works; the rest
+// reports ErrNotImplemented, a gap a system's own package fills, or
+// contracts.ErrNotOnThisSystem for what such a system will not have. A method
+// with no error to answer with says on it what it answers instead.
 type machine struct{}
 
 // disk is the owner's files there: the shared reads, the rest below.
@@ -72,6 +74,8 @@ func (disk) ReadOrigin(context.Context, string) (contracts.Origin, bool, error) 
 	return contracts.Origin{}, false, nil
 }
 
+// Activity reads nothing here yet: nothing in front, no idle time, on mains,
+// so the governor holds work only for what it reads elsewhere.
 func (machine) Activity([]int) (contracts.Activity, error) {
 	return contracts.Activity{}, nil
 }
@@ -82,9 +86,10 @@ func (machine) GPUUsage([]int) (contracts.GPUUsage, error) {
 	return contracts.GPUUsage{}, contracts.ErrNoGPUReading
 }
 
-// GPUInfo: no card is read here yet, so the runtime pack is not offered.
+// GPUInfo: no card is read here yet, so the runtime pack is not offered;
+// no runtime part is known to be missing.
 func (machine) GPUInfo() (contracts.GPUInfo, error) {
-	return contracts.GPUInfo{VCMissing: contracts.VCRuntimeDLLs}, nil
+	return contracts.GPUInfo{}, nil
 }
 
 // Proxy is the environment's (HTTPS_PROXY, HTTP_PROXY, NO_PROXY).
@@ -111,12 +116,12 @@ func (machine) WindowlessChild() *syscall.SysProcAttr { return nil }
 func (machine) WebViewVersion() (string, error) { return "system", nil }
 
 // UserPath and SetUserPath are the installer's, which is Windows only.
-func (machine) UserPath() (string, error) { return "", errors.ErrUnsupported }
+func (machine) UserPath() (string, error) { return "", contracts.ErrNotOnThisSystem }
 
-func (machine) SetUserPath(string) error { return errors.ErrUnsupported }
+func (machine) SetUserPath(string) error { return contracts.ErrNotOnThisSystem }
 
-// MoveAutostart has nothing to move: no version before the app's name
-// started with these systems.
+// MoveAutostart has nothing to move, truly: no version before the app's
+// name started with these systems.
 func (machine) MoveAutostart(string, string, string) (bool, error) { return false, nil }
 
 func (machine) SystemVersion() (contracts.SystemVersion, error) {
@@ -145,7 +150,15 @@ func (disk) Icon(context.Context, string, int) ([]byte, error) { return nil, con
 func (disk) Trash(context.Context, []string) error             { return ErrNotImplemented }
 func (disk) Restore(context.Context, string, time.Time) error  { return ErrNotImplemented }
 func (disk) Reveal(context.Context, string) error              { return ErrNotImplemented }
-func (machine) OpenURL(string) error                           { return ErrNotImplemented }
+
+// OpenURL opens nothing here yet; an address that is no web address is
+// refused first, as everywhere.
+func (machine) OpenURL(address string) error {
+	if !contracts.WebAddress(address) {
+		return contracts.ErrNotWebAddress
+	}
+	return ErrNotImplemented
+}
 
 func (machine) FindProgram(name, at string) (contracts.FoundProgram, error) {
 	return anyos.FindProgram(name, at)
@@ -161,9 +174,10 @@ func (machine) StartInJob(contracts.JobStart) (contracts.JobProcess, error) {
 	return nil, ErrNotImplemented
 }
 
-// BindLifetime does nothing here: Windows comes first (the port is
-// deferred); the worker still exits when its stdin closes.
-func (machine) BindLifetime(int) error { return nil }
+// BindLifetime binds nothing here yet: Windows comes first (the port is
+// deferred). The callers log it; the worker still exits when its stdin
+// closes, and a model server is killed when the app stops.
+func (machine) BindLifetime(int) error { return ErrNotImplemented }
 
 func (machine) ListenerOn(int) (int, error) { return 0, ErrNotImplemented }
 
@@ -172,8 +186,14 @@ func (machine) ProcessMemory(int) (contracts.MemoryUse, error) {
 }
 func (machine) ProcessReadBytes(int) (int64, error) { return 0, ErrNotImplemented }
 
-// ProcessRunning says no: these systems keep no marker yet.
-func (machine) ProcessRunning(int) bool          { return false }
+// ProcessRunning cannot tell here yet and says no, as the contract has a
+// system that cannot tell answer: the copy that left the running marker
+// is taken as gone.
+func (machine) ProcessRunning(int) bool { return false }
+
+// DriveKind cannot tell the kind of a drive here yet and says "fixed", as
+// the contract has a system that cannot tell answer: every folder may
+// hold a library.
 func (machine) DriveKind(string) (string, error) { return "fixed", nil }
 
 // Watch is not written for these systems yet; inotify is the plan for Linux
@@ -320,19 +340,19 @@ func (n *newFile) Abandon() {
 	_ = os.Remove(n.f.Name()) // the part this call made
 }
 
-// ClipboardImage reads no clipboard on these systems yet: there is never a
-// picture.
-func (machine) ClipboardImage() ([]byte, error) { return nil, nil }
+// ClipboardImage reads no clipboard on these systems yet: the app then has
+// no picture to paste.
+func (machine) ClipboardImage() ([]byte, error) { return nil, ErrNotImplemented }
 
-// ClipboardFiles reads no clipboard on these systems yet: there are never
-// files.
+// ClipboardFiles reads no clipboard on these systems yet: the app then has
+// no files to paste.
 func (machine) ClipboardFiles() (contracts.ClipboardFiles, error) {
-	return contracts.ClipboardFiles{}, nil
+	return contracts.ClipboardFiles{}, ErrNotImplemented
 }
 
 // SetClipboardFiles writes no clipboard on these systems yet: the app
 // keeps what was copied itself.
-func (machine) SetClipboardFiles(contracts.ClipboardFiles) error { return errors.ErrUnsupported }
+func (machine) SetClipboardFiles(contracts.ClipboardFiles) error { return ErrNotImplemented }
 
 // SetOwnerWindow is ignored: no question of the system's is put in front of
 // the window here.

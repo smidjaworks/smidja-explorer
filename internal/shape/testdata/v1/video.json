@@ -1,0 +1,17 @@
+{
+  "shape": 1,
+  "data": {
+    "ref": 43,
+    "path": "Refs/clips/walk.mp4",
+    "name": "walk.mp4",
+    "folder": "Refs/clips",
+    "kind": "video",
+    "size": 9000000,
+    "added": "2026-12-01T09:30:00Z",
+    "modified": "2026-11-30T18:05:00Z",
+    "width": 1920,
+    "height": 1080,
+    "durationMs": 12500,
+    "tags": []
+  }
+}

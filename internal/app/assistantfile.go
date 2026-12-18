@@ -75,6 +75,8 @@ func (a *Assistant) fill(ctx context.Context, s *assistantScope, f facts.File, p
 		out.Note = f.Note
 	case mcp.PartSequence:
 		out.Sequence, err = a.sequenceOf(ctx, s, f)
+	case mcp.PartGroup:
+		out.Group, err = a.groupOf(ctx, s, f.ID)
 	}
 	return err
 }

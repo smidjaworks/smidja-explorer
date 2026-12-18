@@ -106,10 +106,11 @@ func (a *Assistant) searched(ctx context.Context, s *assistantScope, line string
 	if strings.TrimSpace(line) == "" {
 		return s.base, unknown, true, nil
 	}
-	q, state, found, err := a.searchLine(ctx, s, api.Filter{Text: line, Scope: api.ScopeLibrary})
-	if err != nil || !found {
-		return q, unknownOf(state), false, err
+	l, err := a.searchLine(ctx, s, api.Filter{Text: line, Scope: api.ScopeLibrary})
+	if err != nil || !l.found {
+		return l.q, l.unknown, false, err
 	}
+	q = l.q
 	q.Dirs, q.Recursive = nil, false
 	q.Order = nil
 	if outside.SentenceOf(api.Filter{Text: line}) != "" {

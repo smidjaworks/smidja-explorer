@@ -42,9 +42,17 @@ const quitWait = time.Minute
 
 const quitPoll = 250 * time.Millisecond
 
+// system is what the helper asks of the system: the user's PATH, the
+// app's channel and whether its process still runs.
+type system interface {
+	contracts.Install
+	contracts.LocalChannel
+	contracts.Processes
+}
+
 // env is what the helper reaches: the system and the data folder.
 type env struct {
-	plat    contracts.Platform
+	plat    system
 	folders func() (instance.Folders, error)
 	out     io.Writer
 	errs    io.Writer

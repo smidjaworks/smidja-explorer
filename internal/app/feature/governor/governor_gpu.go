@@ -139,7 +139,7 @@ const OwnEvery = time.Minute
 // work while the owner scrolls (ADR 0047 §12). The zero value is not
 // usable; call NewOwnProcesses.
 type OwnProcesses struct {
-	plat   c.Platform
+	plat   c.Processes
 	self   int
 	worker func() int       // the worker's process, 0 while none runs
 	Clock  func() time.Time // the time, time.Now; a test sets its own
@@ -149,7 +149,7 @@ type OwnProcesses struct {
 	at       time.Time // when children were looked up
 }
 
-func NewOwnProcesses(plat c.Platform, self int, worker func() int) *OwnProcesses {
+func NewOwnProcesses(plat c.Processes, self int, worker func() int) *OwnProcesses {
 	return &OwnProcesses{plat: plat, self: self, worker: worker, Clock: time.Now}
 }
 

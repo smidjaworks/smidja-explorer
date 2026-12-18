@@ -28,11 +28,14 @@ type Library interface {
 	Tag(ctx context.Context, a TagArgs) (TagAnswer, error)
 	Similar(ctx context.Context, a SimilarArgs) (SimilarAnswer, error)
 	Suggestions(ctx context.Context, a SuggestionArgs) (SuggestionPage, error)
+	Status(ctx context.Context) (StatusAnswer, error)
+	Collections(ctx context.Context) (Collections, error)
 	// The writes: each one step of undo naming the client (contracts.MCPClientOf).
 	AddTags(ctx context.Context, a TagWriteArgs) (WriteAnswer, error)
 	RemoveTags(ctx context.Context, a TagWriteArgs) (WriteAnswer, error)
 	AnswerSuggestions(ctx context.Context, a AnswerArgs) (WriteAnswer, error)
 	RequestDescription(ctx context.Context, a DescribeArgs) (DescribeAnswer, error)
+	AddToCollection(ctx context.Context, a CollectionArgs) (CollectionOut, error)
 	// RecordSent notes in each file's sent list what an answer sent of it
 	// to the client.
 	RecordSent(ctx context.Context, client string, files []int64, what []string) error

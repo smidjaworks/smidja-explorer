@@ -36,6 +36,12 @@
     ],
     "unknownSizes": [
       "big"
+    ],
+    "unknownSites": [
+      "nosuchsite"
+    ],
+    "unknownSequences": [
+      "knight"
     ]
   }
 }

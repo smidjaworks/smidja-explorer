@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"reflib/internal/instance"
@@ -17,6 +18,7 @@ var (
 	flagTags = flagSpec{names: []string{"--tags", "-t"}}
 	flagLong = flagSpec{names: []string{"--long", "-l"}}
 	flagSort = flagSpec{names: []string{"--sort", "-s"}, valued: true}
+	flagLim  = flagSpec{names: []string{"-n", "--limit"}, valued: true}
 )
 
 // commands are smidja's commands but mcp, in the order smidja help lists them:
@@ -29,20 +31,36 @@ var commands = []command{
 		max:   1, run: runList,
 	},
 	{
-		name: "find", usage: "smidja find <search line> [--folder <folder>] [--sort added|modified|name|size|match] [--tags] [--long] [--json]",
-		flags: []flagSpec{{names: []string{"--folder", "-f"}, valued: true}, flagSort, flagTags, flagLong, flagJSON},
-		min:   1, max: -1, loose: true, run: runFind,
+		name: "find", usage: "smidja find <search line> [--folder <folder>] [--collection <name>] [--sort added|modified|name|size|match] [-n <count>] [--offset <count>] [--tags] [--long] [--json]",
+		flags: []flagSpec{
+			{names: []string{"--folder", "-f"}, valued: true},
+			{names: []string{"--collection", "-c"}, valued: true},
+			flagSort, flagLim,
+			{names: []string{"--offset"}, valued: true},
+			flagTags, flagLong, flagJSON,
+		},
+		min: 1, max: -1, loose: true, run: runFind,
 	},
 	{name: "info", usage: "smidja info <file> [--json]", flags: []flagSpec{flagJSON}, min: 1, max: 1, run: runInfo},
-	{name: "tags", usage: "smidja tags [name] [--tags] [--long] [--json]", flags: []flagSpec{flagTags, flagLong, flagJSON}, max: 1, run: runTags},
 	{
-		name: "similar", usage: "smidja similar <file> [--by look|palette] [-n 50] [--tags] [--json]",
-		flags: []flagSpec{{names: []string{"--by"}, valued: true}, {names: []string{"-n", "--limit"}, valued: true}, flagTags, flagLong, flagJSON},
+		name: "tags", usage: "smidja tags [name] [--kind <kind>] [--tags] [--long] [--json]",
+		flags: []flagSpec{{names: []string{"--kind", "-k"}, valued: true}, flagTags, flagLong, flagJSON}, max: 1, run: runTags,
+	},
+	{
+		name: "similar", usage: "smidja similar <file> [--by look|palette|layout] [-n 50] [--tags] [--json]",
+		flags: []flagSpec{{names: []string{"--by"}, valued: true}, flagLim, flagTags, flagLong, flagJSON},
 		min:   1, max: 1, run: runSimilar,
 	},
-	{name: "tag add", usage: "smidja tag add <tag> <file>... (- reads the files from standard input) [--json]", flags: []flagSpec{flagJSON}, min: 2, max: -1, run: runTagAdd},
+	{name: "tag add", usage: "smidja tag add <tag>[,<tag>...] <file>... (- reads the files from standard input) [--json]", flags: []flagSpec{flagJSON}, min: 2, max: -1, run: runTagAdd},
 	{name: "tag rm", usage: "smidja tag rm <tag> <file>... (- reads the files from standard input) [--json]", flags: []flagSpec{flagJSON}, min: 2, max: -1, run: runTagRm},
 	{name: "status", usage: "smidja status [--json]", flags: []flagSpec{flagJSON}, run: runStatus},
+	{
+		name: "answer", usage: "smidja answer <tag> <file>... [--reject] (- reads the files from standard input) [--json]",
+		flags: []flagSpec{{names: []string{"--reject"}}, flagJSON}, min: 2, max: -1, run: runAnswer,
+	},
+	{name: "describe", usage: "smidja describe <file>... (- reads the files from standard input) [--json]", flags: []flagSpec{flagJSON}, min: 1, max: -1, run: runDescribe},
+	{name: "collections", usage: "smidja collections [name] [--tags] [--long] [--json]", flags: []flagSpec{flagTags, flagLong, flagJSON}, max: 1, run: runCollections},
+	{name: "collection add", usage: "smidja collection add <collection> <file>... (- reads the files from standard input) [--json]", flags: []flagSpec{flagJSON}, min: 2, max: -1, run: runCollectionAdd},
 	{
 		name: "restore", usage: restoreUsage,
 		flags: []flagSpec{{names: []string{"--list"}}, {names: []string{"--cancel"}}, flagJSON},
@@ -119,7 +137,19 @@ func runList(c *call) int {
 }
 
 func runFind(c *call) int {
-	req := instance.Request{Command: instance.CmdFind, Query: strings.Join(c.words, " "), Sort: c.value("--sort")}
+	limit, err := c.number("-n", 0)
+	if err == nil {
+		_, err = c.number("--offset", 1)
+	}
+	if err != nil {
+		c.say("smidja: %v\n", err)
+		return exitUsage
+	}
+	offset, _ := strconv.Atoi(c.value("--offset"))
+	req := instance.Request{
+		Command: instance.CmdFind, Query: strings.Join(c.words, " "), Sort: c.value("--sort"),
+		Collection: c.value("--collection"), Limit: limit, Offset: offset,
+	}
 	if c.has("--folder") {
 		req.Path = full(c.value("--folder"))
 	}
@@ -143,6 +173,8 @@ func (c *call) unknown(u shape.Unknown) {
 	say("no such kind of file:", u.UnknownKinds, exitUsage)
 	say("not a colour (write #rrggbb):", u.UnknownColours, exitUsage)
 	say("not a size:", u.UnknownSizes, exitUsage)
+	say("no file comes from the site", u.UnknownSites, exitNotFound)
+	say("the library has no sequence", u.UnknownSequences, exitNotFound)
 }
 
 func runInfo(c *call) int {
@@ -156,7 +188,7 @@ func runInfo(c *call) int {
 
 func runTags(c *call) int {
 	if len(c.words) == 0 {
-		return do(c, instance.Request{Command: instance.CmdTags}, showTags)
+		return do(c, instance.Request{Command: instance.CmdTags, Kind: c.value("--kind")}, showTags)
 	}
 	return do(c, instance.Request{Command: instance.CmdTags, Tag: c.words[0]}, showTagFiles)
 }
@@ -180,9 +212,26 @@ func runTagAdd(c *call) int { return c.tagWrite(instance.CmdTagAdd) }
 
 func runTagRm(c *call) int { return c.tagWrite(instance.CmdTagRm) }
 
-// tagWrite puts a tag on files or takes it off: one step of undo.
+// tagWrite puts tags on files or takes them off: one step of undo. The
+// first word names the tags, split by commas.
 func (c *call) tagWrite(cmd string) int {
-	files, err := c.filesNamed(c.words[1:])
+	var tags []string
+	for _, t := range strings.Split(c.words[0], ",") {
+		if t = strings.TrimSpace(t); t != "" {
+			tags = append(tags, t)
+		}
+	}
+	if len(tags) == 0 {
+		c.say("smidja: no tags named\n")
+		return exitUsage
+	}
+	return c.write(instance.Request{Command: cmd, Tag: tags[0], Tags: tags}, func(c *call, w shape.Write) { c.wrote(cmd, w) })
+}
+
+// write sends a write naming the files after its first word, or every word
+// when it has none of its own: one step of undo.
+func write[T any](c *call, req instance.Request, from int, show func(c *call, data T)) int {
+	files, err := c.filesNamed(c.words[from:])
 	var ambiguous *ambiguousError
 	switch {
 	case errors.As(err, &ambiguous):
@@ -196,8 +245,32 @@ func (c *call) tagWrite(cmd string) int {
 		c.say("smidja: no files named\n")
 		return exitUsage
 	}
-	req := instance.Request{Command: cmd, Tag: c.words[0], Files: files}
-	return do(c, req, func(c *call, w shape.Write) { c.wrote(cmd, w) })
+	req.Files = files
+	return do(c, req, show)
+}
+
+func (c *call) write(req instance.Request, show func(c *call, data shape.Write)) int {
+	return write(c, req, 1, show)
+}
+
+func runAnswer(c *call) int {
+	req := instance.Request{Command: instance.CmdAnswer, Tag: c.words[0], Reject: c.has("--reject")}
+	return c.write(req, func(c *call, w shape.Write) { c.answered(w, req.Reject) })
+}
+
+func runDescribe(c *call) int {
+	return write(c, instance.Request{Command: instance.CmdDescribe}, 0, showDescribe)
+}
+
+func runCollections(c *call) int {
+	if len(c.words) == 0 {
+		return do(c, instance.Request{Command: instance.CmdCollections}, showCollections)
+	}
+	return do(c, instance.Request{Command: instance.CmdCollections, Collection: c.words[0]}, func(c *call, h shape.Hits) { c.files(h.Files) })
+}
+
+func runCollectionAdd(c *call) int {
+	return write(c, instance.Request{Command: instance.CmdCollectionAdd, Collection: c.words[0]}, 1, showCollected)
 }
 
 // filesNamed are the files of a write, full or by ref; "-" reads one a

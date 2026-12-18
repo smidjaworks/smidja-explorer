@@ -11,12 +11,15 @@ export function partsText(parts: readonly string[]): string {
   return formatList(parts.map((p) => textFor(`assistants.part.${p}`) ?? p));
 }
 
+/** The tools whose result counts what they list, not files. */
+const countedTools = new Set(["list_tags", "list_collections"]);
+
 /** The values a call's result is worded with. */
 function valuesOf(call: AssistantCall): Record<string, string | number> {
   const parts = (call.values["parts"] ?? "").split(",").filter((p) => p !== "");
   return {
     ...call.values,
-    count: call.tool === "list_tags" ? Number(call.values["count"] ?? 0) : call.files,
+    count: countedTools.has(call.tool) ? Number(call.values["count"] ?? 0) : call.files,
     files: call.files,
     total: Number(call.values["total"] ?? 0),
     tags: call.values["tags"] ?? "",

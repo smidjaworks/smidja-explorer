@@ -6,7 +6,7 @@ lead: Asistent, například Claude Desktop nebo Claude Code, může prohledávat
 version: 0.1.0
 minutes: 4
 screens: [boards 105, 106]
-translatedFrom: 93d86ebb845faeed7a928c5fff6b6e8fa42d62bad51d79572c49936786f2801c
+translatedFrom: 7114c7cdfc8cde95551e1b56c86a61dbf9f3469628ed99f704f768d7ffc5d8bd
 ---
 
 # Přístup asistenta ke knihovně
@@ -20,8 +20,8 @@ Asistent je program, se kterým mluvíte, například Claude. Když ho připojí
 
 ```props
 Vypnuto: Žádný program se nemůže připojit. Toto je výchozí volba.
-Jen čtení: Hledat a číst štítky souborů, návrhy, popisy, palety, metadata a zdroje. Hledat podobné obrázky a zobrazovat náhledy.
-Čtení a štítky: Vše výše a navíc přidávat a odebírat štítky, přijímat nebo odmítat návrhy a požádat o popis dřív. Každou změnu lze vrátit zpět.
+Jen čtení: Hledat a číst štítky souborů, návrhy, popisy, palety, metadata a zdroje. Hledat podobné obrázky, zobrazovat náhledy, číst vaše kolekce a vidět, na čem aplikace pracuje.
+Čtení a štítky: Vše výše a navíc přidávat a odebírat štítky, přijímat nebo odmítat návrhy, požádat o popis dřív a vkládat soubory do vašich kolekcí. Každou změnu lze vrátit zpět.
 ```
 
 Vedle volby **Přístup** aplikace ukazuje **Připojeno** i s názvem programu, nebo **Nepřipojeno**. Pokud se nějaký program pokusil připojit, když byli asistenti vypnutí, poznámka řekne který a kdy a nabídne tlačítko **Zapnout jen čtení**.

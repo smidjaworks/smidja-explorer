@@ -51,6 +51,7 @@ var detail = FileDetail{
 		Batch:  "2026-11-30 18:00", Sidecar: []string{"a.txt"},
 	},
 	Note:     "The owner's note.",
+	Group:    &Group{Lead: "Refs/cats/a.png", Files: []GroupFile{{Path: "Refs/cats/a.png", Role: "lead"}, {Path: "Refs/cats/a.en.srt", Role: "subtitle", Label: "en"}}},
 	Sequence: &Sequence{Name: "knight", Step: 3, Of: 5, Role: "shading", Others: []string{"knight_01.png", "knight_02.png", "knight_04.png", "knight_05.png"}},
 }
 
@@ -61,14 +62,18 @@ var samples = map[string]any{
 	"hits": Hits{Total: 1, Offset: 0, Files: []File{file}, Unknown: Unknown{
 		UnknownTags: []string{"dgo"}, UnknownBatches: []string{"last week"}, UnknownKinds: []string{"picture"},
 		UnknownColours: []string{"redd"}, UnknownSizes: []string{"big"},
+		UnknownSites: []string{"nosuchsite"}, UnknownSequences: []string{"knight"},
 	}},
-	"file":      detail,
-	"tags":      Tags{Total: 1, Offset: 0, Tags: []Tag{tagDetail.Tag}},
-	"tag":       tagDetail,
-	"tag-files": TagFiles{Tag: tagDetail, Files: []File{file}},
-	"similar":   Similar{By: "look", Files: []SimilarFile{{File: file, Likeness: 0.913}}},
-	"write":     Write{Files: 2, Tags: []string{"cat"}, Changed: 2},
-	"library":   library,
+	"file":             detail,
+	"tags":             Tags{Total: 1, Offset: 0, Tags: []Tag{tagDetail.Tag}},
+	"tag":              tagDetail,
+	"tag-files":        TagFiles{Tag: tagDetail, Files: []File{file}},
+	"similar":          Similar{By: "look", Files: []SimilarFile{{File: file, Likeness: 0.913}}},
+	"write":            Write{Files: 2, Tags: []string{"cat"}, Changed: 2},
+	"library":          library,
+	"collections":      Collections{Collections: []Collection{{Name: "Favourites", Favourites: true, Files: 3}, {Name: "Coats", Files: 12}}},
+	"collection-write": CollectionWrite{Files: 2, Collection: "Coats", Changed: 1},
+	"video":            File{Ref: 43, Path: "Refs/clips/walk.mp4", Name: "walk.mp4", Folder: "Refs/clips", Kind: "video", Size: 9000000, Added: "2026-12-01T09:30:00Z", Modified: "2026-11-30T18:05:00Z", Width: 1920, Height: 1080, DurationMs: 12500, Tags: []string{}},
 	"copies": Copies{
 		Copies: []Copy{
 			{Made: "2026-12-04T08:12:00Z", Kind: "scheduled", Bytes: 412 << 20, FullPath: `C:\Users\me\AppData\Roaming\reflib\library.db.scheduled-20261204T081200.000Z.bak`},

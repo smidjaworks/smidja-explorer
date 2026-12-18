@@ -21,7 +21,10 @@
 // so another system changes only these.
 //
 // The wide stores are cut into the parts their readers take (FileLookup of
-// FileStore; TagNames and TagAnswers of TagStore). Run is one run of the
+// FileStore; TagNames and TagAnswers of TagStore), and the machine as well:
+// Platform is the sum of its roles (Machine, Processes, Programs, Storage,
+// LocalChannel, Clipboard, SystemInfo, SystemUI, Install, platform.go), and
+// a consumer that uses one or two takes just those. Run is one run of the
 // app, which gives the file log's action IDs (internal/shell/gateway.go, ADR
 // 0050 §1); the shell makes it, and it is never kept in a package variable.
 package contracts

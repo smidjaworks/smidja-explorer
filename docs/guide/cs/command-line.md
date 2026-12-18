@@ -6,7 +6,7 @@ lead: Pomocí smidja vypíšete, najdete a označíte štítky obrázky ve své 
 version: 0.1.0
 minutes: 4
 screens: []
-translatedFrom: 0e81790c422f5d0d0ea2c402b9a7f91b1ca0c41cc1b492a127a555d1562a09e7
+translatedFrom: 1055eda50a93ccc6b613bbc00b58b4e9219b97140188f96d3ed07b491576ca56
 ---
 
 # Příkazový řádek smidja
@@ -28,7 +28,7 @@ Uvidíte všechny příkazy, každý s jednořádkovým popisem.
 
 `smidja ls` vypíše složku knihovny tak, jak ji ukazuje prohlížení bez filtru: nejdřív podsložky, pak soubory v pořadí složky. Přidejte `-r` a vypíše i obsah podsložek.
 
-`smidja find` přijímá hledání ve stejné syntaxi jako vyhledávací pole: slova, `"celou frázi"`, `arm*`, `tag:knight`, `site:`, `batch:`, `kind:` a minus, kterým něco vynecháte. `--folder` omezí hledání na jednu složku.
+`smidja find` přijímá hledání ve stejné syntaxi jako vyhledávací pole: slova, `"celou frázi"`, `arm*`, `tag:knight`, `site:`, `batch:`, `kind:` a minus, kterým něco vynecháte. `--folder` omezí hledání na jednu složku a `--collection` na jednu kolekci. `-n` nastaví, kolik souborů vypíše, a `--offset`, kolik jich nejdřív přeskočí, takže je můžete procházet po stránkách.
 
 ```
 smidja ls D:\Refs\Armor -r
@@ -37,7 +37,7 @@ smidja find "red cloak" --folder D:\Refs
 smidja find armor --sort modified
 ```
 
-První příkaz vypíše všechny soubory ve složce Armor a pod ní. Druhý najde soubory se štítkem knight, ale bez štítku sketch. Třetí hledá frázi v jedné složce a poslední dá naposledy změněné soubory dopředu. Každý řádek výstupu je jedna úplná cesta, takže ji můžete předat jinému programu. `--tags` přidá štítky každého souboru a `--long` jeho velikost a data.
+První příkaz vypíše všechny soubory ve složce Armor a pod ní. Druhý najde soubory se štítkem knight, ale bez štítku sketch. Když hledání nic nenajde kvůli něčemu, co knihovna nemá, třeba štítku, webu nebo sekvenci, nebo kvůli hodnotě, kterou nepřečte, třeba `kind:picture`, `smidja` to napíše do chybového výstupu. Třetí hledá frázi v jedné složce a poslední dá naposledy změněné soubory dopředu. Každý řádek výstupu je jedna úplná cesta, takže ji můžete předat jinému programu. `--tags` přidá štítky každého souboru a `--long` jeho velikost a data.
 
 ## Přečtěte soubor, štítky a podobné obrázky
 
@@ -45,8 +45,10 @@ První příkaz vypíše všechny soubory ve složce Armor a pod ní. Druhý naj
 smidja info <soubor>: Údaje o souboru, štítky, návrhy, popis, paleta, metadata, zdroje a poznámka
 smidja tags: Všechny štítky s druhem a počtem souborů, které je mají
 smidja tags knight: Tento štítek a soubory, které ho mají
+smidja tags --kind artist: Jen štítky jednoho druhu
 smidja similar <soubor>: 50 souborů, které se mu nejvíc podobají; počet nastaví -n
 smidja similar <soubor> --by palette: Soubory s nejpodobnějšími barvami
+smidja similar <soubor> --by layout: Soubory, jejichž světlé a tmavé plochy leží na stejných místech, takže skica najde hotový obrázek
 smidja status: Složky knihovny a práce na pozadí: co běží, co je pozastaveno a proč
 ```
 
@@ -56,6 +58,7 @@ smidja status: Složky knihovny a práce na pozadí: co běží, co je pozastave
 
 ```props
 smidja tag add knight <soubor>...: Označí soubory štítkem knight
+smidja tag add knight,sketch <soubor>...: Přidá oba štítky; oddělte je čárkou
 smidja tag rm knight <soubor>...: Odebere štítek ze souborů; samotný štítek zůstane
 ```
 
@@ -66,6 +69,19 @@ smidja find armor --folder D:\Refs\Armor | smidja tag add knight -
 ```
 
 Každý příkaz je v aplikaci jeden krok zpět, jako byste soubory označili tam.
+
+## Návrhy, popisy a kolekce
+
+```props
+smidja answer knight <soubor>...: Přijme navržený štítek knight u souborů
+smidja answer knight <soubor>... --reject: Odmítne ho
+smidja describe <soubor>...: Dá soubory dopředu ve frontě modelu pro popisy
+smidja collections: Vaše kolekce, nejdřív Oblíbené, s počtem souborů v každé
+smidja collections Coats: Soubory kolekce Coats
+smidja collection add Coats <soubor>...: Vloží soubory do kolekce Coats
+```
+
+Stejně jako `tag add` berou místo souborů minus a načtou je ze standardního vstupu a každá změna je jeden krok zpět. `smidja` kolekce nikdy nevytváří; nejdřív ji vytvořte v aplikaci. `smidja describe` potřebuje model pro popisy, který se právě používá.
 
 ## Čtěte odpověď jako JSON
 

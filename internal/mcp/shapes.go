@@ -29,27 +29,29 @@ const (
 	PartSources     = "sources"
 	PartNote        = "note"
 	PartSequence    = "sequence"
+	PartGroup       = "group"
 	PartThumbnail   = "thumbnail"
 )
 
 // FileParts are the parts get_file gives, in order.
-var FileParts = []string{PartTags, PartSuggestions, PartDescription, PartPalette, PartMetadata, PartSources, PartNote, PartSequence}
+var FileParts = []string{PartTags, PartSuggestions, PartDescription, PartPalette, PartMetadata, PartSources, PartNote, PartSequence, PartGroup}
 
 // ---- arguments ----
 
 type NoArgs struct{}
 
 type SearchArgs struct {
-	Query  string `json:"query,omitempty" jsonschema:"the search line: words, \"a phrase\", arm* for words starting so, tag:name (or by the tag's kind: artist:, character:, series:, person:, medium:, subject:, general:, meta:), site:, batch:, kind:image (or video, media, document, text, other), color:#rrggbb, width:, height: and long: (the longer side) in pixels as 1920, >=1920 or 1000..2000, ratio:16:9, orientation:portrait (or landscape, square), sequence:any for steps of one drawing, like:\"a sentence\" to search by meaning, and - before a term to leave it out"`
-	Folder string `json:"folder,omitempty" jsonschema:"search only this folder and below it, as a path such as Refs/poses; the whole library when empty"`
-	Sort   string `json:"sort,omitempty" jsonschema:"added (the default, newest first), modified, name, size, or match (the best match first, with words, a colour or a sentence)"`
-	Offset int    `json:"offset,omitempty" jsonschema:"how many files to skip"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"how many files, at most 100; 50 when not given"`
+	Query      string `json:"query,omitempty" jsonschema:"the search line: words, \"a phrase\", arm* for words starting so, tag:name (or by the tag's kind: artist:, character:, series:, person:, medium:, subject:, general:, meta:), site:, batch:, kind:image (or video, media, document, text, other), color:#rrggbb, width:, height: and long: (the longer side) in pixels as 1920, >=1920 or 1000..2000, ratio:16:9, orientation:portrait (or landscape, square), sequence:any for steps of one drawing, like:\"a sentence\" to search by meaning, and - before a term to leave it out"`
+	Folder     string `json:"folder,omitempty" jsonschema:"search only this folder and below it, as a path such as Refs/poses; the whole library when empty"`
+	Sort       string `json:"sort,omitempty" jsonschema:"added (the default, newest first), modified, name, size, or match (the best match first, with words, a colour or a sentence)"`
+	Collection string `json:"collection,omitempty" jsonschema:"search only the files of this collection, by its name as list_collections gives it"`
+	Offset     int    `json:"offset,omitempty" jsonschema:"how many files to skip"`
+	Limit      int    `json:"limit,omitempty" jsonschema:"how many files, at most 100; 50 when not given"`
 }
 
 type FileArgs struct {
 	File  string   `json:"file" jsonschema:"the file: its path from a search, such as Refs/cats/a.png, or its ref"`
-	Parts []string `json:"parts,omitempty" jsonschema:"the parts to send: tags, suggestions, description, palette, metadata, sources, note, sequence (its place among the steps of one drawing); all when not given"`
+	Parts []string `json:"parts,omitempty" jsonschema:"the parts to send: tags, suggestions, description, palette, metadata, sources, note, sequence (its place among the steps of one drawing), group (the other files shown as one with it, such as a video's subtitles); all when not given"`
 }
 
 type ThumbnailArgs struct {
@@ -71,7 +73,7 @@ type TagArgs struct {
 
 type SimilarArgs struct {
 	File  string `json:"file" jsonschema:"the file to start from: its path or its ref"`
-	By    string `json:"by,omitempty" jsonschema:"look (the image similarity model, the default) or palette (the colours)"`
+	By    string `json:"by,omitempty" jsonschema:"look (the image similarity model, the default), palette (the colours) or layout (where the light and dark masses lie, so a sketch finds the finished picture)"`
 	Limit int    `json:"limit,omitempty" jsonschema:"how many files, at most 100; 50 when not given"`
 }
 
@@ -91,6 +93,11 @@ type AnswerArgs struct {
 	Files  []string `json:"files" jsonschema:"the files, by path or ref"`
 	Tag    string   `json:"tag" jsonschema:"the suggested tag"`
 	Accept bool     `json:"accept" jsonschema:"true to accept the suggestion, false to reject it"`
+}
+
+type CollectionArgs struct {
+	Collection string   `json:"collection" jsonschema:"a collection the owner made, by its name as list_collections gives it; a name it does not have is refused"`
+	Files      []string `json:"files" jsonschema:"the files, by path or ref"`
 }
 
 type DescribeArgs struct {
@@ -118,6 +125,9 @@ type (
 	SimilarAnswer = shape.Similar
 	WriteAnswer   = shape.Write
 	FolderCount   = shape.FolderCount
+	StatusAnswer  = shape.Status
+	Collections   = shape.Collections
+	CollectionOut = shape.CollectionWrite
 	Ready         = shape.Ready
 )
 

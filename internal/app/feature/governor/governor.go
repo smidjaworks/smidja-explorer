@@ -45,7 +45,7 @@ const (
 // What is on screen always runs. The zero value is not usable; call
 // NewGovernor.
 type Governor struct {
-	plat c.Platform
+	plat c.Machine
 	own  func() []int        // the app's processes, left out of what is measured
 	hold func(reason string) // Backlog.Hold: the light work's hold
 
@@ -108,7 +108,7 @@ type signals struct {
 	checking bool // the whole card is being read while the worker idles
 }
 
-func NewGovernor(plat c.Platform, own func() []int, hold func(reason string)) *Governor {
+func NewGovernor(plat c.Machine, own func() []int, hold func(reason string)) *Governor {
 	g := &Governor{
 		plat: plat, own: own, hold: hold, Clock: time.Now,
 		pauses: DefaultPauses, rules: DefaultBackgroundRules, limits: limits(DefaultLimits),

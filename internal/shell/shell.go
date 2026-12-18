@@ -417,7 +417,7 @@ func (sh *shell) useTexts(core *app.Core, cleanup *thumbwork.Cleanup, backlog *t
 // pack's, its output in the app's log,
 // with no console, sent the worker's thumbnails; or the owner's server at
 // the address in the settings.
-func (sh *shell) modelServers(plat contracts.Platform, manager *modelmanager.Manager) *app.ModelServers {
+func (sh *shell) modelServers(plat contracts.Processes, manager *modelmanager.Manager) *app.ModelServers {
 	s := app.NewModelServers(sh.lib)
 	s.Program = func() (string, []string) { return manager.LlamaProgram(context.Background()) }
 	s.Logs = applog.Sink
@@ -520,7 +520,7 @@ func (sh *shell) useIntegrity(core *app.Core, backlog *thumbwork.Backlog, again 
 // useLifetime hands the core the window, the end of the app, the tray and
 // starting with Windows (ADR 0040), moved first from the program file of a
 // version before the app's name.
-func (sh *shell) useLifetime(plat contracts.Platform, core *app.Core) {
+func (sh *shell) useLifetime(plat contracts.Install, core *app.Core) {
 	core.Tray = sh.tray.state
 	core.Lifetime = app.Lifetime{
 		Hide: sh.hideWindow,
@@ -544,7 +544,7 @@ func (sh *shell) useLifetime(plat contracts.Platform, core *app.Core) {
 // file of the versions before the app's name, beside this one, to this
 // one, with its arguments (ADR 0064). The installer does the same; a
 // portable copy unpacked over an earlier one has only this.
-func moveAutostart(plat contracts.Platform) {
+func moveAutostart(plat contracts.Install) {
 	exe, err := os.Executable()
 	if err != nil {
 		return
@@ -607,7 +607,7 @@ const workerIdleAfter = 5 * time.Minute
 
 // newHost makes the worker host, which starts the worker below normal
 // priority and without a console window, and lets it exit when idle.
-func (sh *shell) newHost(plat contracts.Platform) *app.WorkerHost {
+func (sh *shell) newHost(plat contracts.Processes) *app.WorkerHost {
 	host := app.NewWorkerHost(sh.emit, applog.Sink)
 	host.Lower = plat.LowerPriority
 	host.Prepare = windowless(plat)

@@ -9,7 +9,6 @@
 package anyos
 
 import (
-	"errors"
 	"fmt"
 	"os"
 
@@ -30,8 +29,17 @@ type System struct {
 const AppFolder = "reflib"
 
 // ErrNotImplemented is returned by an operation this system's
-// implementation does not have yet.
-var ErrNotImplemented = errors.New("platform: not implemented on this system yet")
+// implementation does not have yet. It is contracts.ErrNotOnThisSystem to
+// errors.Is, so a caller checks that one alone.
+var ErrNotImplemented error = notImplemented{}
+
+// notImplemented is ErrNotImplemented: its own text, and
+// contracts.ErrNotOnThisSystem's kind.
+type notImplemented struct{}
+
+func (notImplemented) Error() string { return "platform: not implemented on this system yet" }
+
+func (notImplemented) Is(target error) bool { return target == contracts.ErrNotOnThisSystem }
 
 // RenameChecked renames from to to unless to names another file or folder.
 // A change of case alone is the same file, and goes ahead. The rename of

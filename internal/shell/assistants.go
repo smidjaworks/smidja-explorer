@@ -24,7 +24,7 @@ type assistants struct {
 
 // useAssistants makes the call log and the server, and the channel when
 // it can: without it the app runs and no program can connect.
-func (sh *shell) useAssistants(plat contracts.Platform, core *app.Core) {
+func (sh *shell) useAssistants(plat contracts.LocalChannel, core *app.Core) {
 	a := &sh.mcp
 	calls, err := datafolder.OpenCalls(datafolder.LogDir(sh.dataDir))
 	if err != nil {
@@ -46,7 +46,7 @@ func (sh *shell) useAssistants(plat contracts.Platform, core *app.Core) {
 }
 
 // listenLocal makes the instance's local channel; nil when it cannot.
-func listenLocal(plat contracts.Platform, dataDir string) contracts.LocalListener {
+func listenLocal(plat contracts.LocalChannel, dataDir string) contracts.LocalListener {
 	l, err := plat.ListenLocal(instance.PipeName(dataDir))
 	if err != nil {
 		logger.Error("assistants: the local channel", "err", err)

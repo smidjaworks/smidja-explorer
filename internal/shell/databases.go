@@ -71,7 +71,7 @@ func verifyLibrary(path string) func(ctx context.Context) error {
 // (after an update or an unclean end), and reports whether it did (design
 // boards "Start-up" and 44). A newer file is never opened or changed, and a
 // damaged one is never updated.
-func databasesFirst(folder datafolder.DataFolder, plat contracts.Platform, gw *gateway, sessions *datafolder.Sessions, lang *datafolder.LanguageService) bool {
+func databasesFirst(folder datafolder.DataFolder, plat contracts.Processes, gw *gateway, sessions *datafolder.Sessions, lang *datafolder.LanguageService) bool {
 	dir := folder.Path
 	lib := filepath.Join(dir, sqlitelib.FileName)
 	restore := datafolder.PendingRestore(dir, lib, sessions) // first: it finishes a restore cut short
@@ -106,7 +106,7 @@ func databasesFirst(folder datafolder.DataFolder, plat contracts.Platform, gw *g
 // startReason is why library.db is checked in the start-up window, or ""
 // for no check: not when a newer app wrote a database; a restore the owner
 // chose (board 122) before any other reason.
-func startReason(newer, restore, lib string, sessions *datafolder.Sessions, plat contracts.Platform, updateDue bool) string {
+func startReason(newer, restore, lib string, sessions *datafolder.Sessions, plat contracts.Processes, updateDue bool) string {
 	switch {
 	case newer != "":
 		return ""
@@ -119,7 +119,7 @@ func startReason(newer, restore, lib string, sessions *datafolder.Sessions, plat
 }
 
 // checkPlan is what the start-up window checks in library.db at lib.
-func checkPlan(dir, lib, reason string, plat contracts.Platform, gw *gateway) datafolder.LibraryCheckPlan {
+func checkPlan(dir, lib, reason string, plat contracts.Processes, gw *gateway) datafolder.LibraryCheckPlan {
 	return datafolder.LibraryCheckPlan{
 		Path: lib, Reason: reason, Version: version,
 		Settle: func(ctx context.Context) error {

@@ -415,7 +415,7 @@ func (s *assistantScope) ref(ctx context.Context, f c.File, tags []string) (mcp.
 	ref := mcp.FileRef{
 		Ref: int64(f.ID), Path: shown, Name: f.Name, Folder: folder, Kind: string(f.Kind), Size: f.Size,
 		Added: f.CreatedAt.UTC().Format(time.RFC3339), Modified: f.ModifiedAt.UTC().Format(time.RFC3339),
-		Width: f.Width, Height: f.Height, Tags: tags,
+		Width: f.Width, Height: f.Height, DurationMs: f.DurationMs, Tags: tags,
 	}
 	if s.owner {
 		ref.FullPath = path
