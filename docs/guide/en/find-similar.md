@@ -39,6 +39,8 @@ With Layout chosen, press <kbd>I</kbd> on a picture to see **Why it is here**: t
 
 You can also drop a picture straight onto the button or the search field. Or, with a picture on the clipboard such as a screenshot, press <kbd>Ctrl</kbd>+<kbd>V</kbd> in a folder. You can search with up to 20 pictures at once. The tab works the same as above, with the picture you searched with shown at the top.
 
+A BMP picture from outside the library can't be searched with. Save it as PNG or JPEG first, or add its folder to the library: a BMP in the library is searched with like any other picture.
+
 To keep a picture you pasted, press **Save it to a folder…** in its tab.
 
 ## Tag the pictures you pick in the results

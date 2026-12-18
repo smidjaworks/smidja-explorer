@@ -277,10 +277,10 @@ export interface RunningNow {
   untilMs: number;
 }
 
-/** A search with an outside image not taken (board 72): without the model, not an image, or too many. */
+/** A search with an outside image not taken (board 72): without the model, not an image, a BMP, or too many. */
 export interface ImageRefused {
   kind: "imageSearch";
-  refusal: "noCard" | "noModel" | "notImage" | "tooMany";
+  refusal: "noCard" | "noModel" | "notImage" | "notSearched" | "tooMany";
 }
 
 /** A picture dragged from a web browser not saved (board 136): Go's reason, and the host of a fetch that failed. */

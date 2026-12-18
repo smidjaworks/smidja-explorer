@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -79,6 +80,15 @@ func errNoPicture() error {
 func errNotImage() error {
 	return apierr.New(api.APIInvalid, api.ReasonNotImage, "Only an image can be searched with", nil)
 }
+
+func errNotSearched() error {
+	return apierr.New(api.APIInvalid, api.ReasonNotSearched, "This format cannot be searched with", nil)
+}
+
+// notSearched are the image formats not searched with: the worker reads
+// a file outside the library as it is, and these only through the
+// stand-in the app makes of a library file (ADR 0056).
+var notSearched = []string{"bmp"}
 
 func errTooMany(count int) error {
 	return apierr.New(api.APIInvalid, api.ReasonTooMany, "Too many images to search with together",
@@ -183,6 +193,8 @@ func (o *Outside) fromPaths(ctx context.Context, paths []string, origin string) 
 	for _, p := range clean {
 		if f, ok := o.inLibrary(ctx, p); ok && !o.HidesFile(ctx, f) {
 			e.files = append(e.files, f)
+		} else if slices.Contains(notSearched, c.FileExt(p)) {
+			return api.OutsideImage{}, errNotSearched()
 		} else {
 			e.paths = append(e.paths, p)
 		}

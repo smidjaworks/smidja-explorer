@@ -20,6 +20,7 @@ const RouteOutside = "/outside/"
 const (
 	ReasonNoPicture   = "no_picture"   // the clipboard holds no picture
 	ReasonNotImage    = "not_image"    // only an image can be searched with
+	ReasonNotSearched = "not_searched" // an image of a format not searched with: BMP (ADR 0056)
 	ReasonTooMany     = "too_many"     // values: count, most; more images than are searched together
 	ReasonCannotRead  = "cannot_read"  // the worker could not read the image; nothing was kept
 	ReasonOutsideGone = "outside_gone" // the image is no longer held: its tab was closed

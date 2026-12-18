@@ -6,7 +6,7 @@ lead: Začněte od kteréhokoli obrázku, nebo od obrázku, který přetáhnete 
 version: 0.1.0
 minutes: 4
 screens: [boards 25, 71, 72, 112, 221]
-translatedFrom: aba97ea9e811a1bd163460896507eed71ac7e05864bf4bbaf3c52b9580d1dae2
+translatedFrom: 25d444f783c9baf690ae74a1184ba12cba4113ce7a55dd4183dc78a4e92fe92a
 ---
 
 # Hledání podobných obrázků
@@ -39,6 +39,8 @@ Když je zvolené Rozvržení, stiskněte na obrázku <kbd>I</kbd> a uvidíte **
 2. Přetáhněte na ně obrázek z Průzkumníka nebo webového prohlížeče, vložte ho, nebo stiskněte **Vybrat soubor…**.
 
 Obrázek můžete přetáhnout i rovnou na tlačítko nebo na pole hledání. Nebo, když máte obrázek ve schránce, třeba snímek obrazovky, stiskněte ve složce <kbd>Ctrl</kbd>+<kbd>V</kbd>. Najednou můžete hledat pomocí až 20 obrázků. Karta funguje stejně jako výše a nahoře ukazuje obrázek, pomocí kterého jste hledali.
+
+Podle obrázku BMP mimo knihovnu hledat nelze. Nejdřív ho uložte jako PNG nebo JPEG, nebo přidejte jeho složku do knihovny: podle obrázku BMP v knihovně se hledá jako podle každého jiného.
 
 Vložený obrázek si ponecháte, když na jeho kartě stisknete **Uložit do složky…**.
 

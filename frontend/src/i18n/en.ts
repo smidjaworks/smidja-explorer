@@ -3845,6 +3845,8 @@ export const en = defineMessages({
   "error.server_address": "{address} is not the address of a model server",
   "error.no_picture": "The clipboard holds no picture",
   "error.not_image": "Only an image can be searched with",
+  "error.not_searched":
+    "A BMP picture from outside the library can't be searched with. Save it as PNG or JPEG first, or add its folder to the library.",
   "error.too_many": "Up to {most} images can be searched with together; these are {count}",
   "error.cannot_read": "This image could not be read: its format is not one the app opens. Nothing was kept.",
   "error.outside_gone": "This image is no longer held: its tab was closed",
@@ -6137,6 +6139,8 @@ export const en = defineMessages({
   "outside.drop.many": "Find images like these",
   "outside.drop.notAdded": "It is not added to the library",
   "outside.notImage": "Only an image can be searched with",
+  "outside.notSearched":
+    "A BMP picture from outside the library can't be searched with. Save it as PNG or JPEG first, or add its folder to the library.",
   "outside.tooMany": "Up to 20 images can be searched with together. Drop fewer.",
   "outside.noModel":
     "Searching with an image needs the image similarity model. Download it in Models; images are found once they are read.",
