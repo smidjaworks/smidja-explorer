@@ -6,7 +6,7 @@ The formats go into the app's one registry, with its guardrails (`internal/forma
 
 ## How it works
 
-1. The manifest names the formats: `"previews": {"version": 1, "formats": [".kra"]}`, the hook `file.preview` and the permission `file.path`.
+1. The manifest names the formats: `"previews": {"version": 1, "formats": [".blend"]}`, the hook `file.preview` and the permission `file.path`.
 2. When the owner agrees to the extension, the app registers the formats. Files of them are images from then on. What the registry refuses is shown on the extension's page.
 3. A background line of the Queue, one per extension, asks the tool for one file a call, as many calls at once as the manifest's `concurrency`, at most four: `{"file": GivenFile, "maxSide": 2560}`, the file with its `fullPath`.
 4. The app checks the picture and **keeps it on disk**, then queues the file's thumbnail. The thumbnail, the viewer and the models read the kept picture; none of them ever calls the tool.
@@ -52,6 +52,6 @@ Each step is one branch, merged when its checks pass.
 
 ## What an adapter in the app does better
 
-Most art programs keep a finished picture inside their files, as Photoshop, Clip Studio Paint and PureRef do. Such a format is an adapter of about 100 to 200 lines in `internal/standin`, with nothing to install. Krita's `.kra` is likely one: a zip with the merged picture in it (to be checked on a file); the owner left it for later.
+Most art programs keep a finished picture inside their files, as Photoshop, Clip Studio Paint, Krita and PureRef do. Such a format is an adapter of about 100 to 200 lines in `internal/standin`, with nothing to install; Krita's `.kra` became one on 2026-12-18.
 
 The hook is for what an adapter cannot do: a format that needs its own program or a large library to draw, one under a licence the app cannot ship, or one only its author needs.

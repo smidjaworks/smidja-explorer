@@ -86,6 +86,7 @@ describe("a file without an embedded preview (board 81, rule 6)", () => {
     expect(noPreviewText("psd")).toMatch(/^This file carries neither its merged image nor a thumbnail/);
     expect(noPreviewText("clip")).toBe("This file carries no canvas preview, and the app does not read its layers.");
     expect(noPreviewText("pureref")).toMatch(/^This board carries no thumbnail\./);
+    expect(noPreviewText("krita")).toMatch(/^This file carries neither its merged image nor a preview/);
     expect(noPreviewText("")).toBe("This file carries no picture of itself that the app can show.");
   });
 });

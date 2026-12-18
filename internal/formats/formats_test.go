@@ -28,6 +28,7 @@ func TestTheAppsFormats(t *testing.T) {
 	r := New()
 	for ext, adapter := range map[string]string{
 		"jpg": "", "svg": "", "nef": "raw", "cr3": "raw", "psd": "psd", "psb": "psd", "clip": "clip", "pur": "pureref",
+		"kra": "krita", "bmp": "bmp",
 	} {
 		name := "x." + strings.ToUpper(ext)
 		a, ok := r.Adapter(name)
@@ -38,7 +39,7 @@ func TestTheAppsFormats(t *testing.T) {
 			t.Errorf("%s is not among those drawn", ext)
 		}
 	}
-	for _, ext := range []string{"heic", "exr", "mp4", "txt", "kra"} {
+	for _, ext := range []string{"heic", "exr", "mp4", "txt", "blend"} {
 		if _, ok := r.Adapter("x." + ext); ok || r.Draws("x."+ext) || slices.Contains(r.Drawn(), ext) {
 			t.Errorf("%s is said to be drawn", ext)
 		}
@@ -92,7 +93,7 @@ func TestAnExtensionTakesNoFormatOfTheApps(t *testing.T) {
 
 func TestWhatAnExtensionIsGivenAndRefused(t *testing.T) {
 	r := New()
-	remove, refused := r.Register("ext", []string{"kra", "psd", "mp4", "pdf", "txt", "exr", "", ".blend", "BLEND", "a b "})
+	remove, refused := r.Register("ext", []string{"blend", "psd", "mp4", "pdf", "txt", "exr", "", ".blend", "BLEND", "a b "})
 	want := []Refusal{
 		{Ext: "psd", Reason: ReasonBuiltIn},
 		{Ext: "mp4", Reason: ReasonOtherKind},
@@ -106,35 +107,35 @@ func TestWhatAnExtensionIsGivenAndRefused(t *testing.T) {
 	if !slices.Equal(refused, want) {
 		t.Errorf("refused %v, want %v", refused, want)
 	}
-	for _, name := range []string{"x.kra", "x.exr"} {
+	for _, name := range []string{"x.blend", "x.exr"} {
 		if r.Owner(name) != "ext" || !r.Draws(name) || r.KindOf(name) != c.KindImage || slices.Contains(r.AppDrawn(), c.FileExt(name)) {
 			t.Errorf("%s was not given", name)
 		}
 	}
 	remove()
 	remove()
-	if r.Owner("x.kra") != "" || r.KindOf("x.kra") != c.KindOther || r.KindOf("x.exr") != c.KindImage || r.Draws("x.kra") || r.Draws("x.exr") {
+	if r.Owner("x.blend") != "" || r.KindOf("x.blend") != c.KindOther || r.KindOf("x.exr") != c.KindImage || r.Draws("x.blend") || r.Draws("x.exr") {
 		t.Error("the formats are not as they were before the extension")
 	}
 }
 
 func TestTheFirstExtensionKeepsAFormat(t *testing.T) {
 	r := New()
-	removeFirst, _ := r.Register("first", []string{"kra"})
-	removeSecond, refused := r.Register("second", []string{"kra"})
-	if want := []Refusal{{Ext: "kra", Reason: ReasonTaken, Owner: "first"}}; !slices.Equal(refused, want) {
+	removeFirst, _ := r.Register("first", []string{"blend"})
+	removeSecond, refused := r.Register("second", []string{"blend"})
+	if want := []Refusal{{Ext: "blend", Reason: ReasonTaken, Owner: "first"}}; !slices.Equal(refused, want) {
 		t.Errorf("refused %v, want %v", refused, want)
 	}
 	removeSecond()
-	if !r.Draws("x.kra") {
+	if !r.Draws("x.blend") {
 		t.Error("the second, refused, took the first's format away")
 	}
 	removeFirst()
-	if _, refused := r.Register("second", []string{"kra"}); len(refused) != 0 {
+	if _, refused := r.Register("second", []string{"blend"}); len(refused) != 0 {
 		t.Errorf("refused once free: %v", refused)
 	}
 	removeFirst() // again: the format is the second's now
-	if !r.Draws("x.kra") {
+	if !r.Draws("x.blend") {
 		t.Error("the first, gone, took the second's format away")
 	}
 }
@@ -145,15 +146,15 @@ func TestManyAtOnce(t *testing.T) {
 	for range 8 {
 		wg.Go(func() {
 			for range 50 {
-				remove, _ := r.Register("ext", []string{"kra"})
-				r.KindOf("x.kra")
+				remove, _ := r.Register("ext", []string{"blend"})
+				r.KindOf("x.blend")
 				r.Drawn()
 				remove()
 			}
 		})
 	}
 	wg.Wait()
-	if r.KindOf("x.kra") != c.KindOther {
+	if r.KindOf("x.blend") != c.KindOther {
 		t.Error("a format was left behind")
 	}
 }

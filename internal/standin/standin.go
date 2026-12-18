@@ -1,6 +1,6 @@
 // Package standin turns a file of a format the worker cannot decode into a
-// stand-in it can: a JPEG or PNG, usually the preview the format embeds
-// (ADR 0056). One adapter per format. It reads
+// stand-in it can: a JPEG or PNG, usually the preview the format embeds,
+// or the whole picture decoded here (ADR 0056). One adapter per format. It reads
 // bytes through an io.ReaderAt and checks no OS; every offset and length it
 // reads from a file is checked against the file's size, and loops and
 // depth are bounded, since the files are untrusted and are parsed in the
@@ -16,7 +16,10 @@
 // box-sampled, merged.go, colour.go, else the thumbnail resource); Clip
 // Studio Paint (Clip: the CanvasPreview of its SQLite chunk through
 // sqlitedb.OpenEmbedded); PureRef's boards (PureRef: the thumbnail in the
-// header, pureref.go). Every adapter is fuzzed. The stand-in files and
+// header, pureref.go); Krita (Krita: the merged image or the preview in
+// its zip, krita.go); Windows bitmaps (BMP: decoded row by row and
+// box-sampled, bmp.go, bmprows.go, bmprle.go, with the sampler of
+// full-width rows in shrink.go). Every adapter is fuzzed. The stand-in files and
 // their sweep per adapter version are internal/app/feature/thumbwork.
 package standin
 
@@ -61,6 +64,16 @@ const (
 	// SourceBoardThumbnail is the thumbnail of the whole board a PureRef
 	// file keeps, 256 pixels a side.
 	SourceBoardThumbnail Source = "board-thumbnail"
+	// SourceMergedPNG is the merged image a document keeps as a PNG at its
+	// own size: Krita's mergedimage.png.
+	SourceMergedPNG Source = "merged-png"
+	// SourceDocumentPreview is the small preview a document keeps beside
+	// its merged image: Krita's preview.png.
+	SourceDocumentPreview Source = "document-preview"
+	// SourceWhole is the whole picture, decoded here (a BMP): nothing of
+	// the file is left out, so it is empty, as for a file the worker
+	// reads, and the screens show it as one.
+	SourceWhole Source = ""
 )
 
 // Picture is a stand-in and what the adapter knows of the original.
@@ -88,7 +101,8 @@ type About struct {
 // ErrNoPreview says the file is of its format but carries no picture an
 // adapter can use: a raw file without a JPEG preview, a PSD without its
 // merged image or a thumbnail, a .clip without a CanvasPreview, a .pur
-// saved without its thumbnail or by PureRef 1. The app
+// saved without its thumbnail or by PureRef 1, a .kra without its merged
+// image or preview. The app
 // records it as the code no_preview (board 81).
 var ErrNoPreview = errors.New("no embedded preview")
 
@@ -103,7 +117,7 @@ var ErrMalformed = errors.New("the file's structure cannot be read")
 const MaxPreview = 64 << 20
 
 // adapters are every adapter of the app (ADR 0056).
-var adapters = []Adapter{Raw{}, PSD{}, Clip{}, PureRef{}}
+var adapters = []Adapter{Raw{}, PSD{}, Clip{}, PureRef{}, Krita{}, BMP{}}
 
 // Adapters are the app's adapters, in their order.
 func Adapters() []Adapter { return slices.Clone(adapters) }

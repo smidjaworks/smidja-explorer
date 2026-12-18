@@ -34,7 +34,7 @@ const decoded = "jpg jpeg jpe jfif png gif webp avif tif tiff svg"
 // worker or an adapter reads, which are images. An image here is listed as
 // one and has no picture.
 var known = map[c.MediaKind]string{
-	c.KindImage:    "bmp heic heif jxl ico tga dds exr hdr raw",
+	c.KindImage:    "heic heif jxl ico tga dds exr hdr raw",
 	c.KindVideo:    "mp4 m4v mkv webm mov avi wmv flv mpg mpeg ts",
 	c.KindDocument: "pdf epub djvu doc docx odt rtf xls xlsx ppt pptx",
 	c.KindText:     "txt md json yaml yml xml csv log ini toml html htm",
