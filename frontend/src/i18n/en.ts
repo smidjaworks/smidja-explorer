@@ -6140,6 +6140,8 @@ export const en = defineMessages({
   "outside.drop.one": "Find images like this one",
   "outside.drop.many": "Find images like these",
   "outside.drop.notAdded": "It is not added to the library",
+  "outside.drop.notSearched": "This format cannot be searched with",
+  "outside.drop.notSearched.how": "From outside the library: JPEG, PNG, WebP, GIF, AVIF and TIFF only",
   "outside.notImage": "Only an image can be searched with",
   "outside.notSearched":
     "Only JPEG, PNG, WebP, GIF, AVIF and TIFF pictures from outside the library can be searched with. Save this one in one of those formats, or add its folder to the library.",

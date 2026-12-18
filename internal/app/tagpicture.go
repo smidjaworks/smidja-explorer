@@ -114,7 +114,9 @@ func (s *TagService) ClearPicture(tag int64) error {
 	return err
 }
 
-// ChoosePicture asks for a picture on disk and holds it.
+// ChoosePicture asks for a picture on disk and holds it. One outside the
+// library is held only in a format searched with (base.Searched), as the
+// dialog offers.
 func (s *TagService) ChoosePicture(title, filter string) (api.HeldPicture, error) {
 	path, err := s.core.ChooseFile(base.FileDialog{Title: title, Name: filter, Pattern: base.ImagePattern}, base.DialogImage)
 	if err != nil || path == "" {
@@ -123,6 +125,9 @@ func (s *TagService) ChoosePicture(title, filter string) (api.HeldPicture, error
 	ctx, path := s.core.Browse(), filepath.Clean(path)
 	if f, ok := outside.InLibrary(ctx, s.core.Lib, path); ok {
 		return api.HeldPicture{File: int64(f), Name: filepath.Base(path)}, nil
+	}
+	if !outside.Approved(path) {
+		return api.HeldPicture{}, outside.ErrNotSearched()
 	}
 	return s.core.holdPicture(ctx, path)
 }

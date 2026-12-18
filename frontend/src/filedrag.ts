@@ -97,6 +97,7 @@ export function step(d: api.FileDragStep): void {
     tagdrop.fromExplorer(d.files);
     extensiondrop.hold(d.web ? "" : (d.extension ?? ""));
     drag.fromBrowser(d.web ? (d.paths[0] ?? "") : null);
+    drag.fromExplorer(d.unsearched === true);
   }
   const under = now;
   if (!under) return;

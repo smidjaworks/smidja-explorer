@@ -83,6 +83,18 @@ describe("an image dragged from Explorer onto the search field", () => {
     expect(app.drag.hint.value?.search).toBe("notImage");
   });
 
+  it("says an image outside the library of a format not approved is not searched with", async () => {
+    const app = await started();
+    const field = document.querySelector(".search-field input");
+    if (!field) throw new Error("no search field");
+    app.pointAt.mockReturnValue(field);
+    app.fake.drag(at("enter", 300, 80, { paths: ["C:\\pics\\scan.bmp"], types: ["image/bmp"], unsearched: true }));
+    expect(app.drag.hint.value?.search).toBe("notSearched");
+    app.fake.drag(at("leave", 0, 0));
+    app.fake.drag(at("enter", 300, 80, { paths: ["C:\\pics\\knight.png"], types: ["image/png"] }));
+    expect(app.drag.hint.value?.search).toBe("image");
+  });
+
   it("forgets the drag when the files leave the window", async () => {
     const app = await started();
     const field = document.querySelector(".search-field input");

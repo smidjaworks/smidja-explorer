@@ -57,7 +57,7 @@ export interface TagHint {
 }
 
 /** What a drop on the search field would do: search with an image, or several; or why it would not. */
-export type SearchDrop = "image" | "images" | "notImage" | "noModel" | "noCard";
+export type SearchDrop = "image" | "images" | "notImage" | "notSearched" | "noModel" | "noCard";
 
 /** A folder the items can be dropped on: by its ID, or for a tab by its path, which only Explorer's files take. */
 export interface Target {
@@ -78,6 +78,14 @@ let carried: transfers.Items | null = null;
 
 /** The drag from outside is a picture from a web browser, and the name it would be saved under (board 136); null for files from Explorer. */
 let web: { name: string } | null = null;
+
+/** Whether an image dragged from Explorer is outside the library and of a format not searched with, as Go says on entering (ADR 0056). */
+let unsearched = false;
+
+/** Says whether the drag from Explorer that starts holds an image that cannot be searched with: the search field's hint refuses it (board 72). */
+export function fromExplorer(notSearched: boolean): void {
+  unsearched = notSearched;
+}
 
 /** Says whether the drag from outside that starts is a picture from a web browser, and its name ("" when the browser gives none). */
 export function fromBrowser(name: string | null): void {
@@ -244,10 +252,11 @@ function allImages(data: DragData): boolean {
   return true;
 }
 
-/** What a drop on the search field would do: search with the images, unless there is no card or no model (`blocked`) or a file is not an image. */
+/** What a drop on the search field would do: search with the images, unless there is no card or no model (`blocked`), a file is not an image, or one is of a format not searched with. */
 export function searchDropOf(data: DragData, blocked?: "noCard" | "noModel"): SearchDrop {
   if (blocked) return blocked;
   if (!allImages(data)) return "notImage";
+  if (unsearched) return "notSearched";
   return data.items.length > 1 ? "images" : "image";
 }
 
@@ -265,5 +274,6 @@ export function overSearch(event: DragPress, blocked?: "noCard" | "noModel"): vo
 export function end(): void {
   carried = null;
   web = null;
+  unsearched = false;
   hint.value = null;
 }

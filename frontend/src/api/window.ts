@@ -57,7 +57,7 @@ export const onAppRequest = (fn: (kind: string) => void): (() => void) => on(App
 // ---- files dragged in from Explorer (board 23, board 72) ----
 
 /** One step of a drag of files from Explorer over the window: where the pointer is, in the window's pixels, the keys, and on entering and dropping the paths, with their types on entering. */
-export interface FileDragStep extends Omit<FileDrag, "paths" | "types" | "files" | "web" | "extension"> {
+export interface FileDragStep extends Omit<FileDrag, "paths" | "types" | "files" | "web" | "extension" | "unsearched"> {
   paths: string[];
   types: string[];
   /** On entering: the library's files among the paths, by ID (board 104). */
@@ -66,6 +66,8 @@ export interface FileDragStep extends Omit<FileDrag, "paths" | "types" | "files"
   web?: boolean;
   /** On entering: the way Add takes what is dragged when it is one extension, "file" or "folder" (board 189, 3); else empty. */
   extension?: string;
+  /** On entering: an image dragged is outside the library and of a format not searched with (ADR 0056). */
+  unsearched?: boolean;
 }
 /** The steps of a drag from Explorer (FileDrag.phase). */
 export const DRAG_ENTER = "enter";

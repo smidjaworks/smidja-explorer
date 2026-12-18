@@ -2,11 +2,13 @@ package app
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 
 	c "reflib/internal/contracts"
 )
@@ -45,6 +47,30 @@ func TestOnlyTheLibrarysFilesAreFoundByTheirPaths(t *testing.T) {
 	must(t, core.Lib.SetLibrary(tctx, c.DirID(o.loc.Dir.ID), true))
 	if got, want := core.LibraryFiles(tctx, paths), []int64{notes, a, b}; !slices.Equal(got, want) {
 		t.Fatalf("library files %v, want %v in the order of the paths", got, want)
+	}
+}
+
+func TestADraggedImageIsUnsearchedOutsideTheLibraryInAFormatNotApproved(t *testing.T) {
+	t.Parallel()
+	core, _, root := newCore(t)
+	must(t, os.WriteFile(filepath.Join(root, "kept.psd"), []byte("psd"), 0o644))
+	loc, err := browse.NewNavService(core.Browser).Open(tctx, root)
+	must(t, err)
+	must(t, core.Lib.SetLibrary(tctx, c.DirID(loc.Dir.ID), true))
+	away := t.TempDir()
+	for _, tc := range []struct {
+		paths []string
+		want  bool
+	}{
+		{[]string{filepath.Join(away, "a.png"), filepath.Join(away, "b.TIFF")}, false},
+		{[]string{filepath.Join(away, "doc.pdf"), filepath.Join(away, "Sub")}, false}, // no image: their types say so
+		{[]string{filepath.Join(away, "a.png"), filepath.Join(away, "scan.bmp")}, true},
+		{[]string{filepath.Join(away, "study.psd")}, true},
+		{[]string{filepath.Join(root, "KEPT.psd")}, false}, // the library's: searched with by its stored vector
+	} {
+		if got := core.DragUnsearched(tctx, tc.paths); got != tc.want {
+			t.Errorf("%q: unsearched %v, want %v", tc.paths, got, tc.want)
+		}
 	}
 }
 

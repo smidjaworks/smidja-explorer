@@ -81,9 +81,15 @@ func errNotImage() error {
 	return apierr.New(api.APIInvalid, api.ReasonNotImage, "Only an image can be searched with", nil)
 }
 
-func errNotSearched() error {
+// ErrNotSearched refuses a picture from outside the library of a format not
+// approved (base.Searched): the search with a picture, and a tag's picture.
+func ErrNotSearched() error {
 	return apierr.New(api.APIInvalid, api.ReasonNotSearched, "This format cannot be searched with", nil)
 }
+
+// Approved says whether a file outside the library at path is of a format
+// searched with (base.Searched).
+func Approved(path string) bool { return slices.Contains(base.Searched, c.FileExt(path)) }
 
 func errTooMany(count int) error {
 	return apierr.New(api.APIInvalid, api.ReasonTooMany, "Too many images to search with together",
@@ -188,8 +194,8 @@ func (o *Outside) fromPaths(ctx context.Context, paths []string, origin string) 
 	for _, p := range clean {
 		if f, ok := o.inLibrary(ctx, p); ok && !o.HidesFile(ctx, f) {
 			e.files = append(e.files, f)
-		} else if !slices.Contains(base.Searched, c.FileExt(p)) {
-			return api.OutsideImage{}, errNotSearched()
+		} else if !Approved(p) {
+			return api.OutsideImage{}, ErrNotSearched()
 		} else {
 			e.paths = append(e.paths, p)
 		}

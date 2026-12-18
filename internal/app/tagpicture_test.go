@@ -123,6 +123,19 @@ func TestATagsPictureFromAFileOnDiskIsOnlyRead(t *testing.T) {
 	}
 }
 
+func TestATagsPictureOnDiskIsOnlyOfAFormatSearchedWith(t *testing.T) {
+	t.Parallel()
+	core, _, _, _ := animCore(t)
+	tags := NewTagService(core)
+	for _, name := range []string{"scan.BMP", "study.psd", "painting.kra", "photo.heic"} {
+		path := filepath.Join(t.TempDir(), name)
+		must(t, os.WriteFile(path, []byte("picture"), 0o644))
+		core.PickFile = func(base.FileDialog) (string, error) { return path, nil } // "All files" in the dialog
+		_, err := tags.ChoosePicture("", "")
+		wantReason(t, name, err, api.ReasonNotSearched)
+	}
+}
+
 func TestATagsPictureIsRefusedWithoutOneFileOrABoxInIt(t *testing.T) {
 	t.Parallel()
 	core, _, gif, _ := animCore(t)
