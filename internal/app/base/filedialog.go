@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/setting"
@@ -21,10 +22,16 @@ const (
 // ExtensionPattern is the filter of an extension's package to add.
 const ExtensionPattern = "*.smidja-extension"
 
-// ImagePattern is the filter of an image to search with: the images the
-// worker reads. BMP is not one: the worker reads it only through the app's
-// stand-in, which a file outside the library is not given (ADR 0056).
-const ImagePattern = "*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.gif;*.webp;*.avif;*.heic;*.heif;*.tif;*.tiff;*.jxl"
+// Searched are the formats approved for a picture from outside the library
+// to be searched with, by the owner's choice (ADR 0056): each one the
+// worker reads as it is. A file of another format is read only through
+// the stand-in the app makes of a library file, so from outside it is
+// refused, whatever the app can draw (BMP, PSD, camera raw, Krita).
+var Searched = []string{"jpg", "jpeg", "jpe", "jfif", "png", "gif", "webp", "avif", "tif", "tiff"}
+
+// ImagePattern is the filter of an image to search with: the formats of
+// Searched.
+var ImagePattern = "*." + strings.Join(Searched, ";*.")
 
 // keyDialogFolders is the setting with the last folder of each kind of
 // file dialog, by kind.
