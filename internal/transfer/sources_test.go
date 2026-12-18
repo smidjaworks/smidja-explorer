@@ -3,6 +3,8 @@ package transfer
 import (
 	"path/filepath"
 	"testing"
+
+	c "reflib/internal/contracts"
 )
 
 // A picture's source file goes with it though no group holds it (ADR 0083
@@ -52,7 +54,8 @@ func TestAPickedSourceFileGoesOnceWithItsPicture(t *testing.T) {
 }
 
 // A copy beside the picture takes the copy's name, its ending spelled as
-// the folder lists it.
+// the folder lists it. Where names compare with case (Linux), sea.jpg.JSON
+// is not sea.jpg's source file, and stays behind.
 func TestACopiedSourceFileKeepsItsEnding(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
@@ -62,8 +65,12 @@ func TestACopiedSourceFileKeepsItsEnding(t *testing.T) {
 	if len(s.Failed) != 0 {
 		t.Fatalf("after the copy: %+v", s)
 	}
-	if got := names(t, r.src); got != "sea (2).jpg sea (2).jpg.JSON sea.jpg sea.jpg.JSON" {
-		t.Errorf("source holds %s", got)
+	want := "sea (2).jpg sea (2).jpg.JSON sea.jpg sea.jpg.JSON"
+	if !c.NamesFoldCase() {
+		want = "sea (2).jpg sea.jpg sea.jpg.JSON"
+	}
+	if got := names(t, r.src); got != want {
+		t.Errorf("source holds %s, want %s", got, want)
 	}
 }
 

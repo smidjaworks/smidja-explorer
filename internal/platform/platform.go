@@ -47,6 +47,11 @@
 // no error says on it what it answers instead (fallback.go's ProcessRunning
 // false, DriveKind "fixed").
 //
+// The system's name rule, whether two file names that differ only in case
+// are one (anyos.System.NamesFoldCase: Windows folds, Linux keeps case), is
+// set in contracts once, from this package's init, before main runs
+// (contracts.SetNamesFoldCase, ADR 0011).
+//
 // Desktop is the window's side: the owner of the system's questions and the
 // files dragged in from the file manager. The depguard rules: one-door (only
 // this package imports windows) and system (only windows imports
@@ -69,6 +74,12 @@ import (
 // implementation does not have yet; it is contracts.ErrNotOnThisSystem to
 // errors.Is, which a caller checks.
 var ErrNotImplemented = anyos.ErrNotImplemented
+
+// init sets the system's name rule in contracts, once, before main runs and
+// so before anything keys a name: every program that imports this package
+// (the app, smidja, the tools that open the library) compares names as the
+// system does.
+func init() { contracts.SetNamesFoldCase(native().NamesFoldCase) }
 
 // New returns the platform for the running system.
 func New() contracts.Platform { return native().Platform }

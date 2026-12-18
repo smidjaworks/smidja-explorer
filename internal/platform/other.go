@@ -10,4 +10,10 @@ import "reflib/internal/platform/anyos"
 func System() string { return "other" }
 
 // native is the fallback whole: every system without a package of its own.
-func native() anyos.System { return fallback() }
+// Names there fold case, as on the usual disks of the systems it stands in
+// for (macOS's).
+func native() anyos.System {
+	s := fallback()
+	s.NamesFoldCase = true
+	return s
+}

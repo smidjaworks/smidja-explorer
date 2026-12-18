@@ -15,6 +15,7 @@ import (
 // owner's files; nothing is read or made until a call needs it.
 func System(base anyos.System) anyos.System {
 	base.Files = files{Files: base.Files, bin: hostBin()}
+	base.NamesFoldCase = false // a.jpg and A.jpg are two files (ADR 0011)
 	return base
 }
 

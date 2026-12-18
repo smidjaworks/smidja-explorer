@@ -45,7 +45,7 @@ func (desktop) SetOwnerWindow(handle uintptr) { ownerWindow.Store(handle) }
 // System is the Windows implementation, whole, for internal/platform to
 // hand out.
 func System() anyos.System {
-	return anyos.System{Platform: New(), Files: NewFiles(), Desktop: desktop{}, Marks: marks{}}
+	return anyos.System{Platform: New(), Files: NewFiles(), Desktop: desktop{}, Marks: marks{}, NamesFoldCase: true}
 }
 
 // New is the machine on Windows.

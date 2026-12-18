@@ -8,12 +8,25 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"reflib/internal/contracts"
 )
 
 // System is one of the codes the UI knows (api.BootInfo.System).
 func TestSystemCode(t *testing.T) {
 	if code := System(); code != "windows" && code != "linux" && code != "other" {
 		t.Fatalf("System() = %q", code)
+	}
+}
+
+// The name rule in contracts is the system's, set by this package's init:
+// Windows folds case, Linux keeps it (ADR 0011).
+func TestTheNameRuleIsTheSystems(t *testing.T) {
+	if got, want := contracts.NamesFoldCase(), native().NamesFoldCase; got != want {
+		t.Fatalf("contracts.NamesFoldCase() = %v, want the system's %v", got, want)
+	}
+	if want := System() != "linux"; native().NamesFoldCase != want {
+		t.Errorf("on %s names fold case: %v, want %v", System(), native().NamesFoldCase, want)
 	}
 }
 
