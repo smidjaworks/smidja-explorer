@@ -70,6 +70,7 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 - The layout as a clue among the sequences' clues ([0061](adr/0061-sequences-and-metadata-files.md)): the stored layouts of [0077](adr/0077-alike-by-layout.md) (board 221, built: Alike by Layout in Find similar, Why it is here with the two layouts, a line in a look-alike group's Why) are not yet weighed by the sequence finder. Later, with its own board: a page of layout groups.
 - Other tools' `.xmp` read as evidence (`dc:subject`, `lr:hierarchicalSubject`, `dc:description` as a producer's claims, the merge weighing them; [0066](adr/0066-one-model-of-a-files-facts.md)); `picture.xmp` beside raw files as a choice; "metadata files out of date" with Write again, once both sidecars are in use. Each needs a board first.
+- smidja downloader's sidecar ([0084](adr/0084-media-source-sidecar.md)): a tag's `kind` read as stated, a `media-source` file of a newer version not read and logged, and a test with a `media-source.v1` sample; open: whether the sidecars grouper takes `<image>.json` too.
 
 ### Extensions
 
