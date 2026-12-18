@@ -13,6 +13,7 @@
 <p align="center">
   <a href="https://smidjaworks.github.io/smidja-explorer/">Website</a> ·
   <a href="https://smidjaworks.github.io/smidja-explorer/guide/">User guide</a> ·
+  <a href="docs/features.md">Features</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="docs/adr/README.md">Decisions</a>
 </p>
@@ -74,6 +75,8 @@ It finds exact and near copies and suggests which one to keep. It groups picture
 - **Extensions**: your own tools on this computer, called by the app at fixed moments, with panels and dialogs the app draws for them. A marketplace lists the ones others publish.
 - **A command line and an MCP server** (`smidja`), so a script or an assistant can search, read and tag the library.
 - **Saved views, collections and an export** of everything you added.
+
+Every feature, what is still experimental, what is planned and where the app runs: [docs/features.md](docs/features.md).
 
 ## Get started
 

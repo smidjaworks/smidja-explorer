@@ -213,6 +213,8 @@ design/extensions-page/   blocks.js, page.js, use-cases.js, page.css: copied to 
 docs/guide/               the articles; only those written in both languages are published
 ```
 
+`docs/features.md` is the Features page in English as Markdown, for readers of the repository: every feature by chapter with its status, every planned one in a table of its own, where the app runs, what Linux still needs and what the app won't do. It is written from `site/features.json` and `site/text/en.json`, never by hand; after a change to either, `wails3 task site:features` writes it again, and a test of `internal/site` fails while it is behind.
+
 To look at it as it will be published:
 
 ```

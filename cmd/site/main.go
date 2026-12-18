@@ -2,7 +2,8 @@
 // the pages in English and Czech, the guide, the design system's stylesheet and fonts, and the extension pages'
 // scripts from design/extensions-page. Every link is relative, so the folder can be published as it is. With
 // -serve it then shows the folder on a local address to look at it; with -publish it builds the committed site and
-// pushes it to a remote's gh-pages branch, which GitHub Pages serves (docs/build.md "The site").
+// pushes it to a remote's gh-pages branch, which GitHub Pages serves (docs/build.md "The site"); with -features it
+// writes docs/features.md, the Features page as Markdown.
 package main
 
 import (
@@ -23,7 +24,14 @@ func main() {
 	root := flag.String("root", ".", "the repository's root")
 	serve := flag.String("serve", "", "after the build, serve the folder on this address (such as localhost:8080) to look at it")
 	to := flag.String("publish", "", "build the site and push it to this Git remote's gh-pages branch (such as origin), and nothing else")
+	features := flag.Bool("features", false, "write "+site.FeaturesMarkdownPath+", the Features page as Markdown, and nothing else")
 	flag.Parse()
+	if *features {
+		if err := writeFeatures(*root); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *to != "" {
 		if err := publish(*root, *to); err != nil {
 			log.Fatal(err)
@@ -40,18 +48,39 @@ func main() {
 	}
 }
 
-func run(root, out string) error {
+func sources(root string) (site.Sources, error) {
 	mark, err := os.ReadFile(filepath.Join(root, "design", "icons", "07-loupe-pixel.svg"))
 	if err != nil {
-		return err
+		return site.Sources{}, err
 	}
-	files, err := site.Build(site.Sources{
+	return site.Sources{
 		Site:       os.DirFS(filepath.Join(root, "site")),
 		Guide:      os.DirFS(filepath.Join(root, "docs", "guide")),
 		UI:         os.DirFS(filepath.Join(root, "frontend", "src", "ui")),
 		Extensions: os.DirFS(filepath.Join(root, "design", "extensions-page")),
 		Mark:       mark,
-	})
+	}, nil
+}
+
+// writeFeatures writes docs/features.md from site/features.json.
+func writeFeatures(root string) error {
+	src, err := sources(root)
+	if err != nil {
+		return err
+	}
+	md, err := site.FeaturesMarkdown(src)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(root, filepath.FromSlash(site.FeaturesMarkdownPath)), md, 0o644)
+}
+
+func run(root, out string) error {
+	src, err := sources(root)
+	if err != nil {
+		return err
+	}
+	files, err := site.Build(src)
 	if err != nil {
 		return err
 	}
