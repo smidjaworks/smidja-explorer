@@ -60,7 +60,7 @@ It reads no file, so the same code serves the library, a folder outside it and a
 - A lead skipped because it is there already: a copy still brings the parts that are not there, so a copy made again brings the subtitles added since. A move leaves them with their lead. The files skipped are counted.
 - Copy files from subfolders and the import from a folder take only the files their plan names.
 - Cut and copied files stand on the system's clipboard with their parts, so another program takes them along.
-- **A companion belongs to its file, not to the group.** A raw taken out of its JPEG's group, or put in another, takes its `.xmp` along; otherwise deleting the JPEG would delete the raw's edits.
+- **A traveller belongs to its file, not to the group.** A file's travellers (`contracts.Travellers`) are its companions, `.reflib.json` and `.xmp`, and, of a picture or a video, its source files `<whole name>.json`, `.txt`, `.yaml` and `.yml` ([0084](0084-media-source-sidecar.md)). They go with it on every move, copy, rename, delete and Replace whatever the switches say, under the name it takes (`sea (2).jpg.json`), with their ending spelled as it was. A raw taken out of its JPEG's group, or put in another, takes its `.xmp` along; otherwise deleting the JPEG would delete the raw's edits. A traveller picked with its file goes once, with it. A source file the window lists is counted by the question before a delete and by the toast of a rename; with the sidecars grouper on it is a part as well, counted once. The undo of a rename names no traveller, as it goes back with its file; the undo of a copy bins only the files the copy wrote.
 - A lead hidden as NSFW hides its parts too, as their names tell its name; Show NSFW files brings them back.
 - A step of a sequence folded into a group stands for no later step: the next one has the tile.
 - A switch shows every file on its own, as Show sequences as one tile does.
@@ -72,7 +72,7 @@ It reads no file, so the same code serves the library, a folder outside it and a
 
 - `library.db`: `file_group_parts` (one row per part: its lead, role, label, and the adapter or by hand) and `file_ungrouped`, the pairs the owner took apart. Found again when a folder's listing changes, and over the library when a switch changes.
 - `Query.FoldGroups`, beside `FoldSequences`, leaves out a part while its lead is on disk.
-- The moves, copies, renames and deletes ask one function for a file's parts in place of `Companions`. **This replaces the companions' rule rather than adding a second one**, and their tests hold the change.
+- The moves, copies, renames and deletes ask one function for a file's parts, and `contracts.Travellers` for what goes with each file whatever the groups say (`base.TravellersOf`, `base.GoingWith`, `transfer`'s followers). The scanner, the hashing, the folder import and the metadata files keep to `contracts.Companions` and `IsCompanionName`, so a source file is still listed, hashed and read.
 
 ### 5. Subtitles while a video plays
 
@@ -87,7 +87,7 @@ It reads no file, so the same code serves the library, a folder outside it and a
 - The tables have no mark of a group yet, as they have none of a sequence.
 - The tag counts count each file on its own, so a tag only a part has is never taken for one no file has.
 - Two letters such as `hi` are read as a language, though some files mean "hard of hearing".
-- Duplicates deletes a copy with its companions only (`contracts.Companions`, which stays for this and for the folder import), so a film's subtitles are never deleted because the film has a twin.
+- Duplicates deletes a copy with its travellers only (`contracts.Travellers`: its companions and its own source files), so a film's subtitles are never deleted because the film has a twin.
 - A copy of a group made by hand is not grouped, as its parts are known by file and not by name.
 - Groups made by hand are not in the metadata files or the export.
 

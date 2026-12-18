@@ -87,7 +87,7 @@ describe("renaming a file", () => {
     const field = await renameAt(st, 2);
     typeIn(field, "pose.png");
     key(field, "Enter");
-    await screen.findByText(/^Renamed to "pose.png"\. 1 file grouped with it kept its name/);
+    await screen.findByText(/^Renamed to "pose.png"\. 1 file that goes with it kept its name/);
   });
 
   it("shows what is wrong while typing, and Enter does nothing until it is right", async () => {

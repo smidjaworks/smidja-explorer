@@ -65,23 +65,47 @@ func (k *Base) differs(ctx context.Context, f c.File, path string) string {
 
 // Recycle hands the files to the system and marks the rows of the ones that
 // went. When the system fails part of the way, what did go is still marked,
-// so the library keeps matching the disk. Each file's companions go with it
-// (recycleAll).
+// so the library keeps matching the disk. Each file's travellers go with it
+// (RecycleAll).
 func (k *Base) Recycle(ctx context.Context, files []Doomed) ([]c.FileID, error) {
 	moved, _, err := k.RecycleAll(ctx, files)
 	return moved, err
 }
 
-// RecycleAll is recycle, the files' companions (their sidecars and XMP
-// files, c.Companions) in the same call to the bin (ADR 0061 §5.4), and
-// says which companions went.
+// RecycleAll is recycle, the files' travellers (their sidecars, XMP files
+// and source files, c.Travellers) in the same call to the bin (ADR 0061
+// §5.4, ADR 0083 §3), and says which travellers went.
 func (k *Base) RecycleAll(ctx context.Context, files []Doomed) ([]c.FileID, []string, error) {
+	return k.RecycleAllBut(ctx, files, nil)
+}
+
+// RecycleAllBut is RecycleAll with the travellers at held left where they
+// are: files the library lists that were held back, as changed on disk
+// since they were listed, so a delete that says it skipped one never bins
+// it beside its picture.
+func (k *Base) RecycleAllBut(ctx context.Context, files []Doomed, held []string) ([]c.FileID, []string, error) {
+	paths := conv.Map(files, func(d Doomed) string { return d.Path })
+	keep := conv.Set(conv.Map(held, c.PathKey))
+	others := slices.DeleteFunc(k.TravellersOf(ctx, paths), func(p string) bool { return keep[c.PathKey(p)] })
+	return k.recycle(ctx, files, others)
+}
+
+// RecycleJust is recycle of the files alone, none beside them: the files
+// a step recorded, each of them named (an undone copy's, which wrote its
+// travellers itself).
+func (k *Base) RecycleJust(ctx context.Context, files []Doomed) ([]c.FileID, error) {
+	moved, _, err := k.recycle(ctx, files, nil)
+	return moved, err
+}
+
+// recycle sends the files and the others with them to the bin in one call,
+// marks the rows of the files that went and says which others went.
+func (k *Base) recycle(ctx context.Context, files []Doomed, others []string) ([]c.FileID, []string, error) {
 	if len(files) == 0 {
 		return []c.FileID{}, nil, nil
 	}
 	paths := conv.Map(files, func(d Doomed) string { return d.Path })
-	companions := k.CompanionsOf(ctx, paths)
-	trashErr := k.Files.Trash(ctx, append(slices.Clone(paths), companions...))
+	trashErr := k.Files.Trash(ctx, append(slices.Clone(paths), others...))
 	moved := make([]c.FileID, 0, len(files))
 	for _, d := range files {
 		if trashErr == nil || k.Gone(ctx, d.Path) {
@@ -89,35 +113,15 @@ func (k *Base) RecycleAll(ctx context.Context, files []Doomed) ([]c.FileID, []st
 			logger.Info("delete: moved to the recycle bin", "path", d.Path)
 		}
 	}
-	went := slices.DeleteFunc(companions, func(p string) bool { return trashErr != nil && !k.Gone(ctx, p) })
+	went := slices.DeleteFunc(others, func(p string) bool { return trashErr != nil && !k.Gone(ctx, p) })
 	if err := k.Lib.MarkDeleted(ctx, moved, time.Now()); err != nil {
 		return moved, went, err
 	}
 	return moved, went, trashErr
 }
 
-// CompanionsOf are the companions on disk beside the files, as plain
-// files, each once and none of the files themselves.
-func (k *Base) CompanionsOf(ctx context.Context, paths []string) []string {
-	given := conv.Set(conv.Map(paths, c.PathKey))
-	var out []string
-	for _, p := range paths {
-		for _, comp := range c.Companions(p) {
-			key := c.PathKey(comp)
-			if given[key] {
-				continue
-			}
-			if e, err := k.Files.Stat(ctx, comp); err == nil && !e.Dir && !e.Link {
-				given[key] = true
-				out = append(out, comp)
-			}
-		}
-	}
-	return out
-}
-
-// CompanionChanges are the steps' changes of companions sent to the bin:
-// no row of their own, taken back out with their pictures.
+// CompanionChanges are the steps' changes of travellers sent to the bin:
+// uncounted, taken back out with their pictures.
 func CompanionChanges(paths []string, at time.Time) []c.PathChange {
 	return conv.Map(paths, func(p string) c.PathChange {
 		return c.PathChange{Kind: c.PathFile, Before: p, At: at}

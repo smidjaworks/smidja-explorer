@@ -260,7 +260,9 @@
     "guide": "Příručka",
     "project": "O projektu",
     "releaseNotes": "Co je nového",
-    "requirements": "Systémové požadavky"
+    "requirements": "Systémové požadavky",
+    "source": "Zdrojový kód na GitHubu",
+    "extensions": "Rozšíření na GitHubu"
   },
   "chapters": [
     { "key": "Getting started", "title": "Začínáme", "lead": "Instalace, první spuštění a orientace v aplikaci." },

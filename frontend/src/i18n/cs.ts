@@ -10952,18 +10952,18 @@ export const cs = defineLanguage({
   "settings.groups.groupRaws": "Raw z fotoaparátu s jeho JPEG",
   "settings.groups.groupRaws.hint": "DSC_0142.nef s DSC_0142.jpg. Zpočátku vypnuto, protože je někdo má zvlášť.",
   "delete.grouped": {
-    one: "{count} z nich je ve skupině s tím, co jste vybrali, a jde s tím.",
-    few: "{count} z nich jsou ve skupině s tím, co jste vybrali, a jdou s tím.",
-    many: "{count} z nich je ve skupině s tím, co jste vybrali, a jde s tím.",
-    other: "{count} z nich je ve skupině s tím, co jste vybrali, a jde s tím.",
+    one: "{count} z nich jde s tím, co jste vybrali.",
+    few: "{count} z nich jdou s tím, co jste vybrali.",
+    many: "{count} z nich jde s tím, co jste vybrali.",
+    other: "{count} z nich jde s tím, co jste vybrali.",
   },
   "rename.also": "Přejmenuje se i: {names}",
   "rename.also.one": "{from} na {to}",
   "toast.renamedWith": {
-    one: "Přejmenováno na „{name}“ a s ním {count} soubor ze skupiny",
-    few: "Přejmenováno na „{name}“ a s ním {count} soubory ze skupiny",
-    many: "Přejmenováno na „{name}“ a s ním {count} souboru ze skupiny",
-    other: "Přejmenováno na „{name}“ a s ním {count} souborů ze skupiny",
+    one: "Přejmenováno na „{name}“ a s ním {count} soubor",
+    few: "Přejmenováno na „{name}“ a s ním {count} soubory",
+    many: "Přejmenováno na „{name}“ a s ním {count} souboru",
+    other: "Přejmenováno na „{name}“ a s ním {count} souborů",
   },
   "undo.step.group.make": {
     one: "{count} soubor seskupen jako {name}",
@@ -10972,11 +10972,10 @@ export const cs = defineLanguage({
     other: "{count} souborů seskupeno jako {name}",
   },
   "toast.renamedKept": {
-    one: "Přejmenováno na „{name}“. {count} soubor ze skupiny si nechal svůj název, protože nový už má jiný soubor",
-    few: "Přejmenováno na „{name}“. {count} soubory ze skupiny si nechaly svůj název, protože nový už mají jiné soubory",
-    many: "Přejmenováno na „{name}“. {count} souboru ze skupiny si nechalo svůj název, protože nový už mají jiné soubory",
-    other:
-      "Přejmenováno na „{name}“. {count} souborů ze skupiny si nechalo svůj název, protože nový už mají jiné soubory",
+    one: "Přejmenováno na „{name}“. {count} soubor si nechal svůj název, protože nový už má jiný soubor",
+    few: "Přejmenováno na „{name}“. {count} soubory si nechaly svůj název, protože nový už mají jiné soubory",
+    many: "Přejmenováno na „{name}“. {count} souboru si nechalo svůj název, protože nový už mají jiné soubory",
+    other: "Přejmenováno na „{name}“. {count} souborů si nechalo svůj název, protože nový už mají jiné soubory",
   },
   "undo.step.group.end": "Skupina {name} zrušena",
   "undo.step.group.endMany": {

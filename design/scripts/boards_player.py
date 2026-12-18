@@ -116,8 +116,13 @@ def by_hand():
 
 
 def operations():
-    dele = c("Dialog", "harbour_film.mp4 and the 2 files grouped with it go to the recycle bin.", title="Delete 3 files?", confirm="Delete", cancel="Cancel")
-    ren = panel(div(c("Field", st="display: block", label="New name", value="Harbour 1962.mp4") + small("Also renamed: harbour_film.en.srt to Harbour 1962.en.srt, harbour_film.cs.srt to Harbour 1962.cs.srt."), "display: flex; flex-direction: column; gap: 8px") + c("Toast", 'Renamed to "Harbour 1962.mp4", and 2 files grouped with it', st="display: block", action="Undo"))
+    dele = div(c("Dialog", div(text("harbour_film.mp4") + text("2 of them go with what you picked.") +
+                               text("You can put them back from the Windows recycle bin. Their tags and notes are kept, and Undo puts the files back with them."),
+                               "display: flex; flex-direction: column; gap: 8px"),
+                 title="Move 3 files to the recycle bin?", confirm="Move 3 files", cancel="Cancel") +
+               small("Counted with it: the files grouped with it, and the files that always go with a picture or video, its .xmp and the downloader's .json, .txt or .yaml (harbour_film.mp4.json), even with grouping off."),
+               "display: flex; flex-direction: column; gap: 8px")
+    ren = panel(div(c("Field", st="display: block", label="New name", value="Harbour 1962.mp4") + small("Also renamed: harbour_film.en.srt to Harbour 1962.en.srt, harbour_film.cs.srt to Harbour 1962.cs.srt."), "display: flex; flex-direction: column; gap: 8px") + c("Toast", 'Renamed to "Harbour 1962.mp4", and 2 files that go with it', st="display: block", action="Undo"))
     return panel(cap("5 What you do to one is done to all of them, and the questions say so") + grid(dele + ren, 2, 12) + c("Toast", "3 files moved to Films.", st="display: block", action="Undo"))
 
 

@@ -6,14 +6,17 @@ import (
 	"io/fs"
 	"path/filepath"
 
+	"reflib/internal/formats"
+
 	c "reflib/internal/contracts"
 )
 
-// What goes where a file goes (ADR 0061 §5.4, ADR 0083 §3): its companions,
-// the JSON sidecar and the XMP file (c.Companions), and the parts of the
-// group it leads, each under its name there: "x (2).png.reflib.json" and
-// "x (2).srt" when the file took "x (2)", so no file ever belongs to
-// another by mistake. None is ever written over: when its name is taken
+// What goes where a file goes (ADR 0061 §5.4, ADR 0083 §3): its
+// travellers (c.Travellers), the JSON sidecar, the XMP file and a picture's
+// or a video's source files, whatever the groups say, and the parts of the
+// group it leads, each under its name there: "x (2).png.reflib.json",
+// "x (2).png.json" and "x (2).srt" when the file took "x (2)", so no file
+// ever belongs to another by mistake. None is ever written over: when its name is taken
 // there it stays where it is, listed as failed. One the owner picked too
 // goes with its file, once.
 
@@ -22,7 +25,7 @@ type follower struct {
 	from string
 	size int64
 	// counted says it is one of the files the transfer counts: a part of a
-	// group the owner sees, not a companion.
+	// group the owner sees, not a traveller.
 	counted bool
 }
 
@@ -40,8 +43,8 @@ func (p *plan) attachFollowers(parts map[string][]string) {
 	}
 	taken := map[int]bool{}
 	for i, st := range p.steps {
-		picture, _, ok := c.CompanionOf(st.from)
-		if j, there := byFrom[c.PathKey(picture)]; st.kind == stepFile && ok && there {
+		lead, _, ok := c.TravellerOf(st.from, formats.App().KindOf)
+		if j, there := byFrom[c.PathKey(lead)]; st.kind == stepFile && ok && there {
 			p.steps[j].follow(follower{from: st.from, size: st.size})
 			taken[i] = true
 		}
@@ -54,7 +57,7 @@ func (p *plan) attachFollowers(parts map[string][]string) {
 }
 
 // follow adds a file to those that go with the step's, once; a part is
-// counted though it was found as a companion first.
+// counted though it was found as a traveller first.
 func (st *step) follow(f follower) {
 	for i := range st.followers {
 		if c.PathKey(st.followers[i].from) == c.PathKey(f.from) {
@@ -65,7 +68,7 @@ func (st *step) follow(f follower) {
 	st.followers = append(st.followers, f)
 }
 
-// besideTop finds the companions beside each file the request names that
+// besideTop finds the travellers beside each file the request names that
 // are not planned already.
 func (p *plan) besideTop(planned map[string]int, dirs map[string]map[string]c.Entry) {
 	for i := range p.steps {
@@ -76,19 +79,20 @@ func (p *plan) besideTop(planned map[string]int, dirs map[string]map[string]c.En
 	}
 }
 
-// companionsBeside gives a step the companions on disk of the file at path.
+// companionsBeside gives a step the travellers on disk of the file at
+// path, each spelled as its folder lists it.
 func (p *plan) companionsBeside(st *step, path string, planned map[string]int, dirs map[string]map[string]c.Entry) {
-	for _, comp := range c.Companions(path) {
-		if _, ok := planned[c.PathKey(comp)]; ok {
+	for _, t := range c.Travellers(path, formats.App().KindOf(path)) {
+		if _, ok := planned[c.PathKey(t)]; ok {
 			continue
 		}
-		if e, ok := p.entryIn(dirs, comp); ok && !e.Dir && !e.Link {
-			st.follow(follower{from: e.Path, size: e.Size})
+		if e, ok := p.entryIn(dirs, t); ok && !e.Dir && !e.Link {
+			st.follow(follower{from: filepath.Join(filepath.Dir(t), e.Name), size: e.Size})
 		}
 	}
 }
 
-// attachParts gives each lead of a group its parts, with their companions:
+// attachParts gives each lead of a group its parts, with their travellers:
 // the steps of those planned, and the files on disk of those that are not,
 // beside a lead the request names. A plan the owner was shown (named) takes
 // no file it left out.

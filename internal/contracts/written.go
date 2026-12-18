@@ -42,6 +42,51 @@ func Companions(path string) []string {
 	return out
 }
 
+// SourceSuffixes end the names of a picture's or a video's source files
+// after its whole name: "sea.jpg.json", as smidja downloader and
+// gallery-dl write them (ADR 0084). They are no companions: the scanner
+// lists them and internal/sources reads them.
+var SourceSuffixes = []string{".json", ".txt", ".yaml", ".yml"}
+
+// Travellers are the paths of the files that always go with the file at
+// path when the app moves, renames, copies or bins it, whatever the
+// groups say (ADR 0083 §3): its companions, and, of a picture or a video
+// (kind), its source files (SourceSuffixes). A companion has none.
+func Travellers(path string, kind MediaKind) []string {
+	out := Companions(path)
+	if len(out) == 0 || kind != KindImage && kind != KindVideo {
+		return out
+	}
+	for _, s := range SourceSuffixes {
+		out = append(out, path+s)
+	}
+	return out
+}
+
+// TravellerOf is the file a traveller's name goes with and its ending as
+// the name spells it: "a.png.xmp" is "a.png" and ".xmp", "a.png.JSON" is
+// "a.png" and ".JSON" when kindOf says a.png is a picture or a video. ok
+// false for a name that is no traveller's.
+func TravellerOf(path string, kindOf func(name string) MediaKind) (lead, suffix string, ok bool) {
+	if lead, suffix, ok := CompanionOf(path); ok {
+		return lead, suffix, true
+	}
+	key := NameKey(path)
+	if IsCompanionName(key) {
+		return "", "", false
+	}
+	for _, s := range SourceSuffixes {
+		if !strings.HasSuffix(key, s) || len(path) <= len(s) {
+			continue
+		}
+		lead := path[:len(path)-len(s)]
+		if kind := kindOf(lead); (kind == KindImage || kind == KindVideo) && !IsCompanionName(lead) {
+			return lead, path[len(lead):], true
+		}
+	}
+	return "", "", false
+}
+
 // IsCompanionName says whether a name ends as a companion's does (any
 // ".reflib.json" or ".xmp"); whether a picture is beside it is not asked.
 func IsCompanionName(name string) bool {

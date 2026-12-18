@@ -255,7 +255,9 @@
     "guide": "Guide",
     "project": "About",
     "releaseNotes": "Release notes",
-    "requirements": "System requirements"
+    "requirements": "System requirements",
+    "source": "Source code on GitHub",
+    "extensions": "Extensions on GitHub"
   },
   "chapters": [
     { "key": "Getting started", "title": "Getting started", "lead": "Installing, the first start and finding your way around." },

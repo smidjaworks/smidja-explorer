@@ -13,6 +13,8 @@
 // reads of a file and a folder (rows.go); what is marked NSFW and the
 // switch that hides it (nsfw.go); the trip to the recycle bin
 // (delete.go; LibraryService.Delete stays in internal/app, libdelete.go);
+// the files that always go with a file, its companions and source files
+// (travellers.go: TravellersOf on disk, TravellerFiles and GoingWith by row);
 // Put, Embedder, Vocabulary and MergeDue (reads.go); and the reads by
 // likeness over Held, the embeddings in memory (likeness.go).
 package base
