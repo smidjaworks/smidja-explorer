@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 460" width="1400" height="460" role="img" aria-label="In a photo the app finds the faces, reads each one as a list of numbers and compares it with the faces of person tags you switched Recognise by face on for; a close match becomes a suggestion in Review. Faces of people you have not tagged are grouped in People, where you can name them. Confirmed faces become examples.">
+<title>smidja explorer: How the app recognises a person</title>
+<style>
+.bg{fill:#ffffff}
+.node{fill:#ffffff;stroke:#34495e;stroke-width:1.3}
+.inner{fill:#ffffff}
+.ext{fill:#ffffff;stroke:#34495e;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#f3efe8;stroke:#34495e;stroke-width:1.3}
+.lip{fill:none;stroke:#34495e;stroke-width:1.3}
+.group{fill:#edf0f3;stroke:#9aa6b2;stroke-width:1}
+.edge{fill:none;stroke:#34495e;stroke-width:1.4}
+.dash{stroke:#b06a12;stroke-dasharray:6 4}
+.head{fill:#34495e}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#151515}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#34495e}
+.s{font-size:12px;fill:#5a5a5a}
+.strong{fill:#151515;font-weight:600}
+.l{font-size:12px;fill:#34495e}
+@media (prefers-color-scheme:dark){
+.bg{fill:#1a1a1a}
+.node,.inner{fill:#1a1a1a;stroke:#9fb1c3}
+.ext{fill:#1a1a1a;stroke:#9fb1c3}
+.store{fill:#2a2622;stroke:#9fb1c3}
+.lip{stroke:#9fb1c3}
+.group{fill:#1d252e;stroke:#4f6478}
+.edge{stroke:#9fb1c3}
+.dash{stroke:#f0b35a}
+.head{fill:#9fb1c3}
+text{fill:#eeeeee}
+.g{fill:#9fb1c3}
+.s{fill:#a6a6a6}
+.strong{fill:#eeeeee}
+.l{fill:#9fb1c3}
+}
+</style>
+<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="460"/>
+<rect x="20" y="20" width="1360" height="420" rx="10" class="group"/>
+<text x="36" y="42" class="g">On your computer</text>
+<text x="36" y="59" class="s">photos only, drawings are never looked at; the models run on your graphics card</text>
+
+<rect x="50" y="110" width="180" height="90" rx="8" class="ext"/>
+<text x="66" y="140" class="t">Your photo</text>
+<text x="66" y="162" class="s">in a library folder</text>
+
+<path class="edge" d="M230 155 H320" marker-end="url(#arr)"/>
+<text x="275" y="147" class="l" text-anchor="middle">the photo</text>
+
+<rect x="320" y="110" width="200" height="90" rx="8" class="node"/>
+<text x="336" y="140" class="t">Find the faces</text>
+<text x="336" y="162" class="s">the face finder model</text>
+<text x="336" y="180" class="s">a box around each face</text>
+
+<path class="edge" d="M520 155 H610" marker-end="url(#arr)"/>
+<text x="565" y="147" class="l" text-anchor="middle">each face</text>
+
+<rect x="610" y="110" width="200" height="90" rx="8" class="node"/>
+<text x="626" y="140" class="t">Read each face</text>
+<text x="626" y="162" class="s">the recogniser model</text>
+<text x="626" y="180" class="s">a face as a list of numbers</text>
+
+<path class="edge" d="M810 155 H900" marker-end="url(#arr)"/>
+<text x="855" y="147" class="l" text-anchor="middle">its numbers</text>
+
+<rect x="900" y="110" width="200" height="90" rx="8" class="node"/>
+<text x="916" y="140" class="t">Compare</text>
+<text x="916" y="162" class="s">with a person tag's faces</text>
+<text x="916" y="180" class="s">needs five clear faces</text>
+
+<path class="edge" d="M1100 155 H1190" marker-end="url(#arr)"/>
+<text x="1145" y="147" class="l" text-anchor="middle">close enough</text>
+
+<rect x="1190" y="110" width="170" height="90" rx="8" class="node"/>
+<text x="1206" y="140" class="t">Review</text>
+<text x="1206" y="162" class="s">you confirm or reject</text>
+<text x="1206" y="180" class="s">Why shows the face</text>
+
+<path class="edge" d="M710 200 V290" marker-end="url(#arr)"/>
+<text x="718" y="250" class="l">untagged faces</text>
+
+<rect x="610" y="290" width="200" height="70" rx="8" class="node"/>
+<text x="626" y="318" class="t">People</text>
+<text x="626" y="338" class="s">unknown faces, in groups</text>
+
+<path class="edge" d="M810 325 H950 V200" marker-end="url(#arr)"/>
+<text x="880" y="317" class="l" text-anchor="middle">you name a group</text>
+
+<path class="edge dash" d="M1275 200 V400 H1030 V200" marker-end="url(#arr)"/>
+<text x="1152" y="392" class="l" text-anchor="middle">confirmed faces become examples</text>
+</svg>

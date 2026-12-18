@@ -1,11 +1,14 @@
 <title>smidja explorer architecture</title>
-<meta name="claude:search" content="Ten architecture diagrams of the smidja explorer desktop app on one page: its processes and data, the UI bridge, the Wails part, background work, the worker, the classifier, tags, a file's life, the description pipeline and the dependencies. Boxes, cylinders and labelled arrows in light and dark.">
+<meta name="claude:search" content="Thirteen diagrams of the smidja explorer desktop app on one page: how it suggests tags and recognises a person in plain words, then its processes and data, the UI bridge, the Wails part, background work, the worker, the classifier, tags, a file's life, the description pipeline and the dependencies. Boxes, cylinders and labelled arrows in light and dark.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-:root{--bg:#fbfbfd;--page:#fff;--fg:#1d2330;--muted:#4d5669;--node:#fff;--line:#3b4252;--store:#eef1f7;--group:#e9eef8;--group-line:#8793ad;--link:#39507f;--accent:#b4530a}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--page:#14171d;--fg:#e7ebf3;--muted:#a6afc2;--node:#1e232c;--line:#b9c2d6;--store:#262d39;--group:#1a2030;--group-line:#56617a;--link:#9db6ea;--accent:#f0a45b;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14171d;--page:#14171d;--fg:#e7ebf3;--muted:#a6afc2;--node:#1e232c;--line:#b9c2d6;--store:#262d39;--group:#1a2030;--group-line:#56617a;--link:#9db6ea;--accent:#f0a45b;color-scheme:dark}
-body{margin:0;background:var(--page);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{--bg:#ffffff;--page:#ffffff;--fg:#151515;--muted:#5a5a5a;--node:#ffffff;--line:#151515;--store:#e6e6e6;--group:#f2f2f2;--group-line:#c4c4c4;--link:#151515;--accent:#b06a12}
+.brand{--node:#ffffff;--line:#34495e;--store:#f3efe8;--group:#edf0f3;--group-line:#9aa6b2;--link:#34495e;--accent:#b06a12}
+svg.brand .g{fill:var(--line)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand{--node:#1a1a1a;--line:#9fb1c3;--store:#2a2622;--group:#1d252e;--group-line:#4f6478;--link:#9fb1c3;--accent:#f0b35a}:root:not([data-theme="light"]){--bg:#1a1a1a;--page:#1a1a1a;--fg:#eeeeee;--muted:#a6a6a6;--node:#1a1a1a;--line:#eeeeee;--store:#2d2d2d;--group:#232323;--group-line:#474747;--link:#eeeeee;--accent:#e0a050;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1a1a;--page:#1a1a1a;--fg:#eeeeee;--muted:#a6a6a6;--node:#1a1a1a;--line:#eeeeee;--store:#2d2d2d;--group:#232323;--group-line:#474747;--link:#eeeeee;--accent:#e0a050;color-scheme:dark}
+:root[data-theme="dark"] .brand{--node:#1a1a1a;--line:#9fb1c3;--store:#2a2622;--group:#1d252e;--group-line:#4f6478;--link:#9fb1c3;--accent:#f0b35a}
+body{margin:0;background:var(--page);color:var(--fg);font-family:Geist,system-ui,"Segoe UI",sans-serif}
 main{max-width:1720px;margin:0 auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1{font-size:22px;margin:0 0 4px}
 h2{font-size:17px;margin:40px 0 0}
@@ -15,6 +18,7 @@ figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:80ch;line-
 svg{max-width:100%;height:auto;min-width:720px;display:block}
 .bg{fill:var(--bg)}
 .node{fill:var(--node);stroke:var(--line);stroke-width:1.3}
+.inner{fill:var(--node)}
 .ext{fill:var(--bg);stroke:var(--line);stroke-width:1.3;stroke-dasharray:5 4}
 .store{fill:var(--store);stroke:var(--line);stroke-width:1.3}
 .lip{fill:none;stroke:var(--line);stroke-width:1.3}
@@ -31,11 +35,128 @@ svg .l{font-size:12px;fill:var(--link)}
 </style>
 <main>
 <h1>smidja explorer</h1>
-<p class="lede">Ten views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, and where every dependency comes from. Built: phases 1 to 5 and the MCP server and command line of phase 7 (smidja.exe over the app's pipe).</p>
+<p class="lede">Two views in plain words, how the app suggests tags and how it recognises a person, for the README and the site; then eleven views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, and where every dependency comes from. Built: phases 1 to 5 and the MCP server and command line of phase 7 (smidja.exe over the app's pipe).</p>
+
+<h2>In plain words: how the app suggests tags</h2>
+<figure>
+<svg class="brand" viewBox="0 0 1400 520" role="img" aria-label="Four kinds of evidence, from beside and inside the file, from what the picture shows, from a tagged face and from your earlier answers, are weighed together into suggestions; you confirm or reject them in Review, and only confirmed tags become your tags. Your answers go back as examples.">
+<defs><marker id="arr-plain-tags" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="520"/>
+<rect x="20" y="20" width="1360" height="480" rx="10" class="group"/>
+<text x="36" y="42" class="g">On your computer</text>
+<text x="36" y="59" class="s">the models run on your graphics card; no picture is sent anywhere</text>
+
+<rect x="50" y="80" width="280" height="70" rx="8" class="node"/>
+<text x="66" y="108" class="t">Beside and inside the file</text>
+<text x="66" y="128" class="s">keywords, sidecar files, the file's name</text>
+<rect x="50" y="170" width="280" height="70" rx="8" class="node"/>
+<text x="66" y="198" class="t">What the picture shows</text>
+<text x="66" y="218" class="s">the Art tagger and the Photo tagger</text>
+<rect x="50" y="260" width="280" height="70" rx="8" class="node"/>
+<text x="66" y="288" class="t">A face you've tagged</text>
+<text x="66" y="308" class="s">person tags with Recognise by face on</text>
+<rect x="50" y="350" width="280" height="70" rx="8" class="node"/>
+<text x="66" y="378" class="t">Your earlier answers</text>
+<text x="66" y="398" class="s">confirmed tags teach the app</text>
+
+<path class="edge" d="M330 115 H360 V250"/>
+<path class="edge" d="M330 205 H360"/>
+<path class="edge" d="M330 295 H360"/>
+<path class="edge" d="M330 385 H360 V250"/>
+<path class="edge" d="M360 250 H480" marker-end="url(#arr-plain-tags)"/>
+<text x="420" y="242" class="l" text-anchor="middle">what each found</text>
+
+<rect x="480" y="205" width="240" height="90" rx="8" class="node"/>
+<text x="496" y="235" class="t">Weighed together</text>
+<text x="496" y="257" class="s">each source by how far it's trusted</text>
+<text x="496" y="275" class="s">anything unclear stays Not sure</text>
+
+<path class="edge" d="M720 250 H820" marker-end="url(#arr-plain-tags)"/>
+<text x="770" y="242" class="l" text-anchor="middle">suggestions</text>
+
+<rect x="820" y="205" width="240" height="90" rx="8" class="node"/>
+<text x="836" y="235" class="t">Review</text>
+<text x="836" y="257" class="s">you confirm or reject</text>
+<text x="836" y="275" class="s">a no is never asked again</text>
+
+<path class="edge" d="M1060 250 H1160" marker-end="url(#arr-plain-tags)"/>
+<text x="1110" y="242" class="l" text-anchor="middle">confirmed</text>
+
+<path class="store" d="M1160 212 V288 A100 12 0 0 0 1360 288 V212 A100 12 0 0 0 1160 212 Z"/>
+<path class="lip" d="M1160 212 A100 12 0 0 0 1360 212"/>
+<text x="1260" y="250" class="t" text-anchor="middle">Your tags</text>
+<text x="1260" y="270" class="s" text-anchor="middle">only what you confirmed</text>
+
+<path class="edge dash" d="M940 295 V470 H190 V420" marker-end="url(#arr-plain-tags)"/>
+<text x="565" y="462" class="l" text-anchor="middle">your answers become examples</text>
+</svg>
+<figcaption>For readers of the README and the site. Four kinds of evidence are weighed together, and the app only ever suggests: a tag becomes yours when you confirm it in Review, and a no is remembered. The dashed path is the loop: your answers become the examples the app learns from. The detail is in <i>Description pipeline</i> below.</figcaption>
+</figure>
+
+<h2>In plain words: how the app recognises a person</h2>
+<figure>
+<svg class="brand" viewBox="0 0 1400 460" role="img" aria-label="In a photo the app finds the faces, reads each one as a list of numbers and compares it with the faces of person tags you switched Recognise by face on for; a close match becomes a suggestion in Review. Faces of people you have not tagged are grouped in People, where you can name them. Confirmed faces become examples.">
+<defs><marker id="arr-plain-faces" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="460"/>
+<rect x="20" y="20" width="1360" height="420" rx="10" class="group"/>
+<text x="36" y="42" class="g">On your computer</text>
+<text x="36" y="59" class="s">photos only, drawings are never looked at; the models run on your graphics card</text>
+
+<rect x="50" y="110" width="180" height="90" rx="8" class="ext"/>
+<text x="66" y="140" class="t">Your photo</text>
+<text x="66" y="162" class="s">in a library folder</text>
+
+<path class="edge" d="M230 155 H320" marker-end="url(#arr-plain-faces)"/>
+<text x="275" y="147" class="l" text-anchor="middle">the photo</text>
+
+<rect x="320" y="110" width="200" height="90" rx="8" class="node"/>
+<text x="336" y="140" class="t">Find the faces</text>
+<text x="336" y="162" class="s">the face finder model</text>
+<text x="336" y="180" class="s">a box around each face</text>
+
+<path class="edge" d="M520 155 H610" marker-end="url(#arr-plain-faces)"/>
+<text x="565" y="147" class="l" text-anchor="middle">each face</text>
+
+<rect x="610" y="110" width="200" height="90" rx="8" class="node"/>
+<text x="626" y="140" class="t">Read each face</text>
+<text x="626" y="162" class="s">the recogniser model</text>
+<text x="626" y="180" class="s">a face as a list of numbers</text>
+
+<path class="edge" d="M810 155 H900" marker-end="url(#arr-plain-faces)"/>
+<text x="855" y="147" class="l" text-anchor="middle">its numbers</text>
+
+<rect x="900" y="110" width="200" height="90" rx="8" class="node"/>
+<text x="916" y="140" class="t">Compare</text>
+<text x="916" y="162" class="s">with a person tag's faces</text>
+<text x="916" y="180" class="s">needs five clear faces</text>
+
+<path class="edge" d="M1100 155 H1190" marker-end="url(#arr-plain-faces)"/>
+<text x="1145" y="147" class="l" text-anchor="middle">close enough</text>
+
+<rect x="1190" y="110" width="170" height="90" rx="8" class="node"/>
+<text x="1206" y="140" class="t">Review</text>
+<text x="1206" y="162" class="s">you confirm or reject</text>
+<text x="1206" y="180" class="s">Why shows the face</text>
+
+<path class="edge" d="M710 200 V290" marker-end="url(#arr-plain-faces)"/>
+<text x="718" y="250" class="l">untagged faces</text>
+
+<rect x="610" y="290" width="200" height="70" rx="8" class="node"/>
+<text x="626" y="318" class="t">People</text>
+<text x="626" y="338" class="s">unknown faces, in groups</text>
+
+<path class="edge" d="M810 325 H950 V200" marker-end="url(#arr-plain-faces)"/>
+<text x="880" y="317" class="l" text-anchor="middle">you name a group</text>
+
+<path class="edge dash" d="M1275 200 V400 H1030 V200" marker-end="url(#arr-plain-faces)"/>
+<text x="1152" y="392" class="l" text-anchor="middle">confirmed faces become examples</text>
+</svg>
+<figcaption>For readers of the README and the site. Only for person tags with Recognise by face on, and only in photos. A close match is a suggestion in Review like any other; faces nobody has tagged are grouped in People, and naming a group makes it a person tag to compare with. The detail is in <i>The face pipeline</i> below.</figcaption>
+</figure>
 
 <h2>Processes and data</h2>
 <figure>
-<svg viewBox="0 0 1700 790" role="img" aria-label="An MCP client and the command line reach the app only through smidja.exe and the app's pipe. The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
+<svg class="brand" viewBox="0 0 1700 790" role="img" aria-label="An MCP client and the command line reach the app only through smidja.exe and the app's pipe. The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
 <defs><marker id="arr-architecture" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1700" height="790"/>
 
@@ -1125,6 +1246,169 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1428" y="1010" class="l">Not alike, take out</text>
 </svg>
 <figcaption>How the classifier of phase 4 learns (ADR 0044). The embedding model is frozen: downloaded once, never trained or fine-tuned, it turns each image into one vector, about 768 numbers, kept in <code>vectors.db</code>, and each describing phrase of a category or tag into a phrase vector, which gives the tag a zero-shot rule before it has examples. The images the owner confirmed for a tag are its positives and those rejected its negatives; from their stored vectors Go fits a small rule for the tag in milliseconds on the CPU: a centroid with cosine similarity, then a linear classifier once there are enough negatives. The rule is kept in <code>library.db</code>, one per tag and embedding model. Scoring needs no model run: every stored vector is scored against each rule, so a changed rule re-scores the library in a fraction of a second. The scores are evidence of the producer <code>classifier</code>, rank 5 in the merge's trust order; the merge makes suggestions and the owner confirms or rejects them in review. The dashed path is the feedback loop: each answer is a new example, and the tag's rule is fitted again. A new embedding model re-embeds the library and refits every rule from the confirmed and rejected tags. "Find images like these" scores the library against the centroid of a selection's vectors in the same way. Below: the vectors are read into memory on the first find similar, classifier pass or group build after a rest, let go when the window has been hidden a while, and follow every write to <code>vectors.db</code>, so a file embedded later is found at once. Find similar is an exact scan of them (ADR 0047 §5), from any picture, from an image from outside the library, and from a sentence, whose vector the same model's text half makes (phase 4d, ADR 0055). The look-alike job runs after the embedder wrote vectors, held like the classifier: k-means cells, each file's 10 nearest in the 3 cells nearest it, mutual pairs at τ, groups named by their medoid, stored in <code>vectors.db</code>; Tighter and Looser move τ and group again from the stored neighbours; the owner's "Not alike" and "Take out" are kept in <code>library.db</code> and heeded (§7). Duplicates count once in a group.</figcaption>
+</figure>
+
+<h2>The face pipeline</h2>
+<figure>
+<svg viewBox="0 0 1410 740" role="img" aria-label="Every face model goes through the same three rows of steps in Go: detection, embedding and matching. A model only answers one view at a time inside the worker, and each row's steps come from its catalogue entry.">
+<defs><marker id="arr-faces" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" height="740"/>
+
+<!-- groups -->
+<rect x="270" y="20" height="160" rx="10" class="group"/>
+<text x="286" y="42" class="g">Detection</text>
+<text x="286" y="59" class="s">any detector:face · views and filters from its catalogue entry · changed steps make its work again</text>
+
+<rect x="270" y="320" height="160" rx="10" class="group"/>
+<text x="286" y="342" class="g">Embedding</text>
+<text x="286" y="359" class="s">any recogniser:face · embed views from its catalogue entry · changed steps make its work again</text>
+
+<rect x="270" y="560" height="160" rx="10" class="group"/>
+<text x="286" y="582" class="g">Matching</text>
+<text x="286" y="599" class="s">the classifier's pass, per tag recognised by face · one or several centres · the recogniser's calibration, on the scale of the examples it was measured with</text>
+
+<!-- detection nodes -->
+<rect x="290" y="80" height="80" rx="6" class="node"/>
+<text x="375" y="107" class="t" text-anchor="middle">Plan views</text>
+<text x="375" y="127" class="s" text-anchor="middle">whole · tiles</text>
+<text x="375" y="144" class="s" text-anchor="middle">turns</text>
+
+<rect x="510" y="80" height="80" rx="6" class="node"/>
+<text x="595" y="107" class="t" text-anchor="middle">Look</text>
+<text x="595" y="127" class="s" text-anchor="middle">detect, a warp</text>
+<text x="595" y="144" class="s" text-anchor="middle">one view, one call</text>
+
+<rect x="730" y="80" height="80" rx="6" class="node"/>
+<text x="815" y="107" class="t" text-anchor="middle">Join</text>
+<text x="815" y="127" class="s" text-anchor="middle">back to the picture</text>
+<text x="815" y="144" class="s" text-anchor="middle">edge cuts out · overlaps</text>
+
+<rect x="950" y="80" height="80" rx="6" class="node"/>
+<text x="1035" y="107" class="t" text-anchor="middle">Filter</text>
+<text x="1035" y="127" class="s" text-anchor="middle">score · shape</text>
+<text x="1035" y="144" class="s" text-anchor="middle">size · largest</text>
+
+<!-- embedding nodes (right to left) -->
+<rect x="950" y="380" height="80" rx="6" class="node"/>
+<text x="1035" y="407" class="t" text-anchor="middle">Align</text>
+<text x="1035" y="427" class="s" text-anchor="middle">five points</text>
+<text x="1035" y="444" class="s" text-anchor="middle">to the template</text>
+
+<rect x="730" y="380" height="80" rx="6" class="node"/>
+<text x="815" y="407" class="t" text-anchor="middle">Embed views</text>
+<text x="815" y="427" class="s" text-anchor="middle">aligned · mirrored</text>
+<text x="815" y="444" class="s" text-anchor="middle">a matrix each</text>
+
+<rect x="510" y="380" height="80" rx="6" class="node"/>
+<text x="595" y="407" class="t" text-anchor="middle">Embed</text>
+<text x="595" y="427" class="s" text-anchor="middle">embed, a warp</text>
+<text x="595" y="444" class="s" text-anchor="middle">one view, one call</text>
+
+<rect x="290" y="380" height="80" rx="6" class="node"/>
+<text x="375" y="407" class="t" text-anchor="middle">Combine</text>
+<text x="375" y="427" class="s" text-anchor="middle">mean, unit length</text>
+<text x="375" y="444" class="s" text-anchor="middle">one vector a face</text>
+
+<!-- matching nodes -->
+<rect x="290" y="620" height="80" rx="6" class="node"/>
+<text x="375" y="647" class="t" text-anchor="middle">Examples</text>
+<text x="375" y="667" class="s" text-anchor="middle">owner's answers first</text>
+<text x="375" y="684" class="s" text-anchor="middle">faces.Pick</text>
+
+<rect x="510" y="620" height="80" rx="6" class="node"/>
+<text x="595" y="647" class="t" text-anchor="middle">Fit</text>
+<text x="595" y="667" class="s" text-anchor="middle">centroid only</text>
+<text x="595" y="684" class="s" text-anchor="middle">several centres</text>
+
+<rect x="730" y="620" height="80" rx="6" class="node"/>
+<text x="815" y="647" class="t" text-anchor="middle">Score</text>
+<text x="815" y="667" class="s" text-anchor="middle">sigmoid(slope ×</text>
+<text x="815" y="684" class="s" text-anchor="middle">(cosine − half))</text>
+
+<rect x="950" y="620" height="80" rx="6" class="node"/>
+<text x="1035" y="647" class="t" text-anchor="middle">Evidence</text>
+<text x="1035" y="667" class="s" text-anchor="middle">face_match</text>
+<text x="1035" y="684" class="s" text-anchor="middle">with the face's box</text>
+
+<!-- worker, between the two model calls -->
+<rect x="460" y="225" height="50" rx="6" class="node"/>
+<text x="595" y="246" class="t" text-anchor="middle">smidja-worker.exe</text>
+<text x="595" y="264" class="s" text-anchor="middle">ONNX Runtime · a warp input</text>
+
+<!-- left column -->
+<rect x="20" y="95" height="50" rx="25" class="node"/>
+<text x="110" y="125" class="t" text-anchor="middle">Picture</text>
+
+<path class="store" d="M20 390 A90 6 0 0 1 200 390 V450 A90 6 0 0 1 20 450 Z"/>
+<path class="lip" d="M20 390 A90 6 0 0 0 200 390"/>
+<text x="110" y="418" class="s strong" text-anchor="middle">vectors.db</text>
+<text x="110" y="434" class="s" text-anchor="middle">(shared)</text>
+
+<path class="store" d="M20 630 A90 6 0 0 1 200 630 V690 A90 6 0 0 1 20 690 Z"/>
+<path class="lip" d="M20 630 A90 6 0 0 0 200 630"/>
+<text x="110" y="658" class="s strong" text-anchor="middle">library.db</text>
+<text x="110" y="674" class="s" text-anchor="middle">answers, marks</text>
+
+<!-- right column -->
+<path class="store" d="M1210 90 A90 6 0 0 1 1390 90 V150 A90 6 0 0 1 1210 150 Z"/>
+<path class="lip" d="M1210 90 A90 6 0 0 0 1390 90"/>
+<text x="1300" y="118" class="s strong" text-anchor="middle">vectors.db</text>
+<text x="1300" y="134" class="s" text-anchor="middle">(shared)</text>
+
+<rect x="1210" y="620" height="80" rx="6" class="node"/>
+<text x="1300" y="647" class="t" text-anchor="middle">Merge</text>
+<text x="1300" y="667" class="s" text-anchor="middle">rank 4, capped at 0.8</text>
+<text x="1300" y="684" class="s" text-anchor="middle">then Review</text>
+
+<!-- edges: detection -->
+<path d="M200 120 H290" class="edge" marker-end="url(#arr-faces)"/>
+<text x="245" y="112" class="l" text-anchor="middle">W × H</text>
+<path d="M460 120 H510" class="edge" marker-end="url(#arr-faces)"/>
+<text x="485" y="112" class="l" text-anchor="middle">views</text>
+<path d="M680 120 H730" class="edge" marker-end="url(#arr-faces)"/>
+<text x="705" y="112" class="l" text-anchor="middle">boxes</text>
+<path d="M900 120 H950" class="edge" marker-end="url(#arr-faces)"/>
+<text x="925" y="112" class="l" text-anchor="middle">faces</text>
+<path d="M1120 120 H1210" class="edge" marker-end="url(#arr-faces)"/>
+<text x="1165" y="112" class="l" text-anchor="middle">faces</text>
+
+<!-- edges: the model calls -->
+<path d="M595 160 V225" class="edge" marker-end="url(#arr-faces)"/>
+<text x="603" y="197" class="l">detect</text>
+<path d="M595 380 V275" class="edge" marker-end="url(#arr-faces)"/>
+<text x="603" y="302" class="l">embed</text>
+
+<!-- detection to embedding -->
+<path d="M1035 160 V380" class="edge" marker-end="url(#arr-faces)"/>
+<text x="1043" y="254" class="l">faces that count</text>
+
+<!-- edges: embedding (right to left) -->
+<path d="M950 420 H900" class="edge" marker-end="url(#arr-faces)"/>
+<text x="925" y="412" class="l" text-anchor="middle">matrix</text>
+<path d="M730 420 H680" class="edge" marker-end="url(#arr-faces)"/>
+<text x="705" y="412" class="l" text-anchor="middle">views</text>
+<path d="M510 420 H460" class="edge" marker-end="url(#arr-faces)"/>
+<text x="485" y="412" class="l" text-anchor="middle">vectors</text>
+<path d="M290 420 H200" class="edge" marker-end="url(#arr-faces)"/>
+<text x="245" y="412" class="l" text-anchor="middle">a vector</text>
+
+<!-- embedding to matching -->
+<path d="M375 460 V620" class="edge" marker-end="url(#arr-faces)"/>
+<text x="383" y="544" class="l">face vectors</text>
+
+<!-- edges: matching -->
+<path d="M200 660 H290" class="edge" marker-end="url(#arr-faces)"/>
+<text x="245" y="652" class="l" text-anchor="middle">yes, no</text>
+<path d="M460 660 H510" class="edge" marker-end="url(#arr-faces)"/>
+<text x="485" y="652" class="l" text-anchor="middle">faces</text>
+<path d="M680 660 H730" class="edge" marker-end="url(#arr-faces)"/>
+<text x="705" y="652" class="l" text-anchor="middle">rule</text>
+<path d="M900 660 H950" class="edge" marker-end="url(#arr-faces)"/>
+<text x="925" y="652" class="l" text-anchor="middle">score</text>
+<path d="M1120 660 H1210" class="edge" marker-end="url(#arr-faces)"/>
+<text x="1165" y="652" class="l" text-anchor="middle">evidence</text>
+</svg>
+<figcaption>Every face model goes through the same three rows of steps in Go: detection, embedding and matching. A model only answers one view at a time inside the worker, and each row's steps come from its catalogue entry. Step by step in <code>docs/faces.md</code>.</figcaption>
 </figure>
 
 <h2>Dependencies and build</h2>
