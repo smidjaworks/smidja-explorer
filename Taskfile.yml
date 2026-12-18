@@ -210,6 +210,13 @@ tasks:
     cmds:
       - go run ./cmd/site -out {{.BIN_DIR}}/site -serve localhost:8080
 
+  site:features:
+    summary: "Writes docs/features.md, the site's Features page as Markdown, from site/features.json and site/text/en.json; a test of internal/site fails while it is behind"
+    env:
+      GOARCH: amd64
+    cmds:
+      - go run ./cmd/site -features
+
   site:publish:
     summary: "Tests the site, builds it from the last commit and pushes it to origin's gh-pages branch, which GitHub Pages serves (docs/build.md, The site). It refuses with uncommitted changes; CLI_ARGS names another remote"
     env:

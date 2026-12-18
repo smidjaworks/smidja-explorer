@@ -422,3 +422,18 @@ func TestFeaturesHeldToThePlan(t *testing.T) {
 		}
 	}
 }
+
+// TestFeaturesMarkdownInStep holds docs/features.md to site/features.json; wails3 task site:features writes it.
+func TestFeaturesMarkdownInStep(t *testing.T) {
+	want, err := FeaturesMarkdown(sources(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(FeaturesMarkdownPath)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("%s is behind site/features.json: run wails3 task site:features", FeaturesMarkdownPath)
+	}
+}

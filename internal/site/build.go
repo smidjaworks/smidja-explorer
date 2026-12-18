@@ -15,7 +15,9 @@
 // pages use, so the guide and those pages draw the same. Its tests hold
 // the two languages, the outline and every link in step. cmd/site writes the
 // files into bin/site (wails3 task site; site:serve to look at it,
-// site:publish to put them on GitHub Pages).
+// site:publish to put them on GitHub Pages). featuresmd.go writes the Features
+// page in English as Markdown, docs/features.md (site:features), and a test
+// holds that file to features.json.
 package site
 
 import (
