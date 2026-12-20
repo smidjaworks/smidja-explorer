@@ -1,10 +1,10 @@
 # 0060: Selecting several items
 
-Status: Accepted (the owner, 2026-12-03, boards 107 to 109 with every recommendation; 2026-12-04, boards 112 and 113 with every recommendation). Built on branches `feat/multi-select` and `feat/select-picked`.
+Status: Accepted (the owner, 2026-12-03, boards 107 to 109 with every recommendation; 2026-12-04, boards 112 and 113 with every recommendation).
 
 ## Context
 
-The owner asked that every screen that holds a list picks several items the same way, and that what each screen does is listed (plan, 2026-12-03). The browse grid had the full set of keys; Duplicates answered one copy at a time, the Queue's tables picked one row, Review's Shift+click did nothing on the files. Batches and the file log are left out at the owner's word.
+The owner asked that every screen that holds a list picks several items the same way, and that what each screen does is listed. Batches and the file log are left out at the owner's word.
 
 ## Decision
 
@@ -42,9 +42,7 @@ The owner asked that every screen that holds a list picks several items the same
 | Find similar and Palette like | `selection.ts`, `similar.ts` | alone | adds or takes out | run, replaces | cursor only; stretch; as the arrow | toggles; toggles | every file | unpicks, then closes | from 1, `FilesBar`; the menu |
 | Missing | Table, `missing.ts` | alone | adds or takes out | run | alone; run; focus only | alone; toggles | every row | unpicks its own rows | always |
 
-### 4. Not yet alike
-
-Nothing. The eight differences left on 2026-12-03 were settled with board 113 (D1 to D8): the rule of §2 for the arrows and the bar, Space and Ctrl+Space in every grid of files, Ctrl and the arrows in them, the bar on the look-alikes, Find similar and Palette like (board 112) with panels kept for tags and names, Images for a tag with Review's keys and Clear, Descriptions' Ctrl+A over every row, the Queue's Escape, and one summary. The keyboard help (board 13) lists the keys by kind of list.
+The keyboard help (board 13) lists the keys by kind of list.
 
 ## Consequences
 

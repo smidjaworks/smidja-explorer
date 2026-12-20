@@ -21,7 +21,7 @@ Each steps every library file or every suggestion. With the pure-Go SQLite a row
 - **Screens read again on every event.** `tags.changed` has the UI read the vocabulary with its uses, "Tags in this view", and the tag manager when shown (`app.tsx`, `listenToChanges`); `sources.changed` reads the sites and batches; `review.count` reads the review tab's groups. A merge pass sends both once a second.
 - **Bursts make several screens wait.** Ten events in a second are ten reads of each count, each on its own connection, each reading the same rows.
 
-The Go review proposed counts kept by triggers, reads shared while they run, and an event that says whether confirmed tags changed. The owner first proposed an event bus: the store says what changed (a file added or removed, a tag's state, a review answered) and counts are kept in memory by applying it, with a periodic recount and a drift test as safety nets. After discussion the owner leans to the decision below, of which the event bus can be a later step.
+The other ways proposed (an event bus, triggers, shared reads) are under Alternatives considered.
 
 ## Decision
 
@@ -93,12 +93,12 @@ type ChangeStore interface {
 
 `internal/app/counts/counts.go`, one `Counts` on the `Core`. It is the only caller of the counting store methods it holds; services read through it.
 
-- **One held value per count**, written once with type parameters (`held[K comparable, V any]`): the value, the `Seq` its recount started after (`asOf`), whether an area it depends on was marked since, and the recount running.
+- **One held value per count**, written once with type parameters (`heldCount[K comparable, V any]`, `countheld.go`): the value, the `Seq` its recount started after (`asOf`), whether an area it depends on was marked since, and the recount running.
 - **A read returns the held value at once**, with its `asOf`. A read when nothing is held yet (the start, a new key) waits for the recount, and every read that comes meanwhile shares it: one store call however many ask.
-- **On a mark**, the counts depending on the marked areas are due. They are counted again when no mark has come for the **settle time** (200 ms), and at the latest **1 s** after the first mark of a burst, so a merge that marks every chunk still gets its counts once a second, as now.
+- **On a mark**, the counts depending on the marked areas are due. They are counted again when no mark has come for the **settle time** (200 ms), and at the latest **1 s** after the first mark of a burst, so a merge that marks every chunk still gets its counts once a second.
 - **One recount at a time.** One goroutine counts the due counts one after another, in the order of §5. A mark during a recount makes its count due again; it runs once more after the current one, never two at once. Each recount reads in one read transaction, so the parts of a count (the review's kinds, its files) are of one moment.
 - **When values change, one event.** `counts.changed` carries the new values of the small counts and says which large ones changed (§4). A recount that gives the value held sends nothing, and neither does a first value: the screens read it.
-- **The start**: when the library opens (`Counts.Start` at the shell's start; the first read starts the service when nothing did), every held count is counted once in the background, in the order of §5 (about 0.8 s on 150,000 files). The screens read as now; a read before the first value waits for it, as every read waits today. They show what they show today until it comes: the review counts are zeros (`review.ts`, `none`) and the sidebar shows no "To review"; the sites are an empty list and the sidebar shows none; the tag field has no tags yet. No placeholder is added.
+- **The start**: when the library opens (`Counts.Start` at the shell's start; the first read starts the service when nothing did), every held count is counted once in the background, in the order of §5 (about 0.8 s on 150,000 files). A read before the first value waits for it. Until it comes the screens show what they have: the review counts are zeros (`review.ts`, `none`) and the sidebar shows no "To review"; the sites are an empty list and the sidebar shows none; the tag field has no tags yet. No placeholder is added.
 - **The stop**: `Core.Stop` stops the service before the databases close; a recount running is cancelled through its context.
 - **One read transaction**: the review counts are read in one read-only transaction (`readTx` in `sqlitelib`), so their parts agree with each other and with the sequence the round started after.
 - **Values the app adds**: the review counts' `Waiting` (the names waiting for the census) is a stored setting, read at each read and each send at no cost; the census, after writing it, asks the service to send the review counts again without a recount.
@@ -127,7 +127,7 @@ type CountsChanged struct {
   - `review.count` is gone. The sidebar and the review tab take `review` from `counts.changed`; the review tab takes the counts but does not read its lists again for them: they hold still while the owner works and are read at the next answer, group, kind or find; when the count of the kind shown has grown past what it was as the list was read and has held still for 5 seconds, a banner says how many arrived, with "Show them" to read the list again (board 4), the files new to the group shown coming in as in a fresh list of its kind (a suggestion's ticked) and those the owner unticked staying unticked; and a `tags.changed` of a file shown only takes out the files that left the group; the viewer's suggestions panel reads its file again on the same.
   - `tags.changed` stays for what it names (the files' rows, the viewer, the suggestions panel, a tag filter, and "Tags in this view", which for a held view returns the held value at once and for any other is counted as before), but no longer has the UI read the vocabulary or the tag manager (except with `reset`, sent after the tag manager renamed, merged or deleted a tag: a change of names that marks no count), "Tags in this view" or the tag manager: those follow `tagUses`, `inView` and `suggested`. This is the Go review's "confirmed tags changed": the merge marks `suggestions` and `review`, never `tags`, so a merge pass never has the tag list read again.
   - `sources.changed` stays for the batches and a view across the library; the sites come in `counts.changed`, and a read of them under way when they come is not taken.
-  - `sendReviewCount` and its calls after an answer, a recheck, an undo and the merge's `Counted` go: the store's marks do their work. The census's `Counted` becomes the send without a recount of §3.
+  - Nothing sends the review counts after an answer, a recheck, an undo or a merge pass: the store's marks do that work. The census sends them without a recount (§3).
 - **The missed event check** (0019 §2) checks `counts.changed` in place of `review.count`; a gap reads the held counts again, which costs nothing.
 - **Where staleness would be seen, the screen moves its own number at once and the recount confirms it.** An answer in the review screen lowers the kind's count and the total by what it answered (the rows of a suggestion group, the items of an unsure or conflict group, one new name when every file of its group is answered); `files` waits for the recount. The answer methods of `ReviewAPI` return the write's sequence (`Counts.Answered` after the store call); `CreateTags` and `MapToNewTag` keep the tag they return, and the UI calls `ReviewAPI.Seq` after them. The service sends the review counts on the first round as of an answer even when they equal those sent last, or the screen would keep its own number until the next change; the review screen keeps its own numbers until a `counts.changed` with `asOf` at or past it, so a recount that started before the answer cannot put the old number back. The same holds for the review tab's kind counts and the sidebar's "To review" (`frontend/src/reviewcounts.ts`).
 
@@ -138,10 +138,10 @@ type CountsChanged struct {
 | 1     | Review counts                     | `files`, `suggestions`, `review`, `sites` (the new names from sites)                                                                       | one value                                      |
 | 2     | Site counts                       | `files`, `sites`                                                                                                                           | one list                                       |
 | 3     | Tag uses of the tag list          | `files`, `tags`                                                                                                                            | one map per "show hidden" (two at most)        |
-| 4     | Tags in this view                 | `files`, `tags`, `suggestions`, `review` (its Not sure items count as suggested), and `sites` or `batches` for a view of a site or a batch | one map per view, for the views read last (§7) |
+| 4     | Tags in this view                 | `files`, `tags`, `suggestions`, `review` (its Not sure items count as suggested), and `sites` or `batches` for a view of a site or a batch | one map per view, for the views read last (below) |
 | 5     | Suggested uses of the tag manager | `files`, `suggestions`                                                                                                                     | one map                                        |
 
-- **Tags in this view** is held only for views whose query reads nothing outside the areas: the whole library, a folder with or without its subfolders, a site, a batch (`heldView` in `internal/app/counts/countsview.go`: the query without its order, written out as JSON, is the key). A view with a search text, a collection or any other filter is counted at each read as now; those are narrow and cheap (8 ms for a site). It is held for the four views read last. On a mark the view read most recently is counted again at once; the others are marked stale, and their next read returns the held value and counts it again behind it.
+- **Tags in this view** is held only for views whose query reads nothing outside the areas: the whole library, a folder with or without its subfolders, a site, a batch (`heldView` in `internal/app/counts/countsview.go`: the query without its order, written out as JSON, is the key). A view with a search text, a collection or any other filter is counted at each read; those are narrow and cheap (8 ms for a site). It is held for the four views read last. On a mark the view read most recently is counted again at once; the others are marked stale, and their next read returns the held value and counts it again behind it.
 - **Not moved**: the batches of the sidebar (11 ms since board 52), the folders' file counts, the answered files of the tagger comparison (read on opening it), the Queue's job counts, and the duplicates' groups (about 250 ms, a list worked out in Go; its own change). **The whole-library listing** is not a count but a list of 150,000 IDs for one query and order; holding it is a separate decision.
 
 ### 6. Tests
@@ -161,19 +161,10 @@ On both stores (`libtest`), unless named:
   - stopping cancels a running recount and sends nothing after.
 - **The UI** (Vitest): the review screen's own number stays until an event with `asOf` at or past its answer's sequence, and an older event does not put the old number back.
 
-### 7. The way there, in small steps
-
-Each step is one change, merged on its own:
-
-1. **The marks.** `Area`, `Change`, `ChangeStore` in `contracts`; both stores tell; the tests of §6 on the stores. Nothing listens yet.
-2. **The service with the review counts.** `Counts`, `counts.changed` in place of `review.count`, the answers' sequence and the review screen's own numbers; `sendReviewCount` and the `Counted` hooks go. ADR 0019 §2 and the event list in `docs/wails.md` change with it.
-3. **Sites and the tag list.** The sidebar's sites from `counts.changed`; `tags.changed` stops reading the vocabulary for its uses.
-4. **Tags in this view and the tag manager's suggested uses.**
-
 ## Settled with the owner
 
 - A burst is counted again 200 ms after its last mark, and at the latest 1 s after its first (§3).
-- The counts move in the order of §5, in the steps of §7.
+- The counts move in the order of §5.
 - No screen shows that a count is being recounted.
 - No periodic recount: every count is counted by SQL in full, the tests of §6 catch a write that does not mark, and every count is counted afresh at each start.
 
@@ -190,5 +181,5 @@ Each step is one change, merged on its own:
 - A burst of events costs one recount of each count it touches, on one goroutine in the background, not a read per screen per event.
 - A count shown can be up to about 1.5 s old, except where the screen moved it itself.
 - Every write method of the library names the areas it changes; a new write method is not done until it is in the table of §6, as a new store method is not done until both stores have it.
-- `review.count` is replaced by `counts.changed`, which carries values; 0019 §2 ("events say what changed, not carry it") gets this as a stated exception, as `review.count` was one already.
-- The answers of `ReviewAPI` return the write's sequence; the bindings and `src/api/review.ts` change with step 2.
+- `counts.changed`, which carries values, replaces `review.count`; 0019 §2 ("events say what changed, not carry it") gets this as a stated exception, as `review.count` was one already.
+- The answers of `ReviewAPI` return the write's sequence.

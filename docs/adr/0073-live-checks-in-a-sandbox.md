@@ -1,10 +1,10 @@
 # 0073: Live checks run in a sandbox
 
-Status: Accepted (the owner, 2026-12-08). Built; the smoke check, the marketplace's check and the dead-link checker's check (M1) pass in Windows Sandbox.
+Status: Accepted (the owner, 2026-12-08).
 
 ## Context
 
-Unit tests leave some things unchecked: the built app on a real desktop, its web view, the system's dialogs, the installer. Until now a live check drove a scratch instance of the app on the owner's desktop through UI Automation, with `REFLIB_BACKGROUND=1` ([build.md](../build.md#running-the-app-on-test-folders-only)). Even then the checks switched the owner's focus. Twice the owner's typing landed in the scratch app. A system dialog the app opened appeared on the owner's screen. Because of that, a check that presses controls runs only while the owner is away. Checks may use only Invoke and Toggle, never keys, text or the mouse, so they cannot reach a table row or a file dialog.
+Unit tests leave some things unchecked: the built app on a real desktop, its web view, the system's dialogs, the installer. A live check that drives a scratch instance of the app on the owner's desktop through UI Automation, even with `REFLIB_BACKGROUND=1` ([build.md](../build.md#running-the-app-on-test-folders-only)), switches the owner's focus: the owner's typing can land in the scratch app, and a system dialog the app opens appears on the owner's screen. Such a check could run only while the owner is away, and only with Invoke and Toggle, never keys, text or the mouse, so it could not reach a table row or a file dialog.
 
 Windows Sandbox (Windows 11 Pro) is a throwaway Windows with its own desktop, keyboard and mouse. It sees only the folders it is given, and nothing it does is kept.
 

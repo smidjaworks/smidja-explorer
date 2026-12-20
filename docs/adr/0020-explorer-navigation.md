@@ -1,6 +1,6 @@
 # 0020: The app is a file explorer; library folders get the full pipeline
 
-Status: Accepted; built in phases 1a and 1b
+Status: Accepted
 
 ## Context
 
@@ -63,11 +63,10 @@ One code path: a folder is listed into the same tables, and a flag decides wheth
 
 New folder, rename, move, copy, delete to the recycle bin, cut, copy and paste, dragging between folders in the app. A move or rename in the app keeps tags and sources, updated in the same step.
 
-Not done: shell context menu or extensions ("open in Explorer" covers it), network browser, archives as folders, properties dialog, dragging files out. Copy and paste with Explorer needs custom Windows code and is left for later.
+Not done: shell context menu or extensions ("open in Explorer" covers it), network browser, archives as folders, properties dialog, dragging files out. Copy and paste with Explorer goes through Windows code of our own ([0002](0002-go-wails-preact.md)).
 
 ## Consequences
 
-- Phase 1 is split: navigation and the expanded view of library folders are 1a; the walk on demand, pruning, system icons and file operations other than delete are 1b ([plan](../plan.md#done)).
 - The scanner is a lister for one folder and a walker for a subtree.
 - A grid cell has three forms: folder, media, other file.
 - Models run only on library folders or on request ([0016](0016-privacy-local-and-remote-producers.md)).

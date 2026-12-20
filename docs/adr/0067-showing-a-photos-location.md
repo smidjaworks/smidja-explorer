@@ -1,15 +1,15 @@
 # 0067: Showing a photo's location
 
-Status: Accepted (by recommendation: the owner asked for it on 2026-12-05 and to go with the recommendations). Built on branch `feat/photo-location`, [board 149](../../design/canvas/project/UiPhotoLocation.dc.html). There is no "Open in maps": the owner chose not to have it (section 6).
+Status: Accepted (by recommendation: the owner asked for it on 2026-12-05 and to go with the recommendations). [Board 149](../../design/canvas/project/UiPhotoLocation.dc.html). There is no "Open in maps": the owner chose not to have it (section 6).
 
 ## Context
 
 The owner, 2026-12-05: "some raw photos tend to have also location in the metadata, if an image is marked as photo we should show the location".
 
-The place was already read, and hard to see:
+The place is read already, and without this part hard to see:
 
 - The worker's probe hands over every EXIF field of a picture, the GPS IFD's with the rest, and the XMP packet and the IPTC block whole ([protocol](../design/protocol.md), `thumbnail`). A raw file's own GPS IFD is read by the stand-in adapter ([0056](0056-stand-in-images-for-more-formats.md)). All of it is kept as the file's `embedded_metadata` evidence.
-- `internal/metadata` made one field of it, Location, the last row of Camera (EXIF) inside the panel's Metadata part, which is folded at first: two signed numbers. The altitude, XMP's position and the names a photo program writes (city, country) were shown only among Other fields under their raw names.
+- `internal/metadata` makes one field of it, Location, the last row of Camera (EXIF) inside the panel's Metadata part, which is folded at first. The altitude, XMP's position and the names a photo program writes (city, country) are otherwise only among Other fields under their raw names.
 
 A location is also the most private thing a picture carries: where the owner lives, works and travels.
 
@@ -39,13 +39,13 @@ Only the rows the file gives, in one PropertyList:
 
 Folded, the part says the nearest name and the country ("Paris, France"), or the coordinates. Its one control, **Copy coordinates**, puts plain degrees on the clipboard (`48.85831, 2.29450`), the form maps and other programs take, the same in every language; it is there only with a position.
 
-A position is written one way everywhere: Metadata › Camera's Location, two signed numbers before, is written with its sides too.
+A position is written one way everywhere: Metadata › Camera's Location is written with its sides too.
 
 ### 3. Read in Go, from what is stored
 
 `metadata.Read` gives a `Place` beside the parts (`internal/metadata/place.go`); the fields it is read from stay in the parts and among the other fields. Degrees, minutes and seconds as rationals with their references become signed degrees; XMP's `48,51.4983N` and `48,51,29.9N` are read, and a lone signed number. **No position** is: a latitude past 90 or a longitude past 180, a part that is negative, not a number, or over zero; one of the two missing; and 0, 0, which a camera without a fix writes. An altitude is read between 5,000 m below and 30,000 m above; reference 1 (libexif's "Sea level reference") is below sea level; an altitude without a position is not shown. Held by table tests and a fuzz test (`FuzzPlace`).
 
-**No change to the protocol or the schema**: the probe already hands over and stores all of it. **Files probed before need no new probe**, with one exception: a raw file's `GPSAltitudeRef` was not read by the stand-in adapter, so a raw taken below sea level would show its depth as a height. The raw adapter reads it now, in libexif's two words so the field reads as a JPEG's, and its version is 4: raw files are read again once by the sweep of 0056.
+**No change to the protocol or the schema**: the probe hands over and stores all of it. The raw stand-in adapter reads a raw file's `GPSAltitudeRef` too, in libexif's two words so the field reads as a JPEG's; without it a raw taken below sea level would show its depth as a height.
 
 ### 4. Nothing is looked up, nothing is sent
 
@@ -53,11 +53,10 @@ The part reads the library. There is no map and no tiles, no name is found for a
 
 ### 5. What programs outside the window get
 
-Less than before this change:
 
-- **An assistant is never told a picture's position.** MCP's `get_file` with the part `metadata` ([0028](0028-command-line-and-mcp-server.md), [0062](0062-the-public-json-shape.md)) gives the viewer panel's parts without Camera's `location`; a part left empty by that is left out. Before this change it was in them. The altitude, the names, `Place` and `Photo` never reached an assistant and do not now.
-- **`smidja info`**, the owner's own command, gives the parts whole, the position among them, as before. `internal/shape` is unchanged, its version 1.
-- **The export and the metadata files beside the pictures** ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4, [0061](0061-sequences-and-metadata-files.md) §5) carry no embedded metadata, before or after.
+- **An assistant is never told a picture's position.** MCP's `get_file` with the part `metadata` ([0028](0028-command-line-and-mcp-server.md), [0062](0062-the-public-json-shape.md)) gives the viewer panel's parts without Camera's `location`; a part left empty by that is left out. The altitude, the names, `Place` and `Photo` never reach an assistant.
+- **`smidja info`**, the owner's own command, gives the parts whole, the position among them. `internal/shape` is unchanged by it.
+- **The export and the metadata files beside the pictures** ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4, [0061](0061-sequences-and-metadata-files.md) §5) carry no embedded metadata.
 - **The describing models** ([0016](0016-privacy-local-and-remote-producers.md)) get the picture, not its metadata.
 
 ### 6. Not built
@@ -69,7 +68,6 @@ Less than before this change:
 
 - A photo's place is on the panel without unfolding Metadata and Other fields; drawings and screenshots, where a position is noise, get nothing new.
 - One more part in Settings › Viewer, shown only on some files, as Sequence is.
-- Raw files are probed again once (their thumbnails made again), for the altitude's reference.
 - A picture nobody has scored or confirmed as a photo, in a library without the embedder, shows its position only in Metadata as before, until photo is confirmed on it or its folder is set to always.
 
 ## Alternatives rejected

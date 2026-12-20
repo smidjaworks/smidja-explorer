@@ -10,7 +10,7 @@ Tagging runs on this machine and calls no web services. Lookup by image (SauceNA
 
 **The app never sends an image, or a hash of one, to a service to identify it.** There is no `ReverseLookup`, no "booru lookup" producer and no lookup job.
 
-**The app does not download from sites either.** gallery-dl was planned as an option (paste a post address, fetch a post's details); the owner dropped it on 2026-12-01. There is no Downloader section in Settings, no paste-an-address capture and no enrich job.
+**The app does not download from sites either**, gallery-dl included: there is no Downloader section in Settings, no paste-an-address capture and no enrich job.
 
 The same kind of information comes from local sources or the owner:
 
@@ -29,4 +29,4 @@ Rejected: the MD5 lookup as a button (one rule without exception is easier to tr
 - MD5 is still computed, for exact duplicates and file names that are a hash.
 - Trust rank 2 of [0012](0012-evidence-and-merge-pipeline.md) is the source post as sidecar files give it.
 - No code for gallery-dl is kept: no fetcher contract, downloader settings, capture jobs or capture API. The producer `source_post` stays reserved for a source post; nothing writes it.
-- Nothing in the plan sends data out; the privacy rules of [0016](0016-privacy-local-and-remote-producers.md) wait for a remote producer.
+- Nothing sends an image out; the privacy rules of [0016](0016-privacy-local-and-remote-producers.md) hold for MCP and wait for any other remote producer.

@@ -1,12 +1,12 @@
 # 0083: File groups: several files shown and handled as one
 
-Status: Accepted (asked for by the owner on 2026-12-16: "this should be generic, not just for videos; videos are one of the adapters"; boards 257 and 258 agreed 2026-12-17). All of it is built.
+Status: Accepted (asked for by the owner on 2026-12-16: "this should be generic, not just for videos; videos are one of the adapters"; boards 257 and 258 agreed 2026-12-17).
 
 ## Context
 
 Some files only make sense together: a video and its subtitles, a raw photo and its JPEG, a picture and its sidecar. The owner wants them shown as one file, found by adapters or put together by hand.
 
-Two parts of this exist, each for one case:
+Two mechanisms cover one case each:
 
 - **Companions** (`contracts.Companions`): the `.reflib.json` and `.xmp` of a picture go with it on move, copy, rename and delete. The link is a fixed suffix after the whole name, so `film.mp4` and `film.en.srt` do not fit it.
 - **Sequences** ([0061](0061-sequences-and-metadata-files.md)): several pictures shown as one tile by `Query.FoldSequences`. The steps are equals in an order, and each stays its own file when moved.
@@ -99,5 +99,5 @@ It reads no file, so the same code serves the library, a folder outside it and a
 
 ## Consequences
 
-- Every place that lists, counts or moves files is touched, so the risky part is the file operations; those come first, with no change on screen.
+- Every place that lists, counts or moves files knows the groups, so the file operations carry the risk; they are held by the travellers' and the groups' tests.
 - An extension could be an adapter later, through a hook.

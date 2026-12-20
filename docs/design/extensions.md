@@ -428,7 +428,7 @@ While an action waits, its control shows the system's busy state; the rest of th
 
 ## 10. Image, chart and canvas
 
-Three levels of custom visuals, safest first. The frame around each (its title, the loading, the error) is the app's. `image` and `chart` are built (stage 5 of [the plan](extensions-implementation.md#stages-5-to-9)); `canvas` is not yet (stage 6): the app checks its block in Go and draws it as "needs a newer smidja explorer".
+Three levels of custom visuals, safest first. The frame around each (its title, the loading, the error) is the app's. All three are built (stages 5 and 6 of [the plan](extensions-implementation.md#stage-5-pictures)); the canvas is not yet run in the app with the samples (M5, [Open](extensions-implementation.md#open)).
 
 ### 10.1 `image`
 
@@ -476,7 +476,7 @@ The escape hatch for interactive visuals (a timer, drawing, a comparison, live z
 
 A component never calls the internet itself: its requests would leave no record, and most services refuse an opaque origin anyway. It asks its tool (`tool`), which may call any service.
 
-As built (stage 6): a reply's `error` is one code, `denied`, `not_found`, `limit`, `invalid`, `failed` or `cancelled`; a message with a key its shape does not name does nothing; `'self'` in the policy is written out as the component's own folder address; a canvas's `src` is always the app's (a tool's own is dropped); a component is served only while a view the app keeps shows it and its extension may be called; a write through the bridge names only the files the place was given; a file is handed only if the app shows it to the owner now, inside the extension's folders and past the never-send rules, and is recorded in Sent; a component that loads another page is taken away; a component's action carries the view's ticks as a button's press does; an inline canvas (of an extension added by address) calls its own tool with no `component` in the request; a component's toast comes at most every 2 seconds and 5 a minute, the rest dropped, never queued; `open` needs the owner's activation: the page's transient user activation (a click or key in the frame activates the page above it too) while the frame holds the focus. The places' limits are 2,000 px in a tab and 720 elsewhere (board 199). What is open is in [the plan](extensions-implementation.md#stage-6-as-built-2026-12-13).
+As built (stage 6): a reply's `error` is one code, `denied`, `not_found`, `limit`, `invalid`, `failed` or `cancelled`; a message with a key its shape does not name does nothing; `'self'` in the policy is written out as the component's own folder address; a canvas's `src` is always the app's (a tool's own is dropped); a component is served only while a view the app keeps shows it and its extension may be called; a write through the bridge names only the files the place was given; a file is handed only if the app shows it to the owner now, inside the extension's folders and past the never-send rules, and is recorded in Sent; a component that loads another page is taken away; a component's action carries the view's ticks as a button's press does; an inline canvas (of an extension added by address) calls its own tool with no `component` in the request; a component's toast comes at most every 2 seconds and 5 a minute, the rest dropped, never queued; `open` needs the owner's activation: the page's transient user activation (a click or key in the frame activates the page above it too) while the frame holds the focus. The places' limits are 2,000 px in a tab and 720 elsewhere (board 199). What is open is in [the plan](extensions-implementation.md#stage-6-the-canvas).
 
 ## 11. Results and the pipeline
 
@@ -542,7 +542,7 @@ The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `
 | Component | Package | Holds | Reuses |
 |---|---|---|---|
 | Types and rules | `internal/extensions` (pure; depguard `extensions-pure`) | The schema embedded and the validation through it; the manifest (parse, the checks a schema cannot make, fuzzed), the `locales` and `%key%` resolved, the icon's picture checked, the envelope, the claims, the permissions, the grant and what each lets the app send | `capabilities.Parse`'s style; `internal/shape` |
-| Packages | `internal/extensions/pack` (pure, the same rule) | A `.smidja-extension` read and checked as the family's container (paths, a part ending in a dot or a space, links, case twins, limits, the list, every hash, the Ed25519 signature), its manifests checked, the verdict with the shared vectors' reason codes; ported from smidja-marketplace's `internal/container` | — |
+| Packages | `internal/extensions/pack` (pure, the same rule) | A `.smidja-extension` read and checked as the family's container (paths, a part ending in a dot or a space, links, case twins, limits, the list, every hash, the Ed25519 signature), its manifests checked, the verdict with the shared vectors' reason codes; ported from smidja-marketplace's `smidja-marketplace-core/container` | — |
 | Runtimes | `internal/extensions/runtime` (the table, pure) and `contracts.Platform` (finding a program, reading its version, the job object) | The table of runtimes: their programs, version commands and pattern, download pages, how each starts; `requires` compared; `needs.programs` found | `program.File`; `contracts.Programs` (`StartInJob`) |
 | Blocks | `internal/extensions/blocks` (pure) | A view parsed and checked: types, limits, refs and tag names (through funcs), the Markdown subset, images sniffed, hotspots in bounds | `tagkey` |
 | Client | `internal/extensions/call` | The HTTP client: loopback checked per call, limits, timeouts, retries, headers; depguard `extensions-requests`: under `internal/extensions` and the feature, `net/http` only here and in `exttest` | — |
@@ -568,7 +568,7 @@ Frontend:
 | Blocks | `frontend/src/ui/blocks/` | One component per block, typed from the schema (`schema.gen.ts`, generated), with tests; the form's state |
 | Places | `extensionplace.ts` (the round trip), `extensionshown.ts`, `extensiondialog.ts`; `views/ViewerExtensions.tsx`, `ExtensionShownFrame.tsx`, `ExtensionTab.tsx` (the tab kind `extension` in `tabs.ts`), `ExtensionDialog.tsx`, `ExtensionSettingsPlace.tsx` | |
 | Settings | `views/Extensions.tsx`, `ExtensionPage.tsx`, `ExtensionDialogs.tsx`, `ExtensionVersions.tsx`, `ExtensionActivity.tsx`, `ExtensionScope.tsx`, `ExtensionBackground.tsx` | The list, Add (folder, file, address), the review, the page: permissions and scope, the background line, Activity and Check, the version |
-| Canvas host (stage 6) | `frontend/src/ui/blocks/CanvasFrame.tsx` | The iframe, the bridge, the checks |
+| Canvas host (stage 6) | `frontend/src/ui/CanvasFrame.tsx` (the frame), `ui/blocks/CanvasBlock.tsx` (the iframe), `ui/blocks/bridge.ts` (the bridge's checks), `extensioncanvas.ts` | The iframe, the bridge, the checks |
 | Text | `frontend/src/i18n`, `views/extensionText.ts` | The app's own words in English and Czech |
 
 ## 16. Interface and design
@@ -589,7 +589,7 @@ Drawn and agreed in Claude Design before the code (2026-12-09). The design syste
 | Stores | `libtest` on SQLite and in memory; `changes.go` |
 | Frontend | Vitest: each block (keyboard, labels), the form's checks, the action round trip, the canvas bridge (source checked, unknown messages ignored) |
 | Conformance for authors | `smidja extension check <folder>|<address>` (`extension.check`, `smidja` only): a folder's manifest through the checks, an address through `internal/extensions/conform` (the handshake, each hook point the manifest names with generated data, a bad request, an unknown hook point, the key, a retry, events, views against the schema) |
-| Live check (not built) | `REFLIB_DATA`, `REFLIB_PLACES` on generated folders, `REFLIB_BACKGROUND=1`; the dead-link checker against `cmd/fakesites`; Find source on a file, the claim in the viewer, the line in Sent (UI Automation, no system dialogs) |
+| Live checks | In Windows Sandbox on generated folders ([build.md](../build.md#live-checks-in-a-sandbox)): `m1` the dead-link checker against `cmd/fakesites`; `m2` commands and events; `m3` the places, Find source and the dialog's round trip; `frame` the canvas kept closed; `market` the marketplace's sources; `drawn` `file.preview` |
 
 ## 18. Examples
 
@@ -664,7 +664,7 @@ Better built into the app than as extensions: reading AI images' embedded parame
 
 ## 20. Phases and sizes
 
-The phases first planned here were replaced by the stages and milestones of [extensions-implementation.md](extensions-implementation.md), which records each step as built and what is left: stages 0 to 4 (the foundations, the feature, commands and events, blocks and places) and stage 10 (the marketplace) and stage 5 (pictures) are built; stages 6 to 9 (the canvas, the kits, `uv`, profile 2) are not started.
+The phases first planned here were replaced by the stages and milestones of [extensions-implementation.md](extensions-implementation.md), which notes what was built where it differs from this design, and what is left: stages 0 to 6 (the foundations, the feature, commands and events, blocks and places, pictures, the canvas), stage 10 (the marketplace) and `file.preview` of profile 2 are built; the kits, `uv` and the rest of profile 2 (stages 7 to 9) are not started.
 
 ## 21. Decisions left to the owner
 

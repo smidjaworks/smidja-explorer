@@ -4,11 +4,11 @@ Status: Accepted. Drawn on board 6 of the design canvas ("Queue: every kind of b
 
 ## Context
 
-Until now the Queue showed the thumbnail backlog alone: `jobs.progress` carried one `JobStatus`, sent by the backlog itself, and the other background work (scans, sources, hashing, the models, the classifier, the merge, the census, the look-alike groups, the search index, the clean-up, the library check, the pruning) said nothing there, or only on its own screen. The owner could not see why a line did not move, what had just finished, or when it last ran.
+Without one place for it, the Queue would show the thumbnail backlog alone, and the other background work (scans, sources, hashing, the models, the classifier, the merge, the census, the look-alike groups, the search index, the clean-up, the library check, the pruning) would say nothing there, or only on its own screen. The owner could not see why a line did not move, what had just finished, or when it last ran.
 
 ## Decision
 
-**Every kind of background work reports to one small board in `internal/app` (`JobBoard`), through a line of its own (`JobLine`); the board makes the Queue's lines, `jobs.progress` and Recent activity.**
+**Every kind of background work reports to one small board (`job.JobBoard`, `internal/app/job`), through a line of its own (`JobLine`); the board makes the Queue's lines, `jobs.progress` and Recent activity.**
 
 - **Lines.** The board has a line for every kind, always, in the order of the Queue (`api.JobStatus`'s constants in `internal/api/jobs.go`): scan, thumbnail, sources, hash, palette, one describe line per model that holds a role (with its model and role), then a description model's match and resolve lines, classify, caption_match, merge, census, lookalike, sequences, search, cleanup, copy, check, prune. Export, import, the metadata files, each model's download, a copy or move and the comparison of the taggers (held as heavy work) have a line only while they run. The kinds and states are `api.JobStatus`'s constants.
 - **What a job says.** A job starts a pass when it has work, counts what it did (`Done` of `Total`, 0 when the total is not known without a scan), says what it does now when it has it at hand (the folder listed, the batch, the tags being fitted; nothing is read from disk for it), what is due (`Pending`), what is to be read again later (`Later`), and ends the pass as done, stopped or failed. A job that waits says for what: `more_tags`, `quiet`, `watching`, or `waits:<kind>`. The thumbnails and the describe lines are read from the job queue when the board sends them; `Failed` comes from the queue's failed jobs (thumbnails, and each model's describe jobs). The merge's due files are counted by `CountMergeDue` at the start of each pass.

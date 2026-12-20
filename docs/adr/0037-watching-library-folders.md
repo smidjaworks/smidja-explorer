@@ -1,6 +1,6 @@
 # 0037: Watching library folders
 
-Status: Accepted; built on Windows. Adds to [0011](0011-windows-first-portable.md), [0020](0020-explorer-navigation.md) and [0025](0025-library-folder-rules-and-exclusions.md).
+Status: Accepted. Adds to [0011](0011-windows-first-portable.md), [0020](0020-explorer-navigation.md) and [0025](0025-library-folder-rules-and-exclusions.md).
 
 ## Context
 
@@ -13,8 +13,8 @@ Library folders are walked when added and at every start ([0025](0025-library-fo
 | File                       | System             | How                                                                                                                               |
 |----------------------------|--------------------|-----------------------------------------------------------------------------------------------------------------------------------|
 | `windows/watch_windows.go` | Windows            | `ReadDirectoryChangesW` with the subtree flag (or without, for the flag), one handle per folder, overlapped reads, a 64 KB buffer |
-| a Linux package's, later   | Linux              | `inotify`, one watch per folder, added as folders appear; the watch limit may need raising (`fanotify` is the alternative)        |
-| `other.go`                 | Every other system | `ErrWatchNotSupported`: the app relies on its walks                                                                               |
+| `linux/`, later            | Linux              | `inotify`, one watch per folder, added as folders appear; the watch limit may need raising (`fanotify` is the alternative)        |
+| `fallback.go`              | Every other system | `ErrWatchNotSupported`: the app relies on its walks (Linux too, until its watch is built)                                         |
 | `platformtest/`            | Tests              | Changes are played by hand                                                                                                        |
 
 **A watch reports which folder changed, not what happened to which file.** `FolderChange` names a folder whose entries changed, a folder that appeared (`New`: walk it whole), dropped changes (`Lost`: walk the root again), or the end of the watch (`Ended`: the root went away). The app lists the folder again with the existing scanner, so renames, moves and overwrites need no logic of their own.

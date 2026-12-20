@@ -5,7 +5,7 @@
 // manifests, and gives the verdict with the reason codes of the family's
 // shared package vectors (smidja-extensions, testdata/packages), so the app
 // and smidja-marketplace never disagree on a package. The container's code
-// is ported from smidja-marketplace's internal/container (both MIT).
+// is ported from smidja-marketplace's smidja-marketplace-core/container (both MIT).
 //
 // It is pure: bytes in, a verdict out, and a folder's files out as a
 // package (Build, for smidja extension pack); unpacking into the data folder

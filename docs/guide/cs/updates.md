@@ -6,7 +6,7 @@ lead: Aplikace hledá novější verzi, když o to požádáte, nebo jednou denn
 version: 0.1.0
 minutes: 3
 screens: [board 120]
-translatedFrom: ee24ec4394ca8c206ec6bf3627958d8385b2f95e78de7da68085bd3ac69d621b
+translatedFrom: 92acb2c588b5b5621c39910d1813f0db9e80aa77a786631b008711ca9a10cb04
 ---
 
 # Aktualizace aplikace
@@ -15,8 +15,8 @@ Nové verze aplikace vycházejí na GitHubu. Aplikace se GitHubu ptá jen na vyd
 
 ## Zkontrolujte aktualizace
 
-1. Otevřete **Nastavení** a zvolte **O aplikaci a diagnostika**.
-2. V části **Aktualizace** stiskněte **Zkontrolovat aktualizace**.
+1. Otevřete **Nastavení** a zvolte **Aktualizace**.
+2. Stiskněte **Zkontrolovat aktualizace**.
 
 Řádek vedle čísla verze řekne, co aplikace našla, například **K dispozici je verze 0.2.0.**, nebo že už máte nejnovější verzi.
 

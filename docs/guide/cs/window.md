@@ -6,7 +6,7 @@ lead: Části okna, od řady karet nahoře po stavový řádek dole, kde najdete
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 33, 110, 138, 180]
-translatedFrom: 50dde4b8f480da69d2fd1a89471bde86f5ef9c4fe02799f7c2d81409de29641a
+translatedFrom: 3d4d418b0cd51fad9cbd3a03a13ec139a3f491d09afe57cc5c44c74af160e778
 ---
 
 # Orientace v aplikaci
@@ -28,7 +28,7 @@ Pod kartami je panel nástrojů, který pracuje s otevřenou složkou:
 - **Zpět**, **Vpřed** a **O složku výš**, pak cesta ke složce. Kliknutím na cestu můžete napsat jinou.
 - Pole hledání, **Hledat v názvech, štítcích a textu**, na jeho konci **Tato složka** nebo **S podsložkami** a za ním hledání podle obrázku, barvy a velikosti.
 - **Řadit podle**, **Filtr**, **Zobrazení**, **Možnosti zobrazení** a **Dlaždice**, které určují, jak se soubory zobrazují. **Další akce** nabízí **Nová složka** a **Importovat složku…**.
-- Na konci **Nastavení**.
+- Na konci **Nastavení** a **Nápověda**.
 
 ## Oddíly postranního panelu
 
@@ -66,7 +66,7 @@ Když na ikonu najedete ukazatelem myši, uvidíte týž stavový řádek. <kbd>
 
 ## Nápověda a klávesy
 
-Stiskněte kdekoli <kbd>?</kbd> nebo <kbd>F1</kbd> a uvidíte všechny klávesové zkratky, na které aplikace reaguje, zobrazené nad obrazovkou, na které jste. Do pole **Najít klávesovou zkratku** napište, co chcete udělat, nebo klávesu. <kbd>Esc</kbd> nápovědu zavře. Tentýž seznam otevře **Klávesové zkratky** na konci nabídky **Nástroje**.
+**Nápověda** na konci panelu nástrojů nabízí **Uživatelská příručka**, **Klávesové zkratky**, **Co je nového v této verzi** a **O aplikaci a diagnostika**. <kbd>F1</kbd> kdekoli otevře příručku u článku k obrazovce, na které jste. <kbd>?</kbd> ukáže nad obrazovkou, na které jste, všechny klávesové zkratky, na které aplikace reaguje; viz [Klávesové zkratky](keyboard.md).
 
 Když najedete ukazatelem myši na tlačítko, uvidíte, co dělá, a jeho klávesovou zkratku.
 
@@ -74,7 +74,8 @@ Když najedete ukazatelem myši na tlačítko, uvidíte, co dělá, a jeho kláv
 Ctrl T: Nová karta
 Ctrl W: Zavřít kartu
 Ctrl Tab: Další karta
-F1: Klávesnice
+F1: Článek k obrazovce, na které jste byli
+?: Klávesnice
 ```
 
 ## Related

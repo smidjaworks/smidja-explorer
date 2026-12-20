@@ -40,13 +40,13 @@ How the user guide is written, illustrated and kept in two languages. The guide'
 - **The window at 1,440 by 900, the Paper theme, at 100%**, cropped to the part that matters; a picture of a whole window only for Finding your way around.
 - **Marks**: numbered in the order the text names them, at most five, said in the caption ("1 The suggestions… 2 The steps…").
 - **Alt text**: what the picture shows, in a sentence.
-- **One set per language**: `docs/guide/img/en/`, `docs/guide/img/cs/`, the same file names, each with the app in that language; made again by one script when a screen changes (a later change, with the guide's build).
+- **One set per language**: `docs/guide/img/en/`, `docs/guide/img/cs/`, the same file names, each with the app in that language; taken again by hand when a screen changes.
 - PNG, no shadow or frame of its own: the Figure draws the frame.
 
 ## English and Czech in step
 
 - **Every article in both languages**, the same file name, id, sections in the same order and pictures. English is written first; Czech is translated from it with the glossary (`frontend/src/i18n/cs-glossary.md`), not word for word: a Czech sentence may be ordered differently, but says the same.
 - **`translatedFrom`** in the Czech header is the SHA-256 of the English article's body it was translated from. When the English changes, the Czech is out of step until it is translated again and its `translatedFrom` brought up to date.
-- **A test holds them in step** (with the guide's build, later): every article in both languages; the same `h2` count; `translatedFrom` matching the English; every bold phrase found among the values of that language's catalogue (`en.ts`, `cs.ts`; `frontend/src/i18n/guidewords.test.ts`); every key name known; every picture present in both; every id the app links to (F1, Learn more) is an article. A release never ships one language behind the other.
+- **Tests hold them in step** (`internal/site`, `internal/app/feature/guidetab`, `frontend/src/i18n/guidewords.test.ts`): every article in both languages; the same `h2` count; `translatedFrom` matching the English; every bold phrase found among the values of that language's catalogue (`en.ts`, `cs.ts`); every key name known; every picture present in both; every id the app links to (F1, Learn more) is an article. A release never ships one language behind the other.
 - **A change to the app's words** that the guide names fails that test until the guide follows, in the same change.
 - **The site** builds from the same files; nothing in the guide is written twice.

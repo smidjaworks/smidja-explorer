@@ -8,7 +8,7 @@ Embeddings of 150,000 images take 110 to 230 MB and are rewritten when the model
 
 ## Decision
 
-The images' embeddings live in a third SQLite file, `vectors.db`, in the data folder; the descriptions' (phase 5, [0059](0059-model-contracts-and-search-by-meaning.md) §4) in a fourth, `textvectors.db`, of the same schema and store.
+The images' embeddings live in a third SQLite file, `vectors.db`, in the data folder; the descriptions' ([0059](0059-model-contracts-and-search-by-meaning.md) §4) in a fourth, `textvectors.db`, of the same schema and store.
 
 | File             | Holds                                                 | Can be made again                          | Backed up |
 |------------------|-------------------------------------------------------|--------------------------------------------|-----------|
@@ -37,4 +37,3 @@ Rejected: `library.db` (backups carry what can be remade; a model change churns 
 - The backup is smaller and does not change when a model does.
 - Deleting `vectors.db` by hand is safe and forces a full re-embed.
 - Four files to open, move, measure and show in diagnostics.
-- Embeddings fill the file from phase 4.

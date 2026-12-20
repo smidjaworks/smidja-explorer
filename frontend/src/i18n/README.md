@@ -48,5 +48,5 @@ A text that names a thing of Windows's (Explorer, the recycle bin, `C:\`, `.exe`
 1. Write `<code>.ts` beside `en.ts`, as `cs.ts` is written: `export const cs = defineLanguage({ ... })`, with every key of `en.ts`, a sentence where English has one, and plural forms where English has them (with the forms the language needs: `one`, `few`, `many`, `other`). A missing or extra key, an unknown value name or a value English names left out fails the type check.
 2. In `language.ts`, add the code to `Language` and `languages`.
 3. In `index.ts`, add it to `catalogues`; the type check fails until it is there.
-4. Add `settings.language.choice.<code>` (the language named in itself) and `settings.language.chosen.<code>`, and the Go side's choice in `internal/api/language.go` and `internal/app/language.go`.
+4. Add `settings.language.choice.<code>` (the language named in itself) and `settings.language.chosen.<code>`, and the Go side's choice in `internal/api/language.go` and `internal/app/feature/datafolder/language.go`.
 5. Check every screen in the new language: text may grow by 40 % ([ADR 0030](../../../docs/adr/0030-interface-languages.md)).

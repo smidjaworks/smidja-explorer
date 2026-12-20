@@ -1,12 +1,12 @@
 # 0068: Animated previews of GIF and WebP in the grid
 
-Status: Accepted (by recommendation: the owner asked for it on 2026-12-05 and goes with the recommendations). Built on branch `feat/animated-thumbnails`, [board 150](../../design/canvas/project/UiAnimatedTiles.dc.html). Reverses "Not doing: animated thumbnails" of the [plan](../plan.md) and closes the open point of [worker.md](../worker.md).
+Status: Accepted (by recommendation: the owner asked for it on 2026-12-05 and goes with the recommendations). [Board 150](../../design/canvas/project/UiAnimatedTiles.dc.html).
 
 ## Context
 
 The owner, 2026-12-05: "we should support previews of GIFs and Webp Animations as thumbnails".
 
-A GIF or an animated WebP plays in the viewer, which draws the file itself. In the grid it was a still like any picture: its thumbnail is the first frame, and nothing on the tile said the file moves. A library of references holds many short loops (a turn-around, a walk cycle, a brush stroke), and which one a tile is shows only when it plays.
+A GIF or an animated WebP plays in the viewer, which draws the file itself. In the grid its thumbnail is the first frame, a still like any picture, and nothing on the tile would say the file moves. A library of references holds many short loops (a turn-around, a walk cycle, a brush stroke), and which one a tile is shows only when it plays.
 
 ## Decision
 
@@ -20,10 +20,10 @@ The worker's probe reads two more facts from the header libvips already reads: `
 
 - **The length is the length as played.** A frame whose delay is 10 ms or less counts as 100 ms, which is what the webview (and every browser) does with it. So a looping two-frame WebP with no delay is 200 ms, and a length above zero means frames that play.
 - A file of one frame has the length 0, whatever its format: a one-frame GIF is a still.
-- Go keeps the length in `files.duration_ms`, for GIF and WebP with two frames or more, and 0 for everything else. The column was "video and audio only"; it is now the length of anything that plays. **An image is animated when its length is above 0**: no new column and no migration of `library.db`, and the frame count is not stored, since nothing reads it.
+- Go keeps the length in `files.duration_ms`, for GIF and WebP with two frames or more, and 0 for everything else. The column is the length of anything that plays. **An image is animated when its length is above 0**: no new column and no migration of `library.db`, and the frame count is not stored, since nothing reads it.
 - `FileRow` carries `animMs`, the length in milliseconds, 0 for a file that is not animated.
 
-Files read before this change are read again once, in the background: the job `sweep.animations` (no line of the Queue) asks the worker for the header alone of each `.gif` and `.webp` already probed (the new method `header`: no pixel is decoded, no thumbnail made again) and sets the length. How far it came is the setting `animations.swept`, so a stop goes on where it was; `done` ends it for good. It is held with the backlog.
+Files probed before the length was read are read again once, in the background: the job `sweep.animations` (no line of the Queue) asks the worker for the header alone of each `.gif` and `.webp` already probed (the new method `header`: no pixel is decoded, no thumbnail made again) and sets the length. How far it came is the setting `animations.swept`, so a stop goes on where it was; `done` ends it for good. It is held with the backlog.
 
 ### 3. A tile of an animated file has a badge
 
@@ -63,15 +63,15 @@ No version change: optional fields and a method ([protocol](../design/protocol.m
 - A `thumbnail` with `probe` also returns `frames` and `duration_ms`.
 - `header` reads a file's header alone: size, format, `frames`, `duration_ms`.
 
-## Not in this change
+## Not part of it
 
-- **Video** (`.mp4`, `.webm`): no decoder in the worker; a later decision.
+- **Video**: not the worker's; its thumbnails and hover previews are ffmpeg's ([0082](0082-video-thumbnails-playing-and-hover.md)), through this route and cache.
 - **Stepping through frames in the viewer.**
 - **APNG, animated AVIF, JPEG XL**: the bundled libvips (8.18, the "web" build) reads a PNG's first frame only (no APNG), reads an AVIF sequence's frames through libheif, whose delays were not checked here, and has no JPEG XL loader. Each needs its own look; the rule "length above 0" and the tile would take them as they are.
 - **Animations of the large size**, and making them ahead.
 
 ## Consequences
 
-- `thumbs.db` gains a table by a migration; `library.db` is not changed.
+- `thumbs.db` has a table of its own for them; `library.db` has no new column.
 - The worker decodes up to 48 frames for one request, on demand only; the guard bounds what a crafted file can cost.
-- One more job at the start of the first run after the update, light and held with the backlog.
+- The header sweep is one more light job, once, held with the backlog.

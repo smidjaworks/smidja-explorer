@@ -6,7 +6,7 @@ lead: Zobrazte složku jako mřížku, karty, seznam nebo podrobnosti, seřaďte
 version: 0.1.0
 minutes: 4
 screens: [boards 22, 26, 30, 58, 66, 115]
-translatedFrom: af211cb1a5fae6efd6e06c7d070b8141bb21a4a34ffde0aed03480bc860d262b
+translatedFrom: fe2bcb16b3b8065c825c3da4801aa7bff5acec3599b46c6e4d8ec28bec10701a
 ---
 
 # Zobrazení, řazení a velikost dlaždic
@@ -45,7 +45,7 @@ V nabídce **Další** jsou i **Druh**, **Typ souboru** a **Pixely**. V zobrazen
 
 Dokud složku neseřadíte jinak, řadí se podle nastavení **Výchozí řazení**. Jakmile ve složce zvolíte řazení, zůstane u ní a příště ji otevřete stejně seřazenou.
 
-1. Řazení, kterým se řídí všechny ostatní složky, změníte v **Nastavení** v části **Soubory**, v oddílu **Výchozí řazení**.
+1. Řazení, kterým se řídí všechny ostatní složky, změníte v **Nastavení** v části **Procházení**, v oddílu **Výchozí řazení**.
 2. Aby se složka znovu řídila výchozím řazením, stiskněte **Další** a zvolte **Použít výchozí řazení**.
 
 ## Seskupte podle data

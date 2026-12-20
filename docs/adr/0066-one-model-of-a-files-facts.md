@@ -1,10 +1,10 @@
 # 0066: One model of a file's facts
 
-Status: Accepted by recommendation (2026-12-04), from the review of 2026-12-04 (C19); built with the XMP sidecar (boards 132, 133).
+Status: Accepted by recommendation (2026-12-04), from the review of 2026-12-04 (C19); boards 132, 133.
 
 ## Context
 
-Four formats carry "my tags outside the app" (the review of 2026-12-04, C19): the export (`.jsonl`, [0046](0046-phase-3b-views-undo-export-and-update-path.md) §4), the JSON sidecar `picture.png.reflib.json` ([0061](0061-sequences-and-metadata-files.md) §5), the XMP sidecar (planned there) and `smidja --json` with MCP's `get_file` (the public shape, [0062](0062-the-public-json-shape.md)). Each was made from its own reads: the export from `ExportFiles` with tags as IDs, the sidecar from per-file assignments with tags by name, the assistant from `Assignments` and the viewer's detail. They held different things (the sidecar the description and the sequence, the export neither, `get_file` no sequence), and a fact added to one did not reach the others.
+Four formats carry "my tags outside the app" (the review of 2026-12-04, C19): the export (`.jsonl`, [0046](0046-phase-3b-views-undo-export-and-update-path.md) §4), the JSON sidecar `picture.png.reflib.json` ([0061](0061-sequences-and-metadata-files.md) §5), the XMP sidecar and `smidja --json` with MCP's `get_file` (the public shape, [0062](0062-the-public-json-shape.md)). Made each from its own reads, they held different things, and a fact added to one did not reach the others.
 
 ## Decision
 
@@ -27,9 +27,9 @@ The app builds it in one place, `internal/app/facts.go`: `factsOf(ids, want)` re
 
 - The views: `exchange.FileLineOf` (the export's file line, without its place and the vocabulary's parts) and `exchange.SidecarOf`, `xmp.Of`, and `facts.ShapeTags`, `ShapeSources`, `ShapeSequence` for the public shape. The metadata files keep only what the dialog ticked (`metaContent.ticked`).
 - **A fact added to the model is added to every view whose format carries its kind**, in the same change, by each format's versioning rule: a field added keeps the version, a change of meaning raises it ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4, [0062](0062-the-public-json-shape.md)). The golden files hold each format: `internal/exchange/testdata`, `internal/xmp/testdata`, `internal/shape/testdata/v1`.
-- `FileDetail` gained `sequence` (shape 1, optional) and MCP's `get_file` the part `sequence`; `smidja info` prints it.
+- `FileDetail` has `sequence` (shape 1, optional), MCP's `get_file` the part `sequence`; `smidja info` prints it.
 - The owner's own description is a field of the export's line, a model's is not: it is made again. The export asks for it itself (`ExportFile.Own`), so the views that were not asked for a description still leave it out. The pins are no fact of a file and have a line of their own ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4).
-- What the export does not carry yet: what the owner said of faces, the pictures said not to be a sequence, and the pictures given to tags. What is a fact of one file becomes a field of the model and a field of the export's line.
+- The pictures said not to be a sequence and the pictures given to tags are lines of the export of their own; nothing of faces is in it ([0081](0081-faces-kept-as-they-are.md)). What is a fact of one file becomes a field of the model and a field of the export's line.
 
 ### The XMP view
 
@@ -46,6 +46,6 @@ The app builds it in one place, `internal/app/facts.go`: `factsOf(ids, want)` re
 
 ## Consequences
 
-- The sidecar's content and the export's file line come from the same model; MCP and `smidja` gained the sequence.
+- The sidecar's content and the export's file line come from the same model.
 - A new fact is one change to `internal/facts`, the builder and each view, with each format's golden files.
 - Reading other tools' `.xmp` as evidence of tags is later ([plan](../plan.md)).

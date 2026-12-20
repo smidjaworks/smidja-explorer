@@ -4,7 +4,7 @@ Status: Accepted (the owner asked for it on 2026-12-01). The thresholds below ar
 
 ## Context
 
-Phase 4 listed the palette in the viewer and said search by colour was not planned. The owner reversed that: images are found by colour, with the palette kept in a table and made in the same processing as the thumbnails.
+The owner finds images by colour: the palette is kept in a table and made in the same processing as the thumbnails.
 
 ## Decision
 
@@ -30,12 +30,11 @@ Phase 4 listed the palette in the viewer and said search by colour was not plann
   - The viewer's Colours part sits after the tags, before the note, and folds. A press on a colour opens a new browser tab searching the whole library for it; a colour's menu searches by it or copies its code (Ctrl+C too). Shift+C is "Like this palette", as Shift+S is Find similar.
   - "Like this palette" opens find similar's tab over the palettes: no number on the tiles, each one's strip, and its closeness in words in the tooltip (`PaletteResult.Closeness`: very close under 50, close under 120, somewhat alike beyond). "Palettes like these" for several pictures is left for later.
   - The Queue's card "Colour palettes" sits in New and changed files, right after the thumbnails.
-- **One look for a palette** (agreed with the owner on 2026-12-03, boards 79, 80, 78 and 88): a picture's palette is shown one way everywhere, by the design system's `Palette`: at `md` the strip and each colour's code and share in one wrapping line where the palette is the subject (the viewer's Colours and the head of Like this palette's tab), at `sm` the 8px strip alone under a tile. "Like this palette" sits wherever Find similar sits, right after it: a button after Find similar in the viewer's bar, disabled until the colours are read; the line after Find similar in every picture's menu; Shift+C. It left the Colours heading, which, like every part of the viewer's panel, is a Disclosure with no action of its own, folded to its count of colours.
+- **One look for a palette** (boards 79, 80, 78 and 88): a picture's palette is shown one way everywhere, by the design system's `Palette`: at `md` the strip and each colour's code and share in one wrapping line where the palette is the subject (the viewer's Colours and the head of Like this palette's tab), at `sm` the 8px strip alone under a tile. "Like this palette" sits wherever Find similar sits, right after it: a button after Find similar in the viewer's bar, disabled until the colours are read; the line after Find similar in every picture's menu; Shift+C. The Colours heading, like every part of the viewer's panel, is a Disclosure with no action of its own, folded to its count of colours.
 - New store methods follow the rules: SQLite and in-memory versions with a shared test, the write in `libtest/changes.go`. `SetPalette` marks no area: no count reads the palettes, as none reads the search index.
 
 ## Consequences
 
-- The palette of a format read through a stand-in (board 81) waits for the adapters of [0056](0056-stand-in-images-for-more-formats.md).
-- Formats with an adapter of [0056](0056-stand-in-images-for-more-formats.md) get a palette from their stand-in's thumbnail.
+- Formats with an adapter of [0056](0056-stand-in-images-for-more-formats.md) get a palette from their stand-in's thumbnail (board 81).
 - A file's palette is made again when its thumbnail is (after the file changed, or the thumbnail settings did); until then the old one answers.
 - A better extraction raises `palette.Version`; the job then makes every palette again, newest first.

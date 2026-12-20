@@ -1,6 +1,6 @@
 # 0026: Two thumbnail sizes, and what is on screen is never held back
 
-Status: Accepted; built in phase 1a. Adds to [0004](0004-thumbnail-cache-and-asset-handler.md), [0017](0017-storage-layout-and-query-strategy.md) and [0021](0021-activity-aware-background-work.md).
+Status: Accepted. Adds to [0004](0004-thumbnail-cache-and-asset-handler.md), [0017](0017-storage-layout-and-query-strategy.md) and [0021](0021-activity-aware-background-work.md).
 
 ## Context
 

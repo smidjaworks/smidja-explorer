@@ -1,6 +1,6 @@
 # 0009: Sources from local records
 
-Status: Accepted; built in phase 2 ([0043](0043-sources-batches-and-file-identity.md))
+Status: Accepted. Sources, batches and file identity in detail: [0043](0043-sources-batches-and-file-identity.md)
 
 ## Context
 
@@ -23,7 +23,7 @@ There is no reverse lookup ([0032](0032-no-reverse-lookup.md)).
 
 **Where metadata lives.** In the database, as evidence ([0012](0012-evidence-and-merge-pipeline.md)). Image files are never modified, since that changes their hash. The export is one file per library, written where the owner picks; nothing is written beside the images ([0046](0046-phase-3b-views-undo-export-and-update-path.md)).
 
-A browser extension (right-click, save to library) is for later, not designed.
+Saving from the browser with the source beside the file is smidja downloader, a separate browser extension whose sidecar file the app reads as any other ([0084](0084-media-source-sidecar.md)).
 
 ## Alternatives considered
 

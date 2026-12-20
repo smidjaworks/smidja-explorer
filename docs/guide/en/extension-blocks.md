@@ -30,7 +30,7 @@ A view has an ID, a title and its blocks:
 The app checks a view before it draws it. What fails a check is left out and named in the extension's log, and a block type the app doesn't know is drawn as a notice, **This extension needs a newer smidja explorer.**, so a newer tool never breaks an older app. A block with an `id` can be replaced alone, by a patch, while the rest keeps what the owner typed.
 
 > **Note**
-> The panels on this page are drawn by a small copy of the app's renderer, from the same JSON. The examples are in English. This version of the app doesn't draw `image`, `chart` and `canvas` yet.
+> The panels on this page are drawn by a small copy of the app's renderer, from the same JSON. The examples are in English.
 
 ## Every block
 

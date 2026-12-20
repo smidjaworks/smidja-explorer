@@ -1,6 +1,6 @@
 # 0019: Three channels between the UI and the app
 
-Status: Accepted; built in phase 1a
+Status: Accepted
 
 ## Context
 
@@ -12,7 +12,7 @@ Use all three, each for one job.
 
 ### 1. Calls for commands and queries
 
-- A few service structs, one per area: `AppAPI`, `NavAPI`, `LibraryAPI`, `FileOpsAPI`, `TagAPI`, `ReviewAPI`, `JobAPI`, `ModelAPI`, `SettingsAPI`; each method a few lines calling the core.
+- One service per area (`AppAPI`, `NavAPI`, `LibraryAPI`, `FileOpsAPI`, `TagAPI`, `ReviewAPI` and the rest, their interfaces in `internal/api`); each method a few lines calling the core.
 - Inputs and outputs are plain DTOs (times in Unix milliseconds); store types from [internal/contracts](../../internal/contracts) are not exposed. Wails generates the TypeScript types.
 - IDs first ([0017](0017-storage-layout-and-query-strategy.md)): `Query(filter)` returns the ordered IDs and a result token; `Rows(ids)` the rows on screen, kept in a small cache.
 - `SetVisible(ids)`, debounced, tells the scheduler what is on screen.
@@ -25,7 +25,7 @@ Use all three, each for one job.
 
 - The event list is in [wails.md](../wails.md#event-hub). Payloads are IDs and counters; the UI refetches through a call, so a lost event costs a stale row, not wrong data. The UI does not send events.
 - Each part of the app counts the revisions of its own events. `thumbs.ready` (every thumbnail put in `thumbs.db`), `tags.changed` (every file a tag was put on, taken off, confirmed or rejected, or whose suggestions the merge changed) and `sources.changed` (always a reset: a pass of the reading of sources, a batch's label) go through `event.IDHub` (`internal/app/event/hub.go`): at most one event per 100 ms, `reset: true` instead of a list past 2,000 IDs.
-- `api.onMissedEvent` checks the revisions of `files.changed`, `dirs.changed`, `thumbs.ready`, `tags.changed`, `pins.changed`, `sources.changed`, `counts.changed`, `views.changed`, `collections.changed` and `undo.changed`; a gap rereads the open folder, its rows, the tree, the tags, the pins, the missing files, the sites and batches, the review counts, the saved views, the collections and the history of undo. `counts.changed` ([ADR 0051](0051-keep-the-last-count-recount-in-the-background.md)) is the one event that carries values, not only what changed: the small counts Go holds (the review counts, the sites), sent only when a recount changed them; a missed one is checked like the others, and a gap reads the held counts again, which costs nothing. Other events carrying a whole state (`jobs.progress`, `worker.state`, `background.state`, `library.scan`, `transfer.progress`) are not checked.
+- `api.onMissedEvent` (`frontend/src/api/folders.ts`) checks the revisions of every event that says what changed (`files.changed`, `dirs.changed`, `thumbs.ready`, `tags.changed`, `counts.changed` and the rest); a gap rereads what is shown. `counts.changed` ([ADR 0051](0051-keep-the-last-count-recount-in-the-background.md)) is the one event that carries values, not only what changed: the small counts Go holds (the review counts, the sites), sent only when a recount changed them; a missed one is checked like the others, and a gap reads the held counts again, which costs nothing. Other events carrying a whole state (`jobs.progress`, `worker.state`, `background.state`, `library.scan`, `transfer.progress`) are not checked.
 
 ### 3. HTTP routes for bytes
 
@@ -46,4 +46,4 @@ Go owns all data. The UI holds only view state (filter, scroll, selection, open 
 
 - Each screen: call to read, listen to know when to read again, `<img>` for pixels. Services are plain Go, testable without Wails.
 - Rejected: calls only with base64 images (uncacheable), a local HTTP/WebSocket server (an open port, no bindings), events carrying data (copies drift).
-- Open: whether 150,000 IDs in one call is fast enough (else a binary array from a route); whether range requests give video seeking (else a loopback HTTP server with a per-session token).
+- Open: whether 150,000 IDs in one call is fast enough (else a binary array from a route). A video is served in ranged pieces on `/file/` ([0082](0082-video-thumbnails-playing-and-hover.md)).

@@ -6,7 +6,7 @@ lead: Otevřete obrázek ve velkém, procházejte jeho složku a přibližujte, 
 version: 0.1.0
 minutes: 6
 screens: [boards 3, 31, 35, 57, 79, 81, 88, 102, 149, 256]
-translatedFrom: 5183c3b89c7b4e6ec483957f7b5168d5faad8daf64fb4e2c0956ed2203633843
+translatedFrom: aaadd39c8564a42ff8dbff44d5a5f3f2c2ee9c6d38053d854445cd0cb667ed01
 ---
 
 # Prohlížeč
@@ -81,7 +81,7 @@ Panel vedle obrázku je rozdělený na části a každou z nich můžete sbalit:
 - **Metadata**: co je uloženo v souboru, třeba fotoaparát, objektiv a text, který do něj zapsal nějaký program. **Zobrazit vše** vypíše všechna pole a **Kopírovat vše** je zkopíruje.
 - **Poloha**: kde byla fotografie pořízena, pokud to soubor uvádí, tedy místo, město a země, souřadnice a nadmořská výška. **Kopírovat souřadnice** je zkopíruje, třeba pro mapu.
 - **Barvy**: paleta obrázku. Kliknutím na barvu podle ní hledáte, kliknutím pravým tlačítkem zkopírujete její kód. **Podobná paleta**, nebo <kbd>Shift</kbd>+<kbd>C</kbd>, najde obrázky s podobnými barvami.
-- **Soubory v této skupině**, když zobrazený soubor zastupuje několik souborů, například video a jeho titulky. Viz [Soubory, které patří k sobě](file-operations.md).
+- **Soubory v této skupině**, když zobrazený soubor zastupuje několik souborů, například video a jeho titulky. Viz [Soubory, které patří k sobě](file-operations.md#soubory-ktere-patri-k-sobe).
 - **Popis**, **Zdroj**, **Sekvence**, **Štítky**, **Obličeje** a **Kolekce**, pokud je aplikace zná, a vaše vlastní **Poznámka**. Poznámka je jen pro vás: hledání ji najde, ale žádný model ji nečte.
 
 Některé části se ukážou jen tehdy, když mají u daného souboru co ukázat, třeba **Poloha** u fotografie, která uvádí, kde byla pořízena.

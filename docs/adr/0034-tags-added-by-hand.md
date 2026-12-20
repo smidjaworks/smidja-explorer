@@ -1,10 +1,10 @@
 # 0034: Tags added by hand
 
-Status: Accepted; built in phase 1c, with a first tag manager (board 32) built before phase 3. Adds to [0010](0010-typed-tags-and-character-identification.md) and [0012](0012-evidence-and-merge-pipeline.md).
+Status: Accepted. Adds to [0010](0010-typed-tags-and-character-identification.md) and [0012](0012-evidence-and-merge-pipeline.md).
 
 ## Context
 
-Tagging by hand needs nothing from phase 2 or the rest of phase 3: the `tags`, `aliases` and `file_tags` tables and their store methods exist. The question is whether a hand-typed tag is evidence for the merge or goes around it.
+Tagging by hand needs only the `tags`, `aliases` and `file_tags` tables and their store methods. The question is whether a hand-typed tag is evidence for the merge or goes around it.
 
 ## Decision
 
@@ -22,7 +22,7 @@ The merge never changes a confirmed or rejected assignment ([0012](0012-evidence
 
 **Where tags are added** ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 26):
 
-- On one file: the "Tags" part of the viewer's panel, with the field "Add a tag" (key `T`). It shows confirmed tags only; suggestions are drawn there from phase 3.
+- On one file: the "Tags" part of the viewer's panel, with the field "Add a tag" (key `T`). It shows the confirmed tags and the suggestions.
 - On a selection: "Tags" on the selection bar and in the file menu, and `T`. It opens the tag editor (board 24), a dialog over the folder titled with the count, field first with the cursor in it: the tags on all of the selection, the tags on some, and the field to add one to all.
 - Counting is one SQL statement: confirmed rows of `file_tags` in the selection, grouped by tag (`CountTags`); the editor splits it into all and some. `CountTagsIn` over a query gives each tag's use in the library, which orders the field's list.
 - The field lists tags containing what was typed, most used first, and finds a tag by its other names (aliases). Its last line makes a new tag ("New tag "rim"", General).
@@ -37,7 +37,7 @@ The merge never changes a confirmed or rejected assignment ([0012](0012-evidence
 
 **A tag's menu** (right click in the sidebar or on a tag in the viewer's panel): "Show files with this tag" (or "Stop filtering by this tag") and "Edit description" (board 27, [0036](0036-tags-with-a-description-matched-on-demand.md)). The description is stored in `tags.description`.
 
-**The first tag manager** ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 32) is built before phase 3, for the tags made by hand. It is a tab of its own, like Settings. Its rules, in `TagAPI` and the `TagStore` methods under it:
+**The tag manager** ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 32) is a tab of its own, like Settings. Its rules, in `TagAPI` and the `TagStore` methods under it:
 
 | Change                 | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 |------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -50,16 +50,9 @@ The merge never changes a confirmed or rejected assignment ([0012](0012-evidence
 
 Every change sends `tags.changed` with `reset`: a tag's name or kind shows wherever the tag does, so every view reads its tags again. A merge or a delete is not asked first: each is one step of undo, and its toast has Undo ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §3).
 
-| In 1c, and the first tag manager                          | In phases 3 and 3b                                                                                                              |
-|-----------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| Add and take off tags on one file and a selection         | Merge of evidence, suggestions, the review screen                                                                               |
-| Tags in the viewer's panel                                | In the tag manager: suggested counts, possible duplicates, site-tag mapping                                                     |
-| Filter by tag; tags in the sidebar                        | Full-text search (3); saved views, collections (3b)                                                                             |
-| Tag manager: rename, kind, series, aliases, merge, delete | Undo for tag changes (3b); other names checked, split and related tags (4b, [0049](0049-tag-identity-aliases-and-relations.md)) |
-
 ## Consequences
 
-- The first tags in the library are all confirmed, which is what the classifier of phase 4 learns from.
-- Until undo, a tag put on 500 files by mistake is taken off the same way: select, open the editor, remove.
+- Tags by hand are confirmed, which is what the classifier learns from ([0044](0044-the-classifier-learns-rules-not-models.md)).
+- A tag put on 500 files by mistake is one step of undo, or taken off the same way: select, open the editor, remove.
 - A misspelt tag is renamed, or merged into the right one, in the tag manager; empty tags are deleted there.
-- A saved view or a review item that names a merged or deleted tag by ID no longer finds it; review items come in phase 3 and saved views in 3b, which handle it.
+- A saved view or a review item that names a merged or deleted tag by ID no longer finds it; each handles that ([0045](0045-phase-3-merge-review-and-search.md), [0046](0046-phase-3b-views-undo-export-and-update-path.md)).

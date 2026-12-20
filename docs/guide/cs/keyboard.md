@@ -6,7 +6,7 @@ lead: Otevřete nápovědu ke klávesnici z libovolné obrazovky, vyhledejte kl�
 version: 0.1.0
 minutes: 4
 screens: [board 13]
-translatedFrom: b3d18758d392ed677bd388b3be1f22154805d80b1db9015cbcdb489ea25af2b3
+translatedFrom: b7738871c2deba2629f435a29b76652ae2689695914c1ed6a9642cb208e11e7c
 ---
 
 # Klávesové zkratky
@@ -15,11 +15,11 @@ Skoro všechno v aplikaci má svou klávesu. Většina kláves pro soubory je st
 
 ## Otevřete nápovědu ke klávesnici
 
-Na libovolné obrazovce stiskněte <kbd>?</kbd> nebo <kbd>F1</kbd>. Okno **Klávesnice** ukáže všechny klávesy, na které aplikace reaguje, po skupinách: **Pohyb**, **Karty**, **Soubory**, **Prohlížeč** a pak klávesy jednotlivých nástrojů. Zavřete ho klávesou <kbd>Esc</kbd>.
+Na libovolné obrazovce stiskněte <kbd>?</kbd>. Okno **Klávesnice** ukáže všechny klávesy, na které aplikace reaguje, po skupinách: **Pohyb**, **Karty**, **Soubory**, **Prohlížeč** a pak klávesy jednotlivých nástrojů. Zavřete ho klávesou <kbd>Esc</kbd>.
 
 ![Okno Klávesnice se všemi klávesami podle skupin.](../img/cs/keyboard.png)
 
-Stejný seznam najdete v **Nastavení** › **Klávesnice** a okno otevře i **Klávesové zkratky** na konci nabídky **Nástroje**. Klávesu tlačítka vám řekne i jeho popisek.
+Stejný seznam najdete v **Nastavení** › **Klávesnice** a okno otevře i **Klávesové zkratky** v nabídce **Nápověda** nebo na konci nabídky **Nástroje**. <kbd>F1</kbd> místo něj otevře tuto příručku u článku k obrazovce, na které jste. Klávesu tlačítka vám řekne i jeho popisek.
 
 ## Najděte klávesu
 
@@ -51,6 +51,8 @@ Ctrl H: Historie
 Ctrl Shift X: Rozšíření
 Ctrl ,: Nastavení
 Ctrl Q: Ukončit aplikaci
+F1: Článek k obrazovce, na které jste byli
+?: Klávesnice
 ```
 
 ## Klávesy ve složce

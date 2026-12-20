@@ -42,7 +42,7 @@ The app's own processes are always subtracted: the app, the worker, and the WebV
 | Scheduled           | Only inside chosen hours, and not during a game                   |
 | Manual              | Only on "run now"                                                 |
 
-The controls sit in the status pill at the right of the tab strip ([0022](0022-tabs-and-window-chrome.md)), which always says why work is paused. "Run now" and "pause for an hour" come in phase 4.
+The controls sit in the status pill at the right of the tab strip ([0022](0022-tabs-and-window-chrome.md)), which always says why work is paused.
 
 ### The owner's pauses
 
@@ -73,12 +73,12 @@ Lowering the run-now limit shortens a "Run now" and a run past the holds in forc
 - Pausing is immediate: no new job is handed out; jobs in flight finish (a GPU batch takes seconds).
 - Resuming waits for a quiet period, so a game's loading screen does not restart the work.
 - When heavy work is held, the app frees the graphics card at once: once the batch in flight ends, it unloads the models and restarts the worker without the runtime, which ends the CUDA context too; thumbnails pause for about a second. The models load again with the first heavy job after the hold ([0047](0047-phase-4-fast-models.md) §12).
-- The description server of phase 5 just stops getting requests; whether it can release memory is not verified.
+- The description server just stops getting requests; whether it can release memory is not verified.
 - The worker always runs at below-normal priority.
 
-### Phase 1a
+### The two holds' switches
 
-Built: automatic pause of the backlog for a full-screen program and on battery, the worker at below-normal priority, and one pause and resume button. Each hold has a switch in the settings' section "Background work" (board 7): "Pause while a full-screen program is in front" and "Pause on battery", both on by default. The governor still looks; a signal whose switch is off holds nothing, and turning a switch off during its hold ends it at the next look, without the quiet period. The modes, program list, GPU use by others and scheduled hours are phase 4.
+The holds for a full-screen program and for the battery each have a switch in the settings' section "Background work" (board 7): "Pause while a full-screen program is in front" and "Pause on battery", both on by default. The governor still looks; a signal whose switch is off holds nothing, and turning a switch off during its hold ends it at the next look, without the quiet period.
 
 The governor, signals, schedule and policy are Go; the worker needs no change ([0005](0005-worker-process.md)).
 
@@ -97,4 +97,4 @@ Rejected: low priority alone (nothing for the GPU), manual start or a schedule a
 ## Not decided
 
 - The thresholds' measured values: the defaults are 15 % of others' GPU use over 10 seconds and a quiet period of 2 minutes ([0047](0047-phase-4-fast-models.md) §12), to be measured on the owner's machine only when the owner asks; until then the owner may change them under Limits.
-- Whether game launchers are pre-filled in the program list (phase 4).
+- Whether game launchers are pre-filled in the program list.

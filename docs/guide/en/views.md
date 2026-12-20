@@ -44,7 +44,7 @@ Ctrl 4: Cards
 
 Every folder follows the **Default order** until you sort it. Once you pick an order in a folder, it stays with that folder, and it's the same the next time you open it.
 
-1. To change the order that all other folders follow, open **Settings** at **Files** and set **Default order**.
+1. To change the order that all other folders follow, open **Settings** at **Browsing** and set **Default order**.
 2. To make a folder follow the default again, press **More** and choose **Use the default order**.
 
 ## Group by date

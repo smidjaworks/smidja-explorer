@@ -20,19 +20,18 @@ The native libraries (libvips, ONNX Runtime, CUDA, cuDNN) are hard to build on W
 | CUDA and cuDNN DLLs                  | NVIDIA                                                          | Run time, by the app | Loaded by ONNX Runtime                                                    |
 | Models                               | Hugging Face                                                    | Run time, by the app | Loaded by the worker                                                      |
 
-**One lock file, fetched by Go.** `deps.lock.json` pins every fetched binary by system, version, URL, size and SHA-256, and the Zig version (`"zig": "0.17.1"`, checked by `fetchdeps -check-zig`). `cmd/fetchdeps` downloads what is missing, refuses a size or SHA-256 mismatch, and unpacks into `worker/deps/`; `wails3 build` runs it when the folder is missing (`wails3 task worker:deps`). `build.zig` links what is there; there is no `build.zig.zon`, so Zig needs no network. ONNX Runtime and the GPU pack follow in phase 4: headers through the lock file, DLLs downloaded by the app against a catalogue made from it. The model catalogue is separate.
+**One lock file, fetched by Go.** `deps.lock.json` pins every fetched binary by system, version, URL, size and SHA-256, and the Zig version (`"zig": "0.17.1"`, checked by `fetchdeps -check-zig`). `cmd/fetchdeps` downloads what is missing, refuses a size or SHA-256 mismatch, and unpacks into `worker/deps/`; `wails3 build` runs it when the folder is missing (`wails3 task worker:deps`). `build.zig` links what is there; there is no `build.zig.zon`, so Zig needs no network. ONNX Runtime's headers come through the lock file; its DLLs and the rest of the GPU pack are downloaded by the app, pinned by the model catalogue ([0014](0014-model-management.md)).
 
 **The worker links only what always ships.** ONNX Runtime is opened at run time through its single entry point, so the worker runs without it; the app refuses a GPU pack whose version differs from the one the worker was built against.
 
 **Build order:** fetch, `zig build` the worker, `wails3 build`, stage the worker and DLL beside the app, package ([build.md](../build.md)).
 
-**No CI for the checks yet.** `wails3 task test`, `lint` and `build` run on the owner's machine until the app is shared; CI only builds and publishes the site ([0064](0064-user-guide-and-product-site.md)).
+**No CI for the checks.** `wails3 task test`, `lint` and `build` run on the owner's machine until the app is shared; CI only builds and publishes the site ([0064](0064-user-guide-and-product-site.md)).
 
 ## Consequences
 
-- A clean machine needs Go, Node, Zig and NSIS. The app ships as a folder: two executables and the libvips DLL.
+- A clean machine needs Go, Node, Zig and NSIS. The app ships as a folder: three executables (the app, `smidja.exe` and the worker) and the libvips DLL.
 - libvips' build uses llvm-mingw, matching Zig's GNU target; ONNX Runtime is MSVC-built behind a plain C API.
-- ONNX Runtime's source (NuGet) must be re-checked before pinning.
 - NVIDIA's licences do not speak of an app that downloads the libraries for its user; they were read and the download stays ([0047](0047-phase-4-fast-models.md) §11). The fallback is the user installing the CUDA Toolkit. The exact DLL list is set once per pinned version.
 - libvips is LGPL as a replaceable DLL (the `web` variant has no GPL parts); model licences are shown in the catalogue.
 - Rejected: cgo in the Go build ([0005](0005-worker-process.md)), libvips from source, vcpkg or Conan, linking ONNX Runtime at build time.

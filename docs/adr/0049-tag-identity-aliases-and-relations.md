@@ -1,21 +1,21 @@
 # 0049: Tag identity, other names and relations
 
-Status: Accepted (the owner, 2026-11-30). Built in phase 4b ([plan](../plan.md#done)); boards 4, 24, 26, 32, 38, 39 and 43 are redrawn for it and agreed with the owner.
+Status: Accepted (the owner, 2026-11-30). Boards 4, 24, 26, 32, 38, 39 and 43.
 
 ## Context
 
 The owner: "Some images can have multiple tags, sometimes the tag is the name of a character, sometimes the name of the artist who drew it… so showing also known as author name with character doesn't make sense. For example the Shenhe character can have multiple artists, as multiple artists drew her."
 
-The analysis is kept in git (`git show 32fdfed:docs/tagging-analysis.md`); its cases are the merge's golden cases of §12. In short:
+The analysis is kept in git (`git show 32fdfed:docs/tagging-analysis.md`); its cases are the merge's golden cases of §12. Before this ADR:
 
-- An other name (alias, "Also known as") is any text the owner mapped to any tag; nothing keeps it within one kind or one entity. Review makes one **silently** when "Create the tag" is given an existing tag's name (`internal/app/review.go:252-256`), and "Same as an existing tag" and the tag manager's merge accept two kinds.
-- The merge then resolves an artist, stated as an artist by its source, to a character through that alias, whatever the kind asked for (`internal/merge/vocab.go:91-94`): every picture by that artist gets the character suggested, at 0.7 to 0.8.
-- Artist is single-valued (`internal/merge/rules.go:126`): a collaboration is a conflict, and a second artist is never offered once one is confirmed.
-- A character has one series at most (`Tag.Parent`), so a crossover or a franchise of several games cannot be said.
-- Review has no answer for "this name is the artist who drew these files", so co-occurrence ends up stored as identity.
-- A real person on a photo, such as a cosplayer, has no kind of their own.
+- An other name (alias, "Also known as") is any text the owner mapped to any tag; nothing keeps it within one kind or one entity. Review made one **silently** when "Create the tag" was given an existing tag's name, and "Same as an existing tag" and the tag manager's merge accepted two kinds.
+- The merge then resolved an artist, stated as an artist by its source, to a character through that alias, whatever the kind asked for: every picture by that artist got the character suggested.
+- Artist was single-valued: a collaboration was a conflict, and a second artist never offered once one was confirmed.
+- A character had one series at most (`Tag.Parent`), so a crossover or a franchise of several games could not be said.
+- Review had no answer for "this name is the artist who drew these files", so co-occurrence ended up stored as identity.
+- A real person on a photo, such as a cosplayer, had no kind of their own.
 
-This ADR corrects the model. It changes [0010](0010-typed-tags-and-character-identification.md), [0034](0034-tags-added-by-hand.md), [0045](0045-phase-3-merge-review-and-search.md) §1 to §4 and §9, and [0047](0047-phase-4-fast-models.md) §3 where they speak of aliases, single-valued kinds, a character's series, the kinds and merging tags; those ADRs, and [0012](0012-evidence-and-merge-pipeline.md), [0013](0013-categorisation.md) and [0046](0046-phase-3b-views-undo-export-and-update-path.md) where they touch the same, are edited in place to match.
+This ADR sets the model; [0010](0010-typed-tags-and-character-identification.md), [0012](0012-evidence-and-merge-pipeline.md), [0013](0013-categorisation.md), [0034](0034-tags-added-by-hand.md), [0045](0045-phase-3-merge-review-and-search.md), [0046](0046-phase-3b-views-undo-export-and-update-path.md) and [0047](0047-phase-4-fast-models.md) agree with it where they speak of aliases, single-valued kinds, a character's series, the kinds and merging tags.
 
 ## Decision
 
@@ -44,11 +44,11 @@ A tag is one entity, of one kind, with one name to show, other names for the sam
 This is also the **kind order** everywhere kinds are listed: the viewer's tags and suggestions, Review's groups, the tag manager's kinds, the kind picker.
 
 - **Person and artist are roles, not people**: who is in the picture against who made it. On a cosplay photo the cosplayer is a person tag and the photographer an artist tag. When one human is both (a cosplayer's own photos), they are a person tag and an artist tag of the same name; the pair is expected and is not a possible duplicate (§9). A real person who only made the image is an artist, never a person.
-- **Meta** takes the booru `meta` namespace (`tag_string_meta`, `meta:`), which was read as General. The built-in ignored names (`highres`, `absurdres`, `commentary request`, …) stay ignored.
+- **Meta** takes the booru `meta` namespace (`tag_string_meta`, `meta:`). The built-in ignored names (`highres`, `absurdres`, `commentary request`, …) stay ignored.
 - **Rating** is not a tag ([0047 §3](0047-phase-4-fast-models.md)); it stays out.
 - **No kind has a colour.** Atelier Paper keeps colour for the images; a kind is shown by the group a tag is listed under and, where kinds are mixed, by its kind in words beside the name (the Chip's `kind`).
 
-**Names are unique per kind**, as now (`UNIQUE (type, name_key)`): an artist "Shenhe" and the character Shenhe are two tags, and nothing joins them.
+**Names are unique per kind** (`UNIQUE (type, name_key)`): an artist "Shenhe" and the character Shenhe are two tags, and nothing joins them.
 
 ### 2. The owner's world, worked through
 
@@ -68,8 +68,8 @@ This is also the **kind order** everywhere kinds are listed: the viewer's tags a
 
 | Path                                                        | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 |-------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Tag manager, "Add a name"                                   | As now; refused when the text is the name of a tag of another kind (`alias_is_tag`, "That is the name of the artist xyz"), or when the library's sources state the text as another kind on files (`alias_kind_stated`, with the count: "Named as an artist on 34 files"); "Add it anyway" is the explicit override for the second                                                                                                                       |
-| Review, "Another name for…" (was "Same as an existing tag") | Refused when the name's kind is stated and differs (`alias_kind_mismatch`), with the answers "Create xyz as an artist" and "Not a tag"; a guessed kind is no obstacle, but the panel says "xyz becomes another name of Shenhe (character)" before the button                                                                                                                                                                                            |
+| Tag manager, "Add a name"                                   | Refused when the text is the name of a tag of another kind (`alias_is_tag`, "That is the name of the artist xyz"), or when the library's sources state the text as another kind on files (`alias_kind_stated`, with the count: "Named as an artist on 34 files"); "Add it anyway" is the explicit override for the second                                                                                                                       |
+| Review, "Another name for…"                                 | Refused when the name's kind is stated and differs (`alias_kind_mismatch`), with the answers "Create xyz as an artist" and "Not a tag"; a guessed kind is no obstacle, but the panel says "xyz becomes another name of Shenhe (character)" before the button                                                                                                                                                                                            |
 | Review, "Create the tag"                                    | **Never takes an existing tag.** A name a tag of that kind has is refused (`tag_name_taken`, naming it); the panel shows this before the click, the button turning into "Another name for Shenhe (character)?" as its own answer. A new tag keeps the raw key as its other name only when the key differs, the kind is the stated one or a guess, and the line "Keep “shenhe (genshin impact)” as another name" is ticked (ticked by default only then) |
 | Tag manager, Merge                                          | Only tags of one kind (`tag_merge_kind`): two, or several picked together as one step (board 74, `TagAPI.MergeMany`, whose button is disabled with the reason for two kinds); "Change the kind first" is offered for a pair. A merge stays the one place where a tag's name becomes another's other name                                                                                                                                                |
 | Import                                                      | An alias of the export goes on only when its tag here has the export's kind and the text is no tag's name in another kind here; the import's summary counts the others as "other names skipped"                                                                                                                                                                                                                                                         |
@@ -80,7 +80,7 @@ This is also the **kind order** everywhere kinds are listed: the viewer's tags a
 
 ### 4. Relations: a character's series are stored, the rest computed
 
-- **Character ↔ series is stored, many to many**: a character belongs to any number of series (a crossover, a franchise of several games), set by the owner in the tag manager, proposed with the character in Review from its sources (PixAI's series map gives several, a Danbooru name's copyright part, a `name (series)` form). It is a fact of the fiction, not of the files, so it does not change with them. A series lists its characters from the same rows. It replaces `Tag.Parent`.
+- **Character ↔ series is stored, many to many**: a character belongs to any number of series (a crossover, a franchise of several games), set by the owner in the tag manager, proposed with the character in Review from its sources (PixAI's series map gives several, a Danbooru name's copyright part, a `name (series)` form). It is a fact of the fiction, not of the files, so it does not change with them. A series lists its characters from the same rows. `Tag.Parent` is no longer used.
 - **Every other relation is derived** from the files' confirmed tags, at the moment it is shown, and never stored:
 
 | Tag       | Relations shown                                                                                         |
@@ -148,7 +148,7 @@ The tag field (the viewer's panel, the selection's tag editor of board 24) takes
 - **One table, in Go**: the namespaces a tag carries are one table in `internal/tagkey` (`tagkey.NamespaceKind`, `tagkey.SplitNamespace`), read by the read of sources, the merge and search; `internal/search` adds the kinds no namespace states, `medium:` and `subject:` (`search.TagKind(key) (TagType, bool)`). Search's `tag:` (any kind) and the kind keys read it, so search gains `person:`, `cosplayer:`, `model:`, `medium:`, `subject:`, `general:`, `meta:` and `copyright:`. The UI never has its own copy: the tag field's list asks Go (`TagAPI.Complete(text)`), which answers the kind the prefix names with the tags found.
 - **Case and space**: the key is read without regard to case, before the first `:`; the name after it is trimmed and may be quoted (`artist:"xyz art"`), as in search.
 - **With a prefix**: the tag of that kind by name, then by an other name of a tag of that kind; else a **new tag of that kind**, even when another kind has the name ("New artist tag “Shenhe”" says so). A stated kind is never crossed, as in the merge (§8). A new character typed this way has no series; the tag manager sets them.
-- **Without a prefix**: as now: the tag of the name in any kind, General first and then in the kind order, the list showing each with its kind and the tags an other name finds; else a new General tag.
+- **Without a prefix**: the tag of the name in any kind, General first and then in the kind order, the list showing each with its kind and the tags an other name finds; else a new General tag.
 - **An unknown prefix is text**: `wip:coat` is a General tag named `wip:coat`, and the list's last line says so ("New tag “wip:coat” · General"); a key with nothing after it (`artist:`) adds nothing and the list shows the tags of that kind.
 - **No short forms**: one-letter keys (`a:`, `c:`) would catch names that start that way and do not survive translation. **Localised keys** come with a language ([0030](0030-interface-languages.md)): each language may add its own keys beside the English ones, which always work; the table is the one place they are added.
 
@@ -168,9 +168,9 @@ Nothing made before this ADR is deleted or changed without the owner. Three part
   - it was made before this ADR and its tag is a character or series while the census states it as an artist (`legacy`).
 
   Each row: the other name, its tag and kind, the reason with its count, "This is a different tag" (the dialog above, its kind preset), and **"It is the same"**, which keeps the answer with the other name (`checked_at`) so it is not listed again until the reason's count doubles. Both are one undo step. Redoing a split writes its Check again items again; undoing it takes them away.
-- **While an other name is listed**, it is under suspicion: what it resolves can be Not sure but never a suggestion (§8), until the owner answers. The list is one, `merge.AliasChecks`: the merge, the census and the tag manager read it alike, with the counts "It is the same" kept in the setting `tags.aliasChecks`. So the wrong suggestions stop as soon as this ships, before the owner answers anything.
+- **While an other name is listed**, it is under suspicion: what it resolves can be Not sure but never a suggestion (§8), until the owner answers. The list is one, `merge.AliasChecks`: the merge, the census and the tag manager read it alike, with the counts "It is the same" kept in the setting `tags.aliasChecks`.
 
-No migration rewrites the vocabulary. The new merge rules have a new version, so every library file is merged again in the background ([0045 §6](0045-phase-3-merge-review-and-search.md)); the census runs once over the evidence to fill the stated kinds.
+No migration rewrites the vocabulary. A change of the merge rules changes their version, so every library file is merged again in the background ([0045 §6](0045-phase-3-merge-review-and-search.md)); the census fills the stated kinds from the evidence.
 
 ### 8. The merge
 
@@ -180,10 +180,10 @@ No migration rewrites the vocabulary. The new merge rules have a new version, so
 - **An other name under suspicion** (§7) gives at most Not sure in the same way, until the owner answers.
 - **Single-valued kinds: medium only.** Artist, person, character and series take any number. The conflict item remains for medium; two sources naming two artists give two artist suggestions. `open` drops other candidates of a kind only for medium.
 - **A character's series**: a suggested character (at the suggestion threshold or more) proposes each of its stored series at the character's confidence, as `Tag.Parent` did for one.
-- **The Danbooru tag part** is split as now, against every key; a known artist key in it is left out (the artist part of the name says who drew it).
+- **The Danbooru tag part** is split against every key; a known artist key in it is left out (the artist part of the name says who drew it).
 - **New names carry their kind source**: `ReviewItem.KindSource` (`stated`, `guessed`); the reason code of the guess is not stored, and Review's group recomputes it with `merge.Candidates` on the group's sample file, with the merge's hints; a new character carries every series proposed.
 - **`merge.Lost(evidence, before, after, rules)`**: the tags a file's evidence gave with one vocabulary and not with another, for §7.
-- **Trust** stays as in 0045 and 0047, except an account taken from a Twitter/X page address (0.7). `merge.Version` goes to `2`.
+- **Trust** is as in 0045 and 0047, except an account taken from a Twitter/X page address (0.7).
 
 ### 9. Review (board 4)
 
@@ -195,27 +195,25 @@ The **New name** panel:
   - "Create the tag" with the name and kind fields. When the name is a tag of that kind already, the button becomes **"Another name for Shenhe (character)?"**; nothing is created. Under the fields, ticked as §3 says: "Keep “shenhe (genshin impact)” as another name". A character shows the series proposed, each a chip that can be taken off, and "Add a series".
   - **"Another name for…"**: a tag field that lists tags of the name's kind first, the other kinds under a divider marked with their kind; picking one of another kind when the kind is stated shows the refusal inline with "Create xyz as an artist" and "Not a tag". When no tag of the name's kind has the very text typed, its last row is "New character tag “yae miko”" (board 49): the tag is made, of the name's kind, stated or guessed, and the name becomes its other name, in one undo step. The field reads no kind prefix.
   - "Not a tag"; Later.
-- For an **artist** name, the panel shows the characters its files carry ("Its files show Shenhe 30, Ganyu 4"): context for the owner, and the reason the alias answer was tempting before.
+- For an **artist** name, the panel shows the characters its files carry ("Its files show Shenhe 30, Ganyu 4"): context for the owner.
 - **The translated pair** (§3) is offered under the answer it follows.
-- **Check again** is a new group kind beside Suggested, Not sure, Conflicts and New names.
+- **Check again** is a group kind beside Suggested, Not sure, Conflicts and New names.
 - Conflicts list only medium.
 
 ### 10. Tag manager (boards 32 and 38), viewer (boards 24, 26 and 39), import (board 43)
 
-- **The tag's panel**: "Other names" (was "Also known as"), each a chip with where it came from in its tooltip, a warning mark when it is under suspicion, and a menu: Remove, "This is a different tag…". A character has **Series** as chips with "Add a series" (was one picker). Below, the **relations** of §4, five rows each, then "and N more"; a row opens its files.
+- **The tag's panel**: "Other names", each a chip with where it came from in its tooltip, a warning mark when it is under suspicion, and a menu: Remove, "This is a different tag…". A character has **Series** as chips with "Add a series". Below, the **relations** of §4, five rows each, then "and N more"; a row opens its files.
 - **The kinds** in the sidebar: the eight, in the kind order.
-- **The list's column** "Also known as" becomes "Other names".
-- **Needs attention** gains "Other names to check" (§7).
+- **The list's column** is "Other names".
+- **Needs attention** has "Other names to check" (§7).
 - **Possible duplicates**: a pair of two kinds offers "Not the same" first and "Change the kind and merge" (one undo step), never a plain merge; a pair "a name is another tag's other name" across kinds is not a duplicate but goes to Other names to check; a person and an artist of the same name are not listed.
 - **Merge into another tag**: the target field lists only tags of the same kind. When no tag of the kind has the very text typed, its last row is "Rename to “raiden shogun” and keep “raiden” as an other name" (board 49): merging into a tag that does not exist is a rename that keeps the old name as an other name (origin merge), so nothing moves and the kind stays; one undo step. The field reads no kind prefix.
 - **New tag** (board 49): a quiet button with a plus beside the find field, and Ctrl+N while the Tags tab is open, open a dialog of a name and a kind. The name takes the prefix of §6, read by Go, and the kind picker follows it; picking another kind rewrites the prefix. Without a prefix the kind is the one chosen at the left, General under All tags. Refused as everywhere: a name a tag of the kind has, and a text that is another tag's other name, in any kind (one text, one tag, §3); the button then opens that tag, and nothing is made. The same name in another kind is allowed and said under the field. The new tag is chosen in the list of its kind, the cursor in "Add a name"; it is on no file, so it is listed under "On no file". One undo step.
 - **Merge or other name?** (board 49): under the actions of the tag's panel and of Review's New name panel, one line says when to use which, and a Disclosure explains both with an example: a merge joins two tags that are the same thing and moves the files; an other name is another way to write a tag and moves none. It is closed at first and stays as the owner last left it, in both places (`Panel.MergeHelp`).
 - **Viewer** (boards 24, 26): the file's tags grouped by kind, in the kind order, each group under its label; the tag field takes a kind prefix (§6).
-- **Viewer suggestions** (board 39): grouped the same way; several artists are suggested side by side; "Another name for…" there opens Review's panel as now, with its new rules.
-- **Import summary** (board 43): one more count, "other names skipped", with the list of them and why.
-- **Design system**: the Chip gains a warning mark, a menu and its kind in words; a new **RelationList** shows a relation as rows of a name and a count, "and N more" (Atelier Paper, 35 components).
-
-Every board is drawn and agreed with the owner before UI code ([design rules](../../AGENTS.md)).
+- **Viewer suggestions** (board 39): grouped the same way; several artists are suggested side by side; "Another name for…" there opens Review's panel.
+- **Import summary** (board 43): a count, "other names skipped", with the list of them and why.
+- **Design system**: the Chip has a warning mark, a menu and its kind in words; **RelationList** shows a relation as rows of a name and a count, "and N more".
 
 ### 11. API, store and schema
 
@@ -255,7 +253,7 @@ Every board is drawn and agreed with the owner before UI code ([design rules](..
 - `PutRecheck(items)` and `ResolveRecheck(files, tag)`: Check again items, which the merge keeps as it keeps `new_tag` ones; `SourceAuthors()`: the authors and handles the sources recorded, for `site_account`.
 - `SplitAlias` is app code over existing store calls inside one step. Check again is written after it from `merge.Candidates` with the two vocabularies; an undo of the split drops the items whose other name is its tag's again.
 
-**Schema** (`library.db`, one new up and down pair, `internal/library/sqlitelib/migrations/<date>_tag_identity.tx.{up,down}.sql`):
+**Schema** (`library.db`; the columns and tables below, now part of the baseline migration):
 
 ```sql
 ALTER TABLE aliases ADD COLUMN origin     TEXT    NOT NULL DEFAULT '';  -- '' before 0049, manual, review, merge, import, split
@@ -268,9 +266,6 @@ CREATE TABLE character_series (
     PRIMARY KEY (character_id, series_id)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX character_series_series ON character_series (series_id);
-INSERT INTO character_series (character_id, series_id)
-    SELECT id, parent_id FROM tags WHERE parent_id IS NOT NULL;
-UPDATE tags SET parent_id = NULL;
 CREATE TABLE name_kinds (
     key   TEXT    NOT NULL,  -- tagkey.Alias
     kind  TEXT    NOT NULL,  -- a kind a source stated
@@ -279,9 +274,9 @@ CREATE TABLE name_kinds (
 ) STRICT, WITHOUT ROWID;
 ```
 
-`tags.parent_id` stays in the table, unused and empty: SQLite cannot drop a column a foreign key names, and rebuilding `tags` is not worth it. The down script copies each character's lowest series back into `parent_id`, drops the two tables and the columns. The kinds are text: `person` and `meta` need no change, and the medium seed is untouched. The undo log's table list (`sqlitelib/undotables.go:46`) gains `character_series` and the aliases' new columns. `review_items.kind` is text already: `recheck` needs no change. `thumbs.db` and `vectors.db` are untouched. The export writes a character's series as a list and reads the old single `parent` too.
+`tags.parent_id` stays in the table, unused and empty: SQLite cannot drop a column a foreign key names, and rebuilding `tags` is not worth it. The kinds are text, as is `review_items.kind` (`recheck`). The undo log's table list (`sqlitelib/undotables.go`) holds `character_series` and the aliases' columns. The export writes a character's series as a list and reads the old single `parent` too.
 
-**The census** ([0047 §3](0047-phase-4-fast-models.md), `internal/app/census.go`) also counts, per key, the files on which a source states a kind (namespaced sidecar tags, artist and person claims, creators, persons shown, tagger namespaces), into `name_kinds`. It already streams the evidence; this adds one map. `sources.readerVersion` goes to `3` for the artist and person keys, the account roles and the `_and_` split.
+**The census** ([0047 §3](0047-phase-4-fast-models.md), `internal/app/census.go`) also counts, per key, the files on which a source states a kind (namespaced sidecar tags, artist and person claims, creators, persons shown, tagger namespaces), into `name_kinds`, in the same stream over the evidence. A change to what the read of sources derives (the artist and person keys, the account roles, the `_and_` split) changes `sources`' reader version, so files are read again.
 
 ### 12. Tests
 
@@ -314,9 +309,8 @@ CREATE TABLE name_kinds (
 
 ## Consequences
 
-- Wrong suggestions stop with the new merge version, before the owner answers anything; the repair is the owner's, one other name at a time or from the check list.
-- Review asks one more explicit question where it used to act silently; "Create the tag" can no longer reach an existing tag.
+- An other name under suspicion makes no suggestion, before the owner answers anything; the repair is the owner's, one other name at a time or from the check list.
+- Review asks an explicit question rather than act silently; "Create the tag" never reaches an existing tag.
 - Collaborations work; crossovers work; the conflict item is for medium only.
 - Cosplay photos say who is shown, who they portray and who took the picture, each searchable (`person:`, `character:`, `artist:`).
 - The tag manager shows where each other name came from and what a tag co-occurs with, which makes "Drawn by" a first-class view rather than a misuse of other names.
-- 0010, 0012, 0013, 0034, 0045, 0046 and 0047 are edited in place to match; `docs/plan.md`, `docs/phases.md` and the diagrams follow with the code.

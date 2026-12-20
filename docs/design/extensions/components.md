@@ -499,7 +499,7 @@ The extension's own component, in a closed frame ([design §10.3](../extensions.
 | `height` | integer | the component's | 40 to 2,000; the component may ask for another within the place's limit |
 | `data` | any JSON | none | Handed to it on load |
 
-Drawn in the design system's `CanvasFrame` (the block is stage 6, not built): the place's width, a fine edge, the extension's name in its corner on hover. The app adds the design system's tokens as CSS variables; everything else is the component's. Keys stay in the frame while it has the focus; Escape gives the focus back to the place.
+Drawn in the design system's `CanvasFrame`: the place's width, a fine edge, the extension's name in its corner on hover. The app adds the design system's tokens as CSS variables; everything else is the component's. Keys stay in the frame while it has the focus; Escape gives the focus back to the place.
 
 ## 11. Changing a view
 
@@ -538,7 +538,7 @@ Every limit that leaves something out is named in the extension's log with the b
 
 ## 14. What the design system needs
 
-Done and agreed (2026-12-09): the design system gained these, on its Components page, and the canvas draws each place (page Extensions, boards 189 to 201). Building added `Prose` (the `text` block), a `Progress` without a value, and `Field`'s `disabled`, `numeric`, `rows`, `maxLength` and `control`, `Slider`'s `disabled` and `fill`, `Picker`'s `disabled`, and `actionState` on `Banner`, `Status` and `EmptyState`.
+The design system gained these, on its Components page, and the canvas draws each place (page Extensions, boards 189 to 201). Building added `Prose` (the `text` block), a `Progress` without a value, and `Field`'s `disabled`, `numeric`, `rows`, `maxLength` and `control`, `Slider`'s `disabled` and `fill`, `Picker`'s `disabled`, and `actionState` on `Banner`, `Status` and `EmptyState`.
 
 | Component | New or changed | For |
 |---|---|---|

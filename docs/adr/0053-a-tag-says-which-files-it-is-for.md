@@ -4,9 +4,9 @@ Status: Accepted. Adds to [0045](0045-phase-3-merge-review-and-search.md) §1 (t
 
 ## Context
 
-The owner's item 8 of 2026-12-01: some tags only make sense on pictures ("still life", "pose reference"), others only on videos ("walk cycle", "timelapse"). The taggers and the classifier read pictures and frames alike, so a tag for pictures is suggested on videos and the reverse, and the owner rejects the same wrong suggestions again and again. Files already know what they are (`files.kind`: image, video, document, text, other); tags did not.
+Some tags only make sense on pictures ("still life", "pose reference"), others only on videos ("walk cycle", "timelapse"). The taggers and the classifier read pictures and frames alike, so a tag for pictures is suggested on videos and the reverse, and the owner rejects the same wrong suggestions again and again. Files already know what they are (`files.kind`: image, video, document, text, other); tags did not.
 
-The owner decided on 2026-12-01: the field is called "Applies to" in the UI and `media` in the code, with the values any, image and video.
+The field is called "Applies to" in the UI and `media` in the code, with the values any, image and video.
 
 ## Decision
 
@@ -21,7 +21,7 @@ The owner decided on 2026-12-01: the field is called "Applies to" in the UI and 
 
 ### 2. Setting it
 
-`TagAPI.SetMedia(tag, media)` writes it as one step of undo (`tag.media`). An unknown value is refused with `tag_media_unknown`, an unknown tag with `tag_unknown`; setting the value the tag has writes nothing and makes no step. `Tag.Media` carries it to the UI. The board that shows it ("Applies to" in the tag manager and the tag's menu) is drawn in design round A.
+`TagAPI.SetMedia(tag, media)` writes it as one step of undo (`tag.media`). An unknown value is refused with `tag_media_unknown`, an unknown tag with `tag_unknown`; setting the value the tag has writes nothing and makes no step. `Tag.Media` carries it to the UI. It is shown as "Applies to" in the tag manager and the tag's menu.
 
 ### 3. The merge
 

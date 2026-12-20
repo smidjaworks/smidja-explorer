@@ -104,8 +104,6 @@ A step is turned on only if it beats what was there before on public photo sets 
 
 So on large photos about a quarter more faces are found, and more than twice as many of the small ones, with a quarter fewer false boxes; on ordinary photos a third fewer false boxes, for 4 in 100 faces the detector was least sure of. Matching found every person's other photos at Not sure or above, and named no one else, before and after. The whole table, with the steps that stayed off, is in [ADR 0074](adr/0074-the-face-pipeline.md) §5.
 
-The first start of that version looked at the faces of every photo again once, since YuNet's steps changed.
-
 The match with many examples is held by `TestTheFaceMatchWithManyExamplesWithTheRealModels`: the 24 people of the LFW set with 35 photos or more, 55 of each at most, among 400 strangers. For SFace, on 2026-12-13, for the 9 people with 55 photos (45 photos looked for, 13,410 pictures of other people):
 
 | | 5 examples | 15 | 30 | 50 | 50, and 10 pictures rejected |

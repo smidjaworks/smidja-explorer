@@ -1,6 +1,6 @@
 # 0078: A picture for a tag
 
-Status: Accepted (the owner, on boards 230 and 231, 2026-12-12). Built.
+Status: Accepted (the owner, on boards 230 and 231, 2026-12-12).
 
 ## Context
 

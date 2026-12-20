@@ -80,7 +80,7 @@ The panel beside the picture is split into parts, and you can fold each one:
 - **Metadata**: what's stored in the file, such as the camera, the lens and any text a program wrote into it. **Show all** lists every field, and **Copy all** copies them.
 - **Location**: where a photo was taken, if the file says so, with the place, city and country, the coordinates and the altitude. **Copy coordinates** copies them for use in a map.
 - **Colours**: the picture's palette. Click a colour to search by it, or right-click it to copy its code. **Like this palette**, or <kbd>Shift</kbd>+<kbd>C</kbd>, finds pictures with similar colours.
-- **Files in this group**, when the file shown stands for several, such as a video and its subtitles. See [Files that belong together](file-operations.md).
+- **Files in this group**, when the file shown stands for several, such as a video and its subtitles. See [Files that belong together](file-operations.md#files-that-belong-together).
 - **Description**, **Source**, **Sequence**, **Tags**, **Faces** and **Collections**, when the app knows them, and your own **Note**. A note is just for you: search finds it, but no model reads it.
 
 Some parts only appear when they have something to show for that file, such as **Location** for a photo that records where it was taken.

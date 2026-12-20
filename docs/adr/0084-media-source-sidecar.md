@@ -1,10 +1,10 @@
 # 0084: The media source sidecar written by smidja downloader
 
-Status: Accepted (the owner, 2026-12-18). Built: the format in smidja downloader; the read, the version rule and the file group in the app.
+Status: Accepted (the owner, 2026-12-18).
 
 ## Context
 
-smidja downloader (the sister repository `../smidja-downloader`) is a Chrome and Firefox extension: the owner right-clicks an image on Twitter/X, ArtStation or Pixiv and it saves the image, or the whole post, with a file beside it saying where it came from. The app already reads same-named sidecar files as evidence of a file's source ([0009](0009-source-capture.md) step 5, [0043](0043-sources-batches-and-file-identity.md)), by well-known keys of any JSON or YAML (gallery-dl's among them), without knowing who wrote the file.
+smidja downloader (the sister repository `../smidja-downloader`) is a Chrome and Firefox extension: the owner right-clicks an image on Twitter/X, ArtStation or Pixiv and it saves the image, or the whole post, with a file beside it saying where it came from. The app reads same-named sidecar files as evidence of a file's source ([0009](0009-source-capture.md) step 5, [0043](0043-sources-batches-and-file-identity.md)), by well-known keys of any JSON or YAML (gallery-dl's among them), without knowing who wrote the file.
 
 The downloader writes one format on purpose, with a JSON Schema. The app is its first reader, so where the contract lives, how it changes and what the app does with it are decided here.
 

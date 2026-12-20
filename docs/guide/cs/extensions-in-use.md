@@ -6,7 +6,7 @@ lead: Spusťte příkaz rozšíření, s kontrolou mrtvých odkazů jako příkl
 version: 0.1.0
 minutes: 5
 screens: [boards 189, 191, 193, 195, 210, 226]
-translatedFrom: 2286745e439058021fae49bc2daf6ff1c5ebb37eef9cefb6b938931a3544fab2
+translatedFrom: 7e467f9d1ca108eb87033733cd78342123f7e2729d9567bd1133b9581f1d0af0
 ---
 
 # Používání rozšíření
@@ -74,14 +74,7 @@ Aplikace s rozšířeními mluví jen uvnitř tohoto počítače a při každém
 
 ## Z příkazového řádku
 
-Rozšíření přepíná i `smidja`, dokonce když je okno zavřené nebo se nespustí:
-
-```props
-smidja extensions list: Každé rozšíření s ID, jestli je zapnuté, jestli jeho nástroj odpovídá, s verzí, názvem a umístěním
-smidja extensions off <id>: Vypne toto rozšíření
-smidja extensions on <id>: Znovu ho zapne
-smidja extensions off: Vypne najednou všechna rozšíření; smidja extensions on je zase zapne
-```
+Rozšíření přepíná i `smidja`, dokonce když je okno zavřené nebo se nespustí: `smidja extensions off` vypne najednou všechna. Příkazy najdete v článku [Příkazový řádek smidja](command-line.md#zapinejte-a-vypinejte-rozsireni).
 
 ## Related
 
