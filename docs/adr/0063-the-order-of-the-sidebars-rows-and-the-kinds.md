@@ -1,10 +1,10 @@
 # 0063: The order of the sidebar's rows and of the kinds of tags
 
-Status: Accepted (by recommendation: the owner asked to go with the recommendations, 2026-12-04, board 123). Built on branch `feat/sidebar-order`.
+Status: Accepted (by recommendation: the owner asked to go with the recommendations, 2026-12-04, board 123).
 
 ## Context
 
-Board 103 put the sidebar's sections in the owner's order, set in Settings › Sidebar and from a heading's menu. The rows inside the sections kept fixed orders: the pins, collections and saved views by the owner, To sort out and Medium in a fixed order, folders and sites in Go's order, the most used tags by count. The owner asked (2026-12-04) to drag tags and the sidebar's items, and to set in Settings the order they are shown in. The kinds of tags had one fixed order everywhere they are listed.
+Board 103 puts the sidebar's sections in the owner's order, set in Settings › Sidebar and from a heading's menu. The owner asked to order the rows inside the sections too, and the kinds of tags, by a drag and in Settings.
 
 ## Decision
 

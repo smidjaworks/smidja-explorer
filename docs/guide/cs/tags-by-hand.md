@@ -6,7 +6,7 @@ lead: Přidejte vlastní štítky k jednomu obrázku nebo k mnoha najednou, urč
 version: 0.1.0
 minutes: 4
 screens: [boards 24, 53, 89]
-translatedFrom: 7bfcaa92811e0f1dd695f4f5407474ea58023a902fe052986ac18602c810bbb4
+translatedFrom: b0b0d343e51c69cb386986cc73280fd9e2b36f9cd5a9d3d57211babbe45fe1c9
 ---
 
 # Ruční přidávání štítků

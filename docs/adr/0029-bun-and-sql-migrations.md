@@ -25,7 +25,7 @@ The `Library` interface has about fifty methods; on `database/sql` alone each re
 - **One set of tests** in `internal/library/libtest`, run by the in-memory and SQLite libraries, so the fake cannot drift.
 - **Shared errors**: `contracts.ErrNoRow` for a missing row, `contracts.ErrNotSupported` for an unsupported query.
 
-Text search is a substring match on file name, note and tag names until phase 3 fills `search` (FTS5 over captions and source text).
+Text search reads the full-text index `search` (FTS5, [0045](0045-phase-3-merge-review-and-search.md)).
 
 ## Alternatives considered
 

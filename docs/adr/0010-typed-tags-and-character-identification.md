@@ -15,7 +15,7 @@ The owner wants to find all art of one character across many artists, including 
 
 A name is unique within its kind. A character belongs to any number of series (a crossover, a franchise of several games), stored by the owner. **Other names** (aliases) map other languages, scripts, a site's spelling, an account of the same artist and misspellings to one tag: an other name names the same thing as its tag and has its kind, one text belongs to one tag, and only the owner makes one, by an answer that says so, never silently. An artist is never an other name of a character it drew: who drew a character, who cosplays it and which characters appear with it are worked out from the files' confirmed tags when shown, never stored. Every tag on a file has a state (suggested, confirmed, rejected), a confidence and the producers that support it. Suggestions come from the merge step ([0012](0012-evidence-and-merge-pipeline.md)).
 
-**Tags by hand** ([0034](0034-tags-added-by-hand.md)): a tag added by hand is stored as confirmed at once, without the merge; one taken off by hand is stored as rejected. Tagging by hand is phase 1c; the tag manager, the merge and the review screen are phase 3.
+**Tags by hand** ([0034](0034-tags-added-by-hand.md)): a tag added by hand is stored as confirmed at once, without the merge; one taken off by hand is stored as rejected.
 
 **Character identification**, by expected share of the work (conflicts follow the trust order in [0012](0012-evidence-and-merge-pipeline.md)):
 
@@ -35,6 +35,6 @@ A flat tag list (no series, artists mixed with characters), an artist kept as an
 ## Consequences
 
 - A review screen for confirming and rejecting suggestions is a core part of the UI.
-- Embedding choice matters: an anime-specific model may separate characters better than general SigLIP; to be compared on real data in phase 4.
+- Embedding choice matters: an anime-specific model may separate characters better than general SigLIP, and can be a second catalogue entry ([0047](0047-phase-4-fast-models.md)).
 - A character drawn in very different styles needs more examples, and similar-looking characters are told apart by the owner's rejections ([0044](0044-the-classifier-learns-rules-not-models.md)).
 - Other names need upkeep: Review's answers and pixiv's translated tags bring most, and the tag manager's "Other names to check" lists those the sources contradict ([0049](0049-tag-identity-aliases-and-relations.md) §7).

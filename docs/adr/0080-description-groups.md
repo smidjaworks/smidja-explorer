@@ -1,10 +1,10 @@
 # 0080: Description groups
 
-Status: Accepted (by recommendation, board 241, 2026-12-13). Built.
+Status: Accepted (by recommendation, board 241, 2026-12-13).
 
 ## Context
 
-The owner asked whether the Descriptions tab could look more like Look-alikes: a side of groups at the left, the descriptions grouped by how alike they are, "we have those vectors right?" They do: each description has a vector by the text model (role `embedder:text`) in `textvectors.db` (ADR 0027, 0059 §4), the vectors search by meaning reads. Look-alikes already groups the image model's vectors in `vectors.db` (ADR 0047 §7): cells by k-means, each file's ten nearest, mutual pairs at τ or more, connected sets of three or more, split when too large or too loose, named by the medoid, kept beside the vectors under their model, with Tighter and Looser.
+The owner asked for the Descriptions tab to look more like Look-alikes: a side of groups at the left, the descriptions grouped by how alike they are. Each description has a vector by the text model (role `embedder:text`) in `textvectors.db` (ADR 0027, 0059 §4), the vectors search by meaning reads. Look-alikes groups the image model's vectors in `vectors.db` (ADR 0047 §7): cells by k-means, each file's ten nearest, mutual pairs at τ or more, connected sets of three or more, split when too large or too loose, named by the medoid, kept beside the vectors under their model, with Tighter and Looser.
 
 ## Decision
 

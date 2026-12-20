@@ -6,22 +6,24 @@ lead: Co obsahuje každá část nastavení, v pořadí, v jakém je ukazuje sez
 version: 0.1.0
 minutes: 6
 screens: [boards 7, 70, 98, 162, 176, 184, 227]
-translatedFrom: a17123f1bd6046e44019acb6f9d119c97229bc5ad0cdbc5126239cef1a7fe71f
+translatedFrom: 216748506d95861816b9ab90eec24b97e0448ecd19328c92506dfda5a3121ca7
 ---
 
 # Prohlídka nastavení
 
-Nastavení se otevírá na vlastní kartě. Otevřete **Nástroje** a zvolte **Nastavení**, nebo stiskněte <kbd>Ctrl</kbd>+<kbd>,</kbd>. Části jsou vlevo ve čtyřech skupinách: **Knihovna**, **Modely a práce**, **Data** a **Aplikace**. Tlačítko Uložit tu není, protože každá volba platí hned. Kartu zavřete klávesou <kbd>Esc</kbd>.
+Nastavení se otevírá na vlastní kartě. Otevřete **Nástroje** a zvolte **Nastavení**, nebo stiskněte <kbd>Ctrl</kbd>+<kbd>,</kbd>. Části jsou vlevo ve čtyřech skupinách: **Knihovna**, **Modely a práce**, **Data** a **Aplikace**. Nastavení podle názvu najdete, když napíšete do pole **Hledat v nastavení** nad seznamem, nebo stisknete <kbd>Ctrl</kbd>+<kbd>F</kbd>. Tlačítko Uložit tu není, protože každá volba platí hned. Kartu zavřete klávesou <kbd>Esc</kbd>.
 
 ![Nastavení s oddíly vlevo, otevřené na Složkách.](../img/cs/settings.png)
 
 ## Složky
 
-**Složky knihovny** ukazují složky, jejichž soubory se označují štítky a prohledávají. U každé vidíte počet souborů a to, jestli se právě prochází, nebo sleduje. **Přidat složku** přidá novou. **Odebrat z knihovny** složku přestane označovat a prohledávat, ale její soubory nechá na disku. Dva přepínače pod nimi zobrazí skryté a systémové soubory a vlastní soubory metadat aplikace. Níže **Vyloučeno z knihovny** ukazuje vynechané složky a názvy, například `*.tmp`. **Skrytá upozornění** ukazují složky, u kterých jste zavřeli upozornění, že nejsou v knihovně, každou s tlačítkem **Zobrazit znovu**. Viz [Složky knihovny a ostatní složky](library-folders.md).
+**Složky knihovny** ukazují složky, jejichž soubory se označují štítky a prohledávají. U každé vidíte počet souborů a to, jestli se právě prochází, nebo sleduje. **Přidat složku** přidá novou. **Odebrat z knihovny** složku přestane označovat a prohledávat, ale její soubory nechá na disku. Přepínače pod nimi zobrazí skryté a systémové soubory, soubory označené jako NSFW a vlastní soubory metadat aplikace. Níže **Vyloučeno z knihovny** ukazuje vynechané složky a názvy, například `*.tmp`. **Skrytá upozornění** ukazují složky, u kterých jste zavřeli upozornění, že nejsou v knihovně, každou s tlačítkem **Zobrazit znovu**. Viz [Složky knihovny a ostatní složky](library-folders.md).
 
 ## Soubory
 
 **Povolit odstraňování souborů** dovolí klávese <kbd>Delete</kbd> přesouvat soubory do koše. Dokud je vypnuté, aplikace nemůže odebrat žádný soubor. **Protokol souborů** určuje, kolik ze čtení souborů aplikace zapisuje, a **Otevřít protokol souborů** ho ukáže.
+
+**Soubory seskupené podle názvu** drží soubory, které k sobě patří, na jedné dlaždici a při přesunu, kopírování, přejmenování nebo odstranění jdou spolu: **Titulky s jejich videem**, **Soubory metadat s jejich obrázkem** a **Raw z fotoaparátu s jeho JPEG**, který je zpočátku vypnutý.
 
 ## Štítky
 
@@ -71,7 +73,7 @@ Tady nastavíte **Velikost náhledů** a **Kvalita náhledů**, zapnete nebo vyp
 
 ## Jazyk
 
-**Jazyk aplikace** může být **Podle Windows**, **English** nebo **Čeština**. Změna se projeví hned. Viz [Jazyk](language.md).
+**Jazyk aplikace** může být **Podle Windows**, **English** nebo **Čeština**. Změna se projeví hned. Viz [Volba jazyka](language.md).
 
 ## Soukromí
 
@@ -79,7 +81,7 @@ Tato část určuje, co se asistentovi nesmí nikdy poslat, podle složky a podl
 
 ## Asistenti (MCP)
 
-Tato část rozhoduje, jestli asistent, například Claude, smí pracovat s vaší knihovnou, co smí dělat a které z jeho nástrojů smí použít. Také vysvětluje, jak připojit program, a ukazuje **Poslední volání**. Dokud jsou asistenti zapnutí, má tato část v seznamu poznámku **Zapnuto**. Viz [Asistenti (MCP)](assistants.md).
+Tato část rozhoduje, jestli asistent, například Claude, smí pracovat s vaší knihovnou, co smí dělat a které z jeho nástrojů smí použít. Také vysvětluje, jak připojit program, a ukazuje **Poslední volání**. Dokud jsou asistenti zapnutí, má tato část v seznamu poznámku **Zapnuto**. Viz [Přístup asistenta ke knihovně](assistants.md).
 
 ## Rozšíření
 

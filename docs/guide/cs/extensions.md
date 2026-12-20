@@ -6,7 +6,7 @@ lead: Rozšíření je malý program, který máte u sebe a který aplikace vol�
 version: 0.1.0
 minutes: 6
 screens: [boards 189, 190, 191, 201, 205, 206, 207, 225]
-translatedFrom: 59cd57a6af8bca6046f1b5a151cf306fa5314beadeedaebcfb4fef6e76cf8c2c
+translatedFrom: 9d0a9e3d54ec5077ecde64ae910341eb1e10452c75bfbae42c9c6891278c6bec
 ---
 
 # Přidání rozšíření
@@ -51,7 +51,7 @@ Ze složky…: Složka se souborem extension.json, která zůstane, kde je. Hod�
 Podle adresy…: Nástroj, který spouštíte sami, ve WSL, v Dockeru nebo jako službu, na adrese v tomto počítači: 127.0.0.1, ::1 nebo localhost, s portem.
 ```
 
-Soubor .smidja-extension nebo složku rozšíření můžete také přetáhnout z Průzkumníka souborů do okna, na kterékoli kartě: okno ukáže **Přidat rozšíření**, a když je pustíte, otevře se karta **Rozšíření** s jeho přehledem. Nad složkou knihovny ho složka vezme jako každý jiný soubor. Otevřít soubor .smidja-extension dvojím kliknutím zatím nejde.
+Soubor .smidja-extension nebo složku rozšíření můžete také přetáhnout z Průzkumníka souborů do okna, na kterékoli kartě: okno ukáže **Přidat rozšíření**, a když je pustíte, otevře se karta **Rozšíření** s jeho přehledem. Nad složkou knihovny ho složka vezme jako každý jiný soubor. Dvojím kliknutím se soubor .smidja-extension v aplikaci neotevře.
 
 Zatímco čtete přehled, nic neběží. Ukazuje název rozšíření, co o sobě říká, že dělá, služby, které podle svých slov kontaktuje, oprávnění, o která žádá, a příkaz, kterým by se spustilo. Zaškrtněte **Po instalaci zapnout**, chcete-li ho mít zapnuté hned; po stisknutí **Zrušit** se nic nepřidá.
 

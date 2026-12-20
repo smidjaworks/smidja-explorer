@@ -10,21 +10,23 @@ screens: [boards 7, 70, 98, 162, 176, 184, 227]
 
 # A tour of Settings
 
-Settings opens in a tab of its own. Open **Tools** and choose **Settings**, or press <kbd>Ctrl</kbd>+<kbd>,</kbd>. The sections are listed on the left in four groups: **Library**, **Models and work**, **Data** and **App**. There's no Save button, because each choice is kept straight away. Press <kbd>Esc</kbd> to close the tab.
+Settings opens in a tab of its own. Open **Tools** and choose **Settings**, or press <kbd>Ctrl</kbd>+<kbd>,</kbd>. The sections are listed on the left in four groups: **Library**, **Models and work**, **Data** and **App**. To find a setting by name, type in **Search settings** above the list, or press <kbd>Ctrl</kbd>+<kbd>F</kbd>. There's no Save button, because each choice is kept straight away. Press <kbd>Esc</kbd> to close the tab.
 
 ![Settings, with its sections on the left, open at Folders.](../img/en/settings.png)
 
 ## Folders
 
-**Library folders** lists the folders whose files are tagged and searched. For each one you see how many files it holds and whether it's being scanned or watched. **Add a folder** adds a new one. **Remove from library** stops tagging and searching a folder but leaves its files on disk. The two switches below show hidden and system files, and the app's own metadata files. Further down, **Excluded from the library** lists the folders and names that are left out, such as `*.tmp`. **Hidden notes** lists the folders where you closed the note saying they aren't in the library, each with **Show again**. See [Library folders and other folders](library-folders.md).
+**Library folders** lists the folders whose files are tagged and searched. For each one you see how many files it holds and whether it's being scanned or watched. **Add a folder** adds a new one. **Remove from library** stops tagging and searching a folder but leaves its files on disk. The switches below show hidden and system files, files you marked NSFW, and the app's own metadata files. Further down, **Excluded from the library** lists the folders and names that are left out, such as `*.tmp`. **Hidden notes** lists the folders where you closed the note saying they aren't in the library, each with **Show again**. See [Library folders and other folders](library-folders.md).
 
 ## Files
 
 **Allow deleting files** lets <kbd>Del</kbd> move files to the recycle bin. While it's off, the app can't remove any file. **File log** sets how much of the app's file reading is written down, and **Open the file log** shows it.
 
+**Files grouped by their names** keeps files that belong together on one tile, and they go together when you move, copy, rename or delete them: **Subtitles with their video**, **Metadata files with their picture** and **Camera raw with its JPEG**, which is off at first.
+
 ## Tags
 
-**Which tags show, kind by kind** lets you decide, for each kind, whether its tags appear among the most used in the sidebar, on the tiles and in the viewer. Below that are the tags **Shown first**, the tags **Left out of the most used**, and **The kinds in order**. **Back to the defaults** undoes your choices in this section. See [Which tags show where](tag-display.md).
+**Which tags show, kind by kind** lets you decide, for each kind, whether its tags appear among the most used in the sidebar, on the tiles and in the viewer. Below that are the tags **Shown first**, the tags **Left out of the most used**, and **The kinds in order**. **Back to the defaults** undoes your choices in this section. See [Choosing which tags show where](tag-display.md).
 
 ## Browsing
 
@@ -70,7 +72,7 @@ The **Theme** can be **Paper**, **Graphite** or **Same as Windows**. **Spacing i
 
 ## Language
 
-**Language of the app** can be **Same as Windows**, **English** or **Čeština**. The change takes effect at once. See [Language](language.md).
+**Language of the app** can be **Same as Windows**, **English** or **Čeština**. The change takes effect at once. See [Choosing the language](language.md).
 
 ## Privacy
 
@@ -78,7 +80,7 @@ This section sets what must never be sent to an assistant, by folder and by tag.
 
 ## Assistants (MCP)
 
-This section decides whether an assistant such as Claude may use your library, what it's allowed to do, and which of its tools it may use. It also explains how to connect a program and shows the **Latest calls**. While assistants are on, the list shows **On** beside the section. See [Assistants (MCP)](assistants.md).
+This section decides whether an assistant such as Claude may use your library, what it's allowed to do, and which of its tools it may use. It also explains how to connect a program and shows the **Latest calls**. While assistants are on, the list shows **On** beside the section. See [Letting an assistant use your library](assistants.md).
 
 ## Extensions
 

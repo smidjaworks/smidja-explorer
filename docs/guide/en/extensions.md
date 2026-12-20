@@ -50,7 +50,7 @@ From a folder…: A folder with extension.json in it, left where it is. Handy wh
 By address…: A tool you start yourself, in WSL, Docker or as a service, at an address on this computer: 127.0.0.1, ::1 or localhost, with a port.
 ```
 
-Or drag a .smidja-extension file, or an extension's folder, from File Explorer onto the window, on any tab: the window says **Add extension**, and when you let go, the **Extensions** tab opens with its review. Over a folder of the library, the folder takes it as any other file. Opening a .smidja-extension file with a double-click isn't possible yet.
+Or drag a .smidja-extension file, or an extension's folder, from File Explorer onto the window, on any tab: the window says **Add extension**, and when you let go, the **Extensions** tab opens with its review. Over a folder of the library, the folder takes it as any other file. A double-click on a .smidja-extension file doesn't open it in the app.
 
 Nothing runs while you read the review. It shows the extension's name, what it says it does, the services it says it contacts, the permissions it asks for and the command it would start. Tick **Switch on after installing** to have it on at once; press **Cancel** and nothing is added.
 

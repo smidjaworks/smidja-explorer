@@ -14,11 +14,11 @@ Almost everything in the app has a key. Most of the keys for files are the same 
 
 ## Open the keyboard help
 
-Press <kbd>?</kbd> or <kbd>F1</kbd> on any screen. The **Keyboard** window lists every key the app responds to, in groups: **Move around**, **Tabs**, **Files**, **Viewer**, and then the keys for each tool. Press <kbd>Esc</kbd> to close it.
+Press <kbd>?</kbd> on any screen. The **Keyboard** window lists every key the app responds to, in groups: **Move around**, **Tabs**, **Files**, **Viewer**, and then the keys for each tool. Press <kbd>Esc</kbd> to close it.
 
 ![The Keyboard window, with every key listed by group.](../img/en/keyboard.png)
 
-You'll find the same list in **Settings** › **Keyboard**, and **Keyboard shortcuts** at the bottom of **Tools** opens the window too. A button's tooltip also tells you its key.
+You'll find the same list in **Settings** › **Keyboard**, and **Keyboard shortcuts** in **Help** or at the bottom of **Tools** opens the window too. <kbd>F1</kbd> opens this guide instead, at the article for the screen you're on. A button's tooltip also tells you its key.
 
 ## Find a key
 
@@ -50,6 +50,8 @@ Ctrl H: History
 Ctrl Shift X: Extensions
 Ctrl ,: Settings
 Ctrl Q: Quit the app
+F1: The article for the screen you were on
+?: Keyboard
 ```
 
 ## Keys in a folder

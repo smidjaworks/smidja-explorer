@@ -1,6 +1,6 @@
 # 0079: Files and folders marked NSFW
 
-Status: Accepted (the owner, on boards 232, 233 and 234, 2026-12-12). Built.
+Status: Accepted (the owner, on boards 232, 233 and 234, 2026-12-12).
 
 ## Context
 
@@ -26,7 +26,7 @@ The owner asked for a category NSFW: files can be marked by hand, and one switch
 ### Outside the window
 
 - **An assistant (MCP)** sees nothing that the window does not show. Besides, NSFW is on the never-send list from the start: marked files, and files in marked folders, are not sent even while the window shows them. The owner can take it off the list (`nsfwSent`).
-- **`smidja`, the exports, the copies of the library and the metadata files** are the owner's and hold everything. The export has a line `nsfwFolder` for each marked folder ([0046](0046-metadata-files-export-and-undo.md)), and an import marks the folders before it writes a file. The list of the files an import did not find leaves out those the export says are marked.
+- **`smidja`, the exports, the copies of the library and the metadata files** are the owner's and hold everything. The export has a line `nsfwFolder` for each marked folder ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4), and an import marks the folders before it writes a file. The list of the files an import did not find leaves out those the export says are marked.
 
 ### Moves outside the app
 

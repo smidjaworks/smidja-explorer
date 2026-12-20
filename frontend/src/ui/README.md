@@ -1,6 +1,6 @@
 # UI components
 
-The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr/0023-ui-foundation-and-design-system.md)). The source is `design/system/project/` (version 2 of `tokens.json`; the 53 components and 57 icons of design rounds A, B, 4c, 4d, 4 and 4e, of the owner's feedback of 2026-12-03, of review round 4, boards 100 and 101, of board 104, of boards 146 and 147: `FaceBox`, `FaceCutout`, of board 180: `TitleBar`, `Wordmark`, and of the extensions, boards 189 to 201: `BlockFrame`, `ExtensionIcon`, `PermissionList`, `TrustMark`, and of the marketplace, boards 206 to 211: `ExtensionCard`, and of board 215: `SettingRow`, and of board 218: `Sparkline`, and of board 221: `LayoutMap`, and of the extensions' pictures, board 197: `Chart`, `ImageMap`, and of an extension's own component, board 199: `CanvasFrame`, and of an image block's zoom, board 197: `Lightbox`). A component keeps the design system's name, props and class names, so its stylesheet applies unchanged.
+The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr/0023-ui-foundation-and-design-system.md)). The source is `design/system/project/` (version 2 of `tokens.json`; 88 components and 69 icons). A component keeps the design system's name, props and class names, so its stylesheet applies unchanged.
 
 ## Files
 
@@ -156,4 +156,4 @@ Where the port differs from the design system (whose typings list every prop nam
 
 - `GridTile` draws focus and selection from its `state` prop; the keys are bindings of the command registry (`commands.ts`), found by `keymap.ts`.
 - The design system has no toolbar or spinner; those are layout in `views/` and `style.css` until it has them.
-- The design system has no style for an extension's `text` block (plain or the Markdown subset), nor a `Progress` whose length is unknown: the first is `xb-text` in `ui.css`, with the rows and grids the blocks are laid out in (`xb-*`), all from tokens; a `progress` block without a value is drawn as a `Status`. Both wait for the design system.
+- The rows and grids an extension's blocks are laid out in are `xb-*` in `ui.css`, from tokens.

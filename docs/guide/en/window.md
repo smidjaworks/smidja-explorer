@@ -27,7 +27,7 @@ Under the tabs, the toolbar works on the open folder:
 - **Back**, **Forward** and **Up one folder**, then the folder's path. Click the path to type a different one.
 - The search field, **Search names, tags and text**, with **This folder** or **With subfolders** at its end, followed by search by picture, by colour and by size.
 - **Sort by**, **Filter**, **View**, **View options** and **Tile size**, which control how files are shown. **More actions** holds **New folder** and **Import a folder…**.
-- **Settings**, at the end.
+- **Settings** and **Help**, at the end.
 
 ## The sidebar's sections
 
@@ -65,7 +65,7 @@ Hover over the icon to see the same status line. <kbd>Ctrl</kbd>+<kbd>Q</kbd> in
 
 ## Help and the keys
 
-Press <kbd>?</kbd> or <kbd>F1</kbd> anywhere to see every shortcut the app responds to, shown over the screen you're on. Type in **Find a shortcut** to look one up by what it does or by its key. <kbd>Esc</kbd> closes it. **Keyboard shortcuts** at the end of **Tools** opens the same list.
+**Help**, at the end of the toolbar, holds the **User guide**, **Keyboard shortcuts**, **What is new in this version** and **About and diagnostics**. <kbd>F1</kbd> anywhere opens the guide at the article for the screen you're on. <kbd>?</kbd> shows every shortcut the app responds to, over the screen you're on; see [Keyboard shortcuts](keyboard.md).
 
 Hover over a button to see what it does and its shortcut.
 
@@ -73,7 +73,8 @@ Hover over a button to see what it does and its shortcut.
 Ctrl T: New tab
 Ctrl W: Close the tab
 Ctrl Tab: Next tab
-F1: Keyboard
+F1: The article for the screen you were on
+?: Keyboard
 ```
 
 ## Related

@@ -44,5 +44,4 @@ Rejected: waiting until a language is wanted (everything touched later), a libra
 ## Consequences
 
 - Every piece of UI work adds a catalogue key instead of a string.
-- Designs are drawn in English and checked once in Czech (`cs-long-strings.md` lists the labels that grow most).
-- The search index is made again once, so the shipped media's Czech names are in it.
+- Designs are drawn in English and checked once in Czech (`frontend/src/i18n/cs-long-strings.md` lists the labels that grow most).

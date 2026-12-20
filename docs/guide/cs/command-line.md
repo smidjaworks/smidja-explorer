@@ -6,7 +6,7 @@ lead: Pomocí smidja vypíšete, najdete a označíte štítky obrázky ve své 
 version: 0.1.0
 minutes: 4
 screens: []
-translatedFrom: 1055eda50a93ccc6b613bbc00b58b4e9219b97140188f96d3ed07b491576ca56
+translatedFrom: aee57969286b1a55ecb1dce3da32acc54ad09c5ce9a0f9030721b39da166c497
 ---
 
 # Příkazový řádek smidja
@@ -100,7 +100,7 @@ Všechny příkazy kromě `smidja help` přijímají `--json`. Vypíšou pak cel
 
 ## Zapínejte a vypínejte rozšíření
 
-Rozšíření jsou nástroje, které jste přidali v **Nastavení › Rozšíření**. `smidja` je vypíše a přepíná stejnými přepínači jako tam:
+Rozšíření jsou nástroje, které jste přidali na kartě **Rozšíření**. `smidja` je vypíše a přepíná stejnými přepínači jako tam, i když je okno zavřené nebo se nespustí:
 
 ```props
 smidja extensions list: Každé rozšíření s ID, jestli je zapnuté, jestli jeho nástroj odpovídá, s verzí, názvem a umístěním

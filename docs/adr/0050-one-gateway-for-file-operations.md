@@ -4,15 +4,9 @@ Status: Accepted. Adds to [0033](0033-deleting-is-an-option-with-guards.md) and 
 
 ## Context
 
-The owner: "the go file api should go through a single point, a single interface API we create, so each operation can be logged/audited (to not destroy the drive); we should not persist all though, maybe reads etc can be skipped". Decided already: the record is a rotating, append-only JSON Lines file in the data folder, not a table; changes are always recorded; reads, lists and stats are off by default. Two features to come will use it: **import from a folder** (copy files into a library folder, keeping subfolders, skipping files with an MD5 the library has) and **explode** (copy every file from the subfolders into the folder).
+The owner: "the go file api should go through a single point, a single interface API we create, so each operation can be logged/audited (to not destroy the drive); we should not persist all though, maybe reads etc can be skipped". The record is a rotating, append-only JSON Lines file in the data folder, not a table; changes are always recorded; reads, lists and stats are off by default. Import from a folder and explode ([0052](0052-import-from-a-folder-and-copy-from-subfolders.md)) go through it too.
 
-What there was when this was decided (the full inventory is kept in git: `git show f0bd4f7:docs/file-gateway-inventory.md`):
-
-- **Most changes already go through `contracts.Platform`**: `Trash`, `Restore`, `Rename`, `CopyFile`, `MoveFile`, `RemoveEmptyDir`, each with the guards of 0033. Outside `internal/platform` itself, every change to the owner's drives but nine reaches the disk through `Platform`.
-- **Nine do not.** New folders are made with `os.Mkdir` in `internal/transfer/run.go:77`, `internal/app/fileops.go:81` and `internal/app/undofiles.go:178`, and with `os.MkdirAll` in `undofiles.go:332` and `:340`. The export writes `<name>.part` with `O_TRUNC` in the folder the owner chose, then renames it with `os.Rename`, which on Windows replaces a file that took the name meanwhile (`internal/exchange/part.go:29`, `:65`, `:83`, `:93`). "Save the list" writes with `os.Create`, which empties a file the owner picked (`internal/app/importrest.go:173`).
-- **Reads are everywhere**: 75 places list, stat, open, walk or watch the owner's files, or hand a path to the worker, in `internal/index`, `internal/sources`, `internal/transfer`, `internal/app` and `internal/platform`.
-- **Nothing records a change in one place.** `reflib.log` has some (the delete logs every path, ADR 0033), mixed with everything else, and it is rotated at 5 MB with one old file kept.
-- The linter forbids `os.Remove`, `os.RemoveAll`, `windows.DeleteFile` and emptying the bin outside named places. Nothing else.
+Before this, most changes went through `contracts.Platform` with the guards of 0033, but a few did not (new folders by `os.Mkdir`, the export's part file opened with `O_TRUNC` and renamed over a taken name, "Save the list" by `os.Create`); reads were spread over many packages, and nothing recorded a change in one place.
 
 ## Decision
 
@@ -79,10 +73,9 @@ type NewFile interface {
 
 ### 2. Where it lives
 
-- **The real implementation** is `internal/platform`'s. OS-specific code stays only under it, in three layers: `internal/platform` itself gives the implementation of the running system (`New`, `NewFiles`, `NewDesktop`) and is the only place that picks one, by build tag (`native_windows.go`; `other.go`, the fallback for a system without one); `internal/platform/windows` holds all of Windows' code (`trash_windows.go`, `copy_windows.go`, `rename_windows.go`, `watch_windows.go`, `shell_windows.go`, `icon_windows.go`, `newfile_windows.go`) and is imported by `internal/platform` alone; `internal/platform/anyos` holds what every system shares (the listing and the other reads, the walk, the checked rename and copy) and knows no system. Another system is one package beside `windows` and one line that picks it. A program's file name on the system (`smidja-worker.exe`), the installer's ending and the comparing of running programs' names are `internal/platform/program`'s, one table by system, standard library only. What the window asks of the system (the owner of the system's questions, the files dragged in from the file manager) is behind `contracts.Desktop`, beside `Platform` and `Files`.
+- **The real implementation** is `internal/platform`'s. OS-specific code stays only under it, in layers: `internal/platform` itself gives the implementation of the running system (`New`, `NewFiles`, `NewDesktop`) and is the only place that picks one, by build tag (`native_windows.go`, `native_linux.go`; `other.go` for a system without one, which hands over `fallback.go`'s answers); `internal/platform/windows` holds all of Windows' code and `internal/platform/linux` Linux's, built over the fallback's answers, each imported by `internal/platform` alone; `internal/platform/anyos` holds what every system shares (the listing and the other reads, the walk, the checked rename and copy) and knows no system. Another system is one package beside `windows` and one line that picks it (`internal/platform`'s package doc). A program's file name on the system (`smidja-worker.exe`), the installer's ending and the comparing of running programs' names are `internal/platform/program`'s, one table by system, standard library only. What the window asks of the system (the owner of the system's questions, the files dragged in from the file manager) is behind `contracts.Desktop`, beside `Platform` and `Files`.
 - **The audit** is `internal/audit`: `audit.Wrap(files contracts.Files, log *audit.Log, opt audit.Options) contracts.Files`, where `Options` holds three functions: `Levels` (the read level, read at every read), `Roots` (the library folders by ID) and `Own` (the data folder and the models folder, §6), the last two asked again at most every ten seconds. It knows no system; it calls the files it wraps and writes records.
 - **The shell** (`internal/shell/gateway.go`) builds one `Files` at start, right after the data folder is found, wraps it once, and hands the wrapped one to everything, the start-up window included: the scanner, the watches, the sources, the hasher, the thumbnails and the describe jobs (for `HandOver`), the transfer engine, the file services, undo, export and import. Nothing gets the unwrapped one.
-- `transfer.Disk` becomes `contracts.Files`.
 
 ### 3. The record
 
@@ -143,7 +136,7 @@ The gateway is for the owner's files. The app's own:
 |-------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
 | `library.db`, `thumbs.db`, `vectors.db`, journals, the copies before a migration                                                                            | No                                                                                                                                                                                                                          | SQLite does its own I/O; `internal/sqlitedb` stays the only place that opens or copies them (as now)                                      |
 | `reflib.log`, the crash log, the file log itself                                                                                                            | No                                                                                                                                                                                                                          | A log cannot audit its own writes                                                                                                         |
-| Small state in the data folder: session, window place, bootstrap, last export, comparison report, the import's unmatched lines, the update cache            | No. The session, window place, bootstrap, last export, comparison report, language, `update.json` and `restore.json` through one small writer, `internal/smallfile` (standard library only, so `smidja` and `dbcopy` write through it too; `writeReplace` in `internal/app`), which writes whole through a temporary file and refuses any path outside the data folder (the bootstrap's, the default folder); the import's unmatched lines are created new, never over a file of the same name | Rewritten on every change of tabs; they are the app's, under names it chose, in a folder that may not be inside a library folder (0025)   |
+| Small state in the data folder: session, window place, bootstrap, last export, comparison report, the import's unmatched lines, the update cache            | No. The session, window place, bootstrap, last export, comparison report, language, `update.json` and `restore.json` through one small writer, `internal/smallfile` (standard library only, so `smidja` and `dbcopy` write through it too; `base.WriteReplace` in `internal/app`), which writes whole through a temporary file and refuses any path outside the data folder (the bootstrap's, the default folder); the import's unmatched lines are created new, never over a file of the same name | Rewritten on every change of tabs; they are the app's, under names it chose, in a folder that may not be inside a library folder (0025)   |
 | The models folder: downloads, the runtime pack, the manifest                                                                                                | No, written by the model manager (`internal/app/feature/modelmanager`) and `internal/models`, through its own part file (`internal/models/fetch/part.go`)                                                                                                                                                     | The app's own files, checked by size and SHA-256                                                                                          |
 | The export's scratch: its file lines, gathered before the header that counts them                                                                           | No: a file made new in the data folder (`app/base/scratch.go`) and removed when the export ends; a scratch left by an export the app ended in the middle of is removed at the next start                                         | The app's own, never in the owner's folder                                                                                                |
 | The stand-ins ([0056](0056-stand-in-images-for-more-formats.md)): the picture an adapter makes of a file the worker does not decode, for the worker to read | No: written to the data folder's `standins\` (`app/base/scratch.go`), removed a minute after their last use, at shutdown and at the next start. The original they are made from is read through the gateway's `Open`             | The app's own, never in the owner's folder                                                                                                |
@@ -157,7 +150,7 @@ The gateway is told the data folder and the models folder (`audit.Options.Own`);
 
 ### 7. Enforcement
 
-`.golangci.yml` gets, in the step that turns it on (§10), with `forbidigo`'s `analyze-types: true` so a pattern matches the package, not a local name:
+`.golangci.yml` holds, with `forbidigo`'s `analyze-types: true` so a pattern matches the package, not a local name:
 
 ```yaml
 forbidigo:
@@ -169,16 +162,15 @@ forbidigo:
       msg: "A change on disk goes through contracts.Files (ADR 0050)."
     - pattern: ^windows\.(MoveFile\w*|CopyFile\w*|ReplaceFile\w*|CreateDirectory\w*|RemoveDirectory\w*|SetFile\w*|CreateHardLink\w*|CreateSymbolicLink\w*)$
       msg: "Only internal/platform changes the disk (ADR 0050)."
-    # with the last step: reads too
     - pattern: ^os\.(Open|ReadFile|ReadDir|Stat|Lstat|Readlink|DirFS)$|^filepath\.(Walk|WalkDir|Glob)$
       msg: "Reading the owner's files goes through contracts.Files (ADR 0050)."
     - pattern: ^exec\.Command(Context)?$
       msg: "Programs are started only in internal/platform, internal/worker and the shell (ADR 0050)."
 ```
 
-The existing `os.Remove`, `os.RemoveAll`, `windows.DeleteFile` and bin patterns stay. Exclusions, each with its reason as today: `_test.go` and the shared test packages (`libtest`, `thumbtest`, `vectest`, `dbtest`, `filestest`, `modeltest`, `workertest`, `classtest`); `^cmd/`; `^internal/notices/(collect|build).go$` (run by `cmd/notices` at build time); `^internal/platform/` (the implementation); `^internal/audit/` (the log); `^internal/sqlitedb/` (the databases); `^internal/models/` (the models folder, §6); `^internal/smallfile/` (the one writer of the data folder's small files, §6); `^internal/app/(.+/)?(logfile|datafolder|movedata|session|windowplace|lastexport|comparisonrun|importrest|about|startcheck|scratch|storagefiles)\.go$` (the data folder, §6: `scratch.go` holds the export's scratch, a pasted image's file and the stand-ins' files, `storagefiles.go` the sizes; "Save the list" is in `unmatchedlist.go`, outside it); `^internal/worker/client\.go$` and `^startup\.go$` (starting the worker and the app); `^shell\.go$` (the crash log). `internal/exchange` has no exclusion: the part file is the models' own (`internal/models/fetch/part.go`), given only paths in their folder, and the export writes through `CreateNew`.
+The `os.Remove`, `os.RemoveAll`, `windows.DeleteFile` and bin patterns of 0033 stand beside them. The exclusions are named in `.golangci.yml`, each with its reason: tests and the shared test packages, `cmd/`, the implementation in `internal/platform`, the file log in `internal/audit`, the databases in `internal/sqlitedb`, the models folder's own files (`internal/models/fetch`, the model manager's, §6), the data folder's files (`internal/smallfile` and the files of `internal/app` named there, §6), and starting the worker and the app. `internal/exchange` has none: the export writes through `CreateNew`.
 
-`depguard` holds the layers with two rules: `system`, `golang.org/x/sys/windows` and `github.com/go-ole/go-ole` only in `internal/platform/windows`; and `one-door`, `internal/platform/windows` imported only by `internal/platform`. A third, `contracts-start-nothing`, keeps `os/exec` out of `internal/contracts`: the platform says how a child that shows no window is started (`Platform.WindowlessChild`, the system's attributes for the new process), and the caller sets it on its command.
+`depguard` holds the layers: `system`, `golang.org/x/sys/windows` and `github.com/go-ole/go-ole` only in `internal/platform/windows` (`system-linux`, `golang.org/x/sys/unix` only in `internal/platform/linux`); and `one-door`, a system's package imported only by `internal/platform`. A third, `contracts-start-nothing`, keeps `os/exec` out of `internal/contracts`: the platform says how a child that shows no window is started (`Platform.WindowlessChild`, the system's attributes for the new process), and the caller sets it on its command.
 
 ### 8. Testing
 
@@ -195,19 +187,7 @@ Both are a plan made with reads, then copies, through the transfer engine and it
 - **Explode**: `Walk` the folder's subfolders; each file is `CopyFile`d into the folder; a file with the same size and MD5 as one already there is skipped; a different file with a taken name asks the owner, as a copy does (board 23). The subfolders stay as they were.
 - **Undo** of either is the undo of a copy (0046 §3): each made file to the bin with the guards of 0033, and the folders made, if empty, removed.
 
-Their screens are drawn on the canvas before any code, as every screen is; their own decisions (clashes, what the owner sees) go into their own ADR.
-
-### 10. The way there, in small steps
-
-Each step is one change, merged on its own, with the tests passing and the app behaving as before:
-
-1. **The interface and the real implementation.** `contracts.Files`, `Entry`, `NewFile`, `Actor`; `internal/platform` implements it from the code it has; `Platform` loses the file methods; the fake and the conformance suite. Callers switch mechanically, the actor `unknown` for now. No behaviour changes.
-2. **The audit.** `internal/audit` with the log, rotation, the decorator and its tests; the shell wraps `Files` once. Changes are recorded from here on; reads at the default, off.
-3. **The changes that went around.** `os.Mkdir` and `os.MkdirAll` in transfer, file operations and undo become `MakeDir` (a chain of missing folders made one at a time); the export and "Save the list" use `CreateNew`, and a name taken is refused as the export refuses it; the part file moves to `internal/models`, and the export's scratch to the data folder. The linter's rules for changes go on, with their exclusions, and `depguard`.
-4. **Actors.** Every UI service and every job puts its actor on the context; undo writes the `step` line. The fake refuses a call without one.
-5. **Reads.** The scanner, the watches, the sources, the hasher, the transfer's plan, the delete's and undo's checks and the worker's hand-overs through `Files`; the setting and the counted reads; the linter's rules for reads and `exec` go on. The settings' row is drawn on the canvas first.
-6. Import from a folder and explode, on their own boards (54, 55) and ADR ([0052](0052-import-from-a-folder-and-copy-from-subfolders.md)).
-7. **Reading the log** (§11), data first; its screen on its own board.
+Their screens and their own decisions (clashes, what the owner sees) are in [0052](0052-import-from-a-folder-and-copy-from-subfolders.md).
 
 ### 11. Reading the log
 
@@ -243,7 +223,7 @@ The log also holds what the app saw other programs do to the files of the librar
 ## Consequences
 
 - One place answers "what did the app do to my drive, and when, and why": the file log, searchable with any tool that reads JSON Lines.
-- The three ways an owner's file can be emptied or replaced today (the export's part, its rename, "Save the list") are gone with step 3.
+- The ways an owner's file could be emptied or replaced (the export's old part file, its rename, "Save the list") are gone.
 - A change costs one more line written, twice; at the rate of copies and moves this is far below the disk's own work.
 - A full or unwritable data folder stops every change to the owner's files until it is fixed; reads go on.
-- Every caller of a file operation carries a context with an actor; the few that have none now (the watches' callbacks) get the job's.
+- Every caller of a file operation carries a context with an actor; the watches' callbacks get the job's.

@@ -1,6 +1,6 @@
 # 0022: Tabs in the window's caption row
 
-Status: Accepted; built in phase 1a.
+Status: Accepted
 
 ## Context
 
@@ -13,7 +13,7 @@ The design ([design/README.md](../../design/README.md)) has no menu bar and no s
 | Kind of tab      | Holds                                                                                                                |
 |------------------|----------------------------------------------------------------------------------------------------------------------|
 | Folder           | Its own back and forward history, current folder, folder or expanded view, sort, filter, scroll position, selection  |
-| Search (phase 3) | A query and its results; otherwise like a folder tab                                                                 |
+| Search           | A query and its results; otherwise like a folder tab                                                                 |
 | Tool             | One tool screen (Clusters is titled "Groups"). At most one tab per tool: opening Settings again goes to the open one |
 
 The viewer is not a tab; it opens over its tab and returns to it. Opening a tab closes the viewer.
@@ -49,7 +49,7 @@ The window is created with `Frameless` and `Windows.WebView2CompositionHosting`,
 - **The window's own items**: the pills of the work going on and the Tools menu (board 130), at the right end of an area at least 360 pixels wide (`caption-end`), so a pill that comes or goes never changes a tab's width. Only items wider than the area, two pills at once, widen it.
 - **Minimise, maximise and close**, each 46 by 36 pixels, flush top right, risen into the margin over the tabs.
 
-What belongs to one tab (the toolbar, Settings, Help, the search) stays in the tab. A title bar of its own with the name and the tabs on a row under it was built and dropped on 2026-12-08: it took 28 pixels from the grid for a name the mark's tooltip gives.
+What belongs to one tab (the toolbar, Settings, Help, the search) stays in the tab. Rejected: a title bar of its own with the name, and the tabs on a row under it; it takes 28 pixels from the grid for a name the mark's tooltip gives.
 
 Wails reads the CSS property `--wails-non-client-region` and answers Windows' hit test from it:
 

@@ -60,7 +60,7 @@ At the bottom of the sidebar, **Tags in this view** lists the tags on the files 
 1. Press a tag to show only the files that have it, whether confirmed or suggested.
 2. Press it again to show every file.
 
-Right-click a tag for more choices: **Show files with this tag**, **About this tag**, **Manage this tag** or **Show first in the sidebar**. **Show all 24** lists every tag in the view. To choose which tags appear in the list, see [Which tags show where](tag-display.md).
+Right-click a tag for more choices: **Show files with this tag**, **About this tag**, **Manage this tag** or **Show first in the sidebar**. **Show all 24** lists every tag in the view. To choose which tags appear in the list, see [Choosing which tags show where](tag-display.md).
 
 ## Related
 

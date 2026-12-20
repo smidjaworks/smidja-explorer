@@ -22,23 +22,21 @@ Why not Go: libvips and ONNX Runtime are C libraries, calling them from Go needs
 
 ## Parts
 
-| #  | Part                                          | File                                                                                            | Phase     |
-|----|-----------------------------------------------|-------------------------------------------------------------------------------------------------|-----------|
-| 1  | Start-up, reader loop, one handler per method | `main.zig`, `handlers.zig`                                                                      | 1         |
-| 2  | Protocol types, parser and writer             | `protocol.zig`                                                                                  | 1         |
-| 3  | Thread pool and dispatch                      | `pool.zig`                                                                                      | 1         |
-| 4  | Image work                                    | `image.zig`                                                                                     | 1         |
-| 5  | Perceptual hash                               | In the Go app                                                                                   |           |
-| 6  | Windows specifics                             | `os.zig`                                                                                        | 1         |
-| 7  | libvips shim and its Zig declarations         | `vips_shim.c`, `vips_shim.h`, `shims.zig`                                                       | 1         |
-| 8  | Inference                                     | `infer.zig`, `prep.zig`, `cache.zig`                                                            | 4         |
-| 9  | Model families                                | `models.zig`, `labels.zig`                                                                      | 4         |
-| 10 | ONNX Runtime shim                             | `ort.zig`, `ort_shim.c`, `ort_shim.h`                                                           | 4         |
-| 11 | Tokenizer                                     | In the Go app                                                                                   |           |
-| 12 | Tests                                         | `test` blocks in each source file; `harness.zig`, `modeltest.zig`, `gputest.zig`, `testpng.zig` | 1 onwards |
-| 13 | Build script                                  | `build.zig` (no `build.zig.zon`; libraries come from `cmd/fetchdeps`)                           | 0         |
-
-The worker was planned at 1,000 to 2,000 lines of Zig and a few hundred of C; with the model path and its tests it is about 5,000 in all.
+| #  | Part                                          | File                                                                                            |
+|----|-----------------------------------------------|-------------------------------------------------------------------------------------------------|
+| 1  | Start-up, reader loop, one handler per method | `main.zig`, `handlers.zig`                                                                      |
+| 2  | Protocol types, parser and writer             | `protocol.zig`; `contract.zig` (tests only: the schema and the golden transcripts)              |
+| 3  | Thread pool and dispatch                      | `pool.zig`                                                                                      |
+| 4  | Image work                                    | `image.zig`                                                                                     |
+| 5  | Perceptual hash                               | In the Go app                                                                                   |
+| 6  | Windows specifics                             | `os.zig`                                                                                        |
+| 7  | libvips shim and its Zig declarations         | `vips_shim.c`, `vips_shim.h`, `shims.zig`                                                       |
+| 8  | Inference                                     | `infer.zig`, `prep.zig`, `cache.zig`                                                            |
+| 9  | Model families                                | `models.zig`, `labels.zig`                                                                      |
+| 10 | ONNX Runtime shim                             | `ort.zig`, `ort_shim.c`, `ort_shim.h`                                                           |
+| 11 | Tokenizer                                     | In the Go app                                                                                   |
+| 12 | Tests                                         | `test` blocks in each source file; `harness.zig`, `modeltest.zig`, `gputest.zig`, `testpng.zig` |
+| 13 | Build script                                  | `build.zig` (no `build.zig.zon`; libraries come from `cmd/fetchdeps`)                           |
 
 ### 1. Start-up and reader loop (`main.zig`)
 
@@ -171,4 +169,4 @@ Shared: the reply writer (a mutex), the model table (a read-write lock) and the 
 
 ## Open points
 
-- Animations of other formats (APNG, animated AVIF, JPEG XL) and video: not designed ([ADR 0068](adr/0068-animated-previews-in-the-grid.md)).
+- Animations of other formats (APNG, animated AVIF, JPEG XL): not designed ([ADR 0068](adr/0068-animated-previews-in-the-grid.md)). Videos are not the worker's: ffmpeg reads them, run from Go ([ADR 0082](adr/0082-video-thumbnails-playing-and-hover.md)).

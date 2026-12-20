@@ -1,12 +1,12 @@
 # 0082: Video: thumbnails, playing and hover
 
-Status: Accepted, built (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4). Boards 253 to 256 are agreed and built. The steps are in [the plan](../design/video-implementation.md). The subtitles of a video are a file group, [0083](0083-file-groups.md).
+Status: Accepted (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4). Boards 253 to 256; the design in [video-implementation.md](../design/video-implementation.md). The subtitles of a video are a file group, [0083](0083-file-groups.md).
 
 ## Context
 
-A video is known by its extension alone: no thumbnail, no length, a plain tile in the viewer. The owner wants thumbnails, a preview on hover as an option, and to watch a video with its subtitles.
+Known by its extension alone, a video would have no thumbnail, no length and a plain tile. The owner wants thumbnails, a preview on hover as an option, and to watch a video with its subtitles.
 
-Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 seconds whose first second is black. Functions only, no timings; another machine's codecs may differ. The web engine was tested in Edge without a window, not yet in the app's WebView2.
+Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 seconds whose first second is black. Functions only, no timings; another machine's codecs may differ. The web engine was tested in Edge without a window; the app's WebView2 behaves the same (a 3.7 GB MP4 of 44 minutes opened, sought and played, the app at about 120 MB; WebM played; HEVC and AVI gave the offer of the default program).
 
 | File | ffmpeg's frame | Web engine |
 |---|---|---|
@@ -48,8 +48,8 @@ Checked on 2026-12-16 on the owner's Windows 11, with 14 generated files of 20 s
 - **The frame becomes a stand-in** ([0056](0056-stand-in-images-for-more-formats.md)), so the thumbnail needs no new path. `standin.Adapter` reads bytes through an `io.ReaderAt`; this source needs the path, so it is a second kind of source in `formats`, as an extension's pictures are. The number of our own recipe is in the thumbnail's version, not ffmpeg's, so a new ffmpeg does not make them all again. Once ffmpeg is there, the videos without a thumbnail are tried again.
 - **What the stand-ins' probe does that a video must not**: read the whole file for its MD5 (the hasher does that, up to 1 GiB), and keep the frame's hash, which would put videos among the duplicates and look-alikes.
 - **ffmpeg's frame goes to a file, not its output**: `StartInJob` joins the output and the messages in one stream. A file name is given as `file:…` and only the file protocol is allowed, so a video cannot have it read elsewhere.
-- **The kind stays video.** `thumbwork` draws only `KindImage` today, and the probe must not turn a video into an image.
-- **The length** goes in `files.duration_ms`. `File.Animated` already asks for an image as well, so a video with a length is not taken for an animated one.
+- **The kind stays video**: the probe never turns a video into an image.
+- **The length** goes in `files.duration_ms`. `File.Animated` asks for an image as well, so a video with a length is not taken for an animated one.
 - **The models do not read the frame at first.** One frame says little about a video, and the lists of what to describe use the same `Drawn()`. Tags by several frames stay a later decision ([0015](0015-extractors-and-describers.md)).
 - Existing videos are done in the background with the thumbnails' backlog, the one on screen first.
 
@@ -93,10 +93,6 @@ The owner, 2026-12-16: "video is a separate kind of medium".
 - Without ffmpeg there is no video thumbnail at all, so for most people the video pack is what gives them, and its patent question matters more.
 - Another system needs its `StartInJob` written, and a pack of its own in the catalogue; nothing else here is one system's.
 - HEVC, common from phones, gets a thumbnail but did not show a picture in the web engine.
-
-## Checked in the built app, 2026-12-17
-
-Generated files on the owner's Windows 11. MP4 (H.264) of 3.7 GB and 44 minutes: opened, went to minutes 40, 1, 30 and 20 and played on from each, with the app at about 120 MB. WebM played; HEVC and AVI gave the offer of the default program.
 
 ## To check
 

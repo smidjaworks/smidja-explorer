@@ -1,17 +1,6 @@
 # Videos: thumbnails, Video as a medium, the preview on hover
 
-The plan of [ADR 0082](../adr/0082-video-thumbnails-playing-and-hover.md) §1, §3 and §4, read against the code on 2026-12-16. Boards 253 (canvas page Browse), 254 (Viewer) and 255 (Settings), agreed 2026-12-16 with every recommendation on them. Playing videos (0082 §2, board 256) came after it and is told in the ADR; file groups and subtitles (0083) are not part of it.
-
-All six steps are built. The app is not released with them before the patent question is read (step 6).
-
-| Step | What | Seen by the owner |
-|---|---|---|
-| 1 | `internal/video`: ffmpeg found and run | nothing |
-| 2 | The thumbnail and the length, in Go | nothing yet, the UI ignores them |
-| 3 | Tiles, the viewer and the settings' row | board 253 frames 1 and 3, board 254, board 255 frame 2 |
-| 4 | Video as a medium | board 253 frame 4 |
-| 5 | The preview on hover | board 253 frames 2 and 5 |
-| 6 | The download | board 255, the rest |
+How [ADR 0082](../adr/0082-video-thumbnails-playing-and-hover.md) §1, §3 and §4 are built, and why the way they are. Boards 253 (canvas page Browse), 254 (Viewer) and 255 (Settings). Playing videos (0082 §2, board 256) is told in the ADR; file groups and subtitles are [0083](../adr/0083-file-groups.md).
 
 ## What shapes it
 
@@ -22,7 +11,7 @@ All six steps are built. The app is not released with them before the patent que
 
 ## 1. `internal/video`
 
-A package of its own, pure but for the runner it is given. It imports `contracts` and the names of programs alone.
+Its package doc says what it holds; what it does:
 
 - `Tool{FFmpeg, FFprobe, Version, Source}`; `Find(programs, packDir)`: the pack's folder first, then `PATH`. Both programs are needed. The Windows Store's stand-in is refused, and the version is read once with `-version`.
 - `Probe(ctx, path) (Info, error)`: `ffprobe -of json` for the length, the size, the rotation, the shape of a pixel and which stream is the picture. A cover (`attached_pic`) is no picture.
@@ -33,30 +22,23 @@ A package of its own, pure but for the runner it is given. It imports `contracts
 
 The memory cap is 2 GB: generated HEVC clips of 4K and 8K, 10 bits, gave their frame and preview under it.
 
-**Tests**: arguments and the JSON read, with a fake runner; the JSON of rotated, cover, sound-only and empty files kept as small golden files. A test with the real ffmpeg on clips it makes itself, skipped when there is none.
-
 ## 2. The thumbnail and the length
 
 - `formats.Framed`; nothing else of the registry changes. `.ts` stays a video by name: a TypeScript file fails once as `decode_failed` and keeps a plain tile.
 - `contracts`: `File.Video()`, and the store method `SetVideoProbe(id, VideoProbe{Width, Height, DurationMs, Format})`, which marks the file probed and leaves `md5` and `phash` alone. SQLite, memory, the shared test, and its row in `libtest/changes.go`. No migration: the columns are there.
 - `StandIns.Take` gets a source by path beside the adapters: `Frame` writes into `standins\`, then the entry lives and is swept as the others do.
 - `Thumbs.Version` takes a video while there is a tool. It adds `-video1`, the number of our own recipe, not ffmpeg's version: a new ffmpeg must not make every thumbnail again.
-- `Thumbs.make` asks the worker for no probe of a video. `keepVideoProbe` stores what `ffprobe` said; the palette (`Coloured`) and the layout (`Greyed`) are not called.
+- `Thumbs.make` asks the worker for no probe of a video. `keepProbe` stores what `ffprobe` said through `SetVideoProbe`; the palette (`Coloured`) and the layout (`Greyed`) are not called.
 - `Queue` and `Refill` take images and videos. Their jobs are the same `JobThumbnail`, in the same order, at most two ffmpeg at once.
 - **When ffmpeg appears or goes** (start, and after the download): `UseVideoTool` sets it, forgets the refusals of this run, has the failed videos tried again once per tool (the failed jobs alone: `RetryFailedByExtension` would have every video read again), and queues the library folders.
 - `api.FileRow` gets `videoMs`, and `undrawn` gets its reasons for a video: `no_tool`, `unreadable`, `none`.
-
-**Tests**: a hash made before the probe is kept; no job without a tool, and jobs once there is one; a video never in `Drawn()`, the duplicates by likeness, the palettes or the describe jobs; a damaged one fails once; a changed file is read again.
 
 ## 3. Tiles, the viewer, the settings' row
 
 - `picture.ts`: a video with `thumbV` has a picture; `fileUrl` is never used for one.
 - `GridView.tsx`: the length as the badge, `formatLength` in `i18n/format.ts`. It stands where the GIF badge does, so a sequence's step or a search's fit still goes before it. The tooltip carries the reason of a plain tile.
-- `ViewerStage.tsx`: a `VideoStill` for a video, before the image's path: the large thumbnail, Open with the default program, and board 254's four states. Turn, zoom, faces and colours are not offered; File gets Length.
+- The viewer plays a video (`VideoStage`, `ViewerVideo.tsx`; 0082 §2, board 256). Turn, zoom, faces and colours are not offered; File gets Length.
 - Settings › Thumbnails: the row Video support, what is in use and its version.
-- English and Czech texts; the guide's page on thumbnails.
-
-**Looked at** in the built app, on generated videos; the owner looks at their own.
 
 ## 4. Video as a medium
 
@@ -93,7 +75,7 @@ So four moments stay. The memory is for four inputs open at once; a moment at a 
 - Cancel keeps nothing of what came; a download stopped by the network, a full drive or the models folder keeps its part, and Try again goes on from it.
 - Board 255's frames 1 and 3 to 8. Removing the folder is what the manager does for a runtime; the pictures stay.
 - `THIRD-PARTY-NOTICES.md`, `docs/build.md`, `docs/models.md`, the guide and the site's privacy page. The pin's age is in the release steps ([ADR 0058](../adr/0058-release-installer-updates-and-languages.md)): a month's last build is kept for two years.
-- **Not released before the patent question is read** (0082 §1).
+- The patent question was read and the download stays (0082 §1).
 
 ## Open
 

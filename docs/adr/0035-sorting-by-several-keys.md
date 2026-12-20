@@ -1,6 +1,6 @@
 # 0035: Sorting by several keys
 
-Status: Accepted; built in phase 1a. Adds to [0017](0017-storage-layout-and-query-strategy.md) and [0020](0020-explorer-navigation.md).
+Status: Accepted. Adds to [0017](0017-storage-layout-and-query-strategy.md) and [0020](0020-explorer-navigation.md).
 
 ## Context
 
@@ -29,11 +29,11 @@ One key cannot sort "by kind, newest first inside each" or "by file type, then n
 - With several keys the button names them ("Kind ↑, then Added ↓") and no quick key shows as chosen; a quick key goes back to that key alone.
 - In the details view a click on a column sorts by it alone; Shift-click adds it as the next key. The column shows its place and direction.
 
-**In the code:** `contracts.Query` and `api.Filter` carry `Order []SortBy` (a key and a direction); an empty list means "added, newest first". `SortKey` includes `kind` and `ext`. Both stores build the order from the list. The similarity sort of phase 4 stays a single key.
+**In the code:** `contracts.Query` and `api.Filter` carry `Order []SortBy` (a key and a direction); an empty list means "added, newest first". `SortKey` includes `kind` and `ext`. Both stores build the order from the list. The similarity sort stays a single key.
 
 ## Consequences
 
 - No index on name, size or modified time. Tried and measured: the first indexing of 150,000 files went from 1.4 to 11.8 s and re-listing a folder of 30,000 from 0.42 to 2.3 s, for a library-wide sort only about twice as fast. The sorts stay within their target without them.
 - Only the first key can use an index. Measured on the expanded view of 150,000 files in 300 folders (`sortscale_test.go`): added 122 ms; kind, file type, size 172 ms; name, then added 99 ms. Within the target for opening a folder.
 - The viewer walks files in the folder's order, so it follows a multi-key order unchanged.
-- Sorting by what only a probe knows (dimensions, duration) is left out for now: an unread file has no value.
+- Sorting by what only a probe knows (dimensions, duration) is left out: an unread file has no value.

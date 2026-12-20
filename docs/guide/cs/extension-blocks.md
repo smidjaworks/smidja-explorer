@@ -6,7 +6,7 @@ lead: Každý panel, který rozšíření ukazuje, je seznam bloků, které apli
 version: 0.1.0
 minutes: 8
 screens: [boards 196, 197, 198, 199]
-translatedFrom: 273a69906d4d178e242967e26da43257d6fd572cf3993e88f16d7ad32dabdb46
+translatedFrom: fa43e1acb8997cd8f45b02bdf25e0134d02993875deb9a111a8a0cc6808cf92c
 ---
 
 # Bloky vedle svého JSON
@@ -31,7 +31,7 @@ Pohled má ID, název a své bloky:
 Aplikace pohled ověří, než ho vykreslí. Co kontrolou neprojde, vynechá a uvede v záznamu rozšíření, a typ bloku, který nezná, vykreslí jako upozornění **Toto rozšíření potřebuje novější smidja explorer.**, takže novější nástroj nikdy nerozbije starší aplikaci. Blok s `id` jde nahradit samostatně, záplatou, a zbytek si nechá, co vlastník napsal.
 
 > **Note**
-> Panely na této stránce kreslí malá kopie vykreslovače aplikace ze stejného JSON. Příklady jsou v angličtině. Tato verze aplikace zatím nevykresluje `image`, `chart` a `canvas`.
+> Panely na této stránce kreslí malá kopie vykreslovače aplikace ze stejného JSON. Příklady jsou v angličtině.
 
 ## Všechny bloky
 

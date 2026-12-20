@@ -14,8 +14,8 @@ New versions of the app are published on GitHub. The app asks GitHub only about 
 
 ## Check for an update
 
-1. Open **Settings** and choose **About and diagnostics**.
-2. Under **Updates**, press **Check for updates**.
+1. Open **Settings** and choose **Updates**.
+2. Press **Check for updates**.
 
 The line next to the version number tells you what it found, such as **Version 0.2.0 is available.**, or that you already have the newest version.
 

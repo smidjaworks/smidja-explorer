@@ -1,12 +1,12 @@
 # 0075: A structured log and local metrics
 
-Status: Accepted (the owner, 2026-12-09). Built: the structured log, and the metrics (board 218).
+Status: Accepted (the owner, 2026-12-09); board 218.
 
 ## Context
 
-The app already had one log: the standard `log` went to `logs/reflib.log` in the data folder and to stderr. Wails' warnings, the worker's stderr and llama-server's output went there too, and a crash of the Go runtime went to `crash.log`. But there were about 420 `log.Printf` calls in about 95 files. They had no level, no area and no fields, so the log could only be read, never filtered or counted.
+The app has one log, `logs/reflib.log` in the data folder and stderr; Wails' warnings, the worker's stderr and llama-server's output go there too, and a crash of the Go runtime goes to `crash.log`. Lines of plain text, with no level, no area and no fields, could only be read, never filtered or counted.
 
-There were no metrics either. The Queue's board shows the background work as it runs, `REFLIB_SLOW_QUERY_MS` logs slow queries, and `cmd/measure` runs only on request (ADR 0039). How long the worker's calls take, how many queries each store runs, and how the heap grows over a day were all unknown.
+The Queue's board shows the background work as it runs, `REFLIB_SLOW_QUERY_MS` logs slow queries, and `cmd/measure` runs only on request (ADR 0039); none of them tells how long the worker's calls take, how many queries each store runs, or how the heap grows over a day.
 
 Telemetry, data sent off the owner's machine, stays on the plan's "Not doing" list.
 

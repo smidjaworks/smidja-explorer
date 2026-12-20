@@ -304,7 +304,7 @@ wails3 task livecheck:m1 CLI_ARGS="-record"
 
 Windows Sandbox has no Docker: its Windows gets no virtualisation of its own (no nested Hyper-V, so no WSL 2 and no engine), and it has no network to install one. So the check runs the checker's own Go code built for Windows, as an `exe` extension: the task builds `extensions/dead-links` of `../smidja-explorer-extensions` (`EXT=<folder>` for another checkout) into `bin/livecheck/m1/extension/bin/dead-links.exe`, and `cmd/fakesites`, for the sandbox. `go run ./cmd/fakesites livecheck` then copies the extension's manifest, locales and icon beside it with `run` made `{"runtime": "exe", "entry": {"windows-amd64": "bin/dead-links.exe"}}`, packs and signs that folder with a key made for the run and never written, and writes the pictures and `expected.json` into `bin/livecheck/m1/library/fake-sites` with their addresses under `http://127.0.0.1:8790`, and `vars.json` (the package's path, the tag, a picture that must get it, and the toast the checker ends with, from `expected.json`'s totals). Inside the sandbox the check's `start` step runs `fakesites serve` on `127.0.0.1:8790`; the check makes the library a library folder, adds the package through Settings › Extensions › From a file… with its path typed, switches it on in the review, opens the library folder's menu in Library folders (Shift+F10), runs Extensions › Check links, opens the Queue (Ctrl+J) and waits for the toast with the counts. The check's `env` gives the tool `DEAD_LINKS_HOST=127.0.0.1`, so it listens on the loopback only. The image itself is checked on the host, without the app's window: `task check -- -address http://127.0.0.1:<port> -key <key> dead-links` in `smidja-explorer-extensions` against `docker run --rm -p 127.0.0.1:<port>:8080 -e SMIDJA_KEY=<key> ghcr.io/smidjaworks/dead-links:0.1.0`.
 
-**The extensions' M2 and M3 checks** (steps 3.5 and 4.7 of the same plan) pass (2026-12-13):
+**The extensions' M2 and M3 checks** (steps 3.5 and 4.7 of the same plan):
 
 ```
 wails3 task livecheck:m2 CLI_ARGS="-record"
@@ -572,13 +572,7 @@ Indirect Go modules: go-humanize, inflection, go-isatty, go-strftime (MIT); msgp
 
 ## Linux, later
 
-| Piece        | Change                                                         |
-|--------------|----------------------------------------------------------------|
-| Worker       | `zig build -Dtarget=x86_64-linux-gnu`                          |
-| libvips      | System package or a prebuilt archive                           |
-| ONNX Runtime | The Linux package, opened with `dlopen`                        |
-| CUDA, cuDNN  | NVIDIA's Linux libraries                                       |
-| App          | `wails3 build` on Linux; WebKitGTK is the one build dependency |
+What changes for a Linux build, and in which order: [linux-port.md](linux-port.md).
 
 ## The race detector
 

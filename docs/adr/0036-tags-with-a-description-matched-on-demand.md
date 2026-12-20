@@ -1,10 +1,10 @@
 # 0036: Tags with a description, matched on demand
 
-Status: Accepted; built in phases 1c, 4 and 5. The prompt's wording and the estimate's starting pace are proposals until measured. Adds to [0008](0008-two-tier-image-description.md), [0010](0010-typed-tags-and-character-identification.md), [0012](0012-evidence-and-merge-pipeline.md) and [0013](0013-categorisation.md).
+Status: Accepted. The prompt's wording and the estimate's starting pace are proposals until measured. Adds to [0008](0008-two-tier-image-description.md), [0010](0010-typed-tags-and-character-identification.md), [0012](0012-evidence-and-merge-pipeline.md) and [0013](0013-categorisation.md).
 
 ## Context
 
-Categories are scored by embedding their describing phrases ([0013](0013-categorisation.md)). The owner wants any tag to say in words what it entails, images checked against it by the vision model of phase 5 ([0008](0008-two-tier-image-description.md)), only when asked: over 150,000 images for every tag that model would take days of GPU time.
+Categories are scored by embedding their describing phrases ([0013](0013-categorisation.md)). The owner wants any tag to say in words what it entails, images checked against it by the description model ([0008](0008-two-tier-image-description.md)), only when asked: over 150,000 images for every tag that model would take days of GPU time.
 
 ## Decision
 
@@ -12,16 +12,16 @@ Categories are scored by embedding their describing phrases ([0013](0013-categor
 
 **Matching is one more producer of evidence**, in two steps:
 
-| Step         | What runs                                                                                                                       | Cost                                     |
-|--------------|---------------------------------------------------------------------------------------------------------------------------------|------------------------------------------|
-| 1. Shortlist | The description is embedded once and compared with the stored image vectors                                                     | Milliseconds for the library             |
-| 2. Check     | The phase 5 vision model gets the image and the tags step 1 found plausible, each with its description, and answers which apply | Seconds per image, one request per image |
+| Step         | What runs                                                                                                                          | Cost                                     |
+|--------------|------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------|
+| 1. Shortlist | The description is embedded once and compared with the stored image vectors                                                        | Milliseconds for the library             |
+| 2. Check     | The description model gets the image       and the tags step 1 found plausible, each with its description, and answers which apply | Seconds per image, one request per image |
 
 - The model chooses only from the list it is given; it cannot invent a tag.
-- Step 2's answers are evidence of the producer `matcher`, go through the merge ([0012](0012-evidence-and-merge-pipeline.md)) and become **suggestions**. Step 1 writes no evidence of its own: in phase 4 a described tag is scored in the background by the classifier's phrase rule, producer `classifier` ([0047](0047-phase-4-fast-models.md) §8), so a description never makes two kinds of evidence for the same thing. A model never confirms a tag; a tag set or taken off by hand is never touched ([0034](0034-tags-added-by-hand.md)).
+- Step 2's answers are evidence of the producer `matcher`, go through the merge ([0012](0012-evidence-and-merge-pipeline.md)) and become **suggestions**. Step 1 writes no evidence of its own: a described tag is scored in the background by the classifier's phrase rule, producer `classifier` ([0047](0047-phase-4-fast-models.md) §8), so a description never makes two kinds of evidence for the same thing. A model never confirms a tag; a tag set or taken off by hand is never touched ([0034](0034-tags-added-by-hand.md)).
 - A per-tag "add without asking above a score" is left until the scores have been seen.
 
-**Step 2 as built** (phase 5):
+**Step 2 in detail:**
 
 - **The shortlist** of a file (`Classifier.Shortlist`) is its hits under the embedding model's rules, each above its floor, from its stored vectors; of those, the described tags the owner did not decide on the file and did not have checked against the same description, the likeliest first, at most `c.MaxMatchTags` = 8. "Find images for this tag" checks its one tag on its best `api.SuggestTagFiles` = 300 matches not answered.
 - **The check** is a match job per image in the describe lane, at the selection's priority, on the description model's server (`ServerMatcher`, prompt version 1): one chat with the image and the tags, each with its name and description; the answer's schema is a boolean per tag. It is held and paused with the description model and waits for the server with its codes; a file fails alone on `cut`, `unreadable` or `refused`.
@@ -31,12 +31,12 @@ Categories are scored by embedding their describing phrases ([0013](0013-categor
 
 **It runs when asked** ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 27):
 
-| Asked from                    | Action                     | What happens                                                                                                                                                |
-|-------------------------------|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| A file, a selection, a folder | "Suggest tags"             | The files go to the front of the queue; suggestions appear on them: in phase 4 from the classifier's rules, phrase and example; in phase 5 also from step 2 |
-| A tag with a description      | "Find images for this tag" | Step 1 ranks the library into a tab, writing nothing; in phase 5, step 2 on its best few hundred is 'Suggest "tag" for these' in the tab                    |
+| Asked from                    | Action                     | What happens                                                                                                                        |
+|-------------------------------|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| A file, a selection, a folder | "Suggest tags"             | The files go to the front of the queue; suggestions appear on them from the classifier's rules, phrase and example, and from step 2 |
+| A tag with a description      | "Find images for this tag" | Step 1 ranks the library into a tab, writing nothing; step 2 on its best few hundred is 'Suggest "tag" for these' in the tab        |
 
-- **One path per job** (board 134): a tag's pictures are answered in two places only, both keeping the answer the same way (`ReviewService.Confirm` and `Reject`): **Review** for what the background work suggested, and **Images for a tag** on demand, its tiles ticked as Review's and answered with Confirm and Reject ticked (A and R), so a rejected picture is not offered for the tag again and the classifier counts it as a negative. Asking the description model is one name, **Suggest**, in three scopes of the same work: Suggest tags on pictures, Suggest "tag" for these on a tag's best matches, Suggest tags for the whole library in the background in Settings; the Queue's card is Suggesting tags. Tags from descriptions has no entry point: its suggestions arrive in Review. "Find descriptions like this tag" is gone from the tag manager: Review by tag, From descriptions, and the search line cover it.
+- **One path per job** (board 134): a tag's pictures are answered in two places only, both keeping the answer the same way (`ReviewService.Confirm` and `Reject`): **Review** for what the background work suggested, and **Images for a tag** on demand, its tiles ticked as Review's and answered with Confirm and Reject ticked (A and R), so a rejected picture is not offered for the tag again and the classifier counts it as a negative. Asking the description model is one name, **Suggest**, in three scopes of the same work: Suggest tags on pictures, Suggest "tag" for these on a tag's best matches, Suggest tags for the whole library in the background in Settings; the Queue's card is Suggesting tags. Tags from descriptions has no entry point: its suggestions arrive in Review. The tag manager has no "Find descriptions like this tag": Review by tag, From descriptions, and the search line cover it.
 - A run of more than 20 files with checks to make shows the count and a time estimate first (board 91); it pauses with the models' one pause. Find images for this tag offers the check of its best matches beside the count and the time, and starts it on the click. One pill and one toast follow the checks; the results are suggestions in Review, by the description model.
 - Running over the library while nothing else waits is a separate switch in Settings › Tags, off by default (board 93, named on board 134, placed by board 162): while on, the library is walked from a cursor once the descriptions are done, a file with a described tag to check getting a match job at the backlog's priority, and walked again at most an hour after it reached the end. The Queue shows a card each for the checks ("Suggesting tags", saying what asked for them) and for the leftover resolver ("New names"), their failures under `match:<model>` and `resolve:<model>`.
 - The description model's evidence is named in Review as one source, the description model, by what it did: checked a tag, or read a new name; a new name's panel offers the tag it read the name as on the most of its files as another name for that tag (board 92).
@@ -58,12 +58,6 @@ Categories are scored by embedding their describing phrases ([0013](0013-categor
 **Categories use the same field**: a medium's or subject's describing phrases ([0013](0013-categorisation.md)) are its description.
 
 **Not for characters**: a description cannot tell a model who a named character is; that stays with the tagger, examples and clusters ([0010](0010-typed-tags-and-character-identification.md)).
-
-| Part                                                                   | Phase                                                                                                                                                                                                  |
-|------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `tags.description` and the field to edit it                            | 1c                                                                                                                                                                                                     |
-| Step 1, "Find images for this tag", "Suggest tags" on embeddings alone | 4 (needs the text half of the embedding model, so the tokenizer decision of [0007](0007-ml-runtime-without-python.md))                                                                                 |
-| Step 2 with the description model, and the estimate before a run       | 5, with the local `llama-server` (built, with the UI of boards 91 to 93: the question, the pill and the toasts, the check in Find images for this tag, the Queue's cards and the whole-library switch) |
 
 ## Alternatives considered
 

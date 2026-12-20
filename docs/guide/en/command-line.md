@@ -99,7 +99,7 @@ Every command except `smidja help` accepts `--json`. It then prints the app's fu
 
 ## Switch extensions on and off
 
-Extensions are tools you added in **Settings › Extensions**. `smidja` lists them and switches them, the same switches as there:
+Extensions are tools you added in the **Extensions** tab. `smidja` lists them and switches them, the same switches as there, even when the window is closed or won't start:
 
 ```props
 smidja extensions list: Each extension with its ID, whether it's on, whether its tool answers, its version, name and place

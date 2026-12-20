@@ -34,7 +34,7 @@ What it does, in order:
 
 Synthetic library of 150,000 images (seed 1), Core i7-12700K (20 threads), 128 GB, data folder and library on the same SSD.
 
-Eight requests with the worker and five for the backlog ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)); a stored library folder opens from its rows and is listed again in the background when its listing is over a minute old ([ADR 0020](adr/0020-explorer-navigation.md)).
+When measured, eight requests with the worker and five for the backlog ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)); a stored library folder opens from its rows and is listed again in the background when its listing is over a minute old ([ADR 0020](adr/0020-explorer-navigation.md)).
 
 | Measure                                                   | Target                                       | Measured                                                                                                                      | Verdict |
 |-----------------------------------------------------------|----------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|---------|

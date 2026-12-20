@@ -1,6 +1,6 @@
 # 0041: Pinned items in the sidebar
 
-Status: Accepted. Drawn on board 34 of the design canvas ("Sidebar with pinned items") and built in phase 1d. Adds to [0020](0020-explorer-navigation.md).
+Status: Accepted. Drawn on board 34 of the design canvas ("Sidebar with pinned items"). Adds to [0020](0020-explorer-navigation.md).
 
 ## Context
 
@@ -38,7 +38,7 @@ The sidebar lists the library folders and This PC (drives and the usual folders)
 | `position`          | The order, from 0                                                                                                          |
 | `created_at`        | Unix nanoseconds, as the other tables of `library.db`                                                                      |
 
-- **The row ID, not the path, is what a pin follows**: a rename or move made in the app keeps the row of the folder or file, so the pin follows it, and the store brings the pin's `path` up to date in the same transaction. A move outside the app leaves the old row missing, and the pin shows "Not found" until Look again finds the path again or the owner points it elsewhere; phase 2's file identity can later find a moved file by size, time and MD5.
+- **The row ID, not the path, is what a pin follows**: a rename or move made in the app keeps the row of the folder or file, so the pin follows it, and the store brings the pin's `path` up to date in the same transaction. A move outside the app leaves the old row missing, and the pin shows "Not found" until Look again finds the path again or the owner points it elsewhere; file identity ([0043](0043-sources-batches-and-file-identity.md)) gives a moved file its row back, and the pin follows the row.
 - **Pruning keeps pinned folders**: the 30-day pruning of visited folders outside the library ([0020](0020-explorer-navigation.md)) skips a folder with a pin, a folder holding a pinned file, and their parents.
 - The store has `Pins`, `AddPin`, `UpdatePin` (label, icon, tint; a changed path or kind links the pin to the row at that path, for Look again and "Point it at another folder"), `MovePin` and `RemovePin` in `sqlitelib`, `memlib` and the shared tests of `libtest`. `PinService` sends the pins as DTOs with plain types, each with `away` worked out from its path when read; the event `pins.changed` tells every tab after a change and after a move in the app that changed a pin's path.
 
@@ -46,11 +46,10 @@ The sidebar lists the library folders and This PC (drives and the usual folders)
 
 - A value in the settings table holding a list of paths: simpler, but a pin would break on every rename or move in the app, could not be kept from pruning, and would be one JSON value rewritten for every change. Rejected.
 - Reading Explorer's Quick access: its pins belong to Windows and have no icons of their own; it may be offered later as an import.
-- Any colour for a pin: needs new tokens and puts hue into the chrome. Rejected for now; three tints from the existing tokens.
+- Any colour for a pin: needs new tokens and puts hue into the chrome. Rejected; three tints from the existing tokens.
 - Pins unfolding like the tree: the tree below already does that, and a list of shortcuts stays short.
 
 ## Consequences
 
 - One migration, five store methods with their tests, a change to pruning, the API calls and the event.
-- The design system gains 21 icons, `SidebarRow`'s `tint` and `IconPicker`, ported to `frontend/src/ui` with tests.
-- Planned in phase 1d of the [plan](../plan.md).
+- The design system holds the pins' icons, `SidebarRow`'s `tint` and `IconPicker`, ported to `frontend/src/ui` with tests.

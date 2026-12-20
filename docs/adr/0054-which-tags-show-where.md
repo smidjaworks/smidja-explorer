@@ -4,13 +4,11 @@ Status: Accepted. Adds to [0049](0049-tag-identity-aliases-and-relations.md) §1
 
 ## Context
 
-The owner's items 3 and 8 of 2026-12-01: the sidebar's "Tags in this view" lists every kind, which is long once taggers have run; the tiles show no tags at all; the viewer shows the suggested tags of every kind next to the confirmed ones. The owner wants to choose, per kind, where tags show, and to keep a few tags at the top of the sidebar. The owner's feedback of 2026-12-03, item 3: the section should be simpler, and the owner picks the tags to see there.
-
-The screens are drawn in design round A. This decision is the data the screens will read, so that the boards can be drawn against settings that already exist.
+Listing every kind in the sidebar's "Tags in this view" makes it long once taggers have run; tiles with no tags hide what a file is; the viewer's suggested tags of every kind crowd the confirmed ones. The owner chooses, per kind, where tags show, and picks the few tags to see first in a simple sidebar section.
 
 ## Decision
 
-**Four settings, held in Go, validated there, and read with the others in `Settings`. "Tags in this view" is one flat list (board 89, agreed with the owner 2026-12-03).**
+**Four settings, held in Go, validated there, and read with the others in `Settings`. "Tags in this view" is one flat list (board 89).**
 
 ### 1. Per kind: `tagDisplay`
 
@@ -22,7 +20,7 @@ One entry per kind of `contracts.TagKinds`, keyed by the kind:
 | `tiles`   | `none`, `confirmed`, `suggested` | `none`                    | the tags drawn on a file's tile: none, the confirmed ones, or the suggested ones too |
 | `viewer`  | `confirmed`, `suggested`         | `suggested`               | the tags in the viewer's panel: the confirmed ones, or the suggested ones too        |
 
-- `Get` always returns every kind, the defaults filling those never stored; a stored entry of a kind no longer known, or with a value no longer offered, reads as the default. `sidebar` was a switch, then three values: a stored `true` reads as `all`, a stored `false` and the old `pinned` (Pinned only) as `off`. No migration rewrites it; the next save stores the text.
+- `Get` always returns every kind, the defaults filling those never stored; a stored entry of a kind no longer known, or with a value no longer offered, reads as the default. Older stored values of `sidebar` are read too: `true` as `all`, `false` and `pinned` (Pinned only) as `off`. No migration rewrites it; the next save stores the text.
 - `Set` stores it with the other settings. A key that is not a kind is refused with `tag_kind_unknown`, a value not offered (`pinned` included) with `tag_display_setting` (values: kind, sidebar, tiles, viewer), before anything is stored; a kind left out takes its default; a missing `tagDisplay` (null) leaves the stored one as it is.
 - The medium kind's `sidebar` is never read: the media are never in "Tags in this view", the Medium section is their place (board 58). Settings › Tags and Choose tags do not offer it.
 
@@ -48,7 +46,6 @@ The tags the owner chose to come first in "Tags in this view", by ID, in the own
 
 ## Consequences
 
-- The boards of round A can draw the choices against settings that exist and are tested.
 - The settings are read once with the rest; the UI applies them, Go only stores and checks them.
 - A kind is left out of the most used in one place only, so the sidebar never hides a kind that Settings shows; a tag the owner chose shows whatever its kind.
 - An owner who had set a kind to Pinned only or Off keeps seeing the tags pinned then, now first in the flat list.

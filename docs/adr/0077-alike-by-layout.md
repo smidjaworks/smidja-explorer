@@ -1,6 +1,6 @@
 # 0077: Alike by layout
 
-Status: Accepted (the owner, by the recommendations of board 221, 2026-12-11). Built.
+Status: Accepted (the owner, by the recommendations of board 221, 2026-12-11).
 
 ## Context
 
@@ -26,10 +26,10 @@ Neither finds a sketch from its render. The perceptual hash reads brightness, so
 - **Where it shows** (D1): Find similar's **Alike by: Content | Layout** beside the scope; **Why it is here** (I) on a file found by layout, the two layouts side by side (`LayoutMap`) with the five cells that differ most outlined (`LookalikeService.LayoutWhy`); and one line, **Layout**, in a look-alike group's Why it is here when both layouts are read (`LookalikeMember.Layout`).
 - **No grouping by layout** (D2): look-alike groups stay the model's; the layout is a clue beside them. A layout group page can come later with its own board.
 - **No switch** (D3): it costs no model, no card and a few hundred bytes a file.
-- **Find similar runs on every computer** (D5): while the image model cannot run on the files asked about (no supported card, no model in use, or not read yet), Find similar opens on Layout, with Content greyed and its reason. The menu's line, the tile's button and the viewer's button are no longer disabled for the model.
+- **Find similar runs on every computer** (D5): while the image model cannot run on the files asked about (no supported card, no model in use, or not read yet), Find similar opens on Layout, with Content greyed and its reason. The menu's line, the tile's button and the viewer's button are not disabled for the model.
 
 ## Consequences
 
-- Board 221's Compare button (board 220) is left out until Compare is built.
+- Board 221's own Compare button is not part of it; Compare (board 220) opens from the files picked.
 - A search by layout reads about 38 MB from `vectors.db` for 150,000 files; holding the layouts in memory can come if it is slow.
 - New files get their layout from the worker's greys of the full picture, older files from their thumbnail's; the two differ a little, well under what tells two layouts apart.

@@ -1,10 +1,10 @@
 # 0074: The face pipeline: views, filters, embed views and centres
 
-Status: Accepted (the owner agreed the plan and the diagram on 2026-12-09 and asked for it built; built and measured the same day). Changes how [0065](0065-recognising-a-person-by-face.md) §3, §4 and §7 find, read and match faces; what is recognised, when, and what the owner sees stay as 0065 says. The plain account is [docs/faces.md](../faces.md); the diagram is [docs/diagrams/faces.svg](../diagrams/faces.svg).
+Status: Accepted (the owner, 2026-12-09). Changes how [0065](0065-recognising-a-person-by-face.md) §3, §4 and §7 find, read and match faces; what is recognised, when, and what the owner sees stay as 0065 says. The plain account is [docs/faces.md](../faces.md); the diagram is [docs/diagrams/faces.svg](../diagrams/faces.svg).
 
 ## Context
 
-The owner finds faces missed, false faces, and people not matched or matched wrongly. In 0065's code:
+The owner finds faces missed, false faces, and people not matched or matched wrongly. With one view, one filter and one centre:
 
 - **Missed.** The detector sees a photo once, letterboxed to its input (640 px for YuNet). On a 6000 px photo, a face under about 90 px is lost, so the least side of 40 px is never the real limit. There is only one upright pass.
 - **False.** Boxes are kept from a score of 0.6, and nothing checks that the five points form a face.
@@ -86,5 +86,5 @@ The steps that stayed off wait for a set that shows their case: drawings and pat
 ## Consequences
 
 - Detection costs more on large photos: a view decodes the picture again in the worker, up to six tiles; ordinary photos cost the same.
-- Installing this version makes the faces of every photo already looked at again once, YuNet's steps having changed, and the face vectors with them; the rules by face are fitted again after.
+- A change of a model's default steps makes the faces of every photo already looked at again once (§4), and the rules by face are fitted again after.
 - The catalogue's entries and `docs/models.md` carry the steps.

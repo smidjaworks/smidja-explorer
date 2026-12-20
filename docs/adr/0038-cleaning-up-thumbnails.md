@@ -18,7 +18,7 @@ Thumbnails live in `thumbs.db`, files in `library.db`, with no foreign key betwe
 - The sweep is background work: it rests between pages and waits while background work is held (the owner's pause, the governor, a failed write) ([0021](0021-activity-aware-background-work.md)).
 - Freed room goes back to the disk in short incremental steps, never a full `VACUUM` while the app runs.
 - The sweep deletes rows in the app's own databases only, never the owner's files ([0033](0033-deleting-is-an-option-with-guards.md)).
-- `vectors.db` gets the same treatment when embeddings arrive (phase 4); its rows are keyed by file ID the same way.
+- `vectors.db` gets the same treatment; its rows are keyed by file ID the same way.
 
 ## Alternatives considered
 

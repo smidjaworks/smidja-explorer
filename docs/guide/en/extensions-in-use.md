@@ -73,14 +73,7 @@ The app talks to extensions only on this computer, and checks that the address i
 
 ## From the command line
 
-`smidja` switches extensions too, even when the window is closed or won't start:
-
-```props
-smidja extensions list: Each extension with its ID, whether it's on, whether its tool answers, its version, name and place
-smidja extensions off <id>: Switches that extension off
-smidja extensions on <id>: Switches it on again
-smidja extensions off: Switches every extension off at once; smidja extensions on turns them back on
-```
+`smidja` switches extensions too, even when the window is closed or won't start: `smidja extensions off` switches every one off at once. The commands are in [Using smidja, the command line](command-line.md#switch-extensions-on-and-off).
 
 ## Related
 
