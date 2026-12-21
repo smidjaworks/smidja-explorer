@@ -42,7 +42,7 @@ První příkaz vypíše všechny soubory ve složce Armor a pod ní. Druhý naj
 ## Přečtěte soubor, štítky a podobné obrázky
 
 ```props
-smidja info <soubor>: Údaje o souboru, štítky, návrhy, popis, paleta, metadata, zdroje a poznámka
+smidja info <soubor>: Údaje o souboru, štítky, návrhy, popis, paleta, metadata, zdroje, poznámka a sekvence
 smidja tags: Všechny štítky s druhem a počtem souborů, které je mají
 smidja tags knight: Tento štítek a soubory, které ho mají
 smidja tags --kind artist: Jen štítky jednoho druhu

@@ -28,7 +28,7 @@
     {
       "name": "file.info",
       "access": "read",
-      "about": "One file: its facts, tags, suggestions, description, palette, metadata, sources and note.",
+      "about": "One file: its facts, tags, suggestions, description, palette, metadata, sources, note, sequence and group.",
       "surfaces": { "mcp": "get_file", "cli": "info", "extension": "file.detail" }
     },
     {

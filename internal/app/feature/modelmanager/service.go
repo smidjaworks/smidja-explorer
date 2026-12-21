@@ -8,8 +8,8 @@ import (
 )
 
 // Service is the model manager's call surface for the UI (api.ModelAPI),
-// registered with Wails; every method is a few lines over the Manager. The
-// screens come with work package 11.
+// registered with Wails; every method is a few lines over the Manager. What
+// the screens need beside it (api.ModelScreenAPI) is in screen.go.
 type Service struct {
 	m *Manager
 }
