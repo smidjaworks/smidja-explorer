@@ -20,7 +20,7 @@ import (
 // import's step.
 
 // holdsWork is the condition on a file f that it holds something of the
-// owner's.
+// owner's that the export carries; nothing of faces is (ADR 0081).
 const holdsWork = `(f.note <> '' OR f.turn <> 0
 	OR EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.state <> 'suggested')
 	OR EXISTS (SELECT 1 FROM collection_files AS cf WHERE cf.file_id = f.id)
@@ -31,10 +31,6 @@ const holdsWork = `(f.note <> '' OR f.turn <> 0
 	OR EXISTS (SELECT 1 FROM duplicate_answers AS da WHERE da.file_b = f.id)
 	OR EXISTS (SELECT 1 FROM lookalike_dismissed AS ld WHERE ld.file_id = f.id)
 	OR EXISTS (SELECT 1 FROM evidence AS oc WHERE oc.file_id = f.id AND oc.producer = 'manual' AND oc.kind = 'owner_caption')
-	OR EXISTS (SELECT 1 FROM tag_faces AS tf WHERE tf.file_id = f.id)
-	OR EXISTS (SELECT 1 FROM face_apart AS fa WHERE fa.file_a = f.id OR fa.file_b = f.id)
-	OR EXISTS (SELECT 1 FROM face_hidden AS fh WHERE fh.file_id = f.id)
-	OR EXISTS (SELECT 1 FROM face_marks AS fm WHERE fm.file_id = f.id)
 	OR EXISTS (SELECT 1 FROM sequence_not AS sn WHERE sn.file_a = f.id OR sn.file_b = f.id)
 	OR EXISTS (SELECT 1 FROM tag_pictures AS tp WHERE tp.file_id = f.id))`
 

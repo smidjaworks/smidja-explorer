@@ -91,6 +91,10 @@ func testTheTagNsfwComesWithTheApp(t *testing.T, l Store) {
 	if got := aliasesOf(t, l); got["adult"] != id {
 		t.Errorf("its other names: %v", got)
 	}
+	testkit.Must(t, l.PutAlias(ctx, 0, c.Alias{Text: c.NsfwKey, Tag: id}))
+	if got := aliasesOf(t, l); len(got) != 1 {
+		t.Errorf("its own name was stored as another: %v", got)
+	}
 }
 
 func putErr(l Store, t c.Tag) error {

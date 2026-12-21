@@ -95,7 +95,10 @@ type DescriptionScan struct {
 	// Nsfw takes the files that count as NSFW or leaves them out (ADR 0079).
 	Nsfw NsfwChoice
 	// Order is the list's order, then the highest ID first.
-	Order         DescribedOrder
+	Order DescribedOrder
+	// Offset is where the page starts and Limit how many files it lists at
+	// most: none for 0, all of them for a negative one. Total is counted
+	// either way.
 	Offset, Limit int
 }
 

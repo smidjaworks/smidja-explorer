@@ -71,14 +71,17 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	if err != nil {
 		return api.FileDetail{}, err
 	}
-	path, _ := s.core.Lib.Path(ctx, f.ID)
+	path, err := s.core.Lib.Path(ctx, f.ID)
+	logError("a file's detail: its path", err)
 	d := api.FileDetail{
 		Row: s.core.FileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.Source{}, Sent: []api.SentLine{},
 		StandIn: api.StandIn{
 			Source: f.StandIn.Source, Width: f.StandIn.Width, Height: f.StandIn.Height, Adapter: thumbwork.AdapterName(f.Name),
 		},
 	}
-	if o, ok, _ := s.core.Lib.OriginOf(ctx, f.ID); ok {
+	o, ok, err := s.core.Lib.OriginOf(ctx, f.ID)
+	logError("a file's detail: its origin", err)
+	if ok {
 		d.OriginURL = o.HostURL
 	}
 	marks, err := s.core.Lib.NsfwOf(ctx, []c.FileID{f.ID})

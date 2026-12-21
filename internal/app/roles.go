@@ -36,7 +36,7 @@ var conditionalRoles = []c.ModelRole{c.RoleTaggerImagePhoto}
 var fileModelOrder = []c.ModelRole{c.RoleTaggerImage, c.RoleTaggerImagePhoto, c.RoleEmbedderImage}
 
 func errRoleUnknown(role string) error {
-	return fail(api.APIInvalid, api.ReasonModelRole, "No folder rule can be set for the role "+role, map[string]string{"role": role})
+	return fail(api.APIInvalid, api.ReasonRoleNoRule, "No folder rule can be set for the role "+role, map[string]string{"role": role})
 }
 
 func errRoleMode(mode string) error {

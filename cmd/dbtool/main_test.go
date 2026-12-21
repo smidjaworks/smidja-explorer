@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"reflib/internal/sqlitedb"
 )
@@ -106,5 +107,40 @@ func TestTheDefaultFileIsInTheDataFolderTheAppUses(t *testing.T) {
 	got, err := defaultPath(stores["thumbs"])
 	if err != nil || got != filepath.Join(dir, stores["thumbs"].fileName) {
 		t.Errorf("defaultPath = %q, %v; want it in %s", got, err, dir)
+	}
+}
+
+// A new migration comes after every one in the folder, also when those are
+// numbered past today.
+func TestANewMigrationComesAfterTheNewest(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Date(2026, 12, 21, 10, 30, 0, 0, time.UTC)
+	next := func(want int64) {
+		t.Helper()
+		if got, err := nextStamp(dir, now); err != nil || got != want {
+			t.Errorf("nextStamp = %d, %v; want %d", got, err, want)
+		}
+	}
+	put := func(name string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("20261201000000_baseline.tx.up.sql")
+	next(20261221103000)
+	put("20261231000170_name_rule.tx.up.sql")
+	next(20261231000180)
+
+	schema := sqlitedb.Schema{Dir: dir}
+	if err := create(schema, "add_something"); err != nil {
+		t.Fatal(err)
+	}
+	made, _ := filepath.Glob(filepath.Join(dir, "*_add_something.tx.*.sql"))
+	if len(made) != 2 {
+		t.Errorf("created %v, want an up and a down script", made)
+	}
+	if err := create(schema, "Not A Name"); err == nil {
+		t.Error("a name with spaces was taken")
 	}
 }

@@ -28,6 +28,9 @@ func TestNewerComparesThreeNumbers(t *testing.T) {
 		{"1.2", "1.0.0", false},
 		{"1.0.0", "dev", true},
 		{"01.0.0", "0.1.0", false},
+		{"1.-0.3", "0.1.0", false},
+		{"1.+2.3", "0.1.0", false},
+		{"1..3", "0.1.0", false},
 	}
 	for _, c := range cases {
 		if got := Newer(c.candidate, c.current); got != c.newer {

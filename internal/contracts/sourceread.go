@@ -119,7 +119,7 @@ type BatchQuery struct {
 	Order     BatchOrder
 	Ascending bool
 	Offset    int
-	Limit     int
+	Limit     int // all for 0 or less
 }
 
 // BatchBrief is a batch as a list counts it: by its site and its month.

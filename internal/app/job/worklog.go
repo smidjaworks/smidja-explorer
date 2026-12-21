@@ -130,11 +130,14 @@ func (w *WorkLog) TookIDs(ctx context.Context, t WorkTask, ids []c.FileID) {
 	w.Took(t, w.filesOf(ctx, ids))
 }
 
-// filesOf are the files by ID as a lane names them.
+// filesOf are the files by ID as a lane names them; what cannot be read is
+// logged and left out of them.
 func (w *WorkLog) filesOf(ctx context.Context, ids []c.FileID) []api.LaneFile {
 	rows, err := w.lib.Files(ctx, ids)
 	byID := map[c.FileID]c.File{}
-	if err == nil {
+	if err != nil {
+		logger.Error("the work's files", "err", err)
+	} else {
 		byID = conv.Keyed(rows, func(f c.File) c.FileID { return f.ID })
 	}
 	out := make([]api.LaneFile, 0, len(ids))
@@ -144,7 +147,10 @@ func (w *WorkLog) filesOf(ctx context.Context, ids []c.FileID) []api.LaneFile {
 			out = append(out, api.LaneFile{File: int64(id)})
 			continue
 		}
-		path, _ := w.lib.Path(ctx, id)
+		path, err := w.lib.Path(ctx, id)
+		if err != nil {
+			logger.Error("the path of a file of the work", "file", int64(id), "err", err)
+		}
 		out = append(out, LaneFile(f, path))
 	}
 	return out

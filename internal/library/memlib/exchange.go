@@ -310,22 +310,20 @@ func (l *Library) importSources(in c.ImportFile) {
 	}
 }
 
-// storeSource is PutSource for a source of another library: its ID there
-// means nothing here. The caller holds mu.
+// storeSource is the source of another library as it is stored here: a post
+// stored already stays as it is, and its ID there means nothing here. The
+// caller holds mu.
 func (l *Library) storeSource(s c.Source) c.SourceID {
 	s.ID = 0
 	if s.PostURL != "" {
 		for id, old := range l.sources {
 			if old.PostURL == s.PostURL && old.MediaURL == s.MediaURL {
-				s.ID = id
-				break
+				return id
 			}
 		}
 	}
-	if s.ID == 0 {
-		l.nextSrc++
-		s.ID = l.nextSrc
-	}
+	l.nextSrc++
+	s.ID = l.nextSrc
 	l.sources[s.ID] = s
 	return s.ID
 }

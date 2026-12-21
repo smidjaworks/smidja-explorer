@@ -323,8 +323,8 @@ func batchOrder(o c.BatchOrder, ascending bool) []string {
 
 func (l *Library) BatchList(ctx context.Context, q c.BatchQuery) ([]c.Batch, error) {
 	limit := int64(q.Limit)
-	if limit <= 0 {
-		limit = -1
+	if limit <= 0 { // all; written, since SQLite takes no OFFSET without a LIMIT
+		limit = math.MaxInt64
 	}
 	var rows []batchRow
 	err := pickBatches(l.libraryBatches(q.Nsfw), q).OrderExpr(strings.Join(batchOrder(q.Order, q.Ascending), ", ")).
