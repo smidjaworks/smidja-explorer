@@ -21,6 +21,7 @@ import (
 
 // holdsWork is the condition on a file f that it holds something of the
 // owner's that the export carries; nothing of faces is (ADR 0081).
+// tp.file_id <> 0 lets SQLite use the partial index tag_pictures_file.
 const holdsWork = `(f.note <> '' OR f.turn <> 0
 	OR EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.state <> 'suggested')
 	OR EXISTS (SELECT 1 FROM collection_files AS cf WHERE cf.file_id = f.id)
@@ -32,7 +33,7 @@ const holdsWork = `(f.note <> '' OR f.turn <> 0
 	OR EXISTS (SELECT 1 FROM lookalike_dismissed AS ld WHERE ld.file_id = f.id)
 	OR EXISTS (SELECT 1 FROM evidence AS oc WHERE oc.file_id = f.id AND oc.producer = 'manual' AND oc.kind = 'owner_caption')
 	OR EXISTS (SELECT 1 FROM sequence_not AS sn WHERE sn.file_a = f.id OR sn.file_b = f.id)
-	OR EXISTS (SELECT 1 FROM tag_pictures AS tp WHERE tp.file_id = f.id))`
+	OR EXISTS (SELECT 1 FROM tag_pictures AS tp WHERE tp.file_id = f.id AND tp.file_id <> 0))`
 
 // anchorOfExported is the condition on a file f that it is the anchor of
 // a look-alike answer whose file is exported: not deleted, and, for one
@@ -46,16 +47,21 @@ const anchorOfExported = `EXISTS (SELECT 1 FROM lookalike_dismissed AS ld JOIN f
 const exportedIn = `(? = 0 OR EXISTS (SELECT 1 FROM collection_files AS cf WHERE cf.file_id = f.id AND cf.collection_id = ?))`
 
 func (l *Library) ExportIDs(ctx context.Context, in c.CollectionID) ([]c.FileID, error) {
-	coll := int64(in)
-	q := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.deleted_at = 0").
-		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.Where(holdsWork+" AND "+exportedIn, coll, coll).WhereOr(anchorOfExported, coll, coll)
-		}).Order("f.id")
 	ids := []int64{}
-	if err := q.Scan(ctx, &ids); err != nil {
+	if err := l.exported(in).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return conv.Typed[c.FileID](ids), nil
+}
+
+// exported selects the files an export of the collection writes, or of the
+// whole library for none.
+func (l *Library) exported(in c.CollectionID) *bun.SelectQuery {
+	coll := int64(in)
+	return l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.deleted_at = 0").
+		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Where(holdsWork+" AND "+exportedIn, coll, coll).WhereOr(anchorOfExported, coll, coll)
+		}).Order("f.id")
 }
 
 // exportRow is the part of a file's row the export writes, with its folder.

@@ -251,9 +251,15 @@ func dropClashes(ctx context.Context, tx bun.Tx, table string, key []string, dro
 
 // moveRows gives the rows of table that belong to from to into.
 func moveRows(ctx context.Context, tx bun.Tx, table string, from, into int64) error {
-	_, err := tx.NewUpdate().TableExpr("?", bun.Ident(table)).
-		Set("file_id = ?", into).Where("file_id = ?", from).Exec(ctx)
+	_, err := rowsMoved(tx, table, from, into).Exec(ctx)
 	return err
+}
+
+// rowsMoved is the update of moveRows. No file has the ID 0; file_id <> 0
+// lets SQLite use the partial index tag_pictures_file.
+func rowsMoved(db bun.IDB, table string, from, into int64) *bun.UpdateQuery {
+	return db.NewUpdate().TableExpr("?", bun.Ident(table)).
+		Set("file_id = ?", into).Where("file_id = ?", from).Where("file_id <> 0")
 }
 
 func (l *Library) AddIdentityChoice(ctx context.Context, found c.FileID, candidates []c.FileID) error {

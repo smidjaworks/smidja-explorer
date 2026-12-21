@@ -52,11 +52,24 @@ func (l *Library) TagNamed(ctx context.Context, t c.TagType, name string) (c.Tag
 
 // tagNamed is the tag of a type with a name key; the name of a tag that
 // comes with the app is that tag whatever the type. sql.ErrNoRows for none.
+// Two reads, each by its index: as one with OR it read every tag.
 func tagNamed(ctx context.Context, db bun.IDB, t, key string) (int64, error) {
 	var id int64
-	err := db.NewSelect().Model((*tagRow)(nil)).Column("id").Where("name_key = ?", key).
-		Where("type = ? OR builtin <> ''", t).OrderExpr("builtin = ''").Limit(1).Scan(ctx, &id)
+	err := builtinNamed(db, key).Scan(ctx, &id)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = typedNamed(db, t, key).Scan(ctx, &id)
+	}
 	return id, err
+}
+
+// builtinNamed selects the tag that comes with the app with a name key.
+func builtinNamed(db bun.IDB, key string) *bun.SelectQuery {
+	return db.NewSelect().Model((*tagRow)(nil)).Column("id").Where("builtin <> ''").Where("name_key = ?", key).Limit(1)
+}
+
+// typedNamed selects the tag of a type with a name key.
+func typedNamed(db bun.IDB, t, key string) *bun.SelectQuery {
+	return db.NewSelect().Model((*tagRow)(nil)).Column("id").Where("type = ?", t).Where("name_key = ?", key)
 }
 
 // PutTag creates a tag, or updates the one with the given ID. Creating a tag
@@ -85,12 +98,11 @@ func changeTag(ctx context.Context, tx bun.Tx, row tagRow) error {
 	if err := notBuiltin(ctx, tx, c.TagID(row.ID)); err != nil {
 		return err
 	}
-	taken, err := tx.NewSelect().Model((*tagRow)(nil)).Where("type = ? OR builtin <> ''", row.Type).
-		Where("name_key = ?", row.NameKey).Where("id <> ?", row.ID).Exists(ctx)
-	if err != nil {
+	switch id, err := tagNamed(ctx, tx, row.Type, row.NameKey); {
+	case errors.Is(err, sql.ErrNoRows): // the name is free
+	case err != nil:
 		return err
-	}
-	if taken {
+	case id != row.ID:
 		return c.ErrTagTaken
 	}
 	if err := changed(tx.NewUpdate().Model(&row).Column("type", "name", "name_key").WherePK().Exec(ctx)); err != nil {
@@ -128,7 +140,7 @@ func (l *Library) PutAlias(ctx context.Context, step c.StepID, a c.Alias) error 
 // when it comes with the app; sql.ErrNoRows for none.
 func aliasOwner(ctx context.Context, tx bun.Tx, text string) (int64, error) {
 	var owner int64
-	err := tx.NewSelect().Model((*tagRow)(nil)).Column("id").Where("builtin <> ''").Where("name_key = ?", text).Scan(ctx, &owner)
+	err := builtinNamed(tx, text).Scan(ctx, &owner)
 	if !errors.Is(err, sql.ErrNoRows) {
 		return owner, err
 	}
