@@ -91,7 +91,7 @@ describe("Settings, sequences", () => {
       yes: 40,
       no: 35,
       needed: 30,
-      fittedAt: Date.UTC(2026, 11, 4, 12),
+      fittedMs: Date.UTC(2026, 11, 4, 12),
       fittedOn: 75,
       outcome: "used",
       using: "answers",

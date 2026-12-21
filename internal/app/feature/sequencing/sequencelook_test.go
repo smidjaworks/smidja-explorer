@@ -106,6 +106,7 @@ func TestTheTableIsFittedOnTheAnswers(t *testing.T) {
 	t.Parallel()
 	s := newSeqLib(t)
 	s.core.DataDir = t.TempDir()
+	s.job.dataDir = s.core.DataDir
 	names := map[string]int{}
 	for i := range 90 {
 		names[fmt.Sprintf("p%02d.png", i)] = i * 30
@@ -116,7 +117,7 @@ func TestTheTableIsFittedOnTheAnswers(t *testing.T) {
 	s.job.fitIfDue(tctx)
 	learning, err := s.api.Learning()
 	must(t, err)
-	if learning.Using != api.UsingAnswers || learning.Yes < sequences.MinLabels || learning.No < sequences.MinLabels || learning.FittedAt == 0 {
+	if learning.Using != api.UsingAnswers || learning.Yes < sequences.MinLabels || learning.No < sequences.MinLabels || learning.FittedMs == 0 {
 		t.Fatalf("learning %+v; want the fitted table used", learning)
 	}
 	if _, err := os.Stat(filepath.Join(s.core.DataDir, datafiles.SequenceRules)); err != nil {
@@ -184,6 +185,7 @@ func TestAnUnreadableTableRecordIsTheStartingTable(t *testing.T) {
 	t.Parallel()
 	s := newSeqLib(t)
 	s.core.DataDir = t.TempDir()
+	s.job.dataDir = s.core.DataDir
 	must(t, os.WriteFile(filepath.Join(s.core.DataDir, datafiles.SequenceRules), []byte("{not json"), 0o600))
 	s.job.loadTable()
 	if s.job.rules().Version() != (sequences.Rules{}).Version() {

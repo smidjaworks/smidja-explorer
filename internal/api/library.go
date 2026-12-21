@@ -86,8 +86,8 @@ type SourceFit struct {
 // FileRow is what one grid cell and one list row need. Kept small: a screen
 // of rows is fetched on every scroll stop.
 type FileRow struct {
-	// LastSeen is when a missing file was last found on disk; unix seconds, 0 otherwise.
-	LastSeen   int64  `json:"lastSeen"`
+	// LastSeenMs is when a missing file was last found on disk; 0 otherwise.
+	LastSeenMs int64  `json:"lastSeenMs"`
 	ID         int64  `json:"id"`
 	Name       string `json:"name"`
 	Dir        int64  `json:"dir"` // the folder it is in

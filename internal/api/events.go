@@ -86,10 +86,10 @@ type WorkerState struct {
 	// Disabled are the models that stopped the worker three times, by ID,
 	// held out until the owner tries them again; never nil (board 110).
 	Disabled []string `json:"disabled"`
-	// RuntimeUntil is when model work may load the runtime again, in Unix
+	// RuntimeUntilMs is when model work may load the runtime again, in Unix
 	// milliseconds, while Runtime is "failed": the rest after the worker
-	// stopped three times with it; zero otherwise. RuntimeNext is the rest
+	// stopped three times with it; zero otherwise. RuntimeNextMs is the rest
 	// after the next giving up, in milliseconds (board 184).
-	RuntimeUntil int64 `json:"runtimeUntil"`
-	RuntimeNext  int64 `json:"runtimeNext"`
+	RuntimeUntilMs int64 `json:"runtimeUntilMs"`
+	RuntimeNextMs  int64 `json:"runtimeNextMs"`
 }
