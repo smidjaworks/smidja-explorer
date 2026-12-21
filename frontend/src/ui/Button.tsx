@@ -75,8 +75,13 @@ function disabling(disabled: boolean | undefined, reason: string | undefined, wh
   return { disabled: undefined, "aria-disabled": true, "aria-describedby": whyId, why };
 }
 
+export interface ButtonMarkProps {
+  busy: boolean;
+  icon: IconName | undefined;
+}
+
 /** What stands before a button's label: the turning ring while busy, else its icon. */
-function ButtonMark({ busy, icon }: { busy: boolean; icon: IconName | undefined }): JSX.Element | null {
+function ButtonMark({ busy, icon }: ButtonMarkProps): JSX.Element | null {
   if (busy) return <span class="ap-btn__busy" aria-hidden="true" />;
   return icon ? <Icon name={icon} /> : null;
 }

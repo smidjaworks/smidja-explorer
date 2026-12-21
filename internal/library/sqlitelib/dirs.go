@@ -57,9 +57,10 @@ const libraryAt = `
 // is open in the app or below one that is (its first argument, a JSON list
 // of path keys), was visited since the cutoff (its second argument), holds
 // a file with something that cannot be made again, has a pin or holds a
-// pinned file (ADR 0041), a file of a collection (ADR 0046) or the file a
-// tag's picture was cut from (ADR 0078), is marked NSFW (ADR 0079), or has
-// such a folder below it. Each part chunk
+// pinned file (ADR 0041), a file of a collection (ADR 0046), the file a
+// tag's picture was cut from (ADR 0078), one with an answer of the owner's
+// about a face (ADR 0065) or with their own description, is marked NSFW (ADR 0079), or has such a folder
+// below it. Each part chunk
 // runs it again, so the files with something to keep are found from the
 // rows that make them so (the partial indexes of notes and turns, the
 // sources, the owner's tags, the pins), never by reading every file; CROSS
@@ -93,6 +94,18 @@ const keptDirs = `
 		SELECT f.dir_id FROM collection_files AS n CROSS JOIN files AS f ON f.id = n.file_id
 		UNION
 		SELECT f.dir_id FROM tag_pictures AS tp CROSS JOIN files AS f ON f.id = tp.file_id
+		UNION
+		SELECT f.dir_id FROM tag_faces AS tf CROSS JOIN files AS f ON f.id = tf.file_id
+		UNION
+		SELECT f.dir_id FROM face_apart AS fa CROSS JOIN files AS f ON f.id = fa.file_a
+		UNION
+		SELECT f.dir_id FROM face_apart AS fa CROSS JOIN files AS f ON f.id = fa.file_b
+		UNION
+		SELECT f.dir_id FROM face_hidden AS fh CROSS JOIN files AS f ON f.id = fh.file_id
+		UNION
+		SELECT f.dir_id FROM face_marks AS fm CROSS JOIN files AS f ON f.id = fm.file_id
+		UNION
+		SELECT f.dir_id FROM evidence AS oc CROSS JOIN files AS f ON f.id = oc.file_id WHERE oc.kind = 'owner_caption' AND oc.producer = 'manual'
 		UNION
 		SELECT d.parent_id FROM dirs AS d JOIN keep ON d.id = keep.id WHERE d.parent_id IS NOT NULL
 	)`

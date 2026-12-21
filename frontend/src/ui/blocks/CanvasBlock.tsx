@@ -85,7 +85,7 @@ interface FrameWays {
 
 /** The page's transient user activation (a click or key in the frame activates the page above it too), while the frame holds the focus: only then may the component open a file. */
 export function activatedIn(frame: HTMLIFrameElement | null): boolean {
-  const activation = (navigator as { userActivation?: { isActive: boolean } }).userActivation;
+  const { userActivation: activation }: { userActivation?: UserActivation } = navigator;
   return frame !== null && document.activeElement === frame && activation?.isActive === true;
 }
 
@@ -168,7 +168,7 @@ function useHeight(
   return [size, resize];
 }
 
-interface CanvasProps extends BlockProps<CanvasBlock> {
+export interface CanvasProps extends BlockProps<CanvasBlock> {
   host: CanvasHost;
   src: string;
 }

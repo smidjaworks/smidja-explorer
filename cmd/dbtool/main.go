@@ -20,6 +20,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/uptrace/bun"
 
@@ -93,7 +97,7 @@ func run(ctx context.Context, args []string) error {
 	}
 	switch o.command {
 	case "new":
-		return create(ctx, st.schema, o.name)
+		return create(st.schema, o.name)
 	case "status", "migrate", "rollback":
 	default: // before anything is opened or created
 		return fmt.Errorf("unknown command %q; want status, migrate, rollback or new <name>", o.command)
@@ -177,25 +181,54 @@ func status(ctx context.Context, name string, schema sqlitedb.Schema, path strin
 
 // create writes an empty pair of scripts into the store's migrations folder.
 // It must be run from the repository root.
-func create(ctx context.Context, schema sqlitedb.Schema, name string) error {
+func create(schema sqlitedb.Schema, name string) error {
 	if _, err := os.Stat(schema.Dir); err != nil {
 		return fmt.Errorf("run this from the repository root: %w", err)
 	}
-	m, err := schema.Migrator(nil) // writing the files needs no database
+	if !migrationName.MatchString(name) {
+		return fmt.Errorf("a migration's name is of a-z, 0-9, _ and -, not %q", name)
+	}
+	stamp, err := nextStamp(schema.Dir, time.Now())
 	if err != nil {
 		return err
 	}
-	files, err := m.CreateTxSQLMigrations(ctx, name)
-	if err != nil {
-		return err
-	}
-	for _, f := range files {
-		if err := os.WriteFile(f.Path, []byte(stub), 0o644); err != nil {
+	for _, way := range []string{"up", "down"} {
+		path := filepath.Join(schema.Dir, fmt.Sprintf("%d_%s.tx.%s.sql", stamp, name, way))
+		if err := os.WriteFile(path, []byte(stub), 0o644); err != nil {
 			return err
 		}
-		fmt.Println("created:", f.Path)
+		fmt.Println("created:", path)
 	}
 	return nil
+}
+
+// migrationName is what the name of a migration may be.
+var migrationName = regexp.MustCompile(`^[0-9a-z_-]+$`)
+
+// stampStep is what is added to the newest stamp when the clock is not
+// past it.
+const stampStep = 10
+
+// nextStamp is the number a new migration's files start with: the time now
+// in UTC, or, when the folder holds a migration with that number or a later
+// one, the next after the newest. Migrations run in the order of their
+// numbers, so a new one is never put before one there.
+func nextStamp(dir string, now time.Time) (int64, error) {
+	stamp, err := strconv.ParseInt(now.UTC().Format("20060102150405"), 10, 64)
+	if err != nil {
+		return 0, err
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return 0, err
+	}
+	for _, e := range entries {
+		number, _, _ := strings.Cut(e.Name(), "_")
+		if n, err := strconv.ParseInt(number, 10, 64); err == nil && n >= stamp {
+			stamp = n + stampStep
+		}
+	}
+	return stamp, nil
 }
 
 // stub is what a new script starts as.

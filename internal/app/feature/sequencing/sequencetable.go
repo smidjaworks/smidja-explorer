@@ -54,10 +54,10 @@ func (r tableRecord) fitted() (sequences.Weights, bool) {
 
 // tablePath is the record's file, "" without a data folder.
 func (s *Sequences) tablePath() string {
-	if s.core.DataDir == "" {
+	if s.dataDir == "" {
 		return ""
 	}
-	return filepath.Join(s.core.DataDir, datafiles.SequenceRules)
+	return filepath.Join(s.dataDir, datafiles.SequenceRules)
 }
 
 // loadTable reads the record and uses its table; a file not there or not
@@ -68,7 +68,7 @@ func (s *Sequences) loadTable() {
 		return
 	}
 	var r tableRecord
-	data, err := smallfile.Read(s.core.DataDir, path)
+	data, err := smallfile.Read(s.dataDir, path)
 	if err == nil {
 		err = json.Unmarshal(data, &r)
 	}
@@ -109,7 +109,7 @@ func (s *Sequences) saveTable(r tableRecord) {
 	if path := s.tablePath(); path != "" {
 		data, err := json.Marshal(r)
 		if err == nil {
-			err = base.WriteReplace(s.core.DataDir, path, data)
+			err = base.WriteReplace(s.dataDir, path, data)
 		}
 		if err != nil {
 			logger.Error("the fitted table's record is not written", "err", err)
@@ -151,7 +151,7 @@ func (s *Sequences) fitIfDue(ctx context.Context) {
 	if !due {
 		return
 	}
-	labels, err := s.core.labelsForFit(ctx)
+	labels, err := s.labelsForFit(ctx)
 	if err != nil {
 		logger.Warn("the labelled pairs are not read for a fitting", "err", err)
 		return
@@ -179,8 +179,8 @@ func (s *Sequences) fitIfDue(ctx context.Context) {
 
 // labelsForFit are the labelled pairs as the fitting reads them: the last
 // answer about each pair, of the rules of today.
-func (k *Sequencing) labelsForFit(ctx context.Context) ([]sequences.Label, error) {
-	all, err := k.Lib.SequenceLabels(ctx)
+func (s *Sequences) labelsForFit(ctx context.Context) ([]sequences.Label, error) {
+	all, err := s.lib.SequenceLabels(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -232,7 +232,7 @@ func (s *SequenceService) Learning() (api.SequenceLearning, error) {
 	s.core.Sequences.mu.Lock()
 	r := s.core.Sequences.table
 	s.core.Sequences.mu.Unlock()
-	out.FittedAt, out.FittedOn, out.Outcome, out.Use = r.FittedAt, r.Yes+r.No, string(r.Outcome), !r.NotUsed
+	out.FittedMs, out.FittedOn, out.Outcome, out.Use = r.FittedAt, r.Yes+r.No, string(r.Outcome), !r.NotUsed
 	if _, ok := r.fitted(); ok {
 		out.Using = api.UsingAnswers
 	}

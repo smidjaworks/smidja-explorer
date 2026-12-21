@@ -3,8 +3,9 @@
 // licences page of the settings and the portable folder both read it.
 //
 // licences.json is written by cmd/notices (wails3 task notices) from the
-// checkout: the Go modules compiled into the app, the UI's npm packages, the
-// libraries inside libvips' DLL, and the fixed parts listed in
+// checkout: the Go modules compiled into the app, with the folders inside them
+// that have a licence of their own, the UI's npm packages, the libraries
+// inside libvips' DLL, and the fixed parts listed in
 // build/licenses/components.json. It is embedded here, and this package's
 // test fails when a Go module or an npm package of the build is missing.
 //

@@ -14,6 +14,17 @@
 // for the next start, and copies-folder.json, where they go (board 122). Every query of a file
 // Open opened is counted in internal/metrics under the file's name, and as
 // slow past REFLIB_SLOW_QUERY_MS or 250 ms (slowlog.go, ADR 0075).
+//
+// A schema: Schema and its migrations (migrate.go), what a file holds of it,
+// read without a change (state.go), and the page size and journal it asks
+// for (layout.go). A file's health: the check at the opening (check.go), the
+// whole check (integrity.go), what an error says of the disk (fault.go), and
+// a damaged file set aside (aside.go). Its upkeep: the write-ahead log
+// folded in (checkpoint.go), the free space given back (space.go), the space
+// by table (tables.go) and the IDs never given twice (ids.go). For the
+// stores' queries: Store, what each store package embeds (store.go), Limit
+// (limit.go), EachChunk (chunk.go), the folding functions given to SQLite
+// (fold.go), and an argument Bun could not form logged (formlog.go).
 package sqlitedb
 
 import (

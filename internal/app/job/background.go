@@ -91,7 +91,7 @@ func (g *Group) Halt() {
 // Periodic is a job that runs a task on a schedule until Stop: first
 // after first, then every after each run ends, and at once at each kick.
 // A job embeds it and is a Job by it; the zero value is not usable, call
-// newPeriodic.
+// NewPeriodic.
 type Periodic struct {
 	kind         string
 	First, Every time.Duration
@@ -127,7 +127,7 @@ func (p *Periodic) Stop() { p.g.Stop() }
 // Halt cancels the context run gets, without waiting.
 func (p *Periodic) Halt() { p.g.Halt() }
 
-// repeat is the loop of periodic.
+// repeat is the loop of Periodic.
 func repeat(ctx context.Context, first, every time.Duration, wake <-chan struct{}, run func(ctx context.Context)) {
 	timer := time.NewTimer(first)
 	defer timer.Stop()
@@ -147,8 +147,7 @@ func repeat(ctx context.Context, first, every time.Duration, wake <-chan struct{
 // Loop is the loop of a background job: its kind, its life, and the
 // wake that kicks tell it by. A kick while the loop works waits for it;
 // more kicks meanwhile are one. A job embeds it and is a Job by it; the
-// zero value is not usable, call newLoop. (Not named loop: the jobs' loop
-// methods are.)
+// zero value is not usable, call NewLoop.
 type Loop struct {
 	kind string
 	run  func(ctx context.Context)

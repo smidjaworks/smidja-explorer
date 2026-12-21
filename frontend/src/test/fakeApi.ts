@@ -566,7 +566,7 @@ export function fileRow(id: number): FileRow {
     height: 0,
     createdMs: 1_700_000_000_000 + id,
     modifiedMs: 1_700_000_000_000 + id,
-    lastSeen: 0,
+    lastSeenMs: 0,
     thumbV: "",
     thumbFailed: thumbFailed.get(id) ?? "",
     missing: false,
@@ -644,8 +644,8 @@ const worker: WorkerState = {
   runtime: "",
   models: [],
   disabled: [],
-  runtimeUntil: 0,
-  runtimeNext: 0,
+  runtimeUntilMs: 0,
+  runtimeNextMs: 0,
 };
 
 /** An action on a file or folder, shared by the parts: it fails once after `refuse`. */
@@ -1651,8 +1651,8 @@ function fakeEvents() {
       runtime: "",
       models: [],
       disabled: [],
-      runtimeUntil: 0,
-      runtimeNext: 0,
+      runtimeUntilMs: 0,
+      runtimeNextMs: 0,
     });
   };
   /** Sends worker.state ready with model work at rest until untilMs (board 184). */
@@ -1667,8 +1667,8 @@ function fakeEvents() {
       runtime: "failed",
       models: [],
       disabled: [],
-      runtimeUntil: untilMs,
-      runtimeNext: nextMs,
+      runtimeUntilMs: untilMs,
+      runtimeNextMs: nextMs,
     });
   };
   /** Sends background.state as the Go side does after a pause or a resume. */
@@ -1853,8 +1853,8 @@ function fakeEvents() {
       runtime: "cuda",
       models,
       disabled: [],
-      runtimeUntil: 0,
-      runtimeNext: 0,
+      runtimeUntilMs: 0,
+      runtimeNextMs: 0,
     });
   };
   return {

@@ -294,7 +294,8 @@ type MergeStore interface {
 	// the others. Every write of evidence marks its files itself, in its
 	// transaction: PutEvidence, SaveSourceRead, UpsertScan dropping the
 	// content evidence, AttachFile, MergeDuplicate. A file marked again
-	// takes a new mark and keeps front once set. Unknown files are left out.
+	// takes a new mark and keeps front once set. The files of one call are
+	// marked in the order of their IDs. Unknown files are left out.
 	MarkMergeDue(ctx context.Context, files []FileID, front bool) error
 	// MarkMergeDueFor marks due, at the front, the files a change of the
 	// vocabulary touches: those with a suggestion of one of the tags or a

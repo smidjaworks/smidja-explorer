@@ -7317,6 +7317,7 @@ export const cs = defineLanguage({
   "error.models_move_failed":
     "Soubor {file} nešlo zkopírovat. Aplikace dál používá starou složku; nic z ní nebylo odstraněno.",
   "error.model_role": "Tento model tuto roli nepřebírá.",
+  "error.role_no_rule": "Pro tento druh modelu nelze složce nastavit pravidlo.",
   "error.not_in_group": "Tato kopie teď není v žádné skupině duplikátů. Podívejte se znovu.",
   "error.exact_copy": "Kopie stejného souboru je vždy duplikát.",
   "error.every_copy": "Jedna kopie ze skupiny zůstane, se štítky. Jednu vynechejte.",

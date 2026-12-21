@@ -11,11 +11,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
 
-// Module is a Go module compiled into the app.
+// Module is a Go module compiled into the app, or a folder inside one that
+// others wrote and that has a licence file of its own.
 type Module struct {
 	Path, Version, Dir string
 }
@@ -26,29 +28,71 @@ type Package struct {
 }
 
 // GoModules lists the modules `go list` finds in the app, cmd/smidja-explorer, as
-// the build makes it: for 64-bit Windows, with the production tag.
+// the build makes it: for 64-bit Windows, with the production tag. A folder of
+// a module that holds compiled packages and a licence of its own is listed too.
 func GoModules(root string) ([]Module, error) {
 	cmd := exec.Command("go", "list", "-tags", "production", "-deps",
-		"-f", "{{with .Module}}{{if not .Main}}{{.Path}}\t{{.Version}}\t{{.Dir}}{{end}}{{end}}", "./cmd/smidja-explorer")
+		"-f", "{{$dir := .Dir}}{{with .Module}}{{if not .Main}}{{.Path}}\t{{.Version}}\t{{.Dir}}\t{{$dir}}{{end}}{{end}}", "./cmd/smidja-explorer")
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0")
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, fmt.Errorf("go list: %w", err)
 	}
-	seen := map[string]bool{}
-	var mods []Module
+	found := map[string]Module{}
 	lines := bufio.NewScanner(bytes.NewReader(out))
 	for lines.Scan() {
 		f := strings.Split(strings.TrimSpace(lines.Text()), "\t")
-		if len(f) != 3 || seen[f[0]] {
+		if len(f) != 4 {
 			continue
 		}
-		seen[f[0]] = true
-		mods = append(mods, Module{Path: f[0], Version: f[1], Dir: f[2]})
+		mod := Module{Path: f[0], Version: f[1], Dir: f[2]}
+		found[mod.Path] = mod
+		if err := addNested(found, mod, f[3]); err != nil {
+			return nil, err
+		}
+	}
+	mods := make([]Module, 0, len(found))
+	for _, m := range found {
+		mods = append(mods, m)
 	}
 	sort.Slice(mods, func(i, j int) bool { return mods[i].Path < mods[j].Path })
 	return mods, lines.Err()
+}
+
+// addNested adds the folders from a package's up to its module's, without the
+// module's own, that hold a licence file: code the module took from others.
+func addNested(found map[string]Module, mod Module, pkgDir string) error {
+	rel, err := filepath.Rel(mod.Dir, pkgDir)
+	if err != nil {
+		return err
+	}
+	for ; rel != "."; rel = filepath.Dir(rel) {
+		path := mod.Path + "/" + filepath.ToSlash(rel)
+		if _, ok := found[path]; ok {
+			continue
+		}
+		dir := filepath.Join(mod.Dir, rel)
+		has, err := hasLicence(dir)
+		if err != nil {
+			return err
+		}
+		if has {
+			found[path] = Module{Path: path, Version: mod.Version, Dir: dir}
+		}
+	}
+	return nil
+}
+
+// hasLicence says whether a folder holds a licence file.
+func hasLicence(dir string) (bool, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(entries, func(e os.DirEntry) bool {
+		return !e.IsDir() && licenceFile.MatchString(e.Name())
+	}), nil
 }
 
 // lockFile is the part of package-lock.json read here.

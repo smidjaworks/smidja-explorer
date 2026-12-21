@@ -113,10 +113,10 @@ func TestTheWorkerStateSaysUntilWhenModelWorkRests(t *testing.T) {
 		State: worker.StateReady, Runtime: worker.RuntimeFailed,
 		RuntimeUntil: until, RuntimeNext: 30 * time.Minute,
 	}, api.Rev{})
-	if st.RuntimeUntil != until.UnixMilli() || st.RuntimeNext != (30*time.Minute).Milliseconds() {
+	if st.RuntimeUntilMs != until.UnixMilli() || st.RuntimeNextMs != (30*time.Minute).Milliseconds() {
 		t.Errorf("resting: %+v", st)
 	}
-	if st := h.toState(worker.State{State: worker.StateReady, Runtime: worker.RuntimeLoaded}, api.Rev{}); st.RuntimeUntil != 0 || st.RuntimeNext != 0 {
+	if st := h.toState(worker.State{State: worker.StateReady, Runtime: worker.RuntimeLoaded}, api.Rev{}); st.RuntimeUntilMs != 0 || st.RuntimeNextMs != 0 {
 		t.Errorf("not resting: %+v", st)
 	}
 }

@@ -261,6 +261,7 @@ const (
 	ReasonModelsMoveTaken    = "models_move_taken"    // values: path; it holds models or a pack already
 	ReasonModelsMoveFailed   = "models_move_failed"   // values: file, detail; the old folder stays in use
 	ReasonModelRole          = "model_role"           // values: id, role; not a role this model takes
+	ReasonRoleNoRule         = "role_no_rule"         // values: role; a role no folder's rule can be set for
 )
 
 // ModelAPI is the model manager's call surface.

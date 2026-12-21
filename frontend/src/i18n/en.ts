@@ -5925,6 +5925,7 @@ export const en = defineMessages({
   "error.models_move_failed":
     "{file} could not be copied. The app still uses the old folder; nothing was removed from it.",
   "error.model_role": "This model does not take that role.",
+  "error.role_no_rule": "A folder cannot have a rule for that kind of model.",
   "error.not_in_group": "That copy is in no group of duplicates now. Look again.",
   "error.exact_copy": "A copy of the same file is always a duplicate.",
   "error.every_copy": "One copy of the group stays, with the tags. Leave one out.",

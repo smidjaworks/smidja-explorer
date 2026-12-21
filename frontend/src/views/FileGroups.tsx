@@ -26,8 +26,13 @@ const drawPart = (f: api.GroupFile): TableRow => ({
   cells: [f.name, partText(f), formatSize(f.size)],
 });
 
+export interface GroupActionsProps {
+  /** The file shown for the group. */
+  lead: number;
+}
+
 /** Show in Explorer and Ungroup, of a whole group. */
-export function GroupActions({ lead }: { lead: number }): JSX.Element {
+export function GroupActions({ lead }: GroupActionsProps): JSX.Element {
   return (
     <>
       <Button size="sm" onClick={() => void groups.reveal(lead)}>

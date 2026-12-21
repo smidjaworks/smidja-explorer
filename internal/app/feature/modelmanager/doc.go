@@ -10,6 +10,7 @@
 // internal/models/serve, on a model server (check.go, check_faces.go,
 // check_served.go); the models folder and its move (folder.go, move.go); a
 // model's files and their removal (files.go); files got by hand (byhand.go);
+// the models the owner's own server runs, which need no files (ownserver.go);
 // the screen's state and answers (status.go, screen.go); the registry's
 // reader (registry_entry.go); its errors (errors.go); and Service, the
 // Models screen's calls (service.go).

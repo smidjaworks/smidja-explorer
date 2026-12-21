@@ -55,15 +55,36 @@ func (l *JobLine) update(change func()) {
 func (l *JobLine) Start(total int) {
 	l.update(func() {
 		if l.pass == nil {
-			l.runs(l.b.now())
-			l.pass = &jobPass{start: time.Now()}
-			l.st.Done, l.st.Total, l.st.Later, l.st.Pending = 0, 0, 0, 0
+			l.startLocked()
 		}
 		if total > 0 {
 			l.st.Total = total
 		}
 		l.st.State, l.st.Reason = api.JobWorking, ""
 	})
+}
+
+// StartAlone starts a pass as Start, unless one is under way: then it
+// changes nothing and is false. Two jobs that share a line start with it,
+// so neither counts into the other's pass or ends it.
+func (l *JobLine) StartAlone() bool {
+	started := false
+	l.update(func() {
+		if l.pass == nil {
+			l.startLocked()
+			started = true
+		}
+	})
+	return started
+}
+
+// startLocked begins a pass from nothing done. The caller holds the
+// board's lock.
+func (l *JobLine) startLocked() {
+	l.runs(l.b.now())
+	l.pass = &jobPass{start: time.Now()}
+	l.st.Done, l.st.Total, l.st.Later, l.st.Pending = 0, 0, 0, 0
+	l.st.State, l.st.Reason = api.JobWorking, ""
 }
 
 // Begin starts a pass of n things to do when there are any, as Start.

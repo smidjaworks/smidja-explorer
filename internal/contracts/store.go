@@ -317,7 +317,8 @@ type FileStore interface {
 	SetFileAside(ctx context.Context, id FileID) error
 	// MoveDir gives a folder's row its new parent and name, and the folders
 	// below it their new paths; their files follow. Missing folder rows at
-	// those paths are set aside as MoveFile does. A drive is not moved or
+	// those paths are set aside as MoveFile does, and one set aside before
+	// stays where it was. A drive is not moved or
 	// renamed, and a folder is not moved into itself.
 	MoveDir(ctx context.Context, id, parent DirID, name string) error
 
@@ -392,14 +393,15 @@ type FileStore interface {
 	// files and everything stored for them, and returns the files removed.
 	// It keeps a library folder and every folder below it, excluded or not;
 	// the folders open in the app (open, by path) with every folder below
-	// them; a folder that holds a file with tags, notes or a source, or the
-	// file a tag's picture was cut from (ADR 0078);
-	// a folder with a pin or holding a pinned file (ADR 0041) or a file in
-	// a collection (ADR 0046); a folder marked NSFW (ADR 0079); and every
-	// folder above a kept one. Nothing
-	// on disk is touched. It deletes in short parts, deepest folders first,
-	// and stops between two parts when ctx ends: removed then holds what
-	// went before, with ctx's error.
+	// them; a folder that holds a file with tags, notes, a source or the
+	// owner's own description, the file a tag's picture was cut from (ADR
+	// 0078) or one with an answer of the owner's about a face (ADR 0065: who
+	// it is, not a face, a face drawn, two kept apart, one hidden); a folder
+	// with a pin or holding a pinned file (ADR 0041) or a file in a
+	// collection (ADR 0046); a folder marked NSFW (ADR 0079); and every
+	// folder above a kept one. Nothing on disk is touched. It deletes in
+	// short parts, deepest folders first, and stops between two parts when
+	// ctx ends: removed then holds what went before, with ctx's error.
 	PruneVisited(ctx context.Context, before time.Time, open []string) (removed []FileID, err error)
 
 	// QueryDated is QueryIDs with the date of the order's first key beside
@@ -541,7 +543,7 @@ type TagStore interface {
 	PutTag(ctx context.Context, step StepID, t Tag) (TagID, error)
 	// PutAlias stores an alias, normalised by the caller (tagkey.Alias),
 	// with its origin and site; CheckedAt is not written. An alias the tag
-	// has already is left as it is; one another tag has is refused with an
+	// has already is left as it is, and a built-in's own name is not stored; one another tag has is refused with an
 	// *AliasTakenError (ErrAliasTaken), never moved (ADR 0049 §3).
 	PutAlias(ctx context.Context, step StepID, a Alias) error
 	// CheckAlias keeps the owner's "It is the same" on an alias: its

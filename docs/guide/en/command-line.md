@@ -41,7 +41,7 @@ The first command lists every file under Armor. The second finds files tagged kn
 ## Read a file, the tags and similar pictures
 
 ```props
-smidja info <file>: A file's details, tags, suggestions, description, palette, metadata, sources and note
+smidja info <file>: A file's details, tags, suggestions, description, palette, metadata, sources, note and sequence
 smidja tags: Every tag with its kind and how many files have it
 smidja tags knight: That tag, and the files that have it
 smidja tags --kind artist: Only the tags of one kind

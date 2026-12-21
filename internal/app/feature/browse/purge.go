@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"reflib/internal/api"
 	"reflib/internal/app/job"
 
 	c "reflib/internal/contracts"
@@ -45,25 +44,25 @@ func (k *Browser) Purge(ctx context.Context, now time.Time) (int, error) {
 // in the background, until Stop. The zero value is not usable; call
 // NewPurger.
 type Purger struct {
-	core *Browser
-	now  func() time.Time // the clock; tests replace it
+	purge func(ctx context.Context, now time.Time) (int, error)
+	line  *job.JobLine
+	now   func() time.Time // the clock; tests replace it
 	// periodic is the schedule.
 	job.Periodic
 }
 
-func NewPurger(core *Browser) *Purger {
-	p := &Purger{core: core, now: time.Now}
+// NewPurger makes the job of purge (Browser.Purge), which says what it does
+// on line, the pruner's own.
+func NewPurger(purge func(ctx context.Context, now time.Time) (int, error), line *job.JobLine) *Purger {
+	p := &Purger{purge: purge, line: line, now: time.Now}
 	p.Periodic = job.NewPeriodic(job.KindPurge, purgeFirst, purgeEvery, p.run)
 	return p
 }
 
-// run purges once and says what went.
+// run purges once and says what went: on the line, unless a prune's pass is
+// under way there, and in the log.
 func (p *Purger) run(ctx context.Context) {
-	line := p.core.Jobs.Line(api.JobPrune, "")
-	line.Start(0)
-	n, err := p.core.Purge(ctx, p.now())
-	line.Add(n)
-	line.End(err)
+	n, err := onLine(p.line, func() (int, error) { return p.purge(ctx, p.now()) })
 	if err != nil {
 		if ctx.Err() == nil {
 			logger.Error("purge failed", "err", err)

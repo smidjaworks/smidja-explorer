@@ -140,3 +140,40 @@ func testDirByPathChangesNothing(t *testing.T, l Store) {
 		t.Errorf("DirByPath made a row")
 	}
 }
+
+// testPruneKeepsAnAnswerAboutAFace: an answer of the owner's about a face
+// cannot be made again, so the folder of a file that holds one stays.
+func testPruneKeepsAnAnswerAboutAFace(t *testing.T, l Store) {
+	now := t0
+	l.SetClock(func() time.Time { return now })
+	file := func(dir string) c.FileID { return scanOne(t, l, dir, "f.png", 1, "") }
+	said, marked, hidden, apartA, apartB, plain := file("/said"), file("/marked"), file("/hidden"), file("/apart/a"), file("/apart/b"), file("/plain")
+	who := person(t, l, "Ganyu")
+	testkit.Must(t, l.SetTagFace(ctx, 0, c.TagFace{Tag: who, File: said, Box: faceLeft, Answer: c.FaceYes}))
+	testkit.Must(t, l.SetFaceMark(ctx, 0, notFace(marked, faceLeft)))
+	testkit.Must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(hidden, faceLeft)}))
+	testkit.Must(t, l.SetFacesApart(ctx, 0, []c.FaceApart{{A: spot(apartA, faceLeft), B: spot(apartB, faceRight)}}))
+	now = t0.Add(48 * time.Hour)
+	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
+	testkit.Must(t, err)
+	testkit.Same(t, "removed", removed, []c.FileID{plain})
+	left, err := l.ExistingFiles(ctx, []c.FileID{said, marked, hidden, apartA, apartB, plain})
+	testkit.Must(t, err)
+	testkit.Same(t, "left", left, []c.FileID{said, marked, hidden, apartA, apartB})
+}
+
+// testPruneKeepsAnOwnDescription: a description the owner wrote cannot be
+// made again, so the folder of its file stays; a model's can.
+func testPruneKeepsAnOwnDescription(t *testing.T, l Store) {
+	now := t0
+	l.SetClock(func() time.Time { return now })
+	own := scanOne(t, l, "/own", "f.png", 1, "")
+	models := scanOne(t, l, "/models", "f.png", 1, "")
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{
+		ownRow(own, "My study for the cover.", t0), captionRow(models, capNow, "A red fox.", t0),
+	}))
+	now = t0.Add(48 * time.Hour)
+	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
+	testkit.Must(t, err)
+	testkit.Same(t, "removed", removed, []c.FileID{models})
+}

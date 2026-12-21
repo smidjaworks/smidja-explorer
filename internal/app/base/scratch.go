@@ -56,7 +56,7 @@ func (k *Base) NewScratch() (*os.File, error) {
 	return os.CreateTemp(k.ScratchDir(), ScratchPattern)
 }
 
-// DropScratch closes and removes a scratch from newScratch.
+// DropScratch closes and removes a scratch from NewScratch.
 func DropScratch(f *os.File) {
 	_ = f.Close()
 	_ = os.Remove(f.Name())

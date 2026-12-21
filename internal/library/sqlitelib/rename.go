@@ -140,13 +140,15 @@ func placeDir(ctx context.Context, tx bun.Tx, row, up dirRow, name string) error
 	return nil
 }
 
-// subtree is the folder at the key and every folder below it.
+// subtree is the folder at the key and every folder below it. A row set
+// aside keeps the path it had, so its key starts with that path: it is not
+// one of them.
 func subtree(ctx context.Context, tx bun.Tx, k string) ([]dirRow, error) {
 	below := k + string(filepath.Separator)
 	var rows []dirRow
 	err := tx.NewSelect().Model(&rows).
-		WhereOr("path_key = ?", k).
-		WhereOr("substr(path_key, 1, ?) = ?", utf8.RuneCountInString(below), below).
+		Where("path_key = ? OR substr(path_key, 1, ?) = ?", k, utf8.RuneCountInString(below), below).
+		Where("instr(path_key, ?) = 0", asideMark).
 		Scan(ctx)
 	return rows, err
 }

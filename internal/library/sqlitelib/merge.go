@@ -34,9 +34,10 @@ const markAllDueSQL = `INSERT OR REPLACE INTO merge_due (file_id, front)
 	SELECT f.id, COALESCE((SELECT d.front FROM merge_due AS d WHERE d.file_id = f.id), 0)
 	FROM files AS f WHERE ` + countedFile + ` ORDER BY f.id`
 
-// markDue marks the files due, in the caller's transaction.
+// markDue marks the files due in the order of their IDs, in the caller's
+// transaction.
 func markDue[T ~int64](ctx context.Context, db bun.IDB, files []T, front bool) error {
-	return eachChunk(files, func(part []int64) error {
+	return eachChunk(slices.Sorted(slices.Values(files)), func(part []int64) error {
 		_, err := db.NewRaw(markDueSQL, front, bun.List(part)).Exec(ctx)
 		return err
 	})
@@ -286,7 +287,7 @@ func shapeOf(ctx context.Context, tx bun.Tx, file c.FileID) (mergeShape, error) 
 		Where("file_id = ?", int64(file)).Where("state = ?", c.TagSuggested).Order("tag_id").Scan(ctx); err != nil {
 		return s, err
 	}
-	err := tx.NewSelect().Model(&s.Items).Column("kind", "type", "candidates", "raw", "proposed", "key", "score").
+	err := tx.NewSelect().Model(&s.Items).Column("kind", "type", "candidates", "raw", "proposed", "key", "score", "kind_source").
 		Where("file_id = ?", int64(file)).Where("kind NOT IN (?)", bun.List(c.KeptReviewKinds)).Order("kind", "key").Scan(ctx)
 	return s, err
 }

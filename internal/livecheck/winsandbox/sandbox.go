@@ -49,7 +49,7 @@ func (Sandbox) Start(ctx context.Context, s livecheck.Setup) error {
 	if err != nil {
 		return ErrNotInstalled
 	}
-	if running() {
+	if running(processes...) {
 		return ErrAlreadyRunning
 	}
 	data, err := WSB(s, webViewRuntime())
@@ -81,27 +81,31 @@ func webViewRuntime() string {
 }
 
 // Stop ends a sandbox still open: the driver shuts it down itself when it
-// is done, so this is for a run that timed out or failed.
+// is done, so this is for a run that timed out or failed. A process that
+// went by itself, or with another of them, is no error: what counts is
+// what tasklist lists, not taskkill's words, which are in the system's
+// language.
 func (Sandbox) Stop() error {
-	if !running() {
-		return nil
-	}
 	var errs []error
 	for _, p := range processes {
+		if !running(p) {
+			continue
+		}
 		out, err := exec.Command("taskkill", "/F", "/IM", p).CombinedOutput()
-		if err != nil && !strings.Contains(string(out), "not found") {
+		if err != nil && running(p) {
 			errs = append(errs, fmt.Errorf("taskkill %s: %s", p, strings.TrimSpace(string(out))))
 		}
 	}
 	return errors.Join(errs...)
 }
 
-func running() bool {
+// running says whether any of the processes runs now.
+func running(names ...string) bool {
 	out, err := exec.Command("tasklist", "/FO", "CSV", "/NH").Output()
 	if err != nil {
 		return false
 	}
-	return listsAny(string(out), processes)
+	return listsAny(string(out), names)
 }
 
 // listsAny says whether tasklist's CSV names any of the processes.

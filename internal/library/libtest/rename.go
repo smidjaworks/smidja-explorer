@@ -219,3 +219,50 @@ func testSetFileAsideMakesANewRow(t *testing.T, l Store) {
 		t.Errorf("an unknown file: %v", err)
 	}
 }
+
+// A missing folder set aside stays set aside when the folder it was in is
+// moved, and a listing there does not find it again.
+func testMoveDirLeavesARowSetAside(t *testing.T, l Store) {
+	fill(t, l)
+	top, err := l.EnsureDir(ctx, p("/lib/a"))
+	testkit.Must(t, err)
+	old, err := l.EnsureDir(ctx, p("/lib/b"))
+	testkit.Must(t, err)
+	oldBelow, err := l.EnsureDir(ctx, p("/lib/b/deep"))
+	testkit.Must(t, err)
+	testkit.Must(t, l.MarkDirsMissing(ctx, []c.DirID{old.ID}))
+	testkit.Must(t, l.MoveDir(ctx, top.ID, top.Parent, "b")) // sets the old b and its deep aside
+	lib, err := l.EnsureDir(ctx, p("/lib"))
+	testkit.Must(t, err)
+	for _, name := range []string{"moved", "again"} {
+		testkit.Must(t, l.MoveDir(ctx, lib.ID, lib.Parent, name))
+		if d, err := l.EnsureDir(ctx, p("/"+name+"/b")); err != nil || d.ID != top.ID {
+			t.Errorf("/%s/b is row %d (%v), want the folder moved, %d", name, d.ID, err, top.ID)
+		}
+		if d, err := l.EnsureDir(ctx, p("/"+name+"/b/deep")); err != nil || d.ID == oldBelow.ID {
+			t.Errorf("/%s/b/deep is the row set aside: %+v %v", name, d, err)
+		}
+	}
+	for _, id := range []c.DirID{old.ID, oldBelow.ID} {
+		if d, err := l.Dir(ctx, id); err != nil || !d.Missing {
+			t.Errorf("the row set aside came back: %+v %v", d, err)
+		}
+	}
+}
+
+// A row set aside that is given a name leaves the one it had to the file
+// that has it now, and takes that one back only when it is free.
+func testMoveFileSetAsideLeavesTheNameToTheOther(t *testing.T, l Store) {
+	a, _, _ := fill(t, l)
+	testkit.Must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0))
+	testkit.Must(t, l.SetFileAside(ctx, a))
+	listed := []c.ScanEntry{entry("a.png", 30, t0), entry("b.png", 10, t0.Add(time.Hour))}
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), listed))
+	before := query(t, l, c.Query{Order: oldestFirst})
+	if err := renameFile(t, l, a, "a.png", c.KindImage); !errors.Is(err, c.ErrNameTaken) {
+		t.Errorf("back onto its name, held by another: %v, want ErrNameTaken", err)
+	}
+	testkit.Must(t, renameFile(t, l, a, "other.png", c.KindImage))
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), listed))
+	testkit.Same(t, "on screen after the listing", query(t, l, c.Query{Order: oldestFirst}), before)
+}

@@ -65,7 +65,7 @@ func TestAFolderRuleIsRefusedOutsideItsRoleModesAndTheLibrary(t *testing.T) {
 		role, mode   string
 		code, reason string
 	}{
-		{int64(r.dir), string(c.RoleTaggerImage), api.RoleRuleAlways, api.APIInvalid, api.ReasonModelRole},
+		{int64(r.dir), string(c.RoleTaggerImage), api.RoleRuleAlways, api.APIInvalid, api.ReasonRoleNoRule},
 		{int64(r.dir), api.RolePhotoTagger, "sometimes", api.APIInvalid, ""},
 		{int64(outside.ID), api.RolePhotoTagger, api.RoleRuleNever, api.APIInvalid, api.ReasonNotInLibrary},
 		{9999, api.RolePhotoTagger, api.RoleRuleNever, api.APINotFound, api.ReasonFolderUnknown},

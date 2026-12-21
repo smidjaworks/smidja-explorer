@@ -1,5 +1,11 @@
-// Package app holds the services registered with Wails. A service method is
-// a few lines over the core; no logic lives here (see internal/api).
+// Package app is the assembly of the services, the jobs and the features
+// (ADR 0069): Core, what the services registered with Wails share; the
+// services that stay here (LibraryService, WorkService, SettingsService and
+// more; their call surface is internal/api); the wiring of each feature in
+// its ...use.go; and the logic no feature took yet, among it the
+// describing, the classifier, the merge, the faces, the assistants' and
+// smidja's answers, the model servers and the worker's host. AGENTS.md
+// lists the files by topic, and says what the packages below this one hold.
 //
 // Nothing in this package imports Wails. The shell registers the services and
 // passes in the one thing they need from it, the function that emits events.

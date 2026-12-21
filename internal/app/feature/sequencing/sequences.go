@@ -30,9 +30,23 @@ import (
 // that fits it is offered as a step. It is light work: it waits while the
 // backlog is held or the owner paused it. The logic is internal/sequences'.
 
+// sequenceStores are the stores the job reads and writes: the sequences,
+// with the pictures and pairs they are found from, and the files' folders.
+type sequenceStores interface {
+	c.FileLookup
+	c.SequenceStore
+}
+
 // Sequences finds the sequences. Make it with NewSequences.
 type Sequences struct {
-	core *Sequencing
+	lib sequenceStores
+	// dataDir holds the fitted table's record; "" keeps none.
+	dataDir string
+	// pictures are a folder's pictures as the finders read them, with their
+	// vectors and palettes.
+	pictures func(ctx context.Context, in []c.SequenceInput) ([]sequences.Picture, error)
+	// changed is told of the files whose sequences a finding changed.
+	changed func(files []c.FileID)
 
 	// work holds one folder's finding at a time: the background's or a
 	// look the owner asked for.
@@ -61,7 +75,9 @@ type Sequences struct {
 // are joined in (sequences.Join).
 func NewSequences(core *Sequencing, finders ...c.SequenceFinder) *Sequences {
 	s := &Sequences{
-		core: core, finders: finders, with: sequences.Refs(finders), stale: true, refit: true,
+		lib: core.Lib, dataDir: core.DataDir, pictures: core.sequencePictures,
+		changed: func(files []c.FileID) { core.SequencesChanged.Add(conv.Plain(files)...) },
+		finders: finders, with: sequences.Refs(finders), stale: true, refit: true,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{}, prints: map[c.DirID]uint64{},
 	}
 	s.Loop = job.NewLoop(api.JobSequences, s.loop)
@@ -156,7 +172,7 @@ func (s *Sequences) current() ([]c.SequenceFinder, []c.FinderRef) {
 // not look at last, those given and those of the files given.
 func (s *Sequences) due(ctx context.Context, all, stale bool, dirs map[c.DirID]bool, files map[c.FileID]bool) ([]c.DirID, error) {
 	if all {
-		return s.core.Lib.SequenceDirs(ctx)
+		return s.lib.SequenceDirs(ctx)
 	}
 	out, err := s.changedOf(ctx, dirs)
 	if err != nil {
@@ -164,7 +180,7 @@ func (s *Sequences) due(ctx context.Context, all, stale bool, dirs map[c.DirID]b
 	}
 	if stale {
 		_, with := s.current()
-		due, err := s.core.Lib.SequenceDirsDue(ctx, with)
+		due, err := s.lib.SequenceDirsDue(ctx, with)
 		if err != nil {
 			return nil, err
 		}
@@ -173,7 +189,7 @@ func (s *Sequences) due(ctx context.Context, all, stale bool, dirs map[c.DirID]b
 		}
 	}
 	if len(files) > 0 {
-		rows, err := s.core.Lib.Files(ctx, slices.Collect(maps.Keys(files)))
+		rows, err := s.lib.Files(ctx, slices.Collect(maps.Keys(files)))
 		if err != nil {
 			return nil, err
 		}
@@ -196,7 +212,7 @@ func (s *Sequences) changedOf(ctx context.Context, dirs map[c.DirID]bool) (map[c
 			out[d] = true
 			continue
 		}
-		in, err := s.core.Lib.SequenceInputs(ctx, d)
+		in, err := s.lib.SequenceInputs(ctx, d)
 		if err != nil {
 			return nil, err
 		}
@@ -253,7 +269,7 @@ func (s *Sequences) folder(ctx context.Context, dir c.DirID) error {
 	if _, err := s.findIn(ctx, dir, finders, s.sure(), false); err != nil {
 		return err
 	}
-	if err := s.core.Lib.LookedAtSequences(ctx, dir, with); !errors.Is(err, c.ErrNoRow) {
+	if err := s.lib.LookedAtSequences(ctx, dir, with); !errors.Is(err, c.ErrNoRow) {
 		return err
 	}
 	return nil
@@ -265,7 +281,7 @@ func (s *Sequences) folder(ctx context.Context, dir c.DirID) error {
 // which drops the maybes it does not find again. It returns the folder's
 // suggestions after.
 func (s *Sequences) findIn(ctx context.Context, dir c.DirID, finders []c.SequenceFinder, least float64, look bool) ([]c.Sequence, error) {
-	lib := s.core.Lib
+	lib := s.lib
 	in, err := lib.SequenceInputs(ctx, dir)
 	if err != nil {
 		return nil, err
@@ -291,7 +307,7 @@ func (s *Sequences) findIn(ctx context.Context, dir c.DirID, finders []c.Sequenc
 	if err := lib.SaveFoundSequences(ctx, drop, add); err != nil {
 		return nil, err
 	}
-	s.core.SequencesChanged.Add(conv.Plain(planFiles(have, add))...)
+	s.changed(planFiles(have, add))
 	return lib.SequencesIn(ctx, dir)
 }
 
@@ -303,7 +319,7 @@ func (s *Sequences) find(ctx context.Context, in []c.SequenceInput, finders []c.
 	if err != nil {
 		return nil, err
 	}
-	nots, err := s.core.Lib.SequenceNots(ctx, conv.Map(in, func(p c.SequenceInput) c.FileID { return p.ID }))
+	nots, err := s.lib.SequenceNots(ctx, conv.Map(in, func(p c.SequenceInput) c.FileID { return p.ID }))
 	if err != nil {
 		return nil, err
 	}
@@ -341,12 +357,6 @@ func (s *Sequences) Look(ctx context.Context, dir c.DirID) (suggested, maybe int
 		}
 	}
 	return suggested, maybe, err
-}
-
-// pictures are the folder's pictures with their image vectors, when the
-// embedder in its role wrote any, and their palettes.
-func (s *Sequences) pictures(ctx context.Context, in []c.SequenceInput) ([]sequences.Picture, error) {
-	return s.core.sequencePictures(ctx, in)
 }
 
 // wholeVector is the vector of the whole picture, else the first.

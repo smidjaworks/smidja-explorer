@@ -19,7 +19,7 @@ func ParseVersion(s string) (Version, bool) {
 	v := make(Version, len(parts))
 	for i, p := range parts {
 		n, err := strconv.Atoi(p)
-		if err != nil || n < 0 || p == "" || p[0] == '+' {
+		if err != nil || p[0] == '-' || p[0] == '+' {
 			return nil, false
 		}
 		v[i] = n

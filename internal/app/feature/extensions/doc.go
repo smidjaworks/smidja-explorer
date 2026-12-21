@@ -171,6 +171,8 @@
 //   - eventlib.go, eventtags.go: Watched, the library as the events see
 //     it: the writes of the files and the tags told after they commit.
 //   - service.go: ExtensionService and the DTOs.
+//   - previewview.go: Formats, what an extension draws as its page and its
+//     review show it (board 249).
 //   - levels.go: the least level to install (board 211, 2; SetMinLevel),
 //     an installed extension's level, and the refusal of an install or an
 //     update below it, from a source or a file.

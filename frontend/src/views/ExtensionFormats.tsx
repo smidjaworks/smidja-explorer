@@ -112,6 +112,7 @@ export interface FormatTableProps extends ExtensionPartProps {
   asked: boolean;
 }
 
+/** The formats an extension draws, a row each: those it draws, or before the owner agrees those it would. */
 function FormatTable({ e, rows, asked }: FormatTableProps): JSX.Element {
   return (
     <Table

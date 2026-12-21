@@ -21,12 +21,13 @@ type dueMark struct {
 	front bool
 }
 
-// markDue marks the files due; unknown ones are left out. The lock is held.
+// markDue marks the files due in the order of their IDs; unknown ones are
+// left out. The lock is held.
 func (l *Library) markDue(front bool, ids ...c.FileID) {
 	if l.due == nil {
 		l.due = map[c.FileID]dueMark{}
 	}
-	for _, id := range ids {
+	for _, id := range slices.Sorted(slices.Values(ids)) {
 		if l.files[id] == nil {
 			continue
 		}

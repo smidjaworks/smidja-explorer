@@ -70,7 +70,7 @@ function tipPlace(coords: readonly number[], width: number, height: number): { l
   return { left: `${left}%`, top: `calc(${top}% + 6px)` };
 }
 
-interface SpotProps {
+export interface SpotProps {
   spot: ImageMapHotspot;
   /** Under the pointer or with the focus: the accent edge and the veil. */
   on: boolean;
