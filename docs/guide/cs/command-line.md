@@ -6,7 +6,7 @@ lead: Pomocí smidja vypíšete, najdete a označíte štítky obrázky ve své 
 version: 0.1.0
 minutes: 4
 screens: []
-translatedFrom: aee57969286b1a55ecb1dce3da32acc54ad09c5ce9a0f9030721b39da166c497
+translatedFrom: 97c5c9eccd638ffb70d952204d879dce256d1b7f0f937f771d04dd06018b09bd
 ---
 
 # Příkazový řádek smidja
