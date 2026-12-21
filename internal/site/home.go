@@ -26,6 +26,8 @@ type HomeData struct {
 	ExtGuide    string
 	// ExtSite is the extensions' own site (board 259).
 	ExtSite string
+	// ExtBuild is the guide's article on writing one (board 260).
+	ExtBuild string
 	// FeaturesPage is the Features page, linked under the cards (board 202, D1).
 	FeaturesPage string
 }
@@ -106,7 +108,8 @@ func (b *builder) home(lang string) error {
 		Guide: p.href("guide/"), Privacy: p.href("privacy/"), Credits: p.href("credits/"),
 		HeroDetail: b.sub(p.T.Download.HeroDetail), Requirement: p.href("download/") + "#requirements",
 		Wall: b.wall(p), Demo: b.demoCells(p), Samples: b.demo.Samples, DemoScript: template.JS(b.demo.script()),
-		ExtGuide: p.href("guide/extensions/"), ExtSite: b.cfg.Extensions, FeaturesPage: p.href("features/"),
+		ExtGuide: p.href("guide/extensions/"), ExtSite: b.cfg.Extensions,
+		ExtBuild: p.href("guide/" + writingExtensions + "/"), FeaturesPage: p.href("features/"),
 	}
 	rows, err := b.extRows(p)
 	if err != nil {

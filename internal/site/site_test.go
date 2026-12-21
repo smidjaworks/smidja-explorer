@@ -102,6 +102,21 @@ func TestFooterLinksToGitHub(t *testing.T) {
 	}
 }
 
+// The article on writing an extension is one click away: the home page's Build your own and every page's footer
+// lead to it, in both languages (board 260).
+func TestWritingAnExtensionIsLinked(t *testing.T) {
+	t.Parallel()
+	files := build(t)
+	for _, lang := range Langs {
+		for page, want := range map[string]int{"": 2, "download/": 1} {
+			html := string(files[langRoot(lang)+page+"index.html"])
+			if n := strings.Count(html, `guide/writing-extensions/"`); n != want {
+				t.Errorf("%s page %q: the article linked %d times, want %d", lang, page, n, want)
+			}
+		}
+	}
+}
+
 var linkAttr = regexp.MustCompile(`(?:href|src)="([^"]*)"`)
 
 // Every link of every page leads to a file of the site, and an anchor to an id on that page: the site is
