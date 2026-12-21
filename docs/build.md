@@ -31,7 +31,7 @@ Zig 0.17 removed `@cImport`. libvips' API is variadic and macro-heavy on GObject
 | Wails CLI (`wails3`) | 3.1.0, pinned exactly                          | Bindings, build tasks (Taskfiles), dev mode, installer |                                                                                                                                                                                                |
 | Node and npm         | 22.12 or later (`.nvmrc`)                      | UI build (Vite 8)                                      | Build time only                                                                                                                                                                                |
 | Zig                  | 0.17.1, recorded as `zig` in `deps.lock.json`  | Worker and shims                                       | Pre-1.0; upgrading is a deliberate task. The build stops on another release (`go run ./cmd/fetchdeps -check-zig`)                                                                              |
-| NSIS (`makensis`)    | 3.x                                            | Installer                                              | Build time only; zlib/libpng licence, with bzip2 and LZMA parts; its stub runs inside the installer, which the licence allows without a notice. Not on the development machine yet: `winget install NSIS.NSIS` (all users, asks for an administrator) or `scoop install nsis` (extras bucket, the current user); then a new shell|
+| NSIS (`makensis`)    | 3.x                                            | Installer                                              | Build time only; zlib/libpng licence, with bzip2 and LZMA parts; its stub runs inside the installer, which the licence allows without a notice. `winget install NSIS.NSIS` (all users, asks for an administrator) or `scoop install nsis` (extras bucket, the current user); then a new shell|
 
 No CI runs the checks; they run on the owner's machine. CI only builds and publishes the site ([The site](#the-site)).
 
@@ -96,13 +96,9 @@ Downloaded at run time from Hugging Face per the catalogue ([ADR 0014](adr/0014-
 
 ### The updates' address and key
 
-The app's own updates (board 120, [ADR 0058](adr/0058-release-installer-updates-and-languages.md)) come from GitHub Releases. Two build values turn them on, **both empty by default, which is off**: `reflib/internal/update.ReleasesURL`, the API address of the newest release, and `reflib/internal/update.PublicKey`, the Ed25519 public key `SHA256SUMS.sig` is checked with (base64 or hex). `wails3 build` passes them from the environment:
+The app's own updates (board 120, [ADR 0058](adr/0058-release-installer-updates-and-languages.md)) come from GitHub Releases. Two build values turn them on, **both empty by default, which is off**: `reflib/internal/update.ReleasesURL`, the API address of the newest release, and `reflib/internal/update.PublicKey`, the Ed25519 public key `SHA256SUMS.sig` is checked with (base64 or hex). `wails3 build` passes them from the environment (`REFLIB_UPDATES_URL`, `REFLIB_UPDATES_KEY`), and `wails3 task release` sets those from `build/release.json`.
 
-```
-REFLIB_UPDATES_URL=https://api.github.com/repos/<owner>/<repo>/releases/latest REFLIB_UPDATES_KEY=<base64 key> wails3 build
-```
-
-How a release is signed and published is in the ADR (Publishing a release). The key is `crypto/ed25519` from Go's standard library; no new dependency.
+How a release is made, signed and published is in the ADR (Publishing a release); `cmd/release` has its parts. The key is `crypto/ed25519` from Go's standard library; no new dependency.
 
 ### The catalogue's address
 
@@ -172,6 +168,7 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
 4. stage        no step of its own: step 2 installs into bin/
 5. cmd/portable bin/, LICENSE, notices, licence texts      -> bin/portable/smidja-explorer/ and its zip, installer-files.nsh
 6. installer    go build ./cmd/smidja-setup; makensis           -> bin/smidja-setup.exe, bin/smidja-explorer-<version>-amd64-installer.exe
+7. release      cmd/release check, 1 to 6 with the updates' address and key, cmd/release pack -> bin/release/v<version>/
 ```
 
 `wails3 build` runs all of it: the task `build` depends on `worker`, which depends on `worker:deps` and first checks the Zig release.
@@ -295,6 +292,14 @@ wails3 task livecheck:market CLI_ARGS="-record"
 ```
 
 It writes the fixture first: `go run ./cmd/marketsync -livecheck bin/livecheck/market` runs `../smidja-marketplace`'s `mkt` and `marketplace` (`go run` in its checkout), makes a throwaway key in a scratch folder (never the owner's key in `%APPDATA%\smidja\keys`; it is gone after the run), packs a small extension at 1.0.0 and 1.1.0 signed by it, and writes three states of one static source with `marketplace static`: `first` (1.0.0), `update` (1.1.0 too) and `revoked` (1.1.0 revoked), each built a second after the one before, so its serial is newer. `vars.json` holds the source's address and public key. The check's `serve` steps answer one state at a time on `http://127.0.0.1:8791/` inside the sandbox; the app is given the source the way the owner adds one, Settings › Extensions › Browse › Sources › Add a source with its key, and confirms its fingerprint. No switch or hook of the app's is used: an owner's source on loopback over plain HTTP is allowed in every build, as for a source on this computer. The check then browses, installs 1.0.0, updates it to 1.1.0 from Updates and sees 1.1.0 revoked (the toast and Revoked on Installed). The network stays off.
+
+**The installer's checks** ([ADR 0058](adr/0058-release-installer-updates-and-languages.md)) install, update and uninstall the app on a clean Windows:
+
+```
+wails3 task livecheck:installer
+```
+
+`go run ./cmd/release livecheck bin/livecheck/installer` writes their fixture: the installers of this version and of the next (the app built twice, the next one's version given by a `go build` overlay, so the checkout is not changed), both with an update address on the sandbox's loopback and a throwaway key, and the next one as a GitHub release served there, signed by that key (`good`) and by another (`bad`). Two checks run on it. **`installer-silent`** is all scripts, so it runs with the host's screen locked too: a silent install over the running app, the update as the app starts it, an older installer refused, an update while another program holds a file, the uninstall that keeps the library, and a version from before the app's name taken over. **`installer`** goes through the wizard, the update from Settings › Updates (first the list signed by another key, refused) and the uninstaller with the library ticked. What they leave on the disk and in the registry is held to board 121's table by the driver's script `build/livecheck/windows/scripts/installer.ps1`, which a check's `run` step runs.
 
 **The dead-link checker's check** (milestone M1, step 2.7 of [the extensions' plan](design/extensions-implementation.md)) runs the extension on `cmd/fakesites`' folder:
 

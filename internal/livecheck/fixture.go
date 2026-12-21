@@ -7,10 +7,11 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 )
 
 // VarsFile holds a fixture's values: a JSON object of names to strings,
-// which a step's name or text names as ${name}. A fixture is the folder a run is
+// which a step's name or text, or a script's argument, names as ${name}. A fixture is the folder a run is
 // given beside the library (Setup.Fixture), written before the run by the
 // tool that makes it, so a check can name what is made fresh for each run,
 // such as a throwaway key.
@@ -41,6 +42,9 @@ func (c Check) NeedsFixture() bool {
 		if s.Do == DoServe || s.Do == DoStart || varRef.MatchString(s.Text) || varRef.MatchString(s.Name) {
 			return true
 		}
+		if s.Do == DoRun && slices.ContainsFunc(s.Args, varRef.MatchString) {
+			return true
+		}
 	}
 	return false
 }
@@ -64,6 +68,12 @@ func (c Check) With(vars map[string]string) (Check, error) {
 			})
 		}
 		s.Text, s.Name = fill(s.Text), fill(s.Name)
+		if s.Do == DoRun {
+			s.Args = slices.Clone(s.Args)
+			for j := range s.Args {
+				s.Args[j] = fill(s.Args[j])
+			}
+		}
 		out.Steps[i] = s
 	}
 	return out, missing

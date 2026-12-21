@@ -40,7 +40,10 @@ tasks:
     summary: Packs the portable folder's files into the NSIS installer, with smidja-setup.exe, the installer's helper; run through the root task installer, which builds them first
     cmds:
       - go build -trimpath -buildvcs=false -ldflags="-w -s" -o "{{.BIN_DIR}}/smidja-setup.exe" ./cmd/smidja-setup
-      - makensis -V2 -DARG_WAILS_AMD64_BINARY="{{.ROOT_DIR}}/{{.BIN_DIR}}/portable/smidja-explorer/smidja-explorer.exe" -DPORTABLE_FILES="{{.ROOT_DIR}}/{{.BIN_DIR}}/portable/installer-files.nsh" -DSMIDJASETUP="{{.ROOT_DIR}}/{{.BIN_DIR}}/smidja-setup.exe" -DOUT_DIR="{{.ROOT_DIR}}/{{.BIN_DIR}}" build/windows/nsis/project.nsi
+      - makensis -V2 -WX "-DARG_WAILS_AMD64_BINARY={{.BIN}}\portable\smidja-explorer\smidja-explorer.exe" "-DPORTABLE_FILES={{.BIN}}\portable\installer-files.nsh" "-DSMIDJASETUP={{.BIN}}\smidja-setup.exe" "-DOUT_DIR={{.BIN}}" build/windows/nsis/project.nsi
+    vars:
+      # NSIS's !include finds no path written with forward slashes.
+      BIN: '{{printf "%s/%s" .ROOT_DIR .BIN_DIR | replace "/" "\\"}}'
     env:
       GOOS: windows
       GOARCH: amd64

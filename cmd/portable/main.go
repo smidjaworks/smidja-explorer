@@ -70,7 +70,11 @@ func run(root, name string) error {
 	if err := zipFiles(dir, name, written, zipped); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(out, nsisName), []byte(nsisFiles(dir, written)), 0o644); err != nil {
+	full, err := filepath.Abs(dir) // makensis reads a relative path from the script's folder, not from here
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(out, nsisName), []byte(nsisFiles(full, written)), 0o644); err != nil {
 		return err
 	}
 	fmt.Printf("portable: %s with %d licence files, and %s\n", dir, len(licences), zipped)

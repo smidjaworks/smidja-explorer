@@ -15,8 +15,22 @@ $RoleTypes = @{
     radio = $CT::RadioButton; text = $CT::Text
 }
 
+# The app may be another process than the one the driver started: an
+# installer closes it and starts the installed one. The steps go on with it.
+function Update-AppProcess {
+    if ($null -eq $script:AppProcess -or -not $script:AppProcess.HasExited) { return }
+    $now = Get-Process -Name 'smidja-explorer' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($null -ne $now) {
+        $script:AppProcess = $now
+        Write-DriverNote "the app is now process $($now.Id)"
+    }
+}
+
+# The app, its web view, and its installer and uninstaller, which runs from
+# a copy named Un.exe (Un_A.exe in older releases of NSIS).
 function Get-AppProcessIds {
     $ids = @($script:AppProcess.Id)
+    $ids += @(Get-Process -Name 'smidja-explorer*', 'Un', 'Un_*' -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
     $views = Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue
     foreach ($v in $views) { $ids += [int]$v.ProcessId }
     return $ids
@@ -32,9 +46,12 @@ function Get-AppWindows {
 # The process of a top-level window as Windows has it. UI Automation's own
 # ProcessId is 0 for the web view's window inside Windows Sandbox (its
 # provider runs where UI Automation cannot read its process), so the web
-# content would never be looked through: the window's handle tells it.
+# content would never be looked through: the window's handle tells it. A
+# window that closed since it was listed has no handle and belongs to nobody.
 function Get-ElementProcessId($el) {
-    $h = [IntPtr]$el.Current.NativeWindowHandle
+    $handle = $el.Current.NativeWindowHandle
+    if ($null -eq $handle) { return -1 }
+    $h = [IntPtr]$handle
     if ($h -ne [IntPtr]::Zero) {
         $id = Get-WindowProcessId $h
         if ($id -ne 0) { return $id }
@@ -61,13 +78,15 @@ function Find-Once([string] $name, [string] $role) {
 
 function Find-Control([string] $name, [string] $role, [long] $timeoutMs) {
     $until = (Get-Date).AddMilliseconds($timeoutMs)
+    $err = ''
     do {
-        $el = Find-Once $name $role
+        # UI Automation may fail while a window opens or closes; the next look tells.
+        try { $el = Find-Once $name $role; $err = '' } catch { $el = $null; $err = "; the last look failed: $_" }
         if ($null -ne $el) { return $el }
         Start-Sleep -Milliseconds 250
     } while ((Get-Date) -lt $until)
     $what = if ($role) { "$role '$name'" } else { "'$name'" }
-    throw "no control $what after $timeoutMs ms"
+    throw "no control $what after $timeoutMs ms$err"
 }
 
 function Get-Pattern($el, $pattern) {

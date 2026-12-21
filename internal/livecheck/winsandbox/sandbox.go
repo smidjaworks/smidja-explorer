@@ -52,7 +52,7 @@ func (Sandbox) Start(ctx context.Context, s livecheck.Setup) error {
 	if running() {
 		return ErrAlreadyRunning
 	}
-	data, err := WSB(s)
+	data, err := WSB(s, webViewRuntime())
 	if err != nil {
 		return err
 	}
@@ -66,6 +66,18 @@ func (Sandbox) Start(ctx context.Context, s livecheck.Setup) error {
 	}
 	go func() { _ = cmd.Wait() }()
 	return nil
+}
+
+// webViewRuntime is the folder of this computer's WebView2 runtime, empty
+// when it is not there. Windows Sandbox's own may be named in its registry
+// with no files behind it (seen 2026-12-21, after a Windows update), and the
+// app draws no window without one.
+func webViewRuntime() string {
+	dir := filepath.Join(os.Getenv("ProgramFiles(x86)"), "Microsoft", "EdgeWebView", "Application")
+	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+		return ""
+	}
+	return dir
 }
 
 // Stop ends a sandbox still open: the driver shuts it down itself when it

@@ -23,6 +23,29 @@ $DataDir = 'C:\data'
 . (Join-Path $PSScriptRoot 'record.ps1')
 . (Join-Path $PSScriptRoot 'fixture.ps1')
 
+# The app and its installer look for WebView2 in the registry. A sandbox
+# whose Windows has none that works gets the host's own runtime, mapped at C:\webview,
+# registered as an install for this user is.
+function Register-WebView {
+    $client = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+    $machine = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate'
+    $pv = (Get-ItemProperty "$machine\Clients\$client" -ErrorAction SilentlyContinue).pv
+    $has = (Get-ItemProperty "$machine\ClientState\$client" -ErrorAction SilentlyContinue).EBWebView # what the app's loader reads
+    Write-DriverNote "this Windows' WebView2: version '$pv', folder '$has'"
+    if ($has -and (Test-Path (Join-Path $has 'EBWebView\x64\EmbeddedBrowserWebView.dll'))) { return }
+    $runtime = Get-ChildItem 'C:\webview' -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^\d+(\.\d+){3}$' } | Sort-Object { [version]$_.Name } | Select-Object -Last 1
+    if ($null -eq $runtime) { Write-DriverNote 'no WebView2 here, and none lent'; return }
+    foreach ($at in 'Clients', 'ClientState') {
+        $key = "HKCU:\Software\Microsoft\EdgeUpdate\$at\$client"
+        [void](New-Item -Force $key)
+        Set-ItemProperty $key pv $runtime.Name
+        Set-ItemProperty $key location (Split-Path $runtime.FullName)
+        Set-ItemProperty $key EBWebView $runtime.FullName
+    }
+    Write-DriverNote "WebView2 $($runtime.Name) lent by the host"
+}
+
 function Start-App($plan) {
     if ($null -ne $plan.env) {
         foreach ($v in $plan.env.PSObject.Properties) { Set-Item -Path "env:$($v.Name)" -Value $v.Value }
@@ -51,6 +74,7 @@ function Invoke-Plan($plan) {
     $done = @{ ok = $false }
     try {
         if ($plan.record) { $recording = Start-Recording (Join-Path $Results 'check.mkv') }
+        Register-WebView
         $app = Start-App $plan
         $script:AppProcess = $app
         Write-DriverNote "the app started, process $($app.Id)"

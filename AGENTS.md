@@ -17,7 +17,7 @@ Each Go package's doc comment says what it holds, file by file: `go doc ./intern
 - The site and the live checks: `internal/site` (the product's site and the guide on the web, built by `cmd/site`), `internal/livecheck` (a check of the built app inside a sandbox, ADR 0073; `winsandbox/` is Windows Sandbox; run by `cmd/livecheck`).
 - Data folder: `internal/datafiles` (every name the app owns), `internal/smallfile`, `internal/ownfiles`, `internal/uninstall`, `internal/notices`.
 - `frontend/`: the Preact UI; `src/api/` alone calls Go. `worker/`: the Zig worker; `src/vips_shim.c` alone sees libvips.
-- Tools in `cmd/`: `dbtool`, `cmd/internal/sibling` (the sister repositories beside this one, for the two syncs), `extsync` (the extensions' schema, examples and package vectors from smidja-extensions), `marketsync` (the market's golden documents, and with `-livecheck` the market live check's fixture, by smidja-marketplace's `marketplace static`), `fetchdeps`, `tinyonnx`, `notices`, `modeldocs`, `site`, `sitedemo` (the site's demo pictures, by hand), `portable`, `smidja-setup`, `livecheck`, `synthlib`, `fakesites` (the fake websites and the test folder of the dead-link checker's live check), `extlive` (the fixture of the extensions' M2 and M3 live checks: the samples packed for the sandbox, its own extension with a tab and a settings place, the helper the checks start), `extfake` (a fake extension on loopback, for checks by hand), `measure`, `perfseed`, `modelrig`. Build: `Taskfile.yml`, `build/`.
+- Tools in `cmd/`: `dbtool`, `cmd/internal/sibling` (the sister repositories beside this one, for the two syncs), `extsync` (the extensions' schema, examples and package vectors from smidja-extensions), `marketsync` (the market's golden documents, and with `-livecheck` the market live check's fixture, by smidja-marketplace's `marketplace static`), `fetchdeps`, `tinyonnx`, `notices`, `modeldocs`, `site`, `release` (a release of the app: its version in every file, the signing key, the checks before it, the signed files, and the fixture of the installer's live check; ADR 0058), `sitedemo` (the site's demo pictures, by hand), `portable`, `smidja-setup`, `livecheck`, `synthlib`, `fakesites` (the fake websites and the test folder of the dead-link checker's live check), `extlive` (the fixture of the extensions' M2 and M3 live checks: the samples packed for the sandbox, its own extension with a tab and a settings place, the helper the checks start), `extfake` (a fake extension on loopback, for checks by hand), `measure`, `perfseed`, `modelrig`. Build: `Taskfile.yml`, `build/`.
 - Docs: `docs/plan.md` and `docs/phases.md` (what is open), `docs/adr/` (decisions, `README.md` is the index), `docs/build.md` (toolchains, build, what is on disk), `docs/failure-paths.md`, `docs/faces.md` (the face pipeline in plain words, ADR 0065, 0074), `docs/models.md` (written by `cmd/modeldocs`), `docs/guide/` (the user guide, English and Czech). Design sources: `design/`.
 
 ## Commands
@@ -39,6 +39,8 @@ wails3 task site:serve    the product's site built and served on http://localhos
 wails3 task site:features   docs/features.md, the Features page as Markdown, from site/features.json
 wails3 task site:publish  the site built from the last commit and pushed to origin's gh-pages branch, which GitHub Pages serves; only when the owner asks
 wails3 task installer     the secret scan, the portable folder, then the installer (needs makensis, NSIS 3)
+wails3 task release       the installer and the zip with the updates turned on, signed, into bin/release; publishes nothing; only when the owner asks
+wails3 task livecheck:installer   the installer's live checks: install, update, uninstall
 wails3 task livecheck CLI_ARGS="-check smoke -record"   a live check inside Windows Sandbox
 wails3 task livecheck:market CLI_ARGS="-record"         the marketplace's live check, against a local static source
 wails3 task synthlib CLI_ARGS="-out <folder> -n 150000" the synthetic library
@@ -98,6 +100,7 @@ The artifacts (sources in brackets):
 - A new decision gets a new ADR and a row in `docs/adr/README.md`. A decision that changes gets its ADR edited in place, stating only the current decision (git keeps the history); no dated amendments.
 - Keep `docs/plan.md`, `docs/phases.md`, the diagrams and the package docs in step with the code in the same change. A new area gets a line in this file's map; a new file does not.
 - The files in `docs/design/protocol/golden/` are compared byte for byte; keep their line endings LF.
+- What a release brings is recorded in one place, the guide's What is new (`docs/guide/en/whats-new.md` and `cs/`), a section a version; a change the user will notice adds its line there ([ADR 0058](docs/adr/0058-release-installer-updates-and-languages.md)).
 - Interface text is sentence case. Names the user owns are shown as they are.
 
 ## Known limits of this machine

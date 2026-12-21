@@ -1,0 +1,19 @@
+{
+  "name": "installer-silent",
+  "about": "The installer and the uninstaller run silently (ADR 0058, board 121), with the fixture of cmd/release livecheck: every step a script, so it runs with the host's screen locked too. An install over a running app, the update the app starts, an older installer refused, an update while another program holds a file, the uninstall that keeps the library, an install that finds it again, and a version from before the app's name taken over.",
+  "steps": [
+    { "do": "pause", "for": "15s", "label": "the portable copy starts" },
+    { "do": "run", "file": "installer", "args": ["silent", "${old}", "0"], "label": "installed, the running app closed" },
+    { "do": "run", "file": "installer", "args": ["installed", "${old}"], "label": "what the installer left" },
+    { "do": "run", "file": "installer", "args": ["update", "${new}"], "label": "updated, the app started again" },
+    { "do": "run", "file": "installer", "args": ["installed", "${new}"], "label": "what the update left" },
+    { "do": "pause", "for": "10s", "label": "the app is up" },
+    { "do": "run", "file": "installer", "args": ["silent", "${old}", "3"], "label": "an older installer is refused" },
+    { "do": "run", "file": "installer", "args": ["installed", "${new}"], "label": "and changed nothing" },
+    { "do": "run", "file": "installer", "args": ["locked", "${new}"], "label": "an update while another program holds a file" },
+    { "do": "pause", "for": "10s", "label": "the app is up again" },
+    { "do": "run", "file": "installer", "args": ["uninstall-silent"], "label": "uninstalled, the running app closed" },
+    { "do": "run", "file": "installer", "args": ["gone-library-kept"], "label": "the program is gone, the library kept" },
+    { "do": "run", "file": "installer", "args": ["old-name", "${new}"], "label": "a version from before the app's name taken over" }
+  ]
+}
