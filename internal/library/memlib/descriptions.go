@@ -155,7 +155,7 @@ func (l *Library) Descriptions(_ context.Context, s c.DescriptionScan) (c.Descri
 	kept := l.describedScan(s)
 	l.orderDescribed(kept, s)
 	out := c.DescriptionPage{Files: []c.FileID{}, Total: len(kept)}
-	for i := s.Offset; i < len(kept) && len(out.Files) < s.Limit; i++ {
+	for i := max(s.Offset, 0); i < len(kept) && (s.Limit < 0 || len(out.Files) < s.Limit); i++ {
 		out.Files = append(out.Files, kept[i].id)
 	}
 	return out, nil

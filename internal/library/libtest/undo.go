@@ -20,6 +20,7 @@ var undoTests = map[string]func(*testing.T, Store){
 	"ANewStepEndsTheRedoLine":         testANewStepEndsTheRedoLine,
 	"UndoKeepsFiftyStepsOrThirtyDays": testUndoKeepsFiftyStepsOrThirtyDays,
 	"UndoRefusesAfterAnOutsideChange": testUndoRefusesAfterAnOutsideChange,
+	"RedoRefusesAfterAnOutsideChange": testRedoRefusesAfterAnOutsideChange,
 	"CheckStepWritesNothing":          testCheckStepWritesNothing,
 	"UndoPassesOverTheMergesRows":     testUndoPassesOverTheMergesRows,
 	"UndoLeavesOutFilesGone":          testUndoLeavesOutFilesGone,
@@ -452,6 +453,24 @@ func testUndoRefusesAfterAnOutsideChange(t *testing.T, l Store) {
 	testkit.Must(t, err)
 	if steps[0].State != c.StepBlocked || steps[0].Reason != c.UndoChanged || steps[0].Undoable() {
 		t.Errorf("the step after: %+v", steps[0])
+	}
+}
+
+// A redo after an outside change is refused as an undo is, and the step
+// is no longer undone, so it has no time of it.
+func testRedoRefusesAfterAnOutsideChange(t *testing.T, l Store) {
+	f := undoSetUp(t, l)
+	s := newStep(t, l, "tags.add")
+	testkit.Must(t, l.SetState(ctx, s, f.files, f.x, c.TagConfirmed))
+	_, err := l.UndoStep(ctx, s)
+	testkit.Must(t, err)
+	testkit.Must(t, l.SetState(ctx, 0, f.files[:1], f.x, c.TagRejected)) // outside the log
+	res, err := l.RedoStep(ctx, s)
+	testkit.Must(t, err)
+	steps, err := l.Steps(ctx, 1)
+	testkit.Must(t, err)
+	if res.State != c.StepBlocked || steps[0].State != c.StepBlocked || !steps[0].Undone.IsZero() {
+		t.Errorf("redo after an outside change: %+v, the step %+v", res, steps[0])
 	}
 }
 

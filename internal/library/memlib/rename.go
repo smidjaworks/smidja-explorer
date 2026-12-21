@@ -18,7 +18,8 @@ func (l *Library) MoveFile(_ context.Context, id c.FileID, dir c.DirID, name str
 		return c.ErrNoRow
 	}
 	from, to := fileKey{f.Dir, c.NameKey(f.Name)}, fileKey{dir, c.NameKey(name)}
-	if from != to {
+	held := l.fileByKey[from] == id // not when it was set aside: another file may have the name
+	if from != to || !held {
 		if other, ok := l.fileByKey[to]; ok {
 			o := l.files[other]
 			if !o.Missing && o.DeletedAt.IsZero() {
@@ -26,7 +27,9 @@ func (l *Library) MoveFile(_ context.Context, id c.FileID, dir c.DirID, name str
 			}
 			delete(l.fileByKey, to) // set aside: no listing finds it here again
 		}
-		delete(l.fileByKey, from)
+		if held {
+			delete(l.fileByKey, from)
+		}
 		l.fileByKey[to] = id
 	}
 	if c.FileExt(name) != c.FileExt(f.Name) {

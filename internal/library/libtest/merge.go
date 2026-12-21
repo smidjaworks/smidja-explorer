@@ -136,6 +136,9 @@ func testMergeDueTakesLibraryFilesFrontFirst(t *testing.T, l Store) {
 	mergeAll(t, l)
 	testkit.Must(t, l.MarkAllMergeDue(ctx))
 	testkit.Same(t, "every library file", mergeDueFiles(t, l), ids)
+	mergeAll(t, l)
+	testkit.Must(t, l.MarkMergeDue(ctx, []c.FileID{ids[2], ids[0], ids[1]}, false))
+	testkit.Same(t, "one call, by ID", mergeDueFiles(t, l), ids)
 }
 
 func testALaterMarkOutlivesTheMerge(t *testing.T, l Store) {
@@ -220,6 +223,11 @@ func testSaveMergesReplacesOnlyItsOwn(t *testing.T, l Store) {
 	changed, err = l.SaveMerges(ctx, []c.MergeOutput{{File: ids[0], Result: first}, {File: 999, Result: first}})
 	testkit.Must(t, err)
 	testkit.Same(t, "the same again", changed, []c.FileID{})
+	stated := first
+	stated.Review = []c.ReviewItem{{Kind: c.ReviewUnresolved, Key: "neko", Score: 0.8, KindSource: c.KindStated}}
+	changed, err = l.SaveMerges(ctx, []c.MergeOutput{{File: ids[0], Result: stated}})
+	testkit.Must(t, err)
+	testkit.Same(t, "only where the kind comes from", changed, ids[:1])
 	second := c.MergeResult{Assignments: []c.TagAssignment{
 		suggestion(tags[0], 0.9), suggestion(tags[1], 0.9), suggestion(tags[3], 0.7),
 	}}

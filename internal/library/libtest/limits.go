@@ -46,6 +46,10 @@ var limitedMethods = []limited{
 		return len(page), err
 	}},
 	{"Steps", func(l Store, n int) (int, error) { return lengthOf(l.Steps(ctx, n)) }},
+	{"Descriptions", func(l Store, n int) (int, error) {
+		page, err := l.Descriptions(ctx, c.DescriptionScan{State: c.DescribedNone, Exts: []string{"png"}, Limit: n})
+		return len(page.Files), err
+	}},
 }
 
 // seedLimits makes three of each thing a paged method lists.
@@ -95,8 +99,16 @@ func testAnOffsetWithAnyLimitReads(t *testing.T, l Store) {
 		testkit.Must(t, err)
 		page, _, err := l.BatchPage(ctx, 1, limit, c.NsfwAll)
 		testkit.Must(t, err)
-		if len(groups) != want || len(page) != want {
-			t.Errorf("from 1, limit %d: %d groups and %d batches, want %d", limit, len(groups), len(page), want)
+		described, err := l.Descriptions(ctx, c.DescriptionScan{State: c.DescribedNone, Exts: []string{"png"}, Offset: 1, Limit: limit})
+		testkit.Must(t, err)
+		if len(groups) != want || len(page) != want || len(described.Files) != min(want, 1)*(described.Total-1) {
+			t.Errorf("from 1, limit %d: %d groups, %d batches and the pictures %+v; want %d and %d, and none or all but the first",
+				limit, len(groups), len(page), described, want, want)
+		}
+		list, err := l.BatchList(ctx, c.BatchQuery{Offset: 1, Limit: limit}) // its Limit lists all for 0 too
+		testkit.Must(t, err)
+		if len(list) != 2 {
+			t.Errorf("the list of batches from 1, limit %d: %d, want 2", limit, len(list))
 		}
 	}
 }

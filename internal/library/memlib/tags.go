@@ -111,8 +111,11 @@ func (l *Library) putAlias(a c.Alias) error {
 	if _, ok := l.tags[a.Tag]; !ok {
 		return c.ErrNoRow
 	}
-	if id, ok := l.builtinNamed(a.Text); ok && id != a.Tag {
-		return &c.AliasTakenError{Tag: id}
+	if id, ok := l.builtinNamed(a.Text); ok {
+		if id != a.Tag {
+			return &c.AliasTakenError{Tag: id}
+		}
+		return nil // its own name
 	}
 	if old, ok := l.aliases[a.Text]; ok {
 		if old.Tag != a.Tag {

@@ -88,6 +88,11 @@ func testModelsKeepStateProgressAndLicence(t *testing.T, l Store) {
 	if got = modelOf(t, l, pixai); got.State != c.ModelQueued || got.StateDetail != "" || got.QueuedAt != 1234 {
 		t.Errorf("queued: %+v", got)
 	}
+	got.QueuedAt = 5678
+	testkit.Must(t, l.PutModel(ctx, got))
+	if again := modelOf(t, l, pixai); again.QueuedAt != 5678 {
+		t.Errorf("written again: queued at %d, want 5678", again.QueuedAt)
+	}
 
 	all, err := l.Models(ctx)
 	testkit.Must(t, err)
