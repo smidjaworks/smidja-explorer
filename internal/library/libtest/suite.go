@@ -112,6 +112,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"MoveDirIntoAnother":                           testMoveDirIntoAnother,
 		"MoveDirLeavesARowSetAside":                    testMoveDirLeavesARowSetAside,
 		"MoveFileSetAsideLeavesTheNameToTheOther":      testMoveFileSetAsideLeavesTheNameToTheOther,
+		"PruneKeepsAnOwnDescription":                   testPruneKeepsAnOwnDescription,
 		"PruneKeepsAnAnswerAboutAFace":                 testPruneKeepsAnAnswerAboutAFace,
 		"CrashWithSeveralInFlight":                     testCrashWithSeveralInFlight,
 		"CrashAloneCountsAndFails":                     testCrashAloneCountsAndFails,

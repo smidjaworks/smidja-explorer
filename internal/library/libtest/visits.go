@@ -161,3 +161,19 @@ func testPruneKeepsAnAnswerAboutAFace(t *testing.T, l Store) {
 	testkit.Must(t, err)
 	testkit.Same(t, "left", left, []c.FileID{said, marked, hidden, apartA, apartB})
 }
+
+// testPruneKeepsAnOwnDescription: a description the owner wrote cannot be
+// made again, so the folder of its file stays; a model's can.
+func testPruneKeepsAnOwnDescription(t *testing.T, l Store) {
+	now := t0
+	l.SetClock(func() time.Time { return now })
+	own := scanOne(t, l, "/own", "f.png", 1, "")
+	models := scanOne(t, l, "/models", "f.png", 1, "")
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{
+		ownRow(own, "My study for the cover.", t0), captionRow(models, capNow, "A red fox.", t0),
+	}))
+	now = t0.Add(48 * time.Hour)
+	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
+	testkit.Must(t, err)
+	testkit.Same(t, "removed", removed, []c.FileID{models})
+}
