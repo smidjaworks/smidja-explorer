@@ -125,8 +125,10 @@ type ExtensionsText struct {
 	More   string   `json:"more"`
 	// Browse opens the extensions' own site (board 259).
 	Browse string `json:"browse"`
-	Alt    string `json:"alt"`
-	Panel  struct {
+	// Build opens the guide's article on writing one (board 260).
+	Build string `json:"build"`
+	Alt   string `json:"alt"`
+	Panel struct {
 		Name   string `json:"name"`
 		View   string `json:"view"`
 		Status string `json:"status"`

@@ -3,6 +3,7 @@ package site
 import (
 	"encoding/json"
 	"html/template"
+	"slices"
 	"strings"
 
 	"reflib/internal/userguide"
@@ -15,6 +16,10 @@ type Link struct {
 	Current bool
 	Note    string
 }
+
+// writingExtensions is the guide's article for who builds an extension: the home page's Build your own and the
+// footer lead to it (board 260).
+const writingExtensions = "writing-extensions"
 
 // FootCol is a column of the SiteFooter.
 type FootCol struct {
@@ -86,15 +91,6 @@ func (b *builder) newPage(lang, pagePath, title, current string) *Page {
 
 func (b *builder) footer(p *Page) []FootCol {
 	t := p.T
-	guide := []Link{{Label: t.Nav.Contents, Href: p.href("guide/")}}
-	for i, f := range b.written {
-		if i == 2 {
-			break
-		}
-		if a, err := userguide.ReadArticle(b.src.Guide, p.Lang, f); err == nil {
-			guide = append(guide, Link{Label: a.Front.Title, Href: p.href("guide/" + f + "/")})
-		}
-	}
 	return []FootCol{
 		{Title: t.Footer.Product, Links: []Link{
 			{Label: t.Nav.Screenshots, Href: p.href("screenshots/")},
@@ -103,7 +99,7 @@ func (b *builder) footer(p *Page) []FootCol {
 			{Label: t.Footer.ReleaseNotes, Href: p.href("download/") + "#release-notes"},
 			{Label: t.Footer.Requirements, Href: p.href("download/") + "#requirements"},
 		}},
-		{Title: t.Footer.Guide, Links: guide},
+		{Title: t.Footer.Guide, Links: b.footGuide(p)},
 		{Title: t.Footer.Project, Links: []Link{
 			{Label: t.Nav.Privacy, Href: p.href("privacy/")},
 			{Label: t.Nav.Credits, Href: p.href("credits/")},
@@ -112,6 +108,19 @@ func (b *builder) footer(p *Page) []FootCol {
 			{Label: p.OtherLabel, Href: p.OtherHref},
 		}},
 	}
+}
+
+// footGuide is the footer's Guide column: the contents, the first two articles, and the one on writing an
+// extension, so an author finds it from every page (board 260).
+func (b *builder) footGuide(p *Page) []Link {
+	links := []Link{{Label: p.T.Nav.Contents, Href: p.href("guide/")}}
+	files := append(slices.Clone(b.written[:min(2, len(b.written))]), writingExtensions)
+	for _, f := range files {
+		if a, err := userguide.ReadArticle(b.src.Guide, p.Lang, f); err == nil {
+			links = append(links, Link{Label: a.Front.Title, Href: p.href("guide/" + f + "/")})
+		}
+	}
+	return links
 }
 
 // script is what site.js reads of the page's language: the counted and the empty search, a picture's place.

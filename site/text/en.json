@@ -152,6 +152,7 @@
       "points": ["You choose what each one is given, and see what was sent", "It runs only after you've seen the command that starts it", "For example, one that finds pictures whose page has gone"],
       "more": "Read about extensions",
       "browse": "Browse the extensions",
+      "build": "Build your own",
       "alt": "The dead-link checker's answer in the app: three pictures whose pages are gone, with a button to tag them",
       "panel": {
         "name": "Dead link checker",

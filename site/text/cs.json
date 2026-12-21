@@ -157,6 +157,7 @@
       "points": ["Sami určíte, co které dostane, a uvidíte, co bylo odesláno", "Spustí se, až když uvidíte příkaz, kterým se spouští", "Například takové, které najde obrázky, jejichž stránka zmizela"],
       "more": "Přečtěte si o rozšířeních",
       "browse": "Procházet rozšíření",
+      "build": "Vytvořte si vlastní",
       "alt": "Odpověď kontroly mrtvých odkazů v aplikaci: tři obrázky, jejichž stránky už neexistují, a tlačítko, které je označí štítkem",
       "panel": {
         "name": "Kontrola mrtvých odkazů",
