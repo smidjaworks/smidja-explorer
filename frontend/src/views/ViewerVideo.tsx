@@ -85,8 +85,12 @@ function Screen({ row }: VideoStageProps): JSX.Element {
   );
 }
 
+export interface TrackProps {
+  id: number;
+}
+
 /** The subtitles read by the web engine, which says when each is due; the app draws the words itself (Words). */
-function Track({ id }: { id: number }): JSX.Element {
+function Track({ id }: TrackProps): JSX.Element {
   const el = useRef<HTMLTrackElement>(null);
   useLayoutEffect(() => {
     const track = el.current?.track;

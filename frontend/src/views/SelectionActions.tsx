@@ -80,8 +80,12 @@ function SimilarButton({ files, rows, onFindSimilar }: SimilarButtonProps): JSX.
   );
 }
 
+export interface GroupButtonsProps {
+  files: readonly number[];
+}
+
 /** Group as one file from two files picked, greyed with its reason, and Ungroup when every one is in a group (board 257). */
-function GroupButtons({ files }: { files: readonly number[] }): JSX.Element {
+function GroupButtons({ files }: GroupButtonsProps): JSX.Element {
   const off = groups.offReason(files);
   return (
     <>

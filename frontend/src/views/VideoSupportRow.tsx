@@ -114,7 +114,7 @@ function stoppedWhy(detail: string): { detail?: string } {
   return {};
 }
 
-interface LoadingProps {
+export interface LoadingProps {
   pack: VideoDownload;
 }
 
@@ -152,7 +152,7 @@ function InUse({ pack }: PackPartProps): JSX.Element | null {
   );
 }
 
-interface PackQuestionProps {
+export interface PackQuestionProps {
   pack: VideoDownload;
 }
 
