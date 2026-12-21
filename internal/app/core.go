@@ -246,8 +246,9 @@ func (k *Core) UseIntegrity(g *datafolder.Integrity) {
 // UseSweeps has the runner run the clearing out of the records of files
 // deleted and of folders long not opened.
 func (k *Core) UseSweeps() {
-	k.Runner.Add(browse.NewPruner(k.Browser))
-	k.Runner.Add(browse.NewPurger(k.Browser))
+	line := k.Jobs.Line(api.JobPrune, "")
+	k.Runner.Add(browse.NewPruner(k.Prune, line))
+	k.Runner.Add(browse.NewPurger(k.Purge, line))
 }
 
 // UseVectorRepair has the runner run the repair of vectors.db, and of
