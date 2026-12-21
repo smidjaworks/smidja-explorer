@@ -213,3 +213,26 @@ func TestTheFoldedPartsAreReadFromTheGroups(t *testing.T) {
 	}
 	wantPlan(t, plan, "SEARCH pf USING INTEGER PRIMARY KEY", "SEARCH lf USING INTEGER PRIMARY KEY")
 }
+
+// A file's tag pictures are found by their index, in the export's test of
+// every file and in a move to another file: each read all of them.
+func TestTheTagPicturesOfAFileAreFoundByTheirIndex(t *testing.T) {
+	t.Parallel()
+	l := open(t)
+	const byFile = "tag_pictures_file (file_id=?)"
+	export := planOf(t, l, l.exported(0))
+	wantPlan(t, export, byFile)
+	wantNoPlan(t, export, "SCAN tp")
+	move := planText(l, rowsMoved(l.db, "tag_pictures", 1, 2).String())
+	wantPlan(t, move, byFile)
+	wantNoPlan(t, move, "SCAN tag_pictures")
+}
+
+// A tag is found by its name through the key of its type, and among the few
+// that come with the app through theirs, never by reading every tag.
+func TestATagIsFoundByItsNameThroughItsIndexes(t *testing.T) {
+	t.Parallel()
+	l := open(t)
+	wantPlan(t, planOf(t, l, typedNamed(l.db, "general", "cat")), "(type=? AND name_key=?)")
+	wantPlan(t, planOf(t, l, builtinNamed(l.db, "cat")), "USING INDEX tags_builtin")
+}
