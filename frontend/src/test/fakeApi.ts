@@ -566,7 +566,6 @@ export function fileRow(id: number): FileRow {
     height: 0,
     createdMs: 1_700_000_000_000 + id,
     modifiedMs: 1_700_000_000_000 + id,
-    lastSeenMs: 0,
     thumbV: "",
     thumbFailed: thumbFailed.get(id) ?? "",
     missing: false,

@@ -99,6 +99,10 @@ func newLeakRig(t *testing.T, marked bool) *leakRig {
 		r.files(t, leakMarks)
 		r.marked(t)
 	}
+	// Refresh starts a pass on the job's line, which the job's loop ends: it
+	// does not run here, so without a line none is left open, to show as
+	// working two seconds later in one library and not yet in the other.
+	r.core.Lookalikes.Line, r.core.DescriptionGroups.Line = nil, nil
 	must(t, r.core.Lookalikes.Refresh(tctx))
 	must(t, r.core.DescriptionGroups.Refresh(tctx))
 	return r
