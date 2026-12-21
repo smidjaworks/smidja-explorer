@@ -24,7 +24,6 @@ export interface DuplicateData {
 
 /** A row as the Go side sends it, with what a test does not give. */
 export const dupRow = (id: number, name: string, size = 1000): FileRow => ({
-  lastSeenMs: 0,
   sequence: null,
   dir: 1,
   group: null,
