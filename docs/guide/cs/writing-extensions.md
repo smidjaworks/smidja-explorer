@@ -4,14 +4,31 @@ title: Psaní rozšíření
 chapter: Rozšíření
 lead: Rozšíření je složka s manifestem a malým webovým serverem v libovolném jazyce. Jak se skládá, co mu aplikace posílá a co smí odpovědět, a jak ho zkontrolovat, než ho přidáte.
 version: 0.1.0
-minutes: 6
-screens: [boards 190, 194]
-translatedFrom: 5865d3e3ffc4b5b7949126398c4f899ab618b1fe985f10e9cc9934d57bec6020
+minutes: 7
+screens: [boards 190, 194, 261]
+translatedFrom: e0d2fc95499c3e4c03a5283dbc42af702a01309aa11fc5c85af63fac5565699e
 ---
 
 # Psaní rozšíření
 
 Váš nástroj naslouchá v tomto počítači a aplikace ho volá přes HTTP s JSON. Nepotřebujete žádnou sadu nástrojů a nic se do aplikace nepřekládá: každou zprávu popisuje schéma a aplikace podle něj každou ověří. Úplný popis je specifikace smidja extensions, její jádro a profil pro explorer; tento článek je krátká cesta dovnitř.
+
+## Jak to funguje
+
+Váš nástroj je samostatný program, který běží vedle aplikace. Aplikace ho spustí, nebo volá ten, který spouštíte sami. Volá vždycky aplikace: ve chvílích, které uvádí váš manifest, pošle požadavek a váš nástroj odpoví.
+
+![Všechno jde přes aplikaci, tam i zpátky. Canvas se k vašemu webovému serveru sám nedostane.](../img/cs/extension-model.png)
+
+Když má váš nástroj co ukázat, jsou dvě cesty:
+
+```props
+Bloky: JSON, který říká, co ukázat; vykreslí ho aplikace. Hodí se skoro na všechno.
+Canvas: Vaše vlastní stránka v uzavřeném rámu, pro to, co bloky nakreslit neumějí.
+```
+
+Canvas nemá přístup k síti, ani k vašemu vlastnímu nástroji. Pošle aplikaci zprávu, ta ji předá jako `canvas.call` a odpověď se vrátí stejnou cestou. Co je potřeba z internetu, stáhne váš nástroj.
+
+Samotný nástroj uzavřený není: může všechno, co kterýkoli program, který spustíte. Oprávnění omezují, co mu aplikace dá a co pro něj udělá.
 
 ## Složka
 
