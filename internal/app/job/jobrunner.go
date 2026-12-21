@@ -13,7 +13,7 @@ import (
 // StartShown once the first screen is ready), kicks one by its kind, and
 // at the app's end halts them and stops them stage by stage (jobplan.go).
 // The order is the plan's, never the order of the Adds. The zero value is
-// not usable; call newJobRunner.
+// not usable; call NewJobRunner.
 type JobRunner struct {
 	board *JobBoard
 	// holds are the backlog's hold of a kind and the governor as they are

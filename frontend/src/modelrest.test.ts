@@ -6,7 +6,7 @@ import { modelOf, modelsStateOf } from "./test/fakeModels";
 import type { WorkerState } from "./api";
 
 /** A ready worker with the runtime as given. */
-const worker = (runtime: string, runtimeUntil: number): WorkerState => ({
+const worker = (runtime: string, runtimeUntilMs: number): WorkerState => ({
   rev: 1,
   state: "ready",
   restarts: 3,
@@ -15,8 +15,8 @@ const worker = (runtime: string, runtimeUntil: number): WorkerState => ({
   runtime,
   models: [],
   disabled: [],
-  runtimeUntil,
-  runtimeNext: 30 * 60_000,
+  runtimeUntilMs,
+  runtimeNextMs: 30 * 60_000,
 });
 
 describe("model work given a rest (board 184)", () => {

@@ -2,8 +2,8 @@ package job
 
 // Job is a piece of background work the app runs from its start to its
 // end: the runner (JobRunner) starts it, kicks it and stops it by its
-// kind. A job that loops on kicks embeds jobLoop and one that runs on a
-// schedule embeds periodic, and has all of it from them.
+// kind. A job that loops on kicks embeds Loop and one that runs on a
+// schedule embeds Periodic, and has all of it from them.
 type Job interface {
 	// Kind names the job: its line of the Queue (api.Job...) when it has
 	// one, else a name of its own. No two jobs share one.

@@ -138,7 +138,7 @@ const markAt = (svg: Element | null, at: ChartFocus): SVGElement | null =>
   svg?.querySelector<SVGElement>(`[data-at="${at.series}-${at.point}"]`) ?? null;
 
 /** What every mark takes. */
-interface MarkProps {
+export interface MarkProps {
   class: string;
   tabindex: number;
   role: "button" | "img";
@@ -186,7 +186,7 @@ function markProps(m: Marks, mark: ChartFocus, name: string): MarkProps {
   };
 }
 
-interface PlotProps {
+export interface PlotProps {
   kind: ChartKind;
   series: readonly ChartSeries[];
   box: Box;
@@ -283,7 +283,7 @@ function Plot({ kind, series, box, stacked, marks, pointName }: PlotProps): JSX.
   );
 }
 
-interface HeatProps {
+export interface HeatProps {
   cells: readonly ChartCell[];
   box: Box;
   marks: Marks;
@@ -353,7 +353,7 @@ function numberRows(heat: boolean, series: readonly ChartSeries[], cells: readon
   );
 }
 
-interface NumbersProps {
+export interface NumbersProps {
   heat: boolean;
   rows: readonly NumberRow[];
   xLabel: string | undefined;
@@ -411,7 +411,7 @@ function useMarks({ series = [], cells = [], focus, onPoint, formatX, formatY }:
   };
 }
 
-interface HeadProps {
+export interface HeadProps {
   title: string | undefined;
   /** The series named in the legend: none for one series or a heatmap. */
   legend: readonly ChartSeries[];

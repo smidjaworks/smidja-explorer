@@ -1,17 +1,23 @@
 // Package shell is the desktop app: a Wails v3 window over the Go core.
 // cmd/smidja-explorer calls Main.
 //
-// This file only wires things together: the embedded UI, the data folder and
-// its stores. shell.go holds what runs: the services, the worker, the
-// window, the log and the shutdown.
+// This file is the start: the lock of the one instance, the data folder and
+// the checks of its databases, then the window's app. shell.go holds the
+// shell and its assembly: the log, the asset routes, the stores, the
+// services, the models and the worker's host.
 //
 // Also in this package: the parts made without Wails, each step taking what
 // an earlier one made (assemble, built on a scratch folder by
 // shell_test.go); the shutdown's order (quit.go); the files dropped in from
 // Explorer (filedrop.go); the updates' address and key (updates.go); the
 // pipe of MCP and smidja (assistants.go); the snapshots of the metrics in
-// logs/metrics.jsonl, every five minutes and at quit (metrics.go); REFLIB_PLACES and REFLIB_BACKGROUND,
-// the windows out of sight for a check; the web view kept off the network,
+// logs/metrics.jsonl, every five minutes and at quit (metrics.go); the
+// databases' schemas read and their updates before the window (databases.go);
+// the start-up window (startup.go); the main window, opened, closed while
+// hidden and its place kept (window.go); the icon by the clock (tray.go);
+// REFLIB_PLACES, the test folders (places.go), and REFLIB_BACKGROUND, the
+// windows out of sight for a check (background.go); the app's children
+// started with no window of their own (children.go); the web view kept off the network,
 // under the page's policy and the canvases' (offline.go); the owner's files under the file log
 // (gateway.go). The built UI and the tray's icons are embedded by frontend
 // and build/tray, as an embed cannot reach a parent folder.

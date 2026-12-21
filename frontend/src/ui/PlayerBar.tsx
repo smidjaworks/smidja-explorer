@@ -57,8 +57,14 @@ export function letGo(event: PointerEvent): void {
   if (target instanceof Element) target.closest<HTMLElement>("input, button")?.blur();
 }
 
+export interface ToolProps {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+}
+
 /** A button of the bar: its icon alone, its label as the tooltip too. */
-function Tool({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }): JSX.Element {
+function Tool({ icon, label, onClick }: ToolProps): JSX.Element {
   return <Button variant="plain" icon={icon} iconOnly aria-label={label} title={label} onClick={onClick} />;
 }
 

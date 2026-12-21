@@ -31,7 +31,7 @@ var (
 	}
 	toolFile = Tool{
 		Name: "get_file", Sends: nil, // the parts asked for
-		About: "One file, with the parts asked for: confirmed tags, pending suggestions, its description, its colour palette, embedded metadata, where it came from, and the owner's note.",
+		About: "One file, with the parts asked for: confirmed tags, pending suggestions, its description, its colour palette, embedded metadata, where it came from, the owner's note, its place in a sequence, and the files grouped with it.",
 	}
 	toolThumbnail = Tool{
 		Name: "get_thumbnail", Sends: []string{PartThumbnail},
@@ -47,7 +47,7 @@ var (
 	}
 	toolSimilar = Tool{
 		Name: "find_similar", Sends: []string{PartFacts, PartTags},
-		About: "The files most like a file, by look (the image similarity model) or by palette.",
+		About: "The files most like a file, by look (the image similarity model), by palette or by layout.",
 	}
 	toolSuggestions = Tool{
 		Name: "list_suggestions", Sends: []string{PartFacts, PartSuggestions},

@@ -20,8 +20,8 @@ const (
 	similarByLayout  = "layout"
 )
 
-// Similar is the files most like a file, by look or by palette, in what
-// the assistant may see.
+// Similar is the files most like a file, by look, by palette or by layout,
+// in what the assistant may see.
 func (a *Assistant) Similar(ctx context.Context, args mcp.SimilarArgs) (mcp.SimilarAnswer, error) {
 	by := args.By
 	if by == "" {

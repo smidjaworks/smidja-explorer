@@ -6,8 +6,10 @@
 //
 //   - migrations/ holds the schema as numbered SQL files, each with an up
 //     and a down script. They are compiled into the app and applied by Open.
-//   - models.go holds one struct per table and the conversions to and from
-//     the contracts types. Nothing outside this package sees a model.
+//   - each table has one struct, its model, with the conversions to and from
+//     the contracts types: the first of them in models.go (the files, their
+//     sources, the tags, the jobs, the pins and the palettes), the others in
+//     the file of their part. Nothing outside this package sees a model.
 //   - namerule.go makes the keys of names and paths again when the library
 //     is opened under the other name rule than it was made by (ADR 0011).
 //   - nsfw.go has the marks NSFW and the one condition every query that
@@ -16,7 +18,10 @@
 //
 // Every method that writes more than one statement runs in a transaction.
 // Queries go through Bun's builder; SQL is written by hand only where the
-// builder has no form for it (the recursive folder walks).
+// builder has no form for it or hides it (the recursive folder walks, the
+// upserts and marks that select what they write, the full-text index, the
+// joins whose order matters), in the method that runs it or in a constant
+// beside it, never joined from input.
 package sqlitelib
 
 import (

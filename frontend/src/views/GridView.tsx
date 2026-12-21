@@ -432,7 +432,7 @@ function sequenceStack(r: FileRow): { stack?: JSX.Element } {
   };
 }
 
-interface GroupCountProps {
+export interface GroupCountProps {
   row: FileRow;
   mark: GroupMark;
 }

@@ -28,7 +28,6 @@ import (
 
 var logger = applog.For("audit")
 
-// The file log, in the data folder's logs folder.
 // The operations of the records that are not a change of a file: the
 // root a record's paths are relative to, a step of the app, and the reads
 // counted together.
@@ -39,6 +38,7 @@ const (
 )
 
 const (
+	// FileName is the file log, in the data folder's logs folder.
 	FileName = "files.jsonl"
 	// Limit is the size past which the log becomes files.1.jsonl.
 	Limit = 10 << 20

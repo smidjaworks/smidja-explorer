@@ -123,7 +123,7 @@ export function Dialog({
 }
 
 /** What the start of the dialog's foot takes. */
-interface FootStartProps {
+export interface FootStartProps {
   from: string | undefined;
   help: string | undefined;
   onHelp: (() => void) | undefined;
@@ -150,7 +150,7 @@ function FootStart({ from, help, onHelp, secondary, onSecondary }: FootStartProp
 }
 
 /** What the dialog's confirming button takes. */
-interface ConfirmButtonProps {
+export interface ConfirmButtonProps {
   disabled: boolean;
   reason: string | undefined;
   busy: boolean;

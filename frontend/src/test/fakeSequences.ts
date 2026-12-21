@@ -38,7 +38,7 @@ const startLearning = (): SequenceLearning => ({
   yes: 0,
   no: 0,
   needed: 30,
-  fittedAt: 0,
+  fittedMs: 0,
   fittedOn: 0,
   outcome: "",
   using: "starting",
@@ -223,7 +223,7 @@ export function fakeSequences({ act, reject, made, row }: SequenceHooks) {
     }),
     setSequenceLearning: vi.fn(async (use: boolean): Promise<void> => {
       await Promise.resolve();
-      data.learning = { ...data.learning, use, using: use && data.learning.fittedAt > 0 ? "answers" : "starting" };
+      data.learning = { ...data.learning, use, using: use && data.learning.fittedMs > 0 ? "answers" : "starting" };
     }),
     onSequencesChanged: vi.fn((fn: (files: number[], all: boolean) => void): (() => void) => {
       listeners.add(fn);

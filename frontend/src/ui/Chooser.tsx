@@ -109,7 +109,7 @@ const rowsIn = (box: HTMLElement): HTMLElement[] => Array.from(box.querySelector
 const rowOf = (box: HTMLElement, key: string): HTMLElement | undefined =>
   rowsIn(box).find((el) => el.dataset["key"] === key);
 
-interface RowProps {
+export interface RowProps {
   item: ChooserItem;
   picked: boolean;
   tabStop: boolean;
@@ -139,7 +139,7 @@ function Row({ item, picked, tabStop, onPick, onDouble }: RowProps): JSX.Element
   );
 }
 
-interface StateProps {
+export interface StateProps {
   pick: "folder" | "file";
   state: ChooserState;
   words: ChooserWords;
@@ -328,7 +328,7 @@ function useMore(win: RowWindow, count: number, onMore: (() => void) | undefined
   }, [near, count]);
 }
 
-interface FindProps {
+export interface FindProps {
   label: string;
   query: string;
   onQuery: ((text: string) => void) | undefined;
@@ -356,7 +356,7 @@ function Find({ label, query, onQuery, onDown, inner }: FindProps): JSX.Element 
   );
 }
 
-interface TopProps {
+export interface TopProps {
   p: ChooserProps;
   find: RefObject<HTMLDivElement | null>;
   /** Down from the find field: to the rows. */
@@ -382,7 +382,7 @@ function Top({ p, find, toRows }: TopProps): JSX.Element {
   );
 }
 
-interface DrawnProps {
+export interface DrawnProps {
   p: ChooserProps;
   win: RowWindow;
 }

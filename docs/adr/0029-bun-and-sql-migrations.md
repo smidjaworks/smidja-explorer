@@ -11,7 +11,7 @@ The `Library` interface has about fifty methods; on `database/sql` alone each re
 `library.db` is read and written through **Bun** (`github.com/uptrace/bun`) over `modernc.org/sqlite`, in `internal/library/sqlitelib`. `thumbs.db` and `vectors.db` use the same driver and scheme ([0031](0031-stores-for-thumbnails-and-vectors.md)).
 
 - **Models stay inside the package**: one struct per table, converted to and from its `contracts` type. Nothing outside sees a model or a Bun type, so the store can be swapped or faked behind `contracts.Library`.
-- **Queries use Bun's builder.** Hand-written SQL only where it has no form: the recursive folder walks, named constants in one file.
+- **Queries use Bun's builder.** Hand-written SQL only where it has no form or hides it: the recursive folder walks, the upserts and marks that select what they write, the full-text index, the joins whose order matters. It stands in the method that runs it or in a constant beside it.
 - **Every multi-statement write is a transaction**, taking the write lock at the start; the file is in WAL mode, so the grid reads while the scanner writes and writers queue.
 - **Stored forms.** Times are Unix nanoseconds in `INTEGER` (0 for not set). Names and paths have a lower-case `*_key` column for comparisons and unique indexes. Lists and structured values are JSON in `TEXT`. Tables are `STRICT`. Foreign keys are on and delete a file's rows with the file.
 - **The schema is SQL migrations**: `internal/library/sqlitelib/migrations` holds pairs `<timestamp>_<name>.tx.up.sql` and `.tx.down.sql`, compiled in, each run in a transaction, pending ones applied when the library opens. A merged migration is never edited.

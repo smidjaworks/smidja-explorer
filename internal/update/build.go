@@ -72,8 +72,7 @@ func Built() (address string, key ed25519.PublicKey, ok bool) {
 }
 
 // Named is client with every request saying it is UserAgent and nothing
-// more: the installer's download goes through the models' downloader,
-// which sets no User-Agent of its own.
+// more, whoever makes the request and whatever it set itself.
 func Named(client *http.Client) *http.Client {
 	next := client.Transport
 	if next == nil {

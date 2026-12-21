@@ -14,9 +14,9 @@ import { Button, PropertyList } from "../ui";
 
 /** The row in words: the answers used, or the starting rules and why. */
 export function learningLine(l: api.SequenceLearning): string {
-  const at = { count: l.fittedOn, date: formatDate(l.fittedAt) };
+  const at = { count: l.fittedOn, date: formatDate(l.fittedMs) };
   if (l.using === "answers") return t("sequences.learning.answers", at);
-  if (!l.use && l.fittedAt > 0) return t("sequences.learning.wentBack");
+  if (!l.use && l.fittedMs > 0) return t("sequences.learning.wentBack");
   if (l.outcome === "no_sure") return t("sequences.learning.noSure", at);
   if (l.outcome === "not_better") return t("sequences.learning.notBetter", at);
   const so = { needed: formatNumber(l.needed), count: l.yes + l.no, yes: formatNumber(l.yes), no: formatNumber(l.no) };
