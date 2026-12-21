@@ -473,9 +473,9 @@ func (l *Library) dirsWhere(pass func(*dir) bool) []c.Dir {
 
 // hasUserData reports whether a file carries something that cannot be made
 // again: a tag the owner decided on, a note, a turn, a source, a tag's
-// picture cut from it, or an answer about a face.
+// picture cut from it, their own description, or an answer about a face.
 func (l *Library) hasUserData(f *c.File) bool {
-	if f.Note != "" || f.Turn != 0 || len(l.links[f.ID]) > 0 {
+	if f.Note != "" || f.Turn != 0 || len(l.links[f.ID]) > 0 || l.ownCaption(f.ID).Text != "" {
 		return true
 	}
 	for _, a := range l.assigned[f.ID] {
