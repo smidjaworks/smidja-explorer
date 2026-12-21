@@ -72,6 +72,21 @@ func TestInstallerScriptRemovesByName(t *testing.T) {
 	}
 }
 
+// Every program the installer writes over is waited for, and a silent run
+// stops before writing when one is still held (the live check
+// installer-silent holds one and looks at every file).
+func TestInstallerWaitsForEveryProgram(t *testing.T) {
+	script := readNSIS(t, "project.nsi")
+	for _, f := range []string{"${PRODUCT_EXECUTABLE}", "smidja-worker.exe", "smidja.exe", "libvips-42.dll"} {
+		if !strings.Contains(script, `!insertmacro busyFile "$INSTDIR\`+f+`"`) {
+			t.Errorf("the installer does not wait for %s", f)
+		}
+	}
+	if !strings.Contains(script, "    ${If} $2 != 0\n    ${AndIf} ${Silent}\n        Abort\n") {
+		t.Error("a silent run goes on over a held file")
+	}
+}
+
 // An update over a version before the app's name (ADR 0064) finds it by
 // its old uninstall entry, quits it over the same pipe, waits for its
 // program too, and takes its program, shortcuts, start with Windows and

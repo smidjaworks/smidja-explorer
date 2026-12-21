@@ -25,7 +25,9 @@ Unicode true
 !define INFO_PRODUCTNAME "smidja explorer"
 ## The publisher in Windows's Apps list is the app's name (board 121 D11).
 !define INFO_COMPANYNAME "${INFO_PRODUCTNAME}"
-!searchparse /file "..\info.json" `"product_version": "` INFO_PRODUCTVERSION `"`
+!ifndef INFO_PRODUCTVERSION ; the installer's live check gives its own (cmd/release livecheck)
+    !searchparse /file "..\info.json" `"product_version": "` INFO_PRODUCTVERSION `"`
+!endif
 !searchparse /file "..\info.json" `"LegalCopyright": "` INFO_COPYRIGHT `"`
 !define PRODUCT_EXECUTABLE "smidja-explorer.exe"
 !define UNINST_KEY_NAME "${INFO_PRODUCTNAME}"
@@ -92,7 +94,11 @@ InstallDir "$LOCALAPPDATA\Programs\${INFO_PRODUCTNAME}"
 InstallDirRegKey HKCU "${UNINST_KEY}" "InstallLocation"
 ShowInstDetails show
 ShowUninstDetails show
-SetCompressor /SOLID lzma
+!ifndef FAST_COMPRESSOR ; the live check's: packed in seconds, laid out the same
+    SetCompressor /SOLID lzma
+!else
+    SetCompressor /SOLID zlib
+!endif
 
 ## Signing is a later item of phase 8 (board 121 D2): with a certificate,
 ## these two lines sign the installer and the uninstaller.
@@ -382,8 +388,11 @@ FunctionEnd
 
 ## waitForProgram waits until the program's files can be written: the app
 ## and its worker have ended, after the quit or a quit the app made itself
-## before an update. At most a minute. The program of a version before the
-## app's name counts too.
+## before an update; smidja.exe too, which an assistant may run (smidja mcp).
+## At most a minute. The program of a version before the app's name counts
+## too. Still held then, a silent run stops before it writes anything, with
+## EXIT_FILES: NSIS would pass over the held file, write the rest and call it
+## done. With its pages, NSIS asks about the file: Retry, Ignore or Abort.
 Function waitForProgram
     StrCpy $1 0
     ${Do}
@@ -391,6 +400,8 @@ Function waitForProgram
         !insertmacro busyFile "$INSTDIR\${PRODUCT_EXECUTABLE}"
         !insertmacro busyFile "$INSTDIR\${OLD_EXECUTABLE}"
         !insertmacro busyFile "$INSTDIR\smidja-worker.exe"
+        !insertmacro busyFile "$INSTDIR\smidja.exe"
+        !insertmacro busyFile "$INSTDIR\libvips-42.dll"
         !insertmacro busyFile "$INSTDIR\${OLD_WORKER}"
         ${If} $2 == 0
         ${OrIf} $1 >= 120
@@ -399,6 +410,10 @@ Function waitForProgram
         Sleep 500
         IntOp $1 $1 + 1
     ${Loop}
+    ${If} $2 != 0
+    ${AndIf} ${Silent}
+        Abort
+    ${EndIf}
 FunctionEnd
 
 ## writeUninstaller writes the uninstaller and the per-user uninstall entry

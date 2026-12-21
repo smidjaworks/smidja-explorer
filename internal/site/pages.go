@@ -1,6 +1,7 @@
 package site
 
 import (
+	"bytes"
 	"fmt"
 	"html/template"
 	"image"
@@ -86,6 +87,9 @@ func (b *builder) sheet(lang, name string) error {
 	if err != nil {
 		return fmt.Errorf("pages/%s/%s.md: %w", lang, name, err)
 	}
+	if body, err = b.withReleases(lang, body); err != nil {
+		return fmt.Errorf("pages/%s/%s.md: %w", lang, name, err)
+	}
 	p := b.newPage(lang, name+"/", fields["title"], name)
 	r := Resolver{
 		Nav: p.T.Nav, Article: b.pageLink(p), Picture: b.guidePicture(p),
@@ -97,6 +101,26 @@ func (b *builder) sheet(lang, name string) error {
 	}
 	p.Data = SheetData{Title: fields["title"], Lead: fields["lead"], Meta: b.sub(p.T.Nav.ForVersion), Body: out.HTML}
 	return b.write("sheet", p)
+}
+
+// releasesBlock is where a page shows every version's notes.
+var releasesBlock = []byte("```releases\n```\n")
+
+// withReleases puts the versions' sections of the guide's What is new, their one record, in a page's releases
+// block, each under a heading below the page's own sections.
+func (b *builder) withReleases(lang string, body []byte) ([]byte, error) {
+	if !bytes.Contains(body, releasesBlock) {
+		return body, nil
+	}
+	a, err := userguide.ReadArticle(b.src.Guide, lang, userguide.ReleasesArticle)
+	if err != nil {
+		return nil, err
+	}
+	var all bytes.Buffer
+	for _, r := range userguide.Releases(a.Body) {
+		fmt.Fprintf(&all, "### %s\n\n%s\n", r.Heading, r.Notes)
+	}
+	return bytes.Replace(body, releasesBlock, all.Bytes(), 1), nil
 }
 
 // downloadBlock is the Download page's buttons, or, before a release, a note saying so (board 145).

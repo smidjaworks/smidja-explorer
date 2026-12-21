@@ -14,6 +14,7 @@ function Invoke-OneStep($step) {
         'pause' { Start-Sleep -Milliseconds $step.forMs }
         'serve' { Invoke-Serve $step.dir $script:Plan.serve }
         'start' { Invoke-Start $step.file $step.args }
+        'run' { Invoke-Script $step.file $step.args }
         default { throw "this driver does not know the step '$($step.do)'" }
     }
 }
@@ -41,10 +42,20 @@ function Write-Keyboard($step) {
     Write-DriverNote "keys $($step.keys -join ' '): $([LiveCheckNative]::Keyboard()), on '$on'"
 }
 
+# A check's own script, scripts\<file>.ps1 beside this one, with its
+# arguments, in this process, so it has the driver's functions.
+function Invoke-Script([string] $file, $arguments) {
+    $script = Join-Path $PSScriptRoot "scripts\$file.ps1"
+    if (-not (Test-Path $script -PathType Leaf)) { throw "the driver has no script $file" }
+    $list = @($arguments | Where-Object { $null -ne $_ })
+    [void](& $script @list)
+}
+
 function Invoke-Steps($steps) {
     $n = 0
     foreach ($step in $steps) {
         $n++
+        Update-AppProcess
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
         try {
             Invoke-OneStep $step

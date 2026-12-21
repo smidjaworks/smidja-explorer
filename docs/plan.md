@@ -8,8 +8,7 @@ Status: phases 0 to 5 and 7, most of phase 8, the owner's lists and ideas throug
 
 - **Real sample files** of what phase 4e could not verify ([0056](adr/0056-stand-in-images-for-more-formats.md)): a PSD saved without maximum compatibility, zip-compressed merged images, a 16 or 32-bit document's transparency; `.clip` files with a large canvas, a WebP preview or no preview row; `.cmc` projects; `.pur` boards with several pictures, crops and notes, without a thumbnail, and of PureRef 1; `.kra` files saved by Krita 4 and 5 (the adapter was checked on generated ones), and a `.krz`.
 - **A PureRef board drawn whole** ([0056](adr/0056-stand-in-images-for-more-formats.md)), from the pictures and places in its database, in place of its 256-pixel thumbnail: needs those samples, and a way to read a database of any size without loading it into memory.
-- **NSIS 3 installed** (`winget install NSIS.NSIS` or `scoop install nsis`), so `wails3 task installer` can compile; then the install, update and uninstall checked on a clean Windows 11 machine ([build.md](build.md#the-installer)).
-- **The release signing key**: the Ed25519 key the updates check `SHA256SUMS` with, and the repository public under the app's name for the updates' address ([build.md](build.md#the-updates-address-and-key)). Later, a code-signing certificate for the installer.
+- **The release signing key**: made once with `go run ./cmd/release keygen <file outside the repository>`, the public key it prints put into `build/release.json`; without it `wails3 task release` stops and updates stay off ([0058](adr/0058-release-installer-updates-and-languages.md#publishing-a-release)). Later, a code-signing certificate for the installer.
 - **Antivirus exceptions**: Windows Defender flags `internal/palette`'s test program as a false positive; find what trips it or report it to Microsoft.
 - **`npm install`** is refused on this machine (403 on `typescript7`); worktrees copy `frontend/node_modules` meanwhile. Can the policy allow it?
 - **The owner's checks, on request only** ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, the photo condition on real photos, memory in the tray, a borderless-window game held, a run from a copied folder on a clean machine, the pause after a model's first load; phase 5's Done-when (a new file described within minutes while not gaming, a sentence finding images the image vectors rank low, nothing sent off the machine); board 111's tags from descriptions on test folders with the real text model.
@@ -20,7 +19,7 @@ Status: phases 0 to 5 and 7, most of phase 8, the owner's lists and ideas throug
 
 ### Live checks
 
-[0073](adr/0073-live-checks-in-a-sandbox.md); the checks are in `build/livecheck/checks` ([build.md](build.md#live-checks-in-a-sandbox)). Next: the owner's checks by hand (above) that need keys, clicks, drags or a system dialog become checks, and so do the installer's install and uninstall on a clean Windows.
+[0073](adr/0073-live-checks-in-a-sandbox.md); the checks are in `build/livecheck/checks` ([build.md](build.md#live-checks-in-a-sandbox)). Next: the owner's checks by hand (above) that need keys, clicks, drags or a system dialog become checks.
 
 ### From the reviews of 2026-12-08
 
@@ -83,7 +82,8 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 [0058](adr/0058-release-installer-updates-and-languages.md); boards 119 to 122. Done when a clean Windows machine installs, updates and uninstalls the app, keeping the library.
 
-- The installer and uninstall (board 121): written, in English and Czech, with `smidja-setup` and `internal/uninstall`; compiled and tried once NSIS is installed (above).
+- The installer and uninstall (board 121): built, and checked in Windows Sandbox (`wails3 task livecheck:installer`): install, update, an update that cannot go in, uninstall with and without the library, the move from a version before the app's name. Left: a try on a clean Windows 11 machine, in Czech too.
+- The first release, `wails3 task release`, once the signing key is there (above).
 - Code signing, later: the installer and uninstaller signed (the `!finalize` lines); until then the release page says how to pass SmartScreen and gives each file's SHA-256.
 - The grid at 100, 125, 150 and 200% scaling and on two monitors of different scaling, checked by hand by the owner: the list on board 136 (the code's part is built: the ratio followed, the thumbnail by the tile's width, the rows on device pixels).
 

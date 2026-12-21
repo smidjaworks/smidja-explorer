@@ -2,6 +2,7 @@ package livecheck
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
 )
 
@@ -76,6 +77,8 @@ func defaultLabel(s Step) string {
 	switch {
 	case s.Name != "":
 		return s.Do + " " + s.Name
+	case s.Do == DoRun:
+		return strings.Join(append([]string{s.Do, s.File}, s.Args...), " ")
 	case s.File != "":
 		return s.Do + " " + s.File
 	case s.Dir != "":

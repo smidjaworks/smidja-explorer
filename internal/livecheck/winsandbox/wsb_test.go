@@ -29,7 +29,7 @@ func TestWSBMatchesTheGoldenFiles(t *testing.T) {
 		"recorded.wsb": setup(true, true),
 	}
 	for name, s := range cases {
-		got, err := WSB(s)
+		got, err := WSB(s, "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -40,12 +40,12 @@ func TestWSBMatchesTheGoldenFiles(t *testing.T) {
 func TestWSBRefusesMissingOrRelativeFolders(t *testing.T) {
 	s := setup(false, false)
 	s.Library.Host = ""
-	if _, err := WSB(s); err == nil {
+	if _, err := WSB(s, ""); err == nil {
 		t.Error("a missing library was accepted")
 	}
 	s = setup(false, false)
 	s.App.Host = `bin\portable`
-	if _, err := WSB(s); err == nil {
+	if _, err := WSB(s, ""); err == nil {
 		t.Error("a relative folder was accepted")
 	}
 }
@@ -63,7 +63,7 @@ func TestListsAny(t *testing.T) {
 func TestWSBMapsTheFixtureReadOnly(t *testing.T) {
 	s := setup(false, false)
 	s.Fixture = livecheck.Mount{Host: `C:\work\bin\livecheck\market`}
-	got, err := WSB(s)
+	got, err := WSB(s, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,5 +71,17 @@ func TestWSBMapsTheFixtureReadOnly(t *testing.T) {
 		"      <SandboxFolder>" + FixtureFolder + "</SandboxFolder>\n      <ReadOnly>true</ReadOnly>"
 	if !strings.Contains(string(got), want) {
 		t.Errorf("the fixture is not mapped read only:\n%s", got)
+	}
+}
+
+func TestWSBLendsTheWebViewReadOnly(t *testing.T) {
+	got, err := WSB(setup(false, false), `C:\runtime`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "<HostFolder>C:\\runtime</HostFolder>\n" +
+		"      <SandboxFolder>" + WebViewFolder + "</SandboxFolder>\n      <ReadOnly>true</ReadOnly>"
+	if !strings.Contains(string(got), want) {
+		t.Errorf("the runtime is not mapped read only:\n%s", got)
 	}
 }

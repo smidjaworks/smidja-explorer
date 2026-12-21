@@ -21,18 +21,5 @@ Not on Windows 11? [Where it runs](features.md#systems) says how it stands with 
 
 ## Release notes {#release-notes}
 
-### 0.1.0, not released yet
-
-The first release.
-
-- Browse any folder; library folders get thumbnails, tags and search.
-- Tags by hand and suggested by models, with Review and the tag manager.
-- People: the faces in your photos, grouped so you can name a whole group at once.
-- Search by words, tags, a sentence, a colour, a size or a picture.
-- Find similar by what is in a picture or by its layout; compare two to four pictures side by side.
-- Duplicates, look-alike groups and sequences.
-- Descriptions by a model on your card.
-- Import a folder with tags; export, and metadata files beside the pictures.
-- Undo, the file log, deleting only to the recycle bin, scheduled copies of the library.
-- Extensions: your own tools, with their commands in the app's menus.
-- smidja, the command line, and Assistants (MCP). English and Czech.
+```releases
+```

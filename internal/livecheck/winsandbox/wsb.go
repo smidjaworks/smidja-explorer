@@ -21,6 +21,9 @@ const (
 	LibraryFolder  = `C:\library`
 	RecorderFolder = `C:\recorder`
 	ResultsFolder  = `C:\results`
+	// WebViewFolder is this computer's own WebView2 runtime, for a sandbox
+	// whose Windows has none (run.ps1 registers it there).
+	WebViewFolder = `C:\webview`
 )
 
 // LogonCommand starts the driver once the sandbox's desktop is up.
@@ -64,9 +67,10 @@ type logonCommand struct {
 
 // WSB gives the .wsb file for a Setup: every folder read-only but the
 // results, the clipboard, printers, microphone and camera kept from the
-// host, the network off unless the Setup allows it.
-func WSB(s livecheck.Setup) ([]byte, error) {
-	folders, err := mapped(s)
+// host, the network off unless the Setup allows it. webView is the folder of
+// this computer's WebView2 runtime, empty when it has none to lend.
+func WSB(s livecheck.Setup, webView string) ([]byte, error) {
+	folders, err := mapped(s, webView)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +92,7 @@ func WSB(s livecheck.Setup) ([]byte, error) {
 	return append(out, '\n'), nil
 }
 
-func mapped(s livecheck.Setup) ([]mappedFolder, error) {
+func mapped(s livecheck.Setup, webView string) ([]mappedFolder, error) {
 	pairs := []struct {
 		m      livecheck.Mount
 		inside string
@@ -99,6 +103,7 @@ func mapped(s livecheck.Setup) ([]mappedFolder, error) {
 		{s.Library, LibraryFolder, true},
 		{s.Recorder, RecorderFolder, false},
 		{s.Fixture, FixtureFolder, false},
+		{livecheck.Mount{Host: webView}, WebViewFolder, false},
 		{s.Results, ResultsFolder, true},
 	}
 	var out []mappedFolder

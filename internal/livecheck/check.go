@@ -58,6 +58,11 @@ const (
 	// ends: a server the check needs that a folder of files cannot be (the
 	// fake websites of the dead-link checker's check).
 	DoStart = "start"
+	// DoRun runs the driver's script File, one a system writes in its own
+	// driver's scripts folder, with Args, to its end: what a check of the
+	// system itself asks that no control shows (the files, shortcuts and
+	// registry entries an installer leaves). A script that throws fails.
+	DoRun = "run"
 )
 
 // ServeAddress is where a serve step's folder is answered inside the
@@ -152,6 +157,8 @@ func (s Step) validateKind() error {
 		return validName("a folder", s.Dir)
 	case DoStart:
 		return validName("a program", s.File)
+	case DoRun:
+		return validName("a script", s.File)
 	case DoPause:
 		return positive(s.For)
 	}

@@ -70,13 +70,13 @@ tasks:
       - go run ./cmd/notices
 
   portable:
-    summary: Builds the app, then makes the portable folder bin/portable/reflib and its zip, with the licences. It writes its own files over the last ones and removes nothing, so a models folder inside stays (ADR 0047 §4)
+    summary: Builds the app, then makes the portable folder bin/portable/smidja-explorer and its zip, with the licences. It writes its own files over the last ones and removes nothing, so a models folder inside stays (ADR 0047 §4)
     cmds:
       - task: build
       - go run ./cmd/portable
 
   installer:
-    summary: "Builds the portable folder, then the installer from it: bin/reflib-<version>-amd64-installer.exe (ADR 0058, board 121); needs makensis (NSIS 3) on PATH"
+    summary: "Builds the portable folder, then the installer from it: bin/smidja-explorer-<version>-amd64-installer.exe (ADR 0058, board 121); needs makensis (NSIS 3) on PATH"
     preconditions:
       - sh: makensis -VERSION
         msg: "makensis (NSIS 3) is not on PATH: install NSIS 3 (winget install NSIS.NSIS, or scoop install nsis from the extras bucket) and open a new shell; see docs/build.md"
@@ -84,6 +84,15 @@ tasks:
       - task: secrets # nothing ships from a history that holds a secret or personal information
       - task: portable
       - task: windows:installer
+
+  release:
+    summary: "Makes a release (ADR 0058): checks that it can be one, builds the installer and the portable zip with the updates' address and key of build/release.json, and puts them, signed and checked, into bin/release/v<version>; publishes nothing. REFLIB_RELEASE_KEY names the private key's file; cmd/release has the parts (version, keygen, check, pack, site)"
+    env:
+      GOARCH: amd64
+    cmds:
+      - go run ./cmd/release check
+      - REFLIB_UPDATES_URL="$(go run ./cmd/release value updates)" REFLIB_UPDATES_KEY="$(go run ./cmd/release value key)" wails3 task installer
+      - go run ./cmd/release pack
 
   worker:
     summary: Builds the Zig worker into bin/smidja-worker.exe, with the app's icon and the version of build/windows/info.json
@@ -241,6 +250,21 @@ tasks:
     cmds:
       - go run ./cmd/synthlib -out bin/livecheck/library -n 300
       - go run ./cmd/livecheck {{.CLI_ARGS}}
+
+  livecheck:installer:
+    summary: "Runs the live check of the installer, the app's own update and the uninstaller (ADR 0058) inside Windows Sandbox: cmd/release livecheck builds this version and the next, with an update address on loopback and a throwaway key, then livecheck -check installer; needs makensis; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
+    deps:
+      - task: portable
+    env:
+      GOARCH: amd64
+    vars:
+      OUT: bin/livecheck/installer
+    cmds:
+      - go build -trimpath -buildvcs=false -ldflags="-w -s" -o bin/smidja-setup.exe ./cmd/smidja-setup
+      - go run ./cmd/synthlib -out bin/livecheck/library -n 300
+      - go run ./cmd/release livecheck {{.OUT}}
+      - go run ./cmd/livecheck -check installer-silent -fixture {{.OUT}}/fixture -timeout 20m
+      - go run ./cmd/livecheck -check installer -fixture {{.OUT}}/fixture -timeout 20m {{.CLI_ARGS}}
 
   livecheck:market:
     summary: "Runs the marketplace's live check (stage 10.5) inside Windows Sandbox against a local static source: cmd/marketsync -livecheck writes the fixture (needs ../smidja-marketplace), then livecheck -check market -fixture bin/livecheck/market; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
