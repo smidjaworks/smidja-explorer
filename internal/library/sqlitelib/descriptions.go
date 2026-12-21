@@ -9,6 +9,7 @@ import (
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"
 	"reflib/internal/search"
+	"reflib/internal/sqlitedb"
 )
 
 // The descriptions' list (board 96): the library pictures by where their
@@ -61,7 +62,7 @@ func (l *Library) Descriptions(ctx context.Context, s c.DescriptionScan) (c.Desc
 	}
 	out.Total = int(total)
 	var ids []int64
-	err = describedOrder(q, s).Column("f.id").Offset(int64(s.Offset)).Limit(int64(max(s.Limit, 0))).Scan(ctx, &ids)
+	err = describedOrder(q, s).Column("f.id").Offset(int64(max(s.Offset, 0))).Apply(sqlitedb.Limit(s.Limit)).Scan(ctx, &ids)
 	out.Files = conv.Typed[c.FileID](ids)
 	return out, err
 }

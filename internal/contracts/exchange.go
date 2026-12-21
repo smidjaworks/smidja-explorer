@@ -103,8 +103,9 @@ type ExchangeStore interface {
 	// collection, a source, a batch with a label, a recorded origin, a
 	// duplicate answer, a look-alike answer; and the anchors the look-alike
 	// answers of those files name, so the import finds each anchor by its
-	// line. With in, only the files of that collection, and the anchors of
-	// their answers, in it or not.
+	// line. An answer about a face is not in the export and does not count
+	// (ADR 0081). With in, only the files of that collection, and the
+	// anchors of their answers, in it or not.
 	ExportIDs(ctx context.Context, in CollectionID) ([]FileID, error)
 	// ExportFiles reads the files in one read, in the order of ids; an
 	// unknown one is left out.
@@ -127,8 +128,8 @@ type ExchangeStore interface {
 	// owner's own description the same way, whichever is newer, with the
 	// time it was written; a turn
 	// where the file has none; a batch where the file is in none; each
-	// source, stored as PutSource stores it, is linked; an origin where none
-	// was recorded; each look-alike answer, an unknown anchor left out. The files are marked due for the merge. An unknown file
+	// source is linked, a post stored already as it is here, never written
+	// over; an origin where none was recorded; each look-alike answer, an unknown anchor left out. The files are marked due for the merge. An unknown file
 	// or tag, or a batch that is not stored, is left out.
 	ImportFiles(ctx context.Context, step StepID, files []ImportFile) (ImportCounts, error)
 }

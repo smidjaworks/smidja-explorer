@@ -19,7 +19,7 @@ func TestThePrunerRunsAfterTheStartAndStops(t *testing.T) {
 	lib.SetClock(func() time.Time { return time.Now().Add(-2 * pruneAfter) })
 	k, forgot := newBrowser(t, lib)
 	ids := putFiles(t, lib, filepath.Join(t.TempDir(), "old"), "a.png")
-	p := NewPruner(k)
+	p := NewPruner(k.Prune, k.Jobs.Line(api.JobPrune, ""))
 	p.First, p.Every = time.Millisecond, time.Hour
 	p.Start()
 	pass := testkit.WaitFor(t, testkit.Patience, "the first prune", func() (api.Activity, bool) {
@@ -41,7 +41,7 @@ func TestThePrunerRunsAfterTheStartAndStops(t *testing.T) {
 		t.Errorf("stored things dropped for %v, want %v", *forgot, ids)
 	}
 
-	never := NewPruner(k)
+	never := NewPruner(k.Prune, k.Jobs.Line(api.JobPrune, ""))
 	never.Stop() // without a start it does not wait
 	never.Start()
 }

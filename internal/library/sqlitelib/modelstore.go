@@ -113,7 +113,7 @@ func (l *Library) PutModel(ctx context.Context, m c.InstalledModel) error {
 	q := l.db.NewInsert().Model(&row).On("CONFLICT (id) DO UPDATE")
 	for _, col := range []string{
 		"role", "manifest", "installed_at", "state", "state_detail", "licence_sha256",
-		"licence_accepted", "bytes_done", "bytes_total", "crashes", "labels",
+		"licence_accepted", "bytes_done", "bytes_total", "crashes", "labels", "queued_at",
 	} {
 		q = q.Set("? = EXCLUDED.?", bun.Ident(col), bun.Ident(col))
 	}

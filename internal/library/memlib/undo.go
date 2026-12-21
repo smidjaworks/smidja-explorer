@@ -282,7 +282,7 @@ func (l *Library) turnStep(id c.StepID, from, to c.StepState, back bool) (c.Undo
 	}
 	res := plan.result()
 	if plan.conflict {
-		s.State, s.Reason = c.StepBlocked, c.UndoChanged
+		s.State, s.Reason, s.Undone = c.StepBlocked, c.UndoChanged, time.Time{}
 		res.State, res.Reason = c.StepBlocked, c.UndoChanged
 		return res, nil
 	}

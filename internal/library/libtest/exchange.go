@@ -21,6 +21,8 @@ var exchangeTests = map[string]func(*testing.T, Store){
 	"ImportNeverOverrides":                 testImportNeverOverrides,
 	"ImportIsOneStepOfManyChunks":          testImportIsOneStepOfManyChunks,
 	"OwnDescriptionsGoOutAndComeIn":        testOwnDescriptionsGoOutAndComeIn,
+	"AnAnswerAboutAFaceIsNotExported":      testAnAnswerAboutAFaceIsNotExported,
+	"ImportKeepsAStoredPost":               testImportKeepsAStoredPost,
 }
 
 // stateOfTag is a file's state of one tag; "" when it has no row.
@@ -338,5 +340,36 @@ func wantOwn(t *testing.T, l Store, what string, files []c.FileID, want []c.OwnC
 		if f.Own.Text != want[i].Text || !f.Own.At.Equal(want[i].At) {
 			t.Errorf("%s: file %d has %+v, want %+v", what, f.ID, f.Own, want[i])
 		}
+	}
+}
+
+// Nothing of faces goes into the export (ADR 0081), so a file whose only
+// work of the owner's is an answer about a face is not one of its files.
+func testAnAnswerAboutAFaceIsNotExported(t *testing.T, l Store) {
+	files := libFiles(t, l, 3)
+	no := c.TagFace{Tag: person(t, l, "Ganyu"), File: files[0], Box: faceRight, Answer: c.FaceNo}
+	testkit.Must(t, l.SetTagFace(ctx, 0, no))
+	testkit.Must(t, l.SetFaceMark(ctx, 0, notFace(files[0], faceLeft)))
+	testkit.Must(t, l.SetFacesHidden(ctx, 0, []c.FaceSpot{spot(files[1], faceLeft)}))
+	testkit.Must(t, l.SetFacesApart(ctx, 0, []c.FaceApart{{A: spot(files[1], faceRight), B: spot(files[2], faceLeft)}}))
+	ids, err := l.ExportIDs(ctx, 0)
+	testkit.Must(t, err)
+	testkit.Same(t, "exported", ids, []c.FileID{})
+}
+
+// A post the import names that is stored here is linked as it is here.
+func testImportKeepsAStoredPost(t *testing.T, l Store) {
+	files := libFiles(t, l, 1)
+	here := c.Source{Site: "pixiv", PostURL: "https://pixiv.net/1", Author: "mine"}
+	id, err := l.PutSource(ctx, here)
+	testkit.Must(t, err)
+	theirs := here
+	theirs.ID, theirs.Author = 99, "theirs"
+	_, err = l.ImportFiles(ctx, 0, []c.ImportFile{{File: files[0], Sources: []c.Source{theirs}}})
+	testkit.Must(t, err)
+	got, err := l.SourcesOf(ctx, files[0])
+	testkit.Must(t, err)
+	if len(got) != 1 || got[0].ID != id || got[0].Author != "mine" {
+		t.Errorf("the post after the import: %+v, want it as it was stored", got)
 	}
 }
