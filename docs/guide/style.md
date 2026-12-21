@@ -41,6 +41,7 @@ How the user guide is written, illustrated and kept in two languages. The guide'
 - **Marks**: numbered in the order the text names them, at most five, said in the caption ("1 The suggestions… 2 The steps…").
 - **Alt text**: what the picture shows, in a sentence.
 - **One set per language**: `docs/guide/img/en/`, `docs/guide/img/cs/`, the same file names, each with the app in that language; taken again by hand when a screen changes.
+- **A diagram** only where the text explains who calls whom (Writing an extension): drawn at the article's 680 px, in the Paper theme's colours, one SVG a language in `design/guide-diagrams/`, and shown as a PNG of it at twice the size.
 - PNG, no shadow or frame of its own: the Figure draws the frame.
 
 ## English and Czech in step

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 500" width="680" height="500">
+<title>How an extension works</title>
+<style>
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;font-size:13px;fill:#151515}
+.node{fill:#ffffff;stroke:#151515;stroke-width:1.3}
+.group{fill:#f2f2f2;stroke:#c4c4c4}
+.edge{fill:none;stroke:#151515;stroke-width:1.4}
+.edge.no{stroke:#8a5a00}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700}
+.s{fill:#5a5a5a}
+.m{font-family:"Geist Mono",ui-monospace,Consolas,monospace;font-size:12px}
+.n{font-size:12px;fill:#8a5a00}
+</style>
+<defs><marker id="to" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" fill="#151515"/></marker><marker id="back" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="0.5" refY="4" orient="auto"><path d="M9 0 L0 4 L9 8 z" fill="#151515"/></marker></defs>
+<rect width="680" height="500" fill="#ffffff"/>
+<rect x="10" y="10" width="660" height="280" rx="10" class="group"/>
+<text x="28" y="35" class="g" text-anchor="start">The app</text>
+<text x="652" y="35" class="s" text-anchor="end">draws, checks and keeps</text>
+<rect x="10" y="370" width="660" height="120" rx="10" class="group"/>
+<text x="28" y="475" class="g" text-anchor="start">Your extension</text>
+<text x="652" y="475" class="s" text-anchor="end">a program of its own, in any language</text>
+<rect x="30" y="50" width="170" height="66" rx="6" class="node"/>
+<text x="115" y="79" class="t" text-anchor="middle">Commands, events</text>
+<text x="115" y="98" class="s" text-anchor="middle">a menu, a new file</text>
+<rect x="220" y="50" width="170" height="66" rx="6" class="node"/>
+<text x="305" y="79" class="t" text-anchor="middle">Blocks</text>
+<text x="305" y="98" class="s" text-anchor="middle">drawn by the app</text>
+<rect x="410" y="50" width="170" height="66" rx="6" class="node"/>
+<text x="495" y="79" class="t" text-anchor="middle">Canvas</text>
+<text x="495" y="98" class="s" text-anchor="middle">your page, closed in</text>
+<rect x="30" y="200" width="550" height="66" rx="6" class="node"/>
+<text x="305" y="229" class="t" text-anchor="middle">The app checks every call</text>
+<text x="305" y="248" class="s" text-anchor="middle">permissions, the schema, size and time; each one is logged</text>
+<rect x="30" y="388" width="550" height="66" rx="6" class="node"/>
+<text x="305" y="417" class="t" text-anchor="middle">Your web server</text>
+<text x="305" y="436" class="s" text-anchor="middle">127.0.0.1, and the internet if it needs it</text>
+<path d="M115 116 V200" class="edge" marker-end="url(#to)"/>
+<path d="M115 266 V388" class="edge" marker-start="url(#back)" marker-end="url(#to)"/>
+<text x="125" y="162" class="l" text-anchor="start">starts a call</text>
+<text x="125" y="334" class="m" text-anchor="start">files.command</text>
+<path d="M305 116 V200" class="edge" marker-start="url(#back)" marker-end="url(#to)"/>
+<path d="M305 266 V388" class="edge" marker-start="url(#back)" marker-end="url(#to)"/>
+<text x="315" y="162" class="l" text-anchor="start">press, view</text>
+<text x="315" y="334" class="m" text-anchor="start">view, action</text>
+<path d="M495 116 V200" class="edge" marker-start="url(#back)" marker-end="url(#to)"/>
+<path d="M495 266 V388" class="edge" marker-start="url(#back)" marker-end="url(#to)"/>
+<text x="505" y="162" class="l" text-anchor="start">message, reply</text>
+<text x="505" y="334" class="m" text-anchor="start">canvas.call</text>
+<path d="M580 83 H620 V318" class="edge no" stroke-dasharray="6 4"/>
+<path d="M612 320 L628 336 M628 320 L612 336" class="edge no" style="stroke-width:2.4"/>
+<text x="620" y="355" class="n" text-anchor="middle">no way out</text>
+</svg>

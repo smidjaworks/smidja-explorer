@@ -4,13 +4,30 @@ title: Writing an extension
 chapter: Extensions
 lead: An extension is a folder with a manifest and a small web server in any language. How one is put together, what the app sends it and what it may answer, and how to check it before you add it.
 version: 0.1.0
-minutes: 6
-screens: [boards 190, 194]
+minutes: 7
+screens: [boards 190, 194, 261]
 ---
 
 # Writing an extension
 
 Your tool listens on this computer, and the app calls it over HTTP with JSON. No kit is needed and nothing is compiled into the app: a schema describes every message, and the app checks each one against it. The full description is the smidja extensions specification, its core and its explorer profile; this article is the short way in.
+
+## How it works
+
+Your tool is a program of its own, running beside the app. The app starts it, or calls one you run yourself. It's always the app that calls: it sends a request at the moments your manifest names, and your tool answers.
+
+![Everything goes through the app, in both directions. A canvas can't reach your web server on its own.](../img/en/extension-model.png)
+
+When your tool has something to show, there are two ways:
+
+```props
+Blocks: JSON that says what to show; the app draws it. Right for nearly everything.
+Canvas: A page of your own in a closed frame, for what blocks can't draw.
+```
+
+A canvas has no network, not even to your own tool. It sends the app a message, the app passes it on as `canvas.call`, and the answer comes back the same way. Whatever needs the internet, your tool fetches.
+
+Your tool itself isn't closed in: it can do whatever a program you start can. The permissions limit what the app gives it and does for it.
 
 ## The folder
 
