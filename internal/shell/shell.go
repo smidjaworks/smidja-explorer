@@ -104,9 +104,9 @@ type shell struct {
 	webDrop atomic.Pointer[app.WebPicture]
 	mcp     assistants // the MCP server and its local channel (ADR 0028)
 
+	host *app.WorkerHost
 	// core holds the services' parts and the background jobs, each
 	// registered with its runner (core.Runner), which starts and stops them.
-	host    *app.WorkerHost
 	core    *app.Core
 	own     *app.OwnProcesses
 	roles   *app.ModelRoles       // the models in their roles
@@ -540,9 +540,8 @@ func (sh *shell) useLifetime(plat contracts.Install, core *app.Core) {
 	}
 }
 
-// moveAutostart moves starting with Windows from smidja-explorer.exe, the program
-// file of the versions before the app's name, beside this one, to this
-// one, with its arguments (ADR 0064). The installer does the same; a
+// moveAutostart moves starting with Windows from reflib.exe, the program file
+// of the versions before the app's name, beside this one, to this one, with its arguments (ADR 0064). The installer does the same; a
 // portable copy unpacked over an earlier one has only this.
 func moveAutostart(plat contracts.Install) {
 	exe, err := os.Executable()

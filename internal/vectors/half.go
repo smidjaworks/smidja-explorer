@@ -3,6 +3,12 @@
 // tests, and Loader, a model's vectors held in memory on first use. The
 // SQLite store is in sqlitevec; the tests both must pass are in vectest.
 //
+// half.go is the stored form of a vector, neighbours.go of a neighbour list.
+// Memory is memory.go, with the cells, neighbour lists and groups of the
+// look-alikes in memlook.go and the tags' vectors in memtags.go. Loader is
+// loader.go; watch.go keeps what it holds in step with the writes of a
+// store. Each (each.go) is the loop shared out over the cores.
+//
 // A vector is stored at half precision (ADR 0017, 0031): each number as an
 // IEEE 754 binary16, two bytes, little endian. A half keeps 11 significant
 // bits, so a number between 6.1e-5 and 65504 in size comes back within one
@@ -10,8 +16,8 @@
 // most 0.00025 each.
 //
 // Find similar's exact scan over the vectors in memory is similar.go (ADR
-// 0047 §5). Each is a loop shared out over the cores, for the look-alike
-// build and the faces' neighbours. faces.go holds the faces of the pictures
+// 0047 §5). Each serves the look-alike build and the faces'
+// neighbours. faces.go holds the faces of the pictures
 // in memory and how a face's points are stored (ADR 0065 §5). sqlitevec is
 // also opened as textvectors.db for the descriptions' vectors (ADR 0027),
 // and keeps the faces' neighbour lists and groups of ADR 0070

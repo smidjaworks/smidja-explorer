@@ -7,7 +7,8 @@
 //
 // Rotated (rotated.go) turns the files of a log kept in several.
 //
-// Standard library only, besides dbcopy's names of the library's copies.
+// Beside the standard library it imports only what names files: dbcopy (the
+// library's copies) and platform/program, so the uninstaller needs no store.
 //
 // The kinds: the databases, every copy, the small files, the scratch files,
 // the logs, the extensions' logs and unpacked archives, and the files of

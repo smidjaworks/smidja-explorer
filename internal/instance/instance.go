@@ -1,7 +1,8 @@
 // Package instance names one copy of the app: the single-instance lock and
 // the local channel (the named pipe) are named after its data folder, so
-// smidja finds the app that keeps that folder (ADR 0028). Standard library
-// only, so smidja holds no database code.
+// smidja finds the app that keeps that folder (ADR 0028). Beside the
+// standard library it imports only contracts and platform/program, so smidja
+// holds no database code.
 //
 // It also holds the hello on the pipe (with the installer's quit); smidja's
 // commands and their request (commands.go), with SMIDJA_CALL, the call of

@@ -121,7 +121,6 @@ func (machine) SystemVersion() (contracts.SystemVersion, error) {
 	return contracts.SystemVersion{}, ErrNotImplemented
 }
 
-// Tell writes to stderr: there is no message box without a window system.
 // DisplayLanguage reads the locale the environment sets, as POSIX systems
 // name it ("cs_CZ.UTF-8" is cs-CZ); empty when none is set.
 func (machine) DisplayLanguage() string {
@@ -134,11 +133,13 @@ func (machine) DisplayLanguage() string {
 	return ""
 }
 
+// Tell writes to stderr: there is no message box without a window system.
 func (machine) Tell(title, text, link string) {
 	fmt.Fprintln(os.Stderr, title)
 	fmt.Fprintln(os.Stderr, text)
 	fmt.Fprintln(os.Stderr, link)
 }
+
 func (disk) Icon(context.Context, string, int) ([]byte, error) { return nil, contracts.ErrNoIcons }
 func (disk) Trash(context.Context, []string) error             { return ErrNotImplemented }
 func (disk) Restore(context.Context, string, time.Time) error  { return ErrNotImplemented }

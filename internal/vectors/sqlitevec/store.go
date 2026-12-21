@@ -2,6 +2,10 @@
 // (ADR 0027). The file holds only embeddings, at half precision, and can be
 // deleted: the app embeds again. It is opened and migrated through sqlitedb,
 // like library.db, but is not copied before its schema changes (ADR 0031).
+// store.go has the vectors, upkeep.go their reads by model and removal,
+// lookalike.go the cells, neighbour lists and groups, tagvectors.go the
+// tags' vectors, faces.go and facegroups.go the faces, their neighbours and
+// groups, replaced.go the migrations the baseline replaced.
 // layouts.go keeps the pictures' layouts (ADR 0077), of no model.
 package sqlitevec
 
