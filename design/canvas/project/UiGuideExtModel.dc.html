@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The guide: how an extension works</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1760px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-21, of board 260 and this section: "looks great do ahead". -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="A new first section in the guide's article Writing an extension, where board 260's button leads; the rest of the article stays as it is" style="display: flex">Proposed</x-import></div>
+<div style="flex: 0 0 1000px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The article Writing an extension with How it works first (D1, D2, D4)</span><div lang="en" style="width: 1000px; box-sizing: border-box; padding: 32px 40px 40px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; justify-content: center">
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="Extensions" title="Writing an extension" lead="An extension is a folder with a manifest and a small web server in any language. How one is put together, what the app sends it and what it may answer, and how to check it before you add it." meta="For version 0.1.0 · 7 minutes" style="display: block; width: 680px">{{bodyEn}}</x-import></div></div>
+<div style="flex: 0 0 1000px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. The same in Czech</span><div lang="cs" style="width: 1000px; box-sizing: border-box; padding: 32px 40px 40px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; justify-content: center">
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="Rozšíření" title="Psaní rozšíření" lead="Rozšíření je složka s manifestem a malým webovým serverem v libovolném jazyce. Jak se skládá, co mu aplikace posílá a co smí odpovědět, a jak ho zkontrolovat, než ho přidáte." meta="Pro verzi 0.1.0 · 7 minut" style="display: block; width: 680px">{{bodyCs}}</x-import></div></div>
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. A phone, 390 (D3)</span><div lang="en" style="width: 390px; box-sizing: border-box; padding: 24px 16px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; justify-content: center">
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="Extensions" title="Writing an extension" lead="An extension is a folder with a manifest and a small web server in any language. How one is put together, what the app sends it and what it may answer, and how to check it before you add it." meta="For version 0.1.0 · 7 minutes" style="display: block; width: 100%">{{bodyEn}}</x-import></div></div>
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1760}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper, R = window.React;
+const h = R.createElement;
+const el = (c, p, ...k) => (A && A[c] ? h(A[c], p, ...k) : null);
+const code = (t) => h('code', { key: t }, t);
+
+// The diagram at the article's own width, 680, so its words are read at their size. In the guide it is a PNG a
+// language, docs/guide/img/<language>/extension-model.png, like every picture there.
+const T = (x, y, t, o = {}) => h('text', { key: x + '-' + y, x, y, textAnchor: o.a || 'middle', fontSize: o.s || 13, fontWeight: o.w || 400, fontFamily: o.m ? "'Geist Mono', monospace" : 'inherit', fill: o.c || 'var(--text)' }, t);
+const box = (x, y, w, hh, title, sub) => h('g', { key: title }, h('rect', { x, y, width: w, height: hh, rx: 6, fill: 'var(--panel)', stroke: 'var(--text)', strokeWidth: 1.3 }),
+  T(x + w / 2, y + hh / 2 - 4, title, { s: 14, w: 600 }), T(x + w / 2, y + hh / 2 + 15, sub, { c: 'var(--mute)' }));
+const group = (y, hh, ty, title, sub) => h('g', { key: title }, h('rect', { x: 10, y, width: 660, height: hh, rx: 10, fill: 'var(--raised)', stroke: 'var(--line)' }),
+  T(28, ty, title, { a: 'start', s: 14, w: 700 }), T(652, ty, sub, { a: 'end', c: 'var(--mute)' }));
+const model = (w) => {
+  const id = 'arr-' + w.lang, xs = [115, 305, 495];
+  const line = (x, y1, y2, both) => h('path', { key: x + ':' + y1, d: `M${x} ${y1} V${y2}`, fill: 'none', stroke: 'var(--text)', strokeWidth: 1.4, markerEnd: `url(#${id})`, markerStart: both ? `url(#${id}-b)` : undefined });
+  return h('svg', { viewBox: '0 0 680 500', width: '100%', style: { display: 'block', background: 'var(--panel)' }, 'aria-hidden': true },
+    h('defs', null,
+      h('marker', { id, markerUnits: 'userSpaceOnUse', markerWidth: 9, markerHeight: 8, refX: 8.5, refY: 4, orient: 'auto' }, h('path', { d: 'M0 0 L9 4 L0 8 z', fill: 'var(--text)' })),
+      h('marker', { id: id + '-b', markerUnits: 'userSpaceOnUse', markerWidth: 9, markerHeight: 8, refX: 0.5, refY: 4, orient: 'auto' }, h('path', { d: 'M9 0 L0 4 L9 8 z', fill: 'var(--text)' }))),
+    group(10, 280, 35, w.app, w.appSub), group(370, 120, 475, w.ext, w.extSub),
+    box(30, 50, 170, 66, ...w.own), box(220, 50, 170, 66, ...w.blocks), box(410, 50, 170, 66, ...w.canvas),
+    box(30, 200, 550, 66, ...w.core), box(30, 388, 550, 66, ...w.server),
+    line(xs[0], 116, 200, false), line(xs[1], 116, 200, true), line(xs[2], 116, 200, true),
+    line(xs[0], 266, 388, true), line(xs[1], 266, 388, true), line(xs[2], 266, 388, true),
+    w.up.map((t, i) => T(xs[i] + 10, 162, t, { a: 'start' })),
+    w.hooks.map((t, i) => T(xs[i] + 10, 334, t, { a: 'start', s: 12, m: true })),
+    h('path', { key: 'no', d: 'M580 83 H620 V318', fill: 'none', stroke: 'var(--warn)', strokeWidth: 1.4, strokeDasharray: '6 4' }),
+    h('path', { key: 'x', d: 'M612 320 L628 336 M628 320 L612 336', fill: 'none', stroke: 'var(--warn)', strokeWidth: 2.4 }),
+    T(620, 355, w.no, { s: 12, c: 'var(--warn)' }));
+};
+const wordsEn = { lang: 'en', app: 'The app', appSub: 'draws, checks and keeps', ext: 'Your extension', extSub: 'a program of its own, in any language',
+  own: ['Commands, events', 'a menu, a new file'], blocks: ['Blocks', 'drawn by the app'], canvas: ['Canvas', 'your page, closed in'],
+  core: ['The app checks every call', 'permissions, the schema, size and time; each one is logged'], server: ['Your web server', '127.0.0.1, and the internet if it needs it'],
+  up: ['starts a call', 'press, view', 'message, reply'], hooks: ['files.command', 'view, action', 'canvas.call'], no: 'no way out' };
+const wordsCs = { lang: 'cs', app: 'Aplikace', appSub: 'kreslí, ověřuje a ukládá', ext: 'Vaše rozšíření', extSub: 'samostatný program v libovolném jazyce',
+  own: ['Příkazy, události', 'nabídka, nový soubor'], blocks: ['Bloky', 'kreslí je aplikace'], canvas: ['Canvas', 'vaše uzavřená stránka'],
+  core: ['Aplikace ověří každé volání', 'oprávnění, schéma, velikost a čas; každé se zapíše'], server: ['Váš webový server', '127.0.0.1, a internet, když ho potřebuje'],
+  up: ['spustí volání', 'stisk, pohled', 'zpráva, odpověď'], hooks: ['files.command', 'view, action', 'canvas.call'], no: 'tudy ne' };
+const p = (k, ...c) => h('p', { key: k }, ...c);
+const body = (t) => h(R.Fragment, null,
+  p('i', t.intro), h('h2', { key: 'h' }, t.how), p('a', t.a),
+  el('Figure', { key: 'f', caption: t.caption, alt: t.alt }, model(t.words)),
+  p('b', t.b), el('PropertyList', { key: 'l', items: t.kinds }),
+  p('c', ...t.c), p('d', t.d), h('h2', { key: 'n' }, t.next), p('e', { en: '…', cs: '…' }[t.words.lang]));
+const bodyEn = body({ words: wordsEn, how: 'How it works', next: 'The folder',
+  intro: 'Your tool listens on this computer, and the app calls it over HTTP with JSON. No kit is needed and nothing is compiled into the app: a schema describes every message, and the app checks each one against it. The full description is the smidja extensions specification, its core and its explorer profile; this article is the short way in.',
+  a: 'Your tool is a program of its own, running beside the app. The app starts it, or calls one you run yourself. It\'s always the app that calls: it sends a request at the moments your manifest names, and your tool answers.',
+  caption: 'Everything goes through the app, in both directions. A canvas can\'t reach your web server on its own.',
+  alt: 'The app above, your extension below. Commands and events, blocks and a canvas each go to the app\'s checks, and only from there to your web server; the canvas\'s own way out is crossed out.',
+  b: 'When your tool has something to show, there are two ways:',
+  kinds: [{ label: 'Blocks', value: 'JSON that says what to show; the app draws it. Right for nearly everything.' }, { label: 'Canvas', value: 'A page of your own in a closed frame, for what blocks can\'t draw.' }],
+  c: ['A canvas has no network, not even to your own tool. It sends the app a message, the app passes it on as ', code('canvas.call'), ', and the answer comes back the same way. Whatever needs the internet, your tool fetches.'],
+  d: 'Your tool itself isn\'t closed in: it can do whatever a program you start can. The permissions limit what the app gives it and does for it.' });
+const bodyCs = body({ words: wordsCs, how: 'Jak to funguje', next: 'Složka',
+  intro: 'Váš nástroj naslouchá v tomto počítači a aplikace ho volá přes HTTP s JSON. Nepotřebujete žádnou sadu nástrojů a nic se do aplikace nepřekládá: každou zprávu popisuje schéma a aplikace podle něj každou ověří. Úplný popis je specifikace smidja extensions, její jádro a profil pro explorer; tento článek je krátká cesta dovnitř.',
+  a: 'Váš nástroj je samostatný program, který běží vedle aplikace. Aplikace ho spustí, nebo volá ten, který spouštíte sami. Volá vždycky aplikace: ve chvílích, které uvádí váš manifest, pošle požadavek a váš nástroj odpoví.',
+  caption: 'Všechno jde přes aplikaci, tam i zpátky. Canvas se k vašemu webovému serveru sám nedostane.',
+  alt: 'Nahoře aplikace, dole vaše rozšíření. Příkazy a události, bloky i canvas jdou ke kontrole v aplikaci a teprve odtud k vašemu webovému serveru; vlastní cesta canvasu ven je přeškrtnutá.',
+  b: 'Když má váš nástroj co ukázat, jsou dvě cesty:',
+  kinds: [{ label: 'Bloky', value: 'JSON, který říká, co ukázat; vykreslí ho aplikace. Hodí se skoro na všechno.' }, { label: 'Canvas', value: 'Vaše vlastní stránka v uzavřeném rámu, pro to, co bloky nakreslit neumějí.' }],
+  c: ['Canvas nemá přístup k síti, ani k vašemu vlastnímu nástroji. Pošle aplikaci zprávu, ta ji předá jako ', code('canvas.call'), ' a odpověď se vrátí stejnou cestou. Co je potřeba z internetu, stáhne váš nástroj.'],
+  d: 'Samotný nástroj uzavřený není: může všechno, co kterýkoli program, který spustíte. Oprávnění omezují, co mu aplikace dá a co pro něj udělá.' });
+const decide = [
+  { n: 'D1', text: 'Where in the article?', rec: 'the first section, before The folder: who calls whom explains why there is a manifest, a port and a key.' },
+  { n: 'D2', text: 'The specification\'s diagram, or a new one?', rec: 'a new one at the article\'s width: the specification\'s is 1,280 wide and its words would be about 6 px here. This one keeps the claim and leaves out the paths and the data store.' },
+  { n: 'D3', text: 'On a phone?', rec: 'the picture shrinks with the column, as every picture in the guide does, and its words get small; the text under it says the same.' },
+  { n: 'D4', text: 'How much about the canvas?', rec: 'what it is and that it can\'t reach the tool itself. How to write one stays in the specification.' },
+];
+return { bodyEn, bodyCs, decide };
+}
+}
+</script>
+</body>
+</html>
