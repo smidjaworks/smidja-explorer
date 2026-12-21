@@ -80,7 +80,8 @@ func (l *SentList) Since(since time.Time) []api.SentRequest {
 	if l == nil || l.store == nil {
 		return []api.SentRequest{}
 	}
-	list, _ := setting.Read[[]api.SentRequest](context.Background(), l.store, keySent)
+	list, err := setting.Read[[]api.SentRequest](context.Background(), l.store, keySent)
+	LogError("the sent list", err)
 	return slices.DeleteFunc(append([]api.SentRequest{}, list...), func(r api.SentRequest) bool {
 		return r.AtMs < since.UnixMilli()
 	})

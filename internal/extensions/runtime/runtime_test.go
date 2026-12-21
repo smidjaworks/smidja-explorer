@@ -225,7 +225,7 @@ func TestRequires(t *testing.T) {
 			t.Errorf("%s within %s = %v, %v", c.version, c.requires, ok, low)
 		}
 	}
-	for _, bad := range []string{"18", ">=", ">=1..2", ">=v18", "~18", ">=+1"} {
+	for _, bad := range []string{"18", ">=", ">=1..2", ">=v18", "~18", ">=+1", ">=-0", ">=1.-0"} {
 		if _, err := ParseRequires(bad); !errors.Is(err, ErrBadRequires) {
 			t.Errorf("%q read", bad)
 		}

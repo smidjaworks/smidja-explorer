@@ -22,7 +22,7 @@ func parseVersion(s string) (version, bool) {
 	}
 	for i, p := range parts {
 		n, err := strconv.Atoi(p)
-		if err != nil || n < 0 || p == "" || (len(p) > 1 && p[0] == '0') {
+		if err != nil || p[0] == '-' || p[0] == '+' || (len(p) > 1 && p[0] == '0') {
 			return v, false
 		}
 		v[i] = n
