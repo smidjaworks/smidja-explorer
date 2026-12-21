@@ -1,6 +1,7 @@
 package notices
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -59,5 +60,31 @@ func TestDetect(t *testing.T) {
 		if got := detect(text); got != want {
 			t.Errorf("%q: got %s, want %s", text, got, want)
 		}
+	}
+}
+
+// A module's folder with a licence of its own is listed once beside the
+// module, also when the compiled package lies deeper; one without is not.
+func TestNestedLicencesAreFound(t *testing.T) {
+	root := t.TempDir()
+	pkg := filepath.Join(root, "internal", "taken", "pkg")
+	if err := os.MkdirAll(pkg, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{root, filepath.Dir(pkg)} {
+		if err := os.WriteFile(filepath.Join(dir, "LICENSE"), []byte("text"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	found := map[string]Module{}
+	mod := Module{Path: "example.com/mod", Version: "v1.0.0", Dir: root}
+	for _, dir := range []string{root, pkg} {
+		if err := addNested(found, mod, dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := Module{Path: "example.com/mod/internal/taken", Version: "v1.0.0", Dir: filepath.Dir(pkg)}
+	if len(found) != 1 || found[want.Path] != want {
+		t.Errorf("got %v, want only %v", found, want)
 	}
 }
