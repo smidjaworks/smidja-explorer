@@ -132,9 +132,12 @@ describe("a video in the viewer", () => {
 
   it("has its bar over the picture as full screen opens, until all is still, and after a key", async () => {
     const { v } = await opened();
+    vi.useFakeTimers();
     act(() => v.setFullScreen(true));
     expect(document.querySelector(".viewer__overlay-player .ap-player--floating")).toBeTruthy();
-    await act(() => new Promise((r) => setTimeout(r, 2100)));
+    act(() => {
+      vi.advanceTimersByTime(2100);
+    });
     expect(document.querySelector(".ap-player")).toBeNull();
     key(" ");
     expect(document.querySelector(".viewer__overlay-player .ap-player--floating")).toBeTruthy();

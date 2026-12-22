@@ -21,6 +21,7 @@ var watched = c.WithActor(context.Background(), c.Actor{By: c.ByWatch, Action: "
 // A change seen outside the app is one entry of its own kind, by Outside
 // the app, saying how it was seen; it is counted apart in the summary.
 func TestAChangeSeenOutsideIsAnEntryOfItsOwn(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.log.Outside(watched, []c.Seen{
 		{Op: c.SeenAppeared, Path: r.at("new.png"), Size: 4},
@@ -57,6 +58,7 @@ func TestAChangeSeenOutsideIsAnEntryOfItsOwn(t *testing.T) {
 // recorded again when a listing finds it; one made by another program
 // is, once. The app's own stays its own only for a while.
 func TestTheAppsOwnChangeIsNotSeenAsOutside(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	for _, name := range []string{"a.png", "c.png"} { // made by another program: not through the log
 		n, err := r.fake.CreateNew(ctx, r.at(name))
@@ -87,6 +89,7 @@ func TestTheAppsOwnChangeIsNotSeenAsOutside(t *testing.T) {
 // changes made outside the app when a watch's listing finds them (review
 // 2026-12-04, D29); a picture another program put beside them is.
 func TestASidecarTheAppWroteIsNotSeenAsOutside(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.put(t, "a.png", "p")
 	lib := memlib.New()

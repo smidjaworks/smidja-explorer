@@ -49,6 +49,7 @@ func all(t *testing.T, lg *Log, q Query) []Entry {
 }
 
 func TestEntriesJoinBeginAndEndAcrossRotations(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	history(t, r, 40)
 	if _, err := os.Stat(filepath.Join(r.dir, nameOf(3))); err != nil {
@@ -73,6 +74,7 @@ func TestEntriesJoinBeginAndEndAcrossRotations(t *testing.T) {
 }
 
 func TestEntriesFilter(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	start := r.clock.now()
 	history(t, r, 30)
@@ -109,6 +111,7 @@ func TestEntriesFilter(t *testing.T) {
 }
 
 func TestAPartialLastLineAndAnUnfinishedChange(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	testkit.Must(t, r.files.MakeDir(ctx, r.at("x")))
 	f, err := os.OpenFile(filepath.Join(r.dir, FileName), os.O_WRONLY|os.O_APPEND, 0)
@@ -128,6 +131,7 @@ func TestAPartialLastLineAndAnUnfinishedChange(t *testing.T) {
 // Lines written before an end line named its begin line are joined by
 // what they name.
 func TestEndsWithoutTheirBeginsSeqAreJoined(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	text := strings.Join([]string{
 		`{"t":1,"seq":1,"phase":"begin","op":"mkdir","path":"C:\\a","by":"x"}`,
@@ -143,6 +147,7 @@ func TestEndsWithoutTheirBeginsSeqAreJoined(t *testing.T) {
 }
 
 func TestSummaryCountsADay(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	start := r.clock.now()
 	r.levels = Levels{Reads: ReadsCounted}
@@ -168,6 +173,7 @@ func TestSummaryCountsADay(t *testing.T) {
 // A summary of several days counts each entry of them once, read across
 // the files the log rotated into, and none outside them.
 func TestSummaryCountsARangeOfDaysAcrossRotations(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.log.limit = 2000
 	start := r.clock.now()
@@ -202,6 +208,7 @@ func TestSummaryCountsARangeOfDaysAcrossRotations(t *testing.T) {
 // A reader that reads while the log rotates neither fails nor holds a
 // change back, and never sees an entry twice.
 func TestReadingWhileTheLogRotates(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.log.limit = 1000
 	var wg sync.WaitGroup

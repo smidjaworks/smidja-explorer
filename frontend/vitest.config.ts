@@ -4,6 +4,7 @@
 
 import { defineConfig } from "vitest/config";
 import preact from "@preact/preset-vite";
+import { testBundles } from "./scripts/testbundles.mjs";
 
 // One time zone for every run, set before the workers start so they all
 // share it: one whose clocks change, so the days are tested across a change
@@ -86,13 +87,19 @@ const noDom = [
   "src/workertone.test.ts",
 ];
 
+// happy-dom and the testing library, each as one file: read from their many small files they were
+// the largest part of what a test file costs, since every one loads them again.
+const bundles = await testBundles();
+
 export default defineConfig({
+  resolve: { alias: { "@testing-library/preact": bundles.library } },
   plugins: [preact()],
   // i18n/guidewords.test.ts reads the guide's articles as text (?raw) from docs/guide, above this folder:
   // a file read so must lie inside what the server may serve.
   server: { fs: { allow: [".."] } },
   test: {
-    environment: "happy-dom",
+    environment: "./src/test/dom.ts",
+    environmentOptions: { happyDomFrom: bundles.dom },
     setupFiles: ["src/test/setup.ts"],
     // Each test file runs in a worker thread, not a child process. With forks
     // the main process starts one node.exe per file, and on Windows that spawn

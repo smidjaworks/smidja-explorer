@@ -64,6 +64,7 @@ var notOurs = []string{
 }
 
 func TestDataFilesTakesOnlyTheAppsByName(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	put(t, dir, ownData...)
 	put(t, dir, notOurs...)
@@ -79,6 +80,7 @@ func TestDataFilesTakesOnlyTheAppsByName(t *testing.T) {
 }
 
 func TestRemoveKeepsWhatIsNotOurs(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	put(t, dir, ownData...)
 	put(t, dir, notOurs...)
@@ -102,6 +104,7 @@ func TestRemoveKeepsWhatIsNotOurs(t *testing.T) {
 }
 
 func TestRemoveTakesTheFolderLeftEmpty(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "reflib")
 	put(t, dir, ownData...)
 	if got := Remove(DataFiles(dir)); len(got.Left) != 0 {
@@ -116,6 +119,7 @@ func TestRemoveTakesTheFolderLeftEmpty(t *testing.T) {
 // the write probe; a file of the owner's in a folder of the app's stays,
 // and so does that folder.
 func TestModelFilesTakesOnlyTheKnownFiles(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	known, err := models.KnownFiles(root)
 	if err != nil {
@@ -148,6 +152,7 @@ func TestModelFilesTakesOnlyTheKnownFiles(t *testing.T) {
 }
 
 func TestDefaultFilesIsTheBootstrapAndLanguage(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	put(t, dir, "data-folder.json", "language.json", "library.db")
 	if got := rels(t, DefaultFiles(dir)); !slices.Equal(got, []string{"data-folder.json", "language.json"}) {
@@ -156,6 +161,7 @@ func TestDefaultFilesIsTheBootstrapAndLanguage(t *testing.T) {
 }
 
 func TestMissingFolderFindsNothing(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "gone")
 	if f := DataFiles(dir); len(f.Files) != 0 || f.Bytes != 0 {
 		t.Fatalf("found %+v", f)

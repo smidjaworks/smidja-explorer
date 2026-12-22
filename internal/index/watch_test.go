@@ -46,6 +46,7 @@ func next(t *testing.T, got chan Refresh) Refresh {
 
 // The watches over the fake platform run on the clock of a bubble\n(testing/synctest): the settle times take no wall time.
 func TestWatchGathersChangesIntoOneBatch(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		root := filepath.FromSlash("/lib")
 		plat, got, _ := started(t, root)
@@ -71,6 +72,7 @@ func TestWatchGathersChangesIntoOneBatch(t *testing.T) {
 }
 
 func TestWatchHandsOnChangesThatKeepComing(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		root := filepath.FromSlash("/lib")
 		plat, got, _ := started(t, root)
@@ -93,6 +95,7 @@ func TestWatchHandsOnChangesThatKeepComing(t *testing.T) {
 }
 
 func TestWatchEndsWithTheLastBatch(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		root := filepath.FromSlash("/lib")
 		plat, got, w := started(t, root)
@@ -108,6 +111,7 @@ func TestWatchEndsWithTheLastBatch(t *testing.T) {
 }
 
 func TestStartWatchWhereThereIsNone(t *testing.T) {
+	t.Parallel()
 	plat := platformtest.NewFake()
 	plat.WatchErr = c.ErrWatchNotSupported
 	if _, err := StartWatch(bg, plat, "/lib", true, settle, func(Refresh) {}); !errors.Is(err, c.ErrWatchNotSupported) {
@@ -116,6 +120,7 @@ func TestStartWatchWhereThereIsNone(t *testing.T) {
 }
 
 func TestRefreshListsWhatChanged(t *testing.T) {
+	t.Parallel()
 	ctx := bg
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a", "one.png"), "1")
@@ -175,6 +180,7 @@ func mustStat(t *testing.T, path string) os.FileInfo {
 // D29); a picture beside it does both. The sidecar keeps its row, which
 // the grid shows when asked.
 func TestASidecarWrittenMakesNoFolderDue(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "1")
 	lib := memlib.New()

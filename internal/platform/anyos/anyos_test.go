@@ -35,10 +35,11 @@ func (q *quitAfter) Err() error {
 	return nil
 }
 
-// A quit while a large folder is read stops the listing between chunks.
+// A quit while a large folder is read stops the listing between chunks: one
+// entry more than a chunk is folder enough.
 func TestListStopsBetweenChunksWhenCancelled(t *testing.T) {
 	dir := t.TempDir()
-	for i := range 3 * listChunk {
+	for i := range listChunk + 1 {
 		if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("f%04d", i)), nil, 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -48,8 +49,8 @@ func TestListStopsBetweenChunksWhenCancelled(t *testing.T) {
 		t.Errorf("list: %d entries, %v; want none and context.Canceled", len(entries), err)
 	}
 	all, err := onDisk.List(context.Background(), dir)
-	if err != nil || len(all) != 3*listChunk {
-		t.Errorf("list: %d entries, %v; want %d", len(all), err, 3*listChunk)
+	if err != nil || len(all) != listChunk+1 {
+		t.Errorf("list: %d entries, %v; want %d", len(all), err, listChunk+1)
 	}
 }
 

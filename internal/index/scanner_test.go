@@ -53,6 +53,7 @@ func asLibrary(t *testing.T, lib c.FileStore, path string) {
 }
 
 func TestScanDir(t *testing.T) {
+	t.Parallel()
 	ctx := bg
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "aa")
@@ -107,6 +108,7 @@ func TestScanDir(t *testing.T) {
 }
 
 func TestScanDirMarksGoneSubfolders(t *testing.T) {
+	t.Parallel()
 	ctx := bg
 	root := t.TempDir()
 	write(t, filepath.Join(root, "sub", "deep.jpg"), "d")
@@ -157,6 +159,7 @@ func TestScanDirMarksGoneSubfolders(t *testing.T) {
 // mark, a walk goes into a hidden folder only while the scanner shows them,
 // and walking again with the switch off marks nothing missing.
 func TestHiddenIsMarkedNotMissing(t *testing.T) {
+	t.Parallel()
 	ctx := bg
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "a")
@@ -201,6 +204,7 @@ func TestHiddenIsMarkedNotMissing(t *testing.T) {
 // A format the app learns to read: its files were stored as other, and the
 // next listing makes them images though nothing on disk changed.
 func TestAnUnchangedFileTakesItsNewKind(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write(t, filepath.Join(root, "board.pur"), "board")
 	lib := memlib.New()
@@ -231,6 +235,7 @@ func TestAnUnchangedFileTakesItsNewKind(t *testing.T) {
 // A folder whose path is longer than Windows' old limit of 260 characters
 // is listed and walked like any other.
 func TestScanALongPath(t *testing.T) {
+	t.Parallel()
 	ctx := bg
 	root := t.TempDir()
 	deep := root
@@ -256,6 +261,7 @@ func TestScanALongPath(t *testing.T) {
 }
 
 func TestWalkCountsTheFilesItAdds(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "a")
 	write(t, filepath.Join(root, "sub", "b.png"), "b")

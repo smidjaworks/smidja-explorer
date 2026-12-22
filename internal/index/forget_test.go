@@ -17,6 +17,7 @@ import (
 // gone now, one marked missing before, and those below a subfolder gone;
 // each is told as forgotten, and none is left missing.
 func TestAFolderOutsideTheLibraryForgetsGoneFiles(t *testing.T) {
+	t.Parallel()
 	eachStore(t, func(t *testing.T, lib identityStore) {
 		ctx := bg
 		root := t.TempDir()
@@ -52,6 +53,7 @@ func TestAFolderOutsideTheLibraryForgetsGoneFiles(t *testing.T) {
 // A library folder keeps marking its gone files missing, and tells them
 // as gone.
 func TestALibraryFolderKeepsGoneFilesMissing(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write(t, filepath.Join(root, "go.png"), "x")
 	s, got := seenScanner(t, root)
@@ -71,6 +73,7 @@ func TestALibraryFolderKeepsGoneFilesMissing(t *testing.T) {
 // marked missing, while a gone subfolder outside the library is
 // forgotten (review 2026-12-11).
 func TestABrowsedParentNeverForgetsALibraryFolder(t *testing.T) {
+	t.Parallel()
 	eachStore(t, func(t *testing.T, lib identityStore) {
 		ctx := bg
 		parent := t.TempDir()
@@ -108,6 +111,7 @@ func TestABrowsedParentNeverForgetsALibraryFolder(t *testing.T) {
 // An excluded folder inside a library never forgets its gone files: they
 // are marked missing, as in the library folder around it.
 func TestAnExcludedFolderInALibraryKeepsGoneFiles(t *testing.T) {
+	t.Parallel()
 	eachStore(t, func(t *testing.T, lib identityStore) {
 		ctx := bg
 		root := t.TempDir()
