@@ -59,4 +59,6 @@ The project is [MIT](LICENSE). By contributing you agree that your change is rel
 
 ## Reporting a problem
 
+A security problem is reported privately: [SECURITY.md](SECURITY.md). For anything else:
+
 Say what you did, what you expected and what happened, with the commit you built from and, for a crash, the log. A folder or file that reproduces it helps most. Do not attach images you would not want others to see.
