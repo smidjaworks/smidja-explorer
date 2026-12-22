@@ -76,6 +76,7 @@ type CatalogueEntry struct {
 	Dim        int                          `json:"dim,omitempty"`
 	LogitScale float64                      `json:"logit_scale,omitempty"`
 	LogitBias  float64                      `json:"logit_bias,omitempty"`
+	ReadyRules []ReadyRule                  `json:"ready_rules,omitempty"` // an embedder's, for tags it scores well untaught (ADR 0085)
 	Vocabulary VocabularySpec               `json:"vocabulary"`
 	Trust      float64                      `json:"trust,omitempty"`
 	When       *When                        `json:"when,omitempty"` // the default condition of a conditional role
@@ -276,7 +277,7 @@ func (e CatalogueEntry) Valid() error {
 	case len(e.Files) == 0 || len(e.Licences) == 0:
 		return fmt.Errorf("%s: no files or no licence", e.ID)
 	}
-	for _, check := range []func() error{e.filesValid, e.rolesValid, e.describedValid} {
+	for _, check := range []func() error{e.filesValid, e.rolesValid, e.describedValid, e.readyValid} {
 		if err := check(); err != nil {
 			return fmt.Errorf("%s: %w", e.ID, err)
 		}

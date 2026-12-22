@@ -16,6 +16,13 @@ func addScaled(sum []float64, v []float32, f float64) {
 	}
 }
 
+// addScaled32 adds f times v to sum, in place.
+func addScaled32(sum, v []float32, f float32) {
+	for i, x := range v {
+		sum[i] += f * x
+	}
+}
+
 // sumOf is the sum of vectors of length dim.
 func sumOf(vecs [][]float32, dim int) []float64 {
 	sum := make([]float64, dim)

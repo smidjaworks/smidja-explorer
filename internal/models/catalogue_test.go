@@ -3,6 +3,8 @@ package models
 import (
 	"slices"
 	"testing"
+
+	c "reflib/internal/contracts"
 )
 
 func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
@@ -107,5 +109,23 @@ func TestAnEntryOffAnAllowedHostIsDropped(t *testing.T) {
 	e.Files[0].URL = "https://example.com/model.onnx"
 	if e.Valid() == nil {
 		t.Fatal("an address off the allowed hosts passed")
+	}
+}
+
+// A ready-made rule that cannot score makes its entry not whole.
+func TestAReadyRuleIsWhole(t *testing.T) {
+	t.Parallel()
+	whole := ReadyRule{Kind: c.TagMedium, Name: "photo", Phrases: []string{"a photo"}, Slope: 30}
+	if err := (CatalogueEntry{ReadyRules: []ReadyRule{whole}}).readyValid(); err != nil {
+		t.Error(err)
+	}
+	for name, broken := range map[string]ReadyRule{
+		"no phrase":   {Kind: whole.Kind, Name: whole.Name, Slope: 30},
+		"a blank one": {Kind: whole.Kind, Name: whole.Name, Slope: 30, Phrases: []string{"a photo", " "}},
+		"no slope":    {Kind: whole.Kind, Name: whole.Name, Phrases: whole.Phrases},
+	} {
+		if (CatalogueEntry{ReadyRules: []ReadyRule{broken}}).readyValid() == nil {
+			t.Errorf("%s is taken", name)
+		}
 	}
 }

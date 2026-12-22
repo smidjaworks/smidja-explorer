@@ -32,6 +32,14 @@ The UX review's findings not yet built (its report was a scratch file; each item
 - The tags from descriptions are scored by the owner's answers from 50 (board 134, [0036](adr/0036-tags-with-a-description-matched-on-demand.md)); to see with the real text model whether a tenth more answers is the right moment to fit again, and whether the floor of 0.3 should follow the fit.
 - Later: find similar by the descriptions' vectors as well as the images', either or both joined ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §4).
 
+### Tags put on by a rule, and photo or illustration untaught
+
+Built below the window: [0085](adr/0085-scoring-methods-and-tags-put-on-by-a-rule.md): several phrases a tag, ready-made rules in the catalogue, the table of scoring methods, and the owner's rules that put a tag on by a percentage. Open:
+
+1. The board of the rules (the tag, the percentage from 95, a count and samples before one is switched on, its runs and taking one back, the mark of a tag a rule put on), then the service and the screen. Until then no rule can be made.
+2. Ready-made rules for photo and illustration that hold against the other five media: pictures of renders and screenshots, the base model and a calibration measured in the media's softmax ("AI-generated" takes 82 of 100 photos by today's phrases). The work is in `../smidja-explorer-research`, `medium/`.
+3. Choosing another medium by hand where a rule put one on: the rule's should go.
+
 ### Recognising a person by face
 
 Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 and 159; the Faces view, named People, and the groups of unnamed faces, [0070](adr/0070-the-faces-view-and-groups-of-unnamed-faces.md), boards 151, 163 and 212 to 214 (canvas page Tags and review: Not a face on many faces and the row Marked not a face, Yes and Not side by side with Y and R in the viewer, a person with Recognise by face off). Open:

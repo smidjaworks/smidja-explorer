@@ -39,8 +39,10 @@ const mergeCountEvery = time.Second
 const settingMergeRules = "merge.rules"
 
 // mergeStores are the stores the merge reads and writes: what is due,
-// its inputs and results, and the vocabulary.
+// its inputs and results, the vocabulary, and the owner's rules that put
+// tags on.
 type mergeStores interface {
+	c.AutoTagStore
 	c.FileLookup
 	c.TagStore
 	vocabularyStores
@@ -125,6 +127,7 @@ func (m *Merge) checkRules(ctx context.Context) error {
 // pass merges the files due, a chunk at a time, while the work may run.
 func (m *Merge) pass(ctx context.Context) error {
 	var told mergeTold
+	began := time.Now() // the run its automatic tags are of
 	due := m.lineStarts(ctx)
 	defer func() {
 		if ctx.Err() == nil {
@@ -132,7 +135,7 @@ func (m *Merge) pass(ctx context.Context) error {
 		}
 	}()
 	for turn(ctx, m.Held) {
-		n, changed, err := m.chunk(ctx)
+		n, changed, err := m.chunk(ctx, began)
 		if err != nil || n == 0 {
 			return err
 		}
@@ -166,7 +169,7 @@ func (m *Merge) tell(told *mergeTold) {
 
 // chunk merges up to mergeChunk files due; it returns how many and those
 // whose suggestions or items changed.
-func (m *Merge) chunk(ctx context.Context) (int, []c.FileID, error) {
+func (m *Merge) chunk(ctx context.Context, began time.Time) (int, []c.FileID, error) {
 	tickets, err := m.lib.MergeDue(ctx, mergeChunk)
 	if err != nil || len(tickets) == 0 {
 		return 0, nil, err
@@ -191,11 +194,33 @@ func (m *Merge) chunk(ctx context.Context) (int, []c.FileID, error) {
 		}
 		out = append(out, c.MergeOutput{File: t.File, Mark: t.Mark, Result: merge.Merge(in, v, rules)})
 	}
+	tagged, err := m.autoTag(ctx, began, inputs, v, rules)
+	if err != nil {
+		return len(tickets), nil, err
+	}
 	changed, err := m.save(ctx, files, out)
 	if err == nil {
 		m.tellLeftovers(ctx, byFile, out, changed)
 	}
-	return len(tickets), changed, err
+	return len(tickets), append(changed, tagged...), err
+}
+
+// autoTag carries out the owner's rules on the files (ADR 0085), before
+// their merges are saved: it marks each file it tags due again, so the next
+// chunk takes away what the merge says of it now. It returns those files.
+func (m *Merge) autoTag(ctx context.Context, began time.Time, inputs []c.MergeInput, v *merge.Vocabulary, rules merge.Rules) ([]c.FileID, error) {
+	auto, err := m.lib.AutoRules(ctx)
+	if err != nil || len(auto) == 0 {
+		return nil, err
+	}
+	var put []c.TagAssignment
+	for _, in := range inputs {
+		put = append(put, merge.Automatic(in, v, rules, auto)...)
+	}
+	if len(put) == 0 {
+		return nil, nil
+	}
+	return m.lib.AutoTag(ctx, began, put)
 }
 
 // tellLeftovers tells Leftovers of the changed files with a new name not

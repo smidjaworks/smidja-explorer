@@ -72,7 +72,7 @@ func (k *Comparison) answers(ctx context.Context, sample []c.FileID, v *merge.Vo
 		}
 		for _, a := range rows {
 			tag, ok := v.Tag(a.Tag)
-			if ok && (a.State == c.TagConfirmed || a.State == c.TagRejected) {
+			if ok && !c.RuleMade(a) && (a.State == c.TagConfirmed || a.State == c.TagRejected) {
 				out[f] = append(out[f], tagcompare.Answer{Tag: a.Tag, Type: tag.Type, Confirmed: a.State == c.TagConfirmed})
 			}
 		}

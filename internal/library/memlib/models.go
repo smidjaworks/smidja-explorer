@@ -48,6 +48,8 @@ type phase4 struct {
 	census     map[string]int
 	lookalikes map[c.LookalikePair]bool
 	classDue   classDue
+	autoRules  map[c.TagID]c.AutoRule
+	autoTagged map[fileTag]time.Time // the run that tagged the file
 }
 
 func newPhase4() phase4 {
@@ -56,6 +58,7 @@ func newPhase4() phase4 {
 		roleRules: map[roleKey]c.RoleMode{}, scores: map[scoreKey]float32{},
 		rules: map[ruleKey]c.ClassifierRule{}, census: map[string]int{},
 		lookalikes: map[c.LookalikePair]bool{}, classDue: newClassDue(),
+		autoRules: map[c.TagID]c.AutoRule{}, autoTagged: map[fileTag]time.Time{},
 	}
 }
 
@@ -84,6 +87,7 @@ func (l *Library) seedMedia() {
 func (l *Library) dropPhase4File(id c.FileID) {
 	maps.DeleteFunc(l.scores, func(k scoreKey, _ float32) bool { return k.file == id })
 	maps.DeleteFunc(l.lookalikes, func(p c.LookalikePair, _ bool) bool { return p.File == id || p.Anchor == id })
+	maps.DeleteFunc(l.autoTagged, func(k fileTag, _ time.Time) bool { return k.file == id })
 }
 
 // dropPhase4Tag does what the foreign keys do when a tag goes. The lock is
@@ -92,6 +96,8 @@ func (l *Library) dropPhase4Tag(tag c.TagID) {
 	maps.DeleteFunc(l.scores, func(k scoreKey, _ float32) bool { return k.tag == tag })
 	maps.DeleteFunc(l.rules, func(k ruleKey, _ c.ClassifierRule) bool { return k.tag == tag })
 	l.classDue.forget(tag)
+	delete(l.autoRules, tag)
+	maps.DeleteFunc(l.autoTagged, func(k fileTag, _ time.Time) bool { return k.tag == tag })
 }
 
 // dropRoleRules does what the foreign keys do when a folder goes. The lock

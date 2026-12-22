@@ -9,6 +9,7 @@ import { FOUND_FROM, type FoundFrom } from "../api";
 import { describerOf, fromChecked, fromNamesRead, fromTagger, taggerOf } from "../foundfrom";
 import { compareText, formatPercent, t, textFor } from "../i18n";
 import { shortNameOf } from "../modelnames";
+import { ofWords } from "../tagscoring";
 import type { Source } from "../ui";
 import type { FilterOption } from "./ListFind";
 import { captionMatchText, describerPiece, evidenceLabel, evidenceValue, fromModel, modelTitle } from "./reviewText";
@@ -75,7 +76,7 @@ function modelSource(e: Evidence): Pick<SourceItem, "source" | "label" | "detail
       detail: t(e.producer === "matcher" ? "source.checked" : "source.nameRead"),
     };
   if (e.producer === "face_match") return { source: "examples", label: faceModel(model), detail: t("source.faces") };
-  const described = e.rule === "phrase";
+  const described = ofWords(e.rule);
   return {
     source: described ? "description" : "examples",
     label: imageModel(model),

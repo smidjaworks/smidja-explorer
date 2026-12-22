@@ -251,11 +251,14 @@ type RoutingStore interface {
 	ConditionScores(ctx context.Context, tag TagID, model string, files []FileID) (map[FileID]float32, error)
 }
 
-// RuleKind is the kind of a classifier rule (ADR 0044, 0047 §8).
+// RuleKind is the kind of a classifier rule (ADR 0044, 0047 §8): by the
+// tag's description, ready made for its model (ADR 0085), or learned from
+// the owner's examples.
 type RuleKind string
 
 const (
 	RulePhrase   RuleKind = "phrase"
+	RuleReady    RuleKind = "ready"
 	RuleCentroid RuleKind = "centroid"
 	RuleLinear   RuleKind = "linear"
 )

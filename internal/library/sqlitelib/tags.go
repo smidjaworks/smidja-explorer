@@ -509,7 +509,7 @@ func (l *Library) AnsweredBy(ctx context.Context, producer string) ([]c.TagAssig
 	if err := l.db.NewSelect().Model(&rows).
 		Join("JOIN files AS f ON f.id = a.file_id").
 		Where("a.state IN (?)", bun.List([]c.TagState{c.TagConfirmed, c.TagRejected})).
-		Where("f.deleted_at = 0").
+		Where("f.deleted_at = 0").Where(notRuleMade).
 		Where("EXISTS (SELECT 1 FROM json_each(a.producers) WHERE json_each.value = ?)", producer).
 		OrderExpr("a.file_id, a.tag_id").Scan(ctx); err != nil {
 		return nil, err

@@ -4,8 +4,10 @@ import (
 	"cmp"
 	"context"
 	"slices"
+	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 	"reflib/internal/extensions"
 )
 
@@ -27,6 +29,25 @@ func (w *Watched) TakeOff(ctx context.Context, step c.StepID, files []c.FileID, 
 // SettleTags tells the review's answers.
 func (w *Watched) SettleTags(ctx context.Context, step c.StepID, files []c.FileID, decisions []c.TagDecision) error {
 	return w.tagging(ctx, files, func() error { return w.Library.SettleTags(ctx, step, files, decisions) })
+}
+
+// AutoTag tells the tags the owner's rules put on.
+func (w *Watched) AutoTag(ctx context.Context, run time.Time, tags []c.TagAssignment) (tagged []c.FileID, err error) {
+	files := conv.Map(tags, func(a c.TagAssignment) c.FileID { return a.File })
+	err = w.tagging(ctx, files, func() error {
+		tagged, err = w.Library.AutoTag(ctx, run, tags)
+		return err
+	})
+	return tagged, err
+}
+
+// TakeBackAutoRun tells the files' tags as a reset.
+func (w *Watched) TakeBackAutoRun(ctx context.Context, step c.StepID, tag c.TagID, run time.Time) ([]c.FileID, error) {
+	files, err := w.Library.TakeBackAutoRun(ctx, step, tag, run)
+	if err == nil && len(files) > 0 {
+		w.resets(ctx, extensions.EventTagsChanged)
+	}
+	return files, err
 }
 
 // tagging runs write and tells each file's confirmed tags it changed;

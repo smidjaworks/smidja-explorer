@@ -139,8 +139,9 @@ func NewTagPair(x, y TagID) TagPair {
 	return TagPair{A: x, B: y}
 }
 
-// TagState is where a tag on a file stands. Only the owner can confirm or
-// reject; the merge step only ever writes suggestions.
+// TagState is where a tag on a file stands. Only the owner can reject, and
+// confirm by answering or by a rule of theirs (RuleMade); the merge step
+// only ever writes suggestions.
 type TagState string
 
 const (

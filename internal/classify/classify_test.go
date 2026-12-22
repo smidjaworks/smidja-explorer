@@ -66,7 +66,7 @@ func TestTheRuleFollowsTheCounts(t *testing.T) {
 	for _, tc := range cases {
 		ex := Examples{Positives: units(rng, tc.pos, 16), Negatives: units(rng, tc.neg, 16), Background: units(rng, 50, 16)}
 		if tc.phrase {
-			ex.Phrase = phrase
+			ex.Phrases = [][]float32{phrase}
 		}
 		rule, ok := fit(Fitting{Tag: 3, Model: "m", Scale: Scale{Logit: 100, Bias: -10}}, ex)
 		if ok != (tc.want != "") || rule.Kind != tc.want {
@@ -82,7 +82,7 @@ func TestTheRuleFollowsTheCounts(t *testing.T) {
 func TestAPhraseRuleIsTheModelsSigmoid(t *testing.T) {
 	rng := rand.New(rand.NewPCG(3, 4))
 	phrase := randomUnit(rng, 32)
-	rule, _ := fit(Fitting{Tag: 1, Model: "m", Scale: Scale{Logit: 100, Bias: -10}}, Examples{Phrase: phrase})
+	rule, _ := fit(Fitting{Tag: 1, Model: "m", Scale: Scale{Logit: 100, Bias: -10}}, Examples{Phrases: [][]float32{phrase}})
 	v := randomUnit(rng, 32)
 	if got, want := Score(rule, v), sigmoid(100*dot(phrase, v)-10); got != want {
 		t.Errorf("score %v, want %v", got, want)
@@ -125,7 +125,7 @@ func TestEvidenceModels(t *testing.T) {
 		}
 	}
 	trusts := Trusts("e")
-	if len(trusts) != 3 || trusts[0].Trust != PhraseTrust || trusts[1].Trust != ExampleTrust || trusts[2].Model != "linear:e" {
+	if len(trusts) != 4 || trusts[0].Trust != PhraseTrust || trusts[1].Trust != ExampleTrust || trusts[3].Model != "linear:e" {
 		t.Errorf("trusts %+v", trusts)
 	}
 }
@@ -273,7 +273,7 @@ func TestAMediumsRuleFoldsInItsPhrase(t *testing.T) {
 	var phrases []c.ClassifierRule
 	for tag := range c.TagID(3) {
 		scale.Tag = tag + 1
-		rule, _ := fit(scale, Examples{Phrase: randomUnit(rng, 16)})
+		rule, _ := fit(scale, Examples{Phrases: [][]float32{randomUnit(rng, 16)}})
 		phrases = append(phrases, rule)
 	}
 	r := newRivalry(1, phrases)

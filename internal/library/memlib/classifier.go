@@ -19,7 +19,7 @@ import (
 //
 // Where SQLite marks a tag due with triggers, this store finds the due
 // tags itself, as it does for the search index: a tag's fingerprint is its
-// description, its confirmed and rejected files, its switch Recognise by
+// description, its files confirmed (but by a rule) and rejected, its switch Recognise by
 // face, its answers for faces and the marks made by hand; a tag whose
 // fingerprint differs from the one its last fit was cleared at is due. A
 // fingerprint seen for the first time takes the next
@@ -59,7 +59,7 @@ func (l *Library) classPrint(tag c.TagID) uint64 {
 	write(l.tags[tag].Description)
 	write(strconv.Itoa(l.classDue.bumps[tag]))
 	for _, f := range l.sortedFiles() {
-		if a, ok := l.assigned[f][tag]; ok && a.State != c.TagSuggested {
+		if a, ok := l.assigned[f][tag]; ok && a.State != c.TagSuggested && !c.RuleMade(a) {
 			write(strconv.FormatInt(int64(f), 10) + string(a.State))
 		}
 	}

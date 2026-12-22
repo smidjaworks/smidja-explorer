@@ -293,7 +293,7 @@ func (k *Core) UseClassifier(cl *Classifier) {
 		if !ok {
 			return ClassifierModel{}, false
 		}
-		return ClassifierModel{Embedder: e, Scale: outside.ScaleOf(reg, e.Info().ID)}, true
+		return ClassifierModel{Embedder: e, Scale: outside.ScaleOf(reg, e.Info().ID), Ready: reg.ReadyRules(e.Info().ID)}, true
 	}
 	if conds := roles.Registry().Conditions(); len(conds) > 0 {
 		cl.Watched = conv.Map(conds, func(w models.When) c.RoleCondition {

@@ -546,7 +546,7 @@ func (r *modelRig) mergeAll(t *testing.T) {
 	t.Helper()
 	must(t, r.merge.checkRules(tctx))
 	untilIdle(t, "the merge", func() int {
-		n, _, err := r.merge.chunk(tctx)
+		n, _, err := r.merge.chunk(tctx, time.Now())
 		must(t, err)
 		return n
 	})

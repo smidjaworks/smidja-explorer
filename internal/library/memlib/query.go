@@ -173,7 +173,7 @@ func (m *matcher) inFolders(dir c.DirID) bool {
 func (m *matcher) tags(f c.FileID) bool {
 	has := func(t c.TagID) bool {
 		a, ok := m.l.assigned[f][t]
-		return ok && m.states[a.State]
+		return ok && m.states[a.State] && (!m.q.OwnersOnly || !c.RuleMade(a))
 	}
 	switch {
 	case !all(m.q.AllTags, has):

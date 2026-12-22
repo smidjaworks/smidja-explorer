@@ -122,6 +122,10 @@ var quietFolderWrites = []quietWrite{
 }
 
 var quietTagWrites = []quietWrite{
+	{"PutAutoRule", func(_ *testing.T, l Store, q quiet) error {
+		return l.PutAutoRule(ctx, c.AutoRule{Tag: q.tag, Percent: 95, On: true})
+	}},
+	{"DeleteAutoRule", func(_ *testing.T, l Store, q quiet) error { return l.DeleteAutoRule(ctx, q.tag) }},
 	{"SetTagDescription", func(_ *testing.T, l Store, q quiet) error {
 		return l.SetTagDescription(ctx, 0, q.tag, "a quiet tag")
 	}},

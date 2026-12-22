@@ -48,7 +48,7 @@ func TestFitStopsWhenCancelled(t *testing.T) {
 		ctx  context.Context
 		ex   Examples
 	}{
-		{"before a phrase rule", cancelled(), Examples{Phrase: randomUnit(rng, 16)}},
+		{"before a phrase rule", cancelled(), Examples{Phrases: units(rng, 1, 16)}},
 		{"before a centroid", cancelled(), Examples{Positives: units(rng, 6, 16)}},
 		{"in the regression", newQuitAfter(3), small},
 		{"with the folds", newQuitAfter(40), crossed},

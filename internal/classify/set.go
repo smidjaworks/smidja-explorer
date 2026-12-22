@@ -15,13 +15,15 @@ import (
 type Set struct {
 	Rules  []c.ClassifierRule
 	medium []bool
+	logit  []func(c.ClassifierRule, []float32) float64
 }
 
 // NewSet is a set of the rules, medium saying which tags are media.
 func NewSet(rules []c.ClassifierRule, medium func(c.TagID) bool) Set {
-	s := Set{Rules: rules, medium: make([]bool, len(rules))}
+	s := Set{Rules: rules, medium: make([]bool, len(rules)), logit: make([]func(c.ClassifierRule, []float32) float64, len(rules))}
 	for i, r := range rules {
 		s.medium[i] = medium(r.Tag)
+		s.logit[i] = methodOf(r.Kind).logit
 	}
 	return s
 }
@@ -40,12 +42,12 @@ func (s Set) Probabilities(v []float32, p []float64) {
 	most, media := math.Inf(-1), 0
 	for i, r := range s.Rules {
 		if s.medium[i] {
-			p[i] = Logit(r, v)
+			p[i] = s.logit[i](r, v)
 			most = max(most, p[i])
 			media++
 			continue
 		}
-		p[i] = Score(r, v)
+		p[i] = sigmoid(s.logit[i](r, v))
 	}
 	if media == 1 {
 		s.alone(p)
