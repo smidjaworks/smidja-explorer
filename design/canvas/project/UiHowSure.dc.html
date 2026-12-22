@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How sure a rule is before it tags a photo</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: 2026-12-22: we could add the function, and also a small network, and an option to combine these to be sure -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Proposed 2026-12-22, from the measurement in frame 4" style="display: flex">Proposed</x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Balanced, the start</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="photo" style="display: block">Medium · 4,452 files</x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Put on by itself" hint="On. New files are tagged as they are read." control="{{v1}}" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" label="From (%)" value="95" numeric="{{yes}}" hint="How sure the image model has to be. Lower finds more and is wrong more often." style="display: block"></x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" label="How to decide" hint="Two scores made into one. Finds the most." control="{{v2}}" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Would tag 3,180 files now.</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The choice is under the percentage, for photo and illustration only.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Extra sure</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="photo" style="display: block">Medium · 4,452 files</x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Put on by itself" hint="On. New files are tagged as they are read." control="{{v3}}" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" label="From (%)" value="95" numeric="{{yes}}" hint="How sure the image model has to be. Lower finds more and is wrong more often." style="display: block"></x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" label="How to decide" hint="The same, and each of the two scores has to be at least 80%. Finds fewer, and is wrong less often." control="{{v4}}" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Would tag 2,190 files now.</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The count follows the choice, as it follows the percentage.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Any other tag</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="watercolour" style="display: block">Style · 212 files</x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Put on by itself" hint="On. New files are tagged as they are read." control="{{v5}}" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" label="From (%)" value="95" numeric="{{yes}}" hint="How sure the image model has to be. Lower finds more and is wrong more often." style="display: block"></x-import>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Would tag 96 files now.</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">As built today: no choice, because a tag you teach has one score.</span>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 What was measured, at 95%</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What was measured" columns="{{v6}}" rows="{{v7}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">4,753 pictures of all the media, each scored by rules that never saw its source; the mean of three rounds. Today's figure is for photos alone. None of 70 realistic AI faces was tagged photo.</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The app comes with both scores already taught. You teach nothing, and no other model is downloaded.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Where you gave your own examples or phrases for photo or illustration, yours are used and the choice is not shown.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> The percentage shown on a suggestion is the one the rule reads.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Changing the choice does not take off what is already tagged. Taking back a run works as it does today.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> A picture whose file says it was made by AI is still never tagged photo.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Which one to start with? <span style="font-weight: 600">Recommended:</span> Balanced. It finds clearly more, and about 2 tags in 100 are wrong.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Should the photo tagger help too? <span style="font-weight: 600">Recommended:</span> not now. It finds 2 to 4 more files in 100 and needs about 2 GB more graphics memory.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Is Extra sure worth having? <span style="font-weight: 600">Recommended:</span> yes, with one limit: it halves the wrong tags over all the media, but for photo alone it hardly helps (2.1% wrong, then 1.9%).</span>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The file counts are examples.</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: el("Switch", {"checked": true, "aria-label": "Put on by itself"}),
+v2: el("SegmentedControl", {"options": [{"value": "balanced", "label": "Balanced"}, {"value": "sure", "label": "Extra sure"}], "value": "balanced", "aria-label": "How to decide"}),
+v3: el("Switch", {"checked": true, "aria-label": "Put on by itself"}),
+v4: el("SegmentedControl", {"options": [{"value": "balanced", "label": "Balanced"}, {"value": "sure", "label": "Extra sure"}], "value": "sure", "aria-label": "How to decide"}),
+v5: el("Switch", {"checked": true, "aria-label": "Put on by itself"}),
+v6: [{"key": "c0", "label": "", "width": "minmax(0, 1fr)"}, {"key": "c1", "label": "Right first", "width": "128px"}, {"key": "c2", "label": "Photos tagged", "width": "128px"}, {"key": "c3", "label": "Drawings tagged", "width": "128px"}, {"key": "c4", "label": "Tags wrong", "width": "128px"}, {"key": "c5", "label": "AI tagged photo", "width": "128px"}],
+v7: [{"key": "r0", "cells": ["Today", {"text": "22%", "mono": true, "align": "end"}, {"text": "–", "mono": true, "align": "end"}, {"text": "–", "mono": true, "align": "end"}, {"text": "–", "mono": true, "align": "end"}, {"text": "–", "mono": true, "align": "end"}]}, {"key": "r1", "cells": ["Balanced", {"text": "91%", "mono": true, "align": "end"}, {"text": "48%", "mono": true, "align": "end"}, {"text": "59%", "mono": true, "align": "end"}, {"text": "2.2%", "mono": true, "align": "end"}, {"text": "2.8%", "mono": true, "align": "end"}]}, {"key": "r2", "cells": ["Balanced, with the photo tagger", {"text": "90%", "mono": true, "align": "end"}, {"text": "52%", "mono": true, "align": "end"}, {"text": "61%", "mono": true, "align": "end"}, {"text": "2.0%", "mono": true, "align": "end"}, {"text": "2.4%", "mono": true, "align": "end"}]}, {"key": "r3", "cells": ["Extra sure", {"text": "–", "mono": true, "align": "end"}, {"text": "33%", "mono": true, "align": "end"}, {"text": "52%", "mono": true, "align": "end"}, {"text": "1.2%", "mono": true, "align": "end"}, {"text": "1.7%", "mono": true, "align": "end"}]}],
+};
+}
+}
+</script>
+</body>
+</html>
