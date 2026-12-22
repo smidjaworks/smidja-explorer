@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 
 	c "reflib/internal/contracts"
 )

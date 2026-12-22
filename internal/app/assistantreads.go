@@ -12,7 +12,7 @@ import (
 	"reflib/internal/mcp"
 	"reflib/internal/search"
 	"reflib/internal/shape"
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 
 	c "reflib/internal/contracts"
 )

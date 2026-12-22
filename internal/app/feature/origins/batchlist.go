@@ -11,7 +11,7 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/sites"
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 
 	c "reflib/internal/contracts"
 )

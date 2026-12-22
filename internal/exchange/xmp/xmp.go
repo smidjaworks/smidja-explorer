@@ -18,7 +18,7 @@ import (
 	"errors"
 	"strconv"
 
-	"reflib/internal/facts"
+	"reflib/internal/exchange/facts"
 )
 
 // The namespaces, by URI. NS is the app's own: it never changes, whatever

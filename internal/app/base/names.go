@@ -3,7 +3,7 @@ package base
 import (
 	"strings"
 
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 )
 
 // CompareNames orders two names as the list shows them: folded, then as

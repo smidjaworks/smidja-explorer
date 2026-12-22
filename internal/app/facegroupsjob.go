@@ -11,7 +11,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/event"
 	"reflib/internal/app/job"
-	"reflib/internal/facegroups"
+	"reflib/internal/faces/facegroups"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"

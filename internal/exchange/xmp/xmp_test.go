@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"reflib/internal/facts"
+	"reflib/internal/exchange/facts"
 	"reflib/internal/testkit/golden"
 
 	c "reflib/internal/contracts"

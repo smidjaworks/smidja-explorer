@@ -6,7 +6,7 @@ import (
 	"errors"
 
 	"reflib/internal/sqlitedb"
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 
 	"github.com/uptrace/bun"
 

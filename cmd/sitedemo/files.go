@@ -6,15 +6,15 @@ import (
 	"io/fs"
 	"os"
 
-	"reflib/internal/site"
+	"reflib/internal/productsite"
 )
 
-func readCredits(name string) ([]site.Credit, error) {
+func readCredits(name string) ([]productsite.Credit, error) {
 	data, err := os.ReadFile(name)
 	if err != nil {
 		return nil, err
 	}
-	var c site.Credits
+	var c productsite.Credits
 	if err := json.Unmarshal(data, &c); err != nil {
 		return nil, err
 	}
@@ -22,8 +22,8 @@ func readCredits(name string) ([]site.Credit, error) {
 }
 
 // readDemo reads the demo written before, for its samples; none yet is an empty demo.
-func readDemo(name string) (site.Demo, error) {
-	var d site.Demo
+func readDemo(name string) (productsite.Demo, error) {
+	var d productsite.Demo
 	data, err := os.ReadFile(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return d, nil
@@ -34,7 +34,7 @@ func readDemo(name string) (site.Demo, error) {
 	return d, json.Unmarshal(data, &d)
 }
 
-func writeDemo(name string, d site.Demo) error {
+func writeDemo(name string, d productsite.Demo) error {
 	data, err := json.MarshalIndent(d, "", "  ")
 	if err != nil {
 		return err

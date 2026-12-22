@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
-	"reflib/internal/tagalike"
+	"reflib/internal/tags/tagalike"
 
 	c "reflib/internal/contracts"
 )

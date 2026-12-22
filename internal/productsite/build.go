@@ -1,4 +1,4 @@
-// Package site builds the product's static site (ADR 0064): the home page, the screenshots, the features,
+// Package productsite builds the product's static site (ADR 0064): the home page, the screenshots, the features,
 // download, privacy and picture credits from site/, and the user guide from docs/guide, in English and Czech,
 // styled by the design system's own stylesheet; the guide's articles are read by internal/userguide, as the
 // app's Guide tab reads them. It reads through fs.FS and returns the files; cmd/site writes them. Every link is
@@ -18,7 +18,7 @@
 // site:publish to put them on GitHub Pages). featuresmd.go writes the Features
 // page in English as Markdown, docs/features.md (site:features), and a test
 // holds that file to features.json.
-package site
+package productsite
 
 import (
 	"bytes"

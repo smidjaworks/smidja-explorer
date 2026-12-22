@@ -1,4 +1,4 @@
-package site
+package productsite
 
 // Config is site/site.json: what the site says of the app that is not a sentence in a language.
 type Config struct {

@@ -21,7 +21,7 @@ type links func(file string) (id string, err error)
 type pictures func(dest string) (src string, width, height int, err error)
 
 // reader turns one article's Markdown body into blocks (board 140): the same subset the site draws
-// (internal/site's Render), and an error on anything else, so a typo fails the test of every article.
+// (internal/productsite's Render), and an error on anything else, so a typo fails the test of every article.
 type reader struct {
 	src      []byte
 	id       string

@@ -12,7 +12,7 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/job"
 	"reflib/internal/search"
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 
 	c "reflib/internal/contracts"
 )

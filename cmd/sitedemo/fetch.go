@@ -20,7 +20,7 @@ import (
 	"golang.org/x/image/draw"
 
 	"reflib/internal/palette"
-	"reflib/internal/site"
+	"reflib/internal/productsite"
 )
 
 // The museum's Open Access API, the height the thumbnails are made at, and the client's name.
@@ -47,25 +47,25 @@ type record struct {
 }
 
 // fetchTile reads one picture's record and image and writes its thumbnail.
-func fetchTile(siteDir string, c site.Credit, n int) (site.DemoTile, error) {
+func fetchTile(siteDir string, c productsite.Credit, n int) (productsite.DemoTile, error) {
 	var r record
 	if err := getJSON(api+path.Base(c.Source), &r); err != nil {
-		return site.DemoTile{}, err
+		return productsite.DemoTile{}, err
 	}
 	if r.Data.Licence != "CC0" || r.Data.Images.Web.URL == "" {
-		return site.DemoTile{}, errors.New("not CC0, or no image")
+		return productsite.DemoTile{}, errors.New("not CC0, or no image")
 	}
 	img, err := getImage(r.Data.Images.Web.URL)
 	if err != nil {
-		return site.DemoTile{}, err
+		return productsite.DemoTile{}, err
 	}
 	small := shrink(img)
 	name := fmt.Sprintf("%02d-%s.jpg", n, strings.TrimSuffix(path.Base(filepath.ToSlash(c.File)), path.Ext(c.File)))
 	if err := writeJPEG(filepath.Join(siteDir, "img", "demo", name), small); err != nil {
-		return site.DemoTile{}, err
+		return productsite.DemoTile{}, err
 	}
 	b := small.Bounds()
-	return site.DemoTile{
+	return productsite.DemoTile{
 		ID: fmt.Sprintf("d%d", n), File: "img/demo/" + name, From: c.File, Title: c.Title,
 		Width: b.Dx(), Height: b.Dy(), Words: words(c.File, r.Data.Type, c.Title), Palette: hexes(small),
 	}, nil
@@ -123,10 +123,10 @@ func writeJPEG(name string, img image.Image) error {
 }
 
 // hexes is the picture's palette as the app makes it: its colours as hex codes, each with its share.
-func hexes(img image.Image) []site.DemoSwatch {
-	var out []site.DemoSwatch
+func hexes(img image.Image) []productsite.DemoSwatch {
+	var out []productsite.DemoSwatch
 	for _, s := range palette.Of(img).Swatches {
-		out = append(out, site.DemoSwatch{Hex: palette.Hex(s.Lab), Share: s.Share})
+		out = append(out, productsite.DemoSwatch{Hex: palette.Hex(s.Lab), Share: s.Share})
 	}
 	return out
 }

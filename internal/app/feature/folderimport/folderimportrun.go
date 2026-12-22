@@ -9,7 +9,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 	"reflib/internal/transfer"
 
 	c "reflib/internal/contracts"

@@ -19,7 +19,7 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 )
 
 // Version names the columns, the tokenizer and the way the text of a file

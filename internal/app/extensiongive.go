@@ -11,8 +11,8 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
+	"reflib/internal/exchange/facts"
 	"reflib/internal/extensions"
-	"reflib/internal/facts"
 	"reflib/internal/sources"
 
 	c "reflib/internal/contracts"

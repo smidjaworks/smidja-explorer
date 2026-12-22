@@ -173,7 +173,7 @@
 
   const shown = (b) => (b.type === "image" ? { ...b, data: `${b.data.slice(0, 24)}…` } : b);
   // Each part is drawn where the page has its place: this page has all of them; the site's guide
-  // (internal/site) shows the catalogue and the sample on pages of its own, with these same files.
+  // (internal/productsite) shows the catalogue and the sample on pages of its own, with these same files.
   const fill = (selector, html) => {
     const el = document.querySelector(selector);
     if (el) el.innerHTML = html;

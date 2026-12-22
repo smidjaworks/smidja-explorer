@@ -6,7 +6,7 @@ import (
 	"reflib/internal/app/feature/metafiles"
 
 	"reflib/internal/api"
-	"reflib/internal/facts"
+	"reflib/internal/exchange/facts"
 
 	c "reflib/internal/contracts"
 )

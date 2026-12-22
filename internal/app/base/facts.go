@@ -1,7 +1,7 @@
 package base
 
 import (
-	"reflib/internal/facts"
+	"reflib/internal/exchange/facts"
 
 	c "reflib/internal/contracts"
 )

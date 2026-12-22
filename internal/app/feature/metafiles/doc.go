@@ -7,7 +7,7 @@
 // (metafilesxmp.go); the undo and redo of a writing (metafilesundo.go, its
 // turn in undo's table). The assembly's part is
 // internal/app/metafilesuse.go; the formats are internal/exchange and
-// internal/xmp.
+// internal/exchange/xmp.
 package metafiles
 
 import "reflib/internal/applog"

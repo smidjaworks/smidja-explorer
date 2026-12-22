@@ -14,7 +14,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/modeltest"
-	"reflib/internal/tagtext"
+	"reflib/internal/tags/tagtext"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"

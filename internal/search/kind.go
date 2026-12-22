@@ -3,7 +3,7 @@ package search
 import (
 	"strings"
 
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 
 	c "reflib/internal/contracts"
 )

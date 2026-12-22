@@ -12,7 +12,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"reflib/internal/site"
+	"reflib/internal/productsite"
 )
 
 // perFolder is how many pictures each folder of the demo library gives: 24 in all, as boards 185 and 187 draw.
@@ -44,7 +44,7 @@ func run(root string) error {
 	if err := os.MkdirAll(filepath.Join(siteDir, "img", "demo"), 0o755); err != nil {
 		return err
 	}
-	demo := site.Demo{Samples: old.Samples}
+	demo := productsite.Demo{Samples: old.Samples}
 	for _, c := range pick(credits) {
 		t, err := fetchTile(siteDir, c, len(demo.Tiles))
 		if err != nil {
@@ -57,8 +57,8 @@ func run(root string) error {
 }
 
 // pick takes the first pictures of each folder, in the order credits.json lists them.
-func pick(all []site.Credit) []site.Credit {
-	var out []site.Credit
+func pick(all []productsite.Credit) []productsite.Credit {
+	var out []productsite.Credit
 	for _, f := range perFolder {
 		n := 0
 		for _, c := range all {

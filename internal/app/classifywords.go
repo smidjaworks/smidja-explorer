@@ -12,7 +12,7 @@ import (
 
 	"reflib/internal/classify"
 	"reflib/internal/models"
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 
 	c "reflib/internal/contracts"
 )

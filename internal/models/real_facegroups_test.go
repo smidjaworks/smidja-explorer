@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/facegroups"
+	"reflib/internal/faces/facegroups"
 )
 
 // The groups of unnamed faces (ADR 0070) on real faces, with
