@@ -6,7 +6,7 @@ lead: Co obsahuje každá část nastavení, v pořadí, v jakém je ukazuje sez
 version: 0.1.0
 minutes: 6
 screens: [boards 7, 70, 98, 162, 176, 184, 227]
-translatedFrom: 216748506d95861816b9ab90eec24b97e0448ecd19328c92506dfda5a3121ca7
+translatedFrom: ee5e5434da09a8a67e1c337e45a4bc113cc82496bda0c150e59270348a643315
 ---
 
 # Prohlídka nastavení
@@ -17,7 +17,7 @@ Nastavení se otevírá na vlastní kartě. Otevřete **Nástroje** a zvolte **N
 
 ## Složky
 
-**Složky knihovny** ukazují složky, jejichž soubory se označují štítky a prohledávají. U každé vidíte počet souborů a to, jestli se právě prochází, nebo sleduje. **Přidat složku** přidá novou. **Odebrat z knihovny** složku přestane označovat a prohledávat, ale její soubory nechá na disku. Přepínače pod nimi zobrazí skryté a systémové soubory, soubory označené jako NSFW a vlastní soubory metadat aplikace. Níže **Vyloučeno z knihovny** ukazuje vynechané složky a názvy, například `*.tmp`. **Skrytá upozornění** ukazují složky, u kterých jste zavřeli upozornění, že nejsou v knihovně, každou s tlačítkem **Zobrazit znovu**. Viz [Složky knihovny a ostatní složky](library-folders.md).
+**Složky knihovny** ukazují složky, jejichž soubory se označují štítky a prohledávají. U každé vidíte počet souborů a to, jestli se právě prochází, nebo sleduje. **Přidat složku** přidá novou. **Odebrat z knihovny…** složku přestane označovat a prohledávat, ale její soubory nechá na disku. Přepínače pod nimi zobrazí skryté a systémové soubory, soubory označené jako NSFW a vlastní soubory metadat aplikace. Níže **Vyloučeno z knihovny** ukazuje vynechané složky a názvy, například `*.tmp`. **Skrytá upozornění** ukazují složky, u kterých jste zavřeli upozornění, že nejsou v knihovně, každou s tlačítkem **Zobrazit znovu**. Viz [Složky knihovny a ostatní složky](library-folders.md).
 
 ## Soubory
 
@@ -47,7 +47,7 @@ Tato část zahrnuje grafickou kartu, balíček GPU, složku modelů a modelový
 
 ## Práce na pozadí
 
-Tady zvolíte, kdy práce na pozadí ustoupí: **Pozastavit, když je v popředí program na celou obrazovku** a **Pozastavit při napájení z baterie**. **Grafická karta** obsahuje přepínač pro případ, kdy kartu používá jiný program, seznam programů, kvůli kterým se má práce pozastavit, a **Kdy pracovat na grafické kartě**: **Automaticky**, **Jen v nastavených hodinách** nebo **Jen když řeknu**. **Limity** jsou čísla, která rozhodují, kdy práce ustoupí. Viz [Práce na pozadí a fronta](queue.md).
+Tady zvolíte, kdy práce na pozadí ustoupí: **Pozastavit, když je v popředí program na celou obrazovku** a **Pozastavit při napájení z baterie**. **Grafická karta** obsahuje přepínač pro případ, kdy kartu používá jiný program, seznam programů, kvůli kterým se má práce pozastavit, a **Kdy pracovat na grafické kartě**: **Automaticky**, **Jen v nastavených hodinách** nebo **Jen když řeknu**. **Limity** jsou čísla, která rozhodují, kdy práce ustoupí. **Sekvence** říkají, jestli aplikace hledá sekvence podle toho, co ji naučily vaše odpovědi, nebo podle výchozích pravidel, a **Vrátit se k výchozím pravidlům** ji k nim vrátí. Viz [Práce na pozadí a fronta](queue.md).
 
 ## Zálohy a přenos
 
@@ -57,7 +57,7 @@ Tady zvolíte, kdy práce na pozadí ustoupí: **Pozastavit, když je v popřed�
 
 Tady nastavíte **Velikost náhledů** a **Kvalita náhledů**, zapnete nebo vypnete **Přehrávat animace v mřížce** a **Přehrávat videa v mřížce** a zvolíte, kdy **Vyčistit náhledy**. Změna velikosti nebo kvality vytvoří náhledy na pozadí znovu.
 
-**Podpora videa** ukazuje ffmpeg, kterým aplikace videa čte. Díky němu má video jako obrázek jeden ze svých snímků, na dlaždici svou délku a po ukázání krátký náhled bez zvuku. Bez něj mají videa jen prostou dlaždici. Pokud je ffmpeg v počítači už nainstalovaný, aplikace ho použije sama. Pokud ne, získáte ho tlačítkem **Stáhnout**, asi 78 MB, a tlačítkem **Odebrat** ho můžete zase odebrat.
+**Podpora videa** ukazuje ffmpeg, kterým aplikace videa čte. Díky němu má video jako obrázek jeden ze svých snímků, na dlaždici svou délku a po ukázání krátký náhled bez zvuku. Bez něj mají videa jen prostou dlaždici. Pokud je ffmpeg v počítači už nainstalovaný, aplikace ho použije sama. Pokud ne, získáte ho tlačítkem **Stáhnout…**, asi 78 MB, a tlačítkem **Odebrat…** ho můžete zase odebrat.
 
 ## Úložiště
 

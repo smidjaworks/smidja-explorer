@@ -87,12 +87,12 @@ button{font:inherit;cursor:pointer}
 <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Today</span><span style="color: var(--mute)">38 new, from pixiv and 3 other sites</span><span style="margin-left: auto; color: var(--mute)">1,204 in view</span></div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px">
 <sc-for list="{{today}}" as="t" hint-placeholder-count="11">
-<x-import component-from-global-scope="AtelierPaper.GridTile" height="168" tone="{{t.bg}}" state="{{t.state}}" style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0">
+<div style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="168" tone="{{t.bg}}" state="{{t.state}}" style="display: block">
 <div style="position: absolute; left: 30%; right: 30%; bottom: 0; height: 58%; border-radius: 999px 999px 0 0; background: {{t.fg}}"></div>
 <div style="position: absolute; left: 39%; right: 39%; bottom: 54%; aspect-ratio: 1; border-radius: 50%; background: {{t.fg}}"></div>
-</x-import>
+</x-import></div>
 </sc-for>
-<x-import component-from-global-scope="AtelierPaper.GridTile" height="168" state="loading" style="flex: 0.75 1 126px; min-width: 0"></x-import>
+<div style="flex: 0.75 1 126px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="168" state="loading" style="display: block"></x-import></div>
 </div>
 </div>
 
@@ -100,10 +100,10 @@ button{font:inherit;cursor:pointer}
 <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Yesterday</span><span style="color: var(--mute)">112 new</span></div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px">
 <sc-for list="{{yesterday}}" as="t" hint-placeholder-count="12">
-<x-import component-from-global-scope="AtelierPaper.GridTile" height="168" tone="{{t.bg}}" state="{{t.state}}" style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0">
+<div style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="168" tone="{{t.bg}}" state="{{t.state}}" style="display: block">
 <div style="position: absolute; left: 30%; right: 30%; bottom: 0; height: 58%; border-radius: 999px 999px 0 0; background: {{t.fg}}"></div>
 <div style="position: absolute; left: 39%; right: 39%; bottom: 54%; aspect-ratio: 1; border-radius: 50%; background: {{t.fg}}"></div>
-</x-import>
+</x-import></div>
 </sc-for>
 </div>
 </div>

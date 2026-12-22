@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1680px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Agreed and built 2026-12-02, phase 4e: the files with a palette like a file's (ADR 0057 point 3) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
@@ -28,7 +28,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#e9d8b4" state="selected" style="flex: 0 0 108px"></x-import>
+<div style="flex: 0 0 108px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#e9d8b4" state="selected" style="display: block"></x-import></div>
 <div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Palette like ember_valley_study.jpg" count="200 files" style="display: block">Most alike first, by their colours. The file itself is left out.</x-import>
 <div style="max-width: 420px"><x-import component-from-global-scope="AtelierPaper.Palette" colors="{{source}}" aria-label="Palette of ember_valley_study.jpg" style="display: block"></x-import></div>
@@ -97,7 +97,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1680}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
@@ -118,7 +118,7 @@ const shift = [
 const tones = ['#c9b892', '#4f5d72', '#8a9a72', '#9a8d7b', '#6b7f93', '#b59a7a', '#5d7568', '#3f4a5a'];
 const names = ['dune_sunset_04.jpg', 'valley_dawn.png', 'mesa_study_02.jpg', 'harvest_field.jpg', 'canyon_light.jpg', 'farmhouse_eve.png', 'hills_plein_air.jpg', 'quarry_road.jpg', 'olive_grove.jpg', 'autumn_ridge.jpg', 'warm_coast_03.jpg', 'tuscan_lane.jpg'];
 const words = ['Very close', 'Very close', 'Close', 'Close', 'Close', 'Somewhat alike'];
-const find = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'find-similar', 'aria-label': 'Find similar', title: 'Find similar (Shift+S)' });
+const find = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'find-similar', 'aria-label': 'Find similar', title: 'Find similar (Shift S)' });
 const heart = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'heart', pressed: false, 'aria-label': 'Favourite', title: 'Add to favourites (S)' });
 const results = Array.from({ length: 24 }, (_, i) => {
   const name = names[i % names.length];
@@ -141,8 +141,8 @@ const scopes = [
 ];
 const fileMenu = [
   { label: 'Open', hint: 'Enter' },
-  { label: 'Find similar', hint: 'Shift+S' },
-  { label: 'Like this palette', hint: 'Shift+C' },
+  { label: 'Find similar', hint: 'Shift S' },
+  { label: 'Like this palette', hint: 'Shift C' },
   { label: 'Show in Explorer' },
   '-',
   { label: 'Add to favourites', hint: 'S' },

@@ -1,4 +1,4 @@
-# Generates boards 230 to 238 (a picture for a tag, NSFW files, the Descriptions tab), drawn 2026-12-12:
+# Generates boards 230 to 239 (a picture for a tag, NSFW files, the Descriptions tab), drawn 2026-12-12:
 #   python -X utf8 design/scripts/tag_nsfw_descriptions.py design/canvas/project
 import sys
 

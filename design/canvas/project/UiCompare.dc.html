@@ -98,7 +98,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 A file that cannot be shown</span>
-<x-import component-from-global-scope="AtelierPaper.LoadFailed" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" title="This picture could not be read" icon="images" action="Try again" style="display: block">Another program may have it open, or Windows denies the app access to it.</x-import>
 <span style="color: var(--mute)">Its pane says why, as the viewer does (board 181); its facts stay in the table.</span>
 </div>
 
@@ -175,8 +175,8 @@ const keys = [
   { keys: ['Esc'], text: 'Back to the grid, the picked kept' },
 ];
 const goCalls = [
-  { label: 'Files', value: 'Nothing new to read them: the UI has the rows (FileRow) of the picked; the facts are the ones the viewer\'s panel reads (BrowseService file facts, tags, the duplicate group from DuplicateService)' },
-  { label: 'Same picture', value: 'DuplicateService gives whether two of them are in one exact or near group; the UI says which numbers' },
+  { label: 'Files', value: 'Nothing new to read them: the UI has the rows (FileRow) of the picked; the facts are the ones the viewer\'s panel reads (LibraryService.Detail, one call each)' },
+  { label: 'Same picture', value: 'The UI compares their MD5: the same content is the same picture, and it says which numbers' },
   { label: 'Pictures', value: 'The viewer\'s route for the full picture, one request each; zoom and pan are the UI\'s, never Go\'s' },
   { label: 'Differences', value: 'Worked out in the UI from the values Go sent (codes and numbers), compared before they are worded, so a date or a size is compared as a number' },
 ];
@@ -185,7 +185,7 @@ const rules = [
   { n: '2', text: 'Zoom and move together is on at first: the same zoom and the same place in proportion in each pane.' },
   { n: '3', text: 'The facts that differ come first, the values in bold, with a switch for only those; the same in all are mute below.' },
   { n: '4', text: 'It changes nothing on its own: no delete, no tag in Compare. The More menu leads to the file\'s own actions (Show in Explorer, Find similar); to keep one copy, Duplicates does it (board 107).' },
-  { n: '5', text: 'Built from the system: SegmentedControl, Switch, Button, MenuButton, Table, SelectionBar, KeyHints, LoadFailed; the panes are the viewer\'s picture surface, four at once. No new component.' },
+  { n: '5', text: 'Built from the system: SegmentedControl, Switch, Button, MenuButton, Table, SelectionBar, KeyHints, EmptyState; the panes are the viewer\'s picture surface, four at once. No new component.' },
   { n: '6', text: 'Every key is in its control\'s tooltip and in the keyboard help, not listed on the screen (board 222).' },
 ];
 const questions = [

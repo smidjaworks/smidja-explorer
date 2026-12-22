@@ -21,7 +21,7 @@
 @keyframes ap-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ap-btn__busy{animation:none;border-right-color:currentColor;opacity:.6}}
 .ap-btn.is-busy{cursor:progress}
-.ap-tab__icon{flex:none;margin-right:6px;color:var(--mute, #5a5a5a)}
+.ap-tab__icon{display:inline-block;margin-right:6px;vertical-align:-2px;color:var(--mute, #5a5a5a)}
 .ap-btn__why{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
 .ap-seg{display:inline-flex;padding:2px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2)}

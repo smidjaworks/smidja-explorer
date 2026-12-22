@@ -23,7 +23,7 @@ body{margin:0}
 
 <div style="display: grid; grid-template-columns: 1464px minmax(0, 1fr); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. The tag manager" style="display: block">Every tag of every kind can have a picture: a person, a subject, an artist, a medium. The panel begins with it; the rows show it in the place of the kind&#x27;s icon, as a recognised face was before.</x-import>
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">At 1,440 px: rows at 20 px, the chosen tag&#x27;s picture at 72 px beside its name</span>
-<div style="position: relative; width: 1440px; height: 600px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v12}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v11}}" style="display: flex"></x-import>
+<div style="position: relative; width: 1440px; height: 600px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v14}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v13}}" style="display: flex"></x-import>
 </x-import>
 <div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Tags" count="86" style="display: block"></x-import>
 <div style="flex: 1"></div>
@@ -43,9 +43,9 @@ body{margin:0}
 </div>
 <div style="flex: 1; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{v3}}" rows="{{v4}}" chosen="horse" style="display: flex"></x-import>
 </div>
-<div style="box-sizing: border-box; flex: 0 0 340px; padding: 12px; display: flex; flex-direction: column; gap: 12px; background: var(--raised); border-radius: 8px"><div style="display: flex; align-items: center; gap: 12px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" place="{{v5}}" size="{{v6}}" shape="square" aria-label="The picture of horse" style="display: inline-flex; flex: none"></x-import>
+<div style="box-sizing: border-box; flex: 0 0 340px; padding: 12px; display: flex; flex-direction: column; gap: 12px; background: var(--raised); border-radius: 8px"><div style="display: flex; align-items: center; gap: 12px; min-width: 0; "><div style="display: inline-flex; flex: none"><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" place="{{v7}}" size="{{v8}}" shape="square" aria-label="The picture of horse" style="display: block"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1"><x-import component-from-global-scope="AtelierPaper.Field" aria-label="Name" value="horse" ground="panel" style="display: block"></x-import>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Change the picture" size="sm" items="{{v7}}" style="display: inline-flex"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Change the picture" size="sm" items="{{v9}}" style="display: inline-flex"></x-import>
 </div>
 </div>
 </div>
@@ -53,9 +53,9 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" style="display: inline-flex; flex: none">Review 2 suggested</x-import>
 </div>
 <div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><span style="color: var(--mute); ">Kind</span>
-<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Subject" items="{{v8}}" size="sm" style="display: inline-flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Subject" items="{{v10}}" size="sm" style="display: inline-flex"></x-import>
 <span style="color: var(--mute); ">Applies to</span>
-<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Art" items="{{v9}}" size="sm" style="display: inline-flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Art" items="{{v11}}" size="sm" style="display: inline-flex"></x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Other names" style="display: block"></x-import>
 <div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">horses</x-import>
@@ -69,42 +69,42 @@ body{margin:0}
 </div>
 </div>
 </div>
-<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v10}}" end="0.1.0" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v12}}" end="0.1.0" style="display: block"></x-import>
 </div>
 </div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. The tag&#x27;s menu and the sidebar" style="display: block">The same menu wherever a tag is right-clicked: the sidebar, a chip, the tag manager&#x27;s rows.</x-import>
-<div style="display: flex; gap: 16px; align-items: flex-start"><div style="width: 260px; flex: none; box-sizing: border-box; padding: 8px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line)"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="armor" lead="{{v13}}" count="22" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="horse" lead="{{v14}}" count="19" pressed="{{yes}}" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="landscape" lead="{{v15}}" count="17" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="portrait" lead="{{v16}}" count="17" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Dora Wheeler" lead="{{v17}}" count="1" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Tieleman Roosterman" lead="{{v18}}" count="2" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="flowers" lead="{{v19}}" count="13" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="still life" lead="{{v20}}" count="12" style="display: block"></x-import>
+<div style="display: flex; gap: 16px; align-items: flex-start"><div style="width: 260px; flex: none; box-sizing: border-box; padding: 8px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line)"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="armor" lead="{{v15}}" count="22" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="horse" lead="{{v16}}" count="19" pressed="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="landscape" lead="{{v17}}" count="17" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="portrait" lead="{{v18}}" count="17" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Dora Wheeler" lead="{{v19}}" count="1" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Tieleman Roosterman" lead="{{v20}}" count="2" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="flowers" lead="{{v21}}" count="13" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="still life" lead="{{v22}}" count="12" style="display: block"></x-import>
 </x-import>
 </div>
-<div style="padding-top: 8px; width: 290px; height: 330px"><x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Tag horse" items="{{v21}}" style="display: block"></x-import>
+<div style="padding-top: 8px; width: 290px; height: 330px"><x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Tag horse" items="{{v23}}" style="display: block"></x-import>
 </div>
 </div>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">On a tag without a picture of yours the line is Choose a picture…; it is a submenu only when there is something to change.</span>
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. Which picture shows" style="display: block">Yours first, then the face, then the kind&#x27;s icon.</x-import>
 <div style="display: grid; grid-template-columns: 260px 260px 250px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Yours</span>
-<div style="display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 72px"><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" place="{{v22}}" size="{{v23}}" shape="square" style="display: inline-flex; flex: none"></x-import>
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 72px"><div style="display: inline-flex; flex: none"><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" place="{{v26}}" size="{{v27}}" shape="square" style="display: block"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 600">Dora Wheeler</span>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Your picture. It wins over the face.</span>
 </div>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Picture of Dora Wheeler" items="{{v24}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Picture of Dora Wheeler" items="{{v28}}" style="display: block"></x-import>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The face</span>
-<div style="display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 72px"><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/4dd36cda58aba45ef79d9f4756a0566f" place="{{v25}}" size="{{v26}}" shape="square" style="display: inline-flex; flex: none"></x-import>
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 72px"><div style="display: inline-flex; flex: none"><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/4dd36cda58aba45ef79d9f4756a0566f" place="{{v31}}" size="{{v32}}" shape="square" style="display: block"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 600">Tieleman Roosterman</span>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">A face it is recognised by.</span>
 </div>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Picture of Tieleman Roosterman" items="{{v27}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Picture of Tieleman Roosterman" items="{{v33}}" style="display: block"></x-import>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The kind&#x27;s icon</span>
 <div style="display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 72px"><div style="flex: none; width: 72px; height: 72px; box-sizing: border-box; border-radius: 4px; background: var(--raised); display: flex; align-items: center; justify-content: center"><x-import component-from-global-scope="AtelierPaper.Icon" name="tag" size="{{v1}}" style="display: inline-flex"></x-import>
@@ -113,30 +113,30 @@ body{margin:0}
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">No picture yet.</span>
 </div>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Picture of still life" items="{{v28}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Picture of still life" items="{{v34}}" style="display: block"></x-import>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The file is gone</span>
-<div style="display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 72px"><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" place="{{v29}}" size="{{v30}}" shape="square" style="display: inline-flex; flex: none"></x-import>
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 72px"><div style="display: inline-flex; flex: none"><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" place="{{v37}}" size="{{v38}}" shape="square" style="display: block"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 600">horse</span>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The file it was cut from is gone; the picture stays.</span>
 </div>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Picture of horse" items="{{v31}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Picture of horse" items="{{v39}}" style="display: block"></x-import>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">From a file on disk</span>
-<div style="display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 72px"><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/02a86c2310752ce041b5f372b34c97cd" place="{{v32}}" size="{{v33}}" shape="square" style="display: inline-flex; flex: none"></x-import>
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 72px"><div style="display: inline-flex; flex: none"><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/02a86c2310752ce041b5f372b34c97cd" place="{{v42}}" size="{{v43}}" shape="square" style="display: block"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 600">armor</span>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Only the copy is kept; the file is not the library's.</span>
 </div>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Picture of armor" items="{{v34}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="Picture of armor" items="{{v44}}" style="display: block"></x-import>
 </div>
 </div>
 </div>
 </div>
 </div>
 <div style="display: grid; grid-template-columns: 1464px minmax(0, 1fr); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. Where it is worth showing larger" style="display: block">About this tag has it at 72 px. A subject&#x27;s picture says what the tag means faster than its words.</x-import>
-<div style="display: flex; gap: 16px; align-items: flex-start"><div style="flex: 0 0 340px"><x-import component-from-global-scope="AtelierPaper.Popover" width="{{v39}}" aria-label="About this tag" closable="{{yes}}" footer="{{v40}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: center; gap: 12px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" place="{{v37}}" size="{{v38}}" shape="square" aria-label="The picture of flowers" style="display: inline-flex; flex: none"></x-import>
+<div style="display: flex; gap: 16px; align-items: flex-start"><div style="flex: 0 0 340px"><x-import component-from-global-scope="AtelierPaper.Popover" width="{{v51}}" aria-label="About this tag" closable="{{yes}}" footer="{{v52}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: center; gap: 12px; min-width: 0; "><div style="display: inline-flex; flex: none"><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" place="{{v49}}" size="{{v50}}" shape="square" aria-label="The picture of flowers" style="display: block"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; "><span style="font-size: 15px; font-weight: 600">flowers</span>
 <span style="color: var(--mute); ">Subject · on 13 files</span>
 </div>
@@ -145,7 +145,7 @@ body{margin:0}
 </div>
 </x-import>
 </div>
-<div style="flex: 1; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where a tag&#x27;s picture shows" columns="{{v35}}" rows="{{v36}}" wrap="{{yes}}" style="display: flex"></x-import>
+<div style="flex: 1; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where a tag&#x27;s picture shows" columns="{{v45}}" rows="{{v46}}" wrap="{{yes}}" style="display: flex"></x-import>
 </div>
 </div>
 </div>
@@ -194,40 +194,52 @@ v3: [{"key": "n", "label": "Tag", "width": "minmax(0, 1.5fr)"}, {"key": "k", "la
 v4: [{"key": "armor", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/02a86c2310752ce041b5f372b34c97cd", "place": {"width": 26.7, "height": 33.5, "left": -3.3, "top": -3.7}, "size": 20, "shape": "round"})), "armor")}, "Subject", "Photo, Art", "armour, plate", {"text": "22", "mono": true, "align": "end"}]}, {"key": "horse", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/4e371f1ca28208c0c672c2711c51d9e8", "place": {"width": 54.8, "height": 68.6, "left": -30.5, "top": -7.6}, "size": 20, "shape": "round"})), "horse")}, "Subject", "Art", "horses", {"text": "19", "mono": true, "align": "end"}]}, {"key": "landscape", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/528d271cb707e523c5a9f423e2c99d5d", "place": {"width": 36.5, "height": 20.0, "left": -10.2, "top": 0.0}, "size": 20, "shape": "round"})), "landscape")}, "General", "Art", "", {"text": "17", "mono": true, "align": "end"}]}, {"key": "portrait", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})), "portrait")}, "General", "Art", "", {"text": "17", "mono": true, "align": "end"}]}, {"key": "Dora Wheeler", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/985b5e4ddc9cd61d78e41aaa8f5af768", "place": {"width": 110.8, "height": 105.4, "left": -67.7, "top": -13.1}, "size": 20, "shape": "round"})), "Dora Wheeler")}, "Person", "Art", "", {"text": "1", "mono": true, "align": "end"}]}, {"key": "Tieleman Roosterman", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/4dd36cda58aba45ef79d9f4756a0566f", "place": {"width": 59.4, "height": 80.0, "left": -18.9, "top": -2.2}, "size": 20, "shape": "round"})), "Tieleman Roosterman")}, "Person", "Art", "", {"text": "2", "mono": true, "align": "end"}]}, {"key": "flowers", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/87823bfb8ca115d64de6f805ec40f4fd", "place": {"width": 28.7, "height": 34.3, "left": -4.3, "top": -3.3}, "size": 20, "shape": "round"})), "flowers")}, "Subject", "Art", "bouquet", {"text": "13", "mono": true, "align": "end"}]}, {"key": "still life", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})), "still life")}, "General", "Art", "", {"text": "12", "mono": true, "align": "end"}]}, {"key": "street", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/e3f983ec511a73d7dc2020c5e0ca3520", "place": {"width": 28.1, "height": 36.0, "left": -4.0, "top": -3.0}, "size": 20, "shape": "round"})), "street")}, "Subject", "Photo", "", {"text": "4", "mono": true, "align": "end"}]}, {"key": "sketch", "cells": [{"text": h('span', {display: 'flex', alignItems: 'center', gap: 8}, h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "image", "size": 16})), "sketch")}, "Medium", "Art", "", {"text": "2", "mono": true, "align": "end"}]}],
 v5: {"width": 197.1, "height": 246.9, "left": -109.7, "top": -27.4},
 v6: 72,
-v7: ["Choose…"],
-v8: ["Subject"],
-v9: ["Art"],
-v10: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
-v11: ["Review", "Queue"],
-v12: el("Tabs", {"fit": "shrink", "items": ["Refs", "Tags"], "value": "Tags", "aria-label": "Open tabs"}),
-v13: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/02a86c2310752ce041b5f372b34c97cd", "place": {"width": 26.7, "height": 33.5, "left": -3.3, "top": -3.7}, "size": 20, "shape": "round"})),
-v14: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/4e371f1ca28208c0c672c2711c51d9e8", "place": {"width": 54.8, "height": 68.6, "left": -30.5, "top": -7.6}, "size": 20, "shape": "round"})),
-v15: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/528d271cb707e523c5a9f423e2c99d5d", "place": {"width": 36.5, "height": 20.0, "left": -10.2, "top": 0.0}, "size": 20, "shape": "round"})),
-v16: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})),
-v17: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/985b5e4ddc9cd61d78e41aaa8f5af768", "place": {"width": 110.8, "height": 105.4, "left": -67.7, "top": -13.1}, "size": 20, "shape": "round"})),
-v18: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/4dd36cda58aba45ef79d9f4756a0566f", "place": {"width": 59.4, "height": 80.0, "left": -18.9, "top": -2.2}, "size": 20, "shape": "round"})),
-v19: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/87823bfb8ca115d64de6f805ec40f4fd", "place": {"width": 28.7, "height": 34.3, "left": -4.3, "top": -3.3}, "size": 20, "shape": "round"})),
-v20: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})),
-v21: [{"label": "About this tag"}, {"label": "Show files with this tag"}, {"label": "Find images like these"}, "-", {"label": "Edit description"}, {"label": "Picture", "active": true, "open": true, "items": [{"label": "Choose another picture…"}, {"label": "Change the square…"}, {"label": "Open the file it is from"}, "-", {"label": "Remove the picture"}]}, {"label": "Manage this tag"}, {"label": "Show first in the sidebar", "toggle": true, "checked": false}, {"label": "Leave out of the most used", "toggle": true, "checked": false}],
-v22: {"width": 398.8, "height": 379.4, "left": -243.7, "top": -47.1},
-v23: 72,
-v24: [{"label": "Choose another picture…"}, {"label": "Change the square…"}, {"label": "Open the file it is from"}, "-", {"label": "Back to the face"}],
-v25: {"width": 214.0, "height": 288.0, "left": -68.0, "top": -8.0},
-v26: 72,
-v27: [{"label": "Choose a picture…"}, {"label": "Open the file it is from"}],
-v28: [{"label": "Choose a picture…"}],
-v29: {"width": 197.1, "height": 246.9, "left": -109.7, "top": -27.4},
+v7: {"width": 197.1, "height": 246.9, "left": -109.7, "top": -27.4},
+v8: 72,
+v9: ["Choose…"],
+v10: ["Subject"],
+v11: ["Art"],
+v12: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v13: ["Review", "Queue"],
+v14: el("Tabs", {"fit": "shrink", "items": ["Refs", "Tags"], "value": "Tags", "aria-label": "Open tabs"}),
+v15: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/02a86c2310752ce041b5f372b34c97cd", "place": {"width": 26.7, "height": 33.5, "left": -3.3, "top": -3.7}, "size": 20, "shape": "round"})),
+v16: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/4e371f1ca28208c0c672c2711c51d9e8", "place": {"width": 54.8, "height": 68.6, "left": -30.5, "top": -7.6}, "size": 20, "shape": "round"})),
+v17: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/528d271cb707e523c5a9f423e2c99d5d", "place": {"width": 36.5, "height": 20.0, "left": -10.2, "top": 0.0}, "size": 20, "shape": "round"})),
+v18: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})),
+v19: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/985b5e4ddc9cd61d78e41aaa8f5af768", "place": {"width": 110.8, "height": 105.4, "left": -67.7, "top": -13.1}, "size": 20, "shape": "round"})),
+v20: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/4dd36cda58aba45ef79d9f4756a0566f", "place": {"width": 59.4, "height": 80.0, "left": -18.9, "top": -2.2}, "size": 20, "shape": "round"})),
+v21: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/87823bfb8ca115d64de6f805ec40f4fd", "place": {"width": 28.7, "height": 34.3, "left": -4.3, "top": -3.3}, "size": 20, "shape": "round"})),
+v22: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})),
+v23: [{"label": "About this tag"}, {"label": "Show files with this tag"}, {"label": "Find images like these"}, "-", {"label": "Edit description"}, {"label": "Picture", "active": true, "open": true, "items": [{"label": "Choose another picture…"}, {"label": "Change the square…"}, {"label": "Open the file it is from"}, "-", {"label": "Remove the picture"}]}, {"label": "Manage this tag"}, {"label": "Show first in the sidebar", "toggle": true, "checked": false}, {"label": "Leave out of the most used", "toggle": true, "checked": false}],
+v24: {"width": 398.8, "height": 379.4, "left": -243.7, "top": -47.1},
+v25: 72,
+v26: {"width": 398.8, "height": 379.4, "left": -243.7, "top": -47.1},
+v27: 72,
+v28: [{"label": "Choose another picture…"}, {"label": "Change the square…"}, {"label": "Open the file it is from"}, "-", {"label": "Back to the face"}],
+v29: {"width": 214.0, "height": 288.0, "left": -68.0, "top": -8.0},
 v30: 72,
-v31: [{"label": "Choose another picture…"}, {"label": "Change the square…", "disabled": true, "reason": "The file is gone"}, {"label": "Open the file it is from", "disabled": true, "reason": "The file is gone"}, "-", {"label": "Remove the picture"}],
-v32: {"width": 96.3, "height": 120.6, "left": -11.7, "top": -13.4},
-v33: 72,
-v34: [{"label": "Choose another picture…"}, {"label": "Change the square…"}, {"label": "Open the file it is from", "disabled": true, "reason": "Not in the library"}, "-", {"label": "Remove the picture"}],
-v35: [{"key": "c0", "label": "Place", "width": "minmax(0, 1.5fr)"}, {"key": "c1", "label": "Size", "width": "60px"}, {"key": "c2", "label": "Before", "width": "minmax(0, 1fr)"}, {"key": "c3", "label": "As built", "width": "minmax(0, 1.6fr)"}],
-v36: [{"key": "r0", "cells": ["The tag manager's panel", "72", "The name alone", "The picture beside the name, with Change the picture"]}, {"key": "r1", "cells": ["About this tag", "72", "Words alone", "The picture beside the name"]}, {"key": "r2", "cells": ["The tag manager's rows", "20", "Face at 16, or the icon", "Picture, face or icon, at 20"]}, {"key": "r3", "cells": ["The sidebar's tags", "20", "Face at 16, or the icon", "The same, at 20"]}, {"key": "r4", "cells": ["The list under the tag field, adding a tag", "20", "The icon", "Picture, face or icon"]}, {"key": "r5", "cells": ["A chip", "none", "Words", "Words: a chip is read, and a page can hold thirty"]}, {"key": "r6", "cells": ["Review, tag match, exports", "none", "Words", "Words"]}],
-v37: {"width": 103.2, "height": 123.4, "left": -15.4, "top": -12.0},
+v31: {"width": 214.0, "height": 288.0, "left": -68.0, "top": -8.0},
+v32: 72,
+v33: [{"label": "Choose a picture…"}, {"label": "Open the file it is from"}],
+v34: [{"label": "Choose a picture…"}],
+v35: {"width": 197.1, "height": 246.9, "left": -109.7, "top": -27.4},
+v36: 72,
+v37: {"width": 197.1, "height": 246.9, "left": -109.7, "top": -27.4},
 v38: 72,
-v39: 340,
-v40: el("Button", {"size": "sm"}, "Manage this tag"),
+v39: [{"label": "Choose another picture…"}, {"label": "Change the square…", "disabled": true, "reason": "The file is gone"}, {"label": "Open the file it is from", "disabled": true, "reason": "The file is gone"}, "-", {"label": "Remove the picture"}],
+v40: {"width": 96.3, "height": 120.6, "left": -11.7, "top": -13.4},
+v41: 72,
+v42: {"width": 96.3, "height": 120.6, "left": -11.7, "top": -13.4},
+v43: 72,
+v44: [{"label": "Choose another picture…"}, {"label": "Change the square…"}, {"label": "Open the file it is from", "disabled": true, "reason": "Not in the library"}, "-", {"label": "Remove the picture"}],
+v45: [{"key": "c0", "label": "Place", "width": "minmax(0, 1.5fr)"}, {"key": "c1", "label": "Size", "width": "60px"}, {"key": "c2", "label": "Before", "width": "minmax(0, 1fr)"}, {"key": "c3", "label": "As built", "width": "minmax(0, 1.6fr)"}],
+v46: [{"key": "r0", "cells": ["The tag manager's panel", "72", "The name alone", "The picture beside the name, with Change the picture"]}, {"key": "r1", "cells": ["About this tag", "72", "Words alone", "The picture beside the name"]}, {"key": "r2", "cells": ["The tag manager's rows", "20", "Face at 16, or the icon", "Picture, face or icon, at 20"]}, {"key": "r3", "cells": ["The sidebar's tags", "20", "Face at 16, or the icon", "The same, at 20"]}, {"key": "r4", "cells": ["The list under the tag field, adding a tag", "20", "The icon", "Picture, face or icon"]}, {"key": "r5", "cells": ["A chip", "none", "Words", "Words: a chip is read, and a page can hold thirty"]}, {"key": "r6", "cells": ["Review, tag match, exports", "none", "Words", "Words"]}],
+v47: {"width": 103.2, "height": 123.4, "left": -15.4, "top": -12.0},
+v48: 72,
+v49: {"width": 103.2, "height": 123.4, "left": -15.4, "top": -12.0},
+v50: 72,
+v51: 340,
+v52: el("Button", {"size": "sm"}, "Manage this tag"),
 };
 }
 }

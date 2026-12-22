@@ -31,7 +31,7 @@ body{margin:0}
 </div>
 <x-import component-from-global-scope="AtelierPaper.Banner" title="PixAI named more of your characters; WD was right more often on general tags." style="display: block">Right means a tag you confirmed; wrong, one you rejected. Found means how many of your confirmed tags it gave.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Each tagger's score per kind" columns="{{cols}}" rows="{{rows}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Each tagger at its own floors (general 0.25, character 0.5) through the same merge, so a tag counts as given when it would be suggested (60 % or more). WD has no series; its column says so rather than zero.</span>
+<span style="color: var(--mute)">Each tagger at its own floors through the same merge, so a tag counts as given when it would be suggested (60 % or more). WD has no series; its column says so rather than zero.</span>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
 <div style="display: flex; flex-direction: column; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Characters only PixAI found" count="212" note="Open them"></x-import>

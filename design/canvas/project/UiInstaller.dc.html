@@ -16,7 +16,8 @@ body{margin:0}
 /* Windows's own look for the NSIS wizard: these pages are drawn by NSIS, not by the app, so they are not made of the design system */
 .win{box-sizing:border-box;width:100%;max-width:520px;border-radius:6px;background:#f0f0f0;box-shadow:0 0 0 1px #b4b4b4,0 6px 18px rgba(0,0,0,.14);font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;line-height:17px;color:#1a1a1a;overflow:hidden;display:flex;flex-direction:column}
 .win-title{display:flex;align-items:center;gap:8px;height:30px;padding:0 0 0 10px;background:#ffffff;border-bottom:1px solid #e0e0e0}
-.win-title span:first-of-type{flex:1}
+.win-title span:first-of-type{flex:none}
+.win-title span:nth-of-type(2){flex:1}
 .win-x{width:44px;height:30px;display:flex;align-items:center;justify-content:center;color:#444}
 .win-head{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#ffffff;border-bottom:1px solid #d6d6d6}
 .win-head b{display:block;font-weight:600}
@@ -49,7 +50,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Phase 8 (ADR 0058): the Windows installer, from the NSIS template Wails v3.1.0 ships (build_assets/windows/nsis/project.nsi.tmpl: MUI pages Welcome, Directory, InstFiles, Finish; uninstall InstFiles; per-user or per-machine). The owner's decision of 2026-12-04: unsigned for now, signing a later item. Uninstall keeps the data folder unless asked. Nothing built -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation, D1 to D14, and built 2026-12-04 on feat/installer: build/windows/nsis (project.nsi, languages.nsh in English and Czech), cmd/smidja-setup, internal/uninstall, wails3 task installer (ADR 0058). Not yet compiled with NSIS on a clean machine; the pages are NSIS's, so the boxes below are the agreed design" style="display: flex">Built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation, D1 to D14, and built 2026-12-04 on feat/installer: build/windows/nsis (project.nsi, languages.nsh in English and Czech), cmd/smidja-setup, internal/uninstall, wails3 task installer (ADR 0058). Compiled and checked in Windows Sandbox (wails3 task livecheck:installer); a try on a clean Windows 11 machine is left. The pages are NSIS's, so the boxes below are the agreed design" style="display: flex">Built</x-import></div>
 
 <div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">How to read this board</span>

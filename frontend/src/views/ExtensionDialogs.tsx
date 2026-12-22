@@ -1,4 +1,4 @@
-// The dialogs of Settings › Extensions: Add by a folder, a file or an
+// The dialogs of the Extensions tab and Settings › Extensions: Add by a folder, a file or an
 // address (boards 189, 194), a file's or a folder's path chosen with the
 // system's dialog too (board 205), the review before an extension is switched on
 // (board 190, long lists folded as board 201), and Remove (board 191, 9).

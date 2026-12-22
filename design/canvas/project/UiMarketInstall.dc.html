@@ -136,7 +136,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (built: MarketService)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (built: ExtensionMarketService)</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
 </div>
 
@@ -158,9 +158,9 @@ class Component extends DCLogic {
 renderVals() {
 const P = (id, label, line, kind, granted, always) => ({ id, label, line, kind, granted, always });
 const perms = [
-  { title: "What it is given", items: [P("file.facts", "The file's facts", "Path from the library folder down, name, kind, size, dates, width, height, tags", "give", true, true), P("file.sources", "Where the file came from", "The recorded origin, the settled sources, the sidecars' facts", "give", true)] },
+  { title: "What it is given", items: [P("file.facts", "The file's facts", "Path from the library folder, name, kind, size, dates, width, height, tags", "give", true, true), P("file.sources", "Where it came from", "The origin Windows recorded, the settled sources, the sidecars' facts", "give", true)] },
   { title: "What it may change", items: [P("tags.add", "Add tags", "Tags your library has; one step of undo", "write", true)] },
-  { title: "Where it shows", items: [P("ui.command", "Commands", "In the menus, the command palette and keys", "place", true), P("ui.settings", "Its own settings", "On its page in Settings", "place", true)] },
+  { title: "Where it shows", items: [P("ui.command", "Commands in the menus", "In the menus of files and folders", "place", true), P("ui.settings", "Its settings", "On its page", "place", true)] },
 ];
 const origin = [
   { label: "Listed by", value: "smidja marketplace, its list signed by its key" },
@@ -187,13 +187,13 @@ const checksBuilt = [
 const doneActions = [{ label: "Switch on" }, { label: "Open" }];
 const keys = [
   "When the review opens, the focus is in the dialog, as board 190.",
-  "Escape or Cancel closes the review: nothing is installed and the downloaded package is not kept (MarketService.Cancel).",
+  "Escape or Cancel closes the review: nothing is installed and the downloaded package is not kept (ExtensionMarketService.Cancel).",
   "A refusal's Banner is read as it appears; Close dismisses it.",
   "After Install, the page is read again and its head says Installed.",
 ];
 const goCalls = [
-  { label: "Review", value: "MarketService.Review(source, name, version): the package downloaded, its size capped at the list's, its SHA-256 compared, the same package check as a file, its signature by the key the list names; kept in memory, and the review: a new extension, or an update (board 192)" },
-  { label: "Install", value: "MarketService.Install(source, name, ticked): the reviewed package installed off, with what was ticked; Cancel(source, name) drops it" },
+  { label: "Review", value: "ExtensionMarketService.Review(source, name, version): the package downloaded, its size capped at the list's, its SHA-256 compared, the same package check as a file, its signature by the key the list names; kept in memory, and the review: a new extension, or an update (board 192)" },
+  { label: "Install", value: "ExtensionMarketService.Install(source, name, ticked): the reviewed package installed off, with what was ticked; Cancel(source, name) drops it" },
   { label: "Record", value: "The installed record keeps its source and key, so updates are looked for in that source; the review shows them as Where it was downloaded from" },
   { label: "Least level", value: "Checked before the download (Review) and again at Install, as for a file: market_below_level" },
   { label: "Progress", value: "Events of the bytes come (MarketDownload) while Review downloads; Cancel(source, name) during the download stops the request: market_canceled, said by nothing" },
@@ -203,8 +203,8 @@ const rules = [
   { n: "2", text: "Then exactly board 190's review; the marketplace adds where it was downloaded from (the source's name and address, and the key), the listed level and what was checked, the same list as the page (board 208); never takes anything away. An update's review (board 192) names the source in place of the downloaded file and adds the same two parts." },
   { n: "3", text: "Nothing installs without the review; Install in the review is the one primary button." },
   { n: "4", text: "A static source's review says it checks no publisher and reviews no version." },
-  { n: "5", text: "The download is one request naming the package: in Privacy › Sent, with its source." },
-  { n: "7", text: "One heading over the permissions, What it asks for (fix of 2026-12-11; built today as two stacked, What it asks for then the group What it is given). The group names stay as small labels only when the list has two groups or more, as here; a list of one group shows no group name (board 210's update review). Not built yet." },
+  { n: "5", text: "The download is one request naming the package: in Privacy › Requests to the internet, with its source." },
+  { n: "7", text: "One heading over the permissions, What it asks for (built 2026-12-11; before, two stood stacked, What it asks for then the group What it is given). The group names stay as small labels only when the list has two groups or more, as here; a list of one group shows no group name (board 210's update review)." },
   { n: "6", text: "Pictures of the extension's views, if the package has view files, are shown here in BlockFrames, never screenshots (board 200, rule 10)." },
 ];
 const questions = [

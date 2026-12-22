@@ -25,7 +25,7 @@ Just before them, **Tools** lists every tool by name, each with its shortcut: **
 Under the tabs, the toolbar works on the open folder:
 
 - **Back**, **Forward** and **Up one folder**, then the folder's path. Click the path to type a different one.
-- The search field, **Search names, tags and text**, with **This folder** or **With subfolders** at its end, followed by search by picture, by colour and by size.
+- The search field, **Search names, tags and text**, with **This folder**, **With subfolders** or **Whole library** at its end, followed by search by picture, by colour and by size.
 - **Sort by**, **Filter**, **View**, **View options** and **Tile size**, which control how files are shown. **More actions** holds **New folder** and **Import a folder…**.
 - **Settings** and **Help**, at the end.
 
@@ -59,7 +59,7 @@ Right-click the app's icon in the tray for its menu:
 - **Open smidja explorer** brings the window back. So does clicking the icon or starting the app again.
 - Below it, a line shows what the work is doing, such as **Up to date**. If any files failed, **Show what failed** opens the **Queue** at them.
 - **Pause background work** pauses the work, and **Resume background work** starts it again.
-- **Quit** quits the app. If a copy or move, an export or adding files from an export is running, the app asks first and shows how far it has got: **Keep running** or **Quit**.
+- **Quit** quits the app. If a copy or move, an export, adding files from an export or writing metadata files is running, the app asks first and shows how far it has got: **Keep running** or **Quit**.
 
 Hover over the icon to see the same status line. <kbd>Ctrl</kbd>+<kbd>Q</kbd> in the window quits, just like **Quit**. You choose what closing the window does, and whether the app starts with Windows, in **Settings** › **Window and tray**, with **When the window is closed** and **Start with Windows, in the tray**.
 

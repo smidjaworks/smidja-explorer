@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 860" width="1400" height="860" role="img" aria-label="The app calls an extension&#x27;s tool over HTTP on this computer at fixed moments; every call passes the granted permissions and is logged, every reply is checked against the schema, and what comes back is drawn by the app or kept in library.db. An extension&#x27;s own component runs in a sandboxed frame and reaches the app only through the bridge.">
+<title>smidja explorer: extensions: how the app calls a tool</title>
+<style>
+.bg{fill:#ffffff}
+.node{fill:#ffffff;stroke:#151515;stroke-width:1.3}
+.inner{fill:#ffffff}
+.ext{fill:#ffffff;stroke:#151515;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#e6e6e6;stroke:#151515;stroke-width:1.3}
+.lip{fill:none;stroke:#151515;stroke-width:1.3}
+.group{fill:#f2f2f2;stroke:#c4c4c4;stroke-width:1}
+.edge{fill:none;stroke:#151515;stroke-width:1.4}
+.dash{stroke:#b06a12;stroke-dasharray:6 4}
+.head{fill:#151515}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#151515}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#151515}
+.s{font-size:12px;fill:#5a5a5a}
+.strong{fill:#151515;font-weight:600}
+.l{font-size:12px;fill:#151515}
+@media (prefers-color-scheme:dark){
+.bg{fill:#1a1a1a}
+.node{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3}
+.inner{fill:#1a1a1a}
+.ext{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#2d2d2d;stroke:#eeeeee;stroke-width:1.3}
+.lip{fill:none;stroke:#eeeeee;stroke-width:1.3}
+.group{fill:#232323;stroke:#474747;stroke-width:1}
+.edge{fill:none;stroke:#eeeeee;stroke-width:1.4}
+.dash{stroke:#e0a050;stroke-dasharray:6 4}
+.head{fill:#eeeeee}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#eeeeee}
+.s{font-size:12px;fill:#a6a6a6}
+.strong{fill:#eeeeee;font-weight:600}
+.l{font-size:12px;fill:#eeeeee}
+}
+</style>
+<defs><marker id="arr-extensions" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="860"/>
+<rect x="20" y="20" width="1360" height="560" rx="10" class="group"/>
+<text x="36" y="42" class="g">smidja-explorer.exe (app)</text>
+<rect x="50" y="70" width="240" height="80" rx="6" class="node inner"/>
+<text x="170" y="97" class="t" text-anchor="middle">Commands and views</text>
+<text x="170" y="115" class="s" text-anchor="middle">you pick a command, open a</text>
+<text x="170" y="133" class="s" text-anchor="middle">panel or a tab, press a button</text>
+<rect x="330" y="70" width="240" height="80" rx="6" class="node inner"/>
+<text x="450" y="97" class="t" text-anchor="middle">Finding sources</text>
+<text x="450" y="115" class="s" text-anchor="middle">Find source online,</text>
+<text x="450" y="133" class="s" text-anchor="middle">or its line in the Queue</text>
+<rect x="610" y="70" width="240" height="80" rx="6" class="node inner"/>
+<text x="730" y="97" class="t" text-anchor="middle">Changes</text>
+<text x="730" y="115" class="s" text-anchor="middle">files and tags changed,</text>
+<text x="730" y="133" class="s" text-anchor="middle">batched every 2 s</text>
+<rect x="1040" y="70" width="310" height="80" rx="6" class="ext"/>
+<text x="1195" y="97" class="t" text-anchor="middle">An extension’s own component</text>
+<text x="1195" y="115" class="s" text-anchor="middle">a sandboxed frame:</text>
+<text x="1195" y="133" class="s" text-anchor="middle">no network, no access to the page</text>
+<rect x="50" y="250" width="1300" height="80" rx="6" class="node inner"/>
+<text x="700" y="277" class="t" text-anchor="middle">internal/app/feature/extensions</text>
+<text x="700" y="295" class="s" text-anchor="middle">the extensions added, on or off; the permissions you gave, checked at each call;</text>
+<text x="700" y="313" class="s" text-anchor="middle">the call log, the limits, the place each view is drawn in</text>
+<rect x="50" y="430" width="520" height="80" rx="6" class="node inner"/>
+<text x="310" y="457" class="t" text-anchor="middle">internal/extensions/call</text>
+<text x="310" y="475" class="s" text-anchor="middle">loopback addresses only, no proxy, no redirect;</text>
+<text x="310" y="493" class="s" text-anchor="middle">the reply checked against the schema before it is used</text>
+<path d="M170 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="178" y="205" class="l">files.command, view, action</text>
+<path d="M450 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="458" y="205" class="l">source.find</text>
+<path d="M730 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="738" y="205" class="l">six events</text>
+<path d="M1110 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="1102" y="205" class="l" text-anchor="end">the bridge: only what is granted</text>
+<path d="M1280 250 V150" class="edge dash" marker-end="url(#arr-extensions)"/>
+<text x="1272" y="175" class="l" text-anchor="end">served: /ext/…</text>
+<path d="M310 330 V430" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="318" y="385" class="l">a hook call</text>
+<rect x="50" y="700" width="520" height="80" rx="6" class="ext"/>
+<text x="310" y="727" class="t" text-anchor="middle">The extension’s tool</text>
+<text x="310" y="745" class="s" text-anchor="middle">any language: a program, a script or a Docker container</text>
+<text x="310" y="763" class="s" text-anchor="middle">started by the app, or running already; it runs as you</text>
+<path d="M230 510 V700" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="238" y="625" class="l">POST /hooks/…, JSON, with the caller’s key</text>
+<path d="M150 700 V510" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="142" y="625" class="l" text-anchor="end">reply</text>
+<path d="M660 330 V730 H570" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="668" y="540" class="l">start, stop</text>
+<path class="store" d="M900 706 A150 6 0 0 1 1200 706 V774 A150 6 0 0 1 900 774 Z"/>
+<path class="lip" d="M900 706 A150 6 0 0 0 1200 706"/>
+<text x="1050" y="740" class="s strong" text-anchor="middle">library.db</text>
+<text x="1050" y="758" class="s" text-anchor="middle">source claims, tags, the extensions</text>
+<path d="M1050 330 V700" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="1058" y="625" class="l">claims; tags, as a step of undo</text>
+<rect x="620" y="770" width="220" height="50" rx="25" class="ext"/>
+<text x="730" y="791" class="t" text-anchor="middle">The internet</text>
+<text x="730" y="809" class="s" text-anchor="middle">the tool’s own affair</text>
+<path d="M570 760 H595 V795 H620" class="edge" marker-end="url(#arr-extensions)"/>
+</svg>

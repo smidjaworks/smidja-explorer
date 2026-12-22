@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3860px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner, 2026-12-05: "we should also have a view where we can view all the found faces", and "go" on grouping the faces no one is named for. ADR 0070; it takes back board 146's D8 and board 147's Q1 (no grouping of unknown faces). Laid out as Duplicates (board 12) and Sequences (board 125): the list at the left, the one chosen at the right. Every part is the design system's; FaceCutout gains selected for the grid. -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner asked for the view and agreed to groups of the faces no one is named for (2026-12-05); built by recommendation 2026-12-07, D1 to D11 as recommended, for the owner to look at. ADR 0070. The cold start keeps the rule (the owner, 2026-12-06): no face is looked for until a person tag has Recognise by face on, and the empty tab says how to start (7). As built: Left and Right move among the faces, Up and Down (J, K) choose a set; Ctrl and a click on a group picks it for Not the same person on two groups, whose toast reads as a face taken out; the note of 11 (shown once, with Got it) waits. Board 163 replaced the list, sections 2, 4 and 10 and the selection (2026-12-07); sections 3, 5, 6 to 9, 11 and 13 are kept" style="display: flex">Built, then replaced by 163</x-import></div>
@@ -183,7 +183,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3860}}'>
 class Component extends DCLogic {
 renderVals() {
 const tones = ['#b9a48a', '#9a8d7b', '#85665c', '#c9c1b2', '#7d6b5a', '#6f7b84', '#d8d2c6', '#5e6a63', '#a08f7d', '#8d8376', '#b3a79a', '#74675b', '#9c8f86', '#c2b5a3'];

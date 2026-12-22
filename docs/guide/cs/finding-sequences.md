@@ -5,8 +5,8 @@ chapter: Třídění
 lead: Aplikace najde obrázky, které jsou kroky jedné kresby, třeba skica, linie a hotové dílo. Ty skutečné potvrdíte a pak je projdete v prohlížeči.
 version: 0.1.0
 minutes: 4
-screens: [boards 117, 124, 125]
-translatedFrom: c1518dd4b44fe1a8d9b93030742bb239185101dd1a4ea30962b5dc78aa8834bb
+screens: [boards 117, 124, 125, 126, 127, 128]
+translatedFrom: 3504496e13b7ef694ba51182f14996d412f12663be2f3022717a749506fa5adf
 ---
 
 # Hledání sekvencí
@@ -53,7 +53,7 @@ Jakmile sekvenci potvrdíte, objeví se její kroky jako pruh nad pruhem složky
 Šipka vlevo / Šipka vpravo: Předchozí nebo další obrázek ve složce
 ```
 
-V mřížce má každý krok v rohu své místo, například **2 / 5**. Pokud tam chcete vidět i navržené kroky, zapněte v **Možnosti zobrazení** na panelu nástrojů **Zobrazit navržené sekvence**.
+V mřížce má každý krok v rohu své místo, například **2 / 5**. Pokud tam chcete vidět i navržené kroky, zapněte v **Možnosti zobrazení** na panelu nástrojů **Zobrazit navržené sekvence**. **Sekvence jako jedna dlaždice** tamtéž ukáže každou potvrzenou sekvenci jako jedinou dlaždici.
 
 > **Tip**
 > Pořadí změníte v panelu prohlížeče v části **Sekvence**: kroky přetáhněte, nebo stiskněte <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Šipka nahoru</kbd> a <kbd>Šipka dolů</kbd>. Nabídka každého kroku nastaví jeho roli.
@@ -64,6 +64,11 @@ V mřížce má každý krok v rohu své místo, například **2 / 5**. Pokud ta
 2. Klikněte na jeden z nich pravým tlačítkem a zvolte **Vytvořit sekvenci z vybraných (4)**, nebo použijte stejné tlačítko na liště dole.
 
 Sekvence, kterou vytvoříte sami, je hned potvrzená, v pořadí mřížky. Pokud názvy souborů role kroků uvádějí, kroky je dostanou odtud.
+
+Pokud už sekvence existuje a jen v ní chybí obrázek, vyberte ho a zvolte **Přidat do sekvence…**. Když aplikace nenavrhla obrázky, které jste čekali, pomohou dvě věci:
+
+- Klikněte pravým tlačítkem na složku v knihovně a zvolte **Hledat sekvence zde**. Aplikace v ní hledá důkladněji a může navrhnout i sekvence, kterými si je méně jistá.
+- Vyberte obrázky a zvolte **Proč to není sekvence?** a uvidíte, podle čeho se aplikace rozhodovala.
 
 ## Related
 

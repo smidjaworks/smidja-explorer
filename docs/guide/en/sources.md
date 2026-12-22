@@ -34,7 +34,7 @@ While a library folder is open, the sidebar lists **Sites**, each with the numbe
 
 ## Batches and their labels
 
-Files that arrive in a library folder close together, from one download or one copy, form a batch. A gap of 10 minutes or more starts a new one. **Batches** in the sidebar lists the newest. **All batches** opens the **Batches** tab with all of them, which you can narrow down by **Site** and **When**.
+Files that arrive in a library folder close together, from one download or one copy, form a batch. A gap of more than 10 minutes starts a new one. **Batches** in the sidebar lists the newest. **All batches** opens the **Batches** tab with all of them, which you can narrow down by **Site** and **When**.
 
 To give a batch a name you'll recognise:
 

@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The Queue first: the two lists of the Queue tab on the Table -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Agreed 2026-12-02; the Queue is built on the Table, then the settings' and the tags' lists" style="display: flex">Agreed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Agreed 2026-12-02 and built: the Queue, the settings' and the tags' lists are Tables" style="display: flex">Agreed and built</x-import></div>
 
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
@@ -79,7 +79,7 @@ body{margin:0}
 <div style="max-width: 980px; display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Which tags show, kind by kind" action="Back to the defaults" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Which tags show, kind by kind" columns="{{showCols}}" rows="{{showRows}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Settings › Tags. A table of settings: the kinds in their fixed order, nothing sorts, each row's SegmentedControls in its cells, each choice's column as wide as its widest control so the rows line up. Built 2026-12-02 (TagSettings.tsx, KindTable).</span>
+<span style="color: var(--mute)">Settings › Tags. A table of settings: the kinds in their fixed order, nothing sorts, each row's SegmentedControls in its cells, each choice's column as wide as its widest control so the rows line up. Built 2026-12-02 (TagSettings.tsx, KindTable). Since board 89 the Sidebar column is a tick (drawn on board 59).</span>
 </div>
 </div>
 </div>

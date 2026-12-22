@@ -3029,7 +3029,7 @@ export const en = defineMessages({
   "settings.fileLog.means.every":
     "A line for every file looked at or read. For finding a fault; it fills the log fast.",
   "settings.fileLog.everyWarning":
-    "Every read is on. A full look through the library writes some 150,000 lines, and the oldest log files go sooner.",
+    "Every read is on. A full look through the library writes a line for every file, and the oldest log files go sooner.",
   "settings.fileLog.turnOff": "Turn it off",
   "settings.fileLog.size": {
     one: "{size} · {count} older file, {most} at most",
@@ -4847,14 +4847,14 @@ export const en = defineMessages({
   "exchange.export.cancel": "Cancel",
   "exchange.export.in": "In it",
   "exchange.export.inValue":
-    "Confirmed and rejected tags with their kinds and aliases, notes, the descriptions you wrote, turns, collections and favourites, saved views, pins, batch labels, sources and download records, answers about duplicates and look-alikes",
+    "Confirmed and rejected tags with their kinds and aliases, notes, the descriptions you wrote, turns, collections and favourites, saved views, pins, batch labels, sources and download records, answers about duplicates, look-alikes and sequences, the pictures of tags",
   "exchange.export.inCollection":
     "The collection's files with their confirmed and rejected tags, notes, the descriptions you wrote, turns, batch labels, sources and download records",
   "exchange.export.files": "Files",
   "exchange.export.filesValue": "{files} with something of yours, of {all}",
   "exchange.export.notIn": "Not in it",
   "exchange.export.notInValue":
-    "Suggestions, thumbnails and model results: made again from the pictures. Your answers about faces, the sequences you said are none and the pictures of tags. Settings stay on this computer",
+    "Suggestions, thumbnails and model results: made again from the pictures. Your answers about faces. Settings stay on this computer",
   "exchange.export.size": "Size",
   "exchange.export.sizeValue": "About {size}",
   "exchange.export.saveIn": "Save in",
@@ -5806,13 +5806,13 @@ export const en = defineMessages({
   "models.off.title": "Model features are off.",
   "models.off.noCard.title": "No NVIDIA graphics card was found",
   "models.off.noCard":
-    "Tagging, find similar, look-alike groups, search with a picture or by what pictures show, and faces need an NVIDIA graphics card with CUDA. Descriptions, and search by what they say, can still come from your own model server below.",
+    "Tagging, find similar by what pictures show, look-alike groups, search with a picture or by what pictures show, and faces need an NVIDIA graphics card with CUDA. Descriptions, and search by what they say, can still come from your own model server below.",
   "models.off.noReading.title": "Could not read the graphics card",
   "models.off.noReading": "The graphics card could not be read. The log says why.",
   "models.nocard.table": "What works without a card",
   "models.nocard.col.purpose": "Purpose",
   "models.nocard.col.fare": "Without an NVIDIA card",
-  "models.nocard.row.off": "Tagging, find similar, look-alikes, faces",
+  "models.nocard.row.off": "Tagging, find similar by what pictures show, look-alikes, faces",
   "models.nocard.fare.off": "Off: these run on this computer's card",
   "models.nocard.row.server": "Descriptions, tags from descriptions",
   "models.nocard.fare.server": "Through your own model server",
@@ -6798,7 +6798,7 @@ export const en = defineMessages({
   "toast.hint.foldersKept": "Only files go to the recycle bin; the folders selected stay where they are.",
   "toast.hint.facesOff": "No faces are looked for: no person tag has Recognise by face on.",
   "toast.hint.facesNotPhoto": "Faces are looked for on photos only, and this picture is art.",
-  "toast.openPeople": "Open the people in Tags",
+  "toast.openPeople": "Open the people in Tag manager",
   "toast.openSettings": "Open Settings",
   "describeNow.game.title": "Describe now while a full-screen program is in front?",
   "describeNow.game.confirm": "Describe now",
@@ -7104,7 +7104,7 @@ export const en = defineMessages({
 
   // Settings › Privacy, board 106
   "privacy.lead":
-    "Nothing about your library leaves this computer unless you switch it on. Today only assistants can be switched on (Assistants (MCP)).",
+    "Nothing about your library leaves this computer unless you switch it on. Assistants (MCP) and extensions are yours to switch on.",
   "privacy.never": "Never send",
   "privacy.never.lead":
     "Files under these folders, or carrying these tags, are not there for an assistant: never listed, counted, found or described. The tags themselves are never named.",
@@ -7472,7 +7472,7 @@ export const en = defineMessages({
   "lines.name.update": "Download of version {version}",
   "privacy.requests": "Requests to the internet",
   "privacy.requests.lead":
-    "Every request the app made in the last {days} days for no file of yours: update checks and downloads, the list of models and their files, and pictures a web browser dragged in as their address only. Each names only the app; none carries a file, path, tag or number of yours.",
+    "Every request the app made in the last {days} days for no file of yours: update checks and downloads, the list of models and their files, the marketplace's sources and packages, and pictures a web browser dragged in as their address only. Each names only the app; none carries a file, path, tag or number of yours.",
   "privacy.requests.none": "No request in the last {days} days.",
   "privacy.requests.col.when": "When",
   "privacy.requests.col.what": "What",
@@ -7692,7 +7692,7 @@ export const en = defineMessages({
   "faceview.namePerson.then": "Then pick a picture of them in the viewer and say which face (P).",
   "faceview.namePerson.make": "Name",
   "faceview.namePerson.cancel": "Cancel",
-  "faceview.openPeople": "Open the people in Tags",
+  "faceview.openPeople": "Open the people in Tag manager",
   "faceview.list": "People and groups of faces",
   "faceview.kinds": "Which faces",
   "faceview.kind.people": { one: "Named {count}", other: "Named {count}" },
@@ -8143,7 +8143,7 @@ export const en = defineMessages({
   "ext.perm.ui.viewer": "A part in the viewer",
   "ext.perm.ui.tab": "A tool tab",
   "ext.perm.ui.command": "Commands in the menus",
-  "ext.perm.ui.command.line": "In the menus, the command palette and keys",
+  "ext.perm.ui.command.line": "In the menus of files and folders",
   "ext.perm.ui.settings": "Its settings",
   "ext.perm.events.files": "Files added and changed",
   "ext.perm.events.tags": "Tags changed",
@@ -8524,10 +8524,10 @@ export const en = defineMessages({
   "market.intro.never.value":
     "Nothing of your library, nothing of what is installed, no number naming this computer, no account",
   "market.intro.where": "Where it shows",
-  "market.intro.where.value": "Every request in Settings › Privacy › Sent, naming its source",
+  "market.intro.where.value": "Every request in Settings › Privacy › Requests to the internet, naming its source",
   "market.intro.fromFile": "An extension can still be added from a file on Installed, with the switch off.",
   "market.sources": "Sources",
-  "market.openSent": "Open Privacy › Sent",
+  "market.openSent": "Open Privacy",
   "market.openSources": "Open Sources",
   "market.openUpdates": "Open Updates",
   "market.tryAgain": "Try again",
@@ -8773,7 +8773,8 @@ export const en = defineMessages({
   "market.updates.notes.title": "What changed in {name}, {installed} to {version}",
   "market.updates.notes.close": "Close",
   "market.daily": "Look for extension updates once a day",
-  "market.daily.hint": "Only while the marketplace is on, and never at the start. Each request is in Privacy › Sent.",
+  "market.daily.hint":
+    "Only while the marketplace is on, and never at the start. Each request is in Privacy › Requests to the internet.",
   "market.all.dialog": { one: "Update {count} extension?", other: "Update {count} extensions?" },
   "market.all.confirm": { one: "Update {count}", other: "Update {count}" },
   "market.all.title": "{name} {from} to {to}",

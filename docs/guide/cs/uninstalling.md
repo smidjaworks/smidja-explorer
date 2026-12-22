@@ -6,7 +6,7 @@ lead: Odinstalace odebere program a vašich obrázků se nikdy nedotkne. Sami ro
 version: 0.1.0
 minutes: 2
 screens: [board 121]
-translatedFrom: b778407bfe7a0290397e606578a6b7dce3d3880226707735037888f6d5caddc9
+translatedFrom: 86fbf4909f7b06c1577b5a7a721b551a39b7fc0fa2e83f3c44afad64f4a346e3
 ---
 
 # Odinstalace
@@ -16,12 +16,12 @@ Aplikace drží odděleně tři věci: program, datovou složku s vaší knihovn
 ## Odinstalujte aplikaci
 
 1. Otevřete Nastavení Windows a v nich Aplikace, Nainstalované aplikace.
-2. Najděte smidja explorer, otevřete jeho nabídku a zvolte Odinstalovat. Odinstalaci najdete také v nabídce Start vedle aplikace.
+2. Najděte smidja explorer, otevřete jeho nabídku a zvolte Odinstalovat. Dostanete se tam i z nabídky Start: klikněte na aplikaci pravým tlačítkem a zvolte Odinstalovat.
 3. Pokud aplikace běží, i kdyby jen v oznamovací oblasti, odinstalace ji požádá o zavření. Aplikace dokončí, co právě zapisuje, a ukončí se.
 
 Pokud se aplikace do minuty nezavře, ukončete ji z oznamovací oblasti a spusťte odinstalaci znovu.
 
-Kopie spuštěná z přenosného ZIPu není nainstalovaná. Stačí ji ukončit a smazat její složku.
+Kopie spuštěná z přenosného ZIPu není nainstalovaná. Stačí ji ukončit a smazat její složku. Modely uložené v té složce zmizí s ní. Knihovna zůstane ve své datové složce; kde je, ukazuje **Nastavení** › **Úložiště**.
 
 ## Ponechte, nebo odeberte knihovnu a modely
 
@@ -33,7 +33,7 @@ Odinstalace ukáže dvě zaškrtávací políčka, u každého složku a její v
 Nezaškrtnuté políčko složku ponechá. Když aplikaci později nainstalujete znovu, najde knihovnu přesně tak, jak jste ji nechali, a modely bez nového stahování.
 
 > **Caution: odebrání knihovny je natrvalo**
-> Její štítky, vaše odpovědi na návrhy, kolekce a poznámky nepůjde obnovit, pokud nemáte export. Soubory knihovny se smažou, nepřesunou se do koše. Odinstalace se před tím ještě jednou zeptá.
+> Její štítky, vaše odpovědi na návrhy, kolekce a poznámky nepůjde obnovit, pokud nemáte export nebo kopii knihovny v jiné složce. Soubory knihovny se smažou, nepřesunou se do koše. Odinstalace se před tím ještě jednou zeptá.
 
 Z těchto složek se odeberou jen vlastní soubory aplikace, vybrané podle názvu. Cokoli jiného, co jste tam uložili, zůstane.
 

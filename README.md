@@ -35,7 +35,7 @@
 
 ### Browse like in File Explorer
 
-Folders, tabs and the sidebar work the way you'd expect. Thumbnails load quickly, PSD, Clip Studio Paint, PureRef and camera raw files included.
+Folders, tabs and the sidebar work the way you'd expect. Thumbnails load quickly, PSD, Clip Studio Paint, Krita, PureRef and camera raw files included.
 
 - Tabs, pinned folders, favourites and collections
 - Grid, cards, list or details, sorted by up to three columns
@@ -47,6 +47,7 @@ Folders, tabs and the sidebar work the way you'd expect. Thumbnails load quickly
 Models trained on illustrations and photos (SigLIP 2, PixAI, JoyTag) suggest tags. In Review you go through them a screen at a time and accept or reject each with a key.
 
 - Characters, series, artists, subjects and more, managed in the tag manager
+- A tag can go on by itself, from a percentage you set, and a whole run can be taken back
 - A model never touches the tags you added yourself
 - Faces: a person tag learns its person, and the faces nobody is named for are grouped
 
@@ -128,7 +129,7 @@ wails3 task portable         # a portable folder and its zip, with the licences
 | Worker  | Zig, libvips, ONNX Runtime                             | Image decoding and model inference on CUDA, in its own process     |
 
 - **Go first.** Anything that can be Go is Go; the app builds without a C compiler. Native work lives in the worker, a separate process the app restarts if it crashes, without losing a job.
-- **Local only.** No picture, and nothing about one, leaves the computer; the only connections are the downloads you start.
+- **Local only.** The app sends no picture, and nothing about one, to the internet; it connects only for the downloads and checks you start or turn on. An assistant or an extension you add gets what you allow it, and what it does with that is its own.
 - **Your files are never changed** without you asking. The library is an index beside them.
 
 Each decision has a record with its reasons in [docs/adr](docs/adr/README.md); what is open is in [docs/plan.md](docs/plan.md) and [docs/phases.md](docs/phases.md).
@@ -157,7 +158,9 @@ Settings › Storage moves the data folder; `data-folder.json` in the default fo
 | [docs/wails.md](docs/wails.md), [docs/worker.md](docs/worker.md)                                     | The shell and the worker in detail                               |
 | [docs/measured-targets.md](docs/measured-targets.md), [docs/failure-paths.md](docs/failure-paths.md) | The targets as measured; what the code does when something fails |
 | [docs/faces.md](docs/faces.md)                                                                       | How faces are found and matched, in plain words                  |
-| [docs/diagrams](docs/diagrams)                                                                       | Architecture, pipeline and dependency diagrams                   |
+| [docs/models.md](docs/models.md)                                                                     | Every model the app can download, its files and licences         |
+| [docs/linux-port.md](docs/linux-port.md)                                                             | What is ready for Linux and what is left                         |
+| [docs/diagrams](docs/diagrams)                                                                       | Twenty-two diagrams: processes, packages, data, features, build  |
 | [design/README.md](design/README.md)                                                                 | The design canvas and the design system "Atelier Paper"          |
 
 </details>

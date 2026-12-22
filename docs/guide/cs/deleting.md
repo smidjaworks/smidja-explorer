@@ -6,7 +6,7 @@ lead: Jakmile to povolíte, aplikace umí přesouvat soubory do koše Windows, a
 version: 0.1.0
 minutes: 3
 screens: [board 129]
-translatedFrom: 1b934ffbd31f1740cc880b4d087179e966785ce682290d90e4643ed24aa9830e
+translatedFrom: 1d02ffbb4391d102a9e0b56cdfc4a052d81687b2c5fd8052a7cf1675bd236881
 ---
 
 # Odstraňování a koš
@@ -44,7 +44,7 @@ Soubor můžete z koše Windows obnovit i sami. Aplikace si 30 dní pamatuje, co
 ## Co aplikace nikdy neudělá
 
 - Nikdy neodstraní soubor natrvalo a nikdy nevysype koš.
-- Nikdy neodstraní složku. **Odebrat z knihovny** jen zastaví označování a prohledávání té složky; složka i její soubory zůstanou na disku.
+- Nikdy neodstraní složku. **Odebrat z knihovny…** jen zastaví označování a prohledávání té složky; složka i její soubory zůstanou na disku.
 - Odebrání chybějících souborů z knihovny smaže jen to, co si o nich aplikace uložila. Na disku se ničeho nedotkne.
 
 Každý soubor poslaný do koše i každý vrácený se zapíše do [protokolu souborů](file-log.md).

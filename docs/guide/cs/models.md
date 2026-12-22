@@ -6,7 +6,7 @@ lead: Modely, které hledají podobné obrázky, navrhují štítky, popisují o
 version: 0.1.0
 minutes: 5
 screens: [boards 45, 46, 84, 99]
-translatedFrom: f740a6d2345d931da34a74c440c3ad058f32b9ebe96c8ede52bf42ddc9e60f7e
+translatedFrom: 89ac2868d909a016267429456d4341cd0ec7ce526d4f919b6e93e2c4cf8a01e2
 ---
 
 # Modely a balíček GPU
@@ -46,7 +46,7 @@ Na počítači bez připojení k internetu použijte u řádku modelu **Odkud so
 
 ## Co funguje bez karty NVIDIA
 
-Bez grafické karty NVIDIA uvidíte v části **Modely** zprávu **Funkce modelů jsou vypnuté.** Procházení, hledání, ruční štítky a duplikáty fungují jako obvykle. Návrhy štítků, hledání podobných, skupiny podobných, popisy a obličeje čekají.
+Bez grafické karty NVIDIA uvidíte v části **Modely** zprávu **Funkce modelů jsou vypnuté.** Procházení, hledání, ruční štítky a duplikáty fungují jako obvykle. Hledání podobných dál funguje podle rozvržení a popisy přes váš vlastní modelový server, o kterém píšeme níže. Návrhy štítků podle obrázků, hledání podle toho, co ukazují, i hledání podobných podle obsahu, skupiny podobných a obličeje čekají.
 
 Pokud kartu máte, ale ona nebo její ovladač je příliš starý, stránka řekne, co z toho, a co je potřeba. Po aktualizaci ovladače stiskněte **Zkontrolovat znovu**.
 

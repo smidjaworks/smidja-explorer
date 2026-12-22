@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's ideas for 2026-12-04 (docs/plan.md): pictures that are steps of one drawing, found by name, time and likeness, stepped through in the viewer. ADR 0061 (Accepted). Agreed and built 2026-12-04 (feat/sequences). -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation (D1 to D10) and built 2026-12-04: the job, the strip and Up and Down, the part, the badge and its switch, Make a sequence. Write metadata files… on a confirmed sequence built with board 118. Later: renaming from the part. Board 124 replaces D2 (only the sure ones are suggested), D8 and state 6 (the open folder's suggestions in the sidebar, opened as a film) and adds Add a picture…" style="display: flex">Agreed and built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation (D1 to D10) and built 2026-12-04: the job, the strip and Up and Down, the part, the badge and its switch, Make a sequence. Write metadata files… on a confirmed sequence built with board 118. Board 128 adds the rename. Board 124 replaces D2 (only the sure ones are suggested), D8 and state 6 (the open folder's suggestions in the sidebar, opened as a film) and adds Add a picture…" style="display: flex">Agreed and built</x-import></div>
 
 <!-- A. The viewer: the sequence's strip over the folder's, and the panel's part Sequence -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -52,12 +52,12 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 2px var(--text)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Sequence: 123456789" meta="Suggested" note="Up and Down step through it" style="display: block"></x-import>
 <div style="display: flex; gap: 6px; align-items: flex-start">
-<sc-for list="{{steps}}" as="s" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{s.bg}}" state="{{s.state}}" label="{{s.role}}" title="{{s.name}}" style="flex: 0 0 {{s.w}}"></x-import></sc-for>
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5"><div style="flex: 0 0 {{s.w}}"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{s.bg}}" state="{{s.state}}" label="{{s.role}}" title="{{s.name}}" style="display: block"></x-import></div></sc-for>
 </div>
 </div>
 
 <!-- The folder's strip, as built -->
-<div style="display: flex; gap: 6px; padding: 10px; border-radius: 10px; background: var(--panel); overflow: hidden"><sc-for list="{{strip}}" as="t" hint-placeholder-count="14"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="flex: 0 0 {{t.w}}"></x-import></sc-for></div>
+<div style="display: flex; gap: 6px; padding: 10px; border-radius: 10px; background: var(--panel); overflow: hidden"><sc-for list="{{strip}}" as="t" hint-placeholder-count="14"><div style="flex: 0 0 {{t.w}}"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="display: block"></x-import></div></sc-for></div>
 <span style="font-size: 12px; color: var(--mute); padding: 0 4px">Outlined here only: what is new. The sequence's strip sits over the folder's strip (D9): its steps in order, each tile's caption its role, the step shown selected. A click shows that step; Up and Down step through the sequence (D7), Left and Right through the folder as today. The steps stay files of their folder: the folder's strip and its count do not change.</span>
 </div>
 
@@ -93,7 +93,7 @@ body{margin:0}
 </div>
 <x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 12 selected" aria-label="Selection" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="heart">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Make a sequence of 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
 </div>
-<span style="font-size: 12px; color: var(--mute); padding: 0 4px">The tile's badge, bottom left, says the step and how many ("3 / 5"), as a page count; its tooltip names the sequence and the role. Only confirmed sequences show it unless Show suggested sequences is on (D5, state 5). Nothing else in the grid changes: each step is still a file of its folder; folding a sequence into one tile is later (D6). Two or more picked: Make a sequence, in the grid's order, then dragged in the viewer's part.</span>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">The tile's badge, bottom left, says the step and how many ("3 / 5"), as a page count; its tooltip names the sequence and the role. Only confirmed sequences show it unless Show suggested sequences is on (D5, state 5). Nothing else in the grid changes: each step is still a file of its folder; Sequences as one tile, in the same View options, is board 128 (D6). Two or more picked: Make a sequence, in the grid's order, then dragged in the viewer's part.</span>
 </div>
 
 <!-- States -->
@@ -108,7 +108,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A step's menu, in the part and on the strip</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{stepMenu}}" aria-label="123456789_p2.png"></x-import></div>
+<div style="display: flex; align-items: flex-start; min-height: 220px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{stepMenu}}" aria-label="123456789_p2.png"></x-import></div>
 <span style="color: var(--mute)">Role is one of a short fixed list (D4). Not a step of this takes the picture out and is remembered, so it is never suggested with these again; one step of undo.</span>
 </div>
 
@@ -116,7 +116,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Made by hand, from the grid</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{pickMenu}}" aria-label="3 picked"></x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Sequence knight made from 3 pictures</x-import></div>
-<span style="color: var(--mute)">The right-click menu of the picked pictures, after Add to a collection, and the SelectionBar's button after Add to a collection, in the browse grid's bar only (board 112's FilesBar): Find similar, Palette like and a look-alike group rank pictures from many folders by likeness, not a folder's steps in its order, so their bars leave it out. Confirmed at once. Its name is the shared part of the names; the roles those the names say. A picture already in a sequence is moved out of it, said in the toast. Add a picture… is board 124's; renaming from the part's heading comes later.</span>
+<span style="color: var(--mute)">The right-click menu of the picked pictures, after Add to a collection, and the SelectionBar's button after Add to a collection, in the browse grid's bar only (board 112's FilesBar): Find similar, Palette like and a look-alike group rank pictures from many folders by likeness, not a folder's steps in its order, so their bars leave it out. Confirmed at once. Its name is the shared part of the names; the roles those the names say. A picture already in a sequence is moved out of it, said in the toast. Add a picture… is board 124's; the rename is board 128's.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -129,7 +129,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Suggested sequences on the tiles</span>
 <div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import><x-import component-from-global-scope="AtelierPaper.Switch" label="Show suggested sequences"></x-import></div>
-<span style="color: var(--mute)">A switch in the toolbar after the tile size, in Grid and Cards, the two views that draw the badge (a card's picture is the grid's tile, board 115); List and Details have no badge, so no switch (the app has no View menu). Off at first: only confirmed sequences get the badge, so the grid does not fill with guesses (D5). The viewer shows a suggested one either way, marked Suggested.</span>
+<span style="color: var(--mute)">A switch in the toolbar's View options, in Grid and Cards, the two views that draw the badge (a card's picture is the grid's tile, board 115); List and Details have no badge, so no switch (the app has no View menu). Off at first: only confirmed sequences get the badge, so the grid does not fill with guesses (D5). The viewer shows a suggested one either way, marked Suggested.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -251,7 +251,7 @@ const rules = [
   { n: '6', text: 'The steps stay files of their folders: sort, filters and counts do not change. The badge and the strip only add.' },
   { n: '7', text: 'Up and Down step through the sequence in the viewer; Left and Right stay the folder\'s.' },
   { n: '8', text: 'A sequence of one step goes; a missing step keeps its place while its row is kept, a moved one is followed.' },
-  { n: '9', text: 'Sequences go into the export as a line of their own (an added line type: version 2 stays); not built yet.' },
+  { n: '9', text: 'Sequences go into the export as a line of their own (an added line type: version 2 stays).' },
 ];
 const goSide = [
   { n: '1', text: 'internal/sequences (pure): the step token of a name, the signals, the chains, the order; tests on names from the site list\'s patterns.' },
@@ -259,7 +259,7 @@ const goSide = [
   { n: '3', text: 'Library: the reads and writes in sqlitelib, memlib and libtest, a new area sequences in changes.go; the count of suggested sequences kept with the others (ADR 0051).' },
   { n: '4', text: 'internal/app: the job on the jobLoop (a Queue line), SequenceAPI (Of, Make, Add, Move, SetRole, Rename, Confirm, NotSequence, NotStep), the event sequences.changed; the setting suggestedSequences.' },
   { n: '5', text: 'FileRow gets sequence (its id, name, step, steps, role, state, offered) so the tile and the viewer need no extra call.' },
-  { n: '6', text: 'Later, exchange: a line type sequence; the import matches its steps by their content as the file lines.' },
+  { n: '6', text: 'internal/exchange: a line type sequence; the import matches its steps by their content as the file lines.' },
 ];
 const decide = [
   { n: 'D1', text: 'A sequence is its own thing, found and suggested, with roles, a picture in one at most; not a collection with an order? (Q1)', rec: 'yes: collections stay the owner\'s free lists; the strip and Up and Down need one sequence per picture.' },

@@ -53,7 +53,6 @@ The part reads the library. There is no map and no tiles, no name is found for a
 
 ### 5. What programs outside the window get
 
-
 - **An assistant is never told a picture's position.** MCP's `get_file` with the part `metadata` ([0028](0028-command-line-and-mcp-server.md), [0062](0062-the-public-json-shape.md)) gives the viewer panel's parts without Camera's `location`; a part left empty by that is left out. The altitude, the names, `Place` and `Photo` never reach an assistant.
 - **`smidja info`**, the owner's own command, gives the parts whole, the position among them. `internal/shape` is unchanged by it.
 - **The export and the metadata files beside the pictures** ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4, [0061](0061-sequences-and-metadata-files.md) §5) carry no embedded metadata.

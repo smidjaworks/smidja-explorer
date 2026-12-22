@@ -73,7 +73,7 @@ function data() {
     { title: 'App', rows: [{ label: 'Window and tray' }, { label: 'Appearance' }, { label: 'Language' }, { label: 'Privacy' }, { label: 'Assistants (MCP)' }, { label: 'Extensions', current: true, note: '2 on' }] },
   ];
   const segments = [{ value: 'installed', label: 'Installed 3' }, { value: 'browse', label: 'Discover' }, { value: 'updates', label: 'Updates 1' }];
-  const filterItems = [{ label: 'Sort by name', value: 'name', checked: true }, { label: 'Sort by newest version', value: 'new' }, { label: 'Sort by publisher', value: 'pub' }, '-', { label: 'Every source', value: 'all', checked: true }, { label: 'smidja-explorer-extensions', value: 'gh' }, { label: 'smidja marketplace', value: 'mk', disabled: true }, '-', { label: 'Only ones I can install', value: 'can' }];
+  const filterItems = [{ label: 'Name', value: 'name', checked: true }, { label: 'Newest version first', value: 'new' }, { label: 'Publisher', value: 'pub' }, '-', { label: 'Every source', value: 'all', checked: true }, { label: 'smidja-explorer-extensions', value: 'gh' }, { label: 'smidja marketplace', value: 'mk', disabled: true }, '-', { label: 'Only ones I can install', value: 'can' }];
   const toolItems = [{ label: 'Queue', hint: 'Ctrl J' }, { label: 'Review' }, { label: 'Duplicates' }, { label: 'People' }, '-', { label: 'Extensions', hint: 'Ctrl Shift X' }, { label: 'Settings', hint: 'Ctrl ,' }];
   const bar = [{ key: 'up', tone: 'ok', label: 'Up to date', detail: 'last at 11:30' }, { key: 'eng', tone: 'ok', label: 'Image engine', detail: 'ready' }];
   const extTab = 'Extensions';
@@ -100,7 +100,7 @@ class Component extends DCLogic {
 renderVals() {
 const D = data();
 const extra = {
-  cmpCols: '160px minmax(0, 1fr) minmax(0, 1fr)',
+  cmpCols: [{ label: 'What', width: '160px' }, { label: 'A, a tab of its own' }, { label: 'B, inside Settings' }],
   cmpRows: [
     { cells: ['Where', 'A tab, from Tools and the sidebar', 'Settings › Extensions'] },
     { cells: ['Between views', 'Its own column: Discover, Installed, Updates, the sources', 'Segments under the heading'] },
@@ -109,7 +109,7 @@ const extra = {
     { cells: ['Notices open', 'The tab at its view', 'Settings at the section'] },
     { cells: ['Work', 'New tool tab, links moved, Settings cut', 'The section redrawn'] },
   ],
-  i18nCols: '170px minmax(0, 1fr) minmax(0, 1fr)',
+  i18nCols: [{ label: 'Key', width: '200px' }, { label: 'English' }, { label: 'Czech' }],
   i18nRows: [
     { cells: ['market.count.extensions', 'one {count} extension, other {count} extensions', 'one, few, many, other {count} rozšíření'] },
     { cells: ['market.count.sources', 'one {count} source, other {count} sources', 'one {count} zdroj, few {count} zdroje, many and other {count} zdrojů'] },

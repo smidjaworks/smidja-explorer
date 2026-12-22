@@ -15,10 +15,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2660px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The owner's ideas.md: "the tags can have description, url/links so they can provide more context to the user"; "the descriptions of images search is nice but we should improve its usage, we can find by descriptions also similar tags"; and 2026-12-03: "tag description can be used also to suggest tags based on image descriptions". A spike: nothing built. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommendation (D1 to D14), and built: tagcontext.ts, descriptiontags.ts, TagManagerContext.tsx, TagAbout.tsx, DescriptionTags.tsx; internal/tags/tagtext, internal/app/captionmatch*.go, taglinks.go, descriptiontags.go. Open: the vectors' calibration on the owner's answers (D9)" style="display: flex">Agreed and built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommendation (D1 to D14), and built: tagcontext.ts, descriptiontags.ts, TagManagerContext.tsx, TagAbout.tsx, DescriptionTags.tsx; internal/tags/tagtext, internal/app/captionmatch*.go, taglinks.go, descriptiontags.go. Open: the vectors' calibration on the owner's answers (D9)" style="display: flex">Agreed and built</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The Descriptions tab drawn here was drawn again: boards 239 and 241; the tag manager: boards 243 and 248">The screens around it: now boards 239, 241, 243 and 248</x-import></div>
 
 <!-- A. The tag manager: the chosen tag with its context -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -188,7 +188,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2660}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;

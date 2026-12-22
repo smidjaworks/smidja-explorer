@@ -6,7 +6,7 @@ lead: Zapište štítky, zdroj, popis a sekvenci obrázku do malého souboru ved
 version: 0.1.0
 minutes: 3
 screens: [board 118]
-translatedFrom: b0d3a56298d8497f9ed6a1c9e7a1eb6946f0edafdbf1148d84c56235fbbc7c12
+translatedFrom: fe4efe92dfb544de53aed7b2111c5d5fc6ab255ff95ba7add2bb5a5290b7ac93
 ---
 
 # Soubory metadat vedle obrázků
@@ -17,7 +17,7 @@ Vaše štítky jsou uložené v datové složce aplikace. Když je potřebuje vi
 
 1. Vyberte obrázky, klikněte na jeden z nich pravým tlačítkem a zvolte **Zapsat soubory metadat…**. Pro celou složku na ni klikněte pravým tlačítkem ve stromu složek. Pro sekvenci použijte stejné tlačítko v části **Sekvence** v prohlížeči.
 2. V části **Soubory** zaškrtněte, které druhy souborů chcete.
-3. V části **Co v nich bude** zaškrtněte, co do nich zahrnout: **Potvrzené štítky s jejich druhy**, **Odkud obrázek pochází**, **Váš popis**, **Poznámka**, **Sekvence a krok**.
+3. V části **Co v nich bude** zaškrtněte, co do nich zahrnout: **Potvrzené štítky s jejich druhy**, **Odkud obrázek pochází**, **Váš popis**, **Popis od modelu, kde jste žádný nenapsali**, **Poznámka**, **Sekvence a krok**.
 4. Stiskněte tlačítko s počtem, například **Zapsat 24 souborů**.
 
 U složky zaškrtněte **Včetně podsložek**, chcete-li zahrnout i je. Dialog ukazuje, kolik souborů je **K zápisu**, kolik jich **Už existuje** a kolik **Nelze zapsat**, třeba proto, že jsou ve složce jen pro čtení. Během zápisu můžete pracovat dál. **Zastavit** ponechá soubory zapsané do té chvíle.

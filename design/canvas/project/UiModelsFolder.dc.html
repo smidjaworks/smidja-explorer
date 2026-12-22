@@ -66,7 +66,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Moved: the old copies</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Moved the models to J:\RefLib\models. The old copies are in the recycle bin.</x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Banner" title="The old copies were left in D:\Apps\smidja-explorer\models." action="Show in Explorer" style="display: block">5.7 GB. "Allow deleting files" is off, so the app did not remove them. Delete them yourself once you are sure.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" title="The old copies were left in D:\Apps\smidja-explorer\models." action="Show in Explorer" style="display: block">4 folders. "Allow deleting files" is off, or they held files that are not the models', so the app did not remove them. Delete them yourself once you are sure.</x-import>
 <span style="color: var(--mute)">Only files whose size and SHA-256 match the installed catalogue go to the bin; anything else in the folder is left. The note stays until hidden or the folder is gone.</span>
 </div>
 
@@ -91,7 +91,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The drive is full</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Not enough room on D: for PixAI tagger v0.9." action="Change folder" style="display: block">It needs 1.40 GB, the files and a tenth more; 0.92 GB is free. Nothing was downloaded.</x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="PixAI tagger v0.9" detail="1.27 GB" state="paused" status="Stopped: the drive is full" value="58" progress="740 MB of 1.27 GB · kept, goes on once there is room" resume-label="Resume" action="Change folder"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="PixAI tagger v0.9" detail="1.2 GB" state="paused" status="Stopped: the drive is full" value="58" progress="740 MB of 1.2 GB · kept, goes on once there is room" resume-label="Resume" action="Change folder"></x-import>
 <span style="color: var(--mute)">The free room is checked before the first byte; a disk that fills meanwhile keeps the part file. A drive that turns read-only stops it the same way.</span>
 </div>
 
@@ -118,7 +118,12 @@ class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Models', 'Settings'];
 // The section list as built: board 98's four groups (settings.ts)
-const rail = [{ title: 'Library', rows: [{ label: 'Folders', current: false }, { label: 'Files', current: false }, { label: 'Tags', current: false }, { label: 'Sidebar', current: false }, { label: 'Viewer', current: false }] }, { title: 'Models and work', rows: [{ label: 'Models', current: true }, { label: 'Background work', current: false }] }, { title: 'Data', rows: [{ label: 'Data and thumbnails', current: false }, { label: 'Storage', current: false }] }, { title: 'App', rows: [{ label: 'Appearance', current: false }, { label: 'Language', current: false }, { label: 'Privacy', current: false }, { label: 'Assistants (MCP)', current: false }, { label: 'Keyboard', current: false }, { label: 'About and diagnostics', current: false }] }];
+const rail = [
+  { title: 'Library', rows: [{ label: 'Folders', current: false }, { label: 'Files', current: false }, { label: 'Tags', current: false }, { label: 'Browsing', current: false }, { label: 'Sidebar', current: false }, { label: 'Viewer', current: false }] },
+  { title: 'Models and work', rows: [{ label: 'Models', current: true }, { label: 'Background work', current: false }] },
+  { title: 'Data', rows: [{ label: 'Backup and transfer', current: false }, { label: 'Thumbnails', current: false }, { label: 'Storage', current: false }] },
+  { title: 'App', rows: [{ label: 'Window and tray', current: false }, { label: 'Appearance', current: false }, { label: 'Language', current: false }, { label: 'Privacy', current: false }, { label: 'Assistants (MCP)', current: false }, { label: 'Extensions', current: false }, { label: 'Keyboard', current: false }, { label: 'Updates', current: false }, { label: 'About and diagnostics', current: false }] },
+];
 const inside = [
   { label: 'pixai-tagger-v0.9', value: 'One folder per model, straight in the models folder: its files, its catalogue entry as installed, its licence texts', mono: false },
   { label: 'runtime', value: 'The GPU pack, one folder per version: runtime\\1.32.0', mono: false },

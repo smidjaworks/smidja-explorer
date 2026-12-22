@@ -24,6 +24,7 @@ The look of a desktop file explorer and reference-image library. The interface i
 | `warn`, `ok`, `danger`     | Paused or conflict; ready or confirmed; failed or delete              |
 | `mark`                     | Behind the words a search matched (Marked); the words take `text`     |
 | `thumb-cool`, `thumb-warm` | Image placeholders; the slate and clay an owner may give a pin's icon |
+| `chart-1` to `chart-6`     | The series of an extension's Chart, `chart-1` the accent              |
 
 There are two themes with the same token names: Paper (light, the default) and Graphite (dark).
 
@@ -33,7 +34,7 @@ Geist for text, Geist Mono for counts and key hints. Both are Google Fonts.
 
 - `title` (15/22, 600) for section and day headings.
 - `body` (13/20) for everything else; `body-strong` for the current item and file names.
-- `label` (12/16, 600, in `mute`) for group labels in the sidebar and inspector.
+- `label` (11/16, 600, tracked 0.06em, in `mute`) for group labels in the sidebar and inspector.
 - `count` (mono 12) for every number that sits beside a name.
 - `reading` (15/24) for text to read rather than scan: an Article's body, the guide in the app and on the web, the site's sentences; at most `measure-text` (680px) wide.
 - `hero` (40/48, 600) for the site's home page's first title only; never in the app.
@@ -81,4 +82,4 @@ Rules that hold across all of them:
 
 Use the `Icon` component: stroke icons, 16px, 1.5px stroke, in the text colour. No emoji and no filled icon sets; the one filled icon is `heart-filled`, the heart of a pressed toggle.
 
-Sixty icons: the interface's own (among them `minimise`, `maximise` and `restore`, the window's caption buttons, `restore` the maximise button's face while the window is maximised, `help`, a question mark in a ring that opens the user guide, `menu`, three lines for a narrow page's menu on the site, `external`, a page that opens outside the app, `dimensions`, a portrait and a landscape frame for a picture's size, `alert`, the warning mark beside words, `file`, the page a SourceChip shows for a file name or a sidecar, and `pause` and `play`, the two faces of a JobCard's pause toggle), the 24 a pin in the sidebar can take (offered by `IconPicker`), the viewer's tools (turn, flip, zoom, full screen), the filled heart of the favourites toggle, and one icon per kind of tag (character `mask`, series `book`, person `user`, artist `pencil`, subject `target`, general `tag`, meta `info`; a medium its group's icon), shown beside a tag's name wherever kinds are mixed. The icon of a pin is the one place an icon takes another colour than the text: `thumb-cool` or `thumb-warm`, chosen by the owner, never a state colour.
+Sixty-nine icons: the interface's own (among them `minimise`, `maximise` and `restore`, the window's caption buttons, `restore` the maximise button's face while the window is maximised, `help`, a question mark in a ring that opens the user guide, `menu`, three lines for a narrow page's menu on the site, `external`, a page that opens outside the app, `speaker`, `speaker-off` and `subtitles` of a video's player, `extension`, `shield`, `key`, `refresh`, `more` and `terminal` of the extensions, `dimensions`, a portrait and a landscape frame for a picture's size, `alert`, the warning mark beside words, `file`, the page a SourceChip shows for a file name or a sidecar, and `pause` and `play`, the two faces of a JobCard's pause toggle), the 24 a pin in the sidebar can take (offered by `IconPicker`), the viewer's tools (turn, flip, zoom, full screen), the filled heart of the favourites toggle, and one icon per kind of tag (character `mask`, series `book`, person `user`, artist `pencil`, subject `target`, general `tag`, meta `info`; a medium its group's icon), shown beside a tag's name wherever kinds are mixed. The icon of a pin is the one place an icon takes another colour than the text: `thumb-cool` or `thumb-warm`, chosen by the owner, never a state colour.

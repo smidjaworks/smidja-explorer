@@ -6,7 +6,7 @@ lead: Co přinesla každá verze aplikace, nejnovější nahoře. Stejné pozná
 version: 0.1.0
 minutes: 2
 screens: [board 120]
-translatedFrom: cf64324059852ae1c2c2a0c83c0d2a5d48c8034ca81a0d80f928913ace4af39a
+translatedFrom: 8ce975450721f0d28b4cc971daa274b2b3bc5f17e62f8bb1b45fbc69bb823214
 ---
 
 # Co je nového
@@ -17,7 +17,7 @@ Po aktualizaci vám aplikace řekne, jakou verzi teď máte. Stisknutím **Co je
 
 První vydání.
 
-- Procházení libovolné složky; složky knihovny navíc mají náhledy, štítky a hledání. Viz [Složky knihovny a ostatní složky](library-folders.md).
+- Procházení libovolné složky; složky knihovny navíc mají štítky a hledání. Viz [Složky knihovny a ostatní složky](library-folders.md).
 - Štítky můžete přidávat sami nebo přijímat návrhy modelů, s kontrolou a správcem štítků. Viz [Odpovědi na navržené štítky v Kontrole](review.md).
 - Štítek se může přidávat automaticky, když si je obrazový model tak jistý, jak požadujete, a jedním krokem ho vezmete zpět. Fotografie a ilustrace aplikace rozliší i bez vašich příkladů. Viz [Pořádek ve štítcích](tag-manager.md).
 - Každému štítku můžete dát vlastní obrázek, z knihovny nebo ze souboru na disku. Viz [Pořádek ve štítcích](tag-manager.md).
@@ -28,12 +28,13 @@ První vydání.
 - Označení souborů a složek jako NSFW a jejich skrytí jedním přepínačem. Viz [Skrytí souborů NSFW](nsfw.md).
 - Videa mají náhledy, krátkou ukázku pod ukazatelem a přehrávají se v prohlížeči obrázků. Video a jeho titulky jsou jeden soubor. Viz [Prohlížeč](viewer.md) a [Kopírování, přesouvání a přejmenování](file-operations.md).
 - Duplikáty, skupiny podobných obrázků a sekvence. Viz [Úklid duplikátů](duplicates.md), [Skupiny podobných obrázků](look-alikes.md) a [Hledání sekvencí](finding-sequences.md).
-- Popisy, které píše model na vaší grafické kartě. Můžete je procházet jako řádky nebo karty a číst a opravovat jeden za druhým. Viz [Popisy](descriptions.md).
+- Popisy, které píše model na vaší grafické kartě. Můžete je procházet jako řádky nebo karty a číst a opravovat jeden za druhým a ty, které říkají skoro totéž, jsou ve skupinách. Viz [Popisy](descriptions.md).
 - Import složky se štítky a soubory metadat uložené vedle obrázků. Viz [Import složky se štítky](import-folder.md) a [Soubory metadat vedle obrázků](metadata-files.md).
 - Export štítků, poznámek, popisů, kolekcí a připnutí do jednoho souboru a jejich přidání na jiném počítači. Viz [Export a import](export.md).
 - Vrácení zpět, protokol souborů a mazání jen do koše. Viz [Vrátit zpět a znovu](undo.md).
 - Plánované kopie knihovny v datové složce nebo na jiném disku. Viz [Kopie knihovny](library-copies.md).
 - Rozšíření: přidejte si vlastní nástroje a spouštějte jejich příkazy z nabídek aplikace. Viz [Přidání rozšíření](extensions.md).
+- Kde byla fotografie pořízena, pokud to její soubor uvádí. Viz [Prohlížeč](viewer.md).
 - Soubory Photoshopu, Clip Studio Paint, Krity, PureRefu a raw z fotoaparátu uvidíte bez otevírání jejich programů. Viz [Prohlížeč](viewer.md).
 - smidja, příkazový řádek, a Asistenti (MCP). V angličtině a češtině. Viz [Příkazový řádek smidja](command-line.md) a [Přístup asistenta ke knihovně](assistants.md).
 

@@ -19,7 +19,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Phase 8 (ADR 0058): updates from GitHub Releases of this repository, the owner's decision of 2026-12-04: checked only when asked or at most once a day while a setting allows, what is new shown, installed only with the owner's agreement per update; the address empty (off) until the repository is public with the app's name. Agreed and built 2026-12-04 -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation, D1 to D15, and built 2026-12-04 on feat/updates (ADR 0058): About's Updates part, the dialogs, the status bar segment, the Queue line, the sent list; the installer it runs is board 121" style="display: flex">Agreed and built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation, D1 to D15, and built 2026-12-04 on feat/updates (ADR 0058): About's Updates part, the dialogs, the status bar segment, the Queue line, the sent list; the installer it runs is board 121. Updates is a section of its own in Settings since board 176" style="display: flex">Agreed and built</x-import></div>
 
 <!-- 1. Settings › About and diagnostics: the Updates part -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -32,7 +32,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Check for updates</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Look for updates <span style="color: var(--mute)">Only GitHub is asked, for the releases of this app. Nothing about your library is sent.</span></span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="When I ask,Once a day" value="When I ask" aria-label="Look for updates"></x-import></div>
-<span style="color: var(--mute)">An update is installed only when you agree to it. Each check is listed in Privacy › Sent.</span>
+<span style="color: var(--mute)">An update is installed only when you agree to it. Each check is listed in Privacy › Requests to the internet.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="App" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{about}}" style="display: block"></x-import>
 <span style="color: var(--mute)">The rest of the section is board 17 as built.</span>
@@ -126,7 +126,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">12. In the sent list (D14)</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{sent}}" style="display: block"></x-import>
-<span style="color: var(--mute)">Privacy › Sent (board 106) lists each check and each download as it lists what assistants got; since board 131 they are rows of "Requests to the internet", with the signed list and the models' requests.</span>
+<span style="color: var(--mute)">Settings › Privacy (board 106) lists each check and each download as it lists what assistants got; since board 131 they are rows of "Requests to the internet", with the signed list and the models' requests.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -204,7 +204,7 @@ const resumeActions = [{ label: 'Resume', onClick: () => {} }, { label: 'Stop', 
 const newActions = [{ label: 'What\'s new', onClick: () => {} }];
 const sent = [
   { label: 'When', value: 'Today 09:12' },
-  { label: 'To', value: 'api.github.com, the list of this app\'s releases', mono: false },
+  { label: 'To', value: 'api.github.com', mono: false },
   { label: 'What', value: 'A request with the app\'s name; no file, path, tag or number of yours' },
   { label: 'Got', value: 'The newest release: 1.1.0' },
 ];
@@ -247,7 +247,7 @@ const decide = [
   { n: 'D11', text: 'How it installs: (a) the release\'s installer run silently, which keeps one way of installing; (b) the app replaces its own files (a self-updater).', rec: '(a): the uninstaller and Windows\'s Apps list stay right, and nothing new is written to replace a running program.' },
   { n: 'D12', text: 'While the address is empty, About says "Updates are off in this build" and hides Look for updates.', rec: 'yes.' },
   { n: 'D13', text: 'A portable copy checks but never replaces its own files; it opens the release page.', rec: 'yes.' },
-  { n: 'D14', text: 'Each check and download in Privacy › Sent; the request sends the app\'s name as its User-Agent and no version.', rec: 'yes: GitHub needs a User-Agent; the version adds nothing the owner needs to send.' },
+  { n: 'D14', text: 'Each check and download in Privacy › Requests to the internet; the request sends the app\'s name as its User-Agent and no version.', rec: 'yes: GitHub needs a User-Agent; the version adds nothing the owner needs to send.' },
   { n: 'D15', text: 'A per-user install, so an update needs no administrator\'s agreement (board 121 D1).', rec: 'yes.' },
 ];
 return { yes: true, three: 3, dialogWidth: 560, about, found, notesNew: notesNew.map((t) => ({ t })), notesFixed: notesFixed.map((t) => ({ t })), barFound, dlActions, resumeActions, newActions, sent, badCheck, rules, goSide, decide };

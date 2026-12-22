@@ -17,8 +17,8 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- The owner's ideas for 2026-12-04 (docs/plan.md): metadata files beside the pictures that other tools read, and a sequence's file. ADR 0061 §5 (Accepted). The JSON files are built (feat/metadata-files); XMP is later. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation, D8 as the in-place write of the app's own files (ADR 0061 §5.4); built 2026-12-04: the dialog, the job, the JSON sidecar and the sequence file, the toast, the failures, the switch in Settings › Library. Later: the XMP file (panels 3 and 10), IIIF (panel 11)" style="display: flex">Agreed and built</x-import></div>
+<!-- The owner's ideas for 2026-12-04 (docs/plan.md): metadata files beside the pictures that other tools read, and a sequence's file. ADR 0061 §5 (Accepted). The JSON files are built (feat/metadata-files); XMP is built with board 133. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation, D8 as the in-place write of the app's own files (ADR 0061 §5.4); built 2026-12-04: the dialog, the job, the JSON sidecar and the sequence file, the toast, the failures, the switch in Settings › Folders. The XMP file (panels 3 and 10) built with board 133, its dialog drawn there. Later: IIIF (panel 11)" style="display: flex">Agreed and built</x-import></div>
 
 <!-- 1. The dialog -->
 <div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -60,10 +60,10 @@ body{margin:0}
 
 <!-- 3. XMP, later -->
 <div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The XMP file, later (ADR 0061 §5.1 and 5.2)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The XMP file, built with board 133 (ADR 0061 §5.1 and 5.2)</span>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="123456789_p2.png.xmp" style="display: flex">{{xmp}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{xmpWho}}"></x-import>
-<span style="color: var(--mute)">Standard properties wherever a standard has one: dc for keywords, description, source and the other steps, lr:hierarchicalSubject for the kinds (D4), xmpMM:DerivedFrom for the step before. The steps' order and roles have no standard, so they are in the app's own namespace, whose address waits for the app's name (D6). Which tool reads a sidecar for which format is to be checked on each before building.</span>
+<span style="color: var(--mute)">Standard properties wherever a standard has one: dc for keywords, description, source and the other steps, lr:hierarchicalSubject for the kinds (D4), xmpMM:DerivedFrom for the step before. The steps' order and roles have no standard, so they are in the app's own namespace, whose address is http://reflib.invalid/ns/1.0/ (D6). Which tool reads a sidecar for which format is still to be checked on each ("to check" above).</span>
 </div>
 
 <!-- States -->
@@ -105,11 +105,11 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. The files in the grid</span>
 <span style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Show hidden and system files"></x-import><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Show this app's metadata files (.reflib.json)"></x-import></span>
-<span style="color: var(--mute)">The app's own metadata files are hidden in the grid, as hidden files are, unless shown: a switch in Settings › Library under the one for hidden files (D7; there is no View menu). They are never read back as sidecars: the reader of gallery-dl's picture.png.json skips names ending .reflib.json.</span>
+<span style="color: var(--mute)">The app's own metadata files are hidden in the grid, as hidden files are, unless shown: a switch in Settings › Folders under the one for hidden files (D7; there is no View menu). They are never read back as sidecars: the reader of gallery-dl's picture.png.json skips names ending .reflib.json.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. An XMP another program wrote (with XMP, later)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. An XMP another program wrote; built as a tick in the dialog, off at first (board 133)</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="4 pictures already have an XMP file from another program" confirm="Add ours, keep theirs" cancel="Skip them" style="display: block"><span>Their keywords and other properties stay; ours are added. The files as they were go to the recycle bin.</span></x-import>
 <span style="color: var(--mute)">Never replaced unasked; merged only on this answer (D8). Asked once per run, not per file.</span>
 </div>
@@ -195,7 +195,7 @@ const xmp = [
   '    xmlns:lr="http://ns.adobe.com/lightroom/1.0/"',
   '    xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"',
   '    xmlns:stRef="http://ns.adobe.com/xap/1.0/sType/ResourceRef#"',
-  '    xmlns:reflib="urn:reflib:xmp:1.0/">',
+  '    xmlns:reflib="http://reflib.invalid/ns/1.0/">',
   '   <dc:subject><rdf:Bag><rdf:li>plate armor</rdf:li><rdf:li>flat colour</rdf:li></rdf:Bag></dc:subject>',
   '   <lr:hierarchicalSubject><rdf:Bag><rdf:li>General|plate armor</rdf:li><rdf:li>Medium|flat colour</rdf:li></rdf:Bag></lr:hierarchicalSubject>',
   '   <dc:source>https://www.pixiv.net/artworks/123456789</dc:source>',
@@ -235,7 +235,7 @@ const rules = [
   { n: '2', text: 'Every file through the gateway (Files.CreateNew, a part named only when whole) and the file log.' },
   { n: '3', text: 'The pictures themselves are never written: their content is their identity (ADR 0043).' },
   { n: '4', text: 'A file there already: skipped, unless it is one this app wrote, unchanged, and Write it again was chosen; then written over in place (Files.ReplaceOwn), its content checked at the write.' },
-  { n: '5', text: 'A file another program wrote is never replaced; an XMP is merged only on Add ours, keep theirs (with XMP, later).' },
+  { n: '5', text: 'A file another program wrote is never replaced; an XMP is merged only when asked (board 133).' },
   { n: '6', text: 'The run is one step of undo: the new files to the recycle bin while deleting is allowed, the files written again given back what they held, in place.' },
   { n: '7', text: 'Only confirmed tags, the owner\'s words, the note, the sources and the sequence; the model\'s description only when ticked.' },
   { n: '8', text: 'Each format has its name and its version, by the export\'s rule; the shared parts are defined once.' },
@@ -246,7 +246,7 @@ const goSide = [
   { n: '2', text: 'library.db: written_files (path, md5, size, modified, written_at, step, before), so a file the app wrote and nobody changed is known and an undo can give back what it held; a migration pair.' },
   { n: '3', text: 'internal/app: MetadataAPI Plan(scope) (the counts of the dialog) and Write(scope, choices), an exchange of kind metadata in the Queue, the undo step file.metadata.' },
   { n: '4', text: 'internal/sources: names ending .reflib.json skipped, with a test; the library\'s queries leave them out of the grid unless the setting shows them (Query.AppFiles).' },
-  { n: '5', text: 'XMP (later): a reader and writer over encoding/xml or a dependency with a licence MIT can ship, in THIRD-PARTY-NOTICES.md and docs/build.md.' },
+  { n: '5', text: 'XMP (board 133): a reader and writer over encoding/xml or a dependency with a licence MIT can ship, in THIRD-PARTY-NOTICES.md and docs/build.md.' },
   { n: '6', text: 'Files.CreateNew for new files; Files.ReplaceOwn(path, md5), a new gateway operation, for the app\'s own files written again (D8), in filestest.' },
 ];
 const decide = [

@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3620px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Phase 8 (ADR 0058, 0030): Czech as the second interface language, the owner's choice of 2026-12-01; on 2026-12-04 the owner decided Claude translates it, the app's text and the shipped names, names the owner gave staying as they are. Agreed 2026-12-04 with every recommendation (D1 to D14) and built on feat/language: SettingsLanguage.tsx, uilanguage.ts, shipped.ts, internal/app/feature/datafolder/language.go, internal/search/shipped.go -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation (D1 to D14) and built 2026-12-04 (ADR 0030 edited): Settings › Language, Same as Windows from Windows's display language, the change at once with the tray's menu, the shipped media shown in Czech while unrenamed and found by either name, every screen checked in Czech" style="display: flex">Agreed and built</x-import></div>
@@ -66,7 +66,7 @@ body{margin:0}
 <div style="flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. A busy screen to check the length of the text: Browse with a search, twelve picked, the sidebar's media and the status bar, at a 1,440 px window. English first, then Czech (D14)</span>
 
-<span style="font-size: 12px; color: var(--mute)">English, as built</span>
+<span style="font-size: 12px; color: var(--mute)">English, as built 2026-12-04; the toolbar since is board 1's</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="harbour" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 560px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Landscape</x-import></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
@@ -161,22 +161,22 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3620}}'>
 class Component extends DCLogic {
 renderVals() {
 const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const rows = (list) => list.map((cells, i) => ({ key: i, cells }));
 const railEn = [
-  { title: 'Library', rows: [{ label: 'Folders' }, { label: 'Files' }, { label: 'Tags' }, { label: 'Sidebar' }, { label: 'Viewer' }] },
-  { title: 'Models and work', rows: [{ label: 'Models' }, { label: 'Background work' }] },
-  { title: 'Data', rows: [{ label: 'Data and thumbnails' }, { label: 'Storage' }] },
-  { title: 'App', rows: [{ label: 'Appearance' }, { label: 'Language', current: true, note: 'new' }, { label: 'Privacy' }, { label: 'Assistants (MCP)' }, { label: 'Keyboard' }, { label: 'About and diagnostics' }] },
+  { title: 'Library', rows: [{ label: 'Folders', current: false }, { label: 'Files', current: false }, { label: 'Tags', current: false }, { label: 'Browsing', current: false }, { label: 'Sidebar', current: false }, { label: 'Viewer', current: false }] },
+  { title: 'Models and work', rows: [{ label: 'Models', current: false }, { label: 'Background work', current: false }] },
+  { title: 'Data', rows: [{ label: 'Backup and transfer', current: false }, { label: 'Thumbnails', current: false }, { label: 'Storage', current: false }] },
+  { title: 'App', rows: [{ label: 'Window and tray', current: false }, { label: 'Appearance', current: false }, { label: 'Language', current: true }, { label: 'Privacy', current: false }, { label: 'Assistants (MCP)', current: false }, { label: 'Extensions', current: false }, { label: 'Keyboard', current: false }, { label: 'Updates', current: false }, { label: 'About and diagnostics', current: false }] },
 ];
 const railCs = [
-  { title: 'Knihovna', rows: [{ label: 'Složky' }, { label: 'Soubory' }, { label: 'Štítky' }, { label: 'Postranní panel' }, { label: 'Prohlížeč' }] },
-  { title: 'Modely a práce', rows: [{ label: 'Modely' }, { label: 'Práce na pozadí' }] },
-  { title: 'Data', rows: [{ label: 'Data a náhledy' }, { label: 'Úložiště' }] },
-  { title: 'Aplikace', rows: [{ label: 'Vzhled' }, { label: 'Jazyk', current: true }, { label: 'Soukromí' }, { label: 'Asistenti (MCP)' }, { label: 'Klávesnice' }, { label: 'O aplikaci a diagnostika' }] },
+  { title: 'Knihovna', rows: [{ label: 'Složky', current: false }, { label: 'Soubory', current: false }, { label: 'Štítky', current: false }, { label: 'Procházení', current: false }, { label: 'Postranní panel', current: false }, { label: 'Prohlížeč', current: false }] },
+  { title: 'Modely a práce', rows: [{ label: 'Modely', current: false }, { label: 'Práce na pozadí', current: false }] },
+  { title: 'Data', rows: [{ label: 'Zálohy a přenos', current: false }, { label: 'Náhledy', current: false }, { label: 'Úložiště', current: false }] },
+  { title: 'Aplikace', rows: [{ label: 'Okno a oznamovací oblast', current: false }, { label: 'Vzhled', current: false }, { label: 'Jazyk', current: true }, { label: 'Soukromí', current: false }, { label: 'Asistenti (MCP)', current: false }, { label: 'Rozšíření', current: false }, { label: 'Klávesnice', current: false }, { label: 'Aktualizace', current: false }, { label: 'O aplikaci a diagnostika', current: false }] },
 ];
 const translatedEn = [
   { label: 'The app', value: 'Menus, buttons, messages, the keyboard help, the tray\'s menu' },

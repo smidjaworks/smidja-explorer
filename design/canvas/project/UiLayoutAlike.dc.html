@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <!-- Board 221: the layout-likeness clue (docs/plan.md, Sequences and metadata files): the pictures' structure at a low resolution, colour ignored, beside the perceptual hash -->
-<div style="grid-column: span 4; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 221: a third way two pictures are alike, beside the same picture (the perceptual hash, Duplicates) and alike in content (the image similarity model, Look-alikes): the same layout, where the edges are at a low resolution, colour left out, so a sketch is found by its painted render. Shown in Find similar as Alike by Layout and as a clue in Why it is here. Uses LayoutMap, new in the design system. Drawn 2026-12-11; built 2026-12-11 (ADR 0077) as recommended, without Compare until board 220 is built" style="display: flex">Built</x-import></div>
+<div style="grid-column: span 4; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 221: a third way two pictures are alike, beside the same picture (the perceptual hash, Duplicates) and alike in content (the image similarity model, Look-alikes): the same layout, where the edges are at a low resolution, colour left out, so a sketch is found by its painted render. Shown in Find similar as Alike by Layout and as a clue in Why it is here. Uses LayoutMap, new in the design system. Drawn 2026-12-11; built 2026-12-11 (ADR 0077) as recommended, without the Compare button in Why it is here (Compare itself is board 220)" style="display: flex">Built</x-import></div>
 
 <!-- 1. Find similar, alike by layout -->
 <div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -47,7 +47,7 @@ body{margin:0}
 <span style="color: var(--mute)">Outlined: where they differ most, the lower right.</span>
 <span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Find similar by content</x-import></span>
 </span></x-import>
-<span style="color: var(--mute)">The maps are the pictures as the clue sees them: darker where there is more edge. They teach what Layout means at one look. Compare (board 220) joins them once it is built.</span>
+<span style="color: var(--mute)">The maps are the pictures as the clue sees them: darker where there is more edge. They teach what Layout means at one look. A Compare button (board 220) here is not built.</span>
 </div>
 
 <!-- 3. Three kinds of alike -->
@@ -146,8 +146,8 @@ const goCalls = [
   { label: 'Package', value: 'internal/layout, pure, beside internal/phash: from the same [32*32]byte greys, the edge strength (Sobel) at each pixel, pooled to 16 by 16 cells, each cell set against the picture\'s own median edge, so a pale sketch and a dark render give the same map; 256 bytes a file. The definition never changes once stored, as phash' },
   { label: 'Stored', value: 'In vectors.db, a table layouts(file_id, version, cells BLOB) by a new migration pair, with its memory twin and vectest; never in library.db' },
   { label: 'Read', value: 'For a new file when the worker returns its greys (no worker change). For the files before: a job pass Layouts that asks the worker for the 32 by 32 greys of the stored thumbnail, a line in the Queue; it takes FileLookup and the layouts store only' },
-  { label: 'Find', value: 'SimilarService.ByLayout(ids, scope) []Found with Score (0 to 1): every stored layout in scope compared in Go (L1 distance on the 256 cells, about 40 ms for 150,000), most alike first; the same result shape as the model\'s' },
-  { label: 'Explain', value: 'SimilarService.LayoutWhy(a, b) {Score, A, B []float32 (256, 0 to 1, for LayoutMap), Marked []int (the 5 cells that differ most)}; LookalikeMember gains Layout, the score to the named file when both are read' },
+  { label: 'Find', value: 'LookalikeService.FindSimilarByLayout(ids, scope) []Found with Score (0 to 1): every stored layout in scope compared in Go (L1 distance on the 256 cells, about 40 ms for 150,000), most alike first; the same result shape as the model\'s' },
+  { label: 'Explain', value: 'LookalikeService.LayoutWhy(a, b) {Score, A, B []float32 (256, 0 to 1, for LayoutMap), Marked []int (the 5 cells that differ most)}; LookalikeMember gains Layout, the score to the named file when both are read' },
   { label: 'Words', value: 'Codes only (layout, content; same_layout); the UI words them' },
 ];
 const words = [

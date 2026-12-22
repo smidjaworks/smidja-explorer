@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 700" width="1400" height="700" role="img" aria-label="The app fetches a source&#x27;s signed catalogue and index, verifies them with the key pinned for that source, and offers what they list; a package is checked against the index and reviewed by the owner before the registry adds it, switched off; a revocation switches an installed extension off.">
+<title>smidja explorer: the marketplace: from a source to an installed extension</title>
+<style>
+.bg{fill:#ffffff}
+.node{fill:#ffffff;stroke:#151515;stroke-width:1.3}
+.inner{fill:#ffffff}
+.ext{fill:#ffffff;stroke:#151515;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#e6e6e6;stroke:#151515;stroke-width:1.3}
+.lip{fill:none;stroke:#151515;stroke-width:1.3}
+.group{fill:#f2f2f2;stroke:#c4c4c4;stroke-width:1}
+.edge{fill:none;stroke:#151515;stroke-width:1.4}
+.dash{stroke:#b06a12;stroke-dasharray:6 4}
+.head{fill:#151515}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#151515}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#151515}
+.s{font-size:12px;fill:#5a5a5a}
+.strong{fill:#151515;font-weight:600}
+.l{font-size:12px;fill:#151515}
+@media (prefers-color-scheme:dark){
+.bg{fill:#1a1a1a}
+.node{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3}
+.inner{fill:#1a1a1a}
+.ext{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#2d2d2d;stroke:#eeeeee;stroke-width:1.3}
+.lip{fill:none;stroke:#eeeeee;stroke-width:1.3}
+.group{fill:#232323;stroke:#474747;stroke-width:1}
+.edge{fill:none;stroke:#eeeeee;stroke-width:1.4}
+.dash{stroke:#e0a050;stroke-dasharray:6 4}
+.head{fill:#eeeeee}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#eeeeee}
+.s{font-size:12px;fill:#a6a6a6}
+.strong{fill:#eeeeee;font-weight:600}
+.l{font-size:12px;fill:#eeeeee}
+}
+</style>
+<defs><marker id="arr-marketplace" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="700"/>
+<rect x="420" y="20" width="960" height="470" rx="10" class="group"/>
+<text x="436" y="42" class="g">smidja-explorer.exe (app)</text>
+<rect x="40" y="85" width="280" height="50" rx="25" class="ext"/>
+<text x="180" y="106" class="t" text-anchor="middle">smidja explorer extensions</text>
+<text x="180" y="124" class="s" text-anchor="middle">a static source on GitHub Pages</text>
+<rect x="40" y="185" width="280" height="50" rx="25" class="ext"/>
+<text x="180" y="206" class="t" text-anchor="middle">smidja marketplace</text>
+<text x="180" y="224" class="s" text-anchor="middle">listed, not open yet</text>
+<rect x="40" y="285" width="280" height="50" rx="25" class="ext"/>
+<text x="180" y="306" class="t" text-anchor="middle">A source you add</text>
+<text x="180" y="324" class="s" text-anchor="middle">with its own key</text>
+<rect x="450" y="90" width="240" height="80" rx="6" class="node inner"/>
+<text x="570" y="117" class="t" text-anchor="middle">reach</text>
+<text x="570" y="135" class="s" text-anchor="middle">fetches; each request</text>
+<text x="570" y="153" class="s" text-anchor="middle">listed in Privacy</text>
+<rect x="800" y="90" width="240" height="80" rx="6" class="node inner"/>
+<text x="920" y="117" class="t" text-anchor="middle">market</text>
+<text x="920" y="135" class="s" text-anchor="middle">verifies: the pinned key, expiry,</text>
+<text x="920" y="153" class="s" text-anchor="middle">serial, SHA-256</text>
+<rect x="1110" y="90" width="240" height="80" rx="6" class="node inner"/>
+<text x="1230" y="117" class="t" text-anchor="middle">Discover, Updates</text>
+<text x="1230" y="135" class="s" text-anchor="middle">what is offered, and</text>
+<text x="1230" y="153" class="s" text-anchor="middle">who checked it</text>
+<rect x="1110" y="260" width="240" height="80" rx="6" class="node inner"/>
+<text x="1230" y="287" class="t" text-anchor="middle">Review</text>
+<text x="1230" y="305" class="s" text-anchor="middle">permissions, the level,</text>
+<text x="1230" y="323" class="s" text-anchor="middle">what changed</text>
+<rect x="800" y="260" width="240" height="80" rx="6" class="node inner"/>
+<text x="920" y="287" class="t" text-anchor="middle">feature/extensions</text>
+<text x="920" y="305" class="s" text-anchor="middle">the registry: adds it off,</text>
+<text x="920" y="323" class="s" text-anchor="middle">updates, goes back</text>
+<rect x="800" y="390" width="240" height="70" rx="6" class="node inner"/>
+<text x="920" y="421" class="t" text-anchor="middle">Package check</text>
+<text x="920" y="439" class="s" text-anchor="middle">its signature and manifest</text>
+<path d="M450 110 H320" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="370" y="102" class="l" text-anchor="middle">reads</text>
+<path d="M450 130 H380 V210 H320" class="edge" marker-end="url(#arr-marketplace)"/>
+<path d="M450 150 H400 V310 H320" class="edge" marker-end="url(#arr-marketplace)"/>
+<path d="M690 130 H800" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="745" y="122" class="l" text-anchor="middle">bytes</text>
+<path d="M1040 130 H1110" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="1075" y="122" class="l" text-anchor="middle">listed</text>
+<path d="M1230 170 V260" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="1238" y="220" class="l">Install, Update</text>
+<path d="M1110 300 H1040" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="1075" y="292" class="l" text-anchor="middle">agreed</text>
+<path d="M1230 340 V425 H1040" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="1135" y="417" class="l" text-anchor="middle">the package’s bytes</text>
+<path d="M920 170 V260" class="edge dash" marker-end="url(#arr-marketplace)"/>
+<text x="912" y="220" class="l" text-anchor="end">revoked: off</text>
+<path class="store" d="M480 586 A130 6 0 0 1 740 586 V654 A130 6 0 0 1 480 654 Z"/>
+<path class="lip" d="M480 586 A130 6 0 0 0 740 586"/>
+<text x="610" y="620" class="s strong" text-anchor="middle">extensions/&lt;id&gt;/</text>
+<text x="610" y="638" class="s" text-anchor="middle">the package unpacked</text>
+<path class="store" d="M800 586 A130 6 0 0 1 1060 586 V654 A130 6 0 0 1 800 654 Z"/>
+<path class="lip" d="M800 586 A130 6 0 0 0 1060 586"/>
+<text x="930" y="620" class="s strong" text-anchor="middle">library.db</text>
+<text x="930" y="638" class="s" text-anchor="middle">the source, level and grants</text>
+<path d="M850 340 V365 H610 V580" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="618" y="535" class="l">unpack</text>
+<path d="M800 300 H760 V620 H800" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="752" y="560" class="l" text-anchor="end">record</text>
+</svg>

@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1150px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1220px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's feedback of 2026-12-03, item 3: "the tag section should be simplified, and we should be able to pick tags which we want to see there" -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
@@ -70,7 +70,7 @@ body{margin:0}
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Popover" title="Choose tags" closable="{{yes}}" width="{{popWidth}}" footer="{{popFooter}}">
 <div style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag to add" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Shown first, in this order" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Shown first" style="display: block"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px"><sc-for list="{{chosenPlain}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{yes}}" aria-label="{{r.label}}"></x-import><x-import component-from-global-scope="AtelierPaper.Icon" name="{{r.icon}}"></x-import><span style="flex: 1">{{r.label}}</span></div></sc-for></div>
 <span style="color: var(--mute)">Drag a tag, or press Ctrl Shift Up or Down on it, to change the order.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Then" style="display: block"></x-import>
@@ -118,7 +118,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1150}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1220}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;

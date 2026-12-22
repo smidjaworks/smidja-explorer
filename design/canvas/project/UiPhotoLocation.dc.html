@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner, 2026-12-05: "some raw photos tend to have also location in the metadata, if an image is marked as photo we should show the location". ADR 0067. Drawn from the panel's own components (board 88): a Disclosure with its summary and one small control, a PropertyList under it. No new component. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-05: built by recommendation, as the owner's standing instruction says; D7 (Open in maps) waits for the owner" style="display: flex">Built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-05: built by recommendation, as the owner's standing instruction says; the owner chose no Open in maps (ADR 0067 §6)" style="display: flex">Built</x-import></div>
 
 <!-- 1. The panel -->
 <div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -82,7 +82,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1880,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1500}}'>
 class Component extends DCLogic {
 renderVals() {
 const full = [

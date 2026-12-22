@@ -73,14 +73,14 @@ function data() {
     { title: 'App', rows: [{ label: 'Window and tray' }, { label: 'Appearance' }, { label: 'Language' }, { label: 'Privacy' }, { label: 'Assistants (MCP)' }, { label: 'Extensions', current: true, note: '2 on' }] },
   ];
   const segments = [{ value: 'installed', label: 'Installed 3' }, { value: 'browse', label: 'Discover' }, { value: 'updates', label: 'Updates 1' }];
-  const filterItems = [{ label: 'Sort by name', value: 'name', checked: true }, { label: 'Sort by newest version', value: 'new' }, { label: 'Sort by publisher', value: 'pub' }, '-', { label: 'Every source', value: 'all', checked: true }, { label: 'smidja-explorer-extensions', value: 'gh' }, { label: 'smidja marketplace', value: 'mk', disabled: true }, '-', { label: 'Only ones I can install', value: 'can' }];
+  const filterItems = [{ label: 'Name', value: 'name', checked: true }, { label: 'Newest version first', value: 'new' }, { label: 'Publisher', value: 'pub' }, '-', { label: 'Every source', value: 'all', checked: true }, { label: 'smidja-explorer-extensions', value: 'gh' }, { label: 'smidja marketplace', value: 'mk', disabled: true }, '-', { label: 'Only ones I can install', value: 'can' }];
   const toolItems = [{ label: 'Queue', hint: 'Ctrl J' }, { label: 'Review' }, { label: 'Duplicates' }, { label: 'People' }, '-', { label: 'Extensions', hint: 'Ctrl Shift X' }, { label: 'Settings', hint: 'Ctrl ,' }];
   const bar = [{ key: 'up', tone: 'ok', label: 'Up to date', detail: 'last at 11:30' }, { key: 'eng', tone: 'ok', label: 'Image engine', detail: 'ready' }];
   const extTab = 'Extensions';
   const perms = [
-    { title: 'What it may read', items: [{ id: 'p', label: 'The picture you choose', line: 'A small copy, one picture at a time' }, { id: 'f', label: 'The facts of the picture', line: 'Size, date, the source already known', added: true }] },
-    { title: 'What it may change', items: [{ id: 't', label: 'Tags and the source', line: 'Only the ones you accept', kind: 'write' }] },
-    { title: 'Where it shows', items: [{ id: 'v', label: 'A part in the viewer', kind: 'place' }, { id: 'c', label: 'Commands in the menus', kind: 'place' }] },
+    { title: 'What it may read', items: [{ id: 'file.preview', label: 'The picture you choose', line: 'A small copy, one picture at a time' }, { id: 'file.facts', label: 'The facts of the picture', line: 'Size, date, the source already known', added: true }] },
+    { title: 'What it may change', items: [{ id: 'tags.add', label: 'Tags and the source', line: 'Only the ones you accept', kind: 'write' }] },
+    { title: 'Where it shows', items: [{ id: 'ui.viewer', label: 'A part in the viewer', kind: 'place' }, { id: 'ui.command', label: 'Commands in the menus', kind: 'place' }] },
     { title: 'What it reaches', items: [{ id: 'n', label: 'saucenao.com', line: 'Over HTTPS, with your key', warn: true }] },
   ];
   const who = [{ label: 'Publisher', value: 'smidja' }, { label: 'Key', value: 'ed25519: ei3j krjv 6gne voxn', mono: true }, { label: 'Listed by', value: 'smidja-explorer-extensions' }, { label: 'Checked', value: 'Manifest, files and their hashes, signature' }];

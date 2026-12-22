@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 520" width="1400" height="520" role="img" aria-label="cmd/livecheck starts Windows Sandbox with the built app, a small synthetic library and a driver mapped read only; the driver does a check&#x27;s steps inside and writes the results into the one folder it may write, which the command then reads.">
+<title>smidja explorer: a live check in a sandbox</title>
+<style>
+.bg{fill:#ffffff}
+.node{fill:#ffffff;stroke:#151515;stroke-width:1.3}
+.inner{fill:#ffffff}
+.ext{fill:#ffffff;stroke:#151515;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#e6e6e6;stroke:#151515;stroke-width:1.3}
+.lip{fill:none;stroke:#151515;stroke-width:1.3}
+.group{fill:#f2f2f2;stroke:#c4c4c4;stroke-width:1}
+.edge{fill:none;stroke:#151515;stroke-width:1.4}
+.dash{stroke:#b06a12;stroke-dasharray:6 4}
+.head{fill:#151515}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#151515}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#151515}
+.s{font-size:12px;fill:#5a5a5a}
+.strong{fill:#151515;font-weight:600}
+.l{font-size:12px;fill:#151515}
+@media (prefers-color-scheme:dark){
+.bg{fill:#1a1a1a}
+.node{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3}
+.inner{fill:#1a1a1a}
+.ext{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#2d2d2d;stroke:#eeeeee;stroke-width:1.3}
+.lip{fill:none;stroke:#eeeeee;stroke-width:1.3}
+.group{fill:#232323;stroke:#474747;stroke-width:1}
+.edge{fill:none;stroke:#eeeeee;stroke-width:1.4}
+.dash{stroke:#e0a050;stroke-dasharray:6 4}
+.head{fill:#eeeeee}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#eeeeee}
+.s{font-size:12px;fill:#a6a6a6}
+.strong{fill:#eeeeee;font-weight:600}
+.l{font-size:12px;fill:#eeeeee}
+}
+</style>
+<defs><marker id="arr-live-check" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="520"/>
+<rect x="20" y="20" width="520" height="480" rx="10" class="group"/>
+<text x="36" y="42" class="g">Your computer</text>
+<rect x="780" y="20" width="600" height="300" rx="10" class="group"/>
+<text x="796" y="42" class="g">Windows Sandbox</text>
+<text x="796" y="59" class="s">a clean Windows each time; the network off</text>
+<rect x="50" y="80" width="460" height="70" rx="6" class="node inner"/>
+<text x="280" y="111" class="t" text-anchor="middle">wails3 task livecheck</text>
+<text x="280" y="129" class="s" text-anchor="middle">builds the app and a synthetic library of 300 files</text>
+<rect x="50" y="220" width="460" height="70" rx="6" class="node inner"/>
+<text x="280" y="251" class="t" text-anchor="middle">cmd/livecheck</text>
+<text x="280" y="269" class="s" text-anchor="middle">writes the plan, starts the sandbox, waits, reads the results</text>
+<rect x="50" y="390" width="460" height="70" rx="6" class="node inner"/>
+<text x="280" y="421" class="t" text-anchor="middle">build/livecheck/checks/&lt;name&gt;.json</text>
+<text x="280" y="439" class="s" text-anchor="middle">a check is data: steps on controls by their names</text>
+<rect x="810" y="90" width="240" height="80" rx="6" class="node inner"/>
+<text x="930" y="117" class="t" text-anchor="middle">The driver</text>
+<text x="930" y="135" class="s" text-anchor="middle">PowerShell: UI Automation,</text>
+<text x="930" y="153" class="s" text-anchor="middle">keys, mouse, pictures</text>
+<rect x="1140" y="90" width="210" height="80" rx="6" class="node inner"/>
+<text x="1245" y="126" class="t" text-anchor="middle">The built app</text>
+<text x="1245" y="144" class="s" text-anchor="middle">its own data folder</text>
+<rect x="1140" y="220" width="210" height="70" rx="6" class="node inner"/>
+<text x="1245" y="251" class="t" text-anchor="middle">A fixture</text>
+<text x="1245" y="269" class="s" text-anchor="middle">what a check runs against</text>
+<path class="store" d="M810 396 A270 6 0 0 1 1350 396 V464 A270 6 0 0 1 810 464 Z"/>
+<path class="lip" d="M810 396 A270 6 0 0 0 1350 396"/>
+<text x="1080" y="430" class="s strong" text-anchor="middle">bin/livecheck/&lt;check&gt;-&lt;time&gt;/</text>
+<text x="1080" y="448" class="s" text-anchor="middle">each step, pictures, the app’s logs, done.json last, a video if asked</text>
+<path d="M280 150 V220" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="288" y="190" class="l">runs</text>
+<path d="M280 290 V390" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="288" y="345" class="l">reads</text>
+<path d="M510 240 H660 V130 H810" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="652" y="185" class="l" text-anchor="end">starts, read only</text>
+<path d="M1050 130 H1140" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="1095" y="122" class="l" text-anchor="middle">does</text>
+<path d="M1245 170 V220" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="1253" y="200" class="l">asks</text>
+<path d="M930 170 V390" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="938" y="360" class="l">writes</text>
+<path d="M510 270 H660 V430 H810" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="668" y="360" class="l">reads, once done.json is there</text>
+</svg>

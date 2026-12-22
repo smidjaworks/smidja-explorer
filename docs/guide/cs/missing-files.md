@@ -6,7 +6,7 @@ lead: Když soubor ve složce knihovny přesunete, přejmenujete nebo odstranít
 version: 0.1.0
 minutes: 3
 screens: [boards 18, 36]
-translatedFrom: 24feff6607875509bd46392b994627e3232bee3bf2a0acb87998940be87267ac
+translatedFrom: f5b731458a6ce766747aaca0d8ba407d6a3e5b7042832f40c37272df25249fd7
 ---
 
 # Chybějící soubory
@@ -45,7 +45,7 @@ Když víte, že je soubor pryč nadobro, odeberte to, co o něm knihovna ví.
 
 1. V seznamu vyberte soubory. Kliknutím vyberete jeden, <kbd>Ctrl</kbd>+kliknutím jeden přidáte. **Vybrat všech 12** vybere všechny chybějící soubory.
 2. Stiskněte **Odebrat z knihovny**.
-3. V dotazu potvrďte tlačítkem **Odebrat z knihovny**.
+3. V dotazu potvrďte tlačítkem, například **Odebrat 12 z knihovny**.
 
 Odeberou se jen záznamy. Soubory na disku, ať jsou kdekoli, zůstanou beze změny.
 

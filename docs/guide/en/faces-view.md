@@ -23,7 +23,7 @@ Once a person tag has **Recognise by face** on, the app starts looking for faces
 The tab works like **Review**: each face has a tick, and your answer applies to every ticked face. On the right you see the photo of the face under the cursor, with who it is and why.
 
 > **Note**
-> Until a person tag has **Recognise by face** on, the app doesn't look for faces and the tab stays empty. Turn it on for someone you've tagged, and the faces of everyone else in those photos show up here.
+> Until a person tag has **Recognise by face** on, the app doesn't look for faces and the tab stays empty. Turn it on for someone you've tagged, and the faces of everyone else in those photos show up here. If you haven't tagged anyone yet, press **Name a person…** on the empty tab, then say in the viewer which face is theirs.
 
 ## Answer the faces suggested for a person
 

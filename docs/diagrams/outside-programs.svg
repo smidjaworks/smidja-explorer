@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 520" width="1400" height="520" role="img" aria-label="An assistant&#x27;s client starts smidja mcp, which relays bytes to the running app over a local channel for this user alone; the owner&#x27;s own commands use the same channel. The app checks access at every call, and only the app opens the databases.">
+<title>smidja explorer: assistants and the command line</title>
+<style>
+.bg{fill:#ffffff}
+.node{fill:#ffffff;stroke:#151515;stroke-width:1.3}
+.inner{fill:#ffffff}
+.ext{fill:#ffffff;stroke:#151515;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#e6e6e6;stroke:#151515;stroke-width:1.3}
+.lip{fill:none;stroke:#151515;stroke-width:1.3}
+.group{fill:#f2f2f2;stroke:#c4c4c4;stroke-width:1}
+.edge{fill:none;stroke:#151515;stroke-width:1.4}
+.dash{stroke:#b06a12;stroke-dasharray:6 4}
+.head{fill:#151515}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#151515}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#151515}
+.s{font-size:12px;fill:#5a5a5a}
+.strong{fill:#151515;font-weight:600}
+.l{font-size:12px;fill:#151515}
+@media (prefers-color-scheme:dark){
+.bg{fill:#1a1a1a}
+.node{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3}
+.inner{fill:#1a1a1a}
+.ext{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#2d2d2d;stroke:#eeeeee;stroke-width:1.3}
+.lip{fill:none;stroke:#eeeeee;stroke-width:1.3}
+.group{fill:#232323;stroke:#474747;stroke-width:1}
+.edge{fill:none;stroke:#eeeeee;stroke-width:1.4}
+.dash{stroke:#e0a050;stroke-dasharray:6 4}
+.head{fill:#eeeeee}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#eeeeee}
+.s{font-size:12px;fill:#a6a6a6}
+.strong{fill:#eeeeee;font-weight:600}
+.l{font-size:12px;fill:#eeeeee}
+}
+</style>
+<defs><marker id="arr-outside-programs" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="520"/>
+<rect x="520" y="20" width="860" height="340" rx="10" class="group"/>
+<text x="536" y="42" class="g">smidja-explorer.exe (app)</text>
+<text x="536" y="59" class="s">the one writer of the databases; started in the tray when it is not running</text>
+<rect x="40" y="85" width="200" height="50" rx="25" class="ext"/>
+<text x="140" y="106" class="t" text-anchor="middle">MCP client</text>
+<text x="140" y="124" class="s" text-anchor="middle">Claude Desktop, Code</text>
+<rect x="40" y="265" width="200" height="50" rx="25" class="ext"/>
+<text x="140" y="286" class="t" text-anchor="middle">You, at a terminal</text>
+<text x="140" y="304" class="s" text-anchor="middle">or a script</text>
+<rect x="310" y="75" width="140" height="70" rx="6" class="node"/>
+<text x="380" y="106" class="t" text-anchor="middle">smidja mcp</text>
+<text x="380" y="124" class="s" text-anchor="middle">a relay, bytes only</text>
+<rect x="310" y="255" width="140" height="70" rx="6" class="node"/>
+<text x="380" y="286" class="t" text-anchor="middle">smidja find, ls…</text>
+<text x="380" y="304" class="s" text-anchor="middle">one question, one reply</text>
+<rect x="550" y="75" width="270" height="70" rx="6" class="node inner"/>
+<text x="685" y="106" class="t" text-anchor="middle">internal/mcp</text>
+<text x="685" y="124" class="s" text-anchor="middle">15 tools; the level and each switch</text>
+<rect x="550" y="255" width="270" height="70" rx="6" class="node inner"/>
+<text x="685" y="286" class="t" text-anchor="middle">Commands</text>
+<text x="685" y="304" class="s" text-anchor="middle">16, not under the assistants’ settings</text>
+<rect x="910" y="75" width="180" height="70" rx="6" class="node inner"/>
+<text x="1000" y="106" class="t" text-anchor="middle">The assistant</text>
+<text x="1000" y="124" class="s" text-anchor="middle">scope, never-send rules</text>
+<rect x="1170" y="75" width="180" height="250" rx="6" class="node inner"/>
+<text x="1260" y="187" class="t" text-anchor="middle">Core</text>
+<text x="1260" y="205" class="s" text-anchor="middle">the services the</text>
+<text x="1260" y="223" class="s" text-anchor="middle">window uses too</text>
+<rect x="550" y="175" width="270" height="50" rx="6" class="node inner"/>
+<text x="685" y="196" class="t" text-anchor="middle">internal/capabilities</text>
+<text x="685" y="214" class="s" text-anchor="middle">what each may do, in one list</text>
+<path d="M240 110 H310" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="275" y="102" class="l" text-anchor="middle">stdio</text>
+<path d="M240 290 H310" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="275" y="282" class="l" text-anchor="middle">runs</text>
+<path d="M450 110 H550" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="485" y="102" class="l" text-anchor="middle">pipe</text>
+<path d="M450 290 H550" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="485" y="282" class="l" text-anchor="middle">pipe</text>
+<path d="M820 110 H910" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="865" y="102" class="l" text-anchor="middle">allowed</text>
+<path d="M1090 110 H1170" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="1130" y="102" class="l" text-anchor="middle">asks</text>
+<path d="M820 290 H1170" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="995" y="282" class="l" text-anchor="middle">reads, or a write as a step of undo</text>
+<path d="M685 145 V175" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="693" y="164" class="l">held to</text>
+<path d="M685 255 V225" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="693" y="244" class="l">held to</text>
+<path class="store" d="M550 416 A135 6 0 0 1 820 416 V484 A135 6 0 0 1 550 484 Z"/>
+<path class="lip" d="M550 416 A135 6 0 0 0 820 416"/>
+<text x="685" y="450" class="s strong" text-anchor="middle">logs/mcp.jsonl</text>
+<text x="685" y="468" class="s" text-anchor="middle">every call of an assistant</text>
+<path class="store" d="M910 416 A220 6 0 0 1 1350 416 V484 A220 6 0 0 1 910 484 Z"/>
+<path class="lip" d="M910 416 A220 6 0 0 0 1350 416"/>
+<text x="1130" y="450" class="s strong" text-anchor="middle">library.db, thumbs.db, vectors.db</text>
+<text x="1130" y="468" class="s" text-anchor="middle">and what was sent to an assistant</text>
+<path d="M820 130 H860 V450 H820" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="852" y="390" class="l" text-anchor="end">a line a call</text>
+<path d="M1260 325 V410" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="1268" y="388" class="l">reads, writes</text>
+</svg>

@@ -17,7 +17,7 @@ a{color:inherit}a:hover{opacity:.8}
 button{font:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 3880px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
 
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" default-value="Settings"></x-import>
@@ -138,13 +138,13 @@ button{font:inherit;cursor:pointer}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="flex: 1 1 240px">Also pause while these programs run <span style="color: var(--mute); max-width: 820px">For a program that needs the card but is not full screen.</span></span><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add a program" icon="plus" size="sm" align="end" items="{{programs}}" menu-label="Programs running now"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.EmptyState" title="No programs yet" plain="true" style="display: block">The list starts empty: a launcher that sits in the tray all day would hold the work for ever.</x-import>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Add a program: a MenuButton, the ones running now or a name</span>
-<div style="display: flex; gap: 16px; align-items: flex-start; min-height: 250px"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add a program" icon="plus" size="sm" items="{{programs}}" default-open="{{yes}}" menu-label="Programs running now"></x-import>
+<div style="display: flex; gap: 16px; align-items: flex-start; min-height: 250px"><div style="flex: 0 0 250px"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add a program" icon="plus" size="sm" items="{{programs}}" default-open="{{yes}}" menu-label="Programs running now"></x-import></div>
 <div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Once added</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">blender.exe</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">Photoshop.exe</x-import></div><span style="color: var(--mute); max-width: 820px">By program name, as Task Manager shows it. The cross takes one off.</span></div></div>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">When to work on the graphics card <span style="color: var(--mute); max-width: 820px">Automatic: whenever the card is free.</span></span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Automatic,Only at set hours,Only when I say" default-value="Only at set hours"></x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding-left: 16px"><x-import component-from-global-scope="AtelierPaper.Field" label="From" value="01:00" style="flex: 0 0 120px"></x-import><x-import component-from-global-scope="AtelierPaper.Field" label="To" value="07:00" style="flex: 0 0 120px"></x-import><span style="color: var(--mute); max-width: 820px">Shown for "Only at set hours", with these hours to begin with. A full-screen program still holds the work inside them.</span></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Run now <span style="color: var(--mute); max-width: 820px">Ignores the graphics card, the list and the hours until the queue is empty, for up to 2 hours. Not a full-screen program or battery.</span></span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Run now</x-import></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px; color: var(--mute)">Running now: 1 h 52 min left</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Stop</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px; color: var(--mute)">Running now · 1 h 52 min left</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Stop</x-import></div>
 <span style="font-size: 12px; color: var(--mute)">Phase 1a builds the two switches above it (ADR 0021). Phase 4 adds this part (ADR 0047 §12): the readings come from nvml.dll, installed with the driver; without an NVIDIA card the part shows "The graphics card can't be read" and only the program list and the hours apply. "Pause for an hour" is in the pill (board 6). The 15 % and 5 % are the defaults: they are set under Limits (board 61), and the line above says the limits as set. "Only when I say" holds the work on the card until Run now. Agreed with the owner.</span>
 </div>
 
@@ -158,7 +158,7 @@ button{font:inherit;cursor:pointer}
 
 <div id="keyboard" style="display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Keyboard" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Field" search="true" placeholder="Find a shortcut" style="flex: 1 1 240px; min-width: 0; margin-left: auto; max-width: 320px"></x-import></div>
-<span style="color: var(--mute); max-width: 820px">Every key the app answers to. Press ? or F1 anywhere to see them over any screen.</span>
+<span style="color: var(--mute); max-width: 820px">Every key the app answers to. Press ? anywhere to see them over any screen.</span>
 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px 32px">
 <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-bottom: 6px">Move around</span>
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px"><span>Open the folder or the image</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Enter</x-import></div>
@@ -171,15 +171,15 @@ button{font:inherit;cursor:pointer}
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px"><span>Grid, list, details, cards</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4</x-import></div>
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px"><span>Settings</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl ,</x-import></div></div>
 </div>
-<span style="color: var(--mute); max-width: 820px">The keys are fixed in the first version. Where Windows Explorer has a key for the same thing, this is the same key.</span>
-<span style="font-size: 12px; color: var(--mute)">The same groups, rows and search as the keyboard help (board 13), with as many columns as the section's width holds; only three groups are drawn here. A search that leaves no row says "No shortcut matches." Changing a key is not offered: the keys are fixed in the first version (docs/wails.md, Key map).</span>
+<span style="color: var(--mute); max-width: 820px">The keys are fixed in the first version. Most keys of the files are those of Windows Explorer; Ctrl+E here shows the file in Explorer.</span>
+<span style="font-size: 12px; color: var(--mute)">The same groups, rows and search as the keyboard help (board 13), now drawn on board 216: the groups in a list, the chosen group's keys as a table. The section list is board 98's, the search over it, Backup and transfer and Updates board 176's, each setting's row board 215's. A search that leaves no row says "No shortcut matches." Changing a key is not offered: the keys are fixed in the first version (docs/wails.md, Key map).</span>
 </div>
 
 </div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3880}}'>
 class Component extends DCLogic {
 renderVals() {
 const programs = [{ label: 'blender.exe', active: true }, 'obs64.exe', 'Photoshop.exe', 'steam.exe', 'Discord.exe', '-', 'Type a program name'];

@@ -2,6 +2,8 @@
 
 Status: Accepted (the owner, 2026-12-08).
 
+Diagram: [a live check in a sandbox](../diagrams/live-check.svg).
+
 ## Context
 
 Unit tests leave some things unchecked: the built app on a real desktop, its web view, the system's dialogs, the installer. A live check that drives a scratch instance of the app on the owner's desktop through UI Automation, even with `REFLIB_BACKGROUND=1` ([build.md](../build.md#running-the-app-on-test-folders-only)), switches the owner's focus: the owner's typing can land in the scratch app, and a system dialog the app opens appears on the owner's screen. Such a check could run only while the owner is away, and only with Invoke and Toggle, never keys, text or the mouse, so it could not reach a table row or a file dialog.

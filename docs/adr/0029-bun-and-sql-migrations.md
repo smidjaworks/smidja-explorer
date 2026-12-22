@@ -4,7 +4,7 @@ Status: Accepted. Adds to [0003](0003-sqlite-single-store.md).
 
 ## Context
 
-The `Library` interface has about fifty methods; on `database/sql` alone each repeats its scanning code. The owner asked for a mapper and proper migration scripts, which must not get in the way of a filter of a dozen optional parts, 150,000 IDs read at once, recursive folder walks and full-text search.
+The `Library` interface has many methods; on `database/sql` alone each repeats its scanning code. The owner asked for a mapper and proper migration scripts, which must not get in the way of a filter of a dozen optional parts, 150,000 IDs read at once, recursive folder walks and full-text search.
 
 ## Decision
 
@@ -18,7 +18,7 @@ The `Library` interface has about fifty methods; on `database/sql` alone each re
 - **Each store starts from a baseline**, `20261201000000_baseline`: the whole schema and its seeded rows in one pair, made from the migrations before it (the app has one user, so the chain was folded into one). The up script is SQLite's own text of the schema the old chain left, so a file made either way is the same. Later changes are new pairs after it.
 - **A file from before the baseline is adopted**: when `bun_migrations` holds every migration the baseline replaced (`Schema.Replaces`, listed in each store's `replaced.go`), opening it records the baseline in their place, after the copy, keeps the later ones it holds, and leaves the schema alone; `Schema.State` already reports it so. A file that holds only some of them is from a build older than the last of them and is refused (`ErrTooOld`): a build from before the baseline brings it up to date first. Copies of `library.db` restored later are adopted the same way.
 - **The schema version** is the last name in `bun_migrations`.
-- **Opening and migrating** any file is done by `internal/sqlitedb`, which all three stores use.
+- **Opening and migrating** any file is done by `internal/sqlitedb`, which every store uses.
 - **Safeguards**: a migration is recorded only when it ran to the end; `library.db` (only) is copied to `library.db.before-migration-<UTC time>.bak` before a migration or rollback touches an existing schema, written under a temporary name and renamed only when whole, and the last three copies are kept (the start-up window puts back the newest); a file holding a migration this build does not know is not opened.
 - **Start-up dialogs.** Before the main window opens, the app reads each file's schema without changing it (`Schema.State`). A file from a newer app is not opened: the start-up window names it and the app's version and offers another data folder or Quit. A file needing migrations is migrated in the start-up window, one step per file, and the app starts again. When a migration of `library.db` fails, the file is set aside as `library.db.failed-update-<UTC time>` (with its `-wal` and `-shm`; a second later when that name is taken, so an earlier one is never replaced), the copy is put back, and the window shows the reason and the log folder; the app stays closed. Nothing is deleted. `thumbs.db` has no copy, since it can be made again; a failure is shown the same way.
 - **`cmd/dbtool`** for development, behind the tasks `db:status`, `db:migrate`, `db:rollback` and `db:new`. `db:new` numbers a new pair by the time in UTC, or right after the newest pair in the folder when that one is numbered later, so a new migration never runs before one already there.

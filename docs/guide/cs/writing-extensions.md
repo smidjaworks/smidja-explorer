@@ -6,7 +6,7 @@ lead: Rozšíření je složka s manifestem a malým webovým serverem v libovol
 version: 0.1.0
 minutes: 7
 screens: [boards 190, 194, 261]
-translatedFrom: e0d2fc95499c3e4c03a5283dbc42af702a01309aa11fc5c85af63fac5565699e
+translatedFrom: e747bcee4e841f3789392365b08eebc3c942dad2b6417533c2cf86e424bcc1da
 ---
 
 # Psaní rozšíření
@@ -40,7 +40,7 @@ icon.svg              jeho vlastní ikona, pokud nějakou má
 nástroj               program, skript, nebo Dockerfile pro jeho obraz
 ```
 
-Během psaní složku přidejte v **Nastavení**, v části **Rozšíření**, přes **Přidat** › **Ze složky…**. Aplikace ji nechá, kde je. Když pak změníte jeho program nebo soubory, vypne se jako **Změněno na disku**, dokud ho znovu neprojdete, a **Kontrola** na jeho stránce ho zavolá tak, jako by to udělala aplikace.
+Během psaní složku přidejte na kartě **Rozšíření**, v části **Nainstalovaná**, přes **Přidat** › **Ze složky…**. Aplikace ji nechá, kde je. Když pak změníte jeho program nebo soubory, vypne se jako **Změněno na disku**, dokud ho znovu neprojdete, a **Kontrola** na jeho stránce ho zavolá tak, jako by to udělala aplikace.
 
 ## Manifest
 
@@ -53,7 +53,7 @@ Během psaní složku přidejte v **Nastavení**, v části **Rozšíření**, p
   "app": "explorer",
   "profile": [1],
   "id": "dead-links",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "%name%",
   "about": "%about%",
   "icon": { "file": "icon.svg", "fallback": "link" },
@@ -67,7 +67,7 @@ Během psaní složku přidejte v **Nastavení**, v části **Rozšíření**, p
   ],
   "concurrency": 1,
   "checksKey": true,
-  "run": { "runtime": "docker", "image": "smidja/dead-links:0.1.0@sha256:…", "port": 8080, "idleAfterMinutes": 10 }
+  "run": { "runtime": "docker", "image": "ghcr.io/smidjaworks/dead-links:0.1.1@sha256:…", "port": 8080, "idleAfterMinutes": 10 }
 }
 ```
 
@@ -90,6 +90,7 @@ files.command: Vlastník zvolil některý z jeho příkazů, na souborech, na sl
 source.find: Aplikace se ptá, odkud obrázek pochází; odpověď jsou tvrzení o příspěvku, webu a autorovi.
 file.preview: Aplikace žádá o obrázek souboru, jehož formát nečte. 30 sekund.
 view, action: Ukazuje se některý z jeho panelů, nebo se v něm použilo tlačítko, řádek či formulář. Pár sekund.
+canvas.call: Jeho vlastní canvas poslal zprávu; odpověď se mu vrátí.
 files.added, files.changed, files.moved, files.removed: Soubory se změnily; posílá se po dávkách, až po změně.
 tags.changed, vocabulary.changed: Změnily se štítky souboru, nebo vznikl, se přejmenoval, sloučil či odstranil štítek.
 ```
@@ -193,6 +194,14 @@ smidja extension check <folder> --address <address>: Obojí a navíc porovná ma
 ```
 
 Nic, co kontrola volá, se vaší knihovny nedotkne.
+
+Chcete-li rozšíření dát někomu dalšímu, udělejte ze složky jeden soubor `.smidja-extension`, podepsaný vaším klíčem, pokud nějaký máte:
+
+```props
+smidja extension keygen <key file>: Vytvoří váš klíč a vedle něj jeho veřejnou část s příponou .pub; klíč nechávejte mimo složku
+smidja extension pack <folder>: Balíček bez podpisu
+smidja extension pack <folder> --key <key file>: Podepsaný balíček; --out určí, kam se uloží
+```
 
 ## Related
 

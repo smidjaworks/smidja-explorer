@@ -6,7 +6,7 @@ lead: Rozšíření je malý program, který máte u sebe a který aplikace vol�
 version: 0.1.0
 minutes: 6
 screens: [boards 189, 190, 191, 201, 205, 206, 207, 225]
-translatedFrom: 9d0a9e3d54ec5077ecde64ae910341eb1e10452c75bfbae42c9c6891278c6bec
+translatedFrom: 1ebe7438691fd88e973507496abf0625f4d71e6299334b55ace89bd713d8bec3
 ---
 
 # Přidání rozšíření
@@ -17,7 +17,8 @@ Rozšíření je váš vlastní nástroj v tomto počítači: malý program, skr
 
 ```props
 Příkaz: Položka v části Rozšíření v nabídce výběru nebo složky. Dokud pracuje, má svůj řádek ve frontě.
-Panel: Co odpoví, například seznam obrázků s tlačítkem, aplikace vykreslí v dialogu.
+Panel: Co odpoví, například seznam obrázků s tlačítkem, aplikace vykreslí v dialogu, v prohlížeči, na vlastní kartě nebo v Nastavení.
+Obrázky: Náhledy souborů ve formátu, který aplikace nečte.
 Štítky: Štítky, které přidá nebo odebere, jako jeden krok, který lze vrátit zpět.
 Události: Může dostávat zprávy o změnách souborů a štítků, aby si udržovalo něco vlastního aktuální.
 ```
@@ -36,7 +37,7 @@ Některé věci se nenabízejí nikdy, ať dovolíte cokoli: přesouvání, kop�
 **Zdroje** v **Nastavení** › **Rozšíření** ukazují každý zdroj a jestli ho lze číst. Zdroj, kterému důvěřujete, přidáte takto: stiskněte **Přidat zdroj…**, zadejte jeho adresu a veřejný klíč vydavatele a stiskněte **Ověřit klíč**. Než stisknete **Přidat zdroj**, porovnejte klíč s tím, který vydavatel uvádí na vlastní stránce.
 
 > **Note**
-> Žádný ze dvou vestavěných zdrojů není v této verzi otevřený. Část Objevovat uvádí rozšíření, až přidáte vlastní zdroj; rozšíření můžete přidat i ze souboru, jak je popsáno níže.
+> Ze dvou vestavěných zdrojů je otevřený smidja explorer extensions, smidja marketplace zatím ne. Přidat můžete i vlastní zdroj, nebo rozšíření ze souboru, jak je popsáno níže.
 
 ## Přidejte vlastní
 

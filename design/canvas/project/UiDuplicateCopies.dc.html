@@ -18,7 +18,7 @@ body{margin:0}
 .dupes-cards .ap-props dd{flex:1 1 120px}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1740px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- Board 12 with an answer on each copy -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -27,7 +27,7 @@ body{margin:0}
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Duplicates" style="display: block"></x-import>
-<span style="color: var(--mute)">212 groups in the library folders, the same file first</span>
+<span style="color: var(--mute)">212 groups. In the library folders, the same file first.</span>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Look again</x-import>
 </div>
 
@@ -144,7 +144,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1740}}'>
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });

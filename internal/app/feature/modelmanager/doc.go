@@ -1,5 +1,5 @@
 // Package modelmanager is the model manager (ADR 0047 §4, §11, §16, 0071
-// §3), the one feature without the base: Manager over its narrow Store,
+// §3), a feature without the base: Manager over its narrow Store,
 // handed Emit, Sent, CanLoad, Runtime, StateChanged, ServerFor, Imager,
 // StopServers, StopVideos and VideosChanged by the shell, which makes it (useModelManager).
 //

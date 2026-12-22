@@ -1,14 +1,16 @@
 // The bar at the foot of a grid of files while something is picked (boards
 // 41, 83, 112, 169): how many of how many; in the browse grid first Copy
 // to…, Move to… and Move to the recycle bin (greyed with its reason while
-// deleting is off); with files among it Tags, Find similar (with images among them, on Layout
-// while the image model cannot run, board 221), Tags, Add to favourites, Add to
-// a collection and Make a sequence of two or more in the browse grid
-// (board 117), with Add to a sequence… and Why isn't this a sequence?
-// (boards 127, 128), Suggest tags while an image similarity model is in use and
-// Describe now while a description model is, then Copy path, the screen's
-// own buttons, Show in Explorer for one, and Clear, plain. One view for the browse grid, Find similar,
-// Palette like and a look-alike group, handed the files picked.
+// deleting is off). With files among it: Tags; Compare in the browse grid
+// (board 220); Find similar with images among them (on Layout while the
+// image model cannot run, board 221); Add to favourites; Add to a
+// collection; in the browse grid Make a sequence, Add to a sequence… and
+// Why isn't this a sequence? (boards 117, 127, 128), Group as one file and
+// Ungroup (board 257); Mark as NSFW (board 232); Suggest tags while an image
+// similarity model is in use, Describe now while a description model is, and
+// Write metadata files…. Then Copy path, the screen's own buttons, Show in
+// Explorer for one, and Clear, plain. One view for the browse grid, Find
+// similar, Palette like and a look-alike group, handed the files picked.
 
 import * as groups from "../filegroups";
 import type { ComponentChildren, JSX } from "preact";

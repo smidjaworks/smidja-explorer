@@ -1,7 +1,7 @@
 What a panel shows when it has nothing to list.
 
 - Centred on a `raised` well: one line in `title` type saying what is the case, one `mute` line saying what to do, and at most one small quiet button.
-- No illustration and no icon.
+- No illustration. An `icon`, when there is one, is of the system's set and the tab's or the thing's own.
 
 ## Props
 

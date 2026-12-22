@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's TODO, 2026-12-11: in Settings › Extensions the row Extensions on puts its hint inline after the label ("Extensions onOff stops them…") and squeezes the words into a 360 px column while the row spans the width (Extensions.tsx AllSwitch, style.css .settings__label). The same hand-made row is in ExtensionBackground, ExtensionScope, FileLogSettings, ThumbSettings, BackgroundGpu, SettingsLanguage, LibraryCopies; others use a Switch's own label with a sibling hint (SettingsViewer, Privacy). One component, SettingRow, for all of them. -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 215, from the owner's TODO of 2026-12-11: SettingRow (in the design system): the title, the hint under it, one control at the row's right, the words taking the row's width; raised on a section, plain inside a Card. Built 2026-12-11 on feat/setting-row-keys-models, drawn as built: every settings__row with settings__label and every Switch with a sibling hint is a SettingRow, the setting-label token is gone; rows space-3 apart (the section's gap); the graphics card's reading card under its row; the status lines (the last copy, the last clean-up, Run now while it runs) as settings__line rows with their buttons at the right; Start with Windows and the Folders' two settings are Switches in SettingRows (fix/board-gaps); the data folder, the export and the file log's where rows are unchanged" style="display: flex">Built</x-import></div>
@@ -82,7 +82,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Card" level="3" title="What it may do" style="display: flex">
 <x-import component-from-global-scope="AtelierPaper.SettingRow" variant="plain" title="Look for sources in the background" hint="Asks about the pictures with no site yet, at most 30 a minute, while background work is not paused." control="{{bgSwitch}}" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SettingRow" variant="plain" title="Which files" hint="A file outside is never given or named." control="{{scope}}" style="display: flex"><span style="color: var(--mute)">Until a folder is ticked, it sees every library folder.</span></x-import>
-<x-import component-from-global-scope="AtelierPaper.SettingRow" variant="plain" disabled="{{yes}}" title="Suggest tags while you review" hint="Needs Suggest tags, above." control="{{offSwitch}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" variant="plain" disabled="{{yes}}" title="Look for sources in the background" hint="Needs Suggest sources, above." control="{{offSwitch}}" style="display: flex"></x-import>
 </x-import>
 <div style="display: flex; flex-direction: column; gap: 6px; width: 420px; max-width: 100%">
 <span style="color: var(--mute)">At 420 px the control wraps under the words, still at the right.</span>
@@ -116,7 +116,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;

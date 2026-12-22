@@ -472,7 +472,7 @@ A picture the tool made, with places on it that do something.
 | `clickable` | action id | none | A click outside the hotspots sends it with `point: {x, y}` in image pixels |
 | `zoom` | boolean | false | A click opens it whole over the window, as the site's screenshots do |
 
-`shape` is `rect` (`[x1, y1, x2, y2]`) or `poly` (`[x, y, …]`, 3 to 32 points), in image pixels. Drawn scaled to the place's width, its shape kept; an SVG in an `<img>`, so it runs no script and loads nothing; served from `/ext/<id>/image/<token>`, from the view the app keeps, so the address is gone with the view. At rest a hotspot is a fine edge (the design system's `ImageMap`); under the pointer or with the focus it takes the accent edge and its label as a tooltip; Tab moves through them in their order, Enter, Space or a click presses: a hotspot with an `action` sends it (`{"spot"}` is its place in the list the tool sent), one with only a `ref` opens the viewer; a `ref` shows the tile's preview in the tooltip. As built, `zoom` is checked and kept but not drawn yet.
+`shape` is `rect` (`[x1, y1, x2, y2]`) or `poly` (`[x, y, …]`, 3 to 32 points), in image pixels. Drawn scaled to the place's width, its shape kept; an SVG in an `<img>`, so it runs no script and loads nothing; served from `/ext/<id>/image/<token>`, from the view the app keeps, so the address is gone with the view. At rest a hotspot is a fine edge (the design system's `ImageMap`); under the pointer or with the focus it takes the accent edge and its label as a tooltip; Tab moves through them in their order, Enter, Space or a click presses: a hotspot with an `action` sends it (`{"spot"}` is its place in the list the tool sent), one with only a `ref` opens the viewer; a `ref` shows the tile's preview in the tooltip. With `zoom` a button at its top right opens it whole in a `Lightbox`, as a press on the picture does unless it is `clickable`.
 
 ### `chart`
 
@@ -534,7 +534,7 @@ A patch naming an `id` the view does not have fails the reply ("The extension's 
 | Images | 4 MiB each, 16 MiB a view | Left out with their `alt` as a notice |
 | A reply's time | `view` 5 s, `action` 15 s | Failed with Try again |
 
-Every limit that leaves something out is named in the extension's log with the block's path (`blocks[3].items[2].label`); `smidja extension check` checks the views a tool answers against the schema.
+Every limit that leaves something out is named in the extension's log with the block's path (`blocks[3].items[2].label`); `smidja extension check` draws the views a tool answers as the app does, and fails one that leaves something out.
 
 ## 14. What the design system needs
 

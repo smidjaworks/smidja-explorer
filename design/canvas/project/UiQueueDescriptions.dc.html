@@ -99,20 +99,20 @@ const models = [
   card('Image similarity', 'held', held, { detail: 'SigLIP 2 so400m', reason: 'since 20:14', count: '148,212 of 148,212', value: 148212, max: 148212, actions: [RN] }),
   card('Tags', 'held', held, { detail: 'PixAI tagger v0.9', reason: 'since 20:14', count: '140,880 of 148,212', value: 140880, max: 148212, actions: [RN, F(6)] }),
   card('Descriptions', 'held', held, { detail: 'MiniCPM-V 4.6', reason: 'since 20:14', count: '12,040 of 148,212', value: 12040, max: 148212, now: 'Newest first; new files as they arrive', actions: [RN, F(2)], edge: true }),
-  card('Descriptions for search by meaning', 'held', held, { detail: 'EmbeddingGemma 2', reason: 'since 20:14', count: '12,020 of 12,040 described', value: 12020, max: 12040, actions: [RN], edge: true }),
+  card('Descriptions for search by meaning', 'held', held, { detail: 'Qwen3 Embedding 0.6B', reason: 'since 20:14', count: '12,020 of 12,040 described', value: 12020, max: 12040, actions: [RN], edge: true }),
 ];
 const states = [
   card('Descriptions', 'working', 'Working', { detail: 'MiniCPM-V 4.6', count: '12,040 of 148,212', value: 12040, max: 148212, now: 'Newest first · about 1.2 s an image · D:\\Refs\\Armor', actions: [F(2)], note: 'The backlog, newest first. One image at a time on the model server; the count is images described by the active model and prompt.' }),
-  card('Descriptions', 'working', 'Working', { detail: 'MiniCPM-V 4.6', count: '3 of 12 picked', value: 3, max: 12, now: 'Describing the 12 you picked, then the backlog', actions: [F(2)], note: 'Describe now on a selection (board 83): those first, in the order picked; the count is theirs until done.' }),
+  card('Descriptions', 'working', 'Working', { detail: 'MiniCPM-V 4.6', count: '3 of 12', value: 3, max: 12, now: 'Describing the 12 you picked, then the backlog', actions: [F(2)], note: 'Describe now on a selection (board 83): those first, in the order picked; the count is theirs until done.' }),
   card('Descriptions', 'waiting', 'Waiting for the model server to start', { detail: 'MiniCPM-V 4.6', count: '136,172 due', now: 'Loading the model; up to two minutes', note: 'The app\'s server is starting; Start waits for /health.' }),
-  card('Descriptions', 'waiting', 'Waiting for GPU memory', { detail: 'MiniCPM-V 4.6', count: '136,172 due', actions: [RN], note: 'The governor\'s gpu_memory: the server needs about 6 GB and the card has less free.' }),
+  card('Descriptions', 'waiting', 'Waiting for GPU memory', { detail: 'MiniCPM-V 4.6', count: '136,172 due', actions: [RN], note: 'The governor\'s gpu_memory: the server needs about 2.5 GB and the card has less free.' }),
   card('Descriptions', 'held', held, { detail: 'MiniCPM-V 4.6', reason: 'since 20:14', count: '12,040 of 148,212', value: 12040, max: 148212, actions: [RN], note: 'The owner\'s wording. The server is stopped (HoldServer), the card free. Run now asks first (board 61 rule 6).' }),
   card('Descriptions', 'paused', 'Paused by you', { detail: 'MiniCPM-V 4.6', reason: 'since 09:40', count: '12,040 of 148,212', value: 12040, max: 148212, note: 'The models\' one pause, on the heading: Resume the models.' }),
   card('Descriptions', 'failed', 'Stopped: the model server ended by itself twice', { detail: 'MiniCPM-V 4.6', count: '12,040 of 148,212', actions: [{ label: 'Start again' }, F(2)], note: 'As the image engine\'s crash stop. Start again starts the server and the job; Models shows the same (board 84).' }),
   card('Descriptions', 'idle', 'Up to date', { detail: 'MiniCPM-V 4.6', count: 'Last finished 21:10', actions: [F(2)], note: 'Every image has a description by the active model and prompt; new files are described as they arrive.' }),
 ];
 const serverFacts = [
-  { label: 'Run by', value: 'The app: llama-server b6120' },
+  { label: 'Run by', value: 'The app: llama-server b12774' },
   { label: 'Address', value: '127.0.0.1, stopped while held', mono: true },
   { label: 'Last stop', value: 'Held: a full-screen program is in front' },
   { label: 'Restarted', value: '0 times since the app started' },

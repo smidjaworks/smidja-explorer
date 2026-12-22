@@ -26,15 +26,15 @@ The detailed design of every hook point, the moments the app calls an extension:
 | `GET /extension` | Adding, each start, Test, every 10 minutes while in use | The app | — | The manifest | The extension's row | Yes |
 | `source.find` | Find source online, a `run` reply, the background line | The owner, or no one (background) | `sources.claim` | Claims | `extension_results`; the sources read again | Yes, on demand and in the background |
 | `files.command` | A command of the context menu (the palette and keys: not built) | The owner, in the Queue | `ui.command` | Toast, tags, open, a view | Tags as one undo step | Yes |
-| `files.added` | A file is seen with its thumbnail | No one | `events.files` | 204 | — | 2 |
-| `files.changed` | A file's content changed | No one | `events.files` | 204 | — | 2 |
-| `files.moved` | A file was moved or renamed | No one | `events.files` | 204 | — | 2 |
-| `files.removed` | A file went to the recycle bin or vanished | No one | `events.files` | 204 | — | 2 |
-| `tags.changed` | A file's tags changed | No one | `events.tags` | 204 | — | 2 |
-| `vocabulary.changed` | A tag was made, renamed, merged or removed | No one | `events.tags` | 204 | — | 2 |
+| `files.added` | A file is seen and its MD5 is known | No one | `events.files` | 204 | — | Yes |
+| `files.changed` | A file's content changed | No one | `events.files` | 204 | — | Yes |
+| `files.moved` | A file was moved or renamed | No one | `events.files` | 204 | — | Yes |
+| `files.removed` | A file went to the recycle bin or vanished | No one | `events.files` | 204 | — | Yes |
+| `tags.changed` | A file's tags changed | No one | `events.tags` | 204 | — | Yes |
+| `vocabulary.changed` | A tag was made, renamed, merged or removed | No one | `events.tags` | 204 | — | Yes |
 | `view` | A place shown, refreshed, Try again | The owner | `ui.viewer`, `ui.tab`, `ui.settings` | A view | — | Yes |
 | `action` | A press in a view | The owner | the place's | A view, patch, close, toast, tags, claims, open, run, data, errors | Tags as one undo step; claims | Yes |
-| `canvas.call` | A canvas component's `smidja.tool` | The component | the place's | Any JSON | — | Stage 6 |
+| `canvas.call` | A canvas component's `smidja.tool` | The component | the place's | Any JSON | — | Yes |
 | `tags.suggest` | The tagging pass, a command | No one | `tags.suggest` | Raw tags | Evidence | Later |
 | `file.preview` | A file of a format the app does not read | The background line | `file.path` | JSON: a picture, or why there is none | A kept stand-in | Yes |
 | `tag.view`, `faces.view` | A tag's panel, a face group's panel | The owner | `ui.viewer` | A view | — | Later |
@@ -53,7 +53,7 @@ Every call is `POST {base}/hooks/{hook point}` with the envelope of [design §5.
 | A failure shows | A toast with Try again and Open log | Only in the log and the extension's line, until three in a minute switch it off | The place's Failed state |
 | Counts toward the switch-off (three failures a minute) | Yes | Yes | Yes |
 
-**At once**: an extension takes at most `concurrency` calls at once (1 to 4; as built the app makes one call at a time and reads `concurrency` for later); asked and shown calls go before background ones, which wait for a free slot; events go one batch at a time, in order.
+**At once**: an extension takes at most `concurrency` calls at once (1 to 4; as built only `file.preview`'s line goes by it, nothing counts the calls across hook points); asked and shown calls go before background ones, which wait for a free slot; events go one batch at a time, in order.
 
 ## 3. Shared parts
 
@@ -78,7 +78,7 @@ Every hook point that names files gives each as one object: the public `File` of
 
 A file outside the extension's scope ([design §4.2](../extensions.md#42-permissions)) is never given or named; a file the never-send rules hold back is given as its `ref` and `kind` alone, with `"held": true`, so the tool can say why it has nothing. Both are asked again for each call of a run and for each reply's writes, with the permissions as they are then. What each call gave is recorded in Sent, per file, with the permissions used.
 
-Which parts a hook point fills: `source.find` all granted; `files.command` all granted but `preview` (a command of 500 files would make 500 previews; a tool that needs one asks with `smidja preview`); `view` and `action` all granted for the place's one file, facts alone for more; events none (refs only, [§7](#7-events)).
+Which parts a hook point fills: `source.find` all granted; `files.command` all granted but `preview` (a command of 500 files would make 500 previews; `smidja` hands no picture out either); `view` and `action` all granted for the place's one file, facts alone for more; events none (refs only, [§7](#7-events)).
 
 ### 3.2 The folder
 
@@ -143,7 +143,7 @@ Ask the tool where a picture came from.
 | The viewer's Sources part, Ask again | The file shown | The owner |
 | The background line, when the manifest says `background` and the owner switched it on (`ExtensionService.SetBackground`) | Files of no settled site, newest first, never answered by this extension (by any version) | No one |
 
-The app sends **one file a call**, one after another (`concurrency` is not used yet); a command over 20 files is 20 calls under one Queue line.
+The app sends **one file a call**, one after another (`concurrency` is not used here); a command over 20 files is 20 calls under one Queue line.
 
 **Request `data`**: `{"file": GivenFile, "reason": "asked" | "background" | "again"}`. All granted parts, `preview` included.
 
@@ -193,7 +193,7 @@ The owner runs one of the extension's commands on files, a folder or the app.
 
 **The Queue**: a line "Source lookup: Check links" while it runs, its progress if the tool streams it ([§3.4](#34-the-calls-life)); Cancel closes the connection, and a reply that comes after is dropped; a write is never half made.
 
-**Timing**: 10 minutes. **Order**: two commands of one extension may run at once up to `concurrency`; the same command twice on the same files is refused while the first runs ("Already running").
+**Timing**: 10 minutes. **Order**: two different commands of one extension may run at once (`concurrency` is not used here); the same command is refused while it runs, whichever files ("Already running").
 
 ```json
 { "command": "check-links", "scope": "files", "files": [{ "ref": 42, "path": "Refs/cats/a.png", "name": "a.png", "folder": "Refs/cats", "kind": "image", "size": 123456, "added": "2026-12-01T09:30:00Z", "modified": "2026-11-30T18:05:00Z", "tags": ["cat"] }] }
@@ -247,7 +247,7 @@ A file event's `path`, `from` and `to` are the file's library path, as a given f
 | Loop guard | A change made by this extension's own reply, or by `smidja` during one of its calls (`SMIDJA_CALL`), is left out of its own events |
 | Reply | 204, or `ok: {}`; 10 s |
 
-**The tool reads** what it needs through `smidja --json` (`smidja file <ref>`, `smidja tags <ref>`), as events carry no file parts.
+**The tool reads** what it needs through `smidja --json` (`smidja info <ref>`), as events carry no file parts.
 
 ## 8. `view`
 
@@ -330,7 +330,7 @@ Places, called as `view` is, with `{"tag": {"name", "kind", "count"}}` or `{"gro
 | An unknown hook point | Answered `unsupported` |
 | The key | A wrong `X-Smidja-Key` is refused, when the manifest says `checksKey` |
 | Retry | The same `call.id` twice gives the same answer, for background hook points |
-| Views | Every view returned is valid against the schema (no block left out, no label missing: not checked yet) |
+| Views | Every view returned draws whole, as the app draws it: no block left out, no label missing |
 | Events | A batch, a `reset` and a gap in `seq` are each answered 204 or `ok` |
 
 It never writes to a library: replies' writes are checked against the grant and reported, not made.

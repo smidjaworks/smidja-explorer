@@ -60,7 +60,7 @@ Exactly one of `result` and `error` is present.
 1. The app starts the worker and sends `hello`, first and once; any other first request, or a second `hello`, gets `bad_request`. On a `protocol` mismatch the app stops the worker.
 2. With a GPU pack installed and a supported NVIDIA card, the app sends `load_runtime`, then `load_model` per model the work needs. There is no CPU fallback: without the runtime or the card, model features are off with the reason shown.
 3. Work requests flow.
-4. To stop, the app closes stdin. The worker finishes started requests, discards the rest and exits 0; after 5 seconds the app kills it.
+4. To stop, the app closes stdin. The worker finishes started requests, discards the rest and exits 0; after 5 seconds the app kills it (1 second when the app itself is closing).
 
 After a restart the app repeats steps 1 and 2 for what was loaded. To free the graphics card at once (a game, another program's GPU use), the app unloads every model and restarts the worker without the runtime, which also ends the CUDA context; thumbnails pause for about a second.
 

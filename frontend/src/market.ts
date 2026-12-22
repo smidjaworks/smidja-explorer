@@ -155,7 +155,7 @@ async function readItem(source: string, name: string): Promise<MarketItemDetails
   return taken;
 }
 
-/** Reads the README of a version (a request in Privacy › Sent); a failure keeps the about line, with Try again. */
+/** Reads the README of a version (a request listed in Privacy); a failure keeps the about line, with Try again. */
 export async function loadReadme(source: string, name: string, version: string): Promise<void> {
   const key = `${source}\u0000${name}\u0000${version}`;
   readmeFor = key;

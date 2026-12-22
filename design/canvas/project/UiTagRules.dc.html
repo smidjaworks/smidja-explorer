@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 960px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1060px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: 2026-12-22: how to improve confidence on photos and add an autotagging rule, configurable on % of confidence -->
 <div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-22: agreed with every recommendation and built (ADR 0085)" style="display: flex">Built</x-import>
@@ -38,7 +38,7 @@ body{margin:0}
 </div>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">What it has done</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="What the rule has done" columns="{{v3}}" rows="{{v4}}" wrap="{{yes}}" style="display: flex"></x-import>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Files are those that still have the tag from the rule. A tag you confirmed yourself is yours and is not taken back.</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Files that still have the tag from the rule. A tag you confirmed yourself is yours and is not taken back.</span>
 </div>
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 The tag&#x27;s description: one phrase on each line</span>
@@ -50,7 +50,7 @@ a cartoon picture" multiline="{{yes}}" rows="{{v5}}" hint="One on each line. Tog
 </div>
 </div>
 <div style="flex: 1 1 900px; min-width: 0"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Switching it on asks once, with the files it is least sure of</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Put illustration on 3,180 files?" confirm="Tag 3,180 files" secondary="Show them all" width="{{v6}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="">At 95% or more. You can take it all back in one step.</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Put “illustration” on 3,180 files?" confirm="Tag 3,180 files" secondary="Show them all" width="{{v6}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="">At 95% or more. You can take it all back in one step.</span>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The least sure first</span>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; "><div style="min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0; "></x-import>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">95%</span>
@@ -81,7 +81,7 @@ a cartoon picture" multiline="{{yes}}" rows="{{v5}}" hint="One on each line. Tog
 <div style="width: 320px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" name="portrait-of-lisa-colt-curtis_160289.jpg" title="portrait-of-lisa-colt-curtis_160289.jpg" style="display: block; min-width: 0; "></x-import>
 </div>
 <div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">illustration</x-import>
-<x-import component-from-global-scope="AtelierPaper.SourceChip" source="examples" label="Put on by your rule" score="96%" title="Put on by your rule for illustration, from 95%" style="display: inline-flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SourceChip" source="examples" label="Put on by your rule" score="96%" title="Your rule for “illustration” put it on; the score is how sure the image model was" style="display: inline-flex"></x-import>
 </div>
 <div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex">Confirm</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" style="display: inline-flex">Not illustration</x-import>
@@ -109,7 +109,7 @@ a cartoon picture" multiline="{{yes}}" rows="{{v5}}" hint="One on each line. Tog
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":960}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1060}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;

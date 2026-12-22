@@ -18,9 +18,9 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2370px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: the descriptions you wrote and the pins are in the export too (C18)" style="display: flex">Agreed and built</x-import></div>
-<!-- 1 Settings › Data -->
+<!-- 1 Settings › Backup and transfer -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Settings › Data: export, and add from an export</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Settings › Backup and transfer: export, and add from an export</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Export the library</span>
 <span style="color: var(--mute)">Your tags, notes, descriptions, collections, views and pins in one file, to bring the library to another computer.</span>
 <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Last: 12 Nov 2026 · D:\Backups\reflib-export-2026-11-12.jsonl</span></div>
@@ -123,9 +123,9 @@ class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
 const exportWhat = [
-  { label: 'In it', value: 'Confirmed and rejected tags with their kinds and aliases, notes, the descriptions you wrote, turns, collections and favourites, saved views, pins, batch labels, sources and download records, answers about duplicates and look-alikes' },
+  { label: 'In it', value: 'Confirmed and rejected tags with their kinds and aliases, notes, the descriptions you wrote, turns, collections and favourites, saved views, pins, batch labels, sources and download records, answers about duplicates, look-alikes and sequences, the pictures of tags' },
   { label: 'Files', value: '148,210 with something of yours, of 154,246' },
-  { label: 'Not in it', value: 'Suggestions, thumbnails and model results: made again from the pictures. Your answers about faces, the sequences you said are none and the pictures of tags. Settings stay on this computer' },
+  { label: 'Not in it', value: 'Suggestions, thumbnails and model results: made again from the pictures. Your answers about faces. Settings stay on this computer' },
   { label: 'Size', value: 'About 45 MB' },
 ];
 const exported = [

@@ -9,7 +9,7 @@ The strip of open folders and tools at the top of the window.
 - A right click on a tab, or the menu key or Shift+F10 on the focused one, asks the screen for the tab's menu (`onMenu`), at the pointer or at the tab's middle: the screen draws a Menu there, with pin or unpin and the closes. The strip draws no menu itself.
 - Each close button is named by its tab (`Close Refs`), so a screen reader tells them apart. The tab list owns the tabs alone (`aria-owns`): the close buttons and the "+" sit in the strip, outside the list, which may hold only tabs.
 - A tab centres what it holds: a tab given a minimum width keeps its name, with the close button, in the middle.
-- Folders and tools (Review, Tags, Queue, Settings, Models, Groups, Duplicates) open as tabs alike.
+- Folders and tools (Review, Tags, Queue, Settings, Duplicates, Extensions, the guide) open as tabs alike.
 - A folder's tab takes files dragged in from Explorer: while they are over it, it gets a 2px dashed `text` outline inside its edge, like a folder tile or a folder in the tree (board 23).
 
 ## Props

@@ -34,10 +34,10 @@ body{margin:0}
 <!-- Proposed -->
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Proposed: Settings is one tab with one section list" style="display: block">Every lasting choice lives in a section of Settings. The tab is drawn as every tool tab: over the browser, closed with its cross, Escape or Ctrl+W, no Back bar of its own. A big part of a section, Models, opens in the same place, and a part of that part as a sub-page with Breadcrumbs.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="As agreed: Settings is one tab with one section list" style="display: block">Every lasting choice lives in a section of Settings. The tab is drawn as every tool tab: over the browser, closed with its cross, Escape or Ctrl+W, no Back bar of its own. A big part of a section, Models, opens in the same place, and a part of that part as a sub-page with Breadcrumbs.</x-import>
 <div style="display: flex; align-items: center; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Settings" fit="shrink" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok">Tagging: 41%</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok">Tags 60,767 of 148,212</x-import>
 </div>
 <div style="display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
 <nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="Sections of the settings">
@@ -136,7 +136,7 @@ const inv = [
   ['Choose tags', 'A popover from the menu of Tags in this view', 'The same choices as Settings › Tags, nearer at hand', tone('Stays, its foot naming Settings › Tags', KEEP)],
   ['Keyboard help', 'A dialog (?)', 'Every key, with a find field', tone('Stays a dialog: help, not a choice', KEEP)],
   ['Moving the data or models folder', 'A dialog', 'The question before the move', tone('Stays: a dialog asks, it holds no settings', KEEP)],
-  ['Export and import', 'Settings › Data, then dialogs for each step', 'What to export; the import\'s questions', tone('Stays', KEEP)],
+  ['Export and import', 'Settings › Backup and transfer, then dialogs for each step', 'What to export; the import\'s questions', tone('Stays', KEEP)],
   ['Import a folder with tags', 'A dialog, from Library folders\' menu or a drop', 'The folder, its tags, its subfolders\' tags', tone('Stays: an action, not a setting', KEEP)],
   ['Tile size', 'In place, in the toolbar', 'One size for every grid (board 66)', tone('Stays in place; kept as now', KEEP)],
   ['Sort order', 'In place, in the toolbar; the default in Settings › Files', 'A folder\'s order; the order of every other folder', tone('Stays: in place, with its default in Settings', KEEP)],
@@ -156,7 +156,7 @@ const tabs = ['References', 'Queue', 'Settings'];
 const rail = [
   { title: 'Library', rows: [{ label: 'Folders' }, { label: 'Files' }, { label: 'Tags' }, { label: 'Sidebar', note: 'new' }, { label: 'Viewer', note: 'new' }] },
   { title: 'Models and work', rows: [{ label: 'Models', current: true }, { label: 'Background work' }] },
-  { title: 'Data', rows: [{ label: 'Data and thumbnails' }, { label: 'Storage' }] },
+  { title: 'Data', rows: [{ label: 'Backup and transfer' }, { label: 'Thumbnails', note: 'board 176' }, { label: 'Storage' }] },
   { title: 'App', rows: [{ label: 'Window and tray', note: 'board 162' }, { label: 'Appearance' }, { label: 'Keyboard' }, { label: 'About and diagnostics' }] },
 ];
 const glance = [

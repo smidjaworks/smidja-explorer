@@ -40,6 +40,7 @@ Decided, no date.
 | [Where a photo was taken](guide/en/viewer.md) | Shown in the viewer when the file says so | In 0.1.0 | Works |
 | [Animated pictures in the grid](guide/en/settings.md) | They play where you browse, or stay still if you choose | In 0.1.0 | Works |
 | [Videos](guide/en/viewer.md) | Thumbnails, a short preview under the pointer, and playing in the viewer, with subtitles | In 0.1.0 | Works |
+| [Files shown as one](guide/en/file-operations.md) | A video and its subtitles are grouped; you can group other files yourself | In 0.1.0 | Works |
 | [Photoshop, Clip Studio Paint, Krita, PureRef and camera raw](guide/en/viewer.md) | Their previews, without opening the program; some kinds of file not checked yet | Experimental | Works |
 | [Compare picked pictures side by side](guide/en/browsing.md) | Two to four, zoomed and moved together, with their facts | In 0.1.0 | Works |
 | More animated formats | APNG, animated AVIF and JPEG XL | Planned | — |
@@ -50,9 +51,11 @@ Decided, no date.
 | --- | --- | --- | --- |
 | [Tags by hand](guide/en/tags-by-hand.md) | Your own tags, each of a kind such as artist or character | In 0.1.0 | Works |
 | [The tag manager](guide/en/tag-manager.md) | Rename and merge tags, give them other names and descriptions | In 0.1.0 | Works |
+| [A picture for a tag](guide/en/tag-manager.md) | From your library or a file on disk, shown beside the tag's name | In 0.1.0 | Works |
 | [Which tags show where](guide/en/tag-display.md) | Choose the kinds of tag for the sidebar, the tiles and the viewer | In 0.1.0 | Works |
 | [Suggested tags, answered in Review](guide/en/review.md) | Models suggest; you accept or reject with one key | In 0.1.0 | Needs the card |
 | [Tags learned from your answers](guide/en/review.md) | Your answers teach it a tag, and it suggests that tag for pictures like them | In 0.1.0 | Needs the card |
+| [Tags put on by themselves](guide/en/tag-manager.md) | When the image model is as sure as you ask; photos and illustrations need no examples from you | In 0.1.0 | Needs the card |
 | [Recognising a person by face](guide/en/recognising-by-face.md) | Name a face once and it finds that person again | In 0.1.0 | Needs the card |
 | [Naming the people in your photos](guide/en/faces-view.md) | Faces grouped together, so you name a whole group at once | In 0.1.0 | Needs the card |
 
@@ -74,7 +77,8 @@ Decided, no date.
 | Feature | What it does | Status | Without an NVIDIA card |
 | --- | --- | --- | --- |
 | [Duplicates](guide/en/duplicates.md) | Exact copies and the same picture saved again, with which one to keep | In 0.1.0 | Works |
-| [Look-alike groups](guide/en/look-alikes.md) | Pictures that are nearly the same, grouped | In 0.1.0 | Needs the card |
+| [Look-alike groups](guide/en/look-alikes.md) | Different pictures that show nearly the same thing, grouped | In 0.1.0 | Needs the card |
+| [Groups of alike descriptions](guide/en/descriptions.md) | Pictures whose descriptions say much the same, grouped | In 0.1.0 | Needs the card |
 | [Sequences](guide/en/finding-sequences.md) | The steps of one drawing, from sketch to final, found and kept in order | In 0.1.0 | Works |
 | [Missing files](guide/en/missing-files.md) | A file that moved or came back is found again | In 0.1.0 | Works |
 
@@ -99,7 +103,7 @@ Decided, no date.
 
 | Feature | What it does | Status | Without an NVIDIA card |
 | --- | --- | --- | --- |
-| [Undo and redo](guide/en/undo.md) | Every change can be undone, from its toast or with Ctrl+Z | In 0.1.0 | Works |
+| [Undo and redo](guide/en/undo.md) | Almost every change can be undone, from its toast or with Ctrl+Z | In 0.1.0 | Works |
 | [The file log](guide/en/file-log.md) | Every change to your files, found by day or by file | In 0.1.0 | Works |
 | [Deleting only to the recycle bin](guide/en/deleting.md) | Off until you allow it; nothing is ever deleted for good | In 0.1.0 | Works |
 | [Copies of the library](guide/en/library-copies.md) | Scheduled copies, and a restore when you need one | In 0.1.0 | Works |
@@ -155,13 +159,13 @@ What you can run it on today, and what's planned. No dates: a system is here onc
 
 ## What Linux still needs
 
-Planned, not started. There's nothing to download for Linux yet.
+Planned; only small parts are written. There's nothing to download for Linux yet.
 
 | Part of the app | On Linux | Why |
 | --- | --- | --- |
 | Browsing, tags, search, duplicates and sequences | To be tried | The same code as on Windows. It builds for Linux but has never run there. |
 | The window, tabs and the picture grid | To be tried | The first thing to try: are they fast enough in Linux's web view? |
-| Recycle bin, watched folders and opening in the file manager | To be built | Linux has its own way for each. Deleting will still only move files to the bin. |
+| Recycle bin, watched folders and opening in the file manager | To be built | Linux has its own way for each. The recycle bin is written and tested, the other two are not. Deleting will still only move files to the bin. |
 | The tray, and starting with the system | To be built | The GNOME desktop needs an extension of its own to show a tray icon. |
 | Tags, descriptions and Find similar by models | To be built | With an NVIDIA card, as on Windows. |
 | Extensions | To be tried | They run in Docker, Node or Python. One that brings a Windows program needs a Linux one too. |

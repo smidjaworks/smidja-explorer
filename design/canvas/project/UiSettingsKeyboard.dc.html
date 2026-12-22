@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2360px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's TODO, 2026-12-11: Settings › Keyboard shows the ? overlay's KeyGroups narrow: 22 groups (9 everywhere, 13 tools), about 160 rows, as an auto-fill grid of uneven groups whose labels and keys stand far apart: "impossible to navigate". Redrawn as two panes: the groups at the left with their counts, the chosen group's keys as a compact table at the right; the search finds across all groups. The ? overlay (board 13) keeps its layout but shares the row: KeyHints' table layout. -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 216, from the owner's TODO of 2026-12-11: Settings › Keyboard as two panes (the groups with counts, the chosen group's keys), a search across every group showing matches grouped; KeyHints gains layout table, the one row of a key in the ? overlay (board 13) and here. Built 2026-12-11 on feat/setting-row-keys-models, drawn as built: the list 240 px (column-sm); below 640 px the list stands over the keys, no Picker; Ctrl F and Ctrl K go to the Settings search over the sections, not to this field; the group chosen is kept only while the app runs; every tool group shares one lead, While this tool's tab is in front" style="display: flex">Built</x-import></div>
@@ -113,7 +113,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2360}}'>
 class Component extends DCLogic {
 renderVals() {
 const g = (title, count, current) => ({ title, count: String(count), current: !!current });

@@ -5,8 +5,8 @@ chapter: Modely a popisy
 lead: Popisovací model napíše o každém obrázku, o který požádáte, několik vět. Popisy si můžete přečíst a upravit, hledat v nich podle slov i podle významu a převzít štítky, které navrhují.
 version: 0.1.0
 minutes: 4
-screens: [boards 83, 85, 96, 97, 239]
-translatedFrom: f40dcae253d6bad95bcb425bebd5baa8336324a177e1bc86bfed208b8da80da7
+screens: [boards 83, 85, 96, 97, 239, 241]
+translatedFrom: df8ed9f6b7d116d68e44e5b979cbb6b5847821d75ce18664f15c569c97284dfe
 ---
 
 # Popisy
@@ -47,6 +47,8 @@ Od té chvíle používá hledání i návrhy štítků vaše znění. Popis od 
 3. Vedle něj zvolte **Slova**, chcete-li hledat přesná slova, nebo **Význam**, chcete-li hledat větou. **Význam** vyžaduje textový model.
 
 Výsledky se ukazují jako **Karty** nebo **Řádky**, podle toho, co vám vyhovuje; aplikace si vaši volbu pamatuje. **Filtr** je zúží podle **Model**, **Popsáno**, **Složka** a **Zobrazit**, třeba jen na ty, které **Nelze popsat**.
+
+S textovým modelem shromažďují **Skupiny** vlevo popisy, které říkají skoro totéž. Vyberte skupinu a seznam ukáže jen její obrázky, **Všechny popisy** ukážou zase vše. **Přísněji** a **Volněji** určují, jak moc si popisy ve skupině musí být podobné.
 
 ```keys
 Ctrl 1: Zobrazit jako řádky

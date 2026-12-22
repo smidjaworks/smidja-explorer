@@ -5,7 +5,7 @@ chapter: Models and descriptions
 lead: A description model writes a few sentences about each picture you ask it to. You can read and edit them, search them by their words or their meaning, and take the tags they suggest.
 version: 0.1.0
 minutes: 4
-screens: [boards 83, 85, 96, 97, 239]
+screens: [boards 83, 85, 96, 97, 239, 241]
 ---
 
 # Descriptions
@@ -46,6 +46,8 @@ From then on, search and tag suggestions use your version. The model's descripti
 3. Next to it, choose **Words** to match the exact words, or **Meaning** to search with a sentence. **Meaning** needs the text model.
 
 The results are **Cards** or **Lines**, whichever you prefer; the app remembers your choice. **Filter** narrows them by **Model**, **Described**, **Folder** and **Show**, for example to only the ones that **Could not be described**.
+
+With the text model, **Groups** on the left gathers descriptions that say much the same. Choose a group to list only its pictures, and **All descriptions** to see everything again. **Tighter** and **Looser** set how alike the descriptions in a group must be.
 
 ```keys
 Ctrl 1: Show as lines

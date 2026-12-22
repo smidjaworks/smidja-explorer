@@ -6,7 +6,7 @@ lead: Správce štítků vypisuje všechny vaše štítky. Můžete je v něm p�
 version: 0.1.0
 minutes: 6
 screens: [boards 38, 49, 74, 111, 230, 231, 262, 263]
-translatedFrom: 3464a0ebcc40b674c8f0634605b82fda0f7801c7dd593fcbf2ffbb0d68db178d
+translatedFrom: 8018dbfa8f918baf26f51ab62a5f3724bc2e3ab6c48639f6160298271f0ee5c2
 ---
 
 # Pořádek ve štítcích
@@ -21,7 +21,7 @@ Otevřete **Nástroje** a zvolte **Správce štítků**, nebo stiskněte <kbd>Ct
 2. V tabulce vyberte štítek. Vpravo se otevře jeho panel.
 3. Změňte jeho **Název** a stiskněte <kbd>Enter</kbd>.
 
-Tabulka u každého štítku uvádí, kolik souborů ho má (**Soubory**) a na kolika je jen **Navrženo**. Čím je tabulka širší, tím víc ukáže: jeho **Druh** a **Jiné názvy**, pak pro jaké soubory platí (**Platí pro**) a jeho **Popis**. Kliknutím na záhlaví sloupce podle něj seřadíte. Druh štítku změníte v panelu v poli **Druh**.
+Tabulka u každého štítku uvádí, kolik souborů ho má (**Soubory**) a na kolika je jen **Navrženo**. Čím je tabulka širší, tím víc ukáže: jeho **Druh** a **Jiné názvy**, pak pro jaké soubory platí (**Platí pro**) a jeho **Popis**. Kliknutím na záhlaví sloupce podle něj seřadíte. Druh štítku změníte v panelu v poli **Druh**. **Nový štítek** nebo <kbd>Ctrl</kbd>+<kbd>N</kbd> vytvoří štítek dřív, než ho má nějaký soubor.
 
 Na velmi široké obrazovce se vedle panelu ukážou soubory vybraného štítku, nejnovější první, a jedním kliknutím i soubory, na kterých je jen navržen. Dvojklikem soubor otevřete v prohlížeči, tlačítkem **Zobrazit vše** je uvidíte všechny jako pohled na složku filtrovaný podle štítku.
 
@@ -96,6 +96,8 @@ Vlevo sbírá **Vyžaduje pozornost** to, na co se vyplatí podívat. **Podobné
 2. U každé dvojice stiskněte **Sloučit do „knight“**, pokud z nich má být jeden štítek, nebo **Není totéž**.
 
 Dvojice označená **Není totéž** se už znovu nevypíše. **Na žádném souboru** vypisuje štítky, které už nemá žádný soubor, a **Často používané, bez popisu** štítky, které se vyplatí popsat. Štítek smažete v jeho panelu tlačítkem **Odstranit štítek z 12 souborů**. Soubory si ponechají vše ostatní.
+
+**Jiné názvy k prohlédnutí** vypisují jiné názvy, které možná patří jinému štítku. **Názvy z webů** vás přivedou k novým názvům, které čekají v Kontrole. **Ignorované názvy** vypisují názvy, které se nikdy nenavrhují: ty, o kterých jste řekli, že nejsou štítky, a pár dalších, které přišly s aplikací; **Přestat ignorovat** dovolí název znovu navrhovat.
 
 ## Related
 

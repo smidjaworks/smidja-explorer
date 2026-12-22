@@ -74,7 +74,7 @@ body{margin:0}
 </x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Library folders" open="{{yes}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 8px">
-<span style="color: var(--mute); padding: 0 10px">By name. Drag a folder to put them in your own order.</span>
+<span style="color: var(--mute); padding: 0 10px">By name. Drag a row to put them in your own order.</span>
 <x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Library folders" items="{{library}}" on-move="{{noop}}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import>
 </div>
 </x-import>
@@ -91,7 +91,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="This PC" summary="Your order" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags in this view" open="{{yes}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
-<span style="color: var(--mute); padding: 0 10px">My tags first, in your order; then the most used here.</span>
+<span style="color: var(--mute); padding: 0 10px">Your tags first, in your order; then the most used here.</span>
 <div style="align-self: stretch"><x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="My tags" items="{{chosenSettings}}" on-move="{{noop}}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" aria-label="Order of the most used" options="{{tagsChoice}}" value="count" style="display: flex"></x-import>
 </div>
@@ -117,7 +117,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Library folders" open="{{yes}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Library folders" items="{{oneFolder}}" on-move="{{noop}}" style="display: block"></x-import>
-<span style="color: var(--mute); padding: 0 10px">One folder: nothing to order yet.</span>
+<span style="color: var(--mute); padding: 0 10px">Only one: nothing to order yet.</span>
 </div>
 </x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Sites" open="{{yes}}" style="display: block">

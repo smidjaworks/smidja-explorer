@@ -8,18 +8,18 @@ Categories are scored by embedding their describing phrases ([0013](0013-categor
 
 ## Decision
 
-**A tag can carry a description**: optional free text, one or two sentences on what an image with the tag shows, shown where the tag is edited and given to the models. It is the column `tags.description`, edited by "Edit description" in a tag's menu (board 27), stored as typed without surrounding blanks, and changed only by `SetTagDescription`: putting a tag again (a rename) keeps it.
+**A tag can carry a description**: optional free text on what an image with the tag shows, one phrase a line, shown where the tag is edited and given to the models. It is the column `tags.description`, edited by "Edit description" in a tag's menu (board 27), stored as typed without surrounding blanks, and changed only by `SetTagDescription`: putting a tag again (a rename) keeps it.
 
 **Matching is one more producer of evidence**, in two steps:
 
-| Step         | What runs                                                                                                                          | Cost                                     |
-|--------------|------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------|
-| 1. Shortlist | The description is embedded once and compared with the stored image vectors                                                        | Milliseconds for the library             |
-| 2. Check     | The description model gets the image       and the tags step 1 found plausible, each with its description, and answers which apply | Seconds per image, one request per image |
+| Step         | What runs                                                                                                                                                                       | Cost                                     |
+|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------|
+| 1. Shortlist | Each line of the description is embedded, and the middle of their vectors ([0085](0085-scoring-methods-and-tags-put-on-by-a-rule.md) §1) compared with the stored image vectors | Milliseconds for the library             |
+| 2. Check     | The description model gets the image and the tags step 1 found plausible, each with its description, and answers which apply                                                    | Seconds per image, one request per image |
 
 - The model chooses only from the list it is given; it cannot invent a tag.
-- Step 2's answers are evidence of the producer `matcher`, go through the merge ([0012](0012-evidence-and-merge-pipeline.md)) and become **suggestions**. Step 1 writes no evidence of its own: a described tag is scored in the background by the classifier's phrase rule, producer `classifier` ([0047](0047-phase-4-fast-models.md) §8), so a description never makes two kinds of evidence for the same thing. A model never confirms a tag; a tag set or taken off by hand is never touched ([0034](0034-tags-added-by-hand.md)).
-- A per-tag "add without asking above a score" is left until the scores have been seen.
+- Step 2's answers are evidence of the producer `matcher`, go through the merge ([0012](0012-evidence-and-merge-pipeline.md)) and become **suggestions**. Step 1 writes no evidence of its own: a described tag is scored in the background by the classifier's phrase rule, producer `classifier` ([0047](0047-phase-4-fast-models.md) §8), so a description never makes two kinds of evidence for the same thing. A model never confirms a tag, but for a rule the owner made for it on the classifier's score ([0085](0085-scoring-methods-and-tags-put-on-by-a-rule.md) §4); a tag set or taken off by hand is never touched ([0034](0034-tags-added-by-hand.md)).
+- "Add without asking above a score", per tag, is that rule: a percentage from 50 to 99 of the classifier's own probability. The description model's checks never fire one.
 
 **Step 2 in detail:**
 

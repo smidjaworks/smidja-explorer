@@ -20,7 +20,7 @@ Open **Tools** and choose **Tag manager**, or press <kbd>Ctrl</kbd>+<kbd>Shift</
 2. Choose the tag in the table. Its panel opens on the right.
 3. Change its **Name** and press <kbd>Enter</kbd>.
 
-For each tag, the table shows how many **Files** have it and on how many it's **Suggested**. The wider the table, the more it shows: its **Kind** and **Other names**, then which files it **Applies to** and its **Description**. Click a column heading to sort by it. To change a tag's kind, use **Kind** in the panel.
+For each tag, the table shows how many **Files** have it and on how many it's **Suggested**. The wider the table, the more it shows: its **Kind** and **Other names**, then which files it **Applies to** and its **Description**. Click a column heading to sort by it. To change a tag's kind, use **Kind** in the panel. **New tag**, or <kbd>Ctrl</kbd>+<kbd>N</kbd>, makes a tag before any file has it.
 
 On a very wide screen, the files of the chosen tag show beside its panel, newest first, with the files it's only suggested on a click away. Double-click a file to open it in the viewer, or press **Show all** to see them all as a folder view filtered by the tag.
 
@@ -95,6 +95,8 @@ On the left, **Needs attention** collects things worth a look. **Alike names** l
 2. For each pair, press **Merge into "knight"** to make them one tag, or **Not the same**.
 
 A pair you mark **Not the same** won't be listed again. **On no file** lists tags that no file has any more, and **Used often, no description** lists tags worth describing. To delete a tag, press **Delete the tag from 12 files** in its panel. The files keep everything else.
+
+**Other names to look at** lists other names that may belong to a different tag. **Names from sites** takes you to the new names waiting in Review. **Ignored names** lists the names that are never suggested, those you said are not tags and a few that came with the app, and **Stop ignoring** lets one be suggested again.
 
 ## Related
 

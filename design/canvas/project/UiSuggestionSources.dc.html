@@ -109,7 +109,7 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Finding 1, proposed: a short name per model" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Finding 1: a short name per model" style="display: block"></x-import>
 <div style="width: 300px; box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="55" muted="{{yes}}">court dress</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="description" label="Image model (SigLIP 2)" detail="description" score="55%" title="SigLIP 2 so400m/16, 384 px: matches the tag's description &quot;a long formal dress&quot;: 55%"></x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="92">raiden shogun</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="tagger" label="Tagger" detail="PixAI v0.9" score="76%"></x-import></div>
@@ -121,9 +121,9 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Finding 2, proposed: one score per source" style="display: block"></x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px"><span style="color: var(--mute)">As built</span><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="55" muted="{{yes}}">court dress</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="description" label="Image model (SigLIP 2)" detail="description" score="14%"></x-import><span style="color: var(--mute)">and 55% in Why</span></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px"><span style="color: var(--mute)">Proposed</span><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="55" muted="{{yes}}">court dress</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="description" label="Image model (SigLIP 2)" detail="description" score="55%"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Finding 2: one score per source" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px"><span style="color: var(--mute)">Before</span><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="55" muted="{{yes}}">court dress</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="description" label="Image model (SigLIP 2)" detail="description" score="14%"></x-import><span style="color: var(--mute)">and 55% in Why</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px"><span style="color: var(--mute)">As built</span><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="55" muted="{{yes}}">court dress</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="description" label="Image model (SigLIP 2)" detail="description" score="55%"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Why court dress" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{whyOne}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Why raiden shogun" style="display: block"></x-import>

@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1960px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Look-alikes" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
@@ -41,7 +41,7 @@ body{margin:0}
 
 <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="214 files alike" meta="Alike 88 % on average" style="flex: 1 1 300px; display: block">Tag them all at once, or take out the ones that don't belong.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="214 files alike" meta="named by aemeath_fullbody_03.jpg" style="flex: 1 1 300px; display: block">Tag them all at once, or take out the ones that don't belong.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open in a new tab</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Select all</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">These aren't alike</x-import>
@@ -66,7 +66,7 @@ body{margin:0}
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Look-alikes against duplicates: inside the Disclosure under the list of groups</span>
-<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{vh}}" columns="{{vcols}}" style="display: block"></x-import><sc-for list="{{vs}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{vcols}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{vh}}" columns="{{vcols}}" style="display: block"></x-import><sc-for list="{{vs}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{vcols}}" wrap="{{yes}}" style="display: block"></x-import></sc-for></div>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -107,7 +107,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1740}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1960}}'>
 class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Duplicates', 'Look-alikes'];

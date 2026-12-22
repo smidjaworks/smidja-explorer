@@ -25,13 +25,21 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" aria-label="Forward"></x-import>
 </div>
 <div style="display: flex; align-items: baseline; gap: 6px; padding: 0 6px"><span style="font-weight: 600">Coat project</span><span style="color: var(--mute)">Collection</span></div>
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search this collection" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 480px"></x-import>
+<div style="flex: 3 1 300px; min-width: 300px; max-width: 560px; display: flex; align-items: center; gap: 4px">
+<div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search this collection" key-hint="Ctrl K" style="flex: 1 1 auto; min-width: 0"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="palette" icon-only="{{yes}}" aria-label="Search by colour"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="dimensions" icon-only="{{yes}}" aria-label="Search by picture size"></x-import>
+</div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="All" aria-label="Kind of file"></x-import>
 <div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Your order,Added,Changed,Name,Size" value="Your order" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter: All" icon="layers" aria-label="Filter"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="Size of the tiles: 168 pixels. Ctrl+ and Ctrl− step it"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="View options" aria-label="View options"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="168 pixels. Bigger and smaller: Ctrl +, Ctrl -"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="More" icon-only="{{yes}}" icon="chevron-down" aria-label="More actions"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Help" icon="help" variant="plain" aria-label="Help"></x-import>
 </div>
 </div>
 
@@ -66,7 +74,7 @@ body{margin:0}
 <div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Save as a view (scope strip, or Ctrl+S)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Save as a view (the line of the search, or Ctrl+S)</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Save this search as a view" confirm="Save the view" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Backlit armour" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{kept}}" style="display: block"></x-import></span></x-import>
 <span style="color: var(--mute)">What is kept is shown as it will be stored. A name another view has, in any case, is refused under the field: "A view called Backlit armour exists".</span>
 </div>
@@ -74,8 +82,8 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">An open view, changed</span>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" value="armor* backlit" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">tag:armor</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded" removable="{{yes}}">tag:sketch</x-import></x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders,Whole library" default-value="Whole library"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">214</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Save changes</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Save as a new view</x-import></div>
-<span style="color: var(--mute)">The strip of board 37. While the open tab is a view and its search, scope or sort differs from what is saved, the two buttons show; otherwise "Save as a view". The tab's title is the view's name.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--raised)"><span style="color: var(--mute)">214 files match in the library</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Save changes</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Save as a new view</x-import></div>
+<span style="color: var(--mute)">The line of the search, board 37; where it looks is the menu at the field's end. While the open tab is a view and its search, scope or sort differs from what is saved, the two buttons show; otherwise "Save as a view". The tab's title is the view's name.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -109,7 +117,7 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Open for the owner (ADR 0046)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decided by the owner (ADR 0046)</span>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
@@ -196,7 +204,7 @@ const rules = [
   { n: '2', text: 'A saved view keeps the search line as typed, its scope and folder, the kinds, the sort and the view mode. Not the selection or the scroll.' },
   { n: '3', text: 'Tags are kept by name in the line: a rename or a merge keeps the view working through the alias; a deleted tag is named under the field and finds nothing.' },
   { n: '4', text: 'A view of a folder follows the folder\'s row like a pin; a folder that is gone shows "Not found", and the view can search the whole library instead.' },
-  { n: '5', text: 'Opening a view fills the tab: folder, search, scope strip, sort and view mode; the tab is titled with its name. Counts in the sidebar are read when it is drawn and after tags change, at most once a minute.' },
+  { n: '5', text: 'Opening a view fills the tab: folder, search, where it looks, sort and view mode; the tab is titled with its name. Counts in the sidebar are read when it is drawn and after tags change, at most once a minute.' },
   { n: '6', text: 'A collection opens as a grid of its files from every folder, sorted "Your order" by default; the other sorts still apply and are kept per collection.' },
   { n: '7', text: 'In "Your order" a picture is dragged to a new place. Added files go to the end. A file can be in any number of collections.' },
   { n: '8', text: 'A missing file stays in its place, muted with "Missing", counted apart ("64 · 2 missing"); a file moved outside the app comes back to its place once its content is read (ADR 0043).' },

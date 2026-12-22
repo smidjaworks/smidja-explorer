@@ -53,7 +53,7 @@ Enter: Open the file
 
 Double-click a file, or press <kbd>Enter</kbd>, to see it at full size. The **In Review** part of the panel answers for the picture on screen only: **Confirm** or <kbd>A</kbd>, **Reject** or <kbd>R</kbd>, and for a conflict, **It is …** with <kbd>1</kbd> and <kbd>2</kbd>. It then shows **Confirmed** or **Rejected** and the picture stays put. <kbd>Right</kbd> moves to the next one, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the answer back.
 
-When you open the viewer from Review, <kbd>R</kbd> rejects instead of turning the picture; **Turn right** in its bar still turns it. New names and Check again are read only there.
+New names and Check again are read only in the viewer; answer them in Review.
 
 ## See where a suggestion came from
 

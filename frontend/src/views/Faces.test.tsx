@@ -336,7 +336,7 @@ describe("the People tab", () => {
   it("names a person from the empty tab, Recognise by face on (board 172)", async () => {
     const { api } = await opened({ ...noFacesFound(), asked: true });
     fireEvent.click(await screen.findByRole("button", { name: "Name a person…" }));
-    expect(screen.getByRole("button", { name: "Open the people in Tags" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open the people in Tag manager" })).toBeTruthy();
     fireEvent.input(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Ana Pole" } });
     fireEvent.click(screen.getByRole("button", { name: "Name" }));
     await vi.waitFor(() => expect(api.createTag).toHaveBeenCalledWith("person", "Ana Pole"));

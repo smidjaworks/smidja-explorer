@@ -73,7 +73,7 @@ type TagArgs struct {
 
 type SimilarArgs struct {
 	File  string `json:"file" jsonschema:"the file to start from: its path or its ref"`
-	By    string `json:"by,omitempty" jsonschema:"look (the image similarity model, the default), palette (the colours) or layout (where the light and dark masses lie, so a sketch finds the finished picture)"`
+	By    string `json:"by,omitempty" jsonschema:"look (the image similarity model, the default), palette (the colours) or layout (where the lines and edges lie, so a sketch finds the finished picture)"`
 	Limit int    `json:"limit,omitempty" jsonschema:"how many files, at most 100; 50 when not given"`
 }
 

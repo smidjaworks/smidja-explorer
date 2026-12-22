@@ -39,7 +39,7 @@ icon.svg              its own icon, if it has one
 the tool              a program, a script, or a Dockerfile for its image
 ```
 
-While you write it, add the folder in **Settings**, **Extensions** with **Add** › **From a folder…**. The app leaves it where it is. If you then change its program or files, it's switched off as **Changed on disk** until you review it again, and **Check** on its page calls it as the app would.
+While you write it, add the folder on the **Extensions** tab, under **Installed**, with **Add** › **From a folder…**. The app leaves it where it is. If you then change its program or files, it's switched off as **Changed on disk** until you review it again, and **Check** on its page calls it as the app would.
 
 ## The manifest
 
@@ -52,7 +52,7 @@ While you write it, add the folder in **Settings**, **Extensions** with **Add** 
   "app": "explorer",
   "profile": [1],
   "id": "dead-links",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "%name%",
   "about": "%about%",
   "icon": { "file": "icon.svg", "fallback": "link" },
@@ -66,7 +66,7 @@ While you write it, add the folder in **Settings**, **Extensions** with **Add** 
   ],
   "concurrency": 1,
   "checksKey": true,
-  "run": { "runtime": "docker", "image": "smidja/dead-links:0.1.0@sha256:…", "port": 8080, "idleAfterMinutes": 10 }
+  "run": { "runtime": "docker", "image": "ghcr.io/smidjaworks/dead-links:0.1.1@sha256:…", "port": 8080, "idleAfterMinutes": 10 }
 }
 ```
 
@@ -89,6 +89,7 @@ files.command: The owner picked one of its commands, on files, a folder (in batc
 source.find: The app asks where a picture came from; the answer is claims of a post, site and artist.
 file.preview: The app asks for the picture of a file whose format it doesn't read. 30 seconds.
 view, action: One of its panels is shown, or a button, row or form in it is used. A few seconds.
+canvas.call: Its own canvas sent a message; the answer goes back to it.
 files.added, files.changed, files.moved, files.removed: Files changed; sent in batches, after the change.
 tags.changed, vocabulary.changed: A file's tags changed, or a tag was made, renamed, merged or removed.
 ```
@@ -192,6 +193,14 @@ smidja extension check <folder> --address <address>: Both, and the manifest the 
 ```
 
 Nothing the check calls touches your library.
+
+To give the extension to someone else, make the folder into one `.smidja-extension` file, signed with your own key if you have one:
+
+```props
+smidja extension keygen <key file>: Makes your key, and its public half beside it as .pub; keep the key outside the folder
+smidja extension pack <folder>: The package, not signed
+smidja extension pack <folder> --key <key file>: The package, signed; --out says where it goes
+```
 
 ## Related
 

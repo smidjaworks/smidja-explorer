@@ -1,6 +1,6 @@
-# The pieces boards 230 to 238 are written from: x-imports with their props, a window's frame, notes, and the demo
-# pictures (The Cleveland Museum of Art, Open Access, CC0) as canvas assets. Used by tag_nsfw_descriptions.py.
-import html, json, os
+# The pieces the generated boards (230 to 263) are written from: x-imports with their props, a window's frame, notes, and the demo
+# pictures (The Cleveland Museum of Art, Open Access, CC0) as canvas assets. Used by the boards_*.py scripts.
+import html, json, os, re
 
 
 class J(str):
@@ -42,6 +42,9 @@ def c(comp, children="", st="display: block", **props):
             out += f' {k}="{hole(v)}"'
         else:
             out += f' {k}="{esc(v)}"'
+    if comp in ("GridTile", "FaceCutout") and re.search(r"(^|;)\s*(flex|width|max-width|margin)", st or ""):
+        # The canvas ignores a layout style on a component, and a picture without one has no width: a box carries it.
+        return f'<div style="{st}">{c(comp, children, **props).rstrip()}</div>\n'
     style = f' style="{st}"' if st else ""
     return f'<x-import component-from-global-scope="AtelierPaper.{comp}"{out}{style}>{children}</x-import>\n'
 

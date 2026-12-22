@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Diagram: [what is kept and what is made again](../diagrams/data-folder.svg).
+
 ## Context
 
 Explorer is slow because it enumerates and reads files every time. The app needs sorting, filtering and search over 150k records in milliseconds, plus durable state for sources, evidence, tags, jobs and embeddings, with small disk use.
@@ -11,9 +13,9 @@ Explorer is slow because it enumerates and reads files every time. The app needs
 Four SQLite files in the data folder ([0017](0017-storage-layout-and-query-strategy.md)):
 
 - **`library.db`**: everything except image bytes and embeddings: file index, folders, sources, batches, evidence, tags, aliases, captions, jobs and the full-text index (FTS5).
-- **`thumbs.db`**: thumbnails only ([0004](0004-thumbnail-cache-and-asset-handler.md)). Disposable.
-- **`vectors.db`**: the images' embeddings and the look-alike groups ([0027](0027-embeddings-in-their-own-file.md)).
-- **`textvectors.db`**: the descriptions' embeddings by the text model, same schema ([0027](0027-embeddings-in-their-own-file.md), [0059](0059-model-contracts-and-search-by-meaning.md)).
+- **`thumbs.db`**: thumbnails, the viewer's previews and the tiles' animations ([0004](0004-thumbnail-cache-and-asset-handler.md), [0031](0031-stores-for-thumbnails-and-vectors.md)). Disposable.
+- **`vectors.db`**: the images' embeddings, the look-alike groups, the faces and the layouts ([0027](0027-embeddings-in-their-own-file.md)).
+- **`textvectors.db`**: the descriptions' and the tags' embeddings by the text model, same schema ([0027](0027-embeddings-in-their-own-file.md), [0059](0059-model-contracts-and-search-by-meaning.md)).
 
 Rules:
 

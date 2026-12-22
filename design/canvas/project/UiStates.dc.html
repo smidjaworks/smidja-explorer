@@ -16,11 +16,11 @@ body{margin:0}
 button{font:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 1480px; box-sizing: border-box; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
 
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Empty folder</span>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" title="This folder is empty" style="display: block; margin: auto 0">Files you add here appear by themselves.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" title="This folder is empty" style="display: block; margin: auto 0">Files you add here appear by themselves. Drop files here from Explorer to copy them in; hold Shift to move them.</x-import>
 </div>
 
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
@@ -63,10 +63,10 @@ button{font:inherit;cursor:pointer}
 
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Status pill, every state</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok" action="Pause">Tagging 31,960 of 148,212</x-import></div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Run now">Held: a full-screen program is in front</x-import></div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Run now">Paused: on battery</x-import></div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Run now">Paused until 22:00</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok" action="Pause">Tags 31,960 of 148,212</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause">Held: a full-screen program is in front</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Run now">Held: the computer is on battery</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Resume">Paused for an hour · until 22:00</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised">Image engine restarting</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised">Image engine resting</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="danger" action="Restart">Image engine stopped after 5 crashes</x-import></div>
@@ -88,7 +88,7 @@ button{font:inherit;cursor:pointer}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1480}}'>
 class Component extends DCLogic {
 renderVals() {
 const docIcon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M11 4h18l9 9v31H11z" fill="#fbfbfb" stroke="#8d8d8d"/><path d="M29 4v9h9" fill="#e4e4e4" stroke="#8d8d8d"/><path d="M16 21h16M16 26h16M16 31h16M16 36h10" stroke="#b5b5b5"/></svg>');

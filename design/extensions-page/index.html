@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Extensions for smidja explorer</title>
-<meta name="claude:search" content="A reference page, in the style of a product's online guide, describing a proposed extension system for a desktop picture library: the components an extension's panels are built from, each shown live beside its JSON, how an extension is defined by a manifest with permissions, how a custom canvas component reaches the app through a message bridge, and a working sample extension that looks up a picture's source.">
+<meta name="claude:search" content="A reference page, in the style of a product's online guide, describing the extension system for a desktop picture library: the components an extension's panels are built from, each shown live beside its JSON, how an extension is defined by a manifest with permissions, how a custom canvas component reaches the app through a message bridge, and a working sample extension that looks up a picture's source.">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/ui/fonts.css">
 <link rel="stylesheet" href="assets/ui/tokens.css">
@@ -15,7 +15,7 @@
 <body class="xp">
 <a class="site-skip" href="#main">Skip to the content</a>
 <header class="ap-site-head">
-<div class="ap-site-head__bar"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><nav class="ap-site-head__nav" aria-label="Pages"><a class="ap-site-head__link" href="#define">Define</a><a class="ap-site-head__link" href="#components">Components</a><a class="ap-site-head__link" href="#bridge">Canvas</a><a class="ap-site-head__link" href="#sample">Sample</a><a class="ap-site-head__link" href="https://claude.ai/artifact/5PCoarhDuU42TwgcYyr4SR">Use cases</a></nav><span class="ap-site-head__end"><span class="ap-pill ap-pill--warn ap-pill--raised">Proposed, not built</span></span></div>
+<div class="ap-site-head__bar"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><nav class="ap-site-head__nav" aria-label="Pages"><a class="ap-site-head__link" href="#define">Define</a><a class="ap-site-head__link" href="#components">Components</a><a class="ap-site-head__link" href="#bridge">Canvas</a><a class="ap-site-head__link" href="#sample">Sample</a><a class="ap-site-head__link" href="https://claude.ai/artifact/5PCoarhDuU42TwgcYyr4SR">Use cases</a></nav><span class="ap-site-head__end"><span class="ap-pill ap-pill--ok ap-pill--raised">Built</span></span></div>
 </header>
 <main id="main">
 <div class="site-guide" id="top">
@@ -25,10 +25,10 @@
 </nav>
 <div class="site-paper">
 <article class="ap-article">
-<header class="ap-article__head"><span class="ap-article__kicker">Extensions · ADR 0072, proposed</span><h1 class="ap-article__title">Your own tools, drawn by the app</h1><p class="ap-article__lead">An extension is a small program of yours on this machine. The app calls it over HTTP at fixed moments and draws what it answers from the design system, so it looks and behaves like the rest of the app. This page lists the parts an extension is made of, how each can be changed, how one is defined, and a sample you can run.</p><span class="ap-article__meta">8 December 2026 · the design in docs/design/extensions.md · the sample in smidja-extensions, samples/explorer/source-lookup</span></header>
+<header class="ap-article__head"><span class="ap-article__kicker">Extensions · ADR 0072</span><h1 class="ap-article__title">Your own tools, drawn by the app</h1><p class="ap-article__lead">An extension is a small program of yours on this machine. The app calls it over HTTP at fixed moments and draws what it answers from the design system, so it looks and behaves like the rest of the app. This page lists the parts an extension is made of, how each can be changed, how one is defined, and a sample you can run.</p><span class="ap-article__meta">8 December 2026 · the design in docs/design/extensions.md · the sample in smidja-extensions, samples/explorer/source-lookup</span></header>
 <div class="ap-article__body">
 
-<aside class="ap-callout" role="note"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 7.5V11M8 5.2v.01"/></svg><div class="ap-callout__text"><span class="ap-callout__label">Nothing here is built yet</span><div class="ap-callout__body"><p>This is the plan for owner review. The sample's tool runs and its replies pass the schema; the app's side waits on the decision. The panels on this page are drawn by a small copy of the renderer the app would have, from the same JSON you see beside them.</p></div></div></aside>
+<aside class="ap-callout" role="note"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 7.5V11M8 5.2v.01"/></svg><div class="ap-callout__text"><span class="ap-callout__label">What is built</span><div class="ap-callout__body"><p>The app calls extensions, draws their blocks and serves their canvas components. Not built are the hook points and permissions marked later, <code>file.bytes</code>, the command palette, and a command's form asked first (<code>ask</code>). The panels on this page are drawn by a small copy of the app's renderer, from the same JSON you see beside them.</p></div></div></aside>
 
 <h2 id="overview">How it fits</h2>
 <p>The app stays the only thing that touches your library and your files. An extension never gets into the app: it answers calls. Everything it shows is data, which the app turns into its own components; when that is not enough, a canvas component draws inside a closed frame and asks the app for what it needs through a bridge.</p>
@@ -70,7 +70,7 @@
 <div class="ap-snippet"><span class="ap-snippet__label">source-lookup/</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">extension.json          the manifest
 locales/en.json         its words in English
 locales/cs.json         and in Czech
-README.md               shown on the extension's page in Settings
+README.md               shown on its page in Discover
 server.mjs              the tool (Node, no packages); a single .exe is best for sharing
 ui/compare/index.html   a canvas component</pre></div></div>
 
@@ -78,7 +78,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <div class="xp-table"><table>
 <thead><tr><th>Form</th><th>Where it lives</th><th>For</th></tr></thead>
 <tbody>
-<tr><td>A folder</td><td>Left where it is; the app watches <code>extension.json</code> and offers to reload</td><td>Writing one</td></tr>
+<tr><td>A folder</td><td>Left where it is; a change to its command or manifest turns it off until you agree again</td><td>Writing one</td></tr>
 <tr><td><code>.smidja-extension</code></td><td>A zip of the folder, unpacked into the data folder's <code>extensions\&lt;id&gt;\</code>; its SHA-256 kept</td><td>Sharing one</td></tr>
 <tr><td>An address</td><td>Nothing on disk; the manifest read from <code>GET /extension</code></td><td>A tool you run elsewhere: WSL, Docker, a service</td></tr>
 </tbody></table></div>
@@ -96,7 +96,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <tr><td><code>permissions</code></td><td>What it asks for (below); you grant all, some or none</td></tr>
 <tr><td><code>declaresHosts</code></td><td>The services it says it contacts. Shown to you, marked as the extension's own words: the app cannot see what a tool does</td></tr>
 <tr><td><code>hooks</code></td><td>The hook points it serves</td></tr>
-<tr><td><code>commands</code></td><td>Its entries in the menus and the command palette; <code>hook</code> runs a hook point on the picked files</td></tr>
+<tr><td><code>commands</code></td><td>Its entries in the menus; <code>hook</code> runs a hook point on the picked files</td></tr>
 <tr><td><code>places</code></td><td>Where its panels show: <code>viewer</code>, <code>tab</code>, <code>settings</code></td></tr>
 <tr><td><code>components</code></td><td>Its canvas components: an ID, an HTML entry in the folder, a starting height</td></tr>
 <tr><td><code>run</code></td><td>The runtime the app starts it on, and its entry; never sent over the wire</td></tr>
@@ -116,7 +116,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <tr><td><code>exe</code></td><td><code>entry</code>, one per system: <code>{"windows-amd64": "bin/lookup.exe"}</code></td><td>An entry for this system exists. Recommended for sharing: nothing to install</td></tr>
 <tr><td><code>node</code></td><td><code>entry</code>, <code>requires</code> <code>"&gt;=18"</code></td><td><code>node --version</code> on <code>PATH</code> or the path you set</td></tr>
 <tr><td><code>python</code></td><td><code>entry</code>, <code>requires</code> <code>"&gt;=3.11"</code></td><td><code>py -3 --version</code>, else <code>python --version</code></td></tr>
-<tr><td><code>docker</code> (later)</td><td><code>image</code> pinned by digest, <code>port</code></td><td><code>docker version</code>: installed and its engine running</td></tr>
+<tr><td><code>docker</code></td><td><code>image</code> pinned by digest, <code>port</code></td><td><code>docker version</code>: installed and its engine running</td></tr>
 <tr><td><code>command</code></td><td><code>command</code>, <code>args</code></td><td>The program exists; shown whole</td></tr>
 </tbody></table></div>
 <p>Go is not a runtime: <code>go run</code> compiles at every start and may download modules, so a Go tool ships as an <code>exe</code>.</p>
@@ -142,7 +142,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 </ul>
 
 <h3 id="permissions">Permissions</h3>
-<p>The app gives a tool only what its granted permissions allow, checks every write, and records each file it gave in Privacy › Sent with the permission used. Taking one back takes effect at the next call. Permissions are your consent and a record, and they keep a tool's mistakes small; they are not a wall against a hostile program, which runs as you.</p>
+<p>The app gives a tool only what its granted permissions allow, checks every write, and records each file it gave in the Sent list of Privacy with the permission used. Taking one back takes effect at the next call. Permissions are your consent and a record, and they keep a tool's mistakes small; they are not a wall against a hostile program, which runs as you.</p>
 <div class="xp-table"><table>
 <thead><tr><th>Permission</th><th>Gives or allows</th><th>When asked</th></tr></thead>
 <tbody data-permissions></tbody></table></div>
@@ -160,14 +160,15 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <tr><td><code>view</code></td><td>One of its places is shown, refreshed or tried again</td><td>You</td><td>A view: blocks</td><td>5 s</td></tr>
 <tr><td><code>action</code></td><td>A button, form, row, chip, swatch, hotspot or chart point is used</td><td>You</td><td>A view, a patch, close, a toast, writes, <code>run</code>, field errors</td><td>15 s</td></tr>
 <tr><td><code>canvas.call</code></td><td>A canvas component asks its tool</td><td>The component</td><td>Any JSON for the component</td><td>60 s</td></tr>
-<tr><td>Later:<br><code>tags.suggest</code><br><code>file.preview</code><br><code>tag.view</code><br><code>faces.view</code></td><td>The tagging pass; a file the app cannot draw; a tag's or face group's panel</td><td>No one; the viewer; you</td><td>Raw tags; an image; a view</td><td>—</td></tr>
+<tr><td><code>file.preview</code></td><td>A file of a format the app does not draw</td><td>No one</td><td>A picture, or why there is none</td><td>30 s</td></tr>
+<tr><td>Later:<br><code>tags.suggest</code><br><code>tag.view</code><br><code>faces.view</code></td><td>The tagging pass; a tag's or face group's panel</td><td>No one; you</td><td>Raw tags; a view</td><td>—</td></tr>
 </tbody></table></div>
 <p>Each call is <code>{protocol, app, call, language, data}</code> with the caller's key in <code>X-Smidja-Key</code>; each answer <code>{protocol, ok}</code> or <code>{protocol, error: {code, message}}</code>. A long call may stream its progress as lines of <code>{"progress": {done, total, text}}</code> before the answer; the Queue line shows it.</p>
 <h3>Asked, background, shown</h3>
 <div class="xp-table"><table>
 <thead><tr><th></th><th>Asked</th><th>Background</th><th>Shown</th></tr></thead>
 <tbody>
-<tr><td>Hook points</td><td><code>files.command</code>, <code>source.find</code> on demand</td><td>The events, <code>source.find</code>'s background line</td><td><code>view</code>, <code>action</code>, <code>canvas.call</code></td></tr>
+<tr><td>Hook points</td><td><code>files.command</code>, <code>source.find</code> on demand</td><td>The events, <code>source.find</code>'s background line, <code>file.preview</code></td><td><code>view</code>, <code>action</code>, <code>canvas.call</code></td></tr>
 <tr><td>Retried by the app</td><td>Never: Try again</td><td>After 2 s, 10 s and 60 s, with the same call ID</td><td>Never: Try again</td></tr>
 <tr><td>While the app is paused</td><td>Runs</td><td>Held, then resumed in order</td><td>Runs</td></tr>
 <tr><td>Cancel</td><td>Cancel in the Queue</td><td>The pause, or switching it off</td><td>Leaving the place</td></tr>
@@ -194,7 +195,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <p>No hook point holds back or changes a file operation or your own write: moving, renaming or sending a file to the recycle bin waits for no tool, and a tag you write is written. A tool reacts after, by an event, and may answer with a write of its own. Search stays the app's; a tool's results reach it by opening a search or showing files.</p>
 
 <h2 id="components">Components</h2>
-<p>A view is a list of blocks: twenty-one, in seven groups (text, facts and states, the library's things, lists, input, grouping, pictures). Each block is one component of the design system, drawn by the app: the tool says what, the app says how. Below, each block as the app would draw it, beside the JSON that makes it; every field, default, limit, state and key is in <code>docs/design/extensions/components.md</code>. Every block may carry an <code>id</code>, which a patch replaces it by.</p>
+<p>A view is a list of blocks: twenty-one, in seven groups (text, facts and states, the library's things, lists, input, grouping, pictures). Each block is one component of the design system, drawn by the app: the tool says what, the app says how. Below, each block as the app draws it, beside the JSON that makes it; every field, default, limit, state and key is in <code>docs/design/extensions/components.md</code>. Every block may carry an <code>id</code>, which a patch replaces it by.</p>
 <div data-catalogue></div>
 
 <h2 id="actions">Actions and replies</h2>
@@ -314,6 +315,7 @@ curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-f
 <p>Every reply the sample gives (the manifest it serves, both views, the three actions, the claims, the canvas call and an unknown hook point) was checked against <code>explorer-1.json</code>, the explorer profile's schema.</p>
 
 <h2 id="plan">The plan</h2>
+<p>The plan as it was made, with its estimates. Phases 0 to 6 are built, and <code>docker</code> of phase 8; the kits, <code>uv</code> and the later hook points are not.</p>
 <div class="xp-table"><table>
 <thead><tr><th>Phase</th><th>Holds</th><th>Lines</th></tr></thead>
 <tbody>
@@ -328,9 +330,9 @@ curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-f
 <tr><td>8. More runtimes</td><td><code>docker</code>, then <code>uv</code> for Python with its packages</td><td>300–600</td></tr>
 </tbody></table></div>
 
-<h3 id="open">Left to decide</h3>
+<h3 id="open">Decided, as recommended</h3>
 <div class="xp-table"><table>
-<thead><tr><th>Question</th><th>Recommended</th></tr></thead>
+<thead><tr><th>Question</th><th>Decided</th></tr></thead>
 <tbody>
 <tr><td>How large may <code>file.bytes</code> send?</td><td>256 MiB, one file a call</td></tr>
 <tr><td>Does the app keep an extension's secrets?</td><td>No: the tool keeps its own</td></tr>
@@ -354,7 +356,7 @@ curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-f
 <div class="ap-site-foot__col"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><p class="ap-site-foot__about">A Windows file explorer and reference-image library.</p></div>
 <div class="ap-site-foot__col"><span class="ap-site-foot__label">In the repository</span><ul><li>docs/adr/0072-extensions-hooks-and-blocks.md</li><li>docs/design/extensions.md</li><li>docs/design/extensions/components.md</li><li>docs/design/extensions/hooks.md</li><li>internal/extensions/schema/ (a copy of smidja-extensions' schema)</li><li>smidja-extensions: docs/, schema/, examples/explorer/, samples/explorer/source-lookup/</li></ul></div>
 </div>
-<div class="ap-site-foot__note">A proposal. The names, limits and messages may change before anything is built.</div>
+<div class="ap-site-foot__note">Built through the canvas (ADR 0072). What is left: docs/design/extensions-implementation.md, Open.</div>
 </footer>
 </div>
 <script src="blocks.js"></script>

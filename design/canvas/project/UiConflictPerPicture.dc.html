@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1360px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's list of 2026-12-06, #3: "we should be able to select single image to which the resolving will be applied, currently even if one selected it applies to all". Answered 2026-12-06: with pictures picked, the answer applies to those only and the rest stay open; with none picked, to the whole group, as today. Board 4's conflict, with board 109's ticks -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-07, for the owner's answer: the rule is the owner's of 2026-12-06; the questions at the right. Built by UI agent 2 after #6, once agreed; agreed and built" style="display: flex">Built</x-import></div>
@@ -28,7 +28,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Review" style="display: block"></x-import>
 <span style="color: var(--mute)">Tags suggested for 612 files in the library folders</span>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Check again 6" default-value="Conflicts 3" aria-label="What to review" style="margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{reviewParts}}" default-value="Conflicts 3" aria-label="What to review" style="margin-left: auto"></x-import>
 </div>
 
 <div style="display: flex; gap: 8px; min-height: 0">
@@ -49,7 +49,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Checkbox" label="All 12" checked="{{mixed}}"></x-import>
 <span style="color: var(--mute)">9 unticked stay open</span>
 </div>
-<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px">
 <sc-for list="{{tiles}}" as="t" hint-placeholder-count="12">
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" medium="{{t.medium}}" medium-state="suggested" title="{{t.name}}" style="display: block"><div style="position: absolute; top: 8px; left: 8px; display: flex"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" checked="{{t.ticked}}" aria-label="{{t.name}}"></x-import></div></x-import>
 </sc-for>
@@ -94,7 +94,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1360}}'>
 class Component extends DCLogic {
 renderVals() {
 const groupCols = [{ key: 'name', label: 'Conflict', width: 'minmax(0, 1fr)' }, { key: 'files', label: 'Files', width: '56px', align: 'end', mono: true }];
@@ -154,7 +154,7 @@ const decide = [
   { n: 'Q4', text: 'Keys 1 and 2 for the candidates, as J and K move between groups?', rec: 'yes, new, in the review scope with the key help\'s row; the conflict has no keys today. Without them, only the buttons.' },
   { n: 'Q5', text: 'Anything new in Go?', rec: 'likely not: the answer already carries its files (reviewAnswers.ts sends every file of the group); with ticks it sends the ticked. To check when built: that the group is read again with the files left, not dropped whole.' },
 ];
-return { yes: true, mixed: 'mixed', groupCols, groups, ccols, cands, tiles, keys, steps, rules, decide };
+return { yes: true, mixed: 'mixed', reviewParts: ['Suggested 1,406', 'Not sure 212', 'Conflicts 3', 'New names 380', 'Check again 6'], groupCols, groups, ccols, cands, tiles, keys, steps, rules, decide };
 }
 }
 </script>

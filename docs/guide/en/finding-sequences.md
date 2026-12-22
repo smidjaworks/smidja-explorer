@@ -5,7 +5,7 @@ chapter: Sorting out
 lead: The app finds pictures that are the steps of one drawing, like a sketch, the lines and the finished piece. You confirm the real ones and then step through them in the viewer.
 version: 0.1.0
 minutes: 4
-screens: [boards 117, 124, 125]
+screens: [boards 117, 124, 125, 126, 127, 128]
 ---
 
 # Finding sequences
@@ -52,7 +52,7 @@ Up Down: The step before or after, in this sequence
 Left Right: The picture before or after, in the folder
 ```
 
-In the browse grid, each step shows its place in a corner, such as **2 / 5**. If you want to see suggested steps there too, turn on **Show suggested sequences** in **View options** on the toolbar.
+In the browse grid, each step shows its place in a corner, such as **2 / 5**. If you want to see suggested steps there too, turn on **Show suggested sequences** in **View options** on the toolbar. **Sequences as one tile** there shows each confirmed sequence as a single tile.
 
 > **Tip**
 > To change the order, open the viewer's panel at **Sequence** and drag the steps, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Up</kbd> and <kbd>Down</kbd>. Each step's menu sets its role.
@@ -63,6 +63,11 @@ In the browse grid, each step shows its place in a corner, such as **2 / 5**. If
 2. Right-click one of them and choose **Make a sequence of 4**, or use the same button in the bar at the bottom.
 
 A sequence you make yourself is confirmed straight away, in the order of the grid. If the file names mention the roles, the steps get them from there.
+
+If a sequence is there already and only misses a picture, select the picture and choose **Add to a sequence…**. When the app didn't suggest pictures you expected, two things help:
+
+- Right-click a library folder and choose **Look for sequences here**. The app looks harder in that folder and may suggest some it's less sure of.
+- Select the pictures and choose **Why isn't this a sequence?** to see the clues the app went by.
 
 ## Related
 

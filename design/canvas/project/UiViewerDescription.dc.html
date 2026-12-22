@@ -96,7 +96,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">An earlier description</span>
 <span style="font-size: 12px; color: var(--mute)">Made by Qwen3.5-2B · prompt 3 · 28 Nov 2026 · the model before</span>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="the active model has not described it yet">From an earlier model</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="the model in use has not described it yet">From an earlier model</x-import>
 <span style="color: var(--mute)">When the active model or the prompt's version changes, the old description stays shown, with its maker in the line under it, until the new one is written: a new model is new evidence beside the old (ADR 0059). Only the active model's description is searched once it has one.</span>
 </div>
 </div>
@@ -147,11 +147,11 @@ const menu = [
 ];
 const S = (status, tone, o) => Object.assign({ status, tone, icon: '', detail: '', body: '', action: '', note: '' }, o);
 const states = [
-  S('Not described yet', 'idle', { detail: 'newest first', body: 'The description model reaches it in the background; 36,172 images are before it.', action: 'Describe now', note: 'Pending: no description by the active model. Describe now puts it first in the line.' }),
-  S('Being described…', 'ok', { body: 'About a second.', note: 'Working: the job has it now, or Describe now was pressed. Fills in by itself when written.' }),
+  S('Not described yet', 'idle', { detail: 'newest first', body: 'The description model reaches it in the background.', action: 'Describe now', note: 'Pending: no description by the active model. Describe now puts it first in the line.' }),
+  S('Being described…', 'ok', { body: 'It shows here once it is written.', note: 'Working: the job has it now, or Describe now was pressed. Fills in by itself when written.' }),
   S('Held: a full-screen program is in front', 'warn', { detail: 'since 20:14', body: 'Descriptions go on 2 minutes after it closes.', action: 'Describe now', note: 'Held by the governor (the model server is stopped). Describe now asks first, as Run now does (board 61), then runs past the hold for this picture only.' }),
-  S('Paused by you', 'warn', { icon: 'pause', body: 'The models are paused in the Queue.', action: 'Open the Queue', note: 'The models\' one pause (board 61).' }),
-  S('Could not be described', 'danger', { icon: 'alert', detail: 'the answer was cut at the token limit', body: '', action: 'Try again', note: 'Failed: the reason in the Queue\'s words: cut at the token limit, the answer could not be read, the server refused the image. Try again puts it first.' }),
+  S('Paused by you', 'warn', { icon: 'pause', body: 'The models wait until you say: Resume the models in the Queue, or choose when they work in Settings › Background work.', action: 'Open the Queue', note: 'The models\' one pause (board 61).' }),
+  S('Could not be described', 'danger', { icon: 'alert', detail: 'the description ran too long and was cut off', body: '', action: 'Try again', note: 'Failed: the reason in the Queue\'s words: the description ran too long and was cut off, the answer could not be read, the server refused the image. Try again puts it first.' }),
   S('The model server is not running', 'danger', { icon: 'alert', detail: 'it ended twice by itself', action: 'Open Models', note: 'The server stopped for good (ADR 0059 §2): Models has Start again (board 84).' }),
   S('Descriptions need the description model', 'idle', { icon: 'lock', body: 'Download it in Models; images are described once it is in use.', action: 'Open Models', note: 'None: no description model in use. The TabState\'s needs words, in a part of a screen (board 75\'s rule).' }),
   S('Not described', 'idle', { body: 'Descriptions are for images; this is a video.', note: 'Not an image: the part is not shown at all. Drawn here only to say so.' }),
@@ -160,7 +160,7 @@ const rules = [
   { n: '1', text: 'A part of the viewer\'s panel, Description, after Metadata and before the tags: what the picture shows, in two to four sentences, read before the tags it explains.' },
   { n: '2', text: 'The text in the panel\'s size, then the fields as a PropertyList (subject, setting, style, text in it, people), then one mute line: "Made by {model} · prompt {version} · {date}".' },
   { n: '3', text: 'The words "made by" and the model\'s name are the one place the model is named; elsewhere it is "the description model" (ADR 0059 §3).' },
-  { n: '4', text: 'It is the model\'s, not the owner\'s: not editable, nothing to confirm. The owner\'s own words go in the note.' },
+  { n: '4', text: 'It is the model\'s, not the owner\'s: nothing to confirm. Since board 96 the owner can write a description of their own, shown in its place.' },
   { n: '5', text: 'Opened from a search, the words that matched are marked (Marked), as board 37\'s details view marks them.' },
   { n: '6', text: 'States in the Queue\'s words: Not described yet, Being described, Held, Paused by you, Could not be described, the server not running, and the needs line when no description model is in use.' },
   { n: '7', text: 'Describe now on one picture or a selection puts it first in the line; Describe again on a described one.' },
@@ -176,7 +176,7 @@ const goSide = [
 const questions = [
   { n: 'Q1', text: 'After Metadata, before the tags: it reads as what the picture is. A Disclosure like every part (board 88), open at first.' },
   { n: 'Q2', text: 'The fields are shown under the text, as a PropertyList.' },
-  { n: 'Q3', text: 'The owner does not edit a description: it stays the model\'s evidence; the note is the owner\'s.' },
+  { n: 'Q3', text: 'The owner does not edit a description: it stays the model\'s evidence; the note is the owner\'s. Replaced by board 96, D6: the owner\'s words show in place of the model\'s.' },
   { n: 'Q4', text: 'Describe now during a full-screen program or on battery asks first, and on yes runs past the hold for those pictures only.' },
 ];
 const built = [

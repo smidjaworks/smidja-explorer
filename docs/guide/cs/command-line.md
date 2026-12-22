@@ -6,7 +6,7 @@ lead: Pomocí smidja vypíšete, najdete a označíte štítky obrázky ve své 
 version: 0.1.0
 minutes: 4
 screens: []
-translatedFrom: 97c5c9eccd638ffb70d952204d879dce256d1b7f0f937f771d04dd06018b09bd
+translatedFrom: 80f9fb21dac6ca4aefbd882e0988cda337239fea827944111886608b72ffbb08
 ---
 
 # Příkazový řádek smidja
@@ -48,7 +48,7 @@ smidja tags knight: Tento štítek a soubory, které ho mají
 smidja tags --kind artist: Jen štítky jednoho druhu
 smidja similar <soubor>: 50 souborů, které se mu nejvíc podobají; počet nastaví -n
 smidja similar <soubor> --by palette: Soubory s nejpodobnějšími barvami
-smidja similar <soubor> --by layout: Soubory, jejichž světlé a tmavé plochy leží na stejných místech, takže skica najde hotový obrázek
+smidja similar <soubor> --by layout: Soubory, jejichž linie a hrany leží na stejných místech, takže skica najde hotový obrázek
 smidja status: Složky knihovny a práce na pozadí: co běží, co je pozastaveno a proč
 ```
 
@@ -85,7 +85,7 @@ Stejně jako `tag add` berou místo souborů minus a načtou je ze standardního
 
 ## Čtěte odpověď jako JSON
 
-Všechny příkazy kromě `smidja help` přijímají `--json`. Vypíšou pak celou odpověď aplikace v jednom stálém formátu, aby ji skripty mohly číst.
+`--json` přijímá každý příkaz, který se na něco ptá aplikace. Vypíše pak celou odpověď aplikace v jednom stálém formátu, aby ji skripty mohly číst.
 
 `smidja` končí návratovým kódem, který skript může zkontrolovat:
 

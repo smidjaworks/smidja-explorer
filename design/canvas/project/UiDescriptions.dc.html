@@ -15,10 +15,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2240px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's feedback 2026-12-03: "we should have another view where we can view descriptions for the files we have already described and search in them" -->
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-03 with every recommendation (D6: you can edit a description; board 83's Q3 turned around) and built 2026-12-03. D2 changed by the owner 2026-12-03: a sidebar row and a key" style="display: flex">Built</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner, 2026-12-07 (board 153, C): the sidebar row moves from To sort out into In the pictures, with People (section 5); built on feat/in-the-pictures" style="display: flex">Built: the row in In the pictures</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-03 with every recommendation (D6: you can edit a description; board 83's Q3 turned around) and built 2026-12-03. D2 changed by the owner 2026-12-03: a sidebar row and a key" style="display: flex">Built</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner, 2026-12-07 (board 153, C): the sidebar row moves from To sort out into In the pictures, with People (section 5); built on feat/in-the-pictures" style="display: flex">Built: the row in In the pictures</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The tab was drawn again and built: Lines, Cards and Reading (board 239), the groups at the side (board 241). This board stays for the search by meaning, the picks and the way in">The list: now boards 239 and 241</x-import></div>
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Descriptions,Queue" value="Descriptions" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
@@ -118,7 +118,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
@@ -197,7 +197,7 @@ const rules = [
   { n: '8', text: 'Edit puts the owner\'s words in place of the model\'s, shown and searched; the model\'s stay under Earlier in the side and the viewer. Describe again on an edited one asks first.' },
   { n: '9', text: 'Many picked: Open as a tab, Describe again, Copy the descriptions. Its right click menu is the file menu of the browser.' },
   { n: '10', text: 'The tab\'s states are TabState\'s (board 75): needs the description model, nothing described yet, a search that matched nothing in the Table\'s empty state.' },
-  { n: '11', text: 'The sidebar\'s To sort out has the Descriptions row right after To review (board 153: icon book, no count, current while the tab is shown) once a picture is described or a description model is in use; it moves among that section\'s rows (board 123) and hides with it (board 103). Ctrl Shift D opens the tab on every tab.' },
+  { n: '11', text: 'The sidebar\'s In the pictures has the Descriptions row after People (board 153: icon book, no count, current while the tab is shown) once a picture is described or a description model is in use; it moves among that section\'s rows (board 123) and hides with it (board 103). Ctrl Shift D opens the tab on every tab.' },
 ];
 const goSide = [
   { n: '1', text: 'DescriptionsAPI.List(query, by (words or meaning), filters {models, since, folder, state}, sort, page): rows {file, name, folder, excerpt, marks, model, current, edited, madeMs, state, reason}, and the total.' },

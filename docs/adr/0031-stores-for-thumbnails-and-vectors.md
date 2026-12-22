@@ -53,14 +53,14 @@ CREATE TABLE preview_pictures (
 - **Page size** 4,096 bytes; overhead over the raw bytes is under 3 %.
 - **Previews** (the table `previews`) are the viewer's cache ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)); animations the tiles' ([0068](0068-animated-previews-in-the-grid.md)), kept the same way. `used` is a counter (highest plus one), not a time, so uses in one millisecond keep an order and a clock set back does not reorder. `TrimPreviews(maxBytes)` keeps the most recently used rows whose bytes fit the cap, and always the last used.
 - **A cache's picture is apart from its row**: `previews` and `animations` hold the small row that a use, the sum and the trim read and write, and `preview_pictures` and `animation_pictures` the picture, written once and deleted with its row by the foreign key. With the picture in the same row, its `bytes` and `used` lay after it, at the end of its overflow pages, so a sum or a trim read every picture's chain, and marking a hit used rewrote the whole picture.
-- `ThumbStore` has `Put`, `Get`, `Delete` (thumbnails and previews of the files), `PutPreview`, `GetPreview` (a hit marks the row used), `TrimPreviews`, `StoredVersion` (for the refill), `FileIDs`, `Space` and `Compact`, each tested in `thumbtest`.
+- `ThumbStore` has `Put`, `Get`, `Delete` (thumbnails, previews and animations of the files), `PutPreview`, `GetPreview` (a hit marks the row used) and `TrimPreviews`, the same three for animations, `StoredVersion` (for the refill), `Bytes`, and what the sweep of either file uses (`contracts.Swept`: `FileIDs`, `Space`, `Compact`), each tested in `thumbtest`.
 
 ### Clean-up of `thumbs.db`
 
 The decision is [0038](0038-cleaning-up-thumbnails.md); this is how it is stored and run.
 
 - **Where rows go.** Every path that deletes file rows returns their IDs and deletes their thumbnails and preview at once: `RemoveMissing` (the missing-files list) and `PruneVisited`, which returns the files of the folders it drops. Marking a file missing or deleted keeps its row and its thumbnails ([0024](0024-deleted-and-missing-files.md)). A failed delete in `thumbs.db` is only logged.
-- **The sweep** pages through the file IDs of both tables (`ThumbStore.FileIDs(after, limit)`, 5,000 at a time), asks `library.db` which still have a row of any state (`FileStore.ExistingFiles`, tested in `libtest`), and deletes the rest. File IDs are `AUTOINCREMENT` and never reused, so orphans only waste room. It rests between pages and waits while background work is held.
+- **The sweep** pages through the file IDs of all its tables (`ThumbStore.FileIDs(after, limit)`, 5,000 at a time), asks `library.db` which still have a row of any state (`FileStore.ExistingFiles`, tested in `libtest`), and deletes the rest. File IDs are `AUTOINCREMENT` and never reused, so orphans only waste room. It rests between pages and waits while background work is held.
 - **Room goes back in short steps.** A full `VACUUM` would hold the write lock for about half a minute on 2 GB (2.5 s per 150 MB measured), write the whole file through the log and need a second copy's room. Instead `thumbs.db` has `auto_vacuum = INCREMENTAL` (the schema's `IncrementalVacuum`, set before the first migration and checked at every open, as for `vectors.db`), and the sweep returns free pages with `PRAGMA incremental_vacuum`, 16 MB per step (`sqlitedb.Shrink`, through `ThumbStore.Compact`): 75 MB in 5 steps took under 1 s. The last step empties the write-ahead log. It runs only when more than 64 MB, or more than a fifth of the file, is free.
 - Switching an existing file to INCREMENTAL takes one `VACUUM`: the migration runs outside a transaction (`.up.sql` without `.tx`), with the pragma and the `VACUUM` in one statement list on one connection, in the start-up window that brings databases up to date. The down script switches back the same way. Pointer maps cost one page in about a thousand.
 
@@ -78,6 +78,8 @@ CREATE TABLE vectors (
 ) STRICT;
 CREATE INDEX vectors_file ON vectors (file_id);
 ```
+
+The other tables are those of the features built on the vectors: `cells`, `neighbours` and `lookalike_groups` ([0047](0047-phase-4-fast-models.md)), `faces`, `faces_seen`, `face_neighbours` and `face_groups` ([0065](0065-recognising-a-person-by-face.md), [0070](0070-the-faces-view-and-groups-of-unnamed-faces.md)), `tag_vectors` ([0036](0036-tags-with-a-description-matched-on-demand.md)) and `layouts` ([0077](0077-alike-by-layout.md)).
 
 - **Half precision**: IEEE 754 binary16, little endian, rounded to nearest with ties to even. A number of a unit vector moves by at most 2^-12; dot products of 768 or 1,152 numbers stayed within 0.00005 in tests. 8-bit stays open as a later migration. The conversion is `internal/vectors` (`ToHalf`, `FromHalf`, `Encode`, `Decode`), plain Go.
 - **A view's key is its kind and index**; `time_ms` is stored but not in the key, so the same frame number at another time replaces the row.

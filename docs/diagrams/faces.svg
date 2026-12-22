@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1410 740" width="1410" height="740" role="img" aria-label="Every face model goes through the same three rows of steps in Go: detection, embedding and matching. A model only answers one view at a time inside the worker, and each row's steps come from its catalogue entry.">
-<title>smidja explorer: The face pipeline</title>
+<title>smidja explorer: the face pipeline</title>
 <style>
 .bg{fill:#ffffff}
 .node{fill:#ffffff;stroke:#151515;stroke-width:1.3}
@@ -13,27 +13,30 @@
 .head{fill:#151515}
 text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#151515}
 .t{font-size:14px;font-weight:600}
-.g{font-size:14px;font-weight:700;letter-spacing:.02em}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#151515}
 .s{font-size:12px;fill:#5a5a5a}
 .strong{fill:#151515;font-weight:600}
 .l{font-size:12px;fill:#151515}
 @media (prefers-color-scheme:dark){
 .bg{fill:#1a1a1a}
-.node,.inner{fill:#1a1a1a;stroke:#eeeeee}
-.ext{fill:#1a1a1a;stroke:#eeeeee}
-.store{fill:#2d2d2d;stroke:#eeeeee}
-.lip{stroke:#eeeeee}
-.group{fill:#232323;stroke:#474747}
-.edge{stroke:#eeeeee}
-.dash{stroke:#e0a050}
+.node{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3}
+.inner{fill:#1a1a1a}
+.ext{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#2d2d2d;stroke:#eeeeee;stroke-width:1.3}
+.lip{fill:none;stroke:#eeeeee;stroke-width:1.3}
+.group{fill:#232323;stroke:#474747;stroke-width:1}
+.edge{fill:none;stroke:#eeeeee;stroke-width:1.4}
+.dash{stroke:#e0a050;stroke-dasharray:6 4}
 .head{fill:#eeeeee}
-text{fill:#eeeeee}
-.s{fill:#a6a6a6}
-.strong{fill:#eeeeee}
-.l{fill:#eeeeee}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#eeeeee}
+.s{font-size:12px;fill:#a6a6a6}
+.strong{fill:#eeeeee;font-weight:600}
+.l{font-size:12px;fill:#eeeeee}
 }
 </style>
-<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<defs><marker id="arr-faces" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1410" height="740"/>
 
 <!-- groups -->
@@ -43,11 +46,11 @@ text{fill:#eeeeee}
 
 <rect x="270" y="320" width="870" height="160" rx="10" class="group"/>
 <text x="286" y="342" class="g">Embedding</text>
-<text x="286" y="359" class="s">any recogniser:face · embed views from its catalogue entry · changed steps make its work again</text>
+<text x="286" y="359" class="s">any recogniser:face · views from its catalogue entry</text>
 
 <rect x="270" y="560" width="870" height="160" rx="10" class="group"/>
 <text x="286" y="582" class="g">Matching</text>
-<text x="286" y="599" class="s">the classifier's pass, per tag recognised by face · one or several centres · the recogniser's calibration, on the scale of the examples it was measured with</text>
+<text x="390" y="599" class="s">the classifier's pass, per tag recognised by face · the recogniser's calibration, on the scale of the examples it was measured with</text>
 
 <!-- detection nodes -->
 <rect x="290" y="80" width="170" height="80" rx="6" class="node"/>
@@ -143,50 +146,50 @@ text{fill:#eeeeee}
 <text x="1300" y="684" class="s" text-anchor="middle">then Review</text>
 
 <!-- edges: detection -->
-<path d="M200 120 H290" class="edge" marker-end="url(#arr)"/>
+<path d="M200 120 H290" class="edge" marker-end="url(#arr-faces)"/>
 <text x="245" y="112" class="l" text-anchor="middle">W × H</text>
-<path d="M460 120 H510" class="edge" marker-end="url(#arr)"/>
+<path d="M460 120 H510" class="edge" marker-end="url(#arr-faces)"/>
 <text x="485" y="112" class="l" text-anchor="middle">views</text>
-<path d="M680 120 H730" class="edge" marker-end="url(#arr)"/>
+<path d="M680 120 H730" class="edge" marker-end="url(#arr-faces)"/>
 <text x="705" y="112" class="l" text-anchor="middle">boxes</text>
-<path d="M900 120 H950" class="edge" marker-end="url(#arr)"/>
+<path d="M900 120 H950" class="edge" marker-end="url(#arr-faces)"/>
 <text x="925" y="112" class="l" text-anchor="middle">faces</text>
-<path d="M1120 120 H1210" class="edge" marker-end="url(#arr)"/>
+<path d="M1120 120 H1210" class="edge" marker-end="url(#arr-faces)"/>
 <text x="1165" y="112" class="l" text-anchor="middle">faces</text>
 
 <!-- edges: the model calls -->
-<path d="M595 160 V225" class="edge" marker-end="url(#arr)"/>
+<path d="M595 160 V225" class="edge" marker-end="url(#arr-faces)"/>
 <text x="603" y="197" class="l">detect</text>
-<path d="M595 380 V275" class="edge" marker-end="url(#arr)"/>
+<path d="M595 380 V275" class="edge" marker-end="url(#arr-faces)"/>
 <text x="603" y="302" class="l">embed</text>
 
 <!-- detection to embedding -->
-<path d="M1035 160 V380" class="edge" marker-end="url(#arr)"/>
+<path d="M1035 160 V380" class="edge" marker-end="url(#arr-faces)"/>
 <text x="1043" y="254" class="l">faces that count</text>
 
 <!-- edges: embedding (right to left) -->
-<path d="M950 420 H900" class="edge" marker-end="url(#arr)"/>
+<path d="M950 420 H900" class="edge" marker-end="url(#arr-faces)"/>
 <text x="925" y="412" class="l" text-anchor="middle">matrix</text>
-<path d="M730 420 H680" class="edge" marker-end="url(#arr)"/>
+<path d="M730 420 H680" class="edge" marker-end="url(#arr-faces)"/>
 <text x="705" y="412" class="l" text-anchor="middle">views</text>
-<path d="M510 420 H460" class="edge" marker-end="url(#arr)"/>
+<path d="M510 420 H460" class="edge" marker-end="url(#arr-faces)"/>
 <text x="485" y="412" class="l" text-anchor="middle">vectors</text>
-<path d="M290 420 H200" class="edge" marker-end="url(#arr)"/>
+<path d="M290 420 H200" class="edge" marker-end="url(#arr-faces)"/>
 <text x="245" y="412" class="l" text-anchor="middle">a vector</text>
 
 <!-- embedding to matching -->
-<path d="M375 460 V620" class="edge" marker-end="url(#arr)"/>
+<path d="M375 460 V620" class="edge" marker-end="url(#arr-faces)"/>
 <text x="383" y="544" class="l">face vectors</text>
 
 <!-- edges: matching -->
-<path d="M200 660 H290" class="edge" marker-end="url(#arr)"/>
+<path d="M200 660 H290" class="edge" marker-end="url(#arr-faces)"/>
 <text x="245" y="652" class="l" text-anchor="middle">yes, no</text>
-<path d="M460 660 H510" class="edge" marker-end="url(#arr)"/>
+<path d="M460 660 H510" class="edge" marker-end="url(#arr-faces)"/>
 <text x="485" y="652" class="l" text-anchor="middle">faces</text>
-<path d="M680 660 H730" class="edge" marker-end="url(#arr)"/>
+<path d="M680 660 H730" class="edge" marker-end="url(#arr-faces)"/>
 <text x="705" y="652" class="l" text-anchor="middle">rule</text>
-<path d="M900 660 H950" class="edge" marker-end="url(#arr)"/>
+<path d="M900 660 H950" class="edge" marker-end="url(#arr-faces)"/>
 <text x="925" y="652" class="l" text-anchor="middle">score</text>
-<path d="M1120 660 H1210" class="edge" marker-end="url(#arr)"/>
+<path d="M1120 660 H1210" class="edge" marker-end="url(#arr-faces)"/>
 <text x="1165" y="652" class="l" text-anchor="middle">evidence</text>
 </svg>
