@@ -364,7 +364,7 @@ const demoSamples = [
   { label: '#f1dcbf', query: '#f1dcbf', swatch: '#f1dcbf', matches: ['d4', 'd10', 'd20', 'd2', 'd14'] },
 ];
 const demoTilesN = demoTiles.slice(0, 12);
-const demoSamplesN = demoSamples;
+const demoSamplesN = demoSamples.map((s) => (s.matches ? { ...s, matches: s.matches.filter((id) => demoTilesN.some((t) => t.id === id)) } : s));
 
 const privacy = [
   { label: 'Your pictures', value: 'Never uploaded', note: 'Not to us, and not to any model service' },
