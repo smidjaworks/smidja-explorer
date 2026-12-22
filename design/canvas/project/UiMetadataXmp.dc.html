@@ -67,14 +67,14 @@ body{margin:0}
 <span style="color: var(--mute)">Merging sends their file to the recycle bin (ADR 0033), so it needs deleting to be allowed. Go checks the switch again at the write.</span>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The XMP file written (picture.png.xmp)</span>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="knight_03.png.xmp" style="display: flex">{{xmp}}</x-import>
-<span style="color: var(--mute)">Standard properties wherever a standard has one; the steps' order and roles in the app's own namespace (D1). Golden files in internal/xmp hold it byte for byte.</span>
+<span style="color: var(--mute)">Standard properties wherever a standard has one; the steps' order and roles in the app's own namespace (D1). Golden files in internal/exchange/xmp hold it byte for byte.</span>
 </div>
 
 <!-- 4. Four formats -->
 <div style="flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. One file's facts, four formats (ADR 0066)</span>
 <x-import component-from-global-scope="AtelierPaper.Table" columns="{{formatColumns}}" rows="{{formatRows}}" aria-label="One file's facts, four formats" style="display: block"></x-import>
-<span style="color: var(--mute)">The facts of a file are read once from the library (internal/facts) and each format is a view of them, so the four cannot drift apart. Each keeps its public shape, its golden files and its own version; a field added keeps the version.</span>
+<span style="color: var(--mute)">The facts of a file are read once from the library (internal/exchange/facts) and each format is a view of them, so the four cannot drift apart. Each keeps its public shape, its golden files and its own version; a field added keeps the version.</span>
 </div>
 
 <div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start">
