@@ -50,12 +50,13 @@ func (w *Watched) TakeBackAutoRun(ctx context.Context, step c.StepID, tag c.TagI
 	return files, err
 }
 
-// tagging runs write and tells each file's confirmed tags it changed;
-// more files than a batch names as a reset.
+// tagging runs write and tells each file's confirmed tags it changed, a
+// file once however often files names it; more files than a batch names as a reset.
 func (w *Watched) tagging(ctx context.Context, files []c.FileID, write func() error) error {
 	if !w.listens(ctx, extensions.EventTagsChanged) {
 		return write()
 	}
+	files = conv.Distinct(files) // AutoTag names a file once per tag
 	if len(files) > eventCap {
 		if err := write(); err != nil {
 			return err
