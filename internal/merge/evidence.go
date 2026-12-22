@@ -3,7 +3,7 @@ package merge
 import (
 	"encoding/json"
 
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 
 	"reflib/internal/metadata"
 

@@ -7,7 +7,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"reflib/internal/sqlitedb"
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"

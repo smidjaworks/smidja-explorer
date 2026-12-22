@@ -10,7 +10,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/classify"
 	"reflib/internal/conv"
-	"reflib/internal/tagtext"
+	"reflib/internal/tags/tagtext"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"

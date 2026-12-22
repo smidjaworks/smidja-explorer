@@ -7,7 +7,7 @@
 // The export and the import that write and read the export are
 // internal/app/feature/exchanges; the metadata files reflib-sidecar and
 // reflib-sequence, with their golden files, are written by
-// internal/app/feature/metafiles. A file line is a view of internal/facts
+// internal/app/feature/metafiles. A file line is a view of internal/exchange/facts
 // (facts.go).
 package exchange
 

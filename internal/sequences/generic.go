@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 )
 
 // genericWords are the words a name a program or a camera gives begins

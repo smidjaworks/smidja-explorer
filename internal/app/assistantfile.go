@@ -8,7 +8,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/feature/palettes"
 	"reflib/internal/conv"
-	"reflib/internal/facts"
+	"reflib/internal/exchange/facts"
 	"reflib/internal/mcp"
 	"reflib/internal/metadata"
 	"reflib/internal/palette"

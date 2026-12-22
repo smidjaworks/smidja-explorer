@@ -8,7 +8,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/conv"
 	"reflib/internal/search"
-	"reflib/internal/tagtext"
+	"reflib/internal/tags/tagtext"
 
 	c "reflib/internal/contracts"
 )

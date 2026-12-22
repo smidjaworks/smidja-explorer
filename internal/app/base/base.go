@@ -18,7 +18,7 @@
 // Put, Embedder, Vocabulary and MergeDue (reads.go); the reads by likeness
 // over Held, the embeddings in memory (likeness.go); the parts of the file
 // groups, which go where their lead goes (parts.go, ADR 0083); what
-// internal/facts takes of a file (facts.go); why a folder cannot be reached
+// internal/exchange/facts takes of a file (facts.go); why a folder cannot be reached
 // (away.go); the names of the sites' and folders' places (places.go); the
 // order of names (names.go); and LogError, for what went wrong after a
 // change that went through (logerror.go).

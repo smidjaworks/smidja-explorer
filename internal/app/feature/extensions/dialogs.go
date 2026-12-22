@@ -12,7 +12,7 @@ import (
 	"reflib/internal/conv"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/blocks"
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 
 	c "reflib/internal/contracts"
 )

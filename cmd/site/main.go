@@ -16,7 +16,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"reflib/internal/site"
+	"reflib/internal/productsite"
 )
 
 func main() {
@@ -24,7 +24,7 @@ func main() {
 	root := flag.String("root", ".", "the repository's root")
 	serve := flag.String("serve", "", "after the build, serve the folder on this address (such as localhost:8080) to look at it")
 	to := flag.String("publish", "", "build the site and push it to this Git remote's gh-pages branch (such as origin), and nothing else")
-	features := flag.Bool("features", false, "write "+site.FeaturesMarkdownPath+", the Features page as Markdown, and nothing else")
+	features := flag.Bool("features", false, "write "+productsite.FeaturesMarkdownPath+", the Features page as Markdown, and nothing else")
 	flag.Parse()
 	if *features {
 		if err := writeFeatures(*root); err != nil {
@@ -48,12 +48,12 @@ func main() {
 	}
 }
 
-func sources(root string) (site.Sources, error) {
+func sources(root string) (productsite.Sources, error) {
 	mark, err := os.ReadFile(filepath.Join(root, "design", "icons", "07-loupe-pixel.svg"))
 	if err != nil {
-		return site.Sources{}, err
+		return productsite.Sources{}, err
 	}
-	return site.Sources{
+	return productsite.Sources{
 		Site:       os.DirFS(filepath.Join(root, "site")),
 		Guide:      os.DirFS(filepath.Join(root, "docs", "guide")),
 		UI:         os.DirFS(filepath.Join(root, "frontend", "src", "ui")),
@@ -68,11 +68,11 @@ func writeFeatures(root string) error {
 	if err != nil {
 		return err
 	}
-	md, err := site.FeaturesMarkdown(src)
+	md, err := productsite.FeaturesMarkdown(src)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(root, filepath.FromSlash(site.FeaturesMarkdownPath)), md, 0o644)
+	return os.WriteFile(filepath.Join(root, filepath.FromSlash(productsite.FeaturesMarkdownPath)), md, 0o644)
 }
 
 func run(root, out string) error {
@@ -80,7 +80,7 @@ func run(root, out string) error {
 	if err != nil {
 		return err
 	}
-	files, err := site.Build(src)
+	files, err := productsite.Build(src)
 	if err != nil {
 		return err
 	}

@@ -220,7 +220,7 @@ tasks:
       - go run ./cmd/site -out {{.BIN_DIR}}/site -serve localhost:8080
 
   site:features:
-    summary: "Writes docs/features.md, the site's Features page as Markdown, from site/features.json and site/text/en.json; a test of internal/site fails while it is behind"
+    summary: "Writes docs/features.md, the site's Features page as Markdown, from site/features.json and site/text/en.json; a test of internal/productsite fails while it is behind"
     env:
       GOARCH: amd64
     cmds:
@@ -231,7 +231,7 @@ tasks:
     env:
       GOARCH: amd64
     cmds:
-      - go test ./internal/site/...
+      - go test ./internal/productsite/...
       - go run ./cmd/site -publish {{.CLI_ARGS | default "origin"}}
 
   synthlib:

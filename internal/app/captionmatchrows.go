@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/classify"
-	"reflib/internal/tagtext"
+	"reflib/internal/tags/tagtext"
 
 	c "reflib/internal/contracts"
 )

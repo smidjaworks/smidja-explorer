@@ -4,13 +4,13 @@ import (
 	"path/filepath"
 	"time"
 
-	"reflib/internal/facts"
+	"reflib/internal/exchange/facts"
 
 	c "reflib/internal/contracts"
 )
 
 // The export's file line and the JSON sidecar as views of a file's facts
-// (ADR 0066): the one model, internal/facts, built once by the app; what
+// (ADR 0066): the one model, internal/exchange/facts, built once by the app; what
 // each format carries of it is chosen here, so the two cannot drift apart.
 
 // FileLineOf is a file's line in the export, without where it is (its

@@ -416,7 +416,7 @@ ${c.limits?.length ? `<h4>Limits</h4><ul>${c.limits.map((l) => `<li>${esc(l)}</l
 </section>`;
   };
 
-  // Each part is drawn where the page has its place: this page has all of them; the site's guide (internal/site)
+  // Each part is drawn where the page has its place: this page has all of them; the site's guide (internal/productsite)
   // places them in its article of ideas, with these same files.
   const fill = (selector, html) => {
     const el = document.querySelector(selector);

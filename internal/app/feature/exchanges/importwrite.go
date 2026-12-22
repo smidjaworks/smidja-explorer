@@ -13,7 +13,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/base"
 	"reflib/internal/exchange"
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 
 	c "reflib/internal/contracts"
 )

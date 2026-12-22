@@ -11,7 +11,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/conv"
 	"reflib/internal/merge"
-	"reflib/internal/tagcompare"
+	"reflib/internal/tags/tagcompare"
 
 	c "reflib/internal/contracts"
 )

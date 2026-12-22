@@ -494,7 +494,7 @@
     });
   }
 
-  // Whether a picture of the demo answers what was typed, as internal/site's demoFinds: each word the start of
+  // Whether a picture of the demo answers what was typed, as internal/productsite's demoFinds: each word the start of
   // one of its words; a word after minus leaves out, a key before a colon (tag:) is read past, words under three
   // letters are ignored.
   function demoFinds(own, query) {

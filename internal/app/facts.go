@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 
 	"reflib/internal/app/base"
-	"reflib/internal/facts"
+	"reflib/internal/exchange/facts"
 
 	c "reflib/internal/contracts"
 )

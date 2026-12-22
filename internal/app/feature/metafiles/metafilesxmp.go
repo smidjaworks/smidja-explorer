@@ -9,13 +9,13 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
-	"reflib/internal/xmp"
+	"reflib/internal/exchange/xmp"
 
 	c "reflib/internal/contracts"
 )
 
 // The XMP sidecar beside each picture (ADR 0061 §5.4, board 133): a view
-// of the picture's facts (internal/xmp). A new file through
+// of the picture's facts (internal/exchange/xmp). A new file through
 // Files.CreateNew; the app's own, unchanged since, written again in place
 // through Files.ReplaceOwn, merged with what it holds; another program's,
 // only with the dialog's tick and while deleting is allowed, read and

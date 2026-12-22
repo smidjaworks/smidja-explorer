@@ -9,7 +9,7 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
 	"reflib/internal/conv"
-	"reflib/internal/facts"
+	"reflib/internal/exchange/facts"
 
 	c "reflib/internal/contracts"
 )

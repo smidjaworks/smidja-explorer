@@ -55,7 +55,7 @@ A face is shown cut out of its picture's own thumbnail (0065 §8); no picture of
 
 **Which faces are grouped**: those with a vector that are none of these: a face the owner said is a person (a Yes in `tag_faces`), an example the match took from a confirmed picture (0065 §7), or a face the match suggests for a person and the owner has not answered. A face is so either with a person, waiting under a person, or free to be grouped, never two of these. A face the owner said is not a person stays free.
 
-**The method** (`internal/facegroups`, pure):
+**The method** (`internal/faces/facegroups`, pure):
 
 1. **Neighbours.** For each such face its 10 nearest among the others by cosine, exactly: a scan of all of them. Faces are tens of thousands at most, not the library's 150,000 pictures, so no cells are needed ([0047](0047-phase-4-fast-models.md) §7 has them for the look-alike groups).
 2. **Pairs.** Two faces are a pair when each is among the other's 10 nearest and their cosine is at least the recogniser's **cut**.
@@ -176,7 +176,7 @@ The test holds each entry's cut to a floor: a purity of 99.8 % and at most 1.5 g
 
 ## Consequences
 
-- A new pure package, `internal/facegroups`, and the shared scan `vectors.Each`, which the look-alike build uses too.
+- A new pure package, `internal/faces/facegroups`, and the shared scan `vectors.Each`, which the look-alike build uses too.
 - Each recogniser's catalogue entry has `faces.group`.
 - `library.db` has the tables `face_apart` and `face_hidden`; `vectors.db` the faces' neighbour lists and groups, each with its in-memory version and shared tests.
 - One more background job and a tool tab, with a row in the Tools menu and one in the sidebar.

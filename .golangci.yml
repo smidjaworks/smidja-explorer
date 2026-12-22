@@ -324,19 +324,15 @@ linters:
           files:
             - "**/internal/palette/**"
             - "**/internal/faces/**"
-            - "**/internal/facegroups/**"
             - "**/internal/lookalike/**"
             - "**/internal/sequences/**"
             - "**/internal/filegroups/**"
             - "**/internal/subtitles/**"
             - "**/internal/merge/**"
             - "**/internal/classify/**"
-            - "**/internal/tagcompare/**"
-            - "**/internal/tagtext/**"
+            - "**/internal/tags/**"
             - "**/internal/dupes/**"
             - "**/internal/phash/**"
-            - "**/internal/tagkey/**"
-            - "**/internal/tagalike/**"
             - "!$test"
           deny:
             - pkg: os$

@@ -6,7 +6,7 @@ import (
 	"modernc.org/sqlite"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/tagkey"
+	"reflib/internal/tags/tagkey"
 )
 
 // foldFunc is the SQL function fold(text): contracts.NameKey, which is how
