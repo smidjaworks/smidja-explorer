@@ -14,8 +14,10 @@ describe("t", () => {
 
   it("rejects what the message does not allow", () => {
     const wrong = (): void => {
+      // The key is given as the type too: left to infer it, the compiler works out the values of
+      // every message of the catalogue at once, which takes minutes.
       // @ts-expect-error a key the catalogue does not have
-      t("toolbar.nowhere");
+      t<"toolbar.nowhere">("toolbar.nowhere");
       // @ts-expect-error a value is missing
       t("files.count");
       // @ts-expect-error a value the message does not take

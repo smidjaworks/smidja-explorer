@@ -2422,7 +2422,9 @@ export async function fakeApi() {
     serverChanged: describing.serverChanged,
     reset: () => {
       parts.forEach((part) => part.reset());
-      Object.values(spies).forEach((spy) => spy.mockClear());
+      // Named as what is called of them: over the union of every call's own type the check of this one line takes seconds.
+      const all: { mockClear(): unknown }[] = Object.values(spies);
+      all.forEach((spy) => spy.mockClear());
     },
   };
   return {
