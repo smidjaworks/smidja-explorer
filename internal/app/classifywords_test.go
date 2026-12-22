@@ -53,7 +53,7 @@ func TestAReadyRuleAndAnAutomaticTag(t *testing.T) {
 	mg.SetModels(classify.Trusts(classifyModel))
 	must(t, r.lib.PutAutoRule(r.ctx, c.AutoRule{Tag: r.tag, Percent: 95, On: true}))
 	must(t, mg.checkedPass(r.ctx))
-	runs, err := r.lib.AutoRuns(r.ctx, r.tag, 10)
+	runs, err := r.lib.AutoRuns(r.ctx, r.tag, 10, c.NsfwAll)
 	must(t, err)
 	if len(runs) != 1 || runs[0].Files != rigFiles {
 		t.Fatalf("runs %+v, want one of every file", runs)

@@ -142,6 +142,8 @@ func walkTags(r *leakRig, ctx context.Context, out map[string]leakCall) {
 	out["Tag.FileFaces"] = each(one, tags.FileFaces)
 	out["Tag.FacesOf"] = each(one, tags.FacesOf)
 	out["Tag.FindImages"] = func() (any, error) { v, err := tags.FindImages(ctx, cat, 10); return v, err }
+	out["Tag.AutoRuns"] = func() (any, error) { v, err := tags.AutoRuns(cat); return v, err }
+	out["Tag.AutoWould"] = func() (any, error) { v, err := tags.AutoWould(ctx, cat, c.AutoMin, 10); return v, err }
 	out["Tag.HowSuggested"] = func() (any, error) { v, err := tags.HowSuggested(bird); return v, err }
 	desc := NewDescriptionsService(r.core)
 	shows := []api.DescriptionQuery{

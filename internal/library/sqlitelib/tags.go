@@ -208,7 +208,10 @@ func (l *Library) SetState(ctx context.Context, step c.StepID, files []c.FileID,
 			Set("producers = EXCLUDED.producers").
 			Set("updated_at = EXCLUDED.updated_at").
 			Exec(ctx)
-		return err
+		if err != nil || s != c.TagConfirmed {
+			return err
+		}
+		return dropRuledMedia(ctx, tx, known, tag)
 	})
 }
 

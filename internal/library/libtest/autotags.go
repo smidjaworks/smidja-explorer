@@ -16,6 +16,8 @@ var autoTagTests = map[string]func(*testing.T, Store){
 	"AutoRulesAreKeptByTag":            testAutoRulesAreKeptByTag,
 	"ARuleTagsAFileOnce":               testARuleTagsAFileOnce,
 	"ARulesTagIsNoAnswerOfTheOwners":   testARulesTagIsNoAnswerOfTheOwners,
+	"WhatARuleHasStillToSayOf":         testWhatARuleHasStillToSayOf,
+	"TheOwnersMediumGoesBeforeARules":  testTheOwnersMediumGoesBeforeARules,
 	"TakingBackARunLeavesTheOwnersOwn": testTakingBackARunLeavesTheOwnersOwn,
 }
 
@@ -108,14 +110,51 @@ func testTakingBackARunLeavesTheOwnersOwn(t *testing.T, l Store) {
 	must(l.AutoTag(ctx, first, []c.TagAssignment{sureOf(files[0], coat), sureOf(files[1], coat)}))(t)
 	must(l.AutoTag(ctx, second, []c.TagAssignment{sureOf(files[2], coat)}))(t)
 	testkit.Must(t, l.SetState(ctx, 0, files[:1], coat, c.TagConfirmed))
-	runs := must(l.AutoRuns(ctx, coat, 10))(t)
+	runs := must(l.AutoRuns(ctx, coat, 10, c.NsfwAll))(t)
 	if len(runs) != 2 || !runs[0].At.Equal(second) || runs[0].Files != 1 || !runs[1].At.Equal(first) || runs[1].Files != 1 {
 		t.Errorf("runs %+v", runs)
+	}
+	testkit.Must(t, l.SetState(ctx, 0, files[2:], must(l.NsfwTag(ctx))(t), c.TagConfirmed))
+	shown := must(l.AutoRuns(ctx, coat, 10, c.NsfwHide))(t)
+	if len(shown) != 1 || !shown[0].At.Equal(first) {
+		t.Errorf("runs with the marked file hidden: %+v", shown)
 	}
 	step := must(l.NewStep(ctx, c.StepInfo{Action: "autotag.takeback"}))(t)
 	testkit.Same(t, "taken back", must(l.TakeBackAutoRun(ctx, step, coat, first))(t), files[1:2])
 	testkit.Same(t, "with the tag", byID(query(t, l, c.Query{AllTags: tags})), []c.FileID{files[0], files[2]})
 	must(l.UndoStep(ctx, step))(t)
 	testkit.Same(t, "with the tag after the undo", byID(query(t, l, c.Query{AllTags: tags})), files)
-	testkit.Same(t, "the rule's again", len(must(l.AutoRuns(ctx, coat, 10))(t)), 2)
+	testkit.Same(t, "the rule's again", len(must(l.AutoRuns(ctx, coat, 10, c.NsfwAll))(t)), 2)
+}
+
+func testWhatARuleHasStillToSayOf(t *testing.T, l Store) {
+	files, tags := libFiles(t, l, 4), makeTags(t, l, "coat")
+	coat := tags[0]
+	for _, f := range files[:3] {
+		testkit.Must(t, saveMerge(l, f, c.MergeResult{Assignments: []c.TagAssignment{{Tag: coat, Confidence: 0.7}}}))
+	}
+	testkit.Must(t, l.SetState(ctx, 0, files[1:2], coat, c.TagRejected))
+	testkit.Same(t, "suggested", must(l.AutoOpen(ctx, coat))(t), []c.FileID{files[0], files[2]})
+	must(l.AutoTag(ctx, t0, []c.TagAssignment{sureOf(files[2], coat)}))(t)
+	must(l.TakeBackAutoRun(ctx, 0, coat, t0))(t)
+	testkit.Must(t, saveMerge(l, files[2], c.MergeResult{Assignments: []c.TagAssignment{{Tag: coat, Confidence: 0.7}}}))
+	testkit.Same(t, "without the one taken back", must(l.AutoOpen(ctx, coat))(t), files[:1])
+}
+
+func testTheOwnersMediumGoesBeforeARules(t *testing.T, l Store) {
+	files := libFiles(t, l, 3)
+	medium := func(name string) c.TagID { return must(l.PutTag(ctx, 0, c.Tag{Type: c.TagMedium, Name: name}))(t) }
+	drawn, shot, coat := medium("a rule's medium"), medium("the owner's medium"), makeTags(t, l, "coat")[0]
+	must(l.AutoTag(ctx, t0, []c.TagAssignment{
+		sureOf(files[0], drawn), sureOf(files[1], drawn), sureOf(files[2], drawn), sureOf(files[0], coat),
+	}))(t)
+	testkit.Must(t, l.SetState(ctx, 0, files[2:], drawn, c.TagConfirmed))
+	step := must(l.NewStep(ctx, c.StepInfo{Action: "tags.add"}))(t)
+	testkit.Must(t, l.SetState(ctx, step, files[:1], shot, c.TagConfirmed))
+	testkit.Must(t, l.SettleTags(ctx, 0, files[1:], []c.TagDecision{{Tag: shot, State: c.TagConfirmed}}))
+	with := func(tag c.TagID) []c.FileID { return byID(query(t, l, c.Query{AllTags: []c.TagID{tag}})) }
+	testkit.Same(t, "the rule's medium, but where the owner agreed", with(drawn), files[2:])
+	testkit.Same(t, "a rule's tag of another kind", with(coat), files[:1])
+	must(l.UndoStep(ctx, step))(t)
+	testkit.Same(t, "the rule's medium after the undo", with(drawn), []c.FileID{files[0], files[2]})
 }

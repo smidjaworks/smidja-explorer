@@ -4,6 +4,10 @@
 import type {
   Alias as AliasDTO,
   AliasCheck,
+  AutoRule,
+  AutoRun,
+  AutoWould as AutoWouldDTO,
+  FileRow,
   MediumInView as MediumInViewDTO,
   MediumTagInView,
   Related,
@@ -17,6 +21,7 @@ import type {
   TagSuggestedBy as TagSuggestedByDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as TagService from "../../bindings/reflib/internal/app/tagservice";
+import type { Stoppable } from "./core";
 import { inFolder } from "./internal";
 import type { Listing } from "./files";
 
@@ -154,3 +159,27 @@ export const tagDuplicates = (): Promise<TagPair[]> =>
   TagService.Duplicates().then((list) => (list ?? []).map((p) => ({ ...p, reason: pairReasonOf(p.reason) })));
 /** Keeps "Not the same" for two tags, until either is deleted or merged. */
 export const notDuplicates = (a: number, b: number): Promise<void> => TagService.NotDuplicates(a, b);
+
+/** A rule of the owner's that puts a tag on every file the image model is sure enough of, and one run of it (board 262). */
+export type { AutoRule, AutoRun };
+/** What a rule of a tag would do now: how many files from each percentage, the first from 50, and some of them, the least sure first. */
+export interface AutoWould extends Omit<AutoWouldDTO, "counts" | "files" | "scores"> {
+  counts: readonly number[];
+  files: readonly FileRow[];
+  scores: readonly number[];
+}
+/** The owner's rules. */
+export const autoRules = (): Promise<AutoRule[]> => TagService.AutoRules().then((l) => l ?? []);
+/** Reads what a rule of the tag would do now, with at most limit files from the percentage; nothing is written. */
+export const autoWould = (tag: number, percent: number, limit: number): Stoppable<AutoWould> =>
+  TagService.AutoWould(tag, percent, limit).then((w) => ({
+    counts: w.counts ?? [],
+    files: w.files ?? [],
+    scores: w.scores ?? [],
+  }));
+/** Stores a tag's rule; one that is on is carried out in the background. */
+export const setAutoRule = (rule: AutoRule): Promise<void> => TagService.SetAutoRule(rule);
+/** The runs of a tag's rule with files left, newest first. */
+export const autoRuns = (tag: number): Promise<AutoRun[]> => TagService.AutoRuns(tag).then((l) => l ?? []);
+/** Takes the tag off the files a run put it on, one step of undo; what the owner answered for since stays. */
+export const takeBackAutoRun = (tag: number, atMs: number): Promise<void> => TagService.TakeBackAutoRun(tag, atMs);

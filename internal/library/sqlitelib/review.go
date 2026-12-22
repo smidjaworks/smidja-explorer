@@ -353,6 +353,14 @@ func (l *Library) settleChunk(ctx context.Context, tx bun.Tx, files []int64, dec
 		Set("producers = EXCLUDED.producers").Set("updated_at = EXCLUDED.updated_at").Exec(ctx); err != nil {
 		return err
 	}
+	for _, d := range decisions {
+		if d.State != c.TagConfirmed {
+			continue
+		}
+		if err := dropRuledMedia(ctx, tx, known, d.Tag); err != nil {
+			return err
+		}
+	}
 	if len(items) > 0 {
 		if _, err := tx.NewDelete().Model((*reviewRow)(nil)).Where("id IN (?)", bun.List(items)).Exec(ctx); err != nil {
 			return err

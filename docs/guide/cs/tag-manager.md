@@ -4,9 +4,9 @@ title: Pořádek ve štítcích
 chapter: Štítky a kontrola
 lead: Správce štítků vypisuje všechny vaše štítky. Můžete je v něm přejmenovat a sloučit, dát jim jiné názvy, popsat je a uklidit názvy, které jsou si podobné.
 version: 0.1.0
-minutes: 5
-screens: [boards 38, 49, 74, 111, 230, 231]
-translatedFrom: d8db9fc17b12484a8240d41d13f9d26a052df7899d39fc7bd29515c53af76b81
+minutes: 6
+screens: [boards 38, 49, 74, 111, 230, 231, 262]
+translatedFrom: 563b8ecad45b1d92e68f625e24792392f9da19e24dca3a23b2ed44b9d7c8326f
 ---
 
 # Pořádek ve štítcích
@@ -53,10 +53,22 @@ Jiný název odeberete v jeho nabídce volbou **Odebrat**. Pokud je jiný název
 ## Popište štítek a určete, pro co platí
 
 1. Vyberte štítek.
-2. Do pole **Popis** napište jednu nebo dvě věty o tom, co ukazuje obrázek s tímto štítkem.
+2. Do pole **Popis** napište, co ukazuje obrázek s tímto štítkem, na každý řádek jedno spojení. Několik prostých spojení najde víc než jedna dlouhá věta.
 3. V části **Platí pro** zvolte **Libovolné**, **Obrázky** nebo **Videa**.
 
 Popis zpřesní návrhy z obrázků a jejich popisů. Díky němu také může **Najít obrázky pro tento štítek** hledat odpovídající obrázky dřív, než mu dáte příklady. **Jak se navrhuje** ukazuje slova, která hledá v popisech obrázků. Štítek, který platí jen pro obrázky, se nikdy nenavrhne u videa. **Odkazy** uchovávají webové stránky o štítku, které se otevírají v prohlížeči.
+
+## Nechte štítek přidávat automaticky
+
+Pokud obrazový model některý štítek pozná spolehlivě, může ho přidávat sám a neptat se vás. Na začátku je to u všech štítků vypnuté. Volbu uvidíte u štítků, které mají popis nebo dost příkladů, jakmile je nainstalovaný obrazový model.
+
+1. Vyberte štítek a v jeho panelu najděte **Přidávat automaticky**.
+2. V poli **Od (%)** nastavte, jak jistý si musí obrazový model být, od 50 do 99. Nižší číslo najde víc souborů a častěji se mýlí. Panel ukazuje, kolik souborů by štítek dostalo teď.
+3. Zapněte přepínač. Aplikace ukáže soubory, u kterých si je nejméně jistá, protože tam bývají chyby. Tlačítkem **Zobrazit všechny** si je nejdřív projdete, tlačítkem **Přidat 120 souborům** štítek přidáte.
+
+Nové soubory pak dostanou štítek, jakmile je model přečte. **Co pravidlo udělalo** vypisuje každé takové přidání a **Vzít zpět** ho celé zase odebere. Štítky, které jste sami potvrdili, zůstanou a štítek, který jste odmítli, se už nepřidá.
+
+V prohlížeči je u takového štítku napsáno **Přidalo vaše pravidlo**. Tlačítkem **Potvrdit** ho přijmete za svůj, tlačítkem **Není to illustration** ho odeberete. Aplikace se učí jen z vašich vlastních odpovědí, takže se pravidlo nemůže učit z vlastních chyb. Štítky se zapnutým pravidlem vypíše filtr **Přidávat automaticky** nad tabulkou.
 
 ## Dejte štítku obrázek
 

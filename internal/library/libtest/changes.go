@@ -100,7 +100,7 @@ var writeAreas = map[string]c.Area{
 // reads are the methods that change nothing stored, and OnChange.
 var reads = []string{
 	"OnChange", "LastMarked",
-	"Aliases", "Assignments", "AutoRules", "AutoRuns", "Batch", "BatchBriefs", "BatchItems", "BatchList", "BatchOf", "BatchPage", "BatchPictures",
+	"Aliases", "Assignments", "AutoOpen", "AutoRules", "AutoRuns", "Batch", "BatchBriefs", "BatchItems", "BatchList", "BatchOf", "BatchPage", "BatchPictures",
 	"Batches", "CensusCounts", "Characters", "ChildDirs", "ClassifierDue", "ClassifierRules",
 	"CollectionFiles", "Collections", "CollectionsOf", "ConditionScores", "CountAnswered", "CountJobs",
 	"CountMarkers", "CountMediaIn", "CountMergeDue", "CountModelJobs", "CountTagUsesIn", "CountTags", "CountTagsIn", "CountUnhashed",

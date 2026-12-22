@@ -82,7 +82,7 @@ describe("what the table lists", () => {
     tm.setFiles("none");
     expect(tm.shown.value).toBe("empty");
     tm.show("character");
-    expect(tm.list.filters.value).toEqual({ kind: "character", files: "" });
+    expect(tm.list.filters.value).toEqual({ kind: "character", files: "", rule: "" });
     tm.setFiles("many");
     expect(tm.shown.value).toBe("character");
     tm.show("empty");

@@ -4,8 +4,8 @@ title: Keeping your tags in order
 chapter: Tags and review
 lead: The tag manager lists every tag you have. Use it to rename and merge tags, give them other names, describe them, and tidy up names that look alike.
 version: 0.1.0
-minutes: 5
-screens: [boards 38, 49, 74, 111, 230, 231]
+minutes: 6
+screens: [boards 38, 49, 74, 111, 230, 231, 262]
 ---
 
 # Keeping your tags in order
@@ -52,10 +52,22 @@ To remove one, open its menu and choose **Remove**. If another name is really a 
 ## Describe a tag and say what it applies to
 
 1. Choose the tag.
-2. In **Description**, write a sentence or two about what a picture with this tag shows.
+2. In **Description**, write what a picture with this tag shows, one phrase on each line. Several plain phrases find more than one long sentence.
 3. Under **Applies to**, choose **Any**, **Images** or **Videos**.
 
 A description makes suggestions from pictures and their descriptions more accurate. It also lets **Find images for this tag** look for matching pictures before you've given any examples. **How it is suggested** shows the words it looks for in pictures' descriptions. A tag that applies to images only is never suggested for a video. **Links** holds web pages about the tag, which open in your browser.
+
+## Have a tag put on by itself
+
+If the image model is good at telling a tag, it can put it on without asking you. Every tag starts with this switched off. You'll see it for tags that have a description or enough examples, once an image model is installed.
+
+1. Choose the tag and find **Put on by itself** in its panel.
+2. In **From (%)**, set how sure the image model has to be, from 50 to 99. A lower number finds more files and is wrong more often. The panel shows how many files it would tag now.
+3. Turn the switch on. The app shows the files it's least sure of, because that's where the mistakes are. Press **Show them all** to look through them first, or **Tag 120 files** to go ahead.
+
+New files then get the tag as they're read. **What it has done** lists each time it tagged files, and **Take back** takes that whole lot off again. Tags you confirmed yourself stay, and a tag you've rejected is never put back.
+
+In the viewer, such a tag says **Put on by your rule**. Press **Confirm** to make it yours, or **Not illustration** to take it off. Only your own answers teach the app, so a rule can't learn from its own mistakes. To list the tags with a rule, use the **Put on by itself** filter above the table.
 
 ## Give a tag a picture
 

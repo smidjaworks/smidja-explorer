@@ -67,7 +67,7 @@ func (l *Library) MarkMergeDueFor(ctx context.Context, tags []c.TagID, keys []st
 
 // touchedBy is the files a change of these tags and keys touches: with a
 // suggestion of a tag or an item naming one, or a new name of a key.
-func touchedBy(ctx context.Context, tx bun.Tx, tags []c.TagID, keys []string) ([]int64, error) {
+func touchedBy(ctx context.Context, tx bun.IDB, tags []c.TagID, keys []string) ([]int64, error) {
 	var files []int64
 	add := func(q *bun.SelectQuery) error {
 		var ids []int64

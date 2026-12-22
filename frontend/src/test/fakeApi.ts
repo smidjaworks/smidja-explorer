@@ -67,6 +67,9 @@ import type {
   Settings,
   SortBy,
   SortKey,
+  AutoRule,
+  AutoRun,
+  AutoWould,
   Tag,
   TagPair,
   TagKind,
@@ -1037,6 +1040,16 @@ function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
     heldPictureUrl: vi.fn((id: number): string => `/heldpicture/${id}`),
     imagesWithTag: vi.fn(async (tag: number): Promise<number[]> => [...(store.carried.get(tag) ?? [])]),
     imagesFound: vi.fn(async (): Promise<number[]> => []),
+    /** No rule, and nothing it would tag; a test gives its own with mockResolvedValue. */
+    autoRules: vi.fn(async (): Promise<AutoRule[]> => []),
+    autoWould: vi.fn(async (_tag: number, _percent: number, _limit: number): Promise<AutoWould> => ({
+      counts: Array.from({ length: 50 }, () => 0),
+      files: [],
+      scores: [],
+    })),
+    setAutoRule: vi.fn(async (_rule: AutoRule): Promise<void> => act()),
+    autoRuns: vi.fn(async (_tag: number): Promise<AutoRun[]> => []),
+    takeBackAutoRun: vi.fn(async (_tag: number, _atMs: number): Promise<void> => act()),
     /** No text model: a describing kind is matched by its name and other names only. */
     howSuggested: vi.fn(async (tag: number): Promise<TagSuggestedBy> => {
       await act();

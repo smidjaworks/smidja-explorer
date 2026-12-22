@@ -18,6 +18,7 @@ The first release.
 
 - Browse any folder; library folders also get thumbnails, tags and search. See [Library folders and other folders](library-folders.md).
 - Add tags yourself or take suggestions from models, with Review and the tag manager. See [Answering suggested tags in Review](review.md).
+- Have a tag put on by itself when the image model is as sure as you ask, and take it back in one step. See [Keeping your tags in order](tag-manager.md).
 - Give any tag a picture of its own, from your library or from a file on disk. See [Keeping your tags in order](tag-manager.md).
 - People shows every face found in your photos, grouped so you can name a whole group at once. See [Naming the people in your photos](faces-view.md).
 - Search by words, tags, a sentence, a colour, a size or a picture. See [Searching by words and tags](search.md).

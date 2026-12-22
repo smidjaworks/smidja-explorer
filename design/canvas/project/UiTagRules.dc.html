@@ -18,25 +18,23 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 960px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: 2026-12-22: how to improve confidence on photos and add an autotagging rule, configurable on % of confidence -->
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-22: the part below the window is built (ADR 0085); no screen until this is agreed" style="display: flex">Proposed</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-22: agreed with every recommendation and built (ADR 0085)" style="display: flex">Built</x-import>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="display: flex; gap: 8px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 1300px"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Tag manager, the chosen tag: the rule is off</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="illustration" style="display: block">Medium · 1,204 files</x-import>
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="Put on by itself" hint="Puts this tag on files the image model is sure of, without asking you." control="{{v1}}" style="display: block"></x-import>
-<div style="display: flex; align-items: center; gap: 12px; min-width: 0; align-items: flex-end"><div style="width: 88px; flex: none"><x-import component-from-global-scope="AtelierPaper.Field" label="From" value="95" numeric="{{yes}}" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" label="From (%)" value="95" numeric="{{yes}}" hint="How sure the image model has to be. Lower finds more and is wrong more often." style="display: block"></x-import>
 </div>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">per cent sure, from 50 to 99. Lower finds more and is wrong more often.</span>
 </div>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Would tag 3,180 files now.</span>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The count follows the percentage as it is typed. Nothing is tagged yet.</span>
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 The same, switched on</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="illustration" style="display: block">Medium · 4,452 files</x-import>
-<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Put on by itself" hint="On since 22 December. New files are tagged as they are read." control="{{v2}}" style="display: block"></x-import>
-<div style="display: flex; align-items: center; gap: 12px; min-width: 0; align-items: flex-end"><div style="width: 88px; flex: none"><x-import component-from-global-scope="AtelierPaper.Field" label="From" value="95" numeric="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Put on by itself" hint="On. New files are tagged as they are read." control="{{v2}}" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" label="From (%)" value="95" numeric="{{yes}}" hint="How sure the image model has to be. Lower finds more and is wrong more often." style="display: block"></x-import>
 </div>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">per cent sure, from 50 to 99. Lower finds more and is wrong more often.</span>
 </div>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">What it has done</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="What the rule has done" columns="{{v3}}" rows="{{v4}}" wrap="{{yes}}" style="display: flex"></x-import>
@@ -73,7 +71,7 @@ a cartoon picture" multiline="{{yes}}" rows="{{v5}}" hint="One on each line. Tog
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">99%</span>
 </div>
 </div>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">6 of 3,180 shown</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">6 of 3,180 files shown</span>
 </div>
 </x-import>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The least sure are where the mistakes are, so they are the ones to look at.</span>
@@ -83,7 +81,7 @@ a cartoon picture" multiline="{{yes}}" rows="{{v5}}" hint="One on each line. Tog
 <div style="width: 320px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" name="portrait-of-lisa-colt-curtis_160289.jpg" title="portrait-of-lisa-colt-curtis_160289.jpg" style="display: block; min-width: 0; "></x-import>
 </div>
 <div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Chip" style="display: inline-flex">illustration</x-import>
-<x-import component-from-global-scope="AtelierPaper.SourceChip" source="other" label="Put on by your rule" score="96%" title="Put on by your rule for illustration, from 95%" style="display: inline-flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SourceChip" source="examples" label="Put on by your rule" score="96%" title="Put on by your rule for illustration, from 95%" style="display: inline-flex"></x-import>
 </div>
 <div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex">Confirm</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" style="display: inline-flex">Not illustration</x-import>
@@ -100,10 +98,10 @@ a cartoon picture" multiline="{{yes}}" rows="{{v5}}" hint="One on each line. Tog
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> A file is tagged by a rule once: what you took back stays off, and is a suggestion again.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> Taking back a run is one step of undo. Switching the rule off leaves its tags on.</span>
 </div>
-<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Where do the rules live: with each tag, or on one page in Settings? <span style="font-weight: 600">Recommended:</span> with the tag, beside its description and its examples. The tag manager's list can be filtered to the tags with a rule.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Which percentage to start from? <span style="font-weight: 600">Recommended:</span> 95. Fewer files, but few mistakes; you lower it after looking at what it finds.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Should a wrong rule tag also take other media off when you choose another? <span style="font-weight: 600">Recommended:</span> yes: choosing photo by hand takes off the illustration a rule put on, never one you put on yourself.</span>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, as agreed on 2026-12-22</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Where do the rules live: with each tag, or on one page in Settings? <span style="font-weight: 600">Agreed:</span> with the tag, beside its description and its examples. The tag manager's list can be filtered to the tags with a rule.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Which percentage to start from? <span style="font-weight: 600">Agreed:</span> 95. Fewer files, but few mistakes; you lower it after looking at what it finds.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Should a wrong rule tag also take other media off when you choose another? <span style="font-weight: 600">Agreed:</span> yes: choosing photo by hand takes off the illustration a rule put on, never one you put on yourself.</span>
 </div>
 </div>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The numbers are examples. Pictures: The Cleveland Museum of Art, Open Access, CC0.</span>
@@ -125,7 +123,7 @@ v2: el("Switch", {"checked": true, "aria-label": "Put on by itself"}),
 v3: [{"key": "c0", "label": "When", "width": "minmax(0, 1fr)"}, {"key": "c1", "label": "Files", "width": "72px"}, {"key": "c2", "label": "", "width": "104px"}],
 v4: [{"key": "r0", "cells": ["22 Dec 2026, 14:10", {"text": "3,180", "mono": true, "align": "end"}, {"text": el("Button", {"variant": "quiet", "size": "sm"}, "Take back")}]}, {"key": "r1", "cells": ["23 Dec 2026, 09:02", {"text": "68", "mono": true, "align": "end"}, {"text": el("Button", {"variant": "quiet", "size": "sm"}, "Take back")}]}],
 v5: 4,
-v6: 600,
+v6: 820,
 };
 }
 }

@@ -2506,6 +2506,37 @@ textarea {
   gap: var(--space-2);
 }
 
+/* A tag put on by itself (board 262): the setting, its percentage, its runs, and the question's files. */
+.tagman__rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tagman__percent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tagman__samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.tagman__sample {
+  min-width: 0;
+}
+
+.viewer__ruled {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
 /* An empty section's few words with its action beside them: "No links" and Add a link. */
 .tagman__empty {
   display: flex;

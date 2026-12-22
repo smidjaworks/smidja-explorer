@@ -1,6 +1,6 @@
 # 0085: Scoring methods, ready-made rules and tags put on by a rule
 
-Status: Accepted (the owner, 2026-12-22). The screen for the rules waits for its board.
+Status: Accepted (the owner, 2026-12-22). The screen is board 262.
 
 ## Context
 
@@ -36,6 +36,9 @@ Among all seven media it is another matter: today's phrases rank photo first for
 - **It teaches nothing.** The classifier, the match by face, the comparison of taggers and the fit of the descriptions' scale read the owner's own answers only (`Query.OwnersOnly`). A rule that learned from itself would grow sure of its mistakes. Confirming such a tag by hand makes it an example, and taking it off makes a rejection.
 - **A run can be taken back whole** (`TakeBackAutoRun`), but for the tags the owner has answered for since. A run is one pass of the merge, kept in `auto_tagged`. Runs are not steps of undo, which keeps 50 and would fill with them; taking one back is a step.
 - **A file is tagged by a rule once.** What the owner took back is not put on again by the next pass.
+- **Another medium chosen by hand takes off the one a rule put on**, never one the owner put on.
+- **The rule sits with its tag** in the tag manager and starts at 95 %. One that would tag files at once asks first, with how many and those it is least sure of; the count is the merge's own reading of the same files (`Core.autoWould`), so it is what the rule then does.
+- **Hidden files are left out of what the window is told** (the count, the samples, the runs), as everywhere ([0079](0079-files-and-folders-marked-nsfw.md)); the rule tags them all the same, and a run taken back takes them too.
 
 ## Alternatives considered
 
@@ -49,4 +52,4 @@ Among all seven media it is another matter: today's phrases rank photo first for
 - The classifier's version goes to 3, and the merge counts a new kind: at the first start every rule is fitted again and the library merged again, in the background, with the same results for a description of one line. A description of several lines is scored by its lines from then on.
 - A tag a rule put on is exported as a confirmed tag, so an import elsewhere takes it as the owner's answer.
 - Rolling the library's schema back makes the tags the rules put on suggestions again.
-- Open: the board and the screen (the percentage, a count and samples before a rule is switched on, its runs), a mark on a tag a rule put on, and ready-made rules for photo and illustration.
+- Open: ready-made rules for photo and illustration.

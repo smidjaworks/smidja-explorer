@@ -123,12 +123,12 @@ export type FilesFilter = "" | "none" | "few" | "some" | "many";
 /** The Files filter's choices, in the picker's order. */
 export const FILES_FILTERS: readonly FilesFilter[] = ["", "none", "few", "some", "many"];
 
-/** The table's sort, its kind and Files filters, and the find, kept as the tag list in the settings. */
-export const list: ListState<TagSort, "kind" | "files"> = listState(
+/** The table's sort, its kind, Files and rule filters, and the find, kept as the tag list in the settings. */
+export const list: ListState<TagSort, "kind" | "files" | "rule"> = listState(
   "tags",
   ["name", "kind", "media", "files", "suggested"],
   { key: "files", dir: "descending" },
-  { kind: "", files: "" },
+  { kind: "", files: "", rule: "" },
 );
 /** The text of the search field: names and other names. */
 export const query = list.find;
@@ -426,7 +426,7 @@ export async function remove(what: api.Tag | "empty"): Promise<boolean> {
 function restoreList(onTag: boolean): void {
   list.restore();
   if (onTag) {
-    list.filters.value = { kind: "", files: "" };
+    list.filters.value = { kind: "", files: "", rule: "" };
     shown.value = "all";
     return;
   }
@@ -478,6 +478,7 @@ export async function create(kind: api.TagKind, text: string): Promise<boolean> 
 export function openMade(tag: api.Tag): void {
   batch(() => {
     creating.value = false;
+    if (list.filters.value.rule !== "") list.filter("rule", "");
     if (filesFilter() !== "") list.filter("files", ""); // a tag just made is on no file yet: every number shows it
     show(isKind(tag.type) ? tag.type : "all");
     query.value = "";
