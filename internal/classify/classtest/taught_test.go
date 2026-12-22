@@ -1,7 +1,6 @@
 package classtest
 
 import (
-	"fmt"
 	"testing"
 	"time"
 
@@ -122,30 +121,32 @@ func (m *media) share(res classify.Result, tag c.TagID) float64 {
 // there the phrase's weight is learned below 1, so photo taught by 20
 // confirms reaches recall 0.9 (0.82 with the phrase at full weight).
 func TestTeachingAMediumMakesItWinMore(t *testing.T) {
-	report := "\nlesson                  | phrase: share recall precision | taught: share recall precision\n"
+	t.Parallel()
 	for _, l := range lessons {
-		m := newMediaAt(t, l.twin)
-		if l.blurred {
-			m.blur(t, l)
-		}
-		if l.noisy > 0 {
-			m.noise(t, l)
-		}
-		watch := []c.TagID{l.tag}
-		before := scan(classify.Held(m.lib), classify.NewSet(m.rules, isMedium), watch)
-		after := scan(classify.Held(m.lib), classify.NewSet(m.taught(t, l), isMedium), watch)
-		qb, qa := m.mediumQuality(before), m.mediumQuality(after)
-		sb, sa := m.share(before, l.tag), m.share(after, l.tag)
-		report += fmt.Sprintf("%-23s | %12.3f %6.3f %9.3f | %12.3f %6.3f %9.3f\n", l.name,
-			sb, qb[l.tag].recall, qb[l.tag].precision, sa, qa[l.tag].recall, qa[l.tag].precision)
-		if sa < sb-shareSlack {
-			t.Errorf("%s: its share on its images fell from %.3f to %.3f", l.name, sb, sa)
-		}
-		if l.least > 0 {
-			m.holds(t, l, qb, qa)
-		}
+		t.Run(l.name, func(t *testing.T) {
+			t.Parallel()
+			m := newMediaAt(t, l.twin)
+			if l.blurred {
+				m.blur(t, l)
+			}
+			if l.noisy > 0 {
+				m.noise(t, l)
+			}
+			watch := []c.TagID{l.tag}
+			before := scan(classify.Held(m.lib), classify.NewSet(m.rules, isMedium), watch)
+			after := scan(classify.Held(m.lib), classify.NewSet(m.taught(t, l), isMedium), watch)
+			qb, qa := m.mediumQuality(before), m.mediumQuality(after)
+			sb, sa := m.share(before, l.tag), m.share(after, l.tag)
+			t.Logf("share, recall, precision: by the phrase %.3f %.3f %.3f, taught %.3f %.3f %.3f",
+				sb, qb[l.tag].recall, qb[l.tag].precision, sa, qa[l.tag].recall, qa[l.tag].precision)
+			if sa < sb-shareSlack {
+				t.Errorf("its share on its images fell from %.3f to %.3f", sb, sa)
+			}
+			if l.least > 0 {
+				m.holds(t, l, qb, qa)
+			}
+		})
 	}
-	t.Log(report)
 }
 
 // holds checks a lesson's promise: the taught medium at its least, the

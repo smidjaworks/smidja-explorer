@@ -2,6 +2,7 @@ package dbtest
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -19,26 +20,38 @@ func testAdopted(t *testing.T, schema sqlitedb.Schema) {
 		t.Skip("the schema replaced no migrations")
 	}
 	later := laterNames(t, schema)
+	// Side by side: each count of later migrations is a file of its own, and their
+	// number grows with every migration.
 	for held := range len(later) + 1 {
-		upTo := schema
-		if held < len(later) {
-			upTo = Before(t, schema, later[held])
-		}
-		path := fromBeforeTheBaseline(t, upTo, append(slices.Clone(schema.Replaces), later[:held]...))
-		st, err := schema.State(ctx, path)
-		if err != nil || st.Applied != 1+held || st.Pending != len(later)-held || st.Newer != "" {
-			t.Errorf("holding %d later: the state %+v, %v", held, st, err)
-		}
-		db, err := sqlitedb.Open(ctx, path, schema)
-		Must(t, err)
-		names := recorded(t, db)
-		Must(t, db.Close())
-		if len(names) != 1+len(later) || slices.ContainsFunc(names, func(n string) bool { return slices.Contains(schema.Replaces, n) }) {
-			t.Errorf("holding %d later: recorded after opening %v", held, names)
-		}
-		if hasCopy(path) != schema.CopyBeforeChange {
-			t.Errorf("copy before adopting: %v, want %v", hasCopy(path), schema.CopyBeforeChange)
-		}
+		t.Run(fmt.Sprintf("Holding%dLater", held), func(t *testing.T) {
+			t.Parallel()
+			testAdoptedHolding(t, schema, later, held)
+		})
+	}
+}
+
+// testAdoptedHolding: a file from before the baseline that holds the first
+// held of the later migrations is adopted, and the rest of them run.
+func testAdoptedHolding(t *testing.T, schema sqlitedb.Schema, later []string, held int) {
+	t.Helper()
+	upTo := schema
+	if held < len(later) {
+		upTo = Before(t, schema, later[held])
+	}
+	path := fromBeforeTheBaseline(t, upTo, append(slices.Clone(schema.Replaces), later[:held]...))
+	st, err := schema.State(ctx, path)
+	if err != nil || st.Applied != 1+held || st.Pending != len(later)-held || st.Newer != "" {
+		t.Errorf("the state %+v, %v", st, err)
+	}
+	db, err := sqlitedb.Open(ctx, path, schema)
+	Must(t, err)
+	names := recorded(t, db)
+	Must(t, db.Close())
+	if len(names) != 1+len(later) || slices.ContainsFunc(names, func(n string) bool { return slices.Contains(schema.Replaces, n) }) {
+		t.Errorf("recorded after opening %v", names)
+	}
+	if hasCopy(path) != schema.CopyBeforeChange {
+		t.Errorf("copy before adopting: %v, want %v", hasCopy(path), schema.CopyBeforeChange)
 	}
 }
 

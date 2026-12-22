@@ -28,6 +28,7 @@ func emptyFiles(t *testing.T, dir string, n int) {
 }
 
 func TestWalkOutLeavesOutTheFoldersItIsToldTo(t *testing.T) {
+	t.Parallel()
 	ctx := bg
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "a")

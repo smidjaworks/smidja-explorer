@@ -198,7 +198,8 @@ tasks:
       GOARCH: amd64 # the tests run the 64-bit build the app is, whichever Go is first on PATH
     cmds:
       - go vet ./...
-      - go test {{.GO_TEST_FLAGS}} ./...
+      # -vet=off: every vet check has just run, so go test does not repeat its own
+      - go test -vet=off {{.GO_TEST_FLAGS}} ./...
 
   test:ui:
     internal: true

@@ -49,6 +49,7 @@ func opsOf(seen []c.Seen) []string {
 // came back since it was last listed, one entry per file; the first walk
 // of a new library folder tells nothing.
 func TestAListingTellsWhatChangedOutside(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write(t, filepath.Join(root, "keep.png"), "k")
 	write(t, filepath.Join(root, "grow.png"), "g")
@@ -87,6 +88,7 @@ func TestAListingTellsWhatChangedOutside(t *testing.T) {
 // A listing that finds nothing changed tells nothing; one of a folder
 // outside the library tells nothing either.
 func TestAListingOutsideTheLibraryTellsNothing(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write(t, filepath.Join(root, "lib", "a.png"), "a")
 	write(t, filepath.Join(root, "other", "b.png"), "b")
@@ -110,6 +112,7 @@ func TestAListingOutsideTheLibraryTellsNothing(t *testing.T) {
 // a folder gone is one entry; a walk's first listing of a folder tells
 // nothing.
 func TestAWatchTellsANewFolderAndAWalkDoesNot(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write(t, filepath.Join(root, "old", "a.png"), "a")
 	s, got := seenScanner(t, root)
@@ -136,6 +139,7 @@ func TestAWatchTellsANewFolderAndAWalkDoesNot(t *testing.T) {
 
 // seenOf compares one file with its row: the size or the time changed.
 func TestSeenOfComparesSizeAndTime(t *testing.T) {
+	t.Parallel()
 	at := time.Unix(1_700_000_000, 0)
 	row := c.ScanKnown{ID: 1, Name: "a.png", Size: 3, ModifiedAt: at}
 	if _, ok := seenOf(row, c.ScanEntry{Name: "a.png", Size: 3, ModifiedAt: at}); ok {

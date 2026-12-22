@@ -86,6 +86,7 @@ func scanAll(t *testing.T, lib c.Library, root string) {
 // Done when (ADR 0043): a tagged folder renamed and moved outside the app
 // loses nothing.
 func TestAMovedTaggedFolderLosesNothing(t *testing.T) {
+	t.Parallel()
 	eachStore(t, func(t *testing.T, lib identityStore) {
 		ctx := bg
 		root := t.TempDir()
@@ -157,6 +158,7 @@ func checkMovedFolder(t *testing.T, lib c.Library, now string, tag c.TagID, src 
 // Two identical files went missing: the one with the file's name wins; when
 // the rules cannot tell them apart, the owner chooses.
 func TestIdenticalMissingFilesGoByTheTieRules(t *testing.T) {
+	t.Parallel()
 	eachStore(t, func(t *testing.T, lib identityStore) {
 		ctx := bg
 		lib.SetClock(func() time.Time { return time.Date(2026, 11, 26, 9, 0, 0, 0, time.UTC) }) // one listing time
@@ -199,6 +201,7 @@ func TestIdenticalMissingFilesGoByTheTieRules(t *testing.T) {
 // The rules in turn: the same name of the parent folder when no name
 // matches, then the file that went missing last.
 func TestTheTieRulesInTurn(t *testing.T) {
+	t.Parallel()
 	ctx := bg
 	day := time.Date(2026, 11, 26, 9, 0, 0, 0, time.UTC)
 	cases := []struct {

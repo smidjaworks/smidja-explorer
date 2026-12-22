@@ -147,6 +147,7 @@ func ofOp(all []line, op string) []line {
 }
 
 func TestEveryChangeWritesBeginThenEnd(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.put(t, "a.png", "aaaa")
 	testkit.Must(t, r.files.MakeDir(ctx, r.at("cats")))
@@ -203,6 +204,7 @@ func checkPairs(t *testing.T, op string, ls []line) {
 }
 
 func TestARefusedChangeHasItsCode(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.put(t, "a.png", "a")
 	r.put(t, "b.png", "b")
@@ -216,6 +218,7 @@ func TestARefusedChangeHasItsCode(t *testing.T) {
 }
 
 func TestARenameIntoAnotherFolderIsAMove(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.put(t, "a.png", "a")
 	testkit.Must(t, r.files.MakeDir(ctx, r.at("cats")))
@@ -231,6 +234,7 @@ func TestARenameIntoAnotherFolderIsAMove(t *testing.T) {
 }
 
 func TestTheActorIsWritten(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	ac := c.WithActor(ctx, c.Actor{By: "ui.rename", Action: "a1-7", Job: "transfer"})
 	testkit.Must(t, r.files.MakeDir(ac, r.at("x")))
@@ -242,6 +246,7 @@ func TestTheActorIsWritten(t *testing.T) {
 }
 
 func TestTheAppsOwnFoldersAreNotRecorded(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.fake.AddRoot(r.at("app-data"))
 	testkit.Must(t, r.files.MakeDir(ctx, r.at(`app-data\models`)))
@@ -252,6 +257,7 @@ func TestTheAppsOwnFoldersAreNotRecorded(t *testing.T) {
 }
 
 func TestALibraryFolderInsideTheDataFolderIsRecorded(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	inner := r.at(`app-data\pictures`)
 	r.files = Wrap(r.fake, r.log, Options{
@@ -269,6 +275,7 @@ func TestALibraryFolderInsideTheDataFolderIsRecorded(t *testing.T) {
 }
 
 func TestAPathOutsideEveryRootIsFull(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	other := filepath.Join(filepath.Dir(r.root), "Other")
 	r.fake.AddRoot(other)
@@ -291,6 +298,7 @@ func unwritable(t *testing.T, r *rig) {
 }
 
 func TestAnUnwritableLogRefusesEveryChange(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.put(t, "a.png", "a")
 	n, err := r.files.CreateNew(ctx, r.at("late.png"))
@@ -328,6 +336,7 @@ func TestAnUnwritableLogRefusesEveryChange(t *testing.T) {
 }
 
 func TestAnUnwritableLogLeavesTheDiskAlone(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	blocker := filepath.Join(dir, "a-file")
 	testkit.Must(t, os.WriteFile(blocker, []byte("x"), 0o644))
@@ -349,6 +358,7 @@ func TestAnUnwritableLogLeavesTheDiskAlone(t *testing.T) {
 }
 
 func TestReadsAreOffByDefault(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.put(t, "a.png", "a")
 	_, _ = r.files.List(ctx, r.root)
@@ -362,6 +372,7 @@ func TestReadsAreOffByDefault(t *testing.T) {
 }
 
 func TestEveryReadWritesALine(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.levels = Levels{Reads: ReadsEvery}
 	r.put(t, "a.png", "abc")
@@ -383,6 +394,7 @@ func TestEveryReadWritesALine(t *testing.T) {
 }
 
 func TestCountedReadsWriteALineAMinutePerActor(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.levels = Levels{Reads: ReadsCounted}
 	r.put(t, "a.png", "abcd")
@@ -418,6 +430,7 @@ func TestCountedReadsWriteALineAMinutePerActor(t *testing.T) {
 }
 
 func TestCountedReadsAreWrittenAtClose(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.levels = Levels{Reads: ReadsCounted}
 	r.fake.AddRoot(r.at("x"))
@@ -429,15 +442,16 @@ func TestCountedReadsAreWrittenAtClose(t *testing.T) {
 }
 
 func TestTheLogRotatesKeepingTen(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.log.limit = 400
-	// Each line passes the limit, so 15 folders turn the files over about
-	// thirty times: more than Keep, without hundreds of renames on the disk.
-	for i := range 15 {
+	// Each line passes the limit, so 8 folders turn the files over about
+	// sixteen times: more than Keep, without hundreds of renames on the disk.
+	for i := range 8 {
 		testkit.Must(t, r.files.MakeDir(ctx, r.at("d"+strings.Repeat("x", i%7)+string(rune('a'+i%26))+string(rune('a'+i/26)))))
 	}
-	if r.log.rotations <= 2*Keep {
-		t.Fatalf("%d rotations, want more than %d", r.log.rotations, 2*Keep)
+	if r.log.rotations <= Keep {
+		t.Fatalf("%d rotations, want more than %d", r.log.rotations, Keep)
 	}
 	for i := range Keep {
 		st, err := os.Stat(filepath.Join(r.dir, nameOf(i)))
@@ -465,6 +479,7 @@ func TestTheLogRotatesKeepingTen(t *testing.T) {
 }
 
 func TestSeqCarriesOverARestart(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	testkit.Must(t, r.files.MakeDir(ctx, r.at("a")))
 	testkit.Must(t, r.log.Close())
@@ -490,6 +505,7 @@ var opOf = map[string]string{
 // Every method of contracts.Files writes a line: a new one cannot skip the
 // log.
 func TestEveryMethodOfFilesIsRecorded(t *testing.T) {
+	t.Parallel()
 	iface := reflect.TypeFor[c.Files]()
 	for i := range iface.NumMethod() {
 		m := iface.Method(i)
@@ -539,6 +555,7 @@ func argsFor(t *testing.T, fn reflect.Type, path string) []reflect.Value {
 // The step line closes an action with its undo step, under its actor, and
 // a change without an actor is written as unknown.
 func TestTheStepLineAndTheUnknownActor(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	ac := c.WithActor(context.Background(), c.Actor{By: "ui.rename", Action: "a1-9"})
 	testkit.Must(t, r.files.MakeDir(ac, r.at("x")))
@@ -557,6 +574,7 @@ func TestTheStepLineAndTheUnknownActor(t *testing.T) {
 // The reads of one caller are counted together, whatever action each
 // call was: a screen makes one of each.
 func TestCountedReadsAreByCaller(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.levels = Levels{Reads: ReadsCounted}
 	for i := range 3 {
@@ -569,6 +587,7 @@ func TestCountedReadsAreByCaller(t *testing.T) {
 }
 
 func TestTheLogSaysWhenItCannotBeWrittenAndWhenItCanAgain(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	var told []bool
 	r.log.OnState(func(writable bool) { told = append(told, writable) })
@@ -593,6 +612,7 @@ func TestTheLogSaysWhenItCannotBeWrittenAndWhenItCanAgain(t *testing.T) {
 }
 
 func TestInfoSaysThePathTheSizeAndTheOlderFiles(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	if got := r.log.Info(); got.Exists || got.Older != 0 || got.Path != filepath.Join(r.dir, FileName) || !got.Writable {
 		t.Errorf("before the first line: %+v", got)

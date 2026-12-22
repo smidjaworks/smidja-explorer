@@ -18,10 +18,11 @@ func TestTheCallLogTurnsAndKeepsTheLatest(t *testing.T) {
 	must(t, err)
 	l.limit = 200
 	at := time.Date(2026, 12, 3, 14, 0, 0, 0, time.UTC)
-	for i := range 40 {
+	const calls = callsShown + 4 // more than are shown, and enough to turn over more files than are kept
+	for i := range calls {
 		must(t, l.Write(mcp.Call{At: at.Add(time.Duration(i) * time.Second), Client: "c", Tool: "search", Result: "ok"}))
 	}
-	if got := l.Latest(); len(got) != callsShown || !got[0].At.Equal(at.Add(39*time.Second)) {
+	if got := l.Latest(); len(got) != callsShown || !got[0].At.Equal(at.Add((calls-1)*time.Second)) {
 		t.Fatalf("latest %d, first %v", len(got), got[0].At)
 	}
 	must(t, l.Close())
@@ -36,7 +37,7 @@ func TestTheCallLogTurnsAndKeepsTheLatest(t *testing.T) {
 	again, err := OpenCalls(dir)
 	must(t, err)
 	defer func() { _ = again.Close() }()
-	if got := again.Latest(); len(got) == 0 || !got[0].At.Equal(at.Add(39*time.Second)) {
+	if got := again.Latest(); len(got) == 0 || !got[0].At.Equal(at.Add((calls-1)*time.Second)) {
 		t.Errorf("read back %+v", got)
 	}
 }

@@ -14,6 +14,7 @@ import (
 )
 
 func TestScanTree(t *testing.T) {
+	t.Parallel()
 	ctx := bg
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "aa")
@@ -49,6 +50,7 @@ func TestScanTree(t *testing.T) {
 }
 
 func TestScanTreeLeavesAnUnreachableRootAlone(t *testing.T) {
+	t.Parallel()
 	ctx := bg
 	root := filepath.Join(t.TempDir(), "lib")
 	write(t, filepath.Join(root, "a.png"), "aa")
@@ -70,6 +72,7 @@ func TestScanTreeLeavesAnUnreachableRootAlone(t *testing.T) {
 }
 
 func TestScanTreeStopsWhenCancelled(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write(t, filepath.Join(root, "sub", "a.png"), "a")
 	ctx, cancel := context.WithCancel(bg)
