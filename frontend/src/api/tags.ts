@@ -171,8 +171,8 @@ export interface AutoWould extends Omit<AutoWouldDTO, "counts" | "files" | "scor
 /** The owner's rules. */
 export const autoRules = (): Promise<AutoRule[]> => TagService.AutoRules().then((l) => l ?? []);
 /** Reads what a rule of the tag would do now, with at most limit files from the percentage; nothing is written. */
-export const autoWould = (tag: number, percent: number, limit: number): Stoppable<AutoWould> =>
-  TagService.AutoWould(tag, percent, limit).then((w) => ({
+export const autoWould = (tag: number, percent: number, sure: boolean, limit: number): Stoppable<AutoWould> =>
+  TagService.AutoWould(tag, percent, sure, limit).then((w) => ({
     counts: w.counts ?? [],
     files: w.files ?? [],
     scores: w.scores ?? [],

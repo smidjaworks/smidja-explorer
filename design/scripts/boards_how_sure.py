@@ -41,7 +41,7 @@ def body():
               "As built today: no choice, because a tag you teach has one score."), 3, gap=8)
     low = grid(numbered("Rules", [
         "The app comes with both scores already taught. You teach nothing, and no other model is downloaded.",
-        "Where you gave your own examples or phrases for photo or illustration, yours are used and the choice is not shown.",
+        "From five examples of yours, they are counted beside the two scores and the choice is not shown. Where you describe a medium in your own words, all the media go by their descriptions.",
         "The percentage shown on a suggestion is the one the rule reads.",
         "Changing the choice does not take off what is already tagged. Taking back a run works as it does today.",
         "A picture whose file says it was made by AI is still never tagged photo."]) +
@@ -53,7 +53,7 @@ def body():
 
 
 def write(out):
-    board(out, "UiHowSure", "How sure a rule is before it tags a photo", 1000, OWNER, "Proposed 2026-12-22, from the measurement in frame 4", body)
+    board(out, "UiHowSure", "How sure a rule is before it tags a photo", 1000, OWNER, "2026-12-22: agreed (\"looks good for now\") and built (ADR 0085)", body, tone="ok", state="Built")
 
 
 if __name__ == "__main__":

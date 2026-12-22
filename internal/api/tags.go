@@ -195,8 +195,9 @@ type TagPair struct {
 // How a tag is scored by the classifier (board 38, ADR 0044): its rule
 // for the embedding model in use. Rule is "" (not scored: fewer than
 // MinExamples confirmed and no description), "phrase" (from its
-// description; at most "Not sure"), "centroid" or "linear" (from its
-// examples).
+// description; at most "Not sure"), "trained" (by the media's trained rule,
+// ADR 0085), "centroid", "linear" or "taught" (from its examples, the last
+// beside the trained rule).
 type TagScoring struct {
 	Tag       int64  `json:"tag"`
 	Rule      string `json:"rule"`
@@ -317,11 +318,13 @@ type TagMatches struct {
 
 // AutoRule is a rule of the owner's that puts a tag on every file the image
 // model is at least Percent sure of, 50 to 99, while On (board 262, ADR
-// 0085).
+// 0085). Sure asks each of the two scores of a trained rule to be 80 too
+// (board 263).
 type AutoRule struct {
 	Tag     int64 `json:"tag"`
 	Percent int   `json:"percent"`
 	On      bool  `json:"on"`
+	Sure    bool  `json:"sure"`
 }
 
 // AutoWould is what a tag's rule would do now. Counts is how many files it
@@ -536,7 +539,7 @@ type TagAPI interface {
 	AutoRules() ([]AutoRule, error)
 	// AutoWould says what a rule of the tag would do now, with at most limit
 	// files from the percentage (0 is 6, 1000 at most). It writes nothing.
-	AutoWould(ctx context.Context, tag int64, percent, limit int) (AutoWould, error)
+	AutoWould(ctx context.Context, tag int64, percent int, sure bool, limit int) (AutoWould, error)
 	// SetAutoRule stores the tag's rule; one that is on is carried out in
 	// the background. A percentage out of range is refused.
 	SetAutoRule(rule AutoRule) error

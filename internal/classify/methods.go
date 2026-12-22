@@ -29,8 +29,8 @@ type method struct {
 	logit func(r c.ClassifierRule, v []float32) float64
 }
 
-// methods are the ways to score, in the order they take over. Every one of
-// them now is linear in the vector.
+// methods are the ways to score, in the order they take over. Every one is
+// linear in the vector but the trained rule (trained.go).
 var methods = []method{
 	{
 		kind: c.RulePhrase, floor: PhraseFloor, trust: PhraseTrust, words: true, logit: linearLogit,
@@ -43,10 +43,20 @@ var methods = []method{
 		fit:   fitReady,
 	},
 	{
+		kind: c.RuleTrained, floor: ExampleFloor, trust: ExampleTrust, words: true, logit: trainedLogit,
+		takes: func(ex Examples) bool { return ex.Trained != nil && ex.Trained.Class >= 0 },
+		fit:   fitTrained,
+	},
+	{
+		// What the two below become for a medium with a trained rule.
+		kind: c.RuleTaught, floor: ExampleFloor, trust: ExampleTrust, logit: trainedLogit,
+		takes: func(Examples) bool { return false },
+	},
+	{
 		kind: c.RuleCentroid, floor: ExampleFloor, trust: ExampleTrust, logit: linearLogit,
 		takes: func(ex Examples) bool { return len(ex.Positives) >= MinPositives },
 		fit: func(_ context.Context, f Fitting, ex Examples, rule *c.ClassifierRule) error {
-			r := newRivalry(f.Tag, ex.Rivals)
+			r := newRivalry(f.Tag, ex)
 			weights, k := fitCentroid(ex, r)
 			learned(rule, weights, 0, k, r)
 			return nil
@@ -58,7 +68,7 @@ var methods = []method{
 			return len(ex.Positives) >= MinPositives && linearReady(len(ex.Positives), len(ex.Negatives))
 		},
 		fit: func(ctx context.Context, f Fitting, ex Examples, rule *c.ClassifierRule) error {
-			r := newRivalry(f.Tag, ex.Rivals)
+			r := newRivalry(f.Tag, ex)
 			weights, bias, k, err := fitLinear(ctx, ex, r)
 			if err == nil {
 				learned(rule, weights, bias, k, r)

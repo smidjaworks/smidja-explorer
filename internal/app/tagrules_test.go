@@ -37,7 +37,7 @@ func TestARuleDoesWhatItSaidItWould(t *testing.T) {
 	r, tags, mg := newRuleRig(t)
 	miku := int64(r.tag)
 
-	would, err := tags.AutoWould(r.ctx, miku, 95, 3)
+	would, err := tags.AutoWould(r.ctx, miku, 95, false, 3)
 	must(t, err)
 	if n := would.Counts[95-c.AutoMin]; len(would.Counts) != 50 || n != rigFiles || len(would.Files) != 3 || would.Scores[0] < 0.95 {
 		t.Fatalf("would %+v", would)
@@ -56,7 +56,7 @@ func TestARuleDoesWhatItSaidItWould(t *testing.T) {
 	must(t, mg.checkedPass(r.ctx))
 	runs, err = tags.AutoRuns(miku)
 	must(t, err)
-	would, err = tags.AutoWould(r.ctx, miku, 95, 3)
+	would, err = tags.AutoWould(r.ctx, miku, 95, false, 3)
 	must(t, err)
 	if len(runs) != 0 || would.Counts[0] != 0 {
 		t.Errorf("after taking it back: runs %+v, would tag %d", runs, would.Counts[0])
@@ -79,12 +79,12 @@ func TestARuleCountsNothingHidden(t *testing.T) {
 	t.Parallel()
 	r, tags, mg := newRuleRig(t)
 	miku := int64(r.tag)
-	would, err := tags.AutoWould(r.ctx, miku, 95, 1)
+	would, err := tags.AutoWould(r.ctx, miku, 95, false, 1)
 	must(t, err)
 	marked := would.Files[0].ID
 	markNsfw(t, tags.core, c.FileID(marked))
 	tags.core.ShowNsfw(false)
-	would, err = tags.AutoWould(r.ctx, miku, 95, 1)
+	would, err = tags.AutoWould(r.ctx, miku, 95, false, 1)
 	must(t, err)
 	if would.Counts[0] != rigFiles-1 || would.Files[0].ID == marked {
 		t.Errorf("would tag %d, first %d", would.Counts[0], would.Files[0].ID)

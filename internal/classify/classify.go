@@ -14,6 +14,9 @@
 // calibrated by Platt scaling; a linear rule's are a logistic regression's,
 // calibrated the same way. A medium's example rule has its phrase folded
 // in (rivalry): its weights are the examples' and the phrase's together.
+// The media's trained rule (trained.go) is not linear: a function and a
+// small network taught beforehand and blended, for the media as they came,
+// with the examples folded in once there are enough.
 // methods.go is the table of the kinds: a new way to score is a row there.
 //
 // Also: the media's softmax; a text model's scale fitted on the owner's

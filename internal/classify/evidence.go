@@ -28,8 +28,8 @@ func Update(have []c.Evidence, file c.FileID, embedding string, hits []Hit, redo
 	var out Rewrite
 	for _, kind := range Kinds {
 		model := EvidenceModel(kind, embedding)
-		old, stored := storedScores(have, model)
-		next := map[c.TagID]uint16{}
+		old, had := storedScores(have, model)
+		next := map[c.TagID]stored{}
 		for tag, s := range old {
 			if redone != nil && !redone(tag) {
 				next[tag] = s
@@ -37,12 +37,12 @@ func Update(have []c.Evidence, file c.FileID, embedding string, hits []Hit, redo
 		}
 		for _, h := range hits {
 			if h.Kind == kind {
-				next[h.Tag] = thousandths(h.P)
+				next[h.Tag] = stored{thousandths(h.P), thousandths(h.Least)}
 			}
 		}
 		switch {
 		case maps.Equal(old, next):
-		case len(next) == 0 && stored:
+		case len(next) == 0 && had:
 			out.Drop = append(out.Drop, model)
 		case len(next) > 0:
 			out.Put = append(out.Put, row(file, model, next))
@@ -71,20 +71,31 @@ func StoredScores(have []c.Evidence, producer, model string) (scores c.TagScores
 
 // storedScores reads the file's row of the model; stored is false when it
 // has none.
-func storedScores(have []c.Evidence, model string) (map[c.TagID]uint16, bool) {
-	ts, stored := StoredScores(have, c.ProducerClassifier, model)
-	out := map[c.TagID]uint16{}
+func storedScores(have []c.Evidence, model string) (map[c.TagID]stored, bool) {
+	ts, had := StoredScores(have, c.ProducerClassifier, model)
+	out := map[c.TagID]stored{}
 	for i, tag := range ts.Tags {
-		out[tag] = ts.Scores[i]
+		s := stored{p: ts.Scores[i]}
+		if len(ts.Least) == len(ts.Tags) {
+			s.least = ts.Least[i]
+		}
+		out[tag] = s
 	}
-	return out, stored
+	return out, had
 }
 
+// stored is a hit as the evidence keeps it, in thousandths.
+type stored struct{ p, least uint16 }
+
 // row is the evidence row of a model's scores, by tag ID.
-func row(file c.FileID, model string, scores map[c.TagID]uint16) c.Evidence {
+func row(file c.FileID, model string, scores map[c.TagID]stored) c.Evidence {
 	ts := c.TagScores{Tags: slices.Sorted(maps.Keys(scores))}
 	for _, tag := range ts.Tags {
-		ts.Scores = append(ts.Scores, scores[tag])
+		ts.Scores = append(ts.Scores, scores[tag].p)
+		ts.Least = append(ts.Least, scores[tag].least)
+	}
+	if !slices.ContainsFunc(ts.Least, func(l uint16) bool { return l > 0 }) {
+		ts.Least = nil
 	}
 	payload, _ := json.Marshal(ts) // a struct of slices of numbers always marshals
 	return c.Evidence{

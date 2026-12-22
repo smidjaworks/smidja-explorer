@@ -5,8 +5,8 @@ chapter: Štítky a kontrola
 lead: Správce štítků vypisuje všechny vaše štítky. Můžete je v něm přejmenovat a sloučit, dát jim jiné názvy, popsat je a uklidit názvy, které jsou si podobné.
 version: 0.1.0
 minutes: 6
-screens: [boards 38, 49, 74, 111, 230, 231, 262]
-translatedFrom: 563b8ecad45b1d92e68f625e24792392f9da19e24dca3a23b2ed44b9d7c8326f
+screens: [boards 38, 49, 74, 111, 230, 231, 262, 263]
+translatedFrom: 3464a0ebcc40b674c8f0634605b82fda0f7801c7dd593fcbf2ffbb0d68db178d
 ---
 
 # Pořádek ve štítcích
@@ -65,6 +65,13 @@ Pokud obrazový model některý štítek pozná spolehlivě, může ho přidáva
 1. Vyberte štítek a v jeho panelu najděte **Přidávat automaticky**.
 2. V poli **Od (%)** nastavte, jak jistý si musí obrazový model být, od 50 do 99. Nižší číslo najde víc souborů a častěji se mýlí. Panel ukazuje, kolik souborů by štítek dostalo teď.
 3. Zapněte přepínač. Aplikace ukáže soubory, u kterých si je nejméně jistá, protože tam bývají chyby. Tlačítkem **Zobrazit všechny** si je nejdřív projdete, tlačítkem **Přidat 120 souborům** štítek přidáte.
+
+Štítky **fotografie** a **ilustrace** aplikace s větším modelem SigLIP 2 rozliší i bez vašich příkladů. Tyto dva štítky mají navíc volbu **Jak rozhodovat**:
+
+- **Vyváženě** spojí dvě skóre do jednoho a najde nejvíc souborů.
+- **S větší jistotou** navíc požaduje, aby každé z obou skóre mělo aspoň 80 %. Najde méně souborů a méně často se mýlí.
+
+Skici se počítají mezi ilustrace a velmi realistický obrázek vytvořený AI může dál projít jako fotografie. Jakmile potvrdíte pět souborů, učí se aplikace i z vašich a volba zmizí. Když některé médium popíšete vlastními slovy, rozlišují se všechna podle popisů.
 
 Nové soubory pak dostanou štítek, jakmile je model přečte. **Co pravidlo udělalo** vypisuje každé takové přidání a **Vzít zpět** ho celé zase odebere. Štítky, které jste sami potvrdili, zůstanou a štítek, který jste odmítli, se už nepřidá.
 
