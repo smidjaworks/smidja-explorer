@@ -26,6 +26,7 @@ func putFile(t *testing.T, path string, data []byte) {
 }
 
 func TestCopyFileKeepsTimeAndNeverReplaces(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	from, to := filepath.Join(dir, "a.png"), filepath.Join(dir, "b.png")
 	putFile(t, from, []byte("arriving"))
@@ -52,6 +53,7 @@ func TestCopyFileKeepsTimeAndNeverReplaces(t *testing.T) {
 }
 
 func TestCopyFileStoppedLeavesNothing(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	from, to := filepath.Join(dir, "big.bin"), filepath.Join(dir, "copy.bin")
 	putFile(t, from, bytes.Repeat([]byte{7}, 8<<20))
@@ -68,6 +70,7 @@ func TestCopyFileStoppedLeavesNothing(t *testing.T) {
 }
 
 func TestMoveFileNeverReplaces(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	from, to := filepath.Join(dir, "a.png"), filepath.Join(dir, "sub", "a.png")
 	putFile(t, from, []byte("a"))
@@ -90,6 +93,7 @@ func TestMoveFileNeverReplaces(t *testing.T) {
 // TestMoveFileToAnotherDrive runs where the test's folder and the temporary
 // folder are on different drives.
 func TestMoveFileToAnotherDrive(t *testing.T) {
+	t.Parallel()
 	here, err := os.MkdirTemp(".", "move-test-")
 	if err != nil {
 		t.Fatal(err)
@@ -117,6 +121,7 @@ func TestMoveFileToAnotherDrive(t *testing.T) {
 // A move to another drive that could not take the source away is a
 // failure, and leaves both files.
 func TestAMoveThatLeftTheSourceFails(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	from, to := filepath.Join(dir, "a.png"), filepath.Join(dir, "b.png")
 	putFile(t, from, []byte("a"))
@@ -149,6 +154,7 @@ func TestAMoveThatLeftTheSourceFails(t *testing.T) {
 // a program that lets others read it but not delete it: the system copies
 // it and cannot take it away.
 func TestMoveFileToAnotherDriveOfAHeldFile(t *testing.T) {
+	t.Parallel()
 	here, err := os.MkdirTemp(".", "move-test-")
 	if err != nil {
 		t.Fatal(err)
@@ -179,6 +185,7 @@ func TestMoveFileToAnotherDriveOfAHeldFile(t *testing.T) {
 }
 
 func TestTheProgressRoutineReadsBothLayouts(t *testing.T) {
+	t.Parallel()
 	var got int64
 	big := int64(5)<<32 | 7
 	err := withReporter(func(done int64) bool { got = done; return done < 100 }, func(_, data uintptr) error {
@@ -201,6 +208,7 @@ func TestTheProgressRoutineReadsBothLayouts(t *testing.T) {
 }
 
 func TestRemoveEmptyDirKeepsAFolderWithFiles(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	full, empty := filepath.Join(dir, "full"), filepath.Join(dir, "empty")
 	for _, d := range []string{full, empty} {

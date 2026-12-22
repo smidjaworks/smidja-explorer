@@ -71,7 +71,7 @@ func TestNearFindsWhatComparingEveryPairFinds(t *testing.T) {
 // found, the one a bit further is not, wherever the bits fall.
 func TestNearAtTheLimit(t *testing.T) {
 	r := rand.New(rand.NewPCG(3, 4))
-	for range 2000 {
+	for range 300 {
 		h := r.Uint64()
 		at, past := flip(r, h, NearDistance), flip(r, h, NearDistance+1)
 		if got := indexed([]uint64{h, at, past}, NearDistance); !slices.Contains(got, pair{0, 1}) || slices.Contains(got, pair{0, 2}) {

@@ -32,6 +32,7 @@ func deepDir(t *testing.T) string {
 }
 
 func TestLongPathForms(t *testing.T) {
+	t.Parallel()
 	long := `C:\` + strings.Repeat(`folder\`, 40) + "a.png"
 	share := `\\host\share\` + strings.Repeat(`folder\`, 40) + "a.png"
 	for _, tc := range []struct{ in, win, plain string }{
@@ -64,6 +65,7 @@ func TestLongPathForms(t *testing.T) {
 }
 
 func TestCopyMoveAndRemoveOnALongPath(t *testing.T) {
+	t.Parallel()
 	deep := deepDir(t)
 	from := filepath.Join(deep, "a.png")
 	putFile(t, from, []byte("long"))
@@ -91,6 +93,7 @@ func TestCopyMoveAndRemoveOnALongPath(t *testing.T) {
 }
 
 func TestListAndReadOnALongPath(t *testing.T) {
+	t.Parallel()
 	deep := deepDir(t)
 	file := filepath.Join(deep, "a.png")
 	putFile(t, file, []byte("x"))
@@ -121,6 +124,7 @@ func TestListAndReadOnALongPath(t *testing.T) {
 }
 
 func TestWatchOnALongPath(t *testing.T) {
+	t.Parallel()
 	deep := deepDir(t)
 	var h heard
 	stop, err := NewFiles().Watch(context.Background(), deep, false, h.add)
@@ -143,6 +147,7 @@ func TestWatchOnALongPath(t *testing.T) {
 }
 
 func TestTrashRefusesALongPathAndMovesNothing(t *testing.T) {
+	t.Parallel()
 	deep := deepDir(t)
 	short := filepath.Join(t.TempDir(), "keep.txt")
 	long := filepath.Join(deep, "keep.txt")
@@ -159,6 +164,7 @@ func TestTrashRefusesALongPathAndMovesNothing(t *testing.T) {
 }
 
 func TestOpenRefusesALongPath(t *testing.T) {
+	t.Parallel()
 	file := filepath.Join(deepDir(t), "a.png")
 	putFile(t, file, []byte("x"))
 	// Refused before the shell is asked, so nothing opens.
@@ -170,6 +176,7 @@ func TestOpenRefusesALongPath(t *testing.T) {
 // The shell finds a long path as an item list, which is how Reveal shows it.
 // The list is turned back into a path; nothing is opened.
 func TestTheShellFindsALongPath(t *testing.T) {
+	t.Parallel()
 	file := filepath.Join(deepDir(t), "a.png")
 	putFile(t, file, []byte("x"))
 	toPath := shell32.NewProc("SHGetPathFromIDListEx")

@@ -140,26 +140,36 @@ var tags = []struct {
 }
 
 func TestPrecisionAndRecallOnGeneratedData(t *testing.T) {
-	report := "\nrule           | tag              | precision | recall\n"
+	t.Parallel()
 	for ti, tag := range tags {
-		w := newWorld(t, uint64(100+ti), tag.spread, tag.twinCos)
-		for _, tr := range trials {
-			ex := w.examples(tag.spread, tr.pos, tr.neg)
-			if tr.phrase {
-				ex = classify.Examples{Phrases: [][]float32{w.g.Phrase(w.centre)}}
+		t.Run(tag.name, func(t *testing.T) {
+			t.Parallel()
+			w := newWorld(t, uint64(100+ti), tag.spread, tag.twinCos)
+			report := "\nrule           | precision | recall\n"
+			for _, tr := range trials {
+				q := w.try(t, tr, tag.spread)
+				report += fmt.Sprintf("%-14s | %9.3f | %6.3f\n", tr.name, q.precision, q.recall)
+				if tag.tight && q.precision < tr.least {
+					t.Errorf("%s on a tight tag: precision %.3f, want %.2f or more", tr.name, q.precision, tr.least)
+				}
 			}
-			rule := fit(t, ex)
-			if rule.Kind != tr.kind {
-				t.Errorf("%s on %s: a %s rule", tr.name, tag.name, rule.Kind)
-			}
-			q := w.measure(rule)
-			report += fmt.Sprintf("%-14s | %-16s | %9.3f | %6.3f\n", tr.name, tag.name, q.precision, q.recall)
-			if tag.tight && q.precision < tr.least {
-				t.Errorf("%s on a tight tag: precision %.3f, want %.2f or more", tr.name, q.precision, tr.least)
-			}
-		}
+			t.Logf("a library of %d images, 1 in 500 of the tag and as many of its related tag:%s", w.members*500, report)
+		})
 	}
-	t.Logf("a library of %d images, 1 in 500 of the tag and as many of its related tag:%s", map[bool]int{true: 20000, false: 150000}[testing.Short()], report)
+}
+
+// try fits the trial's rule on examples of the world's tag and measures it.
+func (w *world) try(t *testing.T, tr trial, spread float64) quality {
+	t.Helper()
+	ex := w.examples(spread, tr.pos, tr.neg)
+	if tr.phrase {
+		ex = classify.Examples{Phrases: [][]float32{w.g.Phrase(w.centre)}}
+	}
+	rule := fit(t, ex)
+	if rule.Kind != tr.kind {
+		t.Errorf("%s: a %s rule", tr.name, rule.Kind)
+	}
+	return w.measure(rule)
 }
 
 // fitRule is classify.Fit with a context that never ends.

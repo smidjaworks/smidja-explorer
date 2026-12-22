@@ -13,6 +13,7 @@ import (
 )
 
 func TestMatchName(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		pattern, name string
 		want          bool
@@ -54,6 +55,7 @@ func excludedTree(t *testing.T) (root string, lib *memlib.Library, s *Scanner) {
 }
 
 func TestScanTreeSkipsWhatIsExcluded(t *testing.T) {
+	t.Parallel()
 	ctx := bg
 	root, lib, s := excludedTree(t)
 	got, err := s.ScanTree(ctx, root, nil)
@@ -87,6 +89,7 @@ func TestScanTreeSkipsWhatIsExcluded(t *testing.T) {
 }
 
 func TestRefreshFollowsAnIgnoreFile(t *testing.T) {
+	t.Parallel()
 	ctx := bg
 	root, lib, s := excludedTree(t)
 	if _, err := s.ScanTree(ctx, root, nil); err != nil {
