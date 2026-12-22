@@ -41,6 +41,7 @@ export function TagFold({ part, title, summary, children }: TagFoldProps): JSX.E
 /** How it is scored in a line: from how many examples and from what score it suggests, from its description, or not yet. */
 export function scoringSummary(sc: scoring.Scored): string {
   if (sc.how === "description") return t("tagman.scoring.summary.description", { need: sc.needed });
+  if (sc.how === "trained") return t("tagman.scoring.summary.trained");
   if (sc.how === "none") return t("tagman.scoring.summary.none", { have: sc.examples, need: sc.needed });
   const at = sc.rule?.suggestsAt ?? 0;
   return at > 0

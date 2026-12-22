@@ -18,6 +18,9 @@ const ProducerAutoTag = "auto_tag"
 const (
 	AutoMin = 50
 	AutoMax = 99
+	// AutoSureLeast is what a rule that is Sure asks of each of a trained
+	// rule's two ways to score, in hundredths (board 263).
+	AutoSureLeast = 80
 )
 
 // ErrBadAutoRule is a rule that asks for less than AutoMin or more than
@@ -25,11 +28,14 @@ const (
 var ErrBadAutoRule = errors.New("a rule tags from 50 to 99 per cent")
 
 // AutoRule has a tag put on every file the classifier is at least Percent
-// sure of, while On.
+// sure of, while On. Sure asks more of a file scored by a trained rule: each
+// of its two ways to score has to give AutoSureLeast by itself. It says
+// nothing of a file scored in any other way.
 type AutoRule struct {
 	Tag     TagID
 	Percent int
 	On      bool
+	Sure    bool
 }
 
 // Valid is ErrBadAutoRule for a percentage out of range.

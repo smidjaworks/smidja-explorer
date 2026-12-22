@@ -1,17 +1,29 @@
 // A tag put on by itself in the tag manager's panel (board 262): the switch
-// with the percentage under it and how many files that would tag, what the
+// with the percentage under it, how sure it goes about it (board 263) and
+// how many files that would tag, what the
 // rule has done with Take back on each run, and the question before it tags
 // files, with those it is least sure of. The only markup written here is
 // layout.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { AutoRun, FileRow, Tag } from "../api";
+import type { AutoRule, AutoRun, FileRow, Tag } from "../api";
 import { formatNumber, formatPercent, formatShortDateTime, t } from "../i18n";
 import { shownTagName } from "../shipped";
 import * as tr from "../tagrules";
 import * as scoring from "../tagscoring";
-import { Button, Dialog, Field, FORM_WIDTH, GridTile, SettingRow, Switch, Table, type TableRow } from "../ui";
+import {
+  Button,
+  Dialog,
+  Field,
+  FORM_WIDTH,
+  GridTile,
+  SegmentedControl,
+  SettingRow,
+  Switch,
+  Table,
+  type TableRow,
+} from "../ui";
 import { pictureProps } from "../picture";
 
 export interface TagRuleProps {
@@ -40,7 +52,7 @@ export function TagRule({ tag }: TagRuleProps): JSX.Element | null {
       clearTimeout(wait);
       tr.leaveTag();
     };
-  }, [wanted, tag.id, tag.count, tag.suggested, rule.on, scoring.state.value]);
+  }, [wanted, tag.id, tag.count, tag.suggested, rule.on, rule.sure, scoring.state.value]);
   if (!wanted) return null;
   const name = shownTagName(tag);
   return (
@@ -88,21 +100,53 @@ function Percent({ tag, onType }: PercentProps): JSX.Element {
         {...(typed === null ? { error: t("tagrule.range") } : { hint: t("tagrule.percent.hint") })}
         onChange={type}
       />
-      {typed === null ? null : <Would tag={tag.id} percent={typed} on={rule.on} />}
+      {scoring.hasTwoScores(tag) ? (
+        <Choice
+          sure={rule.sure}
+          onChange={(sure) => void tr.change({ ...rule, percent: typed ?? rule.percent, sure }, shownTagName(tag))}
+        />
+      ) : null}
+      {typed === null ? null : <Would rule={rule} percent={typed} />}
     </form>
   );
 }
 
+export interface ChoiceProps {
+  sure: boolean;
+  onChange: (sure: boolean) => void;
+}
+
+/** How a tag with two scores is decided: by the two made into one, or by each of them too. */
+function Choice({ sure, onChange }: ChoiceProps): JSX.Element {
+  const control = (
+    <SegmentedControl<"balanced" | "sure">
+      aria-label={t("tagrule.how")}
+      options={[
+        { value: "balanced", label: t("tagrule.how.balanced") },
+        { value: "sure", label: t("tagrule.how.sure") },
+      ]}
+      value={sure ? "sure" : "balanced"}
+      onChange={(v) => onChange(v === "sure")}
+    />
+  );
+  return (
+    <Field
+      label={t("tagrule.how")}
+      hint={t(sure ? "tagrule.how.sure.hint" : "tagrule.how.balanced.hint")}
+      control={control}
+    />
+  );
+}
+
 export interface WouldProps {
-  tag: number;
+  rule: AutoRule;
   percent: number;
-  on: boolean;
 }
 
 /** How many files the percentage would tag now; with the rule on, only when it is more than none. */
-function Would({ tag, percent, on }: WouldProps): JSX.Element | null {
-  const count = tr.countFrom(tag, percent);
-  if (on && !count) return null;
+function Would({ rule, percent }: WouldProps): JSX.Element | null {
+  const count = tr.countFrom(rule.tag, percent, rule.sure);
+  if (rule.on && !count) return null;
   return (
     <span class="tagman__note" role="status">
       {count === null ? t("tagrule.counting") : t("tagrule.would", { count })}

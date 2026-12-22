@@ -33,13 +33,13 @@ const (
 func (s *TagService) AutoRules() ([]api.AutoRule, error) {
 	rules, err := s.core.Lib.AutoRules(context.Background())
 	return conv.Map(rules, func(r c.AutoRule) api.AutoRule {
-		return api.AutoRule{Tag: int64(r.Tag), Percent: r.Percent, On: r.On}
+		return api.AutoRule{Tag: int64(r.Tag), Percent: r.Percent, On: r.On, Sure: r.Sure}
 	}), storeError(err, errTagUnknown())
 }
 
 // SetAutoRule stores a tag's rule and has it carried out.
 func (s *TagService) SetAutoRule(rule api.AutoRule) error {
-	err := s.core.Lib.PutAutoRule(context.Background(), c.AutoRule{Tag: c.TagID(rule.Tag), Percent: rule.Percent, On: rule.On})
+	err := s.core.Lib.PutAutoRule(context.Background(), c.AutoRule{Tag: c.TagID(rule.Tag), Percent: rule.Percent, On: rule.On, Sure: rule.Sure})
 	if errors.Is(err, c.ErrBadAutoRule) {
 		return fail(api.APIInvalid, "", err.Error(), nil)
 	}
@@ -84,12 +84,12 @@ func (s *TagService) TakeBackAutoRun(tag, atMs int64) error {
 }
 
 // AutoWould says what a rule of the tag would do now.
-func (s *TagService) AutoWould(ctx context.Context, tag int64, percent, limit int) (api.AutoWould, error) {
+func (s *TagService) AutoWould(ctx context.Context, tag int64, percent int, sure bool, limit int) (api.AutoWould, error) {
 	t, err := s.core.knownTag(ctx, tag)
 	if err != nil {
 		return api.AutoWould{}, err
 	}
-	would, err := s.core.autoWould(ctx, t.ID)
+	would, err := s.core.autoWould(ctx, t.ID, sure)
 	if err != nil {
 		return api.AutoWould{}, storeError(err, errTagUnknown())
 	}
@@ -102,7 +102,7 @@ func (s *TagService) AutoWould(ctx context.Context, tag int64, percent, limit in
 // percentage there is, the least sure first: the merge's own reading of each
 // file (merge.Automatic), so the count is what the rule then does. Files
 // hidden now are neither counted nor shown; the rule tags them all the same.
-func (k *Core) autoWould(ctx context.Context, tag c.TagID) ([]c.TagAssignment, error) {
+func (k *Core) autoWould(ctx context.Context, tag c.TagID, sure bool) ([]c.TagAssignment, error) {
 	files, err := k.Lib.AutoOpen(ctx, tag)
 	if err != nil {
 		return nil, err
@@ -112,7 +112,7 @@ func (k *Core) autoWould(ctx context.Context, tag c.TagID) ([]c.TagAssignment, e
 		return nil, err
 	}
 	files = slices.DeleteFunc(files, func(id c.FileID) bool { return hidden[id] })
-	rule, rules := []c.AutoRule{{Tag: tag, Percent: c.AutoMin, On: true}}, k.mergeRules()
+	rule, rules := []c.AutoRule{{Tag: tag, Percent: c.AutoMin, On: true, Sure: sure}}, k.mergeRules()
 	var out []c.TagAssignment
 	for part := range slices.Chunk(files, autoWouldChunk) {
 		if err := ctx.Err(); err != nil {

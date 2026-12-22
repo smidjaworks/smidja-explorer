@@ -22,10 +22,11 @@ type autoRuleRow struct {
 	TagID   int64 `bun:"tag_id,pk"`
 	Percent int   `bun:"percent"`
 	Active  bool  `bun:"active"`
+	Sure    bool  `bun:"sure"`
 }
 
 func (r autoRuleRow) rule() c.AutoRule {
-	return c.AutoRule{Tag: c.TagID(r.TagID), Percent: r.Percent, On: r.Active}
+	return c.AutoRule{Tag: c.TagID(r.TagID), Percent: r.Percent, On: r.Active, Sure: r.Sure}
 }
 
 type autoTaggedRow struct {
@@ -50,13 +51,13 @@ func (l *Library) PutAutoRule(ctx context.Context, r c.AutoRule) error {
 	if err := r.Valid(); err != nil {
 		return err
 	}
-	row := autoRuleRow{TagID: int64(r.Tag), Percent: r.Percent, Active: r.On}
+	row := autoRuleRow{TagID: int64(r.Tag), Percent: r.Percent, Active: r.On, Sure: r.Sure}
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "tags", int64(r.Tag)); err != nil {
 			return err
 		}
 		if _, err := tx.NewInsert().Model(&row).On("CONFLICT (tag_id) DO UPDATE").
-			Set("percent = EXCLUDED.percent").Set("active = EXCLUDED.active").Exec(ctx); err != nil || !r.On {
+			Set("percent = EXCLUDED.percent").Set("active = EXCLUDED.active").Set("sure = EXCLUDED.sure").Exec(ctx); err != nil || !r.On {
 			return err
 		}
 		files, err := touchedBy(ctx, tx, []c.TagID{r.Tag}, nil)

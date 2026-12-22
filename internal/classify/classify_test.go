@@ -125,7 +125,7 @@ func TestEvidenceModels(t *testing.T) {
 		}
 	}
 	trusts := Trusts("e")
-	if len(trusts) != 4 || trusts[0].Trust != PhraseTrust || trusts[1].Trust != ExampleTrust || trusts[3].Model != "linear:e" {
+	if len(trusts) != 6 || trusts[0].Trust != PhraseTrust || trusts[1].Trust != ExampleTrust || trusts[5].Model != "linear:e" {
 		t.Errorf("trusts %+v", trusts)
 	}
 }
@@ -143,8 +143,8 @@ func scoresOf(t *testing.T, e c.Evidence) c.TagScores {
 // in, a row per kind; a row left empty goes, an unchanged one stays.
 func TestUpdateRewritesOnlyTheScoredTags(t *testing.T) {
 	have := []c.Evidence{
-		row(5, "phrase:e", map[c.TagID]uint16{1: 400, 2: 350}),
-		row(5, "centroid:e", map[c.TagID]uint16{3: 700}),
+		row(5, "phrase:e", map[c.TagID]stored{1: {p: 400}, 2: {p: 350}}),
+		row(5, "centroid:e", map[c.TagID]stored{3: {p: 700}}),
 		{File: 5, Producer: c.ProducerTagger, Model: "pixai"},
 	}
 	hits := []Hit{{Tag: 2, Kind: c.RuleLinear, P: 0.8123}}
@@ -276,7 +276,7 @@ func TestAMediumsRuleFoldsInItsPhrase(t *testing.T) {
 		rule, _ := fit(scale, Examples{Phrases: [][]float32{randomUnit(rng, 16)}})
 		phrases = append(phrases, rule)
 	}
-	r := newRivalry(1, phrases)
+	r := newRivalry(1, Examples{Rivals: phrases})
 	ex := Examples{Positives: units(rng, 6, 16), Background: units(rng, 50, 16)}
 	weights, k := fitCentroid(ex, r)
 	alone := c.ClassifierRule{Weights: weights, CalibA: k.a, CalibB: k.b}

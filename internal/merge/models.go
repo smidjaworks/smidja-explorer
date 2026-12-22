@@ -113,10 +113,14 @@ func tagScores(e c.Evidence, m ModelTrust) []observation {
 	out := make([]observation, 0, len(ts.Tags))
 	for i, tag := range ts.Tags {
 		score := float64(ts.Scores[i]) / 1000
-		out = append(out, observation{
+		o := observation{
 			Piece: Piece{Producer: e.Producer, Model: e.Model, From: FromTag, P: m.Trust * score, Raw: score},
 			tag:   tag,
-		})
+		}
+		if len(ts.Least) == len(ts.Tags) {
+			o.Least = float64(ts.Least[i]) / 1000
+		}
+		out = append(out, o)
 	}
 	return out
 }

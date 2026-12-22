@@ -26,6 +26,8 @@ export const rules = signal<ReadonlyMap<number, api.AutoRule>>(new Map());
 /** What the rule of a tag would do now, and its runs; null until read. */
 export interface OfTag {
   tag: number;
+  /** Whether they are counted for a rule that asks both scores. */
+  sure: boolean;
   /** How many files it would tag from each percentage, the first from MIN; null while they are counted. */
   counts: readonly number[] | null;
   runs: readonly api.AutoRun[];
@@ -52,7 +54,8 @@ export const load = (): Promise<void> =>
   ruleReads.read(api.autoRules, (l) => (rules.value = new Map(l.map((r) => [r.tag, r]))), complain);
 
 /** The rule of a tag, stored or the one it starts from. */
-export const ruleOf = (tag: number): api.AutoRule => rules.value.get(tag) ?? { tag, percent: START, on: false };
+export const ruleOf = (tag: number): api.AutoRule =>
+  rules.value.get(tag) ?? { tag, percent: START, on: false, sure: false };
 
 /** The tags whose rule is on. */
 export const tagsOn = (): ReadonlySet<number> =>
@@ -65,23 +68,24 @@ export function percentOf(text: string): number | null {
 }
 
 /** How many files a rule of the tag would tag now from the percentage; null while they are counted. */
-export function countFrom(tag: number, percent: number): number | null {
+export function countFrom(tag: number, percent: number, sure: boolean): number | null {
   const now = ofTag.value;
-  return now?.tag === tag && now.counts ? (now.counts[percent - MIN] ?? 0) : null;
+  return now?.tag === tag && now.sure === sure && now.counts ? (now.counts[percent - MIN] ?? 0) : null;
 }
 
 /** The runs of a tag's rule with files left. */
 export const runsOf = (tag: number): readonly api.AutoRun[] => (ofTag.value?.tag === tag ? ofTag.value.runs : []);
 
-/** Reads what the tag's rule would do and has done, afresh for another tag; the numbers shown stay until the new ones come. */
-export async function loadTag(tag: number): Promise<void> {
-  if (ofTag.value?.tag !== tag) ofTag.value = { tag, counts: null, runs: [] };
+/** Reads what the tag's rule would do and has done, afresh for another tag or choice; the numbers shown stay until the new ones come. */
+export async function loadTag(tag: number, sure = ruleOf(tag).sure): Promise<void> {
+  if (ofTag.value?.tag !== tag || ofTag.value.sure !== sure)
+    ofTag.value = { tag, sure, counts: null, runs: runsOf(tag) };
   const put = (part: Partial<OfTag>): void => {
     if (ofTag.value?.tag === tag) ofTag.value = { ...ofTag.value, ...part };
   };
   await Promise.all([
     countReads.read(
-      () => api.autoWould(tag, MAX, 1),
+      () => api.autoWould(tag, MAX, sure, 1),
       (w) => put({ counts: w.counts }),
       complain,
     ),
@@ -111,11 +115,12 @@ async function save(rule: api.AutoRule): Promise<boolean> {
  */
 export async function change(rule: api.AutoRule, name: string): Promise<boolean> {
   const was = ruleOf(rule.tag);
-  if (rules.value.has(rule.tag) && was.on === rule.on && was.percent === rule.percent) return false;
+  if (rules.value.has(rule.tag) && was.on === rule.on && was.percent === rule.percent && was.sure === rule.sure)
+    return false;
   const mine = ++changes;
   if (!rule.on) return save(rule);
   let would: api.AutoWould | null = null;
-  if (!(await attempt(async () => (would = await api.autoWould(rule.tag, rule.percent, FEW))))) return false;
+  if (!(await attempt(async () => (would = await api.autoWould(rule.tag, rule.percent, rule.sure, FEW))))) return false;
   if (mine !== changes) return false;
   return askOrSave(rule, name, would);
 }
@@ -143,7 +148,7 @@ export async function showAll(view: { title: string; body: string }): Promise<vo
   const open = asking.value;
   if (!open) return;
   await attempt(async () => {
-    const { files } = await api.autoWould(open.rule.tag, open.rule.percent, MOST);
+    const { files } = await api.autoWould(open.rule.tag, open.rule.percent, open.rule.sure, MOST);
     batch(() => {
       asking.value = null;
       openGroupView(files, view);

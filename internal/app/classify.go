@@ -68,6 +68,7 @@ type ClassifierModel struct {
 	Embedder c.Embedder
 	Scale    classify.Scale
 	Ready    []models.ReadyRule // the rules ready made for the model
+	Trained  *classify.Trained  // the media's trained rule; nil for none
 }
 
 // classifierStores are the stores the classifier reads and writes: its
@@ -183,7 +184,12 @@ func (k *Classifier) pass(ctx context.Context) error {
 // from the first, when the rules were fitted for another embedding model
 // by another version of the fitting or with other ready-made rules.
 func (k *Classifier) checkFitted(ctx context.Context, m ClassifierModel) error {
-	model, want := m.Embedder.Info().ID, m.fitted()
+	model := m.Embedder.Info().ID
+	media, err := k.lib.Tags(ctx, c.TagMedium)
+	if err != nil {
+		return err
+	}
+	want := m.among(slices.Values(media)).fitted()
 	if same, err := storedVersionIs(ctx, k.lib, settingClassifyFitted, want); err != nil || same {
 		return err
 	}
@@ -331,6 +337,7 @@ func (k *Classifier) rules(ctx context.Context, model string, tags map[c.TagID]c
 func (k *Classifier) refit(ctx context.Context, m ClassifierModel, loaded *vectors.Loaded, tags map[c.TagID]c.Tag,
 	old map[c.TagID]c.ClassifierRule, tickets []c.ClassifierTicket,
 ) (map[c.TagID]c.ClassifierRule, map[c.TagID]bool, error) {
+	m = m.among(maps.Values(tags))
 	next, redone := maps.Clone(old), map[c.TagID]bool{}
 	for _, tk := range tickets {
 		tag, ok := tags[tk.Tag]
@@ -397,13 +404,14 @@ func (k *Classifier) fit(ctx context.Context, m ClassifierModel, loaded *vectors
 	}
 	ex := classify.Examples{Negatives: flatten(neg)}
 	ex.Positives = flatten(pos)
+	ex.Trained = m.trainedClass(tag)
 	switch {
 	case len(ex.Positives) >= classify.MinPositives:
 		ex.Background = background(loaded, pos, uint64(tag.ID))
-		if tag.Type == c.TagMedium {
+		if tag.Type == c.TagMedium && ex.Trained == nil {
 			ex.Rivals, err = k.mediaPhrases(ctx, m, loaded.Model, tags)
 		}
-	default:
+	case ex.Trained == nil:
 		var words []classify.Examples
 		if words, err = m.wordExamples(ctx, []c.Tag{tag}); err == nil {
 			ex.Phrases, ex.Ready = words[0].Phrases, words[0].Ready

@@ -1042,7 +1042,7 @@ function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
     imagesFound: vi.fn(async (): Promise<number[]> => []),
     /** No rule, and nothing it would tag; a test gives its own with mockResolvedValue. */
     autoRules: vi.fn(async (): Promise<AutoRule[]> => []),
-    autoWould: vi.fn(async (_tag: number, _percent: number, _limit: number): Promise<AutoWould> => ({
+    autoWould: vi.fn(async (_tag: number, _percent: number, _sure: boolean, _limit: number): Promise<AutoWould> => ({
       counts: Array.from({ length: 50 }, () => 0),
       files: [],
       scores: [],

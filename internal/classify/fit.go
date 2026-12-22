@@ -21,6 +21,9 @@ type Examples struct {
 	Phrases [][]float32
 	// Ready is the rule ready made for the tag; nil for none.
 	Ready *Ready
+	// Trained is a medium's part of the model's trained rule, which then
+	// stands in for its phrase and for its rivals; nil for none.
+	Trained *TrainedClass
 	// Rivals are, for a medium, the phrase rules of the media (its own
 	// among them when it has a description): an example rule is calibrated
 	// in their softmax (ADR 0047 §8). nil for another tag.

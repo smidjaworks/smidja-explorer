@@ -43,6 +43,9 @@ type Piece struct {
 	P        float64
 	// Raw is a model's own score before its trust; 0 for other producers.
 	Raw float64
+	// Least is, of a trained rule's, the lesser score of its two ways (ADR
+	// 0085); 0 for any other.
+	Least float64
 	// Stated is the kind its source stated, empty for a bare name (ADR
 	// 0049 §5).
 	Stated c.TagType

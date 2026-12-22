@@ -5,7 +5,7 @@ chapter: Tags and review
 lead: The tag manager lists every tag you have. Use it to rename and merge tags, give them other names, describe them, and tidy up names that look alike.
 version: 0.1.0
 minutes: 6
-screens: [boards 38, 49, 74, 111, 230, 231, 262]
+screens: [boards 38, 49, 74, 111, 230, 231, 262, 263]
 ---
 
 # Keeping your tags in order
@@ -64,6 +64,13 @@ If the image model is good at telling a tag, it can put it on without asking you
 1. Choose the tag and find **Put on by itself** in its panel.
 2. In **From (%)**, set how sure the image model has to be, from 50 to 99. A lower number finds more files and is wrong more often. The panel shows how many files it would tag now.
 3. Turn the switch on. The app shows the files it's least sure of, because that's where the mistakes are. Press **Show them all** to look through them first, or **Tag 120 files** to go ahead.
+
+The app can already tell **photo** and **illustration** apart with the larger SigLIP 2 model, without examples from you. These two tags have one more choice, **How to decide**:
+
+- **Balanced** makes two scores into one and finds the most files.
+- **Extra sure** also asks each of the two scores to be at least 80%. It finds fewer files and is wrong less often.
+
+Sketches count as illustrations, and a very realistic picture made by AI can still pass for a photo. Once you've confirmed five files, the app learns from yours too and the choice goes away. If you describe a medium in your own words, all of them are told by their descriptions instead.
 
 New files then get the tag as they're read. **What it has done** lists each time it tagged files, and **Take back** takes that whole lot off again. Tags you confirmed yourself stay, and a tag you've rejected is never put back.
 

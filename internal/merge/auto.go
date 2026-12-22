@@ -33,25 +33,33 @@ func Automatic(in c.MergeInput, v *Vocabulary, r Rules, rules []c.AutoRule) []c.
 }
 
 // passing are the tags whose rule is on and whose best probability by the
-// classifier reaches it, with that probability.
+// classifier reaches it, with that probability; of a rule that is Sure, each
+// way of a trained rule has to reach AutoSureLeast too.
 func passing(evidence []c.Evidence, r Rules, rules []c.AutoRule) map[c.TagID]float64 {
 	if !slices.ContainsFunc(rules, func(a c.AutoRule) bool { return a.On }) {
 		return nil
 	}
-	best := map[c.TagID]float64{}
+	best := map[c.TagID]observation{}
 	for _, e := range evidence {
 		if e.Producer != c.ProducerClassifier {
 			continue
 		}
 		for _, o := range modelTags(e, r) {
-			best[o.tag] = max(best[o.tag], o.Raw)
+			if o.Raw > best[o.tag].Raw {
+				best[o.tag] = o
+			}
 		}
 	}
 	out := map[c.TagID]float64{}
 	for _, a := range rules {
-		if p, ok := best[a.Tag]; ok && a.On && p >= float64(a.Percent)/100 {
-			out[a.Tag] = p
+		o, ok := best[a.Tag]
+		if !ok || !a.On || o.Raw < float64(a.Percent)/100 {
+			continue
 		}
+		if a.Sure && o.Least > 0 && o.Least < c.AutoSureLeast/100. {
+			continue
+		}
+		out[a.Tag] = o.Raw
 	}
 	return out
 }
