@@ -6,7 +6,7 @@ lead: Zkopírujte složku s obrázky do složky knihovny a označte každý soub
 version: 0.1.0
 minutes: 4
 screens: [boards 63, 90, 116, 219]
-translatedFrom: c71ebb69dde807f03ebc9411448d28661098abf3319038af5e2157e8181e0444
+translatedFrom: 631210e2ea3e4287aee88db8b64ad0928b3e24c8676815f2fa6a430d6e34e5ab
 ---
 
 # Import složky se štítky
@@ -35,7 +35,7 @@ Aplikace nejdřív přečte každý soubor, aby našla ty, které už knihovna m
 
 Soubor se stejným obsahem jako soubor, který už v knihovně je, se přeskočí, protože první dialog má nastaveno **Přeskočit je**. Chcete-li seznam vidět dřív, než se cokoli zkopíruje, zvolte tam **Zeptat se** a pak vyberte **Přeskočit je** nebo **Importovat je také**. Kopie, které přesto naimportujete, se objeví na kartě **Duplikáty**.
 
-Poslední dialog vše shrne: kolik souborů se našlo, kolik se přeskočí a zkopíruje, štítky a volné místo. Import spustíte tlačítkem, například **Importovat 120 souborů**. Každý soubor dostane své štítky hned, jak dorazí, a ukazatel ve stavovém řádku ukazuje, jak daleko import je. Mezitím můžete pracovat dál.
+Poslední dialog vše shrne: kolik souborů se našlo, kolik se přeskočí a zkopíruje, štítky a volné místo. Import spustíte tlačítkem, například **Importovat 120 souborů**. Každý soubor dostane své štítky hned, jak dorazí, a ukazatel práce vedle **Nástroje** ukazuje, jak daleko import je. Mezitím můžete pracovat dál.
 
 > **Note**
 > Soubory se kopírují, nikdy nepřesouvají. Podsložky se zkopírují s nimi, takže `Characters\Mira` vznikne uvnitř složky, do které importujete.

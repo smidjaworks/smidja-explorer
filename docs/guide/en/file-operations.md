@@ -5,7 +5,7 @@ chapter: Browsing
 lead: Copy and move files and folders with the keys or by dragging, and decide what happens when a name is already taken. Rename files, gather files up from subfolders, and bring files in from Explorer.
 version: 0.1.0
 minutes: 5
-screens: [boards 15, 23, 55, 104]
+screens: [boards 15, 23, 55, 104, 169, 257]
 ---
 
 # Copying, moving and renaming
@@ -18,9 +18,11 @@ The app copies, moves and renames files the way Explorer does, and files in your
 2. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy them, or <kbd>Ctrl</kbd>+<kbd>X</kbd> to move them. Cut items stay dimmed until you paste them. Press <kbd>Esc</kbd> to cancel the cut.
 3. Open the folder you want them in and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. To paste into a folder without opening it, right-click it and choose **Paste into this folder**.
 
+Or press **Copy to…** or **Move to…** in the bar at the bottom and choose the folder.
+
 You can also drag the selection onto a folder, either among the files or in the sidebar. Dragging moves the files; hold <kbd>Ctrl</kbd> to copy them instead. The label next to the pointer tells you which it will do, and where.
 
-While a copy or move is running, a window shows its progress. **Stop** stops it and keeps whatever has already been copied or moved. **Hide** tucks the window away as a small pill at the bottom, and the pill's **Show** brings it back. If some files couldn't be copied or moved, the app lists them with the reason, and you can choose **Show them**, **Try these again** or **Copy the list**.
+While a copy or move is running, a window shows its progress. **Stop** stops it and keeps whatever has already been copied or moved. **Hide** tucks the window away as a small pill at the top, next to **Tools**, and the pill's **Show** brings it back. If some files couldn't be copied or moved, the app lists them with the reason, and you can choose **Show them**, **Try these again** or **Copy the list**.
 
 > **Note**
 > Cut, copy and paste use the Windows clipboard, just as Explorer does. Files you copy or cut here can be pasted in Explorer, and files copied or cut in Explorer can be pasted here with <kbd>Ctrl</kbd>+<kbd>V</kbd>. A toast tells you how many items were copied. If the clipboard holds no files, <kbd>Ctrl</kbd>+<kbd>V</kbd> searches with the picture on it, or tells you there's nothing to paste. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> copies the paths of the selected items as text.

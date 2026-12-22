@@ -6,7 +6,7 @@ lead: Aplikace zjistí, odkud který obrázek v knihovně pochází, tedy web, p
 version: 0.1.0
 minutes: 3
 screens: [boards 36, 52]
-translatedFrom: 261f3fcd53305ec55d5d93ef315fa9c8371b2c527c7e641cecd2572efd5c69a9
+translatedFrom: 453920107d10759af42884c3b87a5c7749ad1e377eaa3f6c93b1c07feaa31118
 ---
 
 # Zdroje, weby a dávky
@@ -35,7 +35,7 @@ Když je otevřená složka knihovny, uvádí postranní panel **Weby** a u kaž
 
 ## Dávky a jejich popisky
 
-Soubory, které přijdou do složky knihovny krátce po sobě, z jednoho stahování nebo jednoho kopírování, tvoří dávku. Pauza 10 minut nebo delší začne novou. **Dávky** v postranním panelu uvádějí ty nejnovější. **Všechny dávky** otevře kartu **Dávky** se všemi, kterou zúžíte podle **Web** a **Kdy**.
+Soubory, které přijdou do složky knihovny krátce po sobě, z jednoho stahování nebo jednoho kopírování, tvoří dávku. Pauza delší než 10 minut začne novou. **Dávky** v postranním panelu uvádějí ty nejnovější. **Všechny dávky** otevře kartu **Dávky** se všemi, kterou zúžíte podle **Web** a **Kdy**.
 
 Chcete-li dávce dát název, který poznáte:
 

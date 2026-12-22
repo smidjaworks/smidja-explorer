@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The index of the canvas, 2026-12-05: every page, its flows in order, each board's number and title. Kept in step with canvas.json -->
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -37,7 +37,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3900}}'>
 class Component extends DCLogic {
 renderVals() {
 const cols = '40px minmax(0, 1fr)';
@@ -45,7 +45,7 @@ const pages = [
  {
   "title": "Browse",
   "lead": "Folders and the browser, the sidebar and tabs, views and collections, file operations, drag and drop, undo, keys, selecting several, and NSFW files (boards 232 and 233, agreed and built 2026-12-12).",
-  "note": "37",
+  "note": "41",
   "flows": [
    {
     "name": "Folders in the browser",
@@ -124,7 +124,7 @@ const pages = [
         "mono": true,
         "align": "end"
        },
-       "Spacing: Compact clearly denser through the density tokens, Comfortable as today"
+       "Spacing in the grids: Compact clearly denser in the picture grids only, through the grid spacing tokens"
       ]
      },
      {
@@ -171,17 +171,17 @@ const pages = [
        "Videos in the grid: the length, the preview on hover, Video under Medium"
       ]
      },
-      {
-       "key": "UiFileGroups",
-       "cells": [
-        {
-         "text": "257",
-         "mono": true,
-         "align": "end"
-        },
-        "File groups: several files shown and handled as one (proposed 2026-12-16)"
-       ]
-      }
+     {
+      "key": "UiFileGroups",
+      "cells": [
+       {
+        "text": "257",
+        "mono": true,
+        "align": "end"
+       },
+       "File groups: several files shown and handled as one"
+      ]
+     }
     ]
    },
    {
@@ -538,7 +538,7 @@ const pages = [
  {
   "title": "Viewer",
   "lead": "The viewer, its panel part by part, and sequences.",
-  "note": "14",
+  "note": "17",
   "flows": [
    {
     "name": "The viewer",
@@ -588,38 +588,27 @@ const pages = [
       ]
      },
      {
-      "key": "UiVideoViewer",
+      "key": "UiVideoPlayer",
       "cells": [
        {
-        "text": "254",
+        "text": "256",
         "mono": true,
         "align": "end"
        },
-       "A video in the viewer, until the app plays it"
+       "The viewer plays videos"
       ]
      },
-      {
-       "key": "UiVideoPlayer",
-       "cells": [
-        {
-         "text": "256",
-         "mono": true,
-         "align": "end"
-        },
-        "The viewer plays videos (proposed 2026-12-16)"
-       ]
-      },
-      {
-       "key": "UiVideoSubtitles",
-       "cells": [
-        {
-         "text": "258",
-         "mono": true,
-         "align": "end"
-        },
-        "A group in the viewer, and a film's subtitles (proposed 2026-12-16)"
-       ]
-      }
+     {
+      "key": "UiVideoSubtitles",
+      "cells": [
+       {
+        "text": "258",
+        "mono": true,
+        "align": "end"
+       },
+       "A group in the viewer, and a film's subtitles"
+      ]
+     }
     ]
    },
    {
@@ -763,7 +752,7 @@ const pages = [
  {
   "title": "Search",
   "lead": "Words, a person and a picture's size, find similar, an outside image, a sentence and meaning, colour, the descriptions (board 239, agreed and built 2026-12-12) and their groups (board 241).",
-  "note": "19",
+  "note": "20",
   "flows": [
    {
     "name": "Search by words",
@@ -1020,7 +1009,7 @@ const pages = [
  {
   "title": "Tags and review",
   "lead": "Review, the tags of a view, tags by hand, the tag manager (laid out again on boards 242 and 243, agreed by recommendation and built 2026-12-13; three columns in a very wide window, board 243 frame 7, 2026-12-14; still too narrow a list on a large display: four directions on the page Tag manager widths, D chosen and built 2026-12-14, board 248, which supersedes the widths of 242 and 243), a picture for a tag (boards 230 and 231, agreed and built 2026-12-12), the taggers.",
-  "note": "32",
+  "note": "36",
   "flows": [
    {
     "name": "Review",
@@ -1482,7 +1471,7 @@ const pages = [
         "mono": true,
         "align": "end"
        },
-       "A: the list grows, the tag at a reading width"
+       "Tag manager widths A: the list grows, the tag at a reading width"
       ]
      },
      {
@@ -1493,7 +1482,7 @@ const pages = [
         "mono": true,
         "align": "end"
        },
-       "B: list and tag share the width"
+       "Tag manager widths B: list and tag share the width"
       ]
      },
      {
@@ -1504,7 +1493,7 @@ const pages = [
         "mono": true,
         "align": "end"
        },
-       "C: the table first, the tag docked beside it"
+       "Tag manager widths C: the table first, the tag docked beside it"
       ]
      },
      {
@@ -1515,7 +1504,7 @@ const pages = [
         "mono": true,
         "align": "end"
        },
-       "D: list, tag and the tag's files (chosen and built)"
+       "Tag manager widths D: list, tag and the tag's files (chosen)"
       ]
      }
     ]
@@ -1525,7 +1514,7 @@ const pages = [
  {
   "title": "Library and sources",
   "lead": "Where files came from, import and export (board 43, agreed and built 2026-12-12), an import that tags the files already in the library folder (board 219, built 2026-12-11), metadata files beside the pictures.",
-  "note": "9",
+  "note": "10",
   "flows": [
    {
     "name": "Sources",
@@ -1657,7 +1646,7 @@ const pages = [
  {
   "title": "Duplicates and look-alikes",
   "lead": "Exact and near copies, pictures that look alike, and the sequences suggested.",
-  "note": "11",
+  "note": "12",
   "flows": [
    {
     "name": "Duplicates",
@@ -2052,7 +2041,7 @@ const pages = [
  {
   "title": "Settings",
   "lead": "Every lasting choice, the assistants, NSFW files shown or hidden (board 234, agreed and built 2026-12-12), the language and copies of the library (board 122, agreed and built 2026-12-12), the file log's setting and storage.",
-  "note": "16",
+  "note": "17",
   "flows": [
    {
     "name": "Settings",
@@ -2270,7 +2259,7 @@ const pages = [
  },
  {
   "title": "Extensions",
-  "lead": "The owner's own tools: managing them as files, their places in the app, and the marketplace (ADR 0072, 0076; board 249, the files an extension draws, is agreed and built (2026-12-15); boards 206 to 211 built, drawn as built on 2026-12-11: the README, What was checked and the release notes, a failed or paused download on its row, Browse's narrow rows, a card's Revoked, Below and Needs states and a file below the least level reviewed with Install off included; not built yet: the 10.5 live check). Boards 223 to 229: the Extensions redesign, two directions, A, a tab of its own, chosen and built; B, inside Settings, not chosen. Boards 189 (the list in Settings) and 194 (developer mode, not built) are on Earlier versions; 197's chart and image map blocks are built (2026-12-13); 199, the canvas block with its frame and bridge, is built (2026-12-13; a look at it in the built app waits); 205's Chooser for an extension's folder and file fields is built (2026-12-13; its Clear for an optional field waits for the design system). Board 191, an extension's page, is on Earlier versions: the installed page follows board 226's frame 3 (agreed 2026-12-13).",
+  "lead": "The owner's own tools: managing them as files, their places in the app, and the marketplace (ADR 0072, 0076; board 249, the files an extension draws, is agreed and built (2026-12-15); boards 206 to 211 built, drawn as built on 2026-12-11: the README, What was checked and the release notes, a failed or paused download on its row, Discover's narrow rows, a card's Revoked, Below and Needs states and a file below the least level reviewed with Install off included; their live check, livecheck:market, is built). Boards 223 to 229: the Extensions redesign, two directions, A, a tab of its own, chosen and built; B, inside Settings, not chosen. Boards 189 (the list in Settings) and 194 (developer mode, not built) are on Earlier versions; 197's chart and image map blocks are built (2026-12-13); 199, the canvas block with its frame and bridge, is built (2026-12-13; a look at it in the built app waits, and a component's own files do not load there yet, docs/plan.md); 205's Chooser for an extension's folder and file fields is built (2026-12-13; its Clear for an optional field 2026-12-14). Board 191, an extension's page, is on Earlier versions: the installed page follows board 226's frame 3 (agreed 2026-12-13).",
   "note": "25",
   "flows": [
    {
@@ -2476,7 +2465,7 @@ const pages = [
     ]
    },
    {
-    "name": "The Extensions redesign: A chosen and built, B not chosen",
+    "name": "The Extensions redesign: A built, B not chosen",
     "rows": [
      {
       "key": "UiExtRedesign",
@@ -2486,7 +2475,7 @@ const pages = [
         "mono": true,
         "align": "end"
        },
-       "The Extensions redesign: two directions and the recommendation (A built)"
+       "The Extensions redesign: two directions and the recommendation"
       ]
      },
      {
@@ -2568,7 +2557,7 @@ const pages = [
         "mono": true,
         "align": "end"
        },
-       "Files an extension draws: its page, the Queue, the viewer (proposed)"
+       "Files an extension draws: its page, the Queue, the viewer"
       ]
      }
     ]
@@ -2578,7 +2567,7 @@ const pages = [
  {
   "title": "App",
   "lead": "Start-up, states, banners, the status bar and the tray, the file log tab, about, installing and updating.",
-  "note": "14",
+  "note": "15",
   "flows": [
    {
     "name": "Starting",
@@ -2978,7 +2967,7 @@ const pages = [
         "mono": true,
         "align": "end"
        },
-       "The site: where the app runs, and what Linux still needs (2026-12-16, to agree)"
+       "The site: where the app runs, and what Linux still needs"
       ]
      }
     ]
@@ -3207,94 +3196,8 @@ const pages = [
  {
   "title": "Earlier versions",
   "lead": "Boards a later board replaced; kept for their history, not to build from.",
-  "note": "15",
+  "note": "16",
   "flows": [
-   {
-    "name": "An extension's page, now board 226",
-    "rows": [
-     {
-      "key": "UiExtensionPage",
-      "cells": [
-       {
-        "text": "191",
-        "mono": true,
-        "align": "end"
-       },
-       "An extension's page: overview, permissions, activity, results, version"
-      ]
-     }
-    ]
-   },
-   {
-    "name": "Extensions in Settings and developer mode, now boards 224 and 227",
-    "rows": [
-     {
-      "key": "UiExtensions",
-      "cells": [
-       {
-        "text": "189",
-        "mono": true,
-        "align": "end"
-       },
-       "Extensions in Settings: the list, Add, the switch for all"
-      ]
-     },
-     {
-      "key": "UiExtensionDeveloper",
-      "cells": [
-       {
-        "text": "194",
-        "mono": true,
-        "align": "end"
-       },
-       "Developer mode: a folder, reload, the log and Check"
-      ]
-     }
-    ]
-   },
-   {
-    "name": "The site's story of the features, now board 240",
-    "rows": [
-     {
-      "key": "UiSiteStoryLens",
-      "cells": [
-       {
-        "text": "203",
-        "mono": true,
-        "align": "end"
-       },
-       "The site v3: the story uses its scroll, the frame moving in on each point"
-      ]
-     }
-    ]
-   },
-   {
-    "name": "The site's home page and screenshots, now boards 185 and 188",
-    "rows": [
-     {
-      "key": "UiSiteHome",
-      "cells": [
-       {
-        "text": "143",
-        "mono": true,
-        "align": "end"
-       },
-       "The site: home page"
-      ]
-     },
-     {
-      "key": "UiSiteScreenshots",
-      "cells": [
-       {
-        "text": "164",
-        "mono": true,
-        "align": "end"
-       },
-       "The site: screenshots"
-      ]
-     }
-    ]
-   },
    {
     "name": "Queue, now boards 61, 94, 95",
     "rows": [
@@ -3425,6 +3328,108 @@ const pages = [
         "align": "end"
        },
        "Faces: every face found, by person, and the faces no one is named for in groups"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "The site's home page and screenshots, now boards 185 and 188",
+    "rows": [
+     {
+      "key": "UiSiteHome",
+      "cells": [
+       {
+        "text": "143",
+        "mono": true,
+        "align": "end"
+       },
+       "The site: home page"
+      ]
+     },
+     {
+      "key": "UiSiteScreenshots",
+      "cells": [
+       {
+        "text": "164",
+        "mono": true,
+        "align": "end"
+       },
+       "The site: screenshots"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "The site's story of the features, now board 240",
+    "rows": [
+     {
+      "key": "UiSiteStoryLens",
+      "cells": [
+       {
+        "text": "203",
+        "mono": true,
+        "align": "end"
+       },
+       "The site v3: the story uses its scroll, the frame moving in on each point"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "An extension's page, now board 226",
+    "rows": [
+     {
+      "key": "UiExtensionPage",
+      "cells": [
+       {
+        "text": "191",
+        "mono": true,
+        "align": "end"
+       },
+       "An extension's page: overview, permissions, activity, results, version"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Extensions in Settings and developer mode, now boards 224 and 227",
+    "rows": [
+     {
+      "key": "UiExtensions",
+      "cells": [
+       {
+        "text": "189",
+        "mono": true,
+        "align": "end"
+       },
+       "Extensions in Settings: the list, Add, the switch for all"
+      ]
+     },
+     {
+      "key": "UiExtensionDeveloper",
+      "cells": [
+       {
+        "text": "194",
+        "mono": true,
+        "align": "end"
+       },
+       "Developer mode: a folder, reload, the log and Check"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "A video in the viewer, now board 256",
+    "rows": [
+     {
+      "key": "UiVideoViewer",
+      "cells": [
+       {
+        "text": "254",
+        "mono": true,
+        "align": "end"
+       },
+       "A video in the viewer before the app played it (now 256)"
       ]
      }
     ]

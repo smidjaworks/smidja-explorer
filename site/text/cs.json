@@ -42,7 +42,7 @@
     "cards": [
       { "title": "Zvládne velké knihovny", "lead": "Posouvání zůstává plynulé, ať je složka jakkoli velká, a indexování běží na pozadí, zatímco pracujete." },
       { "title": "Lokálně a soukromě", "lead": "Nepotřebujete účet a nic se nikam nenahrává. Modely, které navrhují štítky a píší popisy, běží na vaší grafické kartě." },
-      { "title": "Vaše složky zůstanou, jak jsou", "lead": "Pracuje se složkami, které už máte. Každou změnu můžete vrátit a smazané soubory jdou do koše." }
+      { "title": "Vaše složky zůstanou, jak jsou", "lead": "Pracuje se složkami, které už máte. Téměř každou změnu můžete vrátit a smazané soubory jdou do koše." }
     ],
     "features": [
       {
@@ -220,7 +220,7 @@
       "untried": "Zatím nevyzkoušeno",
       "no": "Nebude",
       "linuxTitle": "Co ještě potřebuje Linux",
-      "linuxLead": "V plánu, zatím nezačato. Pro Linux zatím není co stáhnout.",
+      "linuxLead": "V plánu; hotové jsou jen malé části. Pro Linux zatím není co stáhnout.",
       "part": "Část aplikace",
       "onLinux": "Na Linuxu",
       "why": "Proč",

@@ -6,7 +6,7 @@ lead: Aplikace umí procházet jakoukoli složku, ale štítky a hledání mají
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 2, 19, 160]
-translatedFrom: 33f51904425b855a2d9fd2d55645ec95da119d31bbcc1091ceecf56bb5c404b3
+translatedFrom: 084c9b833be743418405bc39c12921f182ffe8c6be2b0ec2e0c608719db1f82b
 ---
 
 # Složky knihovny a ostatní složky
@@ -20,7 +20,7 @@ Složka mimo knihovnu vám to řekne nahoře: **Tato složka není v knihovně. 
 Ve složce knihovny navíc aplikace:
 
 - uchovává štítky, poznámky a odpovědi každého souboru, i když soubor v aplikaci přesunete nebo přejmenujete;
-- najde soubor podle názvu, štítků a textu, a jakmile nainstalujete modely, i podle významu nebo barvy;
+- najde soubor podle názvu, štítků, textu a barev, a jakmile nainstalujete modely, i podle významu;
 - složku sleduje, takže soubor, který přidáte nebo změníte v Průzkumníku, se ukáže sám od sebe.
 
 ## Přidejte složku knihovny
@@ -32,7 +32,7 @@ Můžete také složku otevřít a nahoře stisknout **Přidat do knihovny**. Ne
 
 ![Nastavení › Složky: složky knihovny s počtem souborů v každé a vyloučené složky.](../img/cs/library-folders.png)
 
-Složka uvnitř datové složky aplikace nebo složky modelů nemůže být složkou knihovny. Když to zkusíte, aplikace vám to řekne a nic nepřidá.
+Složka knihovny musí být na jednotce uvnitř tohoto počítače. Složku na síťové jednotce nebo na vyměnitelné, třeba na USB disku, můžete procházet, ale ne přidat, a stejně tak složku uvnitř datové složky aplikace nebo složky modelů. Když to zkusíte, aplikace vám řekne proč a nic nepřidá.
 
 ## Vylučte složky
 
@@ -40,6 +40,7 @@ Některé složky uvnitř složky knihovny do ní nepatří, třeba složka expo
 
 1. Klikněte na složku ve stromu v postranním panelu pravým tlačítkem.
 2. Zvolte **Vyloučit z knihovny…**.
+3. Přečtěte si dotaz a stiskněte **Vyloučit**.
 
 Složka se už neoznačuje štítky ani neprohledává, ale procházet ji jako náhledy můžete dál. **Nastavení** › **Složky** ukazuje všechny vyloučené složky pod **Vyloučeno z knihovny** a **Znovu zahrnout** složku vrátí. Tamtéž **Přidat název nebo vzor** vyloučí každou složku nebo soubor s tímto názvem kdekoli v knihovně, třeba `*.tmp`. Hvězdička zastupuje libovolný text.
 
@@ -49,9 +50,10 @@ Složka se už neoznačuje štítky ani neprohledává, ale procházet ji jako n
 ## Odeberte složku knihovny
 
 1. Klikněte na složku knihovny v postranním panelu pravým tlačítkem.
-2. Zvolte **Odebrat z knihovny**.
+2. Zvolte **Odebrat z knihovny…**.
+3. Přečtěte si dotaz a stiskněte **Odebrat z knihovny**.
 
-Na disku se nic nezmění a soubory zůstanou, kde jsou. Ze složky se stane obyčejná složka, kterou můžete dál procházet. Její štítky a poznámky zůstávají. Vše ostatní, třeba náhledy, se uchová 30 dní pro případ, že složku přidáte zpět. Stejnou volbu **Odebrat z knihovny** najdete i v **Nastavení** › **Složky**.
+Na disku se nic nezmění a soubory zůstanou, kde jsou. Ze složky se stane obyčejná složka, kterou můžete dál procházet. Její štítky a poznámky zůstávají. Vše ostatní, třeba náhledy, se uchová 30 dní pro případ, že složku přidáte zpět. Stejnou volbu **Odebrat z knihovny…** najdete i v **Nastavení** › **Složky**.
 
 ## Datová složka a složka modelů zůstávají stranou
 

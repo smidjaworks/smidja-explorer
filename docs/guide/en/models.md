@@ -45,7 +45,7 @@ On a computer without internet access, use **Where the files come from** on the 
 
 ## What works without an NVIDIA card
 
-Without an NVIDIA graphics card, **Models** says **Model features are off.** Browsing, search, tagging by hand and duplicates work as usual. Tagging suggestions, find similar, look-alike groups, descriptions and faces wait.
+Without an NVIDIA graphics card, **Models** says **Model features are off.** Browsing, search, tagging by hand and duplicates work as usual. Find similar still goes by layout, and descriptions work through your own model server, described below. Tag suggestions from the pictures, find similar and search by what they show, look-alike groups and faces wait.
 
 If you have the card but it or its driver is too old, the page says which one and what it needs. After you update the driver, press **Check again**.
 

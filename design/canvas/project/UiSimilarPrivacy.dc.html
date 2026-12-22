@@ -15,9 +15,9 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Find similar (phase 4): a tab of results</span>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Find similar (phase 4): a tab of results</span>
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Similar to aemeath_fullbody_03.jpg" aria-label="Open tabs"></x-import>
-<div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#6b7f93" state="selected" style="flex: 0 0 54px"></x-import>
+<div style="display: flex; align-items: center; gap: 12px"><div style="flex: 0 0 54px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#6b7f93" state="selected" style="display: block"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Similar to aemeath_fullbody_03.jpg" count="200 files" style="flex: 1; display: block">Most alike first, by the image similarity model. The file itself is left out.</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Picker" label="In" value="The whole library"></x-import></div>
 <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px"><sc-for list="{{results}}" as="t" hint-placeholder-count="18"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" badge="{{t.badge}}" style="display: block"></x-import></sc-for></div>
@@ -80,7 +80,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
 class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Similar to aemeath_fullbody_03.jpg'];

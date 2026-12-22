@@ -57,7 +57,7 @@ const (
 // ContentProducers are the producers whose evidence is read from the
 // file's bytes: the embedded metadata and every model that looks at the
 // image. When the bytes change their evidence is stale and is dropped
-// (ADR 0012, amended 2026-11-24). Evidence from beside the file stays: the
+// (ADR 0012). Evidence from beside the file stays: the
 // owner's, sidecar files, the name, the recorded origin, a source post.
 var ContentProducers = []string{
 	ProducerMetadata, ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher,

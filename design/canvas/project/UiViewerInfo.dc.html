@@ -47,7 +47,7 @@ body{margin:0}
 <div style="position: absolute; left: 41%; right: 41%; bottom: 57%; aspect-ratio: 1; border-radius: 50%; background: #c9d4de"></div></div>
 <x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next image"></x-import></div>
 <div style="display: flex; gap: 6px; padding: 10px; border-radius: 10px; background: var(--panel); overflow: hidden"><sc-for list="{{strip}}" as="t" hint-placeholder-count="16">
-<x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="flex: 0 0 {{t.w}}"></x-import>
+<div style="flex: 0 0 {{t.w}}"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="display: block"></x-import></div>
 </sc-for></div></div>
 <div style="flex: 1 1 360px; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="File" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}" style="display: block"></x-import>

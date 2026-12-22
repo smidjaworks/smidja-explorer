@@ -43,7 +43,7 @@ You can restore a file from the Windows recycle bin yourself, too. The app remem
 ## What the app never does
 
 - It never deletes a file permanently, and it never empties the recycle bin.
-- It never deletes a folder. **Remove from library** only stops the app tagging and searching that folder; the folder and its files stay on disk.
+- It never deletes a folder. **Remove from library…** only stops the app tagging and searching that folder; the folder and its files stay on disk.
 - Removing missing files from the library only clears what the app stored about them. Nothing on disk is touched.
 
 Every file sent to the recycle bin, and every file put back, is recorded in the [file log](file-log.md).

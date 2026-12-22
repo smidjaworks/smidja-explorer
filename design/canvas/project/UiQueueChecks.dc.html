@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2220px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- Phase 5: the resolve and match jobs in the Queue (board 61's cards, board 85's model), and ADR 0036's whole-library switch in Settings › Background work -->
 <div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer; built 2026-12-03 (describetasks.go, LibraryChecks.tsx, linesText.ts)" style="display: flex">Agreed</x-import></div>
@@ -45,8 +45,8 @@ body{margin:0}
 
 <!-- Settings › Background work -->
 <div style="display: flex; gap: 8px">
-<div style="flex: 0 0 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
-<sc-for list="{{side}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" style="display: block"></x-import></sc-for>
+<div style="flex: 0 0 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{side}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" style="display: block"></x-import></sc-for></div></sc-for>
 </div>
 <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 20px 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Background work" style="display: block">The library&#x27;s work is done in the background: thumbnails, tags, descriptions, colours and the rest. It waits while you are busy with something else; what is on screen is always made at once.</x-import>
@@ -104,7 +104,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2220}}'>
 class Component extends DCLogic {
 renderVals() {
 const RN = { label: 'Run now' };
@@ -134,7 +134,12 @@ const states = [
   card('New names', 'held', held, { detail: Q, reason: 'since 20:14', count: '1,204 of 3,310', value: 1204, max: 3310, actions: [RN], note: 'Held and paused with the description model: the models\' one pause, Run now asks first.' }),
   card('New names', 'idle', 'Up to date', { detail: Q, count: 'Last finished 19:40', note: 'Every new name asked about once, by this model; a name it maps nowhere stays a new name in Review.' }),
 ];
-const side = ['Folders', 'Files', 'Tags', 'Data and thumbnails', 'Storage', 'Models', 'Background work', 'Appearance', 'Keyboard', 'About and diagnostics'].map((label) => ({ label, current: label === 'Background work' }));
+const side = [
+  { title: 'Library', rows: [{ label: 'Folders', current: false }, { label: 'Files', current: false }, { label: 'Tags', current: false }, { label: 'Browsing', current: false }, { label: 'Sidebar', current: false }, { label: 'Viewer', current: false }] },
+  { title: 'Models and work', rows: [{ label: 'Models', current: false }, { label: 'Background work', current: true }] },
+  { title: 'Data', rows: [{ label: 'Backup and transfer', current: false }, { label: 'Thumbnails', current: false }, { label: 'Storage', current: false }] },
+  { title: 'App', rows: [{ label: 'Window and tray', current: false }, { label: 'Appearance', current: false }, { label: 'Language', current: false }, { label: 'Privacy', current: false }, { label: 'Assistants (MCP)', current: false }, { label: 'Extensions', current: false }, { label: 'Keyboard', current: false }, { label: 'Updates', current: false }, { label: 'About and diagnostics', current: false }] },
+];
 const switchStates = [
   { on: false, disabled: true, text: 'Needs a description model.', action: 'Open Models' },
   { on: false, disabled: true, text: 'No tag has a description yet. A described tag is checked against its description.', action: 'Manage tags' },
@@ -164,10 +169,10 @@ const rules = [
 ];
 const goSide = [
   { n: '1', text: 'Built: the jobs resolve and match in the describe lane, held, paused and waiting with the description model; their failures per file (cut, unreadable, refused); suggest.progress for the checks.' },
-  { n: '2', text: 'Not built: a JobStatus line each, kinds resolve and match with Model and Role, Done and Total, the state as checkState; Now for match: picked (Count), tag (the tag\'s name) or library.' },
-  { n: '3', text: 'Not built: the failures and recent activity under "resolve:<model>" and "match:<model>", as describeOf does for describe.' },
-  { n: '4', text: 'Not built: the setting (suggest.library, default false) and, when on, match jobs from a cursor over the library at the backlog\'s priority after the descriptions, as the resolver\'s cursor.' },
-  { n: '5', text: 'Not built: the time for the switch\'s line, a plan over the library (SuggestAPI.PlanLibrary: the pictures with a described tag to check, and the seconds).' },
+  { n: '2', text: 'Built: a JobStatus line each, kinds resolve and match with Model and Role, Done and Total, the state as checkState; Now for match: picked (Count), tag (the tag\'s name) or library.' },
+  { n: '3', text: 'Built: the failures and recent activity under "resolve:<model>" and "match:<model>", as describeOf does for describe.' },
+  { n: '4', text: 'Built: the setting (suggest.library, default false) and, when on, match jobs from a cursor over the library at the backlog\'s priority after the descriptions, as the resolver\'s cursor.' },
+  { n: '5', text: 'Built: the time for the switch\'s line, a plan over the library (SuggestAPI.PlanLibrary: the pictures with a described tag to check, and the seconds).' },
 ];
 const decide = [
   { n: 'Q1', text: 'Two cards of their own, rather than lines in the Descriptions card?', rec: 'two cards: they count and fail apart, one card per kind of work (board 61), and Descriptions keeps its one count.' },

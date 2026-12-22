@@ -165,7 +165,7 @@ def settings_body():
         "The row stands in Settings, Thumbnails, above Play animations in the grid and Play videos in the grid.",
         "The downloaded one is used first, then the one installed on the computer. With neither, nothing asks or pops up: the row and a tile's tooltip are the only places that say so.",
         "Once there is an ffmpeg, the videos without a picture are tried again by themselves, as part of the Thumbnails line of the Queue.",
-        "The download can be cancelled, which keeps nothing of it, and is listed in Privacy, Sent, as every request is. One that stopped by itself keeps what came, and Try again goes on from there.",
+        "The download can be cancelled, which keeps nothing of it, and is listed in Privacy, Requests to the internet, as every request is. One that stopped by itself keeps what came, and Try again goes on from there.",
         "With neither, Play videos in the grid is disabled, and its hint says it needs video support.",
         "With Allow deleting files off, the question before removing says that the files stay, names their folder, and its button is Remove from the list, as for a model.",
         "No new component: SettingRow, Status, Progress, Button and Dialog."])
@@ -178,8 +178,8 @@ def write(out):
     board(out, "UiVideoTiles", "Videos in the grid: the length, the preview on hover, Video under Medium", 1600, OWNER,
           "2026-12-16: how a video looks in the grid (ADR 0082), agreed with the recommendations", grid_body, tone="ok", state="Agreed and built")
     board(out, "UiVideoViewer", "A video in the viewer, until the app plays it", 1000, OWNER,
-          "2026-12-16: the viewer on a video before it has a player (ADR 0082), agreed with the recommendations", viewer_body, tone="ok", state="Agreed and built")
-    board(out, "UiVideoSupport", "Settings: video support, ffmpeg found or downloaded", 940, OWNER,
+          "Board 256, the player, replaced this one 2026-12-17. 2026-12-16: the viewer on a video before it had a player (ADR 0082), agreed with the recommendations", viewer_body, tone="idle", state="Replaced by board 256")
+    board(out, "UiVideoSupport", "Settings: video support, ffmpeg found or downloaded", 960, OWNER,
           "2026-12-16: where ffmpeg comes from, and the download as an option (ADR 0082), agreed with the recommendations", settings_body, tone="ok", state="Agreed and built")
 
 

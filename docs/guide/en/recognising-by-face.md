@@ -24,7 +24,7 @@ Nothing is matched until both models are in use.
 
 ## Switch it on for a person
 
-1. Open **Tags** and choose a person tag.
+1. Open **Tools**, choose **Tag manager** and then a person tag.
 2. In its panel, turn on **Recognise by face**.
 
 If a person has been filed as a character or a general tag, there's no switch. Instead, the panel explains that the switch is only for people and offers **Make it a person**. This changes the tag's kind, which you can undo with <kbd>Ctrl</kbd>+<kbd>Z</kbd>, and the switch then appears, turned off.
@@ -40,7 +40,7 @@ Below those lines, **Faces used** shows the faces the tag is recognised by. If o
 
 Photos found by face go to **Review**, just like any other suggestion. To see only these, set **Found from** to the face model. For each picture, **Why** shows the face that matched, cut out of the picture.
 
-A person tag that's recognised by face shows one of its faces next to its name in the sidebar and in **Tags**. A small number after it tells you how many pictures are waiting for your answer. Press it to open the person in **People**, where you can answer their suggested faces.
+A person tag that's recognised by face shows one of its faces next to its name in the sidebar and in **Tag manager**. A small number after it tells you how many pictures are waiting for your answer. Press it to open the person in **People**, where you can answer their suggested faces.
 
 ## Search for a person
 
@@ -71,7 +71,7 @@ R: Not the person, on the face opened
 Shift P: Draw a face
 ```
 
-If you press <kbd>P</kbd> to turn faces on and none can be shown, a toast explains why. Either no person tag has **Recognise by face** turned on, in which case it offers **Open the people in Tags**, or the picture isn't a photo. The setting changes anyway, so the boxes appear once faces have been looked for.
+If you press <kbd>P</kbd> to turn faces on and none can be shown, a toast explains why. Either no person tag has **Recognise by face** turned on, in which case it offers **Open the people in Tag manager**, or the picture isn't a photo. The setting changes anyway, so the boxes appear once faces have been looked for.
 
 > **Tip**
 > **Find pictures with this face** in a face's menu lists photos with a similar face, most alike first. It doesn't need a tag and doesn't store anything.

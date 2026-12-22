@@ -6,7 +6,7 @@ lead: Části okna, od řady karet nahoře po stavový řádek dole, kde najdete
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 33, 110, 138, 180]
-translatedFrom: 3d4d418b0cd51fad9cbd3a03a13ec139a3f491d09afe57cc5c44c74af160e778
+translatedFrom: 537d2b62afb2d74831c2d9a11962e0718b8dfab2c2b0574c2bbf9cfff55ebdfe
 ---
 
 # Orientace v aplikaci
@@ -26,7 +26,7 @@ Hned před nimi je **Nástroje**, kde jsou všechny nástroje podle názvu, kaž
 Pod kartami je panel nástrojů, který pracuje s otevřenou složkou:
 
 - **Zpět**, **Vpřed** a **O složku výš**, pak cesta ke složce. Kliknutím na cestu můžete napsat jinou.
-- Pole hledání, **Hledat v názvech, štítcích a textu**, na jeho konci **Tato složka** nebo **S podsložkami** a za ním hledání podle obrázku, barvy a velikosti.
+- Pole hledání, **Hledat v názvech, štítcích a textu**, na jeho konci **Tato složka**, **S podsložkami** nebo **Celá knihovna** a za ním hledání podle obrázku, barvy a velikosti.
 - **Řadit podle**, **Filtr**, **Zobrazení**, **Možnosti zobrazení** a **Dlaždice**, které určují, jak se soubory zobrazují. **Další akce** nabízí **Nová složka** a **Importovat složku…**.
 - Na konci **Nastavení** a **Nápověda**.
 
@@ -60,7 +60,7 @@ Klikněte na ikonu aplikace v oznamovací oblasti pravým tlačítkem a otevře 
 - **Otevřít smidja explorer** vrátí okno. Totéž udělá kliknutí na ikonu nebo nové spuštění aplikace.
 - Pod ním řádek ukazuje, co práce dělá, například **Vše je aktuální**. Pokud některé soubory selhaly, **Zobrazit, co selhalo** otevře u nich **Fronta**.
 - **Pozastavit práci na pozadí** práci pozastaví a **Pokračovat v práci na pozadí** ji znovu rozběhne.
-- **Ukončit** aplikaci ukončí. Když běží kopírování nebo přesouvání, export nebo přidávání souborů z exportu, aplikace se nejdřív zeptá a ukáže, jak daleko práce je: **Nechat běžet**, nebo **Ukončit**.
+- **Ukončit** aplikaci ukončí. Když běží kopírování nebo přesouvání, export, přidávání souborů z exportu nebo zápis souborů metadat, aplikace se nejdřív zeptá a ukáže, jak daleko práce je: **Nechat běžet**, nebo **Ukončit**.
 
 Když na ikonu najedete ukazatelem myši, uvidíte týž stavový řádek. <kbd>Ctrl</kbd>+<kbd>Q</kbd> v okně aplikaci ukončí stejně jako **Ukončit**. Co udělá zavření okna a zda se aplikace spouští s Windows, zvolíte v **Nastavení** › **Okno a oznamovací oblast** volbami **Při zavření okna** a **Spouštět s Windows v oznamovací oblasti**.
 

@@ -22,7 +22,7 @@ a{color:inherit}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Settings" default-value="Settings"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Tagging 31,960 of 148,212</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Tags 31,960 of 148,212</x-import>
 </div>
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
 <div style="flex: 1 1 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -80,12 +80,13 @@ a{color:inherit}
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Data folder</span><span class="mono" style="overflow-wrap: anywhere">C:\Users\[YOU]\AppData\Local\reflib</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Database</span><span class="mono" style="overflow-wrap: anywhere">library.db, 412 MB</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Thumbnails</span><span class="mono" style="overflow-wrap: anywhere">thumbs.db, 1.8 GB</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Image search</span><span class="mono" style="overflow-wrap: anywhere">vectors.db, 366 MB</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Free on this drive</span><span class="mono" style="overflow-wrap: anywhere">212 GB</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Last copy of the database</span><span class="" style="overflow-wrap: anywhere">14 Nov 2026, before the last update</span></div>
 </div>
 <div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Library" style="display: block; padding-bottom: 6px"></x-import>
-<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Library folders</span><span class="" style="overflow-wrap: anywhere">2, both connected</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Library folders</span><span class="" style="overflow-wrap: anywhere">2, all connected</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Files</span><span class="mono" style="overflow-wrap: anywhere">154,246</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Missing</span><span class="mono" style="overflow-wrap: anywhere">340</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Jobs waiting</span><span class="mono" style="overflow-wrap: anywhere">116,252</span></div>
@@ -94,7 +95,7 @@ a{color:inherit}
 </div>
 <div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Recent problems" style="display: block; padding-bottom: 6px"></x-import>
-<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p1}}" columns="120px 140px minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p2}}" columns="120px 140px minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p3}}" columns="120px 140px minmax(0, 1fr)" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p1}}" columns="200px 140px minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p2}}" columns="200px 140px minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p3}}" columns="200px 140px minmax(0, 1fr)" style="display: block"></x-import></div>
 </div>
 <div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Licences" style="display: block; padding-bottom: 6px"></x-import>
@@ -117,7 +118,7 @@ a{color:inherit}
  Copyright (C) 1991, 1999 Free Software Foundation, Inc.
  ...</pre>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>libwebp</span><span class="mono">1.6.0</span><span class="mute">BSD-3-Clause</span></div>
-<span class="cap" style="padding: 12px 0 4px">Downloaded models and runtime (phase 4)</span>
+<span class="cap" style="padding: 12px 0 4px">Downloaded models and runtime</span>
 <span class="mute">Downloaded on your request into D:\Apps\smidja-explorer\models; not part of the app. Each was accepted before its download. Read from the models folder, so they show offline.</span>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>SigLIP 2 so400m/16-384</span><span class="mono">29f74e6</span><span class="mute">Apache-2.0</span></div>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>PixAI tagger v0.9</span><span class="mono">d8cf666</span><span class="mute">Apache-2.0</span></div>
@@ -140,7 +141,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2360}}'>
 class Component extends DCLogic {
 renderVals() {
 const p1 = [{ text: 'Nov 25, 2026, 11:40 AM', mono: true }, 'Thumbnail', 'scan_0412.psd: this kind of file has no preview'];

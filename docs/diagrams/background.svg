@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1330" width="2000" height="1330" role="img" aria-label="Twenty-eight parts of the Go core run in the background. Change notices, the owner and the state of the machine wake them; they list folders into library.db, make thumbnails through the worker into thumbs.db, read where files came from and group them into batches, read the MD5 of the files the worker does not read, take each image's palette, merge the evidence into tag suggestions and review items, keep the search index and the counts in step, and clear out what is no longer needed. Below them the model work: a line per model on the worker or llama-server, the census, the classifier and the tags matched against the descriptions, the look-alike and description groups and the sequences, the repair of the vector files and the downloads. At the bottom the upkeep: the stand-in sweep at start, the library check, the scheduled copies of library.db, the metadata files, the export and import and the copies and moves the owner asks for, and the daily update check. Each has a number in the order the shell stops it.">
-<title>smidja explorer: Background work</title>
+<title>smidja explorer: background work</title>
 <style>
 .bg{fill:#ffffff}
 .node{fill:#ffffff;stroke:#151515;stroke-width:1.3}
@@ -13,24 +13,27 @@
 .head{fill:#151515}
 text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#151515}
 .t{font-size:14px;font-weight:600}
-.g{font-size:14px;font-weight:700;letter-spacing:.02em}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#151515}
 .s{font-size:12px;fill:#5a5a5a}
 .strong{fill:#151515;font-weight:600}
 .l{font-size:12px;fill:#151515}
 @media (prefers-color-scheme:dark){
 .bg{fill:#1a1a1a}
-.node,.inner{fill:#1a1a1a;stroke:#eeeeee}
-.ext{fill:#1a1a1a;stroke:#eeeeee}
-.store{fill:#2d2d2d;stroke:#eeeeee}
-.lip{stroke:#eeeeee}
-.group{fill:#232323;stroke:#474747}
-.edge{stroke:#eeeeee}
-.dash{stroke:#e0a050}
+.node{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3}
+.inner{fill:#1a1a1a}
+.ext{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#2d2d2d;stroke:#eeeeee;stroke-width:1.3}
+.lip{fill:none;stroke:#eeeeee;stroke-width:1.3}
+.group{fill:#232323;stroke:#474747;stroke-width:1}
+.edge{fill:none;stroke:#eeeeee;stroke-width:1.4}
+.dash{stroke:#e0a050;stroke-dasharray:6 4}
 .head{fill:#eeeeee}
-text{fill:#eeeeee}
-.s{fill:#a6a6a6}
-.strong{fill:#eeeeee}
-.l{fill:#eeeeee}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#eeeeee}
+.s{font-size:12px;fill:#a6a6a6}
+.strong{fill:#eeeeee;font-weight:600}
+.l{font-size:12px;fill:#eeeeee}
 }
 </style>
 <defs><marker id="arr-background" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
@@ -120,7 +123,7 @@ text{fill:#eeeeee}
 <text x="1565" y="406" class="s" text-anchor="middle">read only; held as the backlog</text>
 <text x="1672" y="356" class="s" text-anchor="end">stop 15</text>
 <rect x="1730" y="340" width="230" height="80" rx="6" class="node inner"/>
-<text x="1845" y="368" class="t" text-anchor="middle">Palettes</text>
+<text x="1845" y="368" class="t" text-anchor="middle">Palettes, layouts</text>
 <text x="1845" y="388" class="s" text-anchor="middle">from the normal thumbnail</text>
 <text x="1845" y="406" class="s" text-anchor="middle">light; held as the backlog</text>
 <text x="1952" y="356" class="s" text-anchor="end">stop 16</text>
@@ -216,12 +219,12 @@ text{fill:#eeeeee}
 <text x="1285" y="788" class="t" text-anchor="middle">Look-alikes</text>
 <text x="1285" y="808" class="s" text-anchor="middle">look-alike, description and face groups;</text>
 <text x="1285" y="826" class="s" text-anchor="middle">sequences: steps per folder</text>
-<text x="1392" y="776" class="s" text-anchor="end">stops 11 to 14</text>
+<text x="1392" y="776" class="s" text-anchor="end">stop 11–14</text>
 <rect x="1450" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="1565" y="788" class="t" text-anchor="middle">Vector repair</text>
 <text x="1565" y="808" class="s" text-anchor="middle">markers against vectors,</text>
 <text x="1565" y="826" class="s" text-anchor="middle">at start, both files</text>
-<text x="1672" y="776" class="s" text-anchor="end">stops 29, 30</text>
+<text x="1672" y="776" class="s" text-anchor="end">stop 29–30</text>
 <rect x="1730" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="1845" y="788" class="t" text-anchor="middle">Model downloads</text>
 <text x="1845" y="808" class="s" text-anchor="middle">parts kept, checked by hash</text>

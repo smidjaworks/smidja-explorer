@@ -13,27 +13,30 @@
 .head{fill:#151515}
 text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#151515}
 .t{font-size:14px;font-weight:600}
-.g{font-size:14px;font-weight:700;letter-spacing:.02em}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#151515}
 .s{font-size:12px;fill:#5a5a5a}
 .strong{fill:#151515;font-weight:600}
 .l{font-size:12px;fill:#151515}
 @media (prefers-color-scheme:dark){
 .bg{fill:#1a1a1a}
-.node,.inner{fill:#1a1a1a;stroke:#eeeeee}
-.ext{fill:#1a1a1a;stroke:#eeeeee}
-.store{fill:#2d2d2d;stroke:#eeeeee}
-.lip{stroke:#eeeeee}
-.group{fill:#232323;stroke:#474747}
-.edge{stroke:#eeeeee}
-.dash{stroke:#e0a050}
+.node{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3}
+.inner{fill:#1a1a1a}
+.ext{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#2d2d2d;stroke:#eeeeee;stroke-width:1.3}
+.lip{fill:none;stroke:#eeeeee;stroke-width:1.3}
+.group{fill:#232323;stroke:#474747;stroke-width:1}
+.edge{fill:none;stroke:#eeeeee;stroke-width:1.4}
+.dash{stroke:#e0a050;stroke-dasharray:6 4}
 .head{fill:#eeeeee}
-text{fill:#eeeeee}
-.s{fill:#a6a6a6}
-.strong{fill:#eeeeee}
-.l{fill:#eeeeee}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#eeeeee}
+.s{font-size:12px;fill:#a6a6a6}
+.strong{fill:#eeeeee;font-weight:600}
+.l{font-size:12px;fill:#eeeeee}
 }
 </style>
-<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<defs><marker id="arr-dependencies" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1500" height="880"/>
 
 <!-- build groups -->
@@ -104,7 +107,7 @@ text{fill:#eeeeee}
 <!-- run-time sources -->
 <rect x="30" y="630" width="220" height="50" rx="25" class="ext"/>
 <text x="140" y="651" class="t" text-anchor="middle">NuGet, GitHub</text>
-<text x="140" y="669" class="s" text-anchor="middle">ONNX Runtime GPU, llama-server</text>
+<text x="140" y="669" class="s" text-anchor="middle">ONNX, llama-server, ffmpeg</text>
 <rect x="30" y="715" width="220" height="50" rx="25" class="ext"/>
 <text x="140" y="736" class="t" text-anchor="middle">NVIDIA redistributables</text>
 <text x="140" y="754" class="s" text-anchor="middle">CUDA and cuDNN DLLs</text>
@@ -126,51 +129,51 @@ text{fill:#eeeeee}
 <text x="925" y="756" class="s" text-anchor="middle">app, worker, decoders</text>
 
 <!-- edges: sources into builds -->
-<path d="M170 80 V200" class="edge" marker-end="url(#arr)"/>
+<path d="M170 80 V200" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="178" y="115" class="l">npm ci</text>
-<path d="M665 80 V200" class="edge" marker-end="url(#arr)"/>
+<path d="M665 80 V200" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="673" y="115" class="l">go mod download</text>
-<path d="M925 80 V140" class="edge" marker-end="url(#arr)"/>
+<path d="M925 80 V140" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="933" y="115" class="l">compiles Zig and C</text>
-<path d="M1365 80 V200" class="edge" marker-end="url(#arr)"/>
+<path d="M1365 80 V200" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="1357" y="115" class="l" text-anchor="end">fetch, check hash</text>
 
 <!-- edges: builds into outputs -->
-<path d="M170 290 V330 H400 V270" class="edge" marker-end="url(#arr)"/>
+<path d="M170 290 V330 H400 V270" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="285" y="322" class="l" text-anchor="middle">dist, embedded</text>
-<path d="M460 270 V390" class="edge" marker-end="url(#arr)"/>
+<path d="M460 270 V390" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="468" y="350" class="l">go build</text>
-<path d="M665 290 V390" class="edge" marker-end="url(#arr)"/>
+<path d="M665 290 V390" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="673" y="350" class="l">go build</text>
-<path d="M925 290 V390" class="edge" marker-end="url(#arr)"/>
+<path d="M925 290 V390" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="933" y="350" class="l">link, ReleaseSafe</text>
-<path d="M1365 270 V390" class="edge" marker-end="url(#arr)"/>
+<path d="M1365 270 V390" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="1357" y="350" class="l" text-anchor="end">copy DLLs</text>
 
 <!-- edges: packaging -->
-<path d="M665 460 V500 H885 V530" class="edge" marker-end="url(#arr)"/>
+<path d="M665 460 V500 H885 V530" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="775" y="492" class="l" text-anchor="middle">app, smidja.exe</text>
 <path d="M460 460 V500 H665" class="edge"/>
-<path d="M925 460 V530" class="edge" marker-end="url(#arr)"/>
+<path d="M925 460 V530" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="933" y="486" class="l">worker</text>
-<path d="M1365 460 V500 H965 V530" class="edge" marker-end="url(#arr)"/>
+<path d="M1365 460 V500 H965 V530" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="1165" y="492" class="l" text-anchor="middle">decoders</text>
-<path d="M925 600 V700" class="edge" marker-end="url(#arr)"/>
+<path d="M925 600 V700" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="933" y="655" class="l">unpack</text>
-<path d="M1035 565 H1100" class="edge" marker-end="url(#arr)"/>
+<path d="M1035 565 H1100" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="1067" y="557" class="l" text-anchor="middle">makensis</text>
-<path d="M1210 600 V640 H985 V700" class="edge" marker-end="url(#arr)"/>
+<path d="M1210 600 V640 H985 V700" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="1100" y="632" class="l" text-anchor="middle">install</text>
 
 <!-- edges: run time -->
-<path d="M250 655 H560 V700" class="edge" marker-end="url(#arr)"/>
-<text x="400" y="647" class="l" text-anchor="middle">GPU runtime, llama-server</text>
-<path d="M250 740 H450" class="edge" marker-end="url(#arr)"/>
+<path d="M250 655 H560 V700" class="edge" marker-end="url(#arr-dependencies)"/>
+<text x="400" y="647" class="l" text-anchor="middle">when you ask</text>
+<path d="M250 740 H450" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="350" y="732" class="l" text-anchor="middle">CUDA, cuDNN</text>
-<path d="M250 825 H560 V780" class="edge" marker-end="url(#arr)"/>
+<path d="M250 825 H560 V780" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="400" y="817" class="l" text-anchor="middle">models</text>
-<path d="M815 740 H670" class="edge dash" marker-end="url(#arr)"/>
+<path d="M815 740 H670" class="edge dash" marker-end="url(#arr-dependencies)"/>
 <text x="742" y="732" class="l" text-anchor="middle">opened at run time</text>
-<path d="M1035 740 H1150" class="edge" marker-end="url(#arr)"/>
+<path d="M1035 740 H1150" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="1092" y="732" class="l" text-anchor="middle">HTTP</text>
 </svg>

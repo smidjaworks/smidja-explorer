@@ -22,7 +22,7 @@ The app runs on 64-bit Windows 11. It comes in two forms: an installer, which ad
 If they don't match, the file was damaged or changed on the way. Delete it and download it again.
 
 > **Note**
-> You don't need a graphics card to install the app or browse your pictures. An NVIDIA card is needed only for the models: suggested tags, find similar, look-alike groups, search by meaning and descriptions. See [Models and the GPU pack](models.md) for more.
+> You don't need a graphics card to install the app or browse your pictures. An NVIDIA card is needed only for the models: suggested tags, find similar by what pictures show, look-alike groups, faces, search by meaning and descriptions. See [Models and the GPU pack](models.md) for more.
 
 ## Get past SmartScreen
 
@@ -39,7 +39,7 @@ Windows only asks this about files it doesn't recognise. It's the checksum you c
 The installer installs the app for your user account only, and asks you three things.
 
 1. The program folder. By default it's `Programs\smidja explorer` in your own AppData folder. Your library isn't stored here; it has a data folder of its own. Models you download later go into a `models` folder here, unless you pick a different one in the app.
-2. The parts. "A shortcut in the Start menu" is always added, because that's also where you find the uninstaller. "A shortcut on the desktop" and "Start with Windows, in the tray" are off unless you tick them. "smidja, the command line, on the PATH for you" is ticked; it's there for `smidja` and for assistants.
+2. The parts. "A shortcut in the Start menu" is always added, because it also leads you to the uninstaller. "A shortcut on the desktop" and "Start with Windows, in the tray" are off unless you tick them. "smidja, the command line, on the PATH for you" is ticked; it's there for `smidja` and for assistants.
 3. The last page. "Start smidja explorer now" opens the app straight away.
 
 You can change whether the app starts with Windows later, in **Settings** › **Window and tray**.
@@ -57,7 +57,7 @@ If you run an installer that's older than the version you already have, it stops
 1. Unpack the zip into any folder you can write to, such as one on a USB drive.
 2. Open `smidja-explorer.exe` inside it.
 
-The portable copy works like the installed one, with two differences. It has no Start menu shortcut and no uninstaller, so to remove it you just delete its folder. And it never changes its own files: when a new version comes out, it opens the release page so you can download it yourself.
+The portable copy works like the installed one, with two differences. It has no Start menu shortcut and no uninstaller, so to remove it you just delete its folder; your library stays in its data folder. And it never changes its own files: when a new version comes out, it opens the release page so you can download it yourself.
 
 ## Related
 

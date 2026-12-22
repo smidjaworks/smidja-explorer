@@ -13,27 +13,30 @@
 .head{fill:#151515}
 text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#151515}
 .t{font-size:14px;font-weight:600}
-.g{font-size:14px;font-weight:700;letter-spacing:.02em}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#151515}
 .s{font-size:12px;fill:#5a5a5a}
 .strong{fill:#151515;font-weight:600}
 .l{font-size:12px;fill:#151515}
 @media (prefers-color-scheme:dark){
 .bg{fill:#1a1a1a}
-.node,.inner{fill:#1a1a1a;stroke:#eeeeee}
-.ext{fill:#1a1a1a;stroke:#eeeeee}
-.store{fill:#2d2d2d;stroke:#eeeeee}
-.lip{stroke:#eeeeee}
-.group{fill:#232323;stroke:#474747}
-.edge{stroke:#eeeeee}
-.dash{stroke:#e0a050}
+.node{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3}
+.inner{fill:#1a1a1a}
+.ext{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#2d2d2d;stroke:#eeeeee;stroke-width:1.3}
+.lip{fill:none;stroke:#eeeeee;stroke-width:1.3}
+.group{fill:#232323;stroke:#474747;stroke-width:1}
+.edge{fill:none;stroke:#eeeeee;stroke-width:1.4}
+.dash{stroke:#e0a050;stroke-dasharray:6 4}
 .head{fill:#eeeeee}
-text{fill:#eeeeee}
-.s{fill:#a6a6a6}
-.strong{fill:#eeeeee}
-.l{fill:#eeeeee}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#eeeeee}
+.s{font-size:12px;fill:#a6a6a6}
+.strong{fill:#eeeeee;font-weight:600}
+.l{font-size:12px;fill:#eeeeee}
 }
 </style>
-<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<defs><marker id="arr-pipeline" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1560" height="870"/>
 
 <!-- groups -->
@@ -113,44 +116,44 @@ text{fill:#eeeeee}
 <text x="1230" y="824" class="s" text-anchor="middle">categories, known characters</text>
 
 <!-- edges: file to producers -->
-<path d="M740 100 V125 H415 V150" class="edge" marker-end="url(#arr)"/>
+<path d="M740 100 V125 H415 V150" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="577" y="117" class="l" text-anchor="middle">name, metadata, origin, sidecars</text>
-<path d="M820 100 V125 H1185 V190" class="edge" marker-end="url(#arr)"/>
+<path d="M820 100 V125 H1185 V190" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="1002" y="117" class="l" text-anchor="middle">content</text>
 
 <!-- edges: extractor to the models -->
-<path d="M930 240 V285" class="edge" marker-end="url(#arr)"/>
+<path d="M930 240 V285" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="938" y="268" class="l">image view</text>
-<path d="M1100 240 V285" class="edge" marker-end="url(#arr)"/>
+<path d="M1100 240 V285" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="1108" y="268" class="l">image view</text>
-<path d="M1270 240 V285" class="edge" marker-end="url(#arr)"/>
+<path d="M1270 240 V285" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="1262" y="268" class="l" text-anchor="end">image view</text>
-<path d="M1310 285 V258 H1440 V285" class="edge" marker-end="url(#arr)"/>
+<path d="M1310 285 V258 H1440 V285" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="1448" y="268" class="l">description</text>
 
 <!-- edges: into evidence -->
-<path d="M415 280 V410 H730 V441" class="edge" marker-end="url(#arr)"/>
+<path d="M415 280 V410 H730 V441" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="572" y="402" class="l" text-anchor="middle">raw evidence</text>
-<path d="M1185 370 V410 H830 V441" class="edge" marker-end="url(#arr)"/>
+<path d="M1185 370 V410 H830 V441" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="1008" y="402" class="l" text-anchor="middle">raw evidence, aggregated per file</text>
 
 <!-- edges: merge -->
-<path d="M780 520 V570" class="edge" marker-end="url(#arr)"/>
+<path d="M780 520 V570" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="788" y="550" class="l">all evidence for a file</text>
-<path d="M600 650 H675" class="edge" marker-end="url(#arr)"/>
+<path d="M600 650 H675" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="637" y="642" class="l" text-anchor="middle">typed</text>
-<path d="M885 650 H960" class="edge" marker-end="url(#arr)"/>
+<path d="M885 650 H960" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="922" y="642" class="l" text-anchor="middle">leftovers</text>
-<path d="M780 700 V770" class="edge" marker-end="url(#arr)"/>
-<text x="788" y="740" class="l">suggestions only</text>
+<path d="M780 700 V770" class="edge" marker-end="url(#arr-pipeline)"/>
+<text x="788" y="740" class="l">suggestions; tags of your rules</text>
 
 <!-- edges: review, classifier and feedback -->
-<path d="M480 810 H660" class="edge" marker-end="url(#arr)"/>
+<path d="M480 810 H660" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="570" y="802" class="l" text-anchor="middle">confirm, reject</text>
-<path d="M900 810 H1120" class="edge" marker-end="url(#arr)"/>
+<path d="M900 810 H1120" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="1010" y="802" class="l" text-anchor="middle">confirmed examples</text>
-<path d="M910 500 H1210 V775" class="edge" marker-end="url(#arr)"/>
+<path d="M910 500 H1210 V775" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="1060" y="518" class="l" text-anchor="middle">embeddings</text>
-<path d="M1290 775 V480 H916" class="edge dash" marker-end="url(#arr)"/>
+<path d="M1290 775 V480 H916" class="edge dash" marker-end="url(#arr-pipeline)"/>
 <text x="1100" y="472" class="l" text-anchor="middle">scores as evidence</text>
 </svg>

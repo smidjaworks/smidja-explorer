@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's idea #4 of 2026-12-06, chosen 2026-12-07: a named person typed in search finds the pictures where that person's face was recognised (ADR 0065 §7, the face match), not only those tagged. person: is a kind key of TagKind already (internal/search/kind.go, tagkey.NamespaceKind) and today reads the confirmed tag alone, as tag: does. Board 37 (the field, its chips and list, Found in), board 114 (a key, its chips and states), board 146 and 147 (the match, the boxes), board 151 (the Faces view). Every part is the design system's: Field, Chip with kind, Menu, GridTile with a FaceBox inside, Banner, ListRow, PropertyList, Table -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="The owner's idea #4, a search by a person's face: agreed 2026-12-07, Q1 to Q8 as recommended; built on feat/person-search (internal/app/feature/browse/people.go, internal/app/personsearch.go, frontend/src/personsearch.ts)" style="display: flex">Agreed and built</x-import></div>
@@ -29,11 +29,20 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs\Cosplay" style="flex: 1 1 160px; min-width: 120px"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 560px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" kind="Person" removable="{{yes}}" title="Mira Hoshi: tagged, or recognised by face">Mira Hoshi</x-import></x-import>
+<div style="flex: 3 1 300px; min-width: 300px; max-width: 560px; display: flex; align-items: center; gap: 4px">
+<div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="" key-hint="Ctrl K" style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" kind="Person" removable="{{yes}}" title="Mira Hoshi: tagged, or recognised by face">Mira Hoshi</x-import></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="palette" icon-only="{{yes}}" aria-label="Search by colour"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="dimensions" icon-only="{{yes}}" aria-label="Search by picture size"></x-import>
+</div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="All" aria-label="Kind of file"></x-import>
 <div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Added,Changed,Name,Size" value="Best match" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter: All" icon="layers" aria-label="Filter"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="View options" aria-label="View options"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="More" icon-only="{{yes}}" icon="chevron-down" aria-label="More actions"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Help" icon="help" variant="plain" aria-label="Help"></x-import>
 </div>
 </div>
 
@@ -49,7 +58,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The results: the caption says what matched while a person is searched; a picture found by face shows the face that matched (Q3, Q4)</span>
-<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 10px">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px 10px">
 <sc-for list="{{results}}" as="t" hint-placeholder-count="12">
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" name="{{t.name}}" label="{{t.how}}" title="{{t.name}}" style="display: block"><sc-for list="{{t.boxes}}" as="b" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{b.x}}" y="{{b.y}}" width="{{b.w}}" height="{{b.h}}" look="suggested" aria-label="The face that matched" style="display: contents"></x-import></sc-for></x-import>
 </sc-for>
@@ -115,7 +124,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2200}}'>
 class Component extends DCLogic {
 renderVals() {
 const cool = 'var(--thumb-cool)';
@@ -151,7 +160,7 @@ const combine = [
   { label: 'person:"Mira Hoshi" person:"Kei Arima"', value: 'Both in one picture', mono: true },
   { label: 'person:"Mira Hoshi" -tag:wip', value: 'Without the tag wip', mono: true },
   { label: '-person:"Mira Hoshi"', value: 'Neither tagged nor found by face', mono: true },
-  { label: 'person:"Mira Hoshi" like:"on a stage"', value: 'Hers, the best fit for the sentence first', mono: true },
+  { label: 'person:"Mira Hoshi" like:"on a stage"', value: 'Their pictures, the best fit for the sentence first', mono: true },
 ];
 const dCols = 'minmax(0, 1.4fr) minmax(0, 1fr) 72px';
 const dHead = ['Name', 'Found by', 'Score'];
@@ -209,7 +218,7 @@ const decide = [
   { n: 'Q5', text: 'Does a minus take out the face matches too?', rec: 'yes: -person: is everything person: would not find; -tag: keeps taking out the tagged alone.' },
   { n: 'Q6', text: 'With Recognise by face off or no face models: search by the tag, or refuse?', rec: 'search by the tag and say why in a banner, with the way to the switch or the models; starting the work from the search would start a model without the owner\'s asking.' },
   { n: 'Q7', text: 'A key of its own for faces only (face:)?', rec: 'no: Only by face writes person: with -tag:, from terms that exist; one key less to learn.' },
-  { n: 'Q8', text: 'Assistants and smidja: the face matches too?', rec: 'no, the tag alone, as ADR 0065 §1 keeps faces in the window; to be asked again only if the owner wants smidja, his own command, to have them.' },
+  { n: 'Q8', text: 'Assistants and smidja: the face matches too?', rec: 'no, the tag alone, as ADR 0065 §1 keeps faces in the window; to be asked again only if the owner wants smidja, their own command, to have them.' },
 ];
 return { yes: true, results, typingWord, typingKey, combine, dCols, dHead, details, syntax, tCols, texts, rules, decide };
 }

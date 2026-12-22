@@ -19,7 +19,7 @@ Kontrola mrtvých odkazů projde adresy, odkud jsou vaše obrázky uložené, a 
 
 1. Klikněte pravým tlačítkem na složku, nebo vyberte několik obrázků a klikněte pravým tlačítkem na jeden z nich.
 2. Zvolte **Rozšíření**, pak Kontrola mrtvých odkazů a pak Zkontrolovat odkazy.
-3. Až skončí, oznámení řekne, kolik obrázků označila štítkem „mrtvý odkaz“.
+3. Až skončí, oznámení řekne, kolik obrázků označila štítkem „dead link“.
 
 Během práce ukazuje fronta, kolik odkazů už zkontrolovala. Štítky jsou jeden krok, takže je <kbd>Ctrl</kbd>+<kbd>Z</kbd> všechny zase odebere. Web, který neodpovídá nebo je pomalý, se za nefunkční nepočítá; jen ten, který řekne, že stránka zmizela.
 

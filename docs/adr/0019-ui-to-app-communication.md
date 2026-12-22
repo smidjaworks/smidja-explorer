@@ -32,8 +32,9 @@ Use all three, each for one job.
 Each route is a service with an HTTP handler on a path, checked before UI files and the Vite dev server.
 
 - `GET /thumb/<id>?v=<version>&s=<n or l>` reads `thumbs.db` ([0004](0004-thumbnail-cache-and-asset-handler.md)).
-- `GET /file/<id>` serves the original when the webview decodes it (JPEG, PNG, WebP, GIF, AVIF).
-- `GET /preview/<id>?size=<pixels>` serves a worker-made WebP for other formats (not PSD) and very large images.
+- `GET /file/<id>` serves the original: an image the webview decodes (JPEG, PNG, WebP, GIF, BMP, AVIF, SVG, ICO), or a video, in pieces ([0082](0082-video-thumbnails-playing-and-hover.md)).
+- `GET /preview/<id>?v=<version>` serves a worker-made JPEG for the image formats the webview does not decode ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)).
+- The other routes: `/anim/` (animated tiles, [0068](0068-animated-previews-in-the-grid.md)), `/icon/` (the system's icons), `/subtitle/` ([0083](0083-file-groups.md)), `/outside/` (a picture searched with that is not in the library, [0055](0055-find-similar-from-anywhere.md)), `/tagpicture/` and `/heldpicture/` (a tag's picture, [0078](0078-a-picture-for-a-tag.md)), `/ext/` ([0072](0072-extensions-hooks-and-blocks.md)) and `/guidepicture/` ([0064](0064-user-guide-and-product-site.md)).
 - Versioned URLs are cached long. Image bytes never go through a call.
 
 Wails v3.1.0 buffers responses on Windows, turns a 304 into a 500 (routes never send one), and serves the UI from `http://wails.localhost` ([wails.md](../wails.md#constraints-that-shape-the-code)).

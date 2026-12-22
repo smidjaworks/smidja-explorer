@@ -36,7 +36,7 @@ After an update, the app says **Updated to 0.2.0**. Press **What's new** there t
 
 The app closes, installs the new version and starts again, which takes about a minute. Before the new version opens your library for the first time, it makes a copy of it. Background work picks up again after the restart.
 
-If you'd rather not stop now, press **Not now**, or press **Install when the app quits** to install it the next time you quit. While an export, an import, a copy or move, or a copy of the library is running, **Restart and install** waits until it's done.
+If you'd rather not stop now, press **Not now**, or press **Install when the app quits** to install it the next time you quit. While an export, an import, a copy or move, the writing of metadata files or a copy of the library is running, **Restart and install** waits until it's done.
 
 > **Note**
 > If you run the app from the portable zip, it isn't installed. Instead, the window offers **Open the release page**, where you'll find the new zip, and you replace the folder yourself.

@@ -42,7 +42,7 @@
     "cards": [
       { "title": "Handles large libraries", "lead": "Scrolling stays smooth however big the folder gets, and indexing runs in the background while you keep working." },
       { "title": "Local and private", "lead": "You don't need an account and nothing gets uploaded. The models that tag and describe pictures run on your own graphics card." },
-      { "title": "Your folders stay as they are", "lead": "It works with the folders you already have. You can undo any change, and deleted files go to the recycle bin." }
+      { "title": "Your folders stay as they are", "lead": "It works with the folders you already have. You can undo almost any change, and deleted files go to the recycle bin." }
     ],
     "features": [
       {
@@ -215,7 +215,7 @@
       "untried": "Not tried yet",
       "no": "Won't do",
       "linuxTitle": "What Linux still needs",
-      "linuxLead": "Planned, not started. There's nothing to download for Linux yet.",
+      "linuxLead": "Planned; only small parts are written. There's nothing to download for Linux yet.",
       "part": "Part of the app",
       "onLinux": "On Linux",
       "why": "Why",

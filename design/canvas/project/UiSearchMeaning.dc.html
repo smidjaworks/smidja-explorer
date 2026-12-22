@@ -28,19 +28,28 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs" style="flex: 1 1 160px; min-width: 120px"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 520px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Looks like: a knight holding a torn banner at dusk</x-import></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="palette" icon-only="{{yes}}" aria-label="Search by colour"></x-import>
+<div style="flex: 3 1 680px; min-width: 300px; max-width: 760px; display: flex; align-items: center; gap: 4px">
+<div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="" key-hint="Ctrl K" style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Looks like: a knight holding a torn banner at dusk</x-import></x-import></div>
+<div style="flex: none"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Whole library" size="sm" variant="plain" aria-label="Where to search"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="palette" icon-only="{{yes}}" aria-label="Search by colour"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="dimensions" icon-only="{{yes}}" aria-label="Search by picture size"></x-import>
+</div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
 <div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Added,Changed,Name,Size" value="Best match" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter: Images" icon="layers" aria-label="Filter"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="View options" aria-label="View options"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="168 pixels. Bigger and smaller: Ctrl +, Ctrl -"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="More" icon-only="{{yes}}" icon="chevron-down" aria-label="More actions"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Help" icon="help" variant="plain" aria-label="Help"></x-import>
 </div>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="1. The grid: the best estimate on the badge, both sources under the name" style="display: block">The sentence is read by the image similarity model against the pictures and by the text model against the descriptions; the two rankings are joined by reciprocal rank fusion, so a file found by one only still counts. The badge keeps board 73's meaning: the best of the two estimates. Under the name, each source that found it, with its own estimate.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--raised)">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders,Whole library" default-value="Whole library" aria-label="Where to search"></x-import>
 <span style="color: var(--mute)">The 200 that fit best, by the pictures and their descriptions, of 148,212 images</span>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Descriptions are made for 12,040 of 148,212 images so far; the others are found by the picture alone.</x-import>
@@ -121,7 +130,7 @@ const data = [
   [66, 65, 'march_at_dusk.jpg'], [null, 68, 'battle_aftermath.png'], [63, 58, 'banner_detail.jpg'], [61, null, 'knight_back.jpg'], [58, 60, 'herald_03.jpg'],
 ];
 const tones = ['#85665c', '#7d6a85', '#8c7767', '#9a8d7b', '#6b7f93', '#5d7568', '#4f5d72', '#5f7c80'];
-const find = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'find-similar', 'aria-label': 'Find similar', title: 'Find similar (Shift+S)' });
+const find = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'find-similar', 'aria-label': 'Find similar', title: 'Find similar (Shift S)' });
 const heart = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'heart', pressed: false, 'aria-label': 'Favourite', title: 'Add to favourites (S)' });
 const best = (img, cap) => Math.max(img || 0, cap || 0) + '%';
 const results = data.map(([img, cap, name], i) => ({ tone: tones[i % 8], badge: best(img, cap), name, why: why(img, cap), tip: tip(name, img, cap), state: i === 2 ? 'hover' : 'default', action: find, corner: heart }));

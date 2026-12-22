@@ -26,7 +26,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px 12px">
 <sc-for list="{{states}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" kind="{{t.kind}}" action="{{t.action}}" corner="{{t.corner}}" corner-shown="{{t.shown}}" label="{{t.label}}" title="{{t.tip}}" style="display: block"></x-import></sc-for>
 </div>
-<div style="display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)"><span><x-import component-from-global-scope="AtelierPaper.Icon" name="find-similar"></x-import></span><span>The new icon find-similar: a picture with a magnifier, on the 16px grid with the 1.5px stroke.</span><span>Tooltip: "Find similar (Shift+S)". Disabled: "Not read by the image similarity model yet" or "Find similar needs the image similarity model".</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)"><span><x-import component-from-global-scope="AtelierPaper.Icon" name="find-similar"></x-import></span><span>The new icon find-similar: a picture with a magnifier, on the 16px grid with the 1.5px stroke.</span><span>Tooltip: "Find similar (Shift S)". Disabled: "Not read by the image similarity model yet" or "Find similar needs the image similarity model".</span></div>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -73,7 +73,7 @@ body{margin:0}
 <sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner, agreed" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -85,7 +85,7 @@ renderVals() {
 // The tile's two controls, from the design system: Find similar (GridTile's action) and the heart (its corner).
 const A = window.AtelierPaper;
 const el = (props) => (A && A.Button ? window.React.createElement(A.Button, Object.assign({ variant: 'plain', size: 'xs', iconOnly: true }, props)) : null);
-const find = (disabled) => el(Object.assign({ icon: 'find-similar', 'aria-label': 'Find similar', title: disabled ? 'Not read by the image similarity model yet' : 'Find similar (Shift+S)' }, disabled ? { disabled: true } : {}));
+const find = (disabled) => el(Object.assign({ icon: 'find-similar', 'aria-label': 'Find similar', title: disabled ? 'Not read by the image similarity model yet' : 'Find similar (Shift S)' }, disabled ? { disabled: true } : {}));
 const heart = (fav) => el({ icon: fav ? 'heart-filled' : 'heart', pressed: fav, 'aria-label': 'Favourite', title: fav ? 'Take it out of favourites (S)' : 'Add to favourites (S)' });
 const tile = (tone, state, label, o) => Object.assign({ tone, state, label, kind: '', action: null, corner: null, shown: false, tip: '' }, o || {});
 const states = [

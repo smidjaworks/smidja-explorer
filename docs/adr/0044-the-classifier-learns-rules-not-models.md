@@ -2,6 +2,8 @@
 
 Status: Accepted; agreed with the owner on 2026-11-26. Settles how [0010](0010-typed-tags-and-character-identification.md) learns from examples and how [0013](0013-categorisation.md) uses the owner's examples.
 
+Diagram: [how the classifier learns, find similar and look-alikes](../diagrams/classifier.svg).
+
 ## Context
 
 The owner wants the app to suggest characters and categories from the images it has been given as examples, including characters released last week that no model knows by name. The library holds about 150,000 images on one RTX 3080 Ti, and suggestions must keep up with every confirm and reject in review, without a training stack or hours of GPU time per change. Every image already gets one embedding from the image model ([0027](0027-embeddings-in-their-own-file.md), [0031](0031-stores-for-thumbnails-and-vectors.md)).
@@ -18,10 +20,10 @@ The owner wants the app to suggest characters and categories from the images it 
 | Enough negatives as well       | Linear classifier: logistic regression or a linear SVM over the embedding | The classifier's margin, mapped to a calibrated probability |
 
 - The linear classifier is fitted in Go on the CPU: a few hundred examples of 1,152 numbers take milliseconds.
-- **The rule is stored in `library.db`**, one row per tag and embedding model: its kind, its weights (the centroid or the classifier's weights and bias), its calibration, the counts of examples it was fitted on, and when. A rule is a few kilobytes; the model file never changes.
+- **The rule is stored in `library.db`**, one row per tag and embedding model: its kind, its weights (the centroid or the classifier's weights and bias), its calibration, the counts of examples it was fitted on, and when. A rule is a few kilobytes; the media's trained rule ([0085](0085-scoring-methods-and-tags-put-on-by-a-rule.md) §2b) is the exception, a file of 240 KB. The embedding model's file never changes.
 - **A confirm or a reject refits the tag's rule.** Each answer in review, and each tag added or taken off by hand ([0034](0034-tags-added-by-hand.md)), is a new example; the rule is fitted again in the background and the library re-scored for that tag.
 
-**Scoring needs no model run.** Every image's stored embedding is scored against each rule: a dot product per image and rule. A changed rule re-scores the 150,000 images in a fraction of a second, as a background job. The vector index in memory answers "find images like these" from a selection's embeddings in the same way, by their centroid.
+**Scoring needs no model run.** Every image's stored embedding is scored against each rule: a dot product per image and rule, a little more for the media's trained rule ([0085](0085-scoring-methods-and-tags-put-on-by-a-rule.md) §2b). A changed rule re-scores the 150,000 images in a fraction of a second, as a background job. The vector index in memory answers "find images like these" from a selection's embeddings in the same way, by their centroid.
 
 **Zero-shot first.** A category or tag with describing phrases ([0013](0013-categorisation.md), [0036](0036-tags-with-a-description-matched-on-demand.md)) gets a rule from the phrases' text embedding (`embed` of tokens), several phrases as the middle of their vectors, so it scores images before it has any example; an embedding model may bring a ready-made rule for a tag instead ([0085](0085-scoring-methods-and-tags-put-on-by-a-rule.md)). Once it has enough examples, the example-based rule takes over; a medium's keeps its phrase, adjusted by the examples, at a weight learned next to them, so a noisy description holds back less of what the examples teach ([0047](0047-phase-4-fast-models.md) §8).
 

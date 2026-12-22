@@ -1,7 +1,7 @@
 // Package api is the call surface between the Preact UI and the Go app (ADR 0019).
 //
-// A first cut. The interfaces here become the service structs registered with
-// Wails v3; its generator writes the TypeScript for every method and DTO.
+// The service structs registered with Wails v3 (internal/app) implement the
+// interfaces here; its generator writes the TypeScript for every method and DTO.
 //
 // Rules for everything in this package:
 //   - DTOs use only int64, int, float64, bool, string, slices and nested DTOs.

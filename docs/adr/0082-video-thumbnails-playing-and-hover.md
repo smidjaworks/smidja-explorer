@@ -2,6 +2,8 @@
 
 Status: Accepted (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4). Boards 253 to 256; the design in [video-implementation.md](../design/video-implementation.md). The subtitles of a video are a file group, [0083](0083-file-groups.md).
 
+Diagram: [thumbnails, hover and playing](../diagrams/video.svg).
+
 ## Context
 
 Known by its extension alone, a video would have no thumbnail, no length and a plain tile. The owner wants thumbnails, a preview on hover as an option, and to watch a video with its subtitles.

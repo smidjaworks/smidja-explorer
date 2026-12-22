@@ -17,7 +17,7 @@ All native work runs in `smidja-worker.exe`, written in Zig, started and supervi
 | Reading and hashing | Reads each file once; MD5; the grey image for the perceptual hash                            |
 | Model glue          | Pre-processing per the manifest, L2 normalisation, tagger thresholds and tag names, batching |
 
-**Two C shims**, over libvips and ONNX Runtime (about 400 to 500 lines). Zig 0.17 has no `@cImport`, so the shims include the headers and expose plain functions Zig declares by hand ([build.md](../build.md#the-worker-in-detail)).
+**Two C shims**, over libvips and ONNX Runtime (about 950 lines). Zig 0.17 has no `@cImport`, so the shims include the headers and expose plain functions Zig declares by hand ([build.md](../build.md#the-worker-in-detail)).
 
 **Go does the rest:** UI bridge, databases, job queue, sources, merge, model downloads, and the descriptions through a local `llama-server` ([0008](0008-two-tier-image-description.md)).
 

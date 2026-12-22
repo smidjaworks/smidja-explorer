@@ -2,6 +2,8 @@
 
 Status: Accepted (the owner decided on the two sources on 2026-12-10 and chose the screens' design, boards 206 to 211 and 223 to 227, on 2026-12-11). What is left to do is in [stage 10](../design/extensions-implementation.md#stage-10-the-marketplace); one question is open at the end.
 
+Diagram: [from a source to an installed extension](../diagrams/marketplace.svg).
+
 ## Context
 
 Extensions come as a folder, a file or an address (ADR 0072). The owner decided on 2026-12-10 that the app also installs them from a marketplace, and that the marketplace has **two sources**:
@@ -45,16 +47,16 @@ The owner accepted the marketplace's Q1 to Q6 (smidja-marketplace's `docs/plan.m
 ### The README, the release notes and what was checked
 
 - **The index carries them** (smidja-marketplace's `docs/decisions/0015-readme-release-notes-and-checks.md`, `format` still 1, every field optional). Per version: `readmeUrl`, `readmeSha256` and `readmeSize` (all three or none), `notes` (the version's section of its CHANGELOG.md, Markdown, at most 4 KiB), and `checks`, each an `id` and who ran it, `by` `source` or `publisher`. The index's check refuses a README's fields given in part or past 128 KiB, notes past 4 KiB or not UTF-8, a `by` it does not know, and `review` claimed by a publisher or on a version that is not Reviewed (`form`). A check id it does not know is kept, and the page passes over it.
-- **The README is read apart, when the page opens** (`ExtensionMarketAPI.Readme`): one more request, in Privacy › Sent (`market_readme`), at most its listed size, checked against its SHA-256 and as UTF-8 (`check_failed` otherwise). It is kept for the run, so it is asked once. Until it comes, or when it fails, About shows the list's about line; a failure says so with Try again.
+- **The README is read apart, when the page opens** (`ExtensionMarketAPI.Readme`): one more request, in Privacy › Requests to the internet (`market_readme`), at most its listed size, checked against its SHA-256 and as UTF-8 (`check_failed` otherwise). It is kept for the run, so it is asked once. Until it comes, or when it fails, About shows the list's about line; a failure says so with Try again.
 - **Someone else's Markdown is drawn as text** (`MarkdownText`, the app's release notes' subset, `releasenotes.ts`): headings, list items and paragraphs, bold and italic. A link shows its words, HTML is dropped, and nothing opens or loads. The README is shown under About, each version's notes under Versions (What changed), and Updates' notes in a dialog.
 - **What was checked says who ran each check.** The source's own (the package, its signature and its manifest on every version; the review on a Reviewed one) say "Checked by <source>"; a publisher's (product-check, conformance, tests, stated in a static source's config) say "Its publisher says it ran this". A source that lists none says so.
 
 ### Privacy
 
 - **Off until switched on.** One switch, `extensionsMarketOn`, off by default, governs every source; each source can also be switched off on its own.
-- **Reached only when Discover opens (Refresh), updates are checked (Updates), or the daily check runs.** The daily check (`extensionsMarketDaily`, off by default, a switch in Settings › Extensions) reads the installed extensions' sources once a day while the marketplace is on, never sooner than two minutes after the start; it sends the same requests as Updates, each in Privacy › Sent, and tells the UI (`extensions.market.checked`), which toasts the updates new since the last check. The time of the last check is kept in `extensionsMarketDailyMs`.
+- **Reached only when Discover opens (Refresh), updates are checked (Updates), or the daily check runs.** The daily check (`extensionsMarketDaily`, off by default, a switch in Settings › Extensions) reads the installed extensions' sources once a day while the marketplace is on, never sooner than two minutes after the start; it sends the same requests as Updates, each in Privacy › Requests to the internet, and tells the UI (`extensions.market.checked`), which toasts the updates new since the last check. The time of the last check is kept in `extensionsMarketDailyMs`.
 - **The requests name nothing of the library or of what is installed.** They fetch the same documents for everyone; updates and revocations are worked out on this computer. Updates asks only the sources the installed extensions came from. The client is the app's client of the internet (`fetch.ExternalClient`, the system's proxy), with a user agent that names no one.
-- **Every request is in Privacy › Sent and names its source** (`SentRequest.Source`; `market_catalogue`, `market_index`, `market_signature`, `market_package`, `market_readme`).
+- **Every request is in Privacy › Requests to the internet and names its source** (`SentRequest.Source`; `market_catalogue`, `market_index`, `market_signature`, `market_package`, `market_readme`).
 - **Sizes are capped.** A catalogue is at most 1 MiB, an index 32 MiB, a signature 4 KiB, a README its index's size (at most 128 KiB), and a package its index's size, never past the package limit of 256 MiB.
 
 ### Sources the owner adds

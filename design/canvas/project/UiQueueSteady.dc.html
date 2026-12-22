@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2820px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's feedback 2026-12-03: "the Upkeep section keeps displaying stuff, then disappears then displays; it should constantly show what is working and not working". Boards 6, 61, 85 and 93's Queue with every card always in its place. -->
 <div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer; built 2026-12-03 (jobsettle.go, jobboard.go, describeline.go, queuelines.ts, QueueLines.tsx, jobCards.ts)" style="display: flex">Agreed</x-import></div>
@@ -33,11 +33,11 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start"><sc-for list="{{g.cards}}" as="c" hint-placeholder-count="4"><div style="border-radius: 10px; box-shadow: {{c.edge}}"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" detail="{{c.detail}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block"></x-import></div></sc-for></div>
 <span style="font-size: 12px; color: var(--mute)">{{g.empty}}</span>
 </div></sc-for>
-<span style="font-size: 12px; color: var(--mute)">Outlined here only: what changes from the Queue as built. Every card is drawn at every moment, in the same place, whatever its state; a card only changes its words, its colour and its bar.</span>
+<span style="font-size: 12px; color: var(--mute)">Outlined here only: what this board changed on the Queue. Every card is drawn at every moment, in the same place, whatever its state; a card only changes its words, its colour and its bar.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Why Upkeep came and went: the Queue as built, three seconds apart" style="display: block">While descriptions, tags or scans write, the search index runs a pass every 3 seconds. Each pass is a moment of Working; Upkeep unfolds for it and folds again when it ends.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Why Upkeep came and went: the Queue before this board, three seconds apart" style="display: block">While descriptions, tags or scans write, the search index runs a pass every 3 seconds. Each pass is a moment of Working; Upkeep unfolds for it and folds again when it ends.</x-import>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 <sc-for list="{{frames}}" as="f" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--raised)">
 <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{f.at}}</span>
@@ -60,9 +60,9 @@ body{margin:0}
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Recent activity: one row for a run of short passes" style="display: block"></x-import>
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built: a row every 3 seconds</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Before: a row every 3 seconds</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Recent activity as built" columns="{{actCols}}" rows="{{actBefore}}" style="display: flex"></x-import>
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: passes of one line less than a minute apart join</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Built: passes of one line less than a minute apart join</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Recent activity" columns="{{actCols}}" rows="{{actAfter}}" style="display: flex"></x-import>
 <span style="color: var(--mute)">The 20 rows kept then say 20 different things: the search index's passes no longer push the descriptions' out.</span>
 </div>
@@ -84,7 +84,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2820}}'>
 class Component extends DCLogic {
 renderVals() {
 const P = { label: 'Pause', icon: 'pause', pressed: false, title: 'Keeps new work of this kind from starting until you resume it' };
@@ -101,7 +101,7 @@ const facts = [
   { label: 'Light work', value: 'Running', tone: 'ok', note: 'thumbnails, search index' },
   { label: 'Models', value: 'Running', tone: 'ok', note: 'descriptions of what you asked for' },
   { label: 'Paused by you', value: 'Nothing' },
-  { label: 'Your override', value: 'None', note: 'Run now or Pause all end on their own' },
+  { label: 'Your override', value: 'None', note: 'Run now and the pause end on their own' },
 ];
 const groups = [
   { title: 'New and changed files', note: 'In this order for each file', action: '', empty: '', cards: [
@@ -147,7 +147,7 @@ const upkeepStates = [
   card('Search index', 'working', 'Working', { count: '41,000 of 148,212', value: 41000, max: 148212, now: 'Made again for a new search version', actions: [P], note: 'A long pass has a total and a bar.' }),
   card('Search index', 'idle', 'Up to date', { count: 'Last finished 21:52', actions: [P], note: 'Idle only once no pass has run for 5 seconds.' }),
   card('Search index', 'paused', 'Paused by you', { reason: 'since 11:02', count: '380 due', value: 0, max: 380, actions: [RES], note: 'Board 61, unchanged.' }),
-  card('Clean-up of thumbnails and image similarity', 'waiting', 'Waiting for its time', { reason: 'next on 6 December', count: 'Last finished 29 November', actions: [P], note: 'Its schedule (Settings › Data and thumbnails) says when.' }),
+  card('Clean-up of thumbnails and image similarity', 'waiting', 'Waiting for its time', { reason: 'next on 6 December', count: 'Last finished 29 November', actions: [P], note: 'Its schedule (Settings › Thumbnails) says when.' }),
   card('Clean-up of thumbnails and image similarity', 'working', 'Working', { count: '12,040 of 148,212 checked', value: 12040, max: 148212, now: 'thumbs.db, then vectors.db', actions: [P], note: 'A run sweeps both files.' }),
   card('Library check', 'failed', 'Found a problem', { count: 'Last finished 09:13', actions: [{ label: 'Open About' }], note: 'The check at start (board 44) said something; About has the details.' }),
   card('Clearing out deleted files\' records', 'waiting', 'Waiting for its time', { reason: 'next tomorrow 09:14', count: 'Last finished 09:14 · 12 files', note: 'Once a day; its line says what went.' }),

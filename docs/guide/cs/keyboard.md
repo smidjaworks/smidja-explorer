@@ -6,7 +6,7 @@ lead: Otevřete nápovědu ke klávesnici z libovolné obrazovky, vyhledejte kl�
 version: 0.1.0
 minutes: 4
 screens: [board 13]
-translatedFrom: b7738871c2deba2629f435a29b76652ae2689695914c1ed6a9642cb208e11e7c
+translatedFrom: aa964539827f087e14859d47997a9ede1a5be515a6315ab064b4194846f655b7
 ---
 
 # Klávesové zkratky
@@ -94,7 +94,7 @@ Esc: Ukončit celou obrazovku, pak zpět do mřížky
 
 ## Klávesy v kontrole a dalších nástrojích
 
-Kontrola, Duplikáty, Lidé a Sekvence mají stejné klávesy, takže když znáte jedny, znáte všechny.
+Kontrola a Lidé mají stejné klávesy. Duplikáty a Sekvence jich většinu používají také, se dvěma rozdíly: Duplikáty nemají <kbd>A</kbd> a <kbd>R</kbd> a v Sekvencích není co zaškrtávat, takže tam tyto klávesy odpovídají na celý návrh.
 
 ```keys
 Mezerník: Zaškrtnout nebo zrušit zaškrtnutí

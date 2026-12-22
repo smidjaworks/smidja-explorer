@@ -184,8 +184,8 @@ def subtitles_body():
 
 
 def write(out):
-    board(out, "UiVideoPlayer", "The viewer plays videos", 1180, OWNER, "2026-12-16: playing a video in the viewer (ADR 0082 §2), built 2026-12-17", player_body, tone="ok", state="Agreed and built")
-    board(out, "UiFileGroups", "File groups: several files shown and handled as one", 1380, OWNER, "2026-12-16: a film with its subtitles, a raw with its JPEG, or files picked by hand (ADR 0083), built 2026-12-17", groups_body, tone="ok", state="Agreed and built")
+    board(out, "UiVideoPlayer", "The viewer plays videos", 1200, OWNER, "2026-12-16: playing a video in the viewer (ADR 0082 §2), built 2026-12-17", player_body, tone="ok", state="Agreed and built")
+    board(out, "UiFileGroups", "File groups: several files shown and handled as one", 1400, OWNER, "2026-12-16: a film with its subtitles, a raw with its JPEG, or files picked by hand (ADR 0083), built 2026-12-17", groups_body, tone="ok", state="Agreed and built")
     board(out, "UiVideoSubtitles", "A group in the viewer, and a film's subtitles", 960, OWNER, "2026-12-16: the subtitles of a film's group while it plays (ADR 0083 §5), built 2026-12-17", subtitles_body, tone="ok", state="Agreed and built")
 
 

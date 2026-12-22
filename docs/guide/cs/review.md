@@ -6,7 +6,7 @@ lead: Aplikace navrhuje štítky pro obrázky ve složkách knihovny. V Kontrole
 version: 0.1.0
 minutes: 5
 screens: [boards 4, 39, 60, 92]
-translatedFrom: ae595d1eb6fc0c4073030c6b559be92d94f3adaed0ebc1384d2629aef046409c
+translatedFrom: 3cc89bff2731f6f5ec9ede15a573210cdbd6e8d1e8291d2fe834d7ef7828b9aa
 ---
 
 # Odpovědi na navržené štítky v Kontrole
@@ -54,7 +54,7 @@ Enter: Otevřít soubor
 
 Dvojitým kliknutím na soubor nebo klávesou <kbd>Enter</kbd> si ho prohlédnete v plné velikosti. Část panelu **V Kontrole** odpovídá jen pro zobrazený obrázek: **Potvrdit** nebo <kbd>A</kbd>, **Odmítnout** nebo <kbd>R</kbd>; u rozporu **Je to …** klávesami <kbd>1</kbd> a <kbd>2</kbd>. Část pak ukáže **Potvrzeno** nebo **Odmítnuto** a obrázek zůstane na místě. <kbd>Šipka vpravo</kbd> přejde na další a <kbd>Ctrl</kbd>+<kbd>Z</kbd> odpověď vrátí.
 
-Když prohlížeč otevřete z Kontroly, <kbd>R</kbd> odmítá, místo aby obrázek otočilo; **Otočit doprava** na jeho liště ho otočí dál. Nové názvy a Zkontrolovat znovu jsou tam jen pro čtení.
+Nové názvy a Zkontrolovat znovu jsou v prohlížeči jen pro čtení; odpovíte na ně v Kontrole.
 
 ## Podívejte se, odkud se návrh vzal
 

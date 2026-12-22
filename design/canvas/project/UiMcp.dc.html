@@ -125,10 +125,10 @@ class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
 const sections = [
-  { title: "Library", rows: [{ label: "Folders" }, { label: "Files" }, { label: "Tags" }, { label: "Sidebar" }, { label: "Viewer" }] },
-  { title: "Models and work", rows: [{ label: "Models" }, { label: "Background work" }] },
-  { title: "Data", rows: [{ label: "Data and thumbnails" }, { label: "Storage" }] },
-  { title: "App", rows: [{ label: "Appearance" }, { label: "Privacy" }, { label: "Assistants (MCP)", current: true, note: "On" }, { label: "Keyboard" }, { label: "About and diagnostics" }] },
+  { title: 'Library', rows: [{ label: 'Folders', current: false }, { label: 'Files', current: false }, { label: 'Tags', current: false }, { label: 'Browsing', current: false }, { label: 'Sidebar', current: false }, { label: 'Viewer', current: false }] },
+  { title: 'Models and work', rows: [{ label: 'Models', current: false }, { label: 'Background work', current: false }] },
+  { title: 'Data', rows: [{ label: 'Backup and transfer', current: false }, { label: 'Thumbnails', current: false }, { label: 'Storage', current: false }] },
+  { title: 'App', rows: [{ label: 'Window and tray', current: false }, { label: 'Appearance', current: false }, { label: 'Language', current: false }, { label: 'Privacy', current: false }, { label: 'Assistants (MCP)', current: true, note: 'On' }, { label: 'Extensions', current: false }, { label: 'Keyboard', current: false }, { label: 'Updates', current: false }, { label: 'About and diagnostics', current: false }] },
 ];
 const levels = [
   { label: "Off", value: "No program can connect. The default." },

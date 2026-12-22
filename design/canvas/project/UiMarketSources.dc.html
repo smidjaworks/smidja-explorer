@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 206 Settings › Extensions › Discover, before the first reach; and Discover › Sources -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 206, the marketplace's sources and the switch that lets the app reach them (stage 10.2, 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: Add a source asks for the address and its publisher's public key (Check the key), then the fingerprint to confirm; Rename… on a source the owner added; a source that does not answer, or lists for another product, fails when it is read, on its card and as Discover's Banner, not in the dialog; the sources are also read by the daily check, switched on in Updates (board 210). Not built yet: a check in the dialog; the live check of the marketplace's screens (stage 10.5)" style="display: flex">Built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 206, the marketplace's sources and the switch that lets the app reach them (stage 10.2, 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: Add a source asks for the address and its publisher's public key (Check the key), then the fingerprint to confirm; Rename… on a source the owner added; a source that does not answer, or lists for another product, fails when it is read, on its card and as Discover's Banner, not in the dialog; the sources are also read by the daily check, switched on in Updates (board 210). Not built yet: the list read while the dialog is open. The live check of the marketplace's screens (stage 10.5) is built" style="display: flex">Built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -38,7 +38,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Discover extensions others have published" style="display: block">The list comes from the sources below. Nothing is read from them until you switch this on.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reach the marketplace</span><x-import component-from-global-scope="AtelierPaper.Switch" aria-label="Reach the marketplace"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{whatSent}}"></x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-right">Sources</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Open Privacy › Sent</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-right">Sources</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Open Privacy</x-import></div>
 <span style="color: var(--mute)">An extension can still be added from a file on Installed, with the switch off.</span>
 </div>
 </div>
@@ -47,7 +47,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Discover › Sources: where Discover and Updates look</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Discover</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Sources" count="3" style="display: block">Each source is a signed list of extensions. The app reads a list only if it is signed by the key it was given for that source.</x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reach the marketplace <span style="color: var(--mute)">Off: no source is read.</span></span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Reach the marketplace"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reach the marketplace <span style="color: var(--mute)">Reads the lists of the sources below. Off: nothing is sent, and Discover says so.</span></span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Reach the marketplace"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 12px">
 <sc-for list="{{sources}}" as="s" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Card" title="{{s.name}}" note="{{s.note}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Status" tone="{{s.tone}}" detail="{{s.detail}}">{{s.state}}</x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{s.on}}" aria-label="{{s.switchLabel}}"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" variant="plain" size="sm" icon-only="{{yes}}" icon="chevron-down" aria-label="{{s.menuLabel}}" items="{{s.menu}}"></x-import></div><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{s.facts}}"></x-import></div></x-import></sc-for>
 </div>
@@ -100,7 +100,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Privacy › Sent: every request names its source (board 106's list)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Privacy › Requests to the internet: every request names its source (board 106's list)</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Requests to the internet" columns="{{sentCols}}" rows="{{sentRows}}" style="display: flex"></x-import>
 <span style="color: var(--mute)">No request names the library, what is installed or this computer: the lists are read whole and compared here. An install adds one request that names that one item, its package, and says so.</span>
 </div>
@@ -108,7 +108,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A source's menu</span>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{sourceMenu}}" aria-label="Source"></x-import>
-<span style="color: var(--mute)">On every source, at its Card's end after the switch: Read now (greyed unless the source is on and open), Copy the address, and Remove… only on a source the owner added. Rename… and Remove… only on a source the owner added. A built-in source can be switched off, never renamed or removed. A new source takes its name from its address; Rename gives it another.</span>
+<span style="color: var(--mute)">On every source, at its Card's end after the switch: Read now (greyed unless the source is on and open) and Copy the address. Rename… and Remove… only on a source the owner added. A built-in source can be switched off, never renamed or removed. A new source takes its name from its address; Rename gives it another.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -121,7 +121,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Rename tools.kanaworks.jp" confirm="Rename" cancel="Cancel" width="{{w480}}">
 <x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Kana Works tools" spellcheck="{{no}}" style="display: block"></x-import>
 </x-import>
-<span style="color: var(--mute)">The focus starts in Name, the old name in it; Rename stays off while it is empty. Go refuses an empty name under the field: A source needs a name. The new name shows on its card, Discover's cards and filter, Sent and Installed (From Kana Works tools · 1.2.0).</span>
+<span style="color: var(--mute)">The focus starts in Name, the old name in it; Rename stays off while it is empty. Go refuses an empty name under the field: A source needs a name. The new name shows on its card, Discover's cards and filter, Requests to the internet and Installed (From Kana Works tools · 1.2.0).</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -130,9 +130,9 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (built: MarketService)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (built: ExtensionMarketService)</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="stage 10.5: boards 206 to 211 driven in Windows Sandbox against a static source on loopback (cmd/livecheck)" style="display: flex">Not built yet: the live check</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="stage 10.5: boards 206 to 211 driven in Windows Sandbox against a static source on loopback (wails3 task livecheck:market)" style="display: flex">Built: the live check</x-import>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -161,7 +161,7 @@ const whatSent = [
   { label: "When", value: "Only when you open Discover or Updates, or press Read again or Check now; and once a day if you switch on the daily check in Updates" },
   { label: "What is asked", value: "Each source's whole list and its signature; an extension's package when you install it" },
   { label: "What is never sent", value: "Nothing of your library, nothing of what is installed, no number naming this computer, no account" },
-  { label: "Where it shows", value: "Every request in Settings › Privacy › Sent, naming its source" },
+  { label: "Where it shows", value: "Every request in Settings › Privacy › Requests to the internet, naming its source" },
 ];
 const menuOf = (owner, readable) => [{ label: "Read now", value: "read", disabled: !readable }, { label: "Copy the address", value: "copy" }].concat(owner ? [{ label: "Rename…", value: "rename" }, "-", { label: "Remove…", value: "remove", danger: true }] : []);
 const src = (name, note, tone, state, detail, on, owner, readable, facts) => ({ name, note, tone, state, detail, on, switchLabel: "Read " + name, menuLabel: "More for " + name, menu: menuOf(owner, readable), facts });
@@ -196,7 +196,7 @@ const states = [
   { tone: "idle", label: "No key yet", detail: "", line: "A built-in source whose key the app does not carry yet: Key says None yet; not read." },
   { tone: "danger", label: "Not signed by its key", detail: "", line: "The list or its signature does not match the key kept for the source. Nothing from it is shown or used, and it is logged. A changed key means removing the source and adding it again." },
   { tone: "danger", label: "Turned back", detail: "", line: "Its serial is lower than the last one read: an old list replayed, which could hide a revocation. Refused." },
-  { tone: "warn", label: "Out of date", detail: "", line: "The list is past its expiry; it is not used. The source has stopped signing, or a stale copy answered." },
+  { tone: "warn", label: "Out of date", detail: "", line: "It is past its expiry and is not used: the source has stopped signing it, or an old copy answered." },
   { tone: "warn", label: "Not reachable", detail: "", line: "No answer, not a list, too large, or a list for another product. Installed extensions work as before; Try again on Discover." },
   { tone: "warn", label: "Needs a newer smidja explorer", detail: "", line: "A document whose format this version does not read: Open Updates on Discover's Banner." },
   { tone: "danger", label: "Its list did not pass its check", detail: "the code", line: "Any other refusal of the list; the Status names Go's code." },
@@ -217,18 +217,18 @@ const sentRows = [
 ];
 const sourceMenu = menuOf(true, true);
 const keys = [
-  "Discover: Tab from the segmented control to Reach the marketplace, then Sources and Open Privacy › Sent; Sources' Back is the Discover button.",
+  "Discover: Tab from the segmented control to Reach the marketplace, then Sources and Open Privacy; Sources' Back is the Discover button.",
   "Sources: each Card is a group; Tab goes switch, menu, next card, then Add a source.",
   "Add a source: the focus starts in Address; Check the key is off until Address and the key have text.",
   "Escape closes either step; nothing is added before Add the source.",
 ];
 const goCalls = [
-  { label: "State", value: "MarketService.State() MarketState: the switch, and each source's id, name, address, fingerprint, kind (marketplace or static), built in or the owner's, on, status (ready, not_open, no_key), last failure code, last read in Unix ms, how many it lists" },
-  { label: "Switch", value: "MarketService.SwitchMarket(on) and SwitchSource(id, on)" },
-  { label: "Add", value: "MarketService.CheckSource(base, key): the address and the key checked, reading nothing; the fingerprint and a name from the address. Then AddSource(name, base, key, fingerprint) pins it, refusing a key whose fingerprint is not the one confirmed" },
-  { label: "Rename", value: "MarketService.RenameSource(id, name): the owner's sources only; an empty name refused (market_source_name)" },
-  { label: "Remove", value: "MarketService.RemoveSource(id): the owner's sources only; installed extensions keep their record of where they came from" },
-  { label: "Read", value: "MarketService.Refresh(source), \"\" for every readable source: one read each, verified by internal/extensions/market, reached by market/reach; every request a Sent row with the source's name" },
+  { label: "State", value: "ExtensionMarketService.State() MarketState: the switch, and each source's id, name, address, fingerprint, kind (marketplace or static), built in or the owner's, on, status (ready, not_open, no_key), last failure code, last read in Unix ms, how many it lists" },
+  { label: "Switch", value: "ExtensionMarketService.SwitchMarket(on) and SwitchSource(id, on)" },
+  { label: "Add", value: "ExtensionMarketService.CheckSource(base, key): the address and the key checked, reading nothing; the fingerprint and a name from the address. Then AddSource(name, base, key, fingerprint) pins it, refusing a key whose fingerprint is not the one confirmed" },
+  { label: "Rename", value: "ExtensionMarketService.RenameSource(id, name): the owner's sources only; an empty name refused (market_source_name)" },
+  { label: "Remove", value: "ExtensionMarketService.RemoveSource(id): the owner's sources only; installed extensions keep their record of where they came from" },
+  { label: "Read", value: "ExtensionMarketService.Refresh(source), \"\" for every readable source: one read each, verified by internal/extensions/market, reached by market/reach; every request a row of Requests to the internet with the source's name" },
 ];
 const rules = [
   { n: "1", text: "Off until the owner switches Reach the marketplace on, as the app's own update check." },

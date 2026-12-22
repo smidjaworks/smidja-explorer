@@ -13,14 +13,124 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+button{font:inherit;cursor:pointer}
 </style>
 </helmet>
-<dc-import name="Atelier" palette="paper" hint-size="100%,900px"></dc-import>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; height: 900px; overflow: hidden; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+<!-- The browse window as built: its top is board 180, the toolbar 168, the sidebar 65, 103 and 153, the date groups 30 -->
+<x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" minimise-label="Minimise" maximise-label="Maximise" close-label="Close" ground="light" brand="mark" tabs="{{tabs}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="display: flex">Tags 31,960 of 148,212</x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" variant="plain" aria-label="Tools"></x-import></x-import>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs\Characters\aemeath" style="flex: 1 1 160px; min-width: 120px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl D)"></x-import>
+<div style="flex: 3 1 300px; min-width: 300px; max-width: 560px; display: flex; align-items: center; gap: 4px">
+<div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search this folder" placeholder="Search names, tags and text" key-hint="Ctrl K" style="flex: 1 1 auto; min-width: 0"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="With subfolders" size="sm" variant="plain" aria-label="Which files"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="palette" icon-only="{{yes}}" aria-label="Search by colour"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="dimensions" icon-only="{{yes}}" aria-label="Search by picture size"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
+<div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added ↓,Changed,Name,Size" value="Added ↓" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter: All" icon="layers" aria-label="Filter"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="View options" aria-label="View options"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="168 pixels. Bigger and smaller: Ctrl +, Ctrl -"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="More" icon-only="{{yes}}" icon="chevron-down" aria-label="More actions"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Help" icon="help" variant="plain" aria-label="Help"></x-import>
+</div>
+</div>
+
+<div style="flex: 1; min-height: 0; display: flex; gap: 8px">
+<nav style="overflow: hidden; flex: 0 0 228px; box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Pinned" toggle-label="Hide pinned" open="{{yes}}" style="display: block"><sc-for list="{{pins}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Collections" toggle-label="Show collections" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Saved views" toggle-label="Show saved views" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" toggle-label="Hide to sort out" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{work}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="In the pictures" toggle-label="Hide in the pictures" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{pictures}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Extensions" toggle-label="Hide extensions" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{extensions}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Library folders" toggle-label="Hide library folders" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{lib}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Medium" toggle-label="Show medium" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Sites" toggle-label="Show sites" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Batches" toggle-label="Show batches" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="This PC" toggle-label="Hide this PC" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{pc}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" count="52" end="{{tagsMenu}}" toggle-label="Hide tags in this view" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{tagFirst}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{t.icon}}" label="{{t.label}}" count="{{t.count}}" title="{{t.title}}" style="display: block"></x-import></sc-for>
+<div style="height: 8px"></div>
+<sc-for list="{{tagRest}}" as="t" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{t.icon}}" label="{{t.label}}" count="{{t.count}}" title="{{t.title}}" style="display: block"></x-import></sc-for>
+<div style="padding: 2px 10px"><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Show all 52</x-import></div></x-import>
+</nav>
+<div style="flex: 1 1 600px; min-width: 0; overflow: hidden; box-sizing: border-box; padding: 4px 12px 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.name}}" count="{{g.count}}" note="{{g.note}}" sticky="{{g.sticky}}" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px"><sc-for list="{{g.tiles}}" as="t" hint-placeholder-count="8"><div style="flex: 0 0 224px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="168" tone="{{t.bg}}" state="{{t.state}}" style="display: block"></x-import></div></sc-for></div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; gap: 16px; padding: 0 8px; font-size: 12px; color: var(--mute)"><span>1,204 files</span><span>1 selected</span></div>
+</div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
 renderVals() {
-return {};
+const R = window.React;
+const AP = window.AtelierPaper;
+const node = (f, alt) => (R && AP ? f() : alt);
+const row = (o) => Object.assign({ icon: '', tint: '', label: '', count: '', level: 0, current: false, muted: false, note: '', alert: false, title: '' }, o);
+const pins = [
+  row({ icon: 'star', tint: 'warm', label: 'Poses to study', title: 'D:\\Refs\\Poses\\Gesture' }),
+  row({ icon: 'palette', tint: 'cool', label: 'Colour keys', title: 'D:\\Refs\\Colour\\Keys' }),
+  row({ icon: 'user', label: 'Aemeath', title: 'D:\\Refs\\Characters\\aemeath' }),
+];
+const work = [
+  row({ icon: 'tag', label: 'To review', count: '1,204' }),
+  row({ icon: 'images', label: 'Duplicates', count: '38' }),
+  row({ icon: 'layers', label: 'Look-alikes', count: '112' }),
+  row({ icon: 'file', label: 'Missing files', count: '3', alert: true }),
+];
+const lib = [
+  row({ icon: 'folder', label: 'Refs', count: '148,212' }),
+  row({ label: 'Characters', count: '12,480', level: 1 }),
+  row({ label: 'aemeath', count: '1,204', level: 2, current: true }),
+  row({ label: 'Environments', count: '23,405', level: 1 }),
+  row({ label: 'Poses', count: '8,930', level: 1 }),
+  row({ icon: 'folder', label: 'Screenshots', count: '6,034' }),
+];
+const pc = [
+  row({ icon: 'folder', label: 'Desktop' }),
+  row({ icon: 'download', label: 'Downloads' }),
+  row({ icon: 'images', label: 'Pictures' }),
+  row({ icon: 'box', label: 'Local Disk (C:)' }),
+  row({ icon: 'box', label: 'Data (D:)' }),
+  row({ icon: 'box', label: 'Backup (E:)', note: 'Not connected', muted: true }),
+];
+const KIND = { character: 'mask', series: 'book', general: 'tag' };
+const NAME = { character: 'Character', series: 'Series', general: 'General' };
+const fl = (kind, label, conf, sugg) => ({ icon: KIND[kind], label, count: (conf + sugg).toLocaleString('en-US'), title: NAME[kind] + ' · ' + conf.toLocaleString('en-US') + ' files here confirmed, ' + sugg.toLocaleString('en-US') + ' only suggested' });
+const tagFirst = [fl('general', 'rim light', 96, 12), fl('general', 'armor', 64, 0)];
+const tagRest = [fl('character', 'aemeath', 1190, 24), fl('series', 'wuthering waves', 1190, 0), fl('general', 'white hair', 1104, 0), fl('general', 'full body', 402, 36), fl('general', 'portrait', 377, 12)];
+const tagsMenu = node(() => R.createElement(AP.MenuButton, { icon: 'chevron-down', iconOnly: true, variant: 'plain', size: 'xs', align: 'end', 'aria-label': 'More for tags in this view', items: [{ label: 'Choose tags…' }, '-', { label: 'My tags, then the 10 most used', active: true }, { label: 'Only my tags' }, '-', { label: 'Manage tags' }, { label: 'Tags in Settings' }] }), null);
+const pictures = [
+  row({ icon: 'users', label: 'People', count: '14', alert: true }),
+  row({ icon: 'book', label: 'Descriptions' }),
+];
+const extensions = [row({ icon: 'extension', label: 'Extensions' })];
+const names = ['Refs', 'aemeath', 'Queue'];
+const tabs = node(() => R.createElement(AP.Tabs, { fit: 'shrink', items: names.map((v) => ({ value: v, label: v })), value: 'aemeath', 'aria-label': 'Open folders and tools' }), null);
+const tones = ['#6b7f93', '#7d6a85', '#85665c', '#8c7767', '#9a8d7b', '#5f7c80', '#5d7568', '#4f5d72'];
+const tiles = (n, sel) => Array.from({ length: n }, (_, i) => ({ bg: tones[(i * 3 + n) % 8], state: i === sel ? 'selected' : 'default' }));
+const groups = [
+  { name: 'Today', count: '38', note: '', sticky: true, tiles: tiles(10, 1) },
+  { name: 'Yesterday', count: '112', note: '', sticky: false, tiles: tiles(10) },
+  { name: 'Earlier this week', count: '406', note: '', sticky: false, tiles: tiles(5) },
+];
+return { yes: true, no: false, tabs, pins, work, pictures, extensions, lib, pc, tagFirst, tagRest, tagsMenu, groups };
 }
 }
 </script>

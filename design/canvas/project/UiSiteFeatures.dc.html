@@ -15,10 +15,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3820px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Features and the guide on the web. The guide's articles are one source for the app and the site (docs/guide/). -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The guide on the web (2, 3) is built as board 166 shows; Features (1, 4) waits until the guide has articles in most chapters, so that each Card leads to one; the header says Screenshots meanwhile (board 164)" style="display: flex">Decided by recommendation, partly built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The guide on the web (2, 3) is built as board 166 shows; Features (1, 4) is board 202&#x27;s table instead, a page of its own in the header" style="display: flex">Decided by recommendation, partly built</x-import></div>
 
 <div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Features, at 1,440 px: one Card per chapter of the guide, each leading to its articles (D1, D2)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksFeatures}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import><div style=" padding: 48px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Features" style="display: block">Everything the app does in version 0.1.0, by what you want to do. Each links to its article in the guide.</x-import><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px">
 <sc-for list="{{featureCards}}" as="c" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" end="{{c.end}}" actions="{{c.actions}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{c.items}}" style="display: block"></x-import></x-import></sc-for>
@@ -68,7 +68,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3820}}'>
 class Component extends DCLogic {
 renderVals() {
 const A = window.AtelierPaper;
@@ -76,19 +76,19 @@ const R = window.React;
 const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
 
 const wordmark = el('Wordmark', { name: 'smidja explorer', title: 'smidja explorer, the app\'s name, and its mark: the loupe over pixel tiles' });
-const links = [ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
-const linksCs = [ { label: 'Snímky obrazovky' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ];
+const links = [ { label: 'Screenshots' }, { label: 'Features' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
+const linksCs = [ { label: 'Snímky obrazovky' }, { label: 'Funkce' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ];
 const cur = (list, i) => list.map((l, j) => Object.assign({}, l, { current: i === j }));
-const linksFeatures = cur(links, 0), linksGuide = cur(links, 1), linksDownload = cur(links, 2), linksPrivacy = cur(links, 3);
+const linksFeatures = cur(links, 1), linksGuide = cur(links, 2), linksDownload = cur(links, 3), linksPrivacy = cur(links, 4);
 const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
 const footAboutCs = 'Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.';
 const footCols = [
-  { title: 'Product', links: ['Screenshots', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Product', links: ['Screenshots', 'Features', 'Download', 'Release notes', 'System requirements'] },
   { title: 'Guide', links: ['Getting started', 'Searching', 'Tags and review', 'Keyboard shortcuts'] },
   { title: 'About', links: ['Privacy', 'Licences', 'Source code on GitHub', 'Browse the extensions', 'Čeština'] },
 ];
 const footColsCs = [
-  { title: 'Aplikace', links: ['Snímky obrazovky', 'Stažení', 'Co je nového', 'Systémové požadavky'] },
+  { title: 'Aplikace', links: ['Snímky obrazovky', 'Funkce', 'Stažení', 'Co je nového', 'Systémové požadavky'] },
   { title: 'Příručka', links: ['Začínáme', 'Hledání', 'Štítky a kontrola', 'Klávesové zkratky'] },
   { title: 'O projektu', links: ['Soukromí', 'Licence', 'Zdrojový kód na GitHubu', 'Procházet rozšíření', 'English'] },
 ];
@@ -119,7 +119,7 @@ const featureCards = [
   card('Sequences', 'The steps of one drawing found, confirmed by you, stepped through in the viewer.', [['Found by', 'Post pages, names, time saved, likeness'], ['Answers', 'Confirm, Not a sequence, Not a step of this']]),
   card('Descriptions', 'A sentence or two about each picture, written by a model on your card, and searched.', [['Model', 'Qwen3.5-2B by default, run by llama-server'], ['On demand', 'Pictures, a folder, a tag, or the whole library']], true),
   card('Importing and exporting', 'Bring in a folder with its tags; take your tags and answers out.', [['Import', 'A folder, with tags from its subfolders'], ['Export', 'JSON Lines, and metadata files beside the pictures']]),
-  card('Keeping things safe', 'Every change can be undone, and every change to your files is logged.', [['Undo', 'Each change one step, with Undo in its toast'], ['Deleting', 'Only ever to the recycle bin, and only when you allow it'], ['Copies', 'Scheduled copies of the library, restored at the next start']]),
+  card('Keeping things safe', 'Almost every change can be undone, and every change to your files is logged.', [['Undo', 'Each change one step, with Undo in its toast'], ['Deleting', 'Only ever to the recycle bin, and only when you allow it'], ['Copies', 'Scheduled copies of the library, restored at the next start']]),
   card('Background work', 'Thumbnails, tags and the rest are made in the background and wait while you play.', [['Queue', 'One line per kind of work, paused or held with a reason'], ['Holds', 'A full-screen program frees the card at once']]),
   card('For power users', 'A command line and a door for assistants, both on your computer.', [['smidja', 'ls, find, info, tags, similar, tag add, status, restore, --json'], ['Assistants (MCP)', 'Read and tag only as far as you allow, with a log']]),
   card('Languages', 'English and Czech, the whole app and the guide.', [['Follows', 'Windows, or the language you choose']]),

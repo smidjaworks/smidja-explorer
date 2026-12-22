@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1260px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The browser with a search typed -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -26,20 +26,27 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs\Armor" style="flex: 1 1 160px; min-width: 120px"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl+D)"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="golden arm*" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 480px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">rim light</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded" removable="{{yes}}">sketch</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl D)"></x-import>
+<div style="flex: 3 1 300px; min-width: 300px; max-width: 560px; display: flex; align-items: center; gap: 4px">
+<div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="golden arm*" key-hint="Ctrl K" style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">rim light</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded" removable="{{yes}}">sketch</x-import></x-import></div>
+<div style="flex: none"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="With subfolders" size="sm" variant="plain" aria-label="Where to search"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="palette" icon-only="{{yes}}" aria-label="Search by colour"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="dimensions" icon-only="{{yes}}" aria-label="Search by picture size"></x-import>
+</div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="All" aria-label="Kind of file"></x-import>
 <div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Added,Changed,Name,Size" value="Best match" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter: All" icon="layers" aria-label="Filter"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="Size of the tiles: 168 pixels. Ctrl+ and Ctrl− step it"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New folder</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="View options" aria-label="View options"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="168 pixels. Bigger and smaller: Ctrl +, Ctrl -"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="More" icon-only="{{yes}}" icon="chevron-down" aria-label="More actions"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Help" icon="help" variant="plain" aria-label="Help"></x-import>
 </div>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--panel)">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders,Whole library" default-value="With subfolders" aria-label="Where to search"></x-import>
 <span style="color: var(--mute)">214 files match in Armor and the folders below it</span>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="margin-left: auto">Search the whole library: 1,086</x-import>
 </div>
@@ -49,14 +56,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 1px">
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="To review" count="2,012" style="display: block"></x-import>
 </div>
-<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags in the results" open="{{yes}}" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{tagHead}}" columns="{{tagCols}}" style="display: block"></x-import>
-<sc-for list="{{tags}}" as="g" hint-placeholder-count="2">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.kind}}"></x-import>
-<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{tagCols}}" style="display: block"></x-import></sc-for>
-</sc-for>
-<div style="height: 6px"></div>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in the results" count="6" end="{{tagsMenu}}" toggle-label="Hide tags in the results" open="{{yes}}" style="display: block"><sc-for list="{{tags}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{t.icon}}" label="{{t.label}}" count="{{t.count}}" current="{{t.current}}" style="display: block"></x-import></sc-for></x-import></div>
 </div>
 
 <div style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -112,7 +112,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A folder outside the library</span>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search this folder by name" key-hint="Ctrl K" style="display: block"></x-import>
-<span style="color: var(--mute)">Its files are not indexed: the field matches names only, in this folder, as today; no scope strip, no tag: or site:.</span>
+<span style="color: var(--mute)">Its files are not indexed: the field matches names only, in this folder, as today; no whole library, no tag: or site:.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -123,23 +123,16 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1260}}'>
 class Component extends DCLogic {
 renderVals() {
-// Tags in the results as board 53 draws them: two counts, Files and Suggested (lighter), grouped by kind.
-const light = (text) => {
-  const R = window.React;
-  if (!R || !text) return { text, mono: true };
-  return { text: R.createElement('span', { style: { color: 'var(--mute)' } }, text), mono: true };
-};
-const num = (text) => ({ text, mono: true });
-const tagCols = 'minmax(0, 1fr) 40px 68px';
-const tagHead = ['Tag', num('Files'), num('Suggested')];
-const tr = (name, files, sugg, selected) => ({ selected: !!selected, cells: [name, num(files), light(sugg)] });
-const tags = [
-  { kind: 'Character', rows: [tr('aemeath', '9', '')] },
-  { kind: 'General', rows: [tr('rim light', '214', '12', true), tr('armor', '198', ''), tr('backlit', '61', '55'), tr('knight', '44', '3'), tr('dusk', '23', '')] },
-];
+// Tags in the results: one flat list, one count, the files a press shows (board 89).
+const tag = (icon, label, count, current) => ({ icon, label, count, current: !!current });
+const tags = [tag('tag', 'rim light', '226', true), tag('tag', 'armor', '198'), tag('tag', 'backlit', '116'), tag('tag', 'knight', '47'), tag('tag', 'dusk', '23'), tag('mask', 'aemeath', '9')];
+const R = window.React;
+const AP = window.AtelierPaper;
+const node = (f, alt) => (R && AP ? f() : alt);
+const tagsMenu = node(() => R.createElement(AP.MenuButton, { icon: 'chevron-down', iconOnly: true, variant: 'plain', size: 'xs', align: 'end', 'aria-label': 'More for tags in this view', items: [{ label: 'Choose tags…' }, '-', { label: 'My tags, then the 10 most used', active: true }, { label: 'Only my tags' }, '-', { label: 'Manage tags' }, { label: 'Tags in Settings' }] }), null);
 const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
 // The words matched, marked with the design system's Marked (ADR 0045, "Where it matched").
 const mark = (text, words) => {
@@ -188,16 +181,16 @@ const matches = [
   ['plates_ref.webp', 'Note', { text: mark('... the gold armor plates for ...', ['armor']) }],
 ];
 const rules = [
-  { n: '1', text: 'The field searches the open folder and every folder below it; "Whole library" is one click away, and the strip\'s button says how many it would find while that is more. Clearing it shows the folder as it was.' },
+  { n: '1', text: 'The field searches the open folder and every folder below it; "Whole library" is one click away, and the button of the line under the toolbar says how many it would find while that is more. Clearing it shows the folder as it was.' },
   { n: '2', text: 'A site or a batch searches the whole library, as in the sidebar.' },
   { n: '3', text: 'Text is names, notes, tags, sidecar files, the text inside files (titles, descriptions, keywords, an AI image\'s prompt) and, later, post titles and captions.' },
   { n: '4', text: 'Words inside Japanese and Chinese text are not searched for now: a Japanese site tag is found by the tag it was mapped to, and a file name still matches any part of it.' },
   { n: '5', text: 'Full-width letters are found as ordinary ones; case and accents do not matter.' },
   { n: '6', text: 'Suggested tags are not searched by tag: until confirmed; their words are found as text.' },
   { n: '7', text: 'The order stays the folder\'s; "Best match" is offered while words are searched, first among the quick keys of the sort, and the folder\'s order comes back when no words are left.' },
-  { n: '8', text: 'While the strip shows, it says where the search looks: the toolbar\'s choice of this folder or with subfolders gives way to it.' },
+  { n: '8', text: 'Where the search looks is the menu at the end of its field, This folder, With subfolders or Whole library (board 168); the line under the toolbar says how many files match there.' },
 ];
-return { yes: true, tags, tagCols, tagHead, results, typing, syntax, mcols, mHead, matches, rules };
+return { yes: true, tags, tagsMenu, results, typing, syntax, mcols, mHead, matches, rules };
 }
 }
 </script>

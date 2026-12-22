@@ -1,5 +1,5 @@
 <title>smidja explorer architecture</title>
-<meta name="claude:search" content="Thirteen diagrams of the smidja explorer desktop app on one page: how it suggests tags and recognises a person in plain words, then its processes and data, the UI bridge, the Wails part, background work, the worker, the classifier, tags, a file's life, the description pipeline and the dependencies. Boxes, cylinders and labelled arrows in light and dark.">
+<meta name="claude:search" content="Twenty-two diagrams of the smidja explorer desktop app on one page: how it suggests tags and recognises a person in plain words, then its processes, packages and data folder, the UI bridge, background work, the worker, tags and models, a file's life, file operations, video, extensions, the marketplace, the build and a release. Boxes, cylinders and labelled arrows in light and dark.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root{--bg:#ffffff;--page:#ffffff;--fg:#151515;--muted:#5a5a5a;--node:#ffffff;--line:#151515;--store:#e6e6e6;--group:#f2f2f2;--group-line:#c4c4c4;--link:#151515;--accent:#b06a12}
@@ -35,11 +35,11 @@ svg .l{font-size:12px;fill:var(--link)}
 </style>
 <main>
 <h1>smidja explorer</h1>
-<p class="lede">Two views in plain words, how the app suggests tags and how it recognises a person, for the README and the site; then eleven views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, and where every dependency comes from. Built: phases 1 to 5 and the MCP server and command line of phase 7 (smidja.exe over the app's pipe).</p>
+<p class="lede">Two views in plain words, how the app suggests tags and how it recognises a person, for the README and the site; then twenty views of the design: which processes exist and what they touch, which package may import which, what the data folder keeps, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, how the owner's files are changed, how a video is shown, how assistants and the command line reach the app, how an extension is called and installed, where every dependency comes from, how a release is trusted, and how the built app is checked. All of it is built, but for the first release.</p>
 
 <h2>In plain words: how the app suggests tags</h2>
 <figure>
-<svg class="brand" viewBox="0 0 1400 520" role="img" aria-label="Four kinds of evidence, from beside and inside the file, from what the picture shows, from a tagged face and from your earlier answers, are weighed together into suggestions; you confirm or reject them in Review, and only confirmed tags become your tags. Your answers go back as examples.">
+<svg class="brand" viewBox="0 0 1400 520" role="img" aria-label="Four kinds of evidence, from beside and inside the file, from what the picture shows, from a tagged face and from your earlier answers, are weighed together into suggestions; you confirm or reject them in Review, and only confirmed tags become your tags, but for a tag you gave a rule, which the app puts on by itself when it is sure enough. Your answers go back as examples.">
 <defs><marker id="arr-plain-tags" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1400" height="520"/>
 <rect x="20" y="20" width="1360" height="480" rx="10" class="group"/>
@@ -85,12 +85,14 @@ svg .l{font-size:12px;fill:var(--link)}
 <path class="store" d="M1160 212 V288 A100 12 0 0 0 1360 288 V212 A100 12 0 0 0 1160 212 Z"/>
 <path class="lip" d="M1160 212 A100 12 0 0 0 1360 212"/>
 <text x="1260" y="250" class="t" text-anchor="middle">Your tags</text>
-<text x="1260" y="270" class="s" text-anchor="middle">only what you confirmed</text>
+<text x="1260" y="270" class="s" text-anchor="middle">yours, or by a rule of yours</text>
+<path class="edge" d="M600 205 V130 H1260 V199" marker-end="url(#arr-plain-tags)"/>
+<text x="930" y="122" class="l" text-anchor="middle">only for a tag you gave a rule: put on when sure enough</text>
 
 <path class="edge dash" d="M940 295 V470 H190 V420" marker-end="url(#arr-plain-tags)"/>
 <text x="565" y="462" class="l" text-anchor="middle">your answers become examples</text>
 </svg>
-<figcaption>For readers of the README and the site. Four kinds of evidence are weighed together, and the app only ever suggests: a tag becomes yours when you confirm it in Review, and a no is remembered. The dashed path is the loop: your answers become the examples the app learns from. The detail is in <i>Description pipeline</i> below.</figcaption>
+<figcaption>For readers of the README and the site. Four kinds of evidence are weighed together, and the app suggests: a tag becomes yours when you confirm it in Review, and a no is remembered. The one exception is yours to make: a rule for a tag, such as photo at 95 %, puts it on by itself, and a run of it can be taken back. The dashed path is the loop: your answers become the examples the app learns from. The detail is in <i>Description pipeline</i> below.</figcaption>
 </figure>
 
 <h2>In plain words: how the app recognises a person</h2>
@@ -178,7 +180,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- MCP and the command line (ADR 0028): smidja.exe relays an MCP client, or asks one command, over the app's pipe -->
 <rect x="200" y="80" width="200" height="60" rx="6" class="node inner"/>
 <text x="300" y="106" class="t" text-anchor="middle">MCP and commands</text>
-<text x="300" y="124" class="s" text-anchor="middle">12 tools, 12 commands</text>
+<text x="300" y="124" class="s" text-anchor="middle">15 tools, 16 commands</text>
 <rect x="15" y="80" width="140" height="60" rx="6" class="node"/>
 <text x="85" y="106" class="t" text-anchor="middle">smidja.exe</text>
 <text x="85" y="124" class="s" text-anchor="middle">mcp, ls, find, tag…</text>
@@ -188,7 +190,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M85 200 V140" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="93" y="176" class="l">stdio</text>
 <path d="M155 110 H200" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="177" y="160" class="l" text-anchor="middle">pipe, this user</text>
+<text x="177" y="102" class="l" text-anchor="middle">pipe</text>
 <path d="M395 140 V230" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="387" y="168" class="l" text-anchor="end">reads, tags</text>
 
@@ -224,9 +226,20 @@ svg .l{font-size:12px;fill:var(--link)}
 <rect x="1380" y="450" width="200" height="50" rx="25" class="ext"/>
 <text x="1480" y="471" class="t" text-anchor="middle">llama-server</text>
 <text x="1480" y="489" class="s" text-anchor="middle">descriptions; loopback only</text>
-<rect x="1370" y="90" width="260" height="50" rx="25" class="ext"/>
-<text x="1500" y="111" class="t" text-anchor="middle">Download sources</text>
-<text x="1500" y="129" class="s" text-anchor="middle">Hugging Face, NuGet, NVIDIA, GitHub Releases</text>
+<rect x="1360" y="90" width="320" height="50" rx="25" class="ext"/>
+<text x="1520" y="111" class="t" text-anchor="middle">Download sources</text>
+<text x="1520" y="129" class="s" text-anchor="middle">Hugging Face, NuGet, NVIDIA, GitHub Releases</text>
+
+<rect x="680" y="390" width="155" height="50" rx="25" class="ext"/>
+<text x="757" y="411" class="t" text-anchor="middle">ffmpeg</text>
+<text x="757" y="429" class="s" text-anchor="middle">video frames</text>
+<path d="M800 300 V390" class="edge" marker-end="url(#arr-architecture)"/>
+<text x="792" y="350" class="l" text-anchor="end">a process a run</text>
+<rect x="15" y="400" width="240" height="50" rx="25" class="ext"/>
+<text x="135" y="421" class="t" text-anchor="middle">Extensions’ tools</text>
+<text x="135" y="439" class="s" text-anchor="middle">on this computer; loopback only</text>
+<path d="M240 300 V400" class="edge" marker-end="url(#arr-architecture)"/>
+<text x="232" y="370" class="l" text-anchor="end">HTTP: hooks</text>
 
 <!-- stores -->
 <path class="store" d="M380 626 A90 6 0 0 1 560 626 V694 A90 6 0 0 1 380 694 Z"/>
@@ -252,7 +265,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M850 140 V230" class="edge dash" marker-end="url(#arr-architecture)"/>
 <text x="842" y="168" class="l" text-anchor="end">GET thumbnail</text>
 <path d="M850 300 V620" class="edge dash" marker-end="url(#arr-architecture)"/>
-<text x="842" y="440" class="l" text-anchor="end">read blob</text>
+<text x="842" y="500" class="l" text-anchor="end">read blob</text>
 
 <!-- edges: stores -->
 <path d="M470 300 V620" class="edge" marker-end="url(#arr-architecture)"/>
@@ -279,7 +292,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1260" y="352" class="l" text-anchor="middle">HTTP: describe, embed text</text>
 
 <!-- edges: model manager -->
-<path d="M1290 230 V115 H1400" class="edge" marker-end="url(#arr-architecture)"/>
+<path d="M1290 230 V115 H1360" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1282" y="160" class="l" text-anchor="end">download, verify</text>
 <path d="M1310 250 H1660 V622" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1500" y="242" class="l" text-anchor="middle">save files</text>
@@ -292,7 +305,151 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1090 540 V740 H690 V700" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="890" y="732" class="l" text-anchor="middle">read originals</text>
 </svg>
-<figcaption>The Go app owns the UI, the four databases (the descriptions' vectors in <code>textvectors.db</code>), the job queue and model downloads. Everything that touches native libraries (decoding, thumbnails, hashing, model inference) runs in a separate Zig worker reached over stdin and stdout, so a bad file can crash the worker without taking the app down. The worker returns thumbnail bytes and embeddings and the app stores them, each in its own file that can be made again. The dashed path is the one flow that skips the Wails call bridge: thumbnails are served to the grid straight from the thumbnail file, and on a miss the route has the worker make that thumbnail at once, ahead of the backlog. A probe in the same read keeps the file's MD5, perceptual hash and embedded metadata as evidence. The background work is drawn on its own below. The sources part reads the origin Windows recorded, the name and the sidecar files; nothing is downloaded but the models. Descriptions and their vectors come from a local <code>llama-server</code> (llama.cpp), one process per model, which the app starts and stops on a loopback address with a new API key at each start; an own server's address on this computer may stand in for it. Every read and change of the owner's files goes through one gateway, <code>contracts.Files</code>, and every change is written to the file log (<code>logs/files.jsonl</code>) before and after it; the worker only reads. A PSD, Clip Studio Paint or camera raw file reaches the worker as a stand-in image Go wrote into the data folder's <code>standins</code> folder. The pipeline, the palettes, the search by meaning and the vector index live inside the Go core and are not drawn.</figcaption>
+<figcaption>The Go app owns the UI, the four databases (the descriptions' vectors in <code>textvectors.db</code>), the job queue and model downloads. Everything that touches native libraries (decoding, thumbnails, hashing, model inference) runs in a separate Zig worker reached over stdin and stdout, so a bad file can crash the worker without taking the app down. The worker returns thumbnail bytes and embeddings and the app stores them, each in its own file that can be made again. The dashed path is the one flow that skips the Wails call bridge: thumbnails are served to the grid straight from the thumbnail file, and on a miss the route has the worker make that thumbnail at once, ahead of the backlog. A probe in the same read keeps the file's MD5, perceptual hash and embedded metadata as evidence. A video's frame comes from ffmpeg, an optional download, each run a process of its own. An extension's tool is called over HTTP on this computer (drawn on its own below); only the sources' call is drawn here. The pipe takes this Windows user alone. The background work is drawn on its own below. The sources part reads the origin Windows recorded, the name and the sidecar files; nothing is downloaded but the models. Descriptions and their vectors come from a local <code>llama-server</code> (llama.cpp), one process per model, which the app starts and stops on a loopback address with a new API key at each start; an own server's address on this computer may stand in for it. Every read and change of the owner's files goes through one gateway, <code>contracts.Files</code>, and every change is written to the file log (<code>logs/files.jsonl</code>) before and after it; the worker only reads. A PSD, Clip Studio Paint, Krita, PureRef or camera raw file reaches the worker as a stand-in image Go wrote into the data folder's <code>standins</code> folder. The pipeline, the palettes, the search by meaning and the vector index live inside the Go core and are not drawn.</figcaption>
+</figure>
+
+<h2>The packages, and what may import what</h2>
+<figure>
+<svg viewBox="0 0 1400 860" role="img" aria-label="The program starts the shell, which builds the app from the assembly, the stores, the worker&#x27;s client and the platform. The assembly imports the features; a feature imports the base and the leaves, never the assembly and never another feature. Every package may import contracts, which imports nothing of the module.">
+<defs><marker id="arr-packages" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="860"/>
+<rect x="420" y="150" width="560" height="500" rx="10" class="group"/>
+<text x="436" y="172" class="g">internal/app</text>
+<text x="436" y="189" class="s">the arrows say what each may import</text>
+<rect x="540" y="20" width="320" height="70" rx="6" class="node inner"/>
+<text x="700" y="51" class="t" text-anchor="middle">internal/shell</text>
+<text x="700" y="69" class="s" text-anchor="middle">Wails: window, tray, start, the end</text>
+<rect x="450" y="210" width="500" height="70" rx="6" class="node inner"/>
+<text x="700" y="241" class="t" text-anchor="middle">internal/app: the assembly</text>
+<text x="700" y="259" class="s" text-anchor="middle">Core, the …use.go wiring, tags, review, describe</text>
+<rect x="450" y="330" width="500" height="70" rx="6" class="node inner"/>
+<text x="700" y="361" class="t" text-anchor="middle">internal/app/feature/&lt;name&gt;</text>
+<text x="700" y="379" class="s" text-anchor="middle">one feature: its job, its service, its helpers</text>
+<rect x="450" y="450" width="500" height="60" rx="6" class="node inner"/>
+<text x="700" y="476" class="t" text-anchor="middle">base</text>
+<text x="700" y="494" class="s" text-anchor="middle">the stores, the events, the jobs: what every feature is given</text>
+<rect x="450" y="570" width="240" height="60" rx="6" class="node inner"/>
+<text x="570" y="596" class="t" text-anchor="middle">job, scans, counts</text>
+<text x="570" y="614" class="s" text-anchor="middle">the runner, walks, held counts</text>
+<rect x="730" y="570" width="220" height="60" rx="6" class="node inner"/>
+<text x="840" y="596" class="t" text-anchor="middle">apierr, event, setting</text>
+<text x="840" y="614" class="s" text-anchor="middle">the leaves</text>
+<rect x="40" y="210" width="280" height="70" rx="6" class="node"/>
+<text x="180" y="241" class="t" text-anchor="middle">internal/api</text>
+<text x="180" y="259" class="s" text-anchor="middle">DTOs, events, the services’ interfaces</text>
+<rect x="1080" y="150" width="280" height="70" rx="6" class="node"/>
+<text x="1220" y="181" class="t" text-anchor="middle">Stores</text>
+<text x="1220" y="199" class="s" text-anchor="middle">library, thumbs, vectors: SQLite, memory</text>
+<rect x="1080" y="260" width="280" height="70" rx="6" class="node"/>
+<text x="1220" y="291" class="t" text-anchor="middle">internal/worker, internal/models</text>
+<text x="1220" y="309" class="s" text-anchor="middle">the worker’s client, the model servers</text>
+<rect x="1080" y="370" width="280" height="70" rx="6" class="node"/>
+<text x="1220" y="401" class="t" text-anchor="middle">internal/platform, internal/audit</text>
+<text x="1220" y="419" class="s" text-anchor="middle">the system, the file log</text>
+<rect x="40" y="450" width="280" height="70" rx="6" class="node"/>
+<text x="180" y="481" class="t" text-anchor="middle">Pure domain packages</text>
+<text x="180" y="499" class="s" text-anchor="middle">formats, search, merge, classify, faces…</text>
+<rect x="40" y="740" width="1320" height="70" rx="6" class="node"/>
+<text x="700" y="771" class="t" text-anchor="middle">internal/contracts</text>
+<text x="700" y="789" class="s" text-anchor="middle">the shared structs and interfaces: standard library only, imports nothing of this module</text>
+<path d="M700 90 V210" class="edge" marker-end="url(#arr-packages)"/>
+<text x="708" y="125" class="l">registers, starts, stops</text>
+<path d="M860 55 H1020 V185 H1080" class="edge" marker-end="url(#arr-packages)"/>
+<text x="1012" y="125" class="l" text-anchor="end">opens</text>
+<path d="M1020 185 V295 H1080" class="edge" marker-end="url(#arr-packages)"/>
+<path d="M1020 295 V405 H1080" class="edge" marker-end="url(#arr-packages)"/>
+<path d="M700 280 V330" class="edge" marker-end="url(#arr-packages)"/>
+<text x="708" y="310" class="l">sets what one needs of another</text>
+<path d="M700 400 V450" class="edge" marker-end="url(#arr-packages)"/>
+<text x="708" y="430" class="l">embeds</text>
+<path d="M570 510 V570" class="edge" marker-end="url(#arr-packages)"/>
+<text x="578" y="545" class="l">uses</text>
+<path d="M840 510 V570" class="edge" marker-end="url(#arr-packages)"/>
+<text x="848" y="545" class="l">uses</text>
+<path d="M690 600 H730" class="edge" marker-end="url(#arr-packages)"/>
+<path d="M450 245 H320" class="edge" marker-end="url(#arr-packages)"/>
+<text x="370" y="237" class="l" text-anchor="middle">DTOs</text>
+<path d="M450 365 H380 V485 H320" class="edge" marker-end="url(#arr-packages)"/>
+<text x="372" y="430" class="l" text-anchor="end">rules, no I/O</text>
+<path d="M180 520 V740" class="edge" marker-end="url(#arr-packages)"/>
+<text x="188" y="640" class="l">types</text>
+<path d="M700 650 V740" class="edge" marker-end="url(#arr-packages)"/>
+<text x="708" y="700" class="l">types, store interfaces</text>
+<path d="M1220 440 V740" class="edge" marker-end="url(#arr-packages)"/>
+<text x="1228" y="600" class="l">implement its interfaces</text>
+</svg>
+<figcaption>The Go code by layer, as the linter holds it (ADR 0069). cmd/smidja-explorer calls the shell, the only package that imports Wails. The shell opens the stores, the worker’s client and the platform, and hands them to the assembly, internal/app, which wires the features together. A feature is one package with its job, its service and its helpers; what it needs of another feature it is handed as a func, so no feature imports another. The stores, the worker’s client and the platform implement interfaces of internal/contracts, by which the features use them; a few features also take a type or a helper of the worker’s, the models’, the vectors’, the file log’s or the platform’s packages. Each store has a memory twin and a shared test suite. internal/contracts imports nothing of this module, and everything may import it. The API’s package holds only what crosses to the UI. Not drawn: conv, applog, metrics and the other helpers used everywhere, and the extensions, drawn on their own below.</figcaption>
+</figure>
+
+<h2>The data folder: what is kept and what is made again</h2>
+<figure>
+<svg viewBox="0 0 1400 700" role="img" aria-label="library.db holds what cannot be made again and is copied on a schedule; thumbs.db and vectors.db are made again from the pictures, textvectors.db from the descriptions in library.db.">
+<defs><marker id="arr-data-folder" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="700"/>
+<rect x="420" y="20" width="960" height="170" rx="10" class="group"/>
+<text x="436" y="42" class="g">Kept: cannot be made again</text>
+<rect x="420" y="260" width="960" height="180" rx="10" class="group"/>
+<text x="436" y="282" class="g">Made again when lost</text>
+<text x="436" y="299" class="s">each file on its own; no copy is kept of any</text>
+<rect x="420" y="510" width="960" height="170" rx="10" class="group"/>
+<text x="436" y="532" class="g">Records and scratch</text>
+<path class="store" d="M450 86 A180 6 0 0 1 810 86 V164 A180 6 0 0 1 450 164 Z"/>
+<path class="lip" d="M450 86 A180 6 0 0 0 810 86"/>
+<text x="630" y="112" class="s strong" text-anchor="middle">library.db</text>
+<text x="630" y="130" class="s" text-anchor="middle">tags, answers, notes, sources, undo steps</text>
+<text x="630" y="148" class="s" text-anchor="middle">also evidence, descriptions, jobs, the search index</text>
+<path class="store" d="M1010 86 A170 6 0 0 1 1350 86 V164 A170 6 0 0 1 1010 164 Z"/>
+<path class="lip" d="M1010 86 A170 6 0 0 0 1350 86"/>
+<text x="1180" y="112" class="s strong" text-anchor="middle">library.db.scheduled-&lt;time&gt;.bak</text>
+<text x="1180" y="130" class="s" text-anchor="middle">whole copies, the newest kept</text>
+<text x="1180" y="148" class="s" text-anchor="middle">beside it or in a folder you choose</text>
+<path class="store" d="M450 341 A130 6 0 0 1 710 341 V409 A130 6 0 0 1 450 409 Z"/>
+<path class="lip" d="M450 341 A130 6 0 0 0 710 341"/>
+<text x="580" y="375" class="s strong" text-anchor="middle">thumbs.db</text>
+<text x="580" y="393" class="s" text-anchor="middle">two sizes, previews, animations</text>
+<path class="store" d="M770 341 A130 6 0 0 1 1030 341 V409 A130 6 0 0 1 770 409 Z"/>
+<path class="lip" d="M770 341 A130 6 0 0 0 1030 341"/>
+<text x="900" y="375" class="s strong" text-anchor="middle">vectors.db</text>
+<text x="900" y="393" class="s" text-anchor="middle">image and face vectors, layouts, groups</text>
+<path class="store" d="M1090 341 A130 6 0 0 1 1350 341 V409 A130 6 0 0 1 1090 409 Z"/>
+<path class="lip" d="M1090 341 A130 6 0 0 0 1350 341"/>
+<text x="1220" y="375" class="s strong" text-anchor="middle">textvectors.db</text>
+<text x="1220" y="393" class="s" text-anchor="middle">description vectors, their groups</text>
+<rect x="450" y="570" width="260" height="80" rx="6" class="node inner"/>
+<text x="580" y="597" class="t" text-anchor="middle">logs/</text>
+<text x="580" y="615" class="s" text-anchor="middle">files.jsonl, mcp.jsonl, extensions.jsonl,</text>
+<text x="580" y="633" class="s" text-anchor="middle">reflib.log, metrics.jsonl</text>
+<rect x="770" y="570" width="260" height="80" rx="6" class="node inner"/>
+<text x="900" y="597" class="t" text-anchor="middle">extensions/, previews/</text>
+<text x="900" y="615" class="s" text-anchor="middle">an extension unpacked,</text>
+<text x="900" y="633" class="s" text-anchor="middle">the pictures it made</text>
+<rect x="1090" y="570" width="260" height="80" rx="6" class="node inner"/>
+<text x="1220" y="597" class="t" text-anchor="middle">standins/, updates/</text>
+<text x="1220" y="615" class="s" text-anchor="middle">for the worker; an update’s installer:</text>
+<text x="1220" y="633" class="s" text-anchor="middle">cleared at start</text>
+<rect x="40" y="100" width="260" height="50" rx="25" class="ext"/>
+<text x="170" y="121" class="t" text-anchor="middle">You</text>
+<text x="170" y="139" class="s" text-anchor="middle">tags, answers, notes</text>
+<path class="store" d="M40 341 A130 6 0 0 1 300 341 V409 A130 6 0 0 1 40 409 Z"/>
+<path class="lip" d="M40 341 A130 6 0 0 0 300 341"/>
+<text x="170" y="375" class="s strong" text-anchor="middle">Your pictures</text>
+<text x="170" y="393" class="s" text-anchor="middle">never written into</text>
+<path d="M300 125 H450" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="375" y="117" class="l" text-anchor="middle">confirm, write</text>
+<path d="M810 110 H1010" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="910" y="102" class="l" text-anchor="middle">copy when due, checked first</text>
+<path d="M1010 145 H810" class="edge dash" marker-end="url(#arr-data-folder)"/>
+<text x="910" y="163" class="l" text-anchor="middle">restore, at the next start</text>
+<path d="M300 360 H450" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="360" y="352" class="l" text-anchor="middle">worker, ffmpeg</text>
+<path d="M200 415 V475 H900 V415" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="560" y="467" class="l" text-anchor="middle">embedder, face models</text>
+<path d="M710 375 H770" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="740" y="367" class="l" text-anchor="middle">layouts</text>
+<path d="M700 170 V225 H1220 V335" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="960" y="217" class="l" text-anchor="middle">the descriptions, by the text model</text>
+</svg>
+<figcaption>Four SQLite files with one rule each (ADR 0003, 0017, 0027). library.db holds the owner’s work, which nothing can make again, so it alone is copied on a schedule, before a schema change and before a restore (ADR 0058); the copies stay beside it or go to a folder the owner chooses. thumbs.db and vectors.db are made again from the pictures, textvectors.db from the descriptions in library.db; one that is damaged is set aside and filled again. The dashed path is a restore, done at the next start before the library opens. Every name in the folder is in internal/datafiles, and only those names are ever removed. The models are in a folder of their own. The tables are in docs/build.md, The databases.</figcaption>
 </figure>
 
 <h2>UI to app communication</h2>
@@ -329,7 +486,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="760" y="249" class="s" text-anchor="middle">gathers IDs, numbers each event</text>
 <rect x="650" y="320" width="220" height="70" rx="6" class="node inner"/>
 <text x="760" y="351" class="t" text-anchor="middle">Routes</text>
-<text x="760" y="369" class="s" text-anchor="middle">thumb, file, preview, anim, icon, outside</text>
+<text x="760" y="369" class="s" text-anchor="middle">thumb, file, anim, subtitle, ext…</text>
 <rect x="940" y="80" width="220" height="70" rx="6" class="node inner"/>
 <text x="1050" y="111" class="t" text-anchor="middle">Core</text>
 <text x="1050" y="129" class="s" text-anchor="middle">library, scheduler, pipeline</text>
@@ -354,7 +511,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M870 355 H960" class="edge" marker-end="url(#arr-ui-bridge)"/>
 <text x="915" y="347" class="l" text-anchor="middle">reads</text>
 </svg>
-<figcaption>Three channels, one job each. Calls carry commands and queries as JSON and return a promise that can be cancelled. Events flow the other way and only name what changed, as IDs and counters, so the UI refetches what it is showing and a missed event costs a stale row, not wrong data. Each kind is numbered; a gap in the numbers makes the UI read what it shows again. About forty kinds are sent, each a constant <code>Ev…</code> in <code>internal/api</code>: what changed (<code>files.changed</code>, <code>dirs.changed</code>, <code>thumbs.ready</code>, <code>tags.changed</code>, <code>sources.changed</code>, <code>descriptions.changed</code>, <code>lookalikes.changed</code>, <code>models.changed</code>, <code>server.changed</code>, <code>undo.changed</code> and the like), <code>counts.changed</code> with the new counts themselves (ADR 0051), and progress (<code>jobs.progress</code>, <code>jobs.activity</code>, <code>background.state</code>, <code>worker.state</code>, <code>transfer.progress</code>, <code>describe.progress</code>, <code>suggest.progress</code> and the like). The dashed path is the one that skips the call bridge: image elements fetch bytes over plain HTTP from routes the app serves (<code>/thumb/</code>, <code>/file/</code>, <code>/preview/</code>, <code>/anim/</code>, <code>/icon/</code> and <code>/outside/</code>, the image dropped from outside the library), each naming a file by its ID, so nothing is base64-encoded and the webview's cache works.</figcaption>
+<figcaption>Three channels, one job each. Calls carry commands and queries as JSON and return a promise that can be cancelled. Events flow the other way and only name what changed, as IDs and counters, so the UI refetches what it is showing and a missed event costs a stale row, not wrong data. Each kind is numbered; a gap in the numbers makes the UI read what it shows again. About fifty kinds are sent, each a constant <code>Ev…</code> in <code>internal/api</code>: what changed (<code>files.changed</code>, <code>dirs.changed</code>, <code>thumbs.ready</code>, <code>tags.changed</code>, <code>sources.changed</code>, <code>descriptions.changed</code>, <code>lookalikes.changed</code>, <code>models.changed</code>, <code>server.changed</code>, <code>undo.changed</code> and the like), <code>counts.changed</code> with the new counts themselves (ADR 0051), and progress (<code>jobs.progress</code>, <code>jobs.activity</code>, <code>background.state</code>, <code>worker.state</code>, <code>transfer.progress</code>, <code>describe.progress</code>, <code>suggest.progress</code> and the like). The dashed path is the one that skips the call bridge: image elements fetch bytes over plain HTTP from routes the app serves (<code>/thumb/</code>, <code>/file/</code>, <code>/preview/</code>, <code>/anim/</code>, <code>/icon/</code>, <code>/subtitle/</code>, <code>/tagpicture/</code>, <code>/heldpicture/</code>, <code>/guidepicture/</code>, <code>/ext/</code> for an extension's own component and its views' pictures, and <code>/outside/</code>, the image dropped from outside the library), a file of the library named by its ID, so nothing is base64-encoded and the webview's cache works.</figcaption>
 </figure>
 
 <h2>The Wails part</h2>
@@ -414,7 +571,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="950" y="369" class="s" text-anchor="middle">start-up, close to tray, shutdown</text>
 <rect x="810" y="440" width="280" height="70" rx="6" class="node inner"/>
 <text x="950" y="471" class="t" text-anchor="middle">Asset routes</text>
-<text x="950" y="489" class="s" text-anchor="middle">thumb, file, preview, anim, icon, outside</text>
+<text x="950" y="489" class="s" text-anchor="middle">thumb, file, anim, subtitle, ext…</text>
 
 <!-- core -->
 <rect x="1180" y="200" width="200" height="70" rx="6" class="node"/>
@@ -552,7 +709,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1565" y="406" class="s" text-anchor="middle">read only; held as the backlog</text>
 <text x="1672" y="356" class="s" text-anchor="end">stop 15</text>
 <rect x="1730" y="340" width="230" height="80" rx="6" class="node inner"/>
-<text x="1845" y="368" class="t" text-anchor="middle">Palettes</text>
+<text x="1845" y="368" class="t" text-anchor="middle">Palettes, layouts</text>
 <text x="1845" y="388" class="s" text-anchor="middle">from the normal thumbnail</text>
 <text x="1845" y="406" class="s" text-anchor="middle">light; held as the backlog</text>
 <text x="1952" y="356" class="s" text-anchor="end">stop 16</text>
@@ -648,12 +805,12 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1285" y="788" class="t" text-anchor="middle">Look-alikes</text>
 <text x="1285" y="808" class="s" text-anchor="middle">look-alike, description and face groups;</text>
 <text x="1285" y="826" class="s" text-anchor="middle">sequences: steps per folder</text>
-<text x="1392" y="776" class="s" text-anchor="end">stops 11 to 14</text>
+<text x="1392" y="776" class="s" text-anchor="end">stop 11–14</text>
 <rect x="1450" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="1565" y="788" class="t" text-anchor="middle">Vector repair</text>
 <text x="1565" y="808" class="s" text-anchor="middle">markers against vectors,</text>
 <text x="1565" y="826" class="s" text-anchor="middle">at start, both files</text>
-<text x="1672" y="776" class="s" text-anchor="end">stops 29, 30</text>
+<text x="1672" y="776" class="s" text-anchor="end">stop 29–30</text>
 <rect x="1730" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="1845" y="788" class="t" text-anchor="middle">Model downloads</text>
 <text x="1845" y="808" class="s" text-anchor="middle">parts kept, checked by hash</text>
@@ -754,14 +911,14 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1845 1155 V1240" class="edge" marker-end="url(#arr-background)"/>
 <text x="1853" y="1205" class="l">check, download</text>
 </svg>
-<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five thumbnail jobs at a time, the governor holds it while a full-screen program is in front, the machine runs on battery or another program uses the card, and what is on screen is made first all the same. The sources part reads, for each library file not read with this version of the site list, the origin Windows recorded, the name and the sidecar files, stores the site, the post and the evidence, and groups the files read into batches. The MD5 hasher reads each library file the worker does not read (videos, documents, the images it does not draw), only reading, then runs the match of file identity. The palettes part takes each image's colours from its normal thumbnail in <code>thumbs.db</code> into <code>library.db</code> (ADR 0057). The merge takes the library files whose evidence, vocabulary or rules changed, 64 at a time, and replaces the suggestions and review items it wrote before, never a tag the owner confirmed or rejected. The search indexer writes the full-text rows of the files marked due and says through <code>search.index</code> how many the index covers. The counts are counted again once a burst of writes settles and sent in <code>counts.changed</code> (ADR 0051). The sources, the hasher, the palettes, the merge and the indexer stop for the same pause and governor as the backlog. The clean-up, the pruner and the purge only remove rows, never a file of the owner's; the purge also drops the steps of undo past the last 50 or older than 30 days. Below, the model work (ADR 0047, 0048): a line per model in a role takes the library's files newest first in batches, the embedder and the taggers on the worker, the description model and the text model on <code>llama-server</code>, which the app starts for them and stops a minute after; it writes evidence to <code>library.db</code> and the vectors to <code>vectors.db</code> or <code>textvectors.db</code>, and the same lines run the tag checks, the new names' reading and, on request, the taggers' comparison. The census counts the taggers' unknown names for the 20-file gate; the classifier fits a rule per tag and scores the stored vectors, and beside it, stopped with it, the tags of a describing kind are read by the text model into <code>textvectors.db</code> and matched against each description, by its vector and by their words, as evidence for the merge (ADR 0036, board 111); the look-alike job groups the files once the embedder is quiet, and the description groups the descriptions by their text vectors in <code>textvectors.db</code> with the same method (ADR 0080); the repair at start puts each vector file in step with the markers in <code>library.db</code>; the downloads keep their parts between runs. All model work is heavy: held by the owner's pause and by the governor, and the card is freed at once. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs; <code>sources.changed</code> through one that always says reset. At the bottom, the upkeep. At start, before the first scan, the stand-in sweep marks unread the files of each extension whose stand-in adapter is newer than the one last swept, so the backlog reads them again (ADR 0056). A minute after start the library check runs the quick check of <code>library.db</code>, the full one on request, and a damaged file holds the backlog (board 44). The scheduled copies look every hour and write a whole copy of <code>library.db</code> beside it when one is due, keeping the newest (board 122). Asked by the owner, the writing of metadata files beside the pictures (ADR 0061 §5), the export and import (ADR 0046) and the copies and moves change the owner's files only through <code>Files</code>, under the file log (ADR 0050). The update check asks GitHub Releases two minutes after start and then once a day while the setting says so, never when the build names no address; a release is downloaded and checked only when the owner presses Install, and installing waits for a running export, import, metadata writing, copy or move, or copy of the library (ADR 0058, board 120). At shutdown the shell first halts every background part at once, so their batches wind down together, then stops the parts in the numbered order, each waiting for what it ran, every part before what it uses: 1 is the updates, 2 the extensions' handshakes and call log, 3 the assistants' calls, 4 the governor, 5 the copies and moves, 6 the open folder's watch; 7 to 17, the readers of the library, stop before the scans and the hubs their work would wake, the merge before the indexer since it changes indexed tags, the tag match with the classifier; 18 to 22 the scans, the walks, the pruner, the purge and the core's own work (the counts, and an export, import or metadata writing under way); 23 to 32 the model work and the upkeep (25, not drawn, the sweep of the animations' headers), the thumbnails being made last; 33 is the hubs, 34 the worker and <code>llama-server</code> together, 35 the stand-in images' files, 36 the library check, 37 the jobs' progress, and the databases close last, <code>library.db</code> after the others.</figcaption>
+<figcaption>What the app does on its own, what wakes each part and what it writes; the extensions’ lines and handshakes and the marketplace’s daily check are in the sections on extensions and the marketplace. The library watch lists a changed folder and queues its new images; the backlog hands the worker five thumbnail jobs at a time, the governor holds it while a full-screen program is in front, the machine runs on battery or another program uses the card, and what is on screen is made first all the same. The sources part reads, for each library file not read with this version of the site list, the origin Windows recorded, the name and the sidecar files, stores the site, the post and the evidence, and groups the files read into batches. The MD5 hasher reads each library file the worker does not read (videos, documents, the images it does not draw), only reading, then runs the match of file identity. The palettes part takes each image's colours from its normal thumbnail in <code>thumbs.db</code> into <code>library.db</code> (ADR 0057). The layouts, stopped with the palettes, are made of the same thumbnail into vectors.db, for Alike by Layout (ADR 0077). The merge takes the library files whose evidence, vocabulary or rules changed, 64 at a time, and replaces the suggestions and review items it wrote before, never a tag the owner confirmed or rejected. The search indexer writes the full-text rows of the files marked due and says through <code>search.index</code> how many the index covers. The counts are counted again once a burst of writes settles and sent in <code>counts.changed</code> (ADR 0051). The sources, the hasher, the palettes, the merge and the indexer stop for the same pause and governor as the backlog. The clean-up, the pruner and the purge only remove rows, never a file of the owner's; the purge also drops the steps of undo past the last 50 or older than 30 days. Below, the model work (ADR 0047, 0048): a line per model in a role takes the library's files newest first in batches, the embedder and the taggers on the worker, the description model and the text model on <code>llama-server</code>, which the app starts for them and stops a minute after; it writes evidence to <code>library.db</code> and the vectors to <code>vectors.db</code> or <code>textvectors.db</code>, and the same lines run the tag checks, the new names' reading and, on request, the taggers' comparison. The census counts the taggers' unknown names for the 20-file gate; the classifier fits a rule per tag and scores the stored vectors, and beside it, stopped with it, the tags of a describing kind are read by the text model into <code>textvectors.db</code> and matched against each description, by its vector and by their words, as evidence for the merge (ADR 0036, board 111); the look-alike job groups the files once the embedder is quiet, and the description groups the descriptions by their text vectors in <code>textvectors.db</code> with the same method (ADR 0080); the repair at start puts each vector file in step with the markers in <code>library.db</code>; the downloads keep their parts between runs. All model work is heavy: held by the owner's pause and by the governor, and the card is freed at once. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs; <code>sources.changed</code> through one that always says reset. At the bottom, the upkeep. At start, before the first scan, the stand-in sweep marks unread the files of each extension whose stand-in adapter is newer than the one last swept, so the backlog reads them again (ADR 0056). A minute after start the library check runs the quick check of <code>library.db</code>, the full one on request, and a damaged file holds the backlog (board 44). The scheduled copies look every hour and write a whole copy of <code>library.db</code> beside it when one is due, keeping the newest (board 122). Asked by the owner, the writing of metadata files beside the pictures (ADR 0061 §5), the export and import (ADR 0046) and the copies and moves change the owner's files only through <code>Files</code>, under the file log (ADR 0050). The update check asks GitHub Releases two minutes after start and then once a day while the setting says so, never when the build names no address; a release is downloaded and checked only when the owner presses Install, and installing waits for a running export, import, metadata writing, copy or move, or copy of the library (ADR 0058, board 120). At shutdown the shell first halts every background part at once, so their batches wind down together, then stops the parts in the numbered order, each waiting for what it ran, every part before what it uses: 1 is the updates, 2 the extensions' handshakes and call log, 3 the assistants' calls, 4 the governor, 5 the copies and moves, 6 the open folder's watch; 7 to 17, the readers of the library, stop before the scans and the hubs their work would wake, the merge before the indexer since it changes indexed tags, the tag match with the classifier; 18 to 22 the scans, the walks, the pruner, the purge and the core's own work (the counts, and an export, import or metadata writing under way); 23 to 32 the model work and the upkeep (25, not drawn, the sweep of the animations' headers), the thumbnails being made last; 33 is the hubs, 34 the worker and <code>llama-server</code> together, 35 the stand-in images' files, 36 the library check, 37 the jobs' progress, and the databases close last, <code>library.db</code> after the others.</figcaption>
 </figure>
 
 <h2>Inside the worker</h2>
 <figure>
-<svg viewBox="0 0 1300 830" role="img" aria-label="Inside the worker: a reader thread hands thumbnail requests to a decode pool and model requests to one inference thread per model; Zig code does everything except the calls into libvips and ONNX Runtime, which go through two C shims; ONNX Runtime is opened at run time.">
+<svg viewBox="0 0 1050 830" role="img" aria-label="Inside the worker: a reader thread hands thumbnail requests to a decode pool and model requests to one inference thread per model; Zig code does everything except the calls into libvips and ONNX Runtime, which go through two C shims; ONNX Runtime is opened at run time.">
 <defs><marker id="arr-worker" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
-<rect class="bg" width="1300" height="830"/>
+<rect class="bg" width="1050" height="830"/>
 
 <!-- app -->
 <rect x="540" y="20" width="220" height="50" rx="25" class="ext"/>
@@ -769,7 +926,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="650" y="59" class="s" text-anchor="middle">the Go app</text>
 
 <!-- worker group -->
-<rect x="40" y="120" width="1220" height="580" rx="10" class="group"/>
+<rect x="40" y="120" width="970" height="580" rx="10" class="group"/>
 <text x="56" y="142" class="g">smidja-worker.exe</text>
 <text x="56" y="159" class="s">Zig; no state, no files written</text>
 
@@ -964,7 +1121,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M885 650 H960" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="922" y="642" class="l" text-anchor="middle">leftovers</text>
 <path d="M780 700 V770" class="edge" marker-end="url(#arr-pipeline)"/>
-<text x="788" y="740" class="l">suggestions only</text>
+<text x="788" y="740" class="l">suggestions; tags of your rules</text>
 
 <!-- edges: review, classifier and feedback -->
 <path d="M480 810 H660" class="edge" marker-end="url(#arr-pipeline)"/>
@@ -976,7 +1133,156 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1290 775 V480 H916" class="edge dash" marker-end="url(#arr-pipeline)"/>
 <text x="1100" y="472" class="l" text-anchor="middle">scores as evidence</text>
 </svg>
-<figcaption>Every producer writes what it found as raw evidence and nothing else. A separate merge step, which can be re-run at any time, reads each name with its kind, stated by its source or guessed, finds its tag by name or other name within that kind's family (an artist never finds a character), combines producers by trust with a cap per rank, and writes suggestions only. Only a medium is one per file, so two artists or two series of one file are both suggested; a name two kinds have, or one found through an other name under suspicion, stays Not sure. The owner confirms or rejects. The dashed path is the feedback loop: confirmed tags become examples for the classifier, which scores categories and known characters from the stored embeddings and writes those scores back as evidence. The description model of phase 5 describes each image (caption evidence, indexed for search; its text embedded into <code>textvectors.db</code> for search by meaning, not drawn), resolves the leftover names from a list of candidates, and checks the tags "Suggest tags" asks about; both write evidence at rank 6. The text model reads the describing tags too, and their match against each description, by vector and by words, is a third source at rank 6, "Its description" (board 111): the producer <code>caption_match</code>, drawn as Tag match, which the description feeds.</figcaption>
+<figcaption>Every producer writes what it found as raw evidence and nothing else. A separate merge step, which can be re-run at any time, reads each name with its kind, stated by its source or guessed, finds its tag by name or other name within that kind's family (an artist never finds a character), combines producers by trust with a cap per rank, and writes suggestions, but for a tag the owner gave a rule: when the classifier's own probability reaches the rule's percentage and nothing speaks against it, the merge puts the tag on, marked as the rule's until the owner answers, and never as an example to learn from (ADR 0085). Only a medium is one per file, so two artists or two series of one file are both suggested; a name two kinds have, or one found through an other name under suspicion, stays Not sure. The owner confirms or rejects. The dashed path is the feedback loop: confirmed tags become examples for the classifier, which scores categories and known characters from the stored embeddings and writes those scores back as evidence. The description model of phase 5 describes each image (caption evidence, indexed for search; its text embedded into <code>textvectors.db</code> for search by meaning, not drawn), resolves the leftover names from a list of candidates, and checks the tags "Suggest tags" asks about; both write evidence at rank 6. The text model reads the describing tags too, and their match against each description, by vector and by words, is a third source at rank 6, "Its description" (board 111): the producer <code>caption_match</code>, drawn as Tag match, which the description feeds.</figcaption>
+</figure>
+
+<h2>File operations: one gateway</h2>
+<figure>
+<svg viewBox="0 0 1400 760" role="img" aria-label="Every read and change of the owner&#x27;s files goes through contracts.Files: the audit writes a begin line before a change and an end line after it and refuses a change it cannot record, then the platform acts on the disk; a delete goes only to the recycle bin.">
+<defs><marker id="arr-file-gateway" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="760"/>
+<rect x="20" y="20" width="1080" height="560" rx="10" class="group"/>
+<text x="36" y="42" class="g">smidja-explorer.exe (app)</text>
+<rect x="50" y="70" width="240" height="80" rx="6" class="node inner"/>
+<text x="170" y="97" class="t" text-anchor="middle">Copies and moves</text>
+<text x="170" y="115" class="s" text-anchor="middle">internal/transfer:</text>
+<text x="170" y="133" class="s" text-anchor="middle">checked rename or copy</text>
+<rect x="310" y="70" width="240" height="80" rx="6" class="node inner"/>
+<text x="430" y="97" class="t" text-anchor="middle">Rename, new folder, delete</text>
+<text x="430" y="115" class="s" text-anchor="middle">LibraryService: deleting</text>
+<text x="430" y="133" class="s" text-anchor="middle">only when switched on</text>
+<rect x="570" y="70" width="240" height="80" rx="6" class="node inner"/>
+<text x="690" y="97" class="t" text-anchor="middle">Export, metadata files</text>
+<text x="690" y="115" class="s" text-anchor="middle">CreateNew, ReplaceOwn:</text>
+<text x="690" y="133" class="s" text-anchor="middle">never over another file</text>
+<rect x="830" y="70" width="240" height="80" rx="6" class="node inner"/>
+<text x="950" y="97" class="t" text-anchor="middle">Scans, watches, sources</text>
+<text x="950" y="115" class="s" text-anchor="middle">reads: list, stat, open,</text>
+<text x="950" y="133" class="s" text-anchor="middle">origin, watch</text>
+<rect x="50" y="260" width="1020" height="70" rx="6" class="node inner"/>
+<text x="560" y="291" class="t" text-anchor="middle">internal/audit</text>
+<text x="560" y="309" class="s" text-anchor="middle">contracts.Files, wrapped once by the shell: each change with who asked and for which action</text>
+<rect x="50" y="450" width="1020" height="70" rx="6" class="node inner"/>
+<text x="560" y="481" class="t" text-anchor="middle">internal/platform</text>
+<text x="560" y="499" class="s" text-anchor="middle">contracts.Files for the running system: Windows, or Linux as far as it is built</text>
+<path d="M170 150 V260" class="edge" marker-end="url(#arr-file-gateway)"/>
+<text x="178" y="210" class="l">changes</text>
+<path d="M430 150 V260" class="edge" marker-end="url(#arr-file-gateway)"/>
+<text x="438" y="210" class="l">changes</text>
+<path d="M690 150 V260" class="edge" marker-end="url(#arr-file-gateway)"/>
+<text x="698" y="210" class="l">changes</text>
+<path d="M950 150 V260" class="edge" marker-end="url(#arr-file-gateway)"/>
+<text x="958" y="210" class="l">reads</text>
+<path d="M560 330 V450" class="edge" marker-end="url(#arr-file-gateway)"/>
+<text x="568" y="395" class="l">the same call, once its begin line is written</text>
+<path class="store" d="M1140 256 A120 6 0 0 1 1380 256 V334 A120 6 0 0 1 1140 334 Z"/>
+<path class="lip" d="M1140 256 A120 6 0 0 0 1380 256"/>
+<text x="1260" y="282" class="s strong" text-anchor="middle">logs/files.jsonl</text>
+<text x="1260" y="300" class="s" text-anchor="middle">a begin and an end line</text>
+<text x="1260" y="318" class="s" text-anchor="middle">a change; reads if asked</text>
+<path d="M1070 295 H1140" class="edge" marker-end="url(#arr-file-gateway)"/>
+<text x="1121" y="287" class="l" text-anchor="middle">lines</text>
+<path class="store" d="M50 656 A280 6 0 0 1 610 656 V724 A280 6 0 0 1 50 724 Z"/>
+<path class="lip" d="M50 656 A280 6 0 0 0 610 656"/>
+<text x="330" y="690" class="s strong" text-anchor="middle">Your folders</text>
+<text x="330" y="708" class="s" text-anchor="middle">library folders and those you visit</text>
+<path class="store" d="M830 656 A120 6 0 0 1 1070 656 V724 A120 6 0 0 1 830 724 Z"/>
+<path class="lip" d="M830 656 A120 6 0 0 0 1070 656"/>
+<text x="950" y="690" class="s strong" text-anchor="middle">Recycle bin</text>
+<text x="950" y="708" class="s" text-anchor="middle">the only way a file leaves</text>
+<path d="M330 520 V650" class="edge" marker-end="url(#arr-file-gateway)"/>
+<text x="338" y="615" class="l">read, rename, copy, move, create</text>
+<path d="M950 520 V650" class="edge" marker-end="url(#arr-file-gateway)"/>
+<text x="958" y="615" class="l">Trash</text>
+<path d="M830 690 H610" class="edge dash" marker-end="url(#arr-file-gateway)"/>
+<text x="720" y="682" class="l" text-anchor="middle">Restore: undo of a delete</text>
+<rect x="1140" y="450" width="240" height="70" rx="6" class="node"/>
+<text x="1260" y="481" class="t" text-anchor="middle">smidja-worker.exe</text>
+<text x="1260" y="499" class="s" text-anchor="middle">reads the path it is given</text>
+<path d="M1070 310 H1100 V485 H1140" class="edge" marker-end="url(#arr-file-gateway)"/>
+<text x="1108" y="400" class="l">a path handed over</text>
+</svg>
+<figcaption>The one way the app reaches the owner’s files (ADR 0050, 0033). The shell builds one contracts.Files at start, wraps it in the audit, and hands the wrapped one to everything; the linter forbids any other way to change the disk. A change writes its begin line to logs/files.jsonl before the disk is touched and its end line after; when the begin line cannot be written the change is refused. No method replaces what is at the destination: a taken name is an error, and ReplaceOwn writes only over the app’s own metadata files, unchanged since the app wrote them. A file of the owner’s leaves only by a trip to the recycle bin, after Go has checked the switch in the settings; the dashed path is its undo. The worker opens files itself, only to read, and the path it is given is noted as a hand-over. The steps of undo are kept in library.db.</figcaption>
+</figure>
+
+<h2>Video: thumbnails, hover and playing</h2>
+<figure>
+<svg viewBox="0 0 1400 600" role="img" aria-label="A video&#x27;s thumbnail and hover preview are made by ffmpeg in processes of its own, the frame going to the worker as a stand-in; the viewer plays the file itself through the web engine, in pieces, with its subtitles as WebVTT.">
+<defs><marker id="arr-video" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="600"/>
+<rect x="20" y="20" width="300" height="560" rx="10" class="group"/>
+<text x="36" y="42" class="g">Preact UI</text>
+<text x="36" y="59" class="s">WebView2</text>
+<rect x="420" y="20" width="560" height="560" rx="10" class="group"/>
+<text x="436" y="42" class="g">smidja-explorer.exe (app)</text>
+<rect x="50" y="90" width="240" height="70" rx="6" class="node inner"/>
+<text x="170" y="121" class="t" text-anchor="middle">Tile</text>
+<text x="170" y="139" class="s" text-anchor="middle">the still, its length as a badge</text>
+<rect x="50" y="250" width="240" height="70" rx="6" class="node inner"/>
+<text x="170" y="281" class="t" text-anchor="middle">Tile, pointer resting</text>
+<text x="170" y="299" class="s" text-anchor="middle">a preview of four moments</text>
+<rect x="50" y="410" width="240" height="70" rx="6" class="node inner"/>
+<text x="170" y="441" class="t" text-anchor="middle">Viewer</text>
+<text x="170" y="459" class="s" text-anchor="middle">a &lt;video&gt; with the app’s controls</text>
+<rect x="450" y="90" width="220" height="70" rx="6" class="node inner"/>
+<text x="560" y="121" class="t" text-anchor="middle">/thumb/</text>
+<text x="560" y="139" class="s" text-anchor="middle">the still, from thumbs.db</text>
+<rect x="450" y="250" width="220" height="70" rx="6" class="node inner"/>
+<text x="560" y="281" class="t" text-anchor="middle">/anim/</text>
+<text x="560" y="299" class="s" text-anchor="middle">an animated WebP</text>
+<rect x="450" y="410" width="220" height="70" rx="6" class="node inner"/>
+<text x="560" y="441" class="t" text-anchor="middle">/file/</text>
+<text x="560" y="459" class="s" text-anchor="middle">206: pieces of at most 4 MB</text>
+<rect x="450" y="500" width="220" height="60" rx="6" class="node inner"/>
+<text x="560" y="526" class="t" text-anchor="middle">/subtitle/</text>
+<text x="560" y="544" class="s" text-anchor="middle">.srt, .ass… as WebVTT</text>
+<path class="store" d="M750 91 A100 6 0 0 1 950 91 V159 A100 6 0 0 1 750 159 Z"/>
+<path class="lip" d="M750 91 A100 6 0 0 0 950 91"/>
+<text x="850" y="125" class="s strong" text-anchor="middle">thumbs.db</text>
+<text x="850" y="143" class="s" text-anchor="middle">the stills; previews, 256 MB</text>
+<rect x="750" y="240" width="200" height="90" rx="6" class="node inner"/>
+<text x="850" y="272" class="t" text-anchor="middle">internal/video</text>
+<text x="850" y="290" class="s" text-anchor="middle">every argument</text>
+<text x="850" y="308" class="s" text-anchor="middle">ffmpeg is given</text>
+<rect x="1100" y="185" width="260" height="50" rx="25" class="ext"/>
+<text x="1230" y="206" class="t" text-anchor="middle">ffprobe</text>
+<text x="1230" y="224" class="s" text-anchor="middle">length, frame size, rotation</text>
+<rect x="1100" y="270" width="260" height="50" rx="25" class="ext"/>
+<text x="1230" y="291" class="t" text-anchor="middle">ffmpeg</text>
+<text x="1230" y="309" class="s" text-anchor="middle">one frame; the moments</text>
+<rect x="1100" y="380" width="260" height="70" rx="6" class="node"/>
+<text x="1230" y="411" class="t" text-anchor="middle">smidja-worker.exe</text>
+<text x="1230" y="429" class="s" text-anchor="middle">the frame, a stand-in, to a thumbnail</text>
+<path class="store" d="M1100 486 A130 6 0 0 1 1360 486 V554 A130 6 0 0 1 1100 554 Z"/>
+<path class="lip" d="M1100 486 A130 6 0 0 0 1360 486"/>
+<text x="1230" y="520" class="s strong" text-anchor="middle">The video, its subtitles</text>
+<text x="1230" y="538" class="s" text-anchor="middle">in your folders</text>
+<path d="M290 125 H450" class="edge dash" marker-end="url(#arr-video)"/>
+<text x="370" y="117" class="l" text-anchor="middle">GET</text>
+<path d="M290 285 H450" class="edge dash" marker-end="url(#arr-video)"/>
+<text x="370" y="277" class="l" text-anchor="middle">after 300 ms</text>
+<path d="M290 445 H450" class="edge dash" marker-end="url(#arr-video)"/>
+<text x="370" y="437" class="l" text-anchor="middle">bytes, by range</text>
+<path d="M290 465 H380 V530 H450" class="edge dash" marker-end="url(#arr-video)"/>
+<text x="372" y="505" class="l" text-anchor="end">the track</text>
+<path d="M670 125 H750" class="edge" marker-end="url(#arr-video)"/>
+<text x="710" y="117" class="l" text-anchor="middle">read</text>
+<path d="M670 285 H750" class="edge" marker-end="url(#arr-video)"/>
+<text x="710" y="277" class="l" text-anchor="middle">make</text>
+<path d="M850 240 V165" class="edge" marker-end="url(#arr-video)"/>
+<text x="858" y="207" class="l">kept</text>
+<path d="M950 265 H1020 V210 H1100" class="edge" marker-end="url(#arr-video)"/>
+<text x="1040" y="202" class="l" text-anchor="middle">a process a run</text>
+<path d="M950 295 H1100" class="edge" marker-end="url(#arr-video)"/>
+<text x="1040" y="315" class="l" text-anchor="middle">a process a run</text>
+<path d="M1230 320 V380" class="edge" marker-end="url(#arr-video)"/>
+<text x="1238" y="355" class="l">the frame, a JPEG</text>
+<path d="M670 445 H1040 V505 H1100" class="edge" marker-end="url(#arr-video)"/>
+<text x="850" y="437" class="l" text-anchor="middle">read in pieces</text>
+<path d="M670 530 H1100" class="edge" marker-end="url(#arr-video)"/>
+<text x="850" y="522" class="l" text-anchor="middle">read whole</text>
+</svg>
+<figcaption>Three paths, one a job (ADR 0082). The still and the preview on hover come from ffmpeg alone, the same on every system: internal/video holds every argument, and each run is a short process of its own with a cap on its memory, stopped when the request ends, since a video is an untrusted file. The frame goes the way of every stand-in (ADR 0056): the worker makes the thumbnail of it, which is kept in thumbs.db, as the previews are, the least used of them dropped past 256 MB. Neither the models nor the duplicates see that frame. Playing needs no ffmpeg: the web engine reads /file/ in pieces of at most 4 MB, so a large video is never read into memory whole, and a format it cannot show says so and offers the default program. The subtitles are the parts of the video’s file group (ADR 0083). ffmpeg is an optional download, or the one on PATH; without it a video keeps its plain tile, which says why.</figcaption>
 </figure>
 
 <h2>The life of a file's row</h2>
@@ -1036,7 +1342,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <h2>Tags by hand</h2>
 <figure>
-<svg viewBox="0 0 1360 550" role="img" aria-label="A tag added in the viewer or the selection editor becomes a confirmed row in file_tags and one taken off becomes rejected; the tag manager renames, retypes, merges and deletes tags; the tag API then names the changed files, or a reset, to a hub, whose tags.changed event makes every view read its tags and counts again. Suggestions from metadata and models only ever write the suggested state.">
+<svg viewBox="0 0 1360 550" role="img" aria-label="A tag added in the viewer or the selection editor becomes a confirmed row in file_tags and one taken off becomes rejected; the tag manager renames, retypes, merges and deletes tags; the tag API then names the changed files, or a reset, to a hub, whose tags.changed event makes every view read its tags and counts again. Metadata and models write the suggested state, and confirm a tag only by a rule of the owner's.">
 <defs><marker id="arr-tags" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1360" height="550"/>
 
@@ -1080,7 +1386,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1210" y="152" class="s" text-anchor="middle">tags, aliases, series, file_tags</text>
 <rect x="1100" y="300" width="220" height="50" rx="25" class="ext"/>
 <text x="1210" y="321" class="t" text-anchor="middle">Metadata and models</text>
-<text x="1210" y="339" class="s" text-anchor="middle">phases 2 to 5</text>
+<text x="1210" y="339" class="s" text-anchor="middle">through the merge</text>
 
 <!-- edges -->
 <path d="M350 120 H490" class="edge" marker-end="url(#arr-tags)"/>
@@ -1098,9 +1404,10 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M540 280 V465 H350" class="edge" marker-end="url(#arr-tags)"/>
 <text x="420" y="457" class="l" text-anchor="middle">tags.changed</text>
 <path d="M1210 300 V170" class="edge dash" marker-end="url(#arr-tags)"/>
-<text x="1218" y="240" class="l">suggested only</text>
+<text x="1218" y="228" class="l">suggested, or</text>
+<text x="1218" y="244" class="l">by a rule of yours</text>
 </svg>
-<figcaption>Tags by hand, phase 1c, and the first tag manager. A tag added in the viewer's panel or in the editor of a selection is stored as <b>confirmed</b> on each file; a new name makes a tag of the kind "General" first. Taking one off stores <b>rejected</b>, so no later suggestion brings it back, or deletes the row when the owner was its only source. The tag API then names the changed files to a hub: <code>tags.changed</code> makes every view read its tags, and <code>counts.changed</code> brings the counts once they are counted again in the background (ADR 0051). The tag manager (board 32), a tab of its own, renames a tag, changes its kind and series, edits its other names, merges tags into one of their kind, several at once, and deletes tags; an other name names the same thing in the tag's kind, never an artist of a character; each change is sent as a reset, so every view reads its tags again. Tags belong to the file's row: a rename or move in the app keeps them, and one outside the app finds them again by file identity once the file is read. Dashed: metadata and models write only the <b>suggested</b> state, which only the owner can confirm.</figcaption>
+<figcaption>A tag added in the viewer's panel or in the editor of a selection is stored as <b>confirmed</b> on each file; a new name makes a tag of the kind "General" first. Taking one off stores <b>rejected</b>, so no later suggestion brings it back, or deletes the row when the owner was its only source. The tag API then names the changed files to a hub: <code>tags.changed</code> makes every view read its tags, and <code>counts.changed</code> brings the counts once they are counted again in the background (ADR 0051). The tag manager (board 32), a tab of its own, renames a tag, changes its kind and series, edits its other names, merges tags into one of their kind, several at once, and deletes tags; an other name names the same thing in the tag's kind, never an artist of a character; each change is sent as a reset, so every view reads its tags again. Tags belong to the file's row: a rename or move in the app keeps them, and one outside the app finds them again by file identity once the file is read. Dashed: metadata and models write only the <b>suggested</b> state, which the owner confirms, but for a tag the owner gave a rule, which the merge puts on by itself when it is sure enough (ADR 0085).</figcaption>
 </figure>
 
 <h2>How the embeddings are used: the classifier, find similar and look-alike groups</h2>
@@ -1117,7 +1424,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="460" y="432" class="s" text-anchor="middle">downloaded once, never trained or fine-tuned</text>
 <rect x="970" y="20" width="630" height="480" rx="10" class="group"/>
 <text x="986" y="42" class="g">Go core</text>
-<text x="986" y="59" class="s">CPU, milliseconds; phase 4</text>
+<text x="986" y="59" class="s">CPU, milliseconds</text>
 <rect x="1320" y="540" width="280" height="160" rx="10" class="group"/>
 <text x="1336" y="562" class="g">Preact UI</text>
 
@@ -1147,6 +1454,11 @@ svg .l{font-size:12px;fill:var(--link)}
 <rect x="990" y="310" width="260" height="70" rx="6" class="node inner"/>
 <text x="1120" y="341" class="t" text-anchor="middle">Rule fitting, per tag</text>
 <text x="1120" y="359" class="s" text-anchor="middle">centroid, then linear classifier</text>
+
+<rect x="1285" y="310" width="145" height="70" rx="6" class="node inner"/>
+<text x="1357" y="341" class="t" text-anchor="middle">Trained rule</text>
+<text x="1357" y="359" class="s" text-anchor="middle">the media, built in</text>
+<path d="M1285 345 H1250" class="edge" marker-end="url(#arr-classifier)"/>
 
 <!-- UI -->
 <rect x="1340" y="590" width="240" height="70" rx="6" class="node inner"/>
@@ -1245,98 +1557,98 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1420 860 V1050 H1260" class="edge dash" marker-end="url(#arr-classifier)"/>
 <text x="1428" y="1010" class="l">Not alike, take out</text>
 </svg>
-<figcaption>How the classifier of phase 4 learns (ADR 0044). The embedding model is frozen: downloaded once, never trained or fine-tuned, it turns each image into one vector, about 768 numbers, kept in <code>vectors.db</code>, and each describing phrase of a category or tag into a phrase vector, which gives the tag a zero-shot rule before it has examples. The images the owner confirmed for a tag are its positives and those rejected its negatives; from their stored vectors Go fits a small rule for the tag in milliseconds on the CPU: a centroid with cosine similarity, then a linear classifier once there are enough negatives. The rule is kept in <code>library.db</code>, one per tag and embedding model. Scoring needs no model run: every stored vector is scored against each rule, so a changed rule re-scores the library in a fraction of a second. The scores are evidence of the producer <code>classifier</code>, rank 5 in the merge's trust order; the merge makes suggestions and the owner confirms or rejects them in review. The dashed path is the feedback loop: each answer is a new example, and the tag's rule is fitted again. A new embedding model re-embeds the library and refits every rule from the confirmed and rejected tags. "Find images like these" scores the library against the centroid of a selection's vectors in the same way. Below: the vectors are read into memory on the first find similar, classifier pass or group build after a rest, let go when the window has been hidden a while, and follow every write to <code>vectors.db</code>, so a file embedded later is found at once. Find similar is an exact scan of them (ADR 0047 §5), from any picture, from an image from outside the library, and from a sentence, whose vector the same model's text half makes (phase 4d, ADR 0055). The look-alike job runs after the embedder wrote vectors, held like the classifier: k-means cells, each file's 10 nearest in the 3 cells nearest it, mutual pairs at τ, groups named by their medoid, stored in <code>vectors.db</code>; Tighter and Looser move τ and group again from the stored neighbours; the owner's "Not alike" and "Take out" are kept in <code>library.db</code> and heeded (§7). Duplicates count once in a group.</figcaption>
+<figcaption>How the classifier learns (ADR 0044). The embedding model is frozen: downloaded once, never trained or fine-tuned, it turns each image into one vector, about 768 numbers, kept in <code>vectors.db</code>, and each describing phrase of a category or tag into a phrase vector, which gives the tag a zero-shot rule before it has examples. The images the owner confirmed for a tag are its positives and those rejected its negatives; from their stored vectors Go fits a small rule for the tag in milliseconds on the CPU: a centroid with cosine similarity, then a linear classifier once there are enough negatives. The media (photo, illustration and the rest) start from a rule taught beforehand that comes with the app, which the owner's examples correct; a tag may be given a percentage from which the merge puts it on by itself (ADR 0085). The rule is kept in <code>library.db</code>, one per tag and embedding model. Scoring needs no model run: every stored vector is scored against each rule, so a changed rule re-scores the library in a fraction of a second. The scores are evidence of the producer <code>classifier</code>, rank 5 in the merge's trust order; the merge makes suggestions and the owner confirms or rejects them in review. The dashed path is the feedback loop: each answer is a new example, and the tag's rule is fitted again. A new embedding model re-embeds the library and refits every rule from the confirmed and rejected tags. "Find images like these" scores the library against the centroid of a selection's vectors in the same way. Below: the vectors are read into memory on the first find similar, classifier pass or group build after a rest, let go when the window has been hidden a while, and follow every write to <code>vectors.db</code>, so a file embedded later is found at once. Find similar is an exact scan of them (ADR 0047 §5), from any picture, from an image from outside the library, and from a sentence, whose vector the same model's text half makes (phase 4d, ADR 0055). The look-alike job runs after the embedder wrote vectors, held like the classifier: k-means cells, each file's 10 nearest in the 3 cells nearest it, mutual pairs at τ, groups named by their medoid, stored in <code>vectors.db</code>; Tighter and Looser move τ and group again from the stored neighbours; the owner's "Not alike" and "Take out" are kept in <code>library.db</code> and heeded (§7). Duplicates count once in a group.</figcaption>
 </figure>
 
 <h2>The face pipeline</h2>
 <figure>
 <svg viewBox="0 0 1410 740" role="img" aria-label="Every face model goes through the same three rows of steps in Go: detection, embedding and matching. A model only answers one view at a time inside the worker, and each row's steps come from its catalogue entry.">
 <defs><marker id="arr-faces" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
-<rect class="bg" height="740"/>
+<rect class="bg" width="1410" height="740"/>
 
 <!-- groups -->
-<rect x="270" y="20" height="160" rx="10" class="group"/>
+<rect x="270" y="20" width="870" height="160" rx="10" class="group"/>
 <text x="286" y="42" class="g">Detection</text>
 <text x="286" y="59" class="s">any detector:face · views and filters from its catalogue entry · changed steps make its work again</text>
 
-<rect x="270" y="320" height="160" rx="10" class="group"/>
+<rect x="270" y="320" width="870" height="160" rx="10" class="group"/>
 <text x="286" y="342" class="g">Embedding</text>
-<text x="286" y="359" class="s">any recogniser:face · embed views from its catalogue entry · changed steps make its work again</text>
+<text x="286" y="359" class="s">any recogniser:face · views from its catalogue entry</text>
 
-<rect x="270" y="560" height="160" rx="10" class="group"/>
+<rect x="270" y="560" width="870" height="160" rx="10" class="group"/>
 <text x="286" y="582" class="g">Matching</text>
-<text x="286" y="599" class="s">the classifier's pass, per tag recognised by face · one or several centres · the recogniser's calibration, on the scale of the examples it was measured with</text>
+<text x="390" y="599" class="s">the classifier's pass, per tag recognised by face · the recogniser's calibration, on the scale of the examples it was measured with</text>
 
 <!-- detection nodes -->
-<rect x="290" y="80" height="80" rx="6" class="node"/>
+<rect x="290" y="80" width="170" height="80" rx="6" class="node"/>
 <text x="375" y="107" class="t" text-anchor="middle">Plan views</text>
 <text x="375" y="127" class="s" text-anchor="middle">whole · tiles</text>
 <text x="375" y="144" class="s" text-anchor="middle">turns</text>
 
-<rect x="510" y="80" height="80" rx="6" class="node"/>
+<rect x="510" y="80" width="170" height="80" rx="6" class="node"/>
 <text x="595" y="107" class="t" text-anchor="middle">Look</text>
 <text x="595" y="127" class="s" text-anchor="middle">detect, a warp</text>
 <text x="595" y="144" class="s" text-anchor="middle">one view, one call</text>
 
-<rect x="730" y="80" height="80" rx="6" class="node"/>
+<rect x="730" y="80" width="170" height="80" rx="6" class="node"/>
 <text x="815" y="107" class="t" text-anchor="middle">Join</text>
 <text x="815" y="127" class="s" text-anchor="middle">back to the picture</text>
 <text x="815" y="144" class="s" text-anchor="middle">edge cuts out · overlaps</text>
 
-<rect x="950" y="80" height="80" rx="6" class="node"/>
+<rect x="950" y="80" width="170" height="80" rx="6" class="node"/>
 <text x="1035" y="107" class="t" text-anchor="middle">Filter</text>
 <text x="1035" y="127" class="s" text-anchor="middle">score · shape</text>
 <text x="1035" y="144" class="s" text-anchor="middle">size · largest</text>
 
 <!-- embedding nodes (right to left) -->
-<rect x="950" y="380" height="80" rx="6" class="node"/>
+<rect x="950" y="380" width="170" height="80" rx="6" class="node"/>
 <text x="1035" y="407" class="t" text-anchor="middle">Align</text>
 <text x="1035" y="427" class="s" text-anchor="middle">five points</text>
 <text x="1035" y="444" class="s" text-anchor="middle">to the template</text>
 
-<rect x="730" y="380" height="80" rx="6" class="node"/>
+<rect x="730" y="380" width="170" height="80" rx="6" class="node"/>
 <text x="815" y="407" class="t" text-anchor="middle">Embed views</text>
 <text x="815" y="427" class="s" text-anchor="middle">aligned · mirrored</text>
 <text x="815" y="444" class="s" text-anchor="middle">a matrix each</text>
 
-<rect x="510" y="380" height="80" rx="6" class="node"/>
+<rect x="510" y="380" width="170" height="80" rx="6" class="node"/>
 <text x="595" y="407" class="t" text-anchor="middle">Embed</text>
 <text x="595" y="427" class="s" text-anchor="middle">embed, a warp</text>
 <text x="595" y="444" class="s" text-anchor="middle">one view, one call</text>
 
-<rect x="290" y="380" height="80" rx="6" class="node"/>
+<rect x="290" y="380" width="170" height="80" rx="6" class="node"/>
 <text x="375" y="407" class="t" text-anchor="middle">Combine</text>
 <text x="375" y="427" class="s" text-anchor="middle">mean, unit length</text>
 <text x="375" y="444" class="s" text-anchor="middle">one vector a face</text>
 
 <!-- matching nodes -->
-<rect x="290" y="620" height="80" rx="6" class="node"/>
+<rect x="290" y="620" width="170" height="80" rx="6" class="node"/>
 <text x="375" y="647" class="t" text-anchor="middle">Examples</text>
 <text x="375" y="667" class="s" text-anchor="middle">owner's answers first</text>
 <text x="375" y="684" class="s" text-anchor="middle">faces.Pick</text>
 
-<rect x="510" y="620" height="80" rx="6" class="node"/>
+<rect x="510" y="620" width="170" height="80" rx="6" class="node"/>
 <text x="595" y="647" class="t" text-anchor="middle">Fit</text>
 <text x="595" y="667" class="s" text-anchor="middle">centroid only</text>
 <text x="595" y="684" class="s" text-anchor="middle">several centres</text>
 
-<rect x="730" y="620" height="80" rx="6" class="node"/>
+<rect x="730" y="620" width="170" height="80" rx="6" class="node"/>
 <text x="815" y="647" class="t" text-anchor="middle">Score</text>
 <text x="815" y="667" class="s" text-anchor="middle">sigmoid(slope ×</text>
 <text x="815" y="684" class="s" text-anchor="middle">(cosine − half))</text>
 
-<rect x="950" y="620" height="80" rx="6" class="node"/>
+<rect x="950" y="620" width="170" height="80" rx="6" class="node"/>
 <text x="1035" y="647" class="t" text-anchor="middle">Evidence</text>
 <text x="1035" y="667" class="s" text-anchor="middle">face_match</text>
 <text x="1035" y="684" class="s" text-anchor="middle">with the face's box</text>
 
 <!-- worker, between the two model calls -->
-<rect x="460" y="225" height="50" rx="6" class="node"/>
+<rect x="460" y="225" width="270" height="50" rx="6" class="node"/>
 <text x="595" y="246" class="t" text-anchor="middle">smidja-worker.exe</text>
 <text x="595" y="264" class="s" text-anchor="middle">ONNX Runtime · a warp input</text>
 
 <!-- left column -->
-<rect x="20" y="95" height="50" rx="25" class="node"/>
+<rect x="20" y="95" width="180" height="50" rx="25" class="node"/>
 <text x="110" y="125" class="t" text-anchor="middle">Picture</text>
 
 <path class="store" d="M20 390 A90 6 0 0 1 200 390 V450 A90 6 0 0 1 20 450 Z"/>
@@ -1355,7 +1667,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1300" y="118" class="s strong" text-anchor="middle">vectors.db</text>
 <text x="1300" y="134" class="s" text-anchor="middle">(shared)</text>
 
-<rect x="1210" y="620" height="80" rx="6" class="node"/>
+<rect x="1210" y="620" width="180" height="80" rx="6" class="node"/>
 <text x="1300" y="647" class="t" text-anchor="middle">Merge</text>
 <text x="1300" y="667" class="s" text-anchor="middle">rank 4, capped at 0.8</text>
 <text x="1300" y="684" class="s" text-anchor="middle">then Review</text>
@@ -1409,6 +1721,214 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1165" y="652" class="l" text-anchor="middle">evidence</text>
 </svg>
 <figcaption>Every face model goes through the same three rows of steps in Go: detection, embedding and matching. A model only answers one view at a time inside the worker, and each row's steps come from its catalogue entry. Step by step in <code>docs/faces.md</code>.</figcaption>
+</figure>
+
+<h2>Assistants and the command line</h2>
+<figure>
+<svg viewBox="0 0 1400 520" role="img" aria-label="An assistant&#x27;s client starts smidja mcp, which relays bytes to the running app over a local channel for this user alone; the owner&#x27;s own commands use the same channel. The app checks access at every call, and only the app opens the databases.">
+<defs><marker id="arr-outside-programs" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="520"/>
+<rect x="520" y="20" width="860" height="340" rx="10" class="group"/>
+<text x="536" y="42" class="g">smidja-explorer.exe (app)</text>
+<text x="536" y="59" class="s">the one writer of the databases; started in the tray when it is not running</text>
+<rect x="40" y="85" width="200" height="50" rx="25" class="ext"/>
+<text x="140" y="106" class="t" text-anchor="middle">MCP client</text>
+<text x="140" y="124" class="s" text-anchor="middle">Claude Desktop, Code</text>
+<rect x="40" y="265" width="200" height="50" rx="25" class="ext"/>
+<text x="140" y="286" class="t" text-anchor="middle">You, at a terminal</text>
+<text x="140" y="304" class="s" text-anchor="middle">or a script</text>
+<rect x="310" y="75" width="140" height="70" rx="6" class="node"/>
+<text x="380" y="106" class="t" text-anchor="middle">smidja mcp</text>
+<text x="380" y="124" class="s" text-anchor="middle">a relay, bytes only</text>
+<rect x="310" y="255" width="140" height="70" rx="6" class="node"/>
+<text x="380" y="286" class="t" text-anchor="middle">smidja find, ls…</text>
+<text x="380" y="304" class="s" text-anchor="middle">one question, one reply</text>
+<rect x="550" y="75" width="270" height="70" rx="6" class="node inner"/>
+<text x="685" y="106" class="t" text-anchor="middle">internal/mcp</text>
+<text x="685" y="124" class="s" text-anchor="middle">15 tools; the level and each switch</text>
+<rect x="550" y="255" width="270" height="70" rx="6" class="node inner"/>
+<text x="685" y="286" class="t" text-anchor="middle">Commands</text>
+<text x="685" y="304" class="s" text-anchor="middle">16, not under the assistants’ settings</text>
+<rect x="910" y="75" width="180" height="70" rx="6" class="node inner"/>
+<text x="1000" y="106" class="t" text-anchor="middle">The assistant</text>
+<text x="1000" y="124" class="s" text-anchor="middle">scope, never-send rules</text>
+<rect x="1170" y="75" width="180" height="250" rx="6" class="node inner"/>
+<text x="1260" y="187" class="t" text-anchor="middle">Core</text>
+<text x="1260" y="205" class="s" text-anchor="middle">the services the</text>
+<text x="1260" y="223" class="s" text-anchor="middle">window uses too</text>
+<rect x="550" y="175" width="270" height="50" rx="6" class="node inner"/>
+<text x="685" y="196" class="t" text-anchor="middle">internal/capabilities</text>
+<text x="685" y="214" class="s" text-anchor="middle">what each may do, in one list</text>
+<path d="M240 110 H310" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="275" y="102" class="l" text-anchor="middle">stdio</text>
+<path d="M240 290 H310" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="275" y="282" class="l" text-anchor="middle">runs</text>
+<path d="M450 110 H550" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="485" y="102" class="l" text-anchor="middle">pipe</text>
+<path d="M450 290 H550" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="485" y="282" class="l" text-anchor="middle">pipe</text>
+<path d="M820 110 H910" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="865" y="102" class="l" text-anchor="middle">allowed</text>
+<path d="M1090 110 H1170" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="1130" y="102" class="l" text-anchor="middle">asks</text>
+<path d="M820 290 H1170" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="995" y="282" class="l" text-anchor="middle">reads, or a write as a step of undo</text>
+<path d="M685 145 V175" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="693" y="164" class="l">held to</text>
+<path d="M685 255 V225" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="693" y="244" class="l">held to</text>
+<path class="store" d="M550 416 A135 6 0 0 1 820 416 V484 A135 6 0 0 1 550 484 Z"/>
+<path class="lip" d="M550 416 A135 6 0 0 0 820 416"/>
+<text x="685" y="450" class="s strong" text-anchor="middle">logs/mcp.jsonl</text>
+<text x="685" y="468" class="s" text-anchor="middle">every call of an assistant</text>
+<path class="store" d="M910 416 A220 6 0 0 1 1350 416 V484 A220 6 0 0 1 910 484 Z"/>
+<path class="lip" d="M910 416 A220 6 0 0 0 1350 416"/>
+<text x="1130" y="450" class="s strong" text-anchor="middle">library.db, thumbs.db, vectors.db</text>
+<text x="1130" y="468" class="s" text-anchor="middle">and what was sent to an assistant</text>
+<path d="M820 130 H860 V450 H820" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="852" y="390" class="l" text-anchor="end">a line a call</text>
+<path d="M1260 325 V410" class="edge" marker-end="url(#arr-outside-programs)"/>
+<text x="1268" y="388" class="l">reads, writes</text>
+</svg>
+<figcaption>Two kinds of program ask the app from outside, by one road (ADR 0028). An assistant’s client starts smidja mcp, which copies bytes between its standard input and output and the app’s local channel and does nothing else; the MCP server is in the app. smidja with a command is the owner’s own tool, not governed by the assistants’ settings. The channel, a named pipe on Windows, takes this user alone, and nothing listens on the network. An assistant’s access is read at every call, so a tool switched off is refused at the next one, as is anything the list of capabilities does not give; it reads and tags the app’s own data and never changes a file. The commands extension check, pack and keygen, for authors of extensions, ask no app. Both answer in one public JSON shape (ADR 0062).</figcaption>
+</figure>
+
+<h2>Extensions: how the app calls a tool</h2>
+<figure>
+<svg viewBox="0 0 1400 860" role="img" aria-label="The app calls an extension&#x27;s tool over HTTP on this computer at fixed moments; every call passes the granted permissions and is logged, every reply is checked against the schema, and what comes back is drawn by the app or kept in library.db. An extension&#x27;s own component runs in a sandboxed frame and reaches the app only through the bridge.">
+<defs><marker id="arr-extensions" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="860"/>
+<rect x="20" y="20" width="1360" height="560" rx="10" class="group"/>
+<text x="36" y="42" class="g">smidja-explorer.exe (app)</text>
+<rect x="50" y="70" width="240" height="80" rx="6" class="node inner"/>
+<text x="170" y="97" class="t" text-anchor="middle">Commands and views</text>
+<text x="170" y="115" class="s" text-anchor="middle">you pick a command, open a</text>
+<text x="170" y="133" class="s" text-anchor="middle">panel or a tab, press a button</text>
+<rect x="330" y="70" width="240" height="80" rx="6" class="node inner"/>
+<text x="450" y="97" class="t" text-anchor="middle">Finding sources</text>
+<text x="450" y="115" class="s" text-anchor="middle">Find source online,</text>
+<text x="450" y="133" class="s" text-anchor="middle">or its line in the Queue</text>
+<rect x="610" y="70" width="240" height="80" rx="6" class="node inner"/>
+<text x="730" y="97" class="t" text-anchor="middle">Changes</text>
+<text x="730" y="115" class="s" text-anchor="middle">files and tags changed,</text>
+<text x="730" y="133" class="s" text-anchor="middle">batched every 2 s</text>
+<rect x="1040" y="70" width="310" height="80" rx="6" class="ext"/>
+<text x="1195" y="97" class="t" text-anchor="middle">An extension’s own component</text>
+<text x="1195" y="115" class="s" text-anchor="middle">a sandboxed frame:</text>
+<text x="1195" y="133" class="s" text-anchor="middle">no network, no access to the page</text>
+<rect x="50" y="250" width="1300" height="80" rx="6" class="node inner"/>
+<text x="700" y="277" class="t" text-anchor="middle">internal/app/feature/extensions</text>
+<text x="700" y="295" class="s" text-anchor="middle">the extensions added, on or off; the permissions you gave, checked at each call;</text>
+<text x="700" y="313" class="s" text-anchor="middle">the call log, the limits, the place each view is drawn in</text>
+<rect x="50" y="430" width="520" height="80" rx="6" class="node inner"/>
+<text x="310" y="457" class="t" text-anchor="middle">internal/extensions/call</text>
+<text x="310" y="475" class="s" text-anchor="middle">loopback addresses only, no proxy, no redirect;</text>
+<text x="310" y="493" class="s" text-anchor="middle">the reply checked against the schema before it is used</text>
+<path d="M170 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="178" y="205" class="l">files.command, view, action</text>
+<path d="M450 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="458" y="205" class="l">source.find</text>
+<path d="M730 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="738" y="205" class="l">six events</text>
+<path d="M1110 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="1102" y="205" class="l" text-anchor="end">the bridge: only what is granted</text>
+<path d="M1280 250 V150" class="edge dash" marker-end="url(#arr-extensions)"/>
+<text x="1272" y="175" class="l" text-anchor="end">served: /ext/…</text>
+<path d="M310 330 V430" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="318" y="385" class="l">a hook call</text>
+<rect x="50" y="700" width="520" height="80" rx="6" class="ext"/>
+<text x="310" y="727" class="t" text-anchor="middle">The extension’s tool</text>
+<text x="310" y="745" class="s" text-anchor="middle">any language: a program, a script or a Docker container</text>
+<text x="310" y="763" class="s" text-anchor="middle">started by the app, or running already; it runs as you</text>
+<path d="M230 510 V700" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="238" y="625" class="l">POST /hooks/…, JSON, with the caller’s key</text>
+<path d="M150 700 V510" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="142" y="625" class="l" text-anchor="end">reply</text>
+<path d="M660 330 V730 H570" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="668" y="540" class="l">start, stop</text>
+<path class="store" d="M900 706 A150 6 0 0 1 1200 706 V774 A150 6 0 0 1 900 774 Z"/>
+<path class="lip" d="M900 706 A150 6 0 0 0 1200 706"/>
+<text x="1050" y="740" class="s strong" text-anchor="middle">library.db</text>
+<text x="1050" y="758" class="s" text-anchor="middle">source claims, tags, the extensions</text>
+<path d="M1050 330 V700" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="1058" y="625" class="l">claims; tags, as a step of undo</text>
+<rect x="620" y="770" width="220" height="50" rx="25" class="ext"/>
+<text x="730" y="791" class="t" text-anchor="middle">The internet</text>
+<text x="730" y="809" class="s" text-anchor="middle">the tool’s own affair</text>
+<path d="M570 760 H595 V795 H620" class="edge" marker-end="url(#arr-extensions)"/>
+</svg>
+<figcaption>An extension is a tool of the owner’s on this computer that the app calls; it never calls into the app’s code (ADR 0072). The app sends a hook call at a fixed moment and the tool answers with claims about a source, tags, a toast or a view, which is a list of blocks the app draws from the design system. The tool is trusted as an IDE’s plugin is and runs as the owner; what the app hands it is limited to the permissions given, each file handed over is in Privacy › Sent (events, which carry only numbers, are not), and each call in logs/extensions.jsonl. A tool with a run entry is started when first needed and stopped when idle; three failed calls within a minute switch it off. Each one switched on is asked how it is every ten minutes. A component of its own runs in a sandboxed frame, served by the app (the dashed path), and asks the app through the bridge’s nine operations or its own tool through canvas.call. A tool may also ask through smidja, the command line. The design is docs/design/extensions.md.</figcaption>
+</figure>
+
+<h2>The marketplace: from a source to an installed extension</h2>
+<figure>
+<svg viewBox="0 0 1400 700" role="img" aria-label="The app fetches a source&#x27;s signed catalogue and index, verifies them with the key pinned for that source, and offers what they list; a package is checked against the index and reviewed by the owner before the registry adds it, switched off; a revocation switches an installed extension off.">
+<defs><marker id="arr-marketplace" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="700"/>
+<rect x="420" y="20" width="960" height="470" rx="10" class="group"/>
+<text x="436" y="42" class="g">smidja-explorer.exe (app)</text>
+<rect x="40" y="85" width="280" height="50" rx="25" class="ext"/>
+<text x="180" y="106" class="t" text-anchor="middle">smidja explorer extensions</text>
+<text x="180" y="124" class="s" text-anchor="middle">a static source on GitHub Pages</text>
+<rect x="40" y="185" width="280" height="50" rx="25" class="ext"/>
+<text x="180" y="206" class="t" text-anchor="middle">smidja marketplace</text>
+<text x="180" y="224" class="s" text-anchor="middle">listed, not open yet</text>
+<rect x="40" y="285" width="280" height="50" rx="25" class="ext"/>
+<text x="180" y="306" class="t" text-anchor="middle">A source you add</text>
+<text x="180" y="324" class="s" text-anchor="middle">with its own key</text>
+<rect x="450" y="90" width="240" height="80" rx="6" class="node inner"/>
+<text x="570" y="117" class="t" text-anchor="middle">reach</text>
+<text x="570" y="135" class="s" text-anchor="middle">fetches; each request</text>
+<text x="570" y="153" class="s" text-anchor="middle">listed in Privacy</text>
+<rect x="800" y="90" width="240" height="80" rx="6" class="node inner"/>
+<text x="920" y="117" class="t" text-anchor="middle">market</text>
+<text x="920" y="135" class="s" text-anchor="middle">verifies: the pinned key, expiry,</text>
+<text x="920" y="153" class="s" text-anchor="middle">serial, SHA-256</text>
+<rect x="1110" y="90" width="240" height="80" rx="6" class="node inner"/>
+<text x="1230" y="117" class="t" text-anchor="middle">Discover, Updates</text>
+<text x="1230" y="135" class="s" text-anchor="middle">what is offered, and</text>
+<text x="1230" y="153" class="s" text-anchor="middle">who checked it</text>
+<rect x="1110" y="260" width="240" height="80" rx="6" class="node inner"/>
+<text x="1230" y="287" class="t" text-anchor="middle">Review</text>
+<text x="1230" y="305" class="s" text-anchor="middle">permissions, the level,</text>
+<text x="1230" y="323" class="s" text-anchor="middle">what changed</text>
+<rect x="800" y="260" width="240" height="80" rx="6" class="node inner"/>
+<text x="920" y="287" class="t" text-anchor="middle">feature/extensions</text>
+<text x="920" y="305" class="s" text-anchor="middle">the registry: adds it off,</text>
+<text x="920" y="323" class="s" text-anchor="middle">updates, goes back</text>
+<rect x="800" y="390" width="240" height="70" rx="6" class="node inner"/>
+<text x="920" y="421" class="t" text-anchor="middle">Package check</text>
+<text x="920" y="439" class="s" text-anchor="middle">its signature and manifest</text>
+<path d="M450 110 H320" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="370" y="102" class="l" text-anchor="middle">reads</text>
+<path d="M450 130 H380 V210 H320" class="edge" marker-end="url(#arr-marketplace)"/>
+<path d="M450 150 H400 V310 H320" class="edge" marker-end="url(#arr-marketplace)"/>
+<path d="M690 130 H800" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="745" y="122" class="l" text-anchor="middle">bytes</text>
+<path d="M1040 130 H1110" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="1075" y="122" class="l" text-anchor="middle">listed</text>
+<path d="M1230 170 V260" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="1238" y="220" class="l">Install, Update</text>
+<path d="M1110 300 H1040" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="1075" y="292" class="l" text-anchor="middle">agreed</text>
+<path d="M1230 340 V425 H1040" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="1135" y="417" class="l" text-anchor="middle">the package’s bytes</text>
+<path d="M920 170 V260" class="edge dash" marker-end="url(#arr-marketplace)"/>
+<text x="912" y="220" class="l" text-anchor="end">revoked: off</text>
+<path class="store" d="M480 586 A130 6 0 0 1 740 586 V654 A130 6 0 0 1 480 654 Z"/>
+<path class="lip" d="M480 586 A130 6 0 0 0 740 586"/>
+<text x="610" y="620" class="s strong" text-anchor="middle">extensions/&lt;id&gt;/</text>
+<text x="610" y="638" class="s" text-anchor="middle">the package unpacked</text>
+<path class="store" d="M800 586 A130 6 0 0 1 1060 586 V654 A130 6 0 0 1 800 654 Z"/>
+<path class="lip" d="M800 586 A130 6 0 0 0 1060 586"/>
+<text x="930" y="620" class="s strong" text-anchor="middle">library.db</text>
+<text x="930" y="638" class="s" text-anchor="middle">the source, level and grants</text>
+<path d="M850 340 V365 H610 V580" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="618" y="535" class="l">unpack</text>
+<path d="M800 300 H760 V620 H800" class="edge" marker-end="url(#arr-marketplace)"/>
+<text x="752" y="560" class="l" text-anchor="end">record</text>
+</svg>
+<figcaption>What a source says is believed only when its own pinned key signed it (ADR 0076). Off until switched on; then the app fetches the source’s catalogue and index, checks the signature, the expiry, that the serial never goes back, and the index’s hash, and shows what they list. The requests name nothing of the library or of what is installed: updates are worked out on this computer. A package is downloaded, checked against the index and as a file would be, and shown for review with the permissions it asks; it is added switched off. An extension is updated only from the source it came from, unless the owner lets another that lists it signed by the same key take over its updates. While the marketplace is on, the app looks for updates once a day. The dashed path is a revocation, which switches an installed extension off however it was installed. The sources and the registry are two features, neither importing the other.</figcaption>
 </figure>
 
 <h2>Dependencies and build</h2>
@@ -1485,7 +2005,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- run-time sources -->
 <rect x="30" y="630" width="220" height="50" rx="25" class="ext"/>
 <text x="140" y="651" class="t" text-anchor="middle">NuGet, GitHub</text>
-<text x="140" y="669" class="s" text-anchor="middle">ONNX Runtime GPU, llama-server</text>
+<text x="140" y="669" class="s" text-anchor="middle">ONNX, llama-server, ffmpeg</text>
 <rect x="30" y="715" width="220" height="50" rx="25" class="ext"/>
 <text x="140" y="736" class="t" text-anchor="middle">NVIDIA redistributables</text>
 <text x="140" y="754" class="s" text-anchor="middle">CUDA and cuDNN DLLs</text>
@@ -1545,7 +2065,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- edges: run time -->
 <path d="M250 655 H560 V700" class="edge" marker-end="url(#arr-dependencies)"/>
-<text x="400" y="647" class="l" text-anchor="middle">GPU runtime, llama-server</text>
+<text x="400" y="647" class="l" text-anchor="middle">when you ask</text>
 <path d="M250 740 H450" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="350" y="732" class="l" text-anchor="middle">CUDA, cuDNN</text>
 <path d="M250 825 H560 V780" class="edge" marker-end="url(#arr-dependencies)"/>
@@ -1555,6 +2075,117 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1035 740 H1150" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="1092" y="732" class="l" text-anchor="middle">HTTP</text>
 </svg>
-<figcaption>Three builds, three toolchains: npm for the UI, Go for the app with the UI embedded, Zig for the worker and its two small C files. libvips is not compiled here; its prebuilt DLLs are fetched, hash-checked and shipped beside the worker. The dashed edge is the one dependency resolved at run time instead of build time: the app downloads the GPU runtime, the models and <code>llama-server</code> on first use, and the worker opens them then, so the app installs and browses without them. The app build also makes <code>smidja.exe</code>, the console program that speaks to the running app over its pipe (ADR 0028). The portable folder holds the app, <code>smidja.exe</code>, the worker, the libvips DLLs and the licences, with its zip; the installer is made from the same files by <code>makensis</code> with the NSIS script and <code>smidja-setup.exe</code>, its helper, which is never installed (ADR 0058).</figcaption>
+<figcaption>Three builds, three toolchains: npm for the UI, Go for the app with the UI embedded, Zig for the worker and its two small C files. libvips is not compiled here; its prebuilt DLLs are fetched, hash-checked and shipped beside the worker. The dashed edge is the one dependency resolved at run time instead of build time: the app downloads the GPU runtime, the models, <code>llama-server</code> and <code>ffmpeg</code> when the owner asks, and the worker opens them then, so the app installs and browses without them. The app build also makes <code>smidja.exe</code>, the console program that speaks to the running app over its pipe (ADR 0028). The portable folder holds the app, <code>smidja.exe</code>, the worker, the libvips DLLs and the licences, with its zip; the installer is made from the same files by <code>makensis</code> with the NSIS script and <code>smidja-setup.exe</code>, its helper, which is never installed (ADR 0058).</figcaption>
+</figure>
+
+<h2>A release, and how an app trusts it</h2>
+<figure>
+<svg viewBox="0 0 1400 660" role="img" aria-label="The owner&#x27;s release task builds the installer and signs the list of hashes with a private key kept outside the repository; an installed app checks that signature with the public key built into it, then the installer&#x27;s hash, before it runs it.">
+<defs><marker id="arr-release" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="660"/>
+<rect x="20" y="20" width="420" height="620" rx="10" class="group"/>
+<text x="36" y="42" class="g">The owner’s computer</text>
+<text x="36" y="59" class="s">publishes nothing by itself</text>
+<rect x="860" y="20" width="520" height="620" rx="10" class="group"/>
+<text x="876" y="42" class="g">An installed app</text>
+<text x="876" y="59" class="s">asks only when told to, or once a day</text>
+<rect x="50" y="90" width="360" height="70" rx="6" class="node inner"/>
+<text x="230" y="121" class="t" text-anchor="middle">wails3 task release</text>
+<text x="230" y="139" class="s" text-anchor="middle">stops when a key, a version or a note is missing</text>
+<rect x="50" y="240" width="360" height="70" rx="6" class="node inner"/>
+<text x="230" y="271" class="t" text-anchor="middle">Installer and portable zip</text>
+<text x="230" y="289" class="s" text-anchor="middle">the public key built into the app</text>
+<rect x="50" y="390" width="360" height="70" rx="6" class="node inner"/>
+<text x="230" y="421" class="t" text-anchor="middle">SHA256SUMS, SHA256SUMS.sig</text>
+<text x="230" y="439" class="s" text-anchor="middle">the list of hashes, signed</text>
+<rect x="50" y="540" width="360" height="70" rx="6" class="node inner"/>
+<text x="230" y="571" class="t" text-anchor="middle">Tag, push, publish</text>
+<text x="230" y="589" class="s" text-anchor="middle">by hand, with the text of What is new</text>
+<path d="M230 160 V240" class="edge" marker-end="url(#arr-release)"/>
+<text x="238" y="205" class="l">build</text>
+<path d="M230 310 V390" class="edge" marker-end="url(#arr-release)"/>
+<text x="238" y="355" class="l">hash, sign with the private key</text>
+<path d="M230 460 V540" class="edge" marker-end="url(#arr-release)"/>
+<text x="238" y="505" class="l">the four files</text>
+<rect x="540" y="550" width="220" height="50" rx="25" class="ext"/>
+<text x="650" y="571" class="t" text-anchor="middle">GitHub Releases</text>
+<text x="650" y="589" class="s" text-anchor="middle">the newest release</text>
+<path d="M410 575 H540" class="edge" marker-end="url(#arr-release)"/>
+<text x="475" y="567" class="l" text-anchor="middle">upload</text>
+<rect x="890" y="90" width="460" height="70" rx="6" class="node inner"/>
+<text x="1120" y="121" class="t" text-anchor="middle">Look for updates</text>
+<text x="1120" y="139" class="s" text-anchor="middle">sends the app’s name, no version, nothing of the library</text>
+<rect x="890" y="240" width="460" height="70" rx="6" class="node inner"/>
+<text x="1120" y="271" class="t" text-anchor="middle">Check the signature, then the hash</text>
+<text x="1120" y="289" class="s" text-anchor="middle">with the key built in; a file that fails is never run</text>
+<rect x="890" y="390" width="460" height="70" rx="6" class="node inner"/>
+<text x="1120" y="421" class="t" text-anchor="middle">Stop, then run the installer</text>
+<text x="1120" y="439" class="s" text-anchor="middle">waits for running work; the hash read again</text>
+<rect x="890" y="540" width="460" height="70" rx="6" class="node inner"/>
+<text x="1120" y="571" class="t" text-anchor="middle">Start again</text>
+<text x="1120" y="589" class="s" text-anchor="middle">says how it went; library.db is copied, then the databases update</text>
+<path d="M890 125 H610 V550" class="edge" marker-end="url(#arr-release)"/>
+<text x="750" y="117" class="l" text-anchor="middle">is there a newer one?</text>
+<path d="M890 275 H690 V550" class="edge" marker-end="url(#arr-release)"/>
+<text x="790" y="267" class="l" text-anchor="middle">list, signature, installer</text>
+<path d="M1120 160 V240" class="edge" marker-end="url(#arr-release)"/>
+<text x="1128" y="205" class="l">you press Install</text>
+<path d="M1120 310 V390" class="edge" marker-end="url(#arr-release)"/>
+<text x="1128" y="355" class="l">you press Restart and install</text>
+<path d="M1120 460 V540" class="edge" marker-end="url(#arr-release)"/>
+<text x="1128" y="505" class="l">/S /UPDATE</text>
+</svg>
+<figcaption>The two halves of an update (ADR 0058). wails3 task release builds the installer and the portable zip from the same files, writes their hashes and signs the list with the owner’s Ed25519 key, which is never in the repository; the owner publishes. An installed app asks GitHub only when Check for updates is pressed, or once a day when that is chosen. It trusts nothing but the list signed by the key it was built with, and through it the installer. Each update needs two agreements, and the installer replaces the program only: the data folder and the models stay. A portable copy only opens the release page. A build without the address and the key has its updates off. Until the first release there is no key and nothing is published.</figcaption>
+</figure>
+
+<h2>A live check in a sandbox</h2>
+<figure>
+<svg viewBox="0 0 1400 520" role="img" aria-label="cmd/livecheck starts Windows Sandbox with the built app, a small synthetic library and a driver mapped read only; the driver does a check&#x27;s steps inside and writes the results into the one folder it may write, which the command then reads.">
+<defs><marker id="arr-live-check" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="520"/>
+<rect x="20" y="20" width="520" height="480" rx="10" class="group"/>
+<text x="36" y="42" class="g">Your computer</text>
+<rect x="780" y="20" width="600" height="300" rx="10" class="group"/>
+<text x="796" y="42" class="g">Windows Sandbox</text>
+<text x="796" y="59" class="s">a clean Windows each time; the network off</text>
+<rect x="50" y="80" width="460" height="70" rx="6" class="node inner"/>
+<text x="280" y="111" class="t" text-anchor="middle">wails3 task livecheck</text>
+<text x="280" y="129" class="s" text-anchor="middle">builds the app and a synthetic library of 300 files</text>
+<rect x="50" y="220" width="460" height="70" rx="6" class="node inner"/>
+<text x="280" y="251" class="t" text-anchor="middle">cmd/livecheck</text>
+<text x="280" y="269" class="s" text-anchor="middle">writes the plan, starts the sandbox, waits, reads the results</text>
+<rect x="50" y="390" width="460" height="70" rx="6" class="node inner"/>
+<text x="280" y="421" class="t" text-anchor="middle">build/livecheck/checks/&lt;name&gt;.json</text>
+<text x="280" y="439" class="s" text-anchor="middle">a check is data: steps on controls by their names</text>
+<rect x="810" y="90" width="240" height="80" rx="6" class="node inner"/>
+<text x="930" y="117" class="t" text-anchor="middle">The driver</text>
+<text x="930" y="135" class="s" text-anchor="middle">PowerShell: UI Automation,</text>
+<text x="930" y="153" class="s" text-anchor="middle">keys, mouse, pictures</text>
+<rect x="1140" y="90" width="210" height="80" rx="6" class="node inner"/>
+<text x="1245" y="126" class="t" text-anchor="middle">The built app</text>
+<text x="1245" y="144" class="s" text-anchor="middle">its own data folder</text>
+<rect x="1140" y="220" width="210" height="70" rx="6" class="node inner"/>
+<text x="1245" y="251" class="t" text-anchor="middle">A fixture</text>
+<text x="1245" y="269" class="s" text-anchor="middle">what a check runs against</text>
+<path class="store" d="M810 396 A270 6 0 0 1 1350 396 V464 A270 6 0 0 1 810 464 Z"/>
+<path class="lip" d="M810 396 A270 6 0 0 0 1350 396"/>
+<text x="1080" y="430" class="s strong" text-anchor="middle">bin/livecheck/&lt;check&gt;-&lt;time&gt;/</text>
+<text x="1080" y="448" class="s" text-anchor="middle">each step, pictures, the app’s logs, done.json last, a video if asked</text>
+<path d="M280 150 V220" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="288" y="190" class="l">runs</text>
+<path d="M280 290 V390" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="288" y="345" class="l">reads</text>
+<path d="M510 240 H660 V130 H810" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="652" y="185" class="l" text-anchor="end">starts, read only</text>
+<path d="M1050 130 H1140" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="1095" y="122" class="l" text-anchor="middle">does</text>
+<path d="M1245 170 V220" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="1253" y="200" class="l">asks</text>
+<path d="M930 170 V390" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="938" y="360" class="l">writes</text>
+<path d="M510 270 H660 V430 H810" class="edge" marker-end="url(#arr-live-check)"/>
+<text x="668" y="360" class="l">reads, once done.json is there</text>
+</svg>
+<figcaption>How the built app is tried by keys, clicks and dialogs without touching the owner’s screen, keyboard or folders (ADR 0073). The sandbox sees the app, the driver, the library and a check’s fixture read only, and may write one folder, that of the results. A check names controls as the English interface text does. internal/livecheck holds what every system shares and no system’s code; Windows Sandbox is internal/livecheck/winsandbox and its driver build/livecheck/windows, so another system is added beside them. There is no CUDA and no Docker inside, so models and containers are checked elsewhere.</figcaption>
 </figure>
 </main>

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 700" width="1400" height="700" role="img" aria-label="library.db holds what cannot be made again and is copied on a schedule; thumbs.db and vectors.db are made again from the pictures, textvectors.db from the descriptions in library.db.">
+<title>smidja explorer: the data folder: what is kept and what is made again</title>
+<style>
+.bg{fill:#ffffff}
+.node{fill:#ffffff;stroke:#151515;stroke-width:1.3}
+.inner{fill:#ffffff}
+.ext{fill:#ffffff;stroke:#151515;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#e6e6e6;stroke:#151515;stroke-width:1.3}
+.lip{fill:none;stroke:#151515;stroke-width:1.3}
+.group{fill:#f2f2f2;stroke:#c4c4c4;stroke-width:1}
+.edge{fill:none;stroke:#151515;stroke-width:1.4}
+.dash{stroke:#b06a12;stroke-dasharray:6 4}
+.head{fill:#151515}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#151515}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#151515}
+.s{font-size:12px;fill:#5a5a5a}
+.strong{fill:#151515;font-weight:600}
+.l{font-size:12px;fill:#151515}
+@media (prefers-color-scheme:dark){
+.bg{fill:#1a1a1a}
+.node{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3}
+.inner{fill:#1a1a1a}
+.ext{fill:#1a1a1a;stroke:#eeeeee;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#2d2d2d;stroke:#eeeeee;stroke-width:1.3}
+.lip{fill:none;stroke:#eeeeee;stroke-width:1.3}
+.group{fill:#232323;stroke:#474747;stroke-width:1}
+.edge{fill:none;stroke:#eeeeee;stroke-width:1.4}
+.dash{stroke:#e0a050;stroke-dasharray:6 4}
+.head{fill:#eeeeee}
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em;fill:#eeeeee}
+.s{font-size:12px;fill:#a6a6a6}
+.strong{fill:#eeeeee;font-weight:600}
+.l{font-size:12px;fill:#eeeeee}
+}
+</style>
+<defs><marker id="arr-data-folder" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="700"/>
+<rect x="420" y="20" width="960" height="170" rx="10" class="group"/>
+<text x="436" y="42" class="g">Kept: cannot be made again</text>
+<rect x="420" y="260" width="960" height="180" rx="10" class="group"/>
+<text x="436" y="282" class="g">Made again when lost</text>
+<text x="436" y="299" class="s">each file on its own; no copy is kept of any</text>
+<rect x="420" y="510" width="960" height="170" rx="10" class="group"/>
+<text x="436" y="532" class="g">Records and scratch</text>
+<path class="store" d="M450 86 A180 6 0 0 1 810 86 V164 A180 6 0 0 1 450 164 Z"/>
+<path class="lip" d="M450 86 A180 6 0 0 0 810 86"/>
+<text x="630" y="112" class="s strong" text-anchor="middle">library.db</text>
+<text x="630" y="130" class="s" text-anchor="middle">tags, answers, notes, sources, undo steps</text>
+<text x="630" y="148" class="s" text-anchor="middle">also evidence, descriptions, jobs, the search index</text>
+<path class="store" d="M1010 86 A170 6 0 0 1 1350 86 V164 A170 6 0 0 1 1010 164 Z"/>
+<path class="lip" d="M1010 86 A170 6 0 0 0 1350 86"/>
+<text x="1180" y="112" class="s strong" text-anchor="middle">library.db.scheduled-&lt;time&gt;.bak</text>
+<text x="1180" y="130" class="s" text-anchor="middle">whole copies, the newest kept</text>
+<text x="1180" y="148" class="s" text-anchor="middle">beside it or in a folder you choose</text>
+<path class="store" d="M450 341 A130 6 0 0 1 710 341 V409 A130 6 0 0 1 450 409 Z"/>
+<path class="lip" d="M450 341 A130 6 0 0 0 710 341"/>
+<text x="580" y="375" class="s strong" text-anchor="middle">thumbs.db</text>
+<text x="580" y="393" class="s" text-anchor="middle">two sizes, previews, animations</text>
+<path class="store" d="M770 341 A130 6 0 0 1 1030 341 V409 A130 6 0 0 1 770 409 Z"/>
+<path class="lip" d="M770 341 A130 6 0 0 0 1030 341"/>
+<text x="900" y="375" class="s strong" text-anchor="middle">vectors.db</text>
+<text x="900" y="393" class="s" text-anchor="middle">image and face vectors, layouts, groups</text>
+<path class="store" d="M1090 341 A130 6 0 0 1 1350 341 V409 A130 6 0 0 1 1090 409 Z"/>
+<path class="lip" d="M1090 341 A130 6 0 0 0 1350 341"/>
+<text x="1220" y="375" class="s strong" text-anchor="middle">textvectors.db</text>
+<text x="1220" y="393" class="s" text-anchor="middle">description vectors, their groups</text>
+<rect x="450" y="570" width="260" height="80" rx="6" class="node inner"/>
+<text x="580" y="597" class="t" text-anchor="middle">logs/</text>
+<text x="580" y="615" class="s" text-anchor="middle">files.jsonl, mcp.jsonl, extensions.jsonl,</text>
+<text x="580" y="633" class="s" text-anchor="middle">reflib.log, metrics.jsonl</text>
+<rect x="770" y="570" width="260" height="80" rx="6" class="node inner"/>
+<text x="900" y="597" class="t" text-anchor="middle">extensions/, previews/</text>
+<text x="900" y="615" class="s" text-anchor="middle">an extension unpacked,</text>
+<text x="900" y="633" class="s" text-anchor="middle">the pictures it made</text>
+<rect x="1090" y="570" width="260" height="80" rx="6" class="node inner"/>
+<text x="1220" y="597" class="t" text-anchor="middle">standins/, updates/</text>
+<text x="1220" y="615" class="s" text-anchor="middle">for the worker; an update’s installer:</text>
+<text x="1220" y="633" class="s" text-anchor="middle">cleared at start</text>
+<rect x="40" y="100" width="260" height="50" rx="25" class="ext"/>
+<text x="170" y="121" class="t" text-anchor="middle">You</text>
+<text x="170" y="139" class="s" text-anchor="middle">tags, answers, notes</text>
+<path class="store" d="M40 341 A130 6 0 0 1 300 341 V409 A130 6 0 0 1 40 409 Z"/>
+<path class="lip" d="M40 341 A130 6 0 0 0 300 341"/>
+<text x="170" y="375" class="s strong" text-anchor="middle">Your pictures</text>
+<text x="170" y="393" class="s" text-anchor="middle">never written into</text>
+<path d="M300 125 H450" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="375" y="117" class="l" text-anchor="middle">confirm, write</text>
+<path d="M810 110 H1010" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="910" y="102" class="l" text-anchor="middle">copy when due, checked first</text>
+<path d="M1010 145 H810" class="edge dash" marker-end="url(#arr-data-folder)"/>
+<text x="910" y="163" class="l" text-anchor="middle">restore, at the next start</text>
+<path d="M300 360 H450" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="360" y="352" class="l" text-anchor="middle">worker, ffmpeg</text>
+<path d="M200 415 V475 H900 V415" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="560" y="467" class="l" text-anchor="middle">embedder, face models</text>
+<path d="M710 375 H770" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="740" y="367" class="l" text-anchor="middle">layouts</text>
+<path d="M700 170 V225 H1220 V335" class="edge" marker-end="url(#arr-data-folder)"/>
+<text x="960" y="217" class="l" text-anchor="middle">the descriptions, by the text model</text>
+</svg>

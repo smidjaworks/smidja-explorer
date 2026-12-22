@@ -15,12 +15,12 @@ The app keeps three things separate: the program, the data folder with your libr
 ## Uninstall the app
 
 1. Open Windows Settings, then Apps, Installed apps.
-2. Find smidja explorer, open its menu and choose Uninstall. You can also find the uninstaller in the Start menu, next to the app.
+2. Find smidja explorer, open its menu and choose Uninstall. You can get there from the Start menu too: right-click the app and choose Uninstall.
 3. If the app is running, even if only in the tray, the uninstaller asks it to close. The app finishes what it's writing and quits.
 
 If the app hasn't closed within a minute, quit it from the tray and run the uninstaller again.
 
-A copy you run from the portable zip isn't installed. Just quit it and delete its folder.
+A copy you run from the portable zip isn't installed. Just quit it and delete its folder. Models kept in that folder go with it. Your library stays in its data folder; **Settings** › **Storage** shows where that is.
 
 ## Keep or remove the library and the models
 
@@ -32,7 +32,7 @@ The uninstaller shows two boxes, each with the folder and its size:
 Leave a box clear to keep that folder. If you install again later, the app finds your library just as you left it, and the models without downloading them again.
 
 > **Caution: removing the library is for good**
-> Its tags, your answers to suggestions, collections and notes can't be recovered unless you have an export. The library's files are deleted, not sent to the recycle bin. The uninstaller asks once more before it does this.
+> Its tags, your answers to suggestions, collections and notes can't be recovered unless you have an export, or a copy of the library in a folder of its own. The library's files are deleted, not sent to the recycle bin. The uninstaller asks once more before it does this.
 
 Only the app's own files are removed from those folders, picked out by name. Anything else you've put there stays.
 

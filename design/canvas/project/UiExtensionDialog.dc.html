@@ -114,7 +114,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The settings place, small: Settings › Extensions › Rule engine, under the app's own rows</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Rule engine" meta="smidja · 0.3.0" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{appRows}}"></x-import>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Rule engine" view-title="Its own settings" level="{{two}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Rule engine" view-title="Its settings" level="{{two}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="last run 14:02, 12 files tagged">12 rules</x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" label="Rules file" value="C:\Users\you\rules\smidja-rules.py" spellcheck="{{no}}" style="display: block"></x-import>
@@ -140,7 +140,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The action failed or timed out</span>
-<x-import component-from-global-scope="AtelierPaper.InlineError" action="Try again">Rule engine could not answer. It took longer than 10 s.</x-import>
+<x-import component-from-global-scope="AtelierPaper.InlineError" action="Try again">Rule engine could not answer. It took longer than 15 s.</x-import>
 <span style="color: var(--mute)">Over the dialog's foot. The dialog stays with every value; Try again sends the same action. One failure counted; logged with the reason.</span>
 </div>
 
@@ -255,7 +255,7 @@ const keepRows = [
 ];
 const goCalls = [
   { label: "Open", value: "The reply to files.command (or to an action of a tab or the viewer's part) holds view: extensions.ran names it (ExtensionRan.Dialog) and the window opens the Dialog with from set; the view is in hand, so a dialog has no loading state" },
-  { label: "Press", value: "ExtensionService.Act(ctx, {dialog, view, action, values}): Go checks the values against the form's fields, then sends POST /hooks/action; 10 s by default; cancelled when the dialog closes (ExtensionService.CloseDialog(dialog)); the open dialog read by ExtensionService.Dialog(dialog)" },
+  { label: "Press", value: "ExtensionService.Act(ctx, {dialog, view, action, values}): Go checks the values against the form's fields, then sends POST /hooks/action; 15 s; cancelled when the dialog closes (ExtensionService.CloseDialog(dialog)); the open dialog read by ExtensionService.Dialog(dialog)" },
   { label: "Reply", value: "Go checks it (one of view, patch, close; ids known; blocks valid), makes the writes as one undo step \"<extension>: <action label>\", then returns {view | patch | close, errors, toast} for the dialog to apply" },
   { label: "Record", value: "One line in logs\\extensions.jsonl per action; each file the action named into Privacy › Sent as given to Rule engine, by the permission used" },
   { label: "Events", value: "extensions.changed when the extension is switched off or stops answering, so an open dialog shows its state" },
@@ -280,7 +280,7 @@ const questions = [
   { n: "D3", text: "Button gains a busy look for a control whose action waits: a turning ring in place of its icon, the label kept, aria-busy, presses ignored; Dialog passes it as confirmBusy. Recommended: yes; added to the design system with this board, and used here." },
   { n: "D4", text: "Errors for a control without its own error line: an InlineError under it. Recommended: yes, rather than giving Picker, SegmentedControl and Slider an error prop each." },
   { n: "D5", text: "More than two end items in a dialog's actions: the rest stay as a row in the body. Recommended: yes; the foot keeps the app's one pattern of Cancel then the action." },
-  { n: "D6", text: "Timeout of an action in a dialog: 10 s, as other actions. Recommended: yes; a tool needing longer answers at once and reports through a toast or a tab." },
+  { n: "D6", text: "Timeout of an action in a dialog: 15 s, as other actions. Recommended: yes; a tool needing longer answers at once and reports through a toast or a tab." },
   { n: "D7", text: "The undo step's name: \"<extension>: <the pressed control's label>\", as Rule engine: Save rule. Recommended: yes." },
 ];
 const frameMenu = ['Refresh', 'Open log', 'Settings of this extension'];

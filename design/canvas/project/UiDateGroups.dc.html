@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 1040px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start">
 
 <div style="flex: 999 1 820px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
@@ -25,9 +25,9 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs" style="flex: 1 1 160px; min-width: 120px"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl+D)"></x-import>
-<div style="flex: 3 1 240px; min-width: 160px; max-width: 560px; display: flex; align-items: center; gap: 4px">
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search this folder by name" placeholder="Search this folder by name" key-hint="Ctrl K" style="flex: 1 1 auto; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl D)"></x-import>
+<div style="flex: 3 1 300px; min-width: 300px; max-width: 560px; display: flex; align-items: center; gap: 4px">
+<div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search this folder by name" placeholder="Search names, tags and text" key-hint="Ctrl K" style="flex: 1 1 auto; min-width: 0"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="This folder" size="sm" variant="plain" aria-label="Which files"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="palette" icon-only="{{yes}}" aria-label="Search by colour"></x-import>
@@ -48,7 +48,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 4px 12px 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.name}}" count="{{g.count}}" note="{{g.note}}" sticky="{{g.sticky}}" style="display: block"></x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{g.tiles}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" height="104" tone="{{t.bg}}" state="{{t.state}}" style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0"></x-import></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{g.tiles}}" as="t" hint-placeholder-count="8"><div style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="104" tone="{{t.bg}}" state="{{t.state}}" style="display: block"></x-import></div></sc-for></div>
 </sc-for>
 </div>
 </div>
@@ -82,7 +82,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
 class Component extends DCLogic {
 renderVals() {
 const tones = ["#6b7f93", "#7d6a85", "#85665c", "#8c7767", "#9a8d7b", "#5f7c80", "#5d7568", "#4f5d72"];

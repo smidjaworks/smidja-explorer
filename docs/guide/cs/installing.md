@@ -6,7 +6,7 @@ lead: Stáhněte instalátor nebo přenosný zip, ověřte, že jde o soubor, kt
 version: 0.1.0
 minutes: 4
 screens: [board 121, board 145]
-translatedFrom: c3120c216f7a96dfc44017f69e22071d952779d95234b59cdd1136a76f3d4c41
+translatedFrom: 77121269b978140d922d8df2dbdc6b62a77a4aa24afd8767face0dbf83d22dcc
 ---
 
 # Instalace aplikace
@@ -23,7 +23,7 @@ Aplikace běží v 64bitových Windows 11. Dostanete ji ve dvou podobách: jako 
 Pokud se neshodují, soubor se cestou poškodil nebo změnil. Smažte ho a stáhněte znovu.
 
 > **Note**
-> K instalaci aplikace ani k procházení obrázků grafickou kartu nepotřebujete. Karta NVIDIA je potřeba jen pro modely: navržené štítky, hledání podobných, skupiny podobných obrázků, hledání podle významu a popisy. Víc najdete v článku [Modely a balíček GPU](models.md).
+> K instalaci aplikace ani k procházení obrázků grafickou kartu nepotřebujete. Karta NVIDIA je potřeba jen pro modely: navržené štítky, hledání podobných podle obsahu, skupiny podobných obrázků, obličeje, hledání podle významu a popisy. Víc najdete v článku [Modely a balíček GPU](models.md).
 
 ## Projděte přes SmartScreen
 
@@ -58,7 +58,7 @@ Pokud spustíte instalátor starší než verze, kterou už máte, skončí a ni
 1. Rozbalte zip do libovolné složky, do které můžete zapisovat, třeba na USB disku.
 2. Otevřete v ní `smidja-explorer.exe`.
 
-Přenosná kopie funguje stejně jako nainstalovaná, se dvěma rozdíly. Nemá zástupce v nabídce Start ani odinstalaci, takže ji odeberete prostě smazáním její složky. A nikdy nemění vlastní soubory: když vyjde nová verze, otevře stránku vydání, abyste si ji stáhli sami.
+Přenosná kopie funguje stejně jako nainstalovaná, se dvěma rozdíly. Nemá zástupce v nabídce Start ani odinstalaci, takže ji odeberete prostě smazáním její složky; knihovna zůstane ve své datové složce. A nikdy nemění vlastní soubory: když vyjde nová verze, otevře stránku vydání, abyste si ji stáhli sami.
 
 ## Related
 

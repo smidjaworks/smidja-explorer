@@ -191,7 +191,7 @@
   const SECTIONS = [
     ["Extensions", [["overview", "How it fits"], ["define", "Defining an extension"], ["runtimes", "Runtimes and checks"], ["schema", "The schema"], ["permissions", "Permissions"], ["hooks", "Hook points"]]],
     ["Components", [["components", "Blocks"], ["actions", "Actions and replies"], ["changing", "Changing and adding"], ["bridge", "Canvas and the bridge"]]],
-    ["Sample", [["sample", "Source lookup"], ["sample-server", "The tool"], ["plan", "The plan"], ["open", "Left to decide"]]],
+    ["Sample", [["sample", "Source lookup"], ["sample-server", "The tool"], ["plan", "The plan"], ["open", "Decided"]]],
   ];
   const rail = SECTIONS.map(
     ([title, links]) =>

@@ -26,7 +26,7 @@ A name is unique within its kind. A character belongs to any number of series (a
 
 A tag can also carry a description that images are matched to on request ([0036](0036-tags-with-a-description-matched-on-demand.md)); the result is evidence from the producer `matcher` and becomes a suggestion. A category's describing phrases are its description.
 
-Suggestions never become confirmed tags without the owner's action. There is no reverse image lookup: no image or hash of one is sent to a service ([0032](0032-no-reverse-lookup.md)).
+Suggestions become confirmed tags only by the owner's answer, or by a rule the owner made for the tag ([0085](0085-scoring-methods-and-tags-put-on-by-a-rule.md)). There is no reverse image lookup: no image or hash of one is sent to a service ([0032](0032-no-reverse-lookup.md)).
 
 ## Alternatives considered
 

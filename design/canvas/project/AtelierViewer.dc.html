@@ -62,7 +62,7 @@ button{font:inherit;cursor:pointer}
 </div>
 <div style="display: flex; gap: 6px; padding: 10px; border-radius: 10px; background: var(--panel); overflow: hidden">
 <sc-for list="{{strip}}" as="t" hint-placeholder-count="16">
-<x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="flex: 0 0 {{t.w}}"></x-import>
+<div style="flex: 0 0 {{t.w}}"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="display: block"></x-import></div>
 </sc-for>
 </div>
 </div>

@@ -26,7 +26,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Review" style="display: block"></x-import>
 <span style="color: var(--mute)">Tags suggested for 612 files in the library folders</span>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Check again 6" default-value="Suggested 1,406" aria-label="What to review" style="margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{segOpts1}}" default-value="Suggested 1,406" aria-label="What to review" style="margin-left: auto"></x-import>
 </div>
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
@@ -264,7 +264,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Finding 5: new items while the list holds still" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,446,Not sure 212,Conflicts 3,New names 380" default-value="Suggested 1,446" aria-label="What to review"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{segOpts2}}" default-value="Suggested 1,446" aria-label="What to review"></x-import>
 <div style="width: 300px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">40 new suggestions since this list was read.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Character" count="2" style="display: block"></x-import>
@@ -298,6 +298,8 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":4020}}'>
 class Component extends DCLogic {
 renderVals() {
+const segOpts1 = ['Suggested 1,406', 'Not sure 212', 'Conflicts 3', 'New names 380', 'Check again 6'];
+const segOpts2 = ['Suggested 1,446', 'Not sure 212', 'Conflicts 3', 'New names 380'];
 const gcols = 'minmax(0, 1fr) 44px 44px';
 const g = (name, pct, n, selected) => ({ selected: !!selected, cells: [name, { text: pct, mono: true }, { text: n, mono: true }] });
 const groups = [
@@ -669,7 +671,7 @@ const roundC = [
   { n: 'Q1', text: 'For finding 5: count only what arrived of the kind shown, or of every kind? Recommended: the kind shown; the switcher already counts the others.' },
   { n: 'Q2', text: 'For finding 5: should the Banner wait for a pause in the merge (a few seconds without change) before it shows, so it does not flicker in while the owner works? Recommended: yes, 5 seconds, the count updating in place after that.' },
 ];
-return { arrivedRows, foundC, noneStates, roundC,  no, idShows, idSameAs, idTiles, idCols, idHead, idCollab, idCosplay, idCosWhy, idKinds, idRules, idDecided, yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cands, ncols, nHead, names, producers, rules, p4found, p4tiles, p4why, p4ncols, p4nh, p4names, p4gcols, p4gh, p4gen, p4mcols, p4mh, p4med, p4rules, p4questions };
+return { segOpts1, segOpts2, arrivedRows, foundC, noneStates, roundC,  no, idShows, idSameAs, idTiles, idCols, idHead, idCollab, idCosplay, idCosWhy, idKinds, idRules, idDecided, yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cands, ncols, nHead, names, producers, rules, p4found, p4tiles, p4why, p4ncols, p4nh, p4names, p4gcols, p4gh, p4gen, p4mcols, p4mh, p4med, p4rules, p4questions };
 }
 }
 </script>

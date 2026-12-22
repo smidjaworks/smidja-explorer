@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 4100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Extensions at work, 3 of 3: a tool tab (tab kind extension) holding an extension's view: Similarity map's clusters, Batch timeline's chart -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="A tool tab that holds an extension's view: opened from Tools or Extensions ›, its blocks drawn by the system's ImageMap, Facts, Chart, Table, Disclosure and Buttons, in the frame's states. ADR 0072. Built 2026-12-13 with the image and chart blocks (ImageMap, Chart; stage 5, M4): a picture is served by the app from its /ext/ route, hotspots go in the order the extension gives them, a chart takes one Tab stop and the arrow keys. Built 2026-12-14 (the rest of M4): an image's zoom, the ImageMap's zoom button opening the picture whole in the Lightbox (frames 13 and 14); the tab as wide as the tab when the view's first block is an image or a table (D3); a chart past six series in a second pass, dashed and hollow (frame 15)" style="display: flex">Built</x-import></div>
@@ -65,7 +65,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="The largest batches" columns="{{batchCols}}" rows="{{batchRows}}" sort="{{batchSort}}" style="display: flex"></x-import>
 </x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="2025,2026" default-value="2026" aria-label="Year"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{segOpts1}}" default-value="2026" aria-label="Year"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button">Open November's files</x-import>
 </div>
 </div>
@@ -186,9 +186,10 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":4100}}'>
 class Component extends DCLogic {
 renderVals() {
+const segOpts1 = ['2025', '2026'];
 const R = window.React;
 const A = window.AtelierPaper;
 const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
@@ -331,7 +332,7 @@ const decisions = [
   { n: 'D6', text: 'A map\'s groups shown as blobs drawn by the tool, or dots the app draws from numbers (a chart of kind scatter)?', rec: 'the tool\'s picture with hotspots for a map like this, which needs its own look; scatter for plain numbers.' },
 ];
 const frameMenu = ['Refresh', 'Open log', 'Settings of this extension'];
-return { frameMenu, eight, eightFocus, noop, yes: true, zero: 0, one: 1, three: 3, tabsMap, tabsTime, tabsOff, mapFacts, spots, blobs, fileSpots, fileCols, fileRows, fileSort, series, seriesShort, chartFocus, timeFacts, batchCols, batchRows, batchSort, toolsMenu, tabMenu, goCalls, rules, decisions };
+return { segOpts1, frameMenu, eight, eightFocus, noop, yes: true, zero: 0, one: 1, three: 3, tabsMap, tabsTime, tabsOff, mapFacts, spots, blobs, fileSpots, fileCols, fileRows, fileSort, series, seriesShort, chartFocus, timeFacts, batchCols, batchRows, batchSort, toolsMenu, tabMenu, goCalls, rules, decisions };
 }
 }
 </script>

@@ -93,7 +93,7 @@ Esc: Leave full screen, then go back to the grid
 
 ## Keys in Review and the other tools
 
-Review, Duplicates, People and Sequences share the same keys, so once you know one, you know them all.
+Review and People share the same keys. Duplicates and Sequences use most of them too, with two differences: Duplicates has no <kbd>A</kbd> and <kbd>R</kbd>, and in Sequences there is nothing to tick, so they answer the whole suggestion.
 
 ```keys
 Space: Tick or untick

@@ -34,7 +34,7 @@ First the app reads every file to find the ones your library already has. Nothin
 
 A file with the same content as one already in the library is skipped, because the first dialog is set to **Skip them**. Choose **Ask me** there if you want to see the list before anything is copied, and then pick **Skip them** or **Import them too**. Copies you import anyway show up in **Duplicates**.
 
-The last dialog sums everything up: how many files were found, how many will be skipped and copied, the tags, and the free space. Press the button to start, for example **Import 120 files**. Each file gets its tags as it arrives, and the pill in the status bar shows the progress. You can keep working in the meantime.
+The last dialog sums everything up: how many files were found, how many will be skipped and copied, the tags, and the free space. Press the button to start, for example **Import 120 files**. Each file gets its tags as it arrives, and the pill next to **Tools** shows the progress. You can keep working in the meantime.
 
 > **Note**
 > The files are copied, never moved. Their subfolders come along too, so `Characters\Mira` is created inside the folder you import into.

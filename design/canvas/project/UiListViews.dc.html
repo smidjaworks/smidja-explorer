@@ -16,20 +16,27 @@ body{margin:0}
 </style>
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Downloads" default-value="Refs"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Tagging 31,960 of 148,212</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Tags 31,960 of 148,212</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 10px; background: var(--panel)"><div style="display: flex; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs\Characters" style="flex: 1 1 160px; min-width: 120px"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl+D)"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names, tags and text" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 480px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl D)"></x-import>
+<div style="flex: 3 1 300px; min-width: 300px; max-width: 560px; display: flex; align-items: center; gap: 4px">
+<div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names, tags and text" key-hint="Ctrl K" style="flex: 1 1 auto; min-width: 0"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="This folder" size="sm" variant="plain" aria-label="Which files"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="palette" icon-only="{{yes}}" aria-label="Search by colour"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="dimensions" icon-only="{{yes}}" aria-label="Search by picture size"></x-import>
+</div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders" value="This folder" aria-label="Which files"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="All" aria-label="Kind of file"></x-import>
 <div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added,Changed,Name ↑,Size" value="Name ↑" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter: All" icon="layers" aria-label="Filter"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Details" aria-label="View"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New folder</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="View options" aria-label="View options"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="More" icon-only="{{yes}}" icon="chevron-down" aria-label="More actions"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Help" icon="help" variant="plain" aria-label="Help"></x-import>
 </div></div>
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px"><div style="flex: 1 1 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px"><div style="display: flex; flex-direction: column; gap: 1px"><div style="padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--mute)">Library folders</div>
 <div style="position: relative"><span style="position: absolute; left: 0px; top: 4px; z-index: 1; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-down" icon-only="{{yes}}" aria-label="Hide the folders in Refs"></x-import></span><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Refs" count="148,212" level="1" style="display: block"></x-import></div>
@@ -47,23 +54,23 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="minmax(0, 1fr) 90px 150px 120px 120px" style="display: block"></x-import>
 </sc-for>
 <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">List view: small thumbnails and names in columns</span>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 16px"><div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#6b7f93" style="flex: 0 0 28px"></x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 16px"><div style="display: flex; align-items: center; gap: 8px; min-width: 0"><div style="flex: 0 0 28px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#6b7f93" style="display: block"></x-import></div>
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">aemeath_fullbody_03.jpg</span></div>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#8c7767" style="flex: 0 0 28px"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><div style="flex: 0 0 28px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#8c7767" style="display: block"></x-import></div>
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">aemeath_portrait_11.png</span></div>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" icon="{{docIcon}}" style="flex: 0 0 28px"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><div style="flex: 0 0 28px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" icon="{{docIcon}}" style="display: block"></x-import></div>
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">coat_folds_study.psd</span></div>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#7d6a85" style="flex: 0 0 28px"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><div style="flex: 0 0 28px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#7d6a85" style="display: block"></x-import></div>
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">expression_sheet_07.png</span></div>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" icon="{{docIcon}}" style="flex: 0 0 28px"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><div style="flex: 0 0 28px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" icon="{{docIcon}}" style="display: block"></x-import></div>
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">hands_ref_pack.zip</span></div>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#4f5d72" style="flex: 0 0 28px"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><div style="flex: 0 0 28px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#4f5d72" style="display: block"></x-import></div>
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">pose_run_cycle.gif</span></div>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#85665c" style="flex: 0 0 28px"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><div style="flex: 0 0 28px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#85665c" style="display: block"></x-import></div>
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">turnaround_front.png</span></div>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#5f7c80" style="flex: 0 0 28px"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><div style="flex: 0 0 28px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#5f7c80" style="display: block"></x-import></div>
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">turnaround_side.png</span></div>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" icon="{{docIcon}}" style="flex: 0 0 28px"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><div style="flex: 0 0 28px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" icon="{{docIcon}}" style="display: block"></x-import></div>
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">weapon_callouts.pdf</span></div></div></div>
 <x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 of 10 selected" aria-label="Selection" style="display: block; margin-top: auto"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="heart">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Make a sequence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Write metadata files…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Clear</x-import></x-import></div></div>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 0 8px; color: var(--mute); font-size: 12px"><span>10 files</span>

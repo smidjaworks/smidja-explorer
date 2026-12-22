@@ -25,7 +25,7 @@ def tag_panel():
             ["23 Dec 2026, 09:02", {"text": "68", "mono": True, "align": "end"}, {"text": el("Button", "Take back", variant="quiet", size="sm")}]],
             "What the rule has done", ["minmax(0, 1fr)", "72px", "104px"]))
     return grid(frame("1 Tag manager, the chosen tag: the rule is off", off, "The count follows the percentage as it is typed. Nothing is tagged yet.") +
-                frame("2 The same, switched on", on, "Files are those that still have the tag from the rule. A tag you confirmed yourself is yours and is not taken back."), 2, gap=8)
+                frame("2 The same, switched on", on, "Files that still have the tag from the rule. A tag you confirmed yourself is yours and is not taken back."), 2, gap=8)
 
 
 def described():
@@ -43,12 +43,12 @@ def asked():
     picks = grid("".join(sample(k, s) for k, s in (("dora", "95%"), ("tieleman", "95%"), ("lisa", "96%"), ("caille", "96%"), ("singing", "97%"), ("arabian", "99%"))), 3, gap=12)
     body = col(text("At 95% or more. You can take it all back in one step.") + cap("The least sure first") + picks + small("6 of 3,180 files shown"), gap=8)
     return frame("3 Switching it on asks once, with the files it is least sure of",
-                 c("Dialog", body, title="Put illustration on 3,180 files?", confirm="Tag 3,180 files", secondary="Show them all", width=820),
+                 c("Dialog", body, title="Put “illustration” on 3,180 files?", confirm="Tag 3,180 files", secondary="Show them all", width=820),
                  "The least sure are where the mistakes are, so they are the ones to look at.")
 
 
 def marked():
-    chips = row(c("Chip", "illustration", st="display: inline-flex") + c("SourceChip", st="display: inline-flex", source="examples", label="Put on by your rule", score="96%", title="Put on by your rule for illustration, from 95%"), gap=8)
+    chips = row(c("Chip", "illustration", st="display: inline-flex") + c("SourceChip", st="display: inline-flex", source="examples", label="Put on by your rule", score="96%", title="Your rule for “illustration” put it on; the score is how sure the image model was"), gap=8)
     return frame("4 In the viewer: a tag the rule put on says so", div(tile("lisa"), "width: 320px") + chips +
                  row(c("Button", "Confirm", st="display: inline-flex", size="sm") + c("Button", "Not illustration", st="display: inline-flex", size="sm", variant="quiet"), gap=8),
                  "Search, filters and counts treat it as any other tag. Confirm makes it yours; Not illustration takes it off and teaches the image model.")
@@ -73,7 +73,7 @@ def body():
 
 
 def write(out):
-    board(out, "UiTagRules", "A tag put on by itself, from a percentage you set", 960, OWNER,
+    board(out, "UiTagRules", "A tag put on by itself, from a percentage you set", 1060, OWNER,
           "2026-12-22: agreed with every recommendation and built (ADR 0085)", body, tone="ok", state="Built")
 
 

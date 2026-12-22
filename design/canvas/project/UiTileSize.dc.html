@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2660px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 <!-- The browser at 480 -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="The Slider in the toolbar, after View; here at 480" style="display: flex">Agreed 2026-12-02, built</x-import></div>
@@ -23,16 +23,25 @@ body{margin:0}
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <div style="display: flex; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs\Characters\aemeath" style="flex: 2 1 260px; min-width: 0"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl+D)"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Search this folder by name" style="flex: 2 1 200px; min-width: 0"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders" value="This folder" aria-label="Which files"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="All" aria-label="Kind of file"></x-import>
-<div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added ↓,Changed,Name,Size" value="Added ↓" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import><x-import component-from-global-scope="AtelierPaper.Switch" label="Group by date"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs\Characters\aemeath" style="flex: 1 1 160px; min-width: 120px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl D)"></x-import>
+<div style="flex: 3 1 300px; min-width: 300px; max-width: 560px; display: flex; align-items: center; gap: 4px">
+<div style="flex: 1 1 auto; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Search names, tags and text" style="flex: 1 1 auto; min-width: 0"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="This folder" size="sm" variant="plain" aria-label="Which files"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="palette" icon-only="{{yes}}" aria-label="Search by colour"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="dimensions" icon-only="{{yes}}" aria-label="Search by picture size"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
+<div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added ↓,Changed,Name,Size" value="Added ↓" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter: All" icon="layers" aria-label="Filter"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="4" value-text="480 pixels" title="Size of the tiles: 480 pixels. Ctrl+ and Ctrl− step it"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New folder</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="View options" aria-label="View options"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="4" value-text="480 pixels" title="480 pixels. Bigger and smaller: Ctrl +, Ctrl -"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="More" icon-only="{{yes}}" icon="chevron-down" aria-label="More actions"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Help" icon="help" variant="plain" aria-label="Help"></x-import>
+</div>
 </div>
 
 <div style="display: flex; gap: 8px; align-items: flex-start">
@@ -46,17 +55,10 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Sites" toggle-label="Show sites" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Batches" toggle-label="Show batches" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="This PC" toggle-label="Hide this PC" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{pc}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
-<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" toggle-label="Hide tags in this view" open="{{yes}}" style="display: block; margin-top: 16px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{tagHead}}" columns="{{tagCols}}" style="display: block"></x-import>
-<sc-for list="{{tagPinned}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Character" count="2" end="{{charMenu}}" style="display: block; margin-top: 8px"></x-import>
-<sc-for list="{{tagChar}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Series" count="1" end="{{seriesMenu}}" style="display: block; margin-top: 8px"></x-import>
-<sc-for list="{{tagSeries}}" as="t" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Pinned only here: General" open="{{no}}" toggle-label="Show all of General here for now" style="display: block; margin-top: 8px"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Hidden here: Artist, Meta" open="{{no}}" toggle-label="Show them here for now" style="display: block"></x-import>
-<div style="height: 6px"></div>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Choose tags" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" count="52" end="{{tagsMenu}}" toggle-label="Hide tags in this view" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{tagFirst}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{t.icon}}" label="{{t.label}}" count="{{t.count}}" title="{{t.title}}" style="display: block"></x-import></sc-for>
+<div style="height: 8px"></div>
+<sc-for list="{{tagRest}}" as="t" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{t.icon}}" label="{{t.label}}" count="{{t.count}}" title="{{t.title}}" style="display: block"></x-import></sc-for>
+<div style="padding: 2px 10px"><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Show all 52</x-import></div></x-import>
 </nav>
 
 <div style="flex: 1 1 600px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -69,14 +71,14 @@ body{margin:0}
 
 <div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The slider in the toolbar" style="display: block"></x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import><x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="Size of the tiles: 168 pixels. Ctrl+ and Ctrl− step it"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import><x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="168 pixels. Bigger and smaller: Ctrl +, Ctrl -"></x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">+</x-import> <span style="color: var(--mute)">one step bigger,</span> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl −</x-import> <span style="color: var(--mute)">one step smaller</span></div>
-<span style="color: var(--mute)">The design system's Slider, after View, labelled Size. Six steps: 120, 168 (the default, the tile token), 240, 320, 480 and 640 pixels, the height of a tile's picture. It runs over the steps, so it stops only on them; its tooltip and screen reader say the size ("168 pixels"). Ctrl+ and Ctrl− step it as today, and the slider follows. Shown with Grid only: in List and Details it leaves the bar.</span>
+<span style="color: var(--mute)">The design system's Slider, after View options, labelled Tile size. Six steps: 120, 168 (the default, the tile token), 240, 320, 480 and 640 pixels, the height of a tile's picture. It runs over the steps, so it stops only on them; its tooltip and screen reader say the size ("168 pixels"). Ctrl+ and Ctrl− step it as today, and the slider follows. Shown with Grid and Cards: in List and Details it leaves the bar.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The four smaller steps, at their size" style="display: block"></x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px"><sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="{{s.h}}" tone="{{s.tone}}" style="display: block; width: {{s.w}}"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{s.label}}</span></div></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px"><sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 4px"><div style="display: block; width: {{s.w}}"><x-import component-from-global-scope="AtelierPaper.GridTile" height="{{s.h}}" tone="{{s.tone}}" style="display: block"></x-import></div><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{s.label}}</span></div></sc-for></div>
 <span style="color: var(--mute)">480 and 640 are drawn on the left (480) and in the sharpness table.</span>
 </div>
 
@@ -99,7 +101,7 @@ body{margin:0}
 </div>
 </div></div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2660}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
@@ -109,12 +111,7 @@ const right = (text, color) => node(() => R.createElement('span', { style: { dis
 const n = (text) => ({ text: right(text), mono: true });
 const light = (text) => ({ text: text ? right(text, 'var(--mute)') : '', mono: true });
 const icon = (name, label) => node(() => R.createElement('span', { title: label, style: { display: 'flex', justifyContent: 'flex-end' } }, R.createElement(AP.Icon, { name, label })), label);
-const pinned = (name) => node(() => R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 4 } }, R.createElement(AP.Icon, { name: 'pin', size: 12, label: 'Pinned' }), name), name);
-const menu = (kind) => node(() => R.createElement(AP.MenuButton, { icon: 'chevron-down', iconOnly: true, variant: 'plain', size: 'xs', align: 'end', 'aria-label': 'More for ' + kind, items: [{ label: 'Choose tags' }, '-', { label: kind + ' in Settings › Tags' }] }), null);
 const row = (o) => Object.assign({ icon: '', tint: '', label: '', count: '', level: 0, current: false, muted: false, note: '', alert: false, title: '' }, o);
-const tagCols = 'minmax(0, 1fr) 36px 36px';
-const tagHead = ['Tag', { text: icon('images', 'Files') }, { text: icon('sparkle', 'Suggested') }];
-const tr = (name, files, sugg) => ({ selected: false, cells: [name, n(files), light(sugg)] });
 const pins = [
   row({ icon: 'star', tint: 'warm', label: 'Poses to study', title: 'D:\\Refs\\Poses\\Gesture' }),
   row({ icon: 'palette', tint: 'cool', label: 'Colour keys', title: 'D:\\Refs\\Colour\\Keys' }),
@@ -125,12 +122,6 @@ const work = [
   row({ icon: 'images', label: 'Duplicates', count: '38' }),
   row({ icon: 'layers', label: 'Look-alikes', count: '112' }),
   row({ icon: 'file', label: 'Missing files', count: '3', alert: true }),
-];
-const workToday = [
-  row({ label: 'Missing files', count: '3', alert: true }),
-  row({ icon: 'images', label: 'Duplicates', count: '38' }),
-  row({ icon: 'layers', label: 'Look-alikes', count: '112' }),
-  row({ icon: 'tag', label: 'To review', count: '1,204' }),
 ];
 const lib = [
   row({ icon: 'folder', label: 'Refs', count: '148,212' }),
@@ -148,12 +139,6 @@ const pc = [
   row({ icon: 'box', label: 'Data (D:)' }),
   row({ icon: 'box', label: 'Backup (E:)', note: 'Not connected', muted: true }),
 ];
-const tagPinned = [tr(pinned('rim light'), '96', '12'), tr(pinned('armor'), '64', '')];
-const tagChar = [tr('aemeath', '1,190', '24'), tr('frieren', '8', '6')];
-const tagSeries = [tr('wuthering waves', '1,190', '')];
-const tagGeneral = [tr('full body', '402', '36'), tr('portrait', '377', '12'), tr('white hair', '1,104', '')];
-const charMenu = menu('Character');
-const seriesMenu = menu('Series');
 const tones = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
 const ars = [0.75, 0.7, 1.33, 0.75, 0.66, 1, 0.75, 1.5, 0.7, 0.8, 0.75, 1.33];
 const tilesAt = (h, count, sel) => Array.from({ length: count }, (_, i) => {
@@ -188,7 +173,13 @@ const questions = [
   { n: 'Q2', text: 'Decided 2026-12-02: the slider leaves the bar in List and Details.' },
   { n: 'Q3', text: 'Decided 2026-12-02: saved views keep their size; opening one sets the size it was saved with, and that size then holds for every grid.' },
 ];
-return { yes: true, no: false, pins, work, workToday, lib, pc, tagCols, tagHead, tagPinned, tagChar, tagSeries, tagGeneral, charMenu, seriesMenu, tabs, tiles, steps, sharpCols, sharpHead, sharp, everywhere, questions };
+const KIND = { character: 'mask', series: 'book', general: 'tag' };
+const NAME = { character: 'Character', series: 'Series', general: 'General' };
+const fl = (kind, label, conf, sugg) => ({ icon: KIND[kind], label, count: (conf + sugg).toLocaleString('en-US'), title: NAME[kind] + ' · ' + conf.toLocaleString('en-US') + ' files here confirmed, ' + sugg.toLocaleString('en-US') + ' only suggested' });
+const tagFirst = [fl('general', 'rim light', 96, 12), fl('general', 'armor', 64, 0)];
+const tagRest = [fl('character', 'aemeath', 1190, 24), fl('series', 'wuthering waves', 1190, 0), fl('general', 'white hair', 1104, 0), fl('general', 'full body', 402, 36), fl('general', 'portrait', 377, 12)];
+const tagsMenu = node(() => R.createElement(AP.MenuButton, { icon: 'chevron-down', iconOnly: true, variant: 'plain', size: 'xs', align: 'end', 'aria-label': 'More for tags in this view', items: [{ label: 'Choose tags…' }, '-', { label: 'My tags, then the 10 most used', active: true }, { label: 'Only my tags' }, '-', { label: 'Manage tags' }, { label: 'Tags in Settings' }] }), null);
+return { tagFirst, tagRest, tagsMenu, yes: true, no: false, pins, work, lib, pc, tabs, tiles, steps, sharpCols, sharpHead, sharp, everywhere, questions };
 }
 }
 </script>

@@ -16,7 +16,7 @@ Settings opens in a tab of its own. Open **Tools** and choose **Settings**, or p
 
 ## Folders
 
-**Library folders** lists the folders whose files are tagged and searched. For each one you see how many files it holds and whether it's being scanned or watched. **Add a folder** adds a new one. **Remove from library** stops tagging and searching a folder but leaves its files on disk. The switches below show hidden and system files, files you marked NSFW, and the app's own metadata files. Further down, **Excluded from the library** lists the folders and names that are left out, such as `*.tmp`. **Hidden notes** lists the folders where you closed the note saying they aren't in the library, each with **Show again**. See [Library folders and other folders](library-folders.md).
+**Library folders** lists the folders whose files are tagged and searched. For each one you see how many files it holds and whether it's being scanned or watched. **Add a folder** adds a new one. **Remove from library…** stops tagging and searching a folder but leaves its files on disk. The switches below show hidden and system files, files you marked NSFW, and the app's own metadata files. Further down, **Excluded from the library** lists the folders and names that are left out, such as `*.tmp`. **Hidden notes** lists the folders where you closed the note saying they aren't in the library, each with **Show again**. See [Library folders and other folders](library-folders.md).
 
 ## Files
 
@@ -46,7 +46,7 @@ This section covers the graphics card, the GPU pack, the models folder and a mod
 
 ## Background work
 
-Here you choose when background work steps aside: **Pause while a full-screen program is in front** and **Pause on battery**. **The graphics card** has the switch for when another program is using the card, the list of programs to pause for, and **When to work on the graphics card**: **Automatic**, **Only at set hours** or **Only when I say**. **Limits** are the numbers that decide when the work steps aside. See [Background work and the Queue](queue.md).
+Here you choose when background work steps aside: **Pause while a full-screen program is in front** and **Pause on battery**. **The graphics card** has the switch for when another program is using the card, the list of programs to pause for, and **When to work on the graphics card**: **Automatic**, **Only at set hours** or **Only when I say**. **Limits** are the numbers that decide when the work steps aside. **Sequences** says whether the app looks for sequences by what your answers taught it or by the rules it started with, and **Go back to the starting rules** returns to those. See [Background work and the Queue](queue.md).
 
 ## Backup and transfer
 
@@ -56,7 +56,7 @@ Here you choose when background work steps aside: **Pause while a full-screen pr
 
 Here you set the **Thumbnail size** and **Thumbnail quality**, turn **Play animations in the grid** and **Play videos in the grid** on or off, and choose when to **Clean up thumbnails**. Changing the size or the quality remakes the thumbnails in the background.
 
-**Video support** shows the ffmpeg the app reads videos with. With it, a video has one of its frames as its picture, its length on the tile, and a short silent preview when you point at it. Without it, videos keep a plain tile. If ffmpeg is already installed on your computer, the app uses it by itself. If not, **Download** gets it, about 78 MB, and you can remove it again with **Remove**.
+**Video support** shows the ffmpeg the app reads videos with. With it, a video has one of its frames as its picture, its length on the tile, and a short silent preview when you point at it. Without it, videos keep a plain tile. If ffmpeg is already installed on your computer, the app uses it by itself. If not, **Download…** gets it, about 78 MB, and you can remove it again with **Remove…**.
 
 ## Storage
 

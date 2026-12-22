@@ -5,8 +5,8 @@ chapter: Procházení
 lead: Vyberte několik souborů myší nebo klávesnicí a pak s nimi naráz pracujte z lišty dole. V Kontrole fungují zaškrtnutí stejně.
 version: 0.1.0
 minutes: 3
-screens: [boards 109, 112, 113]
-translatedFrom: d18b90cacef7fd2b8e4da4d3b3fdd831bf1d8265ed2c2f69afa3689c781b8bf9
+screens: [boards 109, 112, 113, 169]
+translatedFrom: d6481fd473d018495405eb09c523ac7ac66384f3b31535e7713b9134c19a7ce9
 ---
 
 # Výběr více položek
@@ -39,14 +39,18 @@ Jakmile vyberete soubor, objeví se dole pod mřížkou lišta, která ukazuje, 
 
 ![Lišta dole s vybraným 1 souborem z 18.](../img/cs/selection-bar.png)
 
-- **Zobrazit v Průzkumníkovi**, když je vybraný jeden soubor.
+- **Kopírovat do…**, **Přesunout do…** a **Přesunout do koše**, ve složce.
+- **Štítky** a ve složce **Porovnat** pro dva až čtyři soubory.
 - **Najít podobné**, u více souborů **Najít obrázky podobné těmto**.
-- **Štítky**, **Přidat do oblíbených** a **Přidat do kolekce**.
+- **Přidat do oblíbených** a **Přidat do kolekce**.
 - **Vytvořit sekvenci z vybraných (3)**, **Přidat do sekvence…** a **Proč to není sekvence?**, ve složce.
+- **Seskupit jako jeden soubor**, nebo **Zrušit skupinu** u souborů, které už skupinou jsou, ve složce.
+- **Označit jako NSFW**.
 - **Navrhnout štítky** a **Popsat hned**, když se používají modely, které to umí.
 - **Zapsat soubory metadat…** a **Kopírovat cestu**.
+- **Zobrazit v Průzkumníkovi**, když je vybraný jeden soubor.
 
-V úzkém okně se tlačítka, která se nevejdou, přesunou pod **Další**. **Zrušit** na konci výběr zruší. Po kliknutí pravým tlačítkem na výběr najdete tytéž akce a pár dalších: **Vyjmout**, **Kopírovat**, **Přejmenovat** a **Přesunout do koše**.
+V úzkém okně se tlačítka, která se nevejdou, přesunou pod **Další**. **Zrušit výběr** je na konci. Po kliknutí pravým tlačítkem na výběr najdete tytéž akce a pár dalších, třeba **Vyjmout**, **Kopírovat** a **Přejmenovat**.
 
 ## Zaškrtněte řadu v Kontrole
 

@@ -15,7 +15,7 @@
 <body class="xp">
 <a class="site-skip" href="#main">Skip to the content</a>
 <header class="ap-site-head">
-<div class="ap-site-head__bar"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><nav class="ap-site-head__nav" aria-label="Pages"><a class="ap-site-head__link" href="#overview">Overview</a><a class="ap-site-head__link" href="#g-sources">Sources</a><a class="ap-site-head__link" href="#g-study">Study</a><a class="ap-site-head__link" href="#not">Limits</a><a class="ap-site-head__link" href="https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv">The design</a></nav><span class="ap-site-head__end"><span class="ap-pill ap-pill--warn ap-pill--raised">Proposed, not built</span></span></div>
+<div class="ap-site-head__bar"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><nav class="ap-site-head__nav" aria-label="Pages"><a class="ap-site-head__link" href="#overview">Overview</a><a class="ap-site-head__link" href="#g-sources">Sources</a><a class="ap-site-head__link" href="#g-study">Study</a><a class="ap-site-head__link" href="#not">Limits</a><a class="ap-site-head__link" href="https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv">The design</a></nav><span class="ap-site-head__end"><span class="ap-pill ap-pill--idle ap-pill--raised">Ideas</span></span></div>
 </header>
 <main id="main">
 <div class="site-guide" id="top">
@@ -32,7 +32,7 @@
 <div data-overview></div>
 <h2 id="how">How to read a case</h2>
 <p>Each case says what it does for you, where it shows (a part of the viewer, a tool tab, a dialog after a command, a settings page, or nowhere when it works on events), the runtime its tool would be written for, the first phase of the app's plan that makes it possible, and roughly how large the tool would be. The steps follow one use from your press to what the app writes. Beside them, the panel as the app would draw it from the tool's answer, and the manifest that declares it; every manifest here passes the published schema, apart from the hook points marked as not yet in the protocol.</p>
-<p>Phases: 1 is <code>source.find</code> on demand; 2 commands, events and the background source line; 3 views and blocks; 4 images with hotspots; 5 charts; 6 canvas components. Later hook points are <code>tags.suggest</code>, <code>file.preview</code>, <code>tag.view</code> and <code>faces.view</code>, and the permission <code>files.create</code>.</p>
+<p>Phases: 1 is <code>source.find</code> on demand; 2 commands, events and the background source line; 3 views and blocks; 4 images with hotspots; 5 charts; 6 canvas components. These six are built, and <code>file.preview</code> with them. Later hook points are <code>tags.suggest</code>, <code>tag.view</code> and <code>faces.view</code>, and the permission <code>files.create</code>.</p>
 <div data-cases></div>
 <h2 id="not">What cannot be an extension</h2>
 <p>Some ideas come up again and again and are refused by design. Each has a way that does work.</p>
@@ -48,7 +48,7 @@
 <div class="ap-site-foot__col"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><p class="ap-site-foot__about">A Windows file explorer and reference-image library.</p></div>
 <div class="ap-site-foot__col"><span class="ap-site-foot__label">In the repository</span><ul><li>docs/adr/0072-extensions-hooks-and-blocks.md</li><li>docs/design/extensions.md</li><li>docs/design/extensions/components.md</li><li>docs/design/extensions/hooks.md</li><li>internal/extensions/schema/ (a copy of smidja-extensions' schema)</li><li>smidja-extensions: docs/, schema/, examples/explorer/, samples/explorer/source-lookup/</li></ul></div>
 </div>
-<div class="ap-site-foot__note">A proposal. The names, limits and messages may change before anything is built.</div>
+<div class="ap-site-foot__note">Built through the canvas (ADR 0072). What is left: docs/design/extensions-implementation.md, Open.</div>
 </footer>
 </div>
 <script src="blocks.js"></script>

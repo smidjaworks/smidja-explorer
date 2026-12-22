@@ -2,6 +2,8 @@
 
 Status: Accepted (the owner, 2026-12-10). The marketplace's sources are [0076](0076-the-marketplaces-sources.md); the first extension is the dead-link checker, in its own repository of the family's extensions (`smidja-explorer-extensions`), running in Docker. The owner asked for extensions ("plugins") that automate the library, add producers (the first: find an image's source, online if need be) and add panels and commands; written by the owner first, safe enough for others' later. After weighing plugin runtimes the owner chose the small model: "What if we provided hook pattern? It would just do http calls, it can call local tools, we dont need to solve sandboxing or anything", with the UI drawn by the app from the design system and "a canvas type" for custom visuals. The full design is [docs/design/extensions.md](../design/extensions.md); this record holds the decision.
 
+Diagram: [how the app calls a tool](../diagrams/extensions.svg).
+
 ## Context
 
 The app has one door for outside programs, the named pipe of `smidja` and MCP ([0028](0028-command-line-and-mcp-server.md)): they ask, the app answers. Nothing outside can take part in the app's own work: a pass of the sources, a command on a selection, a part of the viewer. Every seam inside is compiled in: the source claims of `internal/sources`, the sequence finders, the stand-in adapters, the model runners.

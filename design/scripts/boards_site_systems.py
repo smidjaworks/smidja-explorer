@@ -28,7 +28,7 @@ SYSTEMS = [
 LINUX = [
     ("Browsing, tags, search, duplicates and sequences", SHARED, "The same code as on Windows. It builds for Linux but has never run there."),
     ("The window, tabs and the picture grid", SHARED, "The first thing to try: are they fast enough in Linux's web view?"),
-    ("Recycle bin, watched folders and opening in the file manager", BUILD, "Linux has its own way for each. Deleting will still only move files to the bin."),
+    ("Recycle bin, watched folders and opening in the file manager", BUILD, "Linux has its own way for each. The recycle bin is written and tested, the other two are not. Deleting will still only move files to the bin."),
     ("The tray, and starting with the system", BUILD, "The GNOME desktop needs an extension of its own to show a tray icon."),
     ("Tags, descriptions and Find similar by models", BUILD, "With an NVIDIA card, as on Windows."),
     ("Extensions", SHARED, "They run in Docker, Node or Python. One that brings a Windows program needs a Linux one too."),
@@ -48,7 +48,7 @@ def systems():
 
 
 def linux():
-    return panel(c("Heading", "Planned, not started. There's nothing to download for Linux yet.", level="2", title="What Linux still needs") +
+    return panel(c("Heading", "Planned; only small parts are written. There's nothing to download for Linux yet.", level="2", title="What Linux still needs") +
                  table(["Part of the app", "On Linux", "Why"], cells(LINUX), "What Linux still needs", W_SYS), gap=12, pad=16)
 
 
@@ -56,13 +56,13 @@ FEATURES = [
     ("Browsing", [
         ("Folders, tabs and pins", "Any folder on your PC, in tabs", NOW, SHARED, "Works"),
         ("Copy, move and rename", "It asks what to do when a name is taken", NOW, BUILD, "Works"),
-        ("Photoshop, Clip Studio Paint, PureRef and camera raw", "Their previews, without opening the program", TRYING, SHARED, "Works"),
-        ("Video and more animated formats", "Video, APNG, animated AVIF and JPEG XL", PLANNED, PLANNED, "—")]),
+        ("Photoshop, Clip Studio Paint, Krita, PureRef and camera raw", "Their previews, without opening the program", TRYING, SHARED, "Works"),
+        ("More animated formats", "APNG, animated AVIF and JPEG XL", PLANNED, PLANNED, "—")]),
     ("Tags and review", [
         ("Tags by hand", "Your own tags, each of a kind", NOW, SHARED, "Works"),
         ("Suggested tags, answered in Review", "Models suggest; you accept or reject", NOW, BUILD, "Needs the card")]),
     ("Keeping things safe", [
-        ("Undo and redo", "Every change can be undone", NOW, SHARED, "Works"),
+        ("Undo and redo", "Almost every change can be undone", NOW, SHARED, "Works"),
         ("Deleting only to the recycle bin", "Off until you allow it", NOW, BUILD, "Works")]),
 ]
 
@@ -119,7 +119,7 @@ def body():
         ("Won't do", "Decided against", "docs/plan.md, Not doing")], "What each word promises", ["140px", "minmax(0, 1fr)", "minmax(0, 1fr)"]), gap=12, pad=16)
     side = col(b + row(narrow + col(words +
                numbered("Why A", [
-                   "Linux has not been started, so in B its column says nothing a visitor can use yet, on every row of the long table.",
+                   "Only small parts are written for Linux, so in B its column says nothing a visitor can use yet, on every row of the long table.",
                    "What differs by system is a few parts of the app, not each feature: seven rows say it whole.",
                    "When Linux can be downloaded, B becomes the better table: the column then says what works. The change is one column."]) +
                questions([
@@ -133,4 +133,4 @@ def body():
 
 if __name__ == "__main__":
     board(sys.argv[1], "UiSiteSystems", "The site: where the app runs, and what Linux still needs", 1800, OWNER,
-          "A agreed 2026-12-16 and built: site/features.json holds both tables, in English and Czech; B kept for the day Linux can be downloaded", body)
+          "A agreed 2026-12-16 and built: site/features.json holds both tables, in English and Czech; B kept for the day Linux can be downloaded", body, tone="ok", state="Agreed and built")

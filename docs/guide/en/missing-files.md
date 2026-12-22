@@ -44,7 +44,7 @@ Once you know a file is gone for good, you can remove what the library knows abo
 
 1. Pick the files in the list. Click to pick one, or <kbd>Ctrl</kbd>+click to add one. **Select all 12** picks every missing file.
 2. Press **Remove from the library**.
-3. Confirm with **Remove from the library** in the question.
+3. Confirm with the button in the question, such as **Remove 12 from library**.
 
 Only the records are removed. The files on disk, wherever they are, aren't touched.
 

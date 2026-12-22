@@ -55,7 +55,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Every read: on, with a warning</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Off,Counted,Every read" default-value="Every read" aria-label="Reads in the file log"></x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Turn it off" style="display: block">Every read is on. A full look through the library writes some 150,000 lines, and the oldest log files go sooner.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Turn it off" style="display: block">Every read is on. A full look through the library writes a line for every file, and the oldest log files go sooner.</x-import>
 <span style="color: var(--mute)">Shown under the control while Every read is on, also after a restart. It is never turned off by itself (Q21).</span>
 </div>
 
@@ -102,7 +102,12 @@ class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
 // The section list as built: board 98's four groups (settings.ts)
-const rail = [{ title: 'Library', rows: [{ label: 'Folders', current: false }, { label: 'Files', current: true }, { label: 'Tags', current: false }, { label: 'Sidebar', current: false }, { label: 'Viewer', current: false }] }, { title: 'Models and work', rows: [{ label: 'Models', current: false }, { label: 'Background work', current: false }] }, { title: 'Data', rows: [{ label: 'Data and thumbnails', current: false }, { label: 'Storage', current: false }] }, { title: 'App', rows: [{ label: 'Appearance', current: false }, { label: 'Language', current: false }, { label: 'Privacy', current: false }, { label: 'Assistants (MCP)', current: false }, { label: 'Keyboard', current: false }, { label: 'About and diagnostics', current: false }] }];
+const rail = [
+  { title: 'Library', rows: [{ label: 'Folders', current: false }, { label: 'Files', current: true }, { label: 'Tags', current: false }, { label: 'Browsing', current: false }, { label: 'Sidebar', current: false }, { label: 'Viewer', current: false }] },
+  { title: 'Models and work', rows: [{ label: 'Models', current: false }, { label: 'Background work', current: false }] },
+  { title: 'Data', rows: [{ label: 'Backup and transfer', current: false }, { label: 'Thumbnails', current: false }, { label: 'Storage', current: false }] },
+  { title: 'App', rows: [{ label: 'Window and tray', current: false }, { label: 'Appearance', current: false }, { label: 'Language', current: false }, { label: 'Privacy', current: false }, { label: 'Assistants (MCP)', current: false }, { label: 'Extensions', current: false }, { label: 'Keyboard', current: false }, { label: 'Updates', current: false }, { label: 'About and diagnostics', current: false }] },
+];
 const levels = [
   { label: "Off", value: "Only changes are written. The default." },
   { label: "Counted", value: "Also, once a minute, how many files each part of the app looked at and read." },
@@ -133,11 +138,11 @@ const rules = [
   { n: "8", text: "The log holds paths and sizes only and never leaves this computer (ADR 0050 §3); the row says so." },
 ];
 const questions = [
-  { n: "Q19", text: "The row: a SegmentedControl \"Reads\" with Off, Counted and Every read, each explained under it, then where the log is with \"Show the file log\". Proposed: yes." },
-  { n: "Q20", text: "\"Show the file log\" selects files.jsonl in Explorer, rather than only opening the logs folder (ADR 0050 §5 says the folder). Proposed: selected; the ADR is brought in step." },
-  { n: "Q21", text: "Every read stays on until you turn it off, also after a restart. Proposed: yes, with the warning shown while it is on." },
-  { n: "Q22", text: "When the log cannot be written: a danger banner across the app with \"Show the data folder\", and each refused change's toast. Proposed: yes." },
-  { n: "Q23", text: "The row shows the size and the number of older files. Proposed: yes, read when the section opens." },
+  { n: "Q19", text: "The row: a SegmentedControl \"Reads\" with Off, Counted and Every read, each explained under it, then where the log is with \"Show the file log\". Agreed: yes." },
+  { n: "Q20", text: "\"Show the file log\" selects files.jsonl in Explorer, rather than only opening the logs folder (ADR 0050 §5 says the folder). Agreed: selected; the ADR is brought in step." },
+  { n: "Q21", text: "Every read stays on until you turn it off, also after a restart. Agreed: yes, with the warning shown while it is on." },
+  { n: "Q22", text: "When the log cannot be written: a danger banner across the app with \"Show the data folder\", and each refused change's toast. Agreed: yes." },
+  { n: "Q23", text: "The row shows the size and the number of older files. Agreed: yes, read when the section opens." },
 ];
 return { yes: true, no: false, rail, levels, explorerCols, explorerHead, explorer, goCalls, rules, questions };
 }

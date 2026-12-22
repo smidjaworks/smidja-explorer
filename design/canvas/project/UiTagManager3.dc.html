@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3790px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3960px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The screen: board 32 with what phase 3 adds -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -85,7 +85,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Names from sites: in the review screen</span>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,New names 380" default-value="New names 380" aria-label="What to review"></x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">From sites</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{segOpts1}}" default-value="New names 380" aria-label="What to review"></x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">From sites</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="New names" columns="{{nameCols}}" rows="{{names}}" sort="{{nameSort}}" chosen="初音ミク" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" label="Same as the tag" value="hatsu" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{sameAs}}"></x-import>
@@ -250,9 +250,10 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3790}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3960}}'>
 class Component extends DCLogic {
 renderVals() {
+const segOpts1 = ['Suggested 1,406', 'New names 380'];
 // A small button inside a row, from the design system (ListRow takes a node as a cell's text).
 const act = (label) => {
   const A = window.AtelierPaper;
@@ -624,7 +625,7 @@ const idDecided = [
   "text": "A suspicious other name gives no suggestion until answered."
  }
 ];
-return { noop: () => {}, idDrawn, idCosplayed, idWith, idAliasMenu, idCheckCols, idCheck, idMergeTo, idPair, idSeriesDrawn, idCosplays, idPhotographed, idDraws, idRules, idDecided, yes: true, kinds, tagCols, tagSort, rows, sugg, pairCols, pairSort, dupes, nameCols, nameSort, names, sameAs, ignoredCols, ignored, goCalls, rules, questions, p4scols, p4srows, p4scored, p4none, p4after, p4rules, p4questions };
+return { segOpts1, noop: () => {}, idDrawn, idCosplayed, idWith, idAliasMenu, idCheckCols, idCheck, idMergeTo, idPair, idSeriesDrawn, idCosplays, idPhotographed, idDraws, idRules, idDecided, yes: true, kinds, tagCols, tagSort, rows, sugg, pairCols, pairSort, dupes, nameCols, nameSort, names, sameAs, ignoredCols, ignored, goCalls, rules, questions, p4scols, p4srows, p4scored, p4none, p4after, p4rules, p4questions };
 }
 }
 </script>

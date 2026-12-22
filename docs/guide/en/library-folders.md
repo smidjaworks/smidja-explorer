@@ -19,7 +19,7 @@ A folder outside the library tells you so at the top: **This folder is not in th
 In a library folder, the app also:
 
 - keeps each file's tags, notes and answers, even when you move or rename the file in the app;
-- finds the file by its name, tags and text, and by meaning or colour once the models are installed;
+- finds the file by its name, tags, text and colours, and by meaning once the models are installed;
 - watches the folder, so a file you add or change in Explorer shows up on its own.
 
 ## Add a library folder
@@ -31,7 +31,7 @@ You can also open the folder and press **Add to library** at the top. Or use **A
 
 ![Settings › Folders: the library folders with how many files each holds, and the folders left out.](../img/en/library-folders.png)
 
-A folder inside the app's data folder or models folder can't be a library folder. If you try, the app tells you and adds nothing.
+A library folder has to be on a drive inside this computer. A folder on a network drive or a removable one, such as a USB stick, can be browsed but not added, and neither can one inside the app's data folder or models folder. If you try, the app tells you why and adds nothing.
 
 ## Leave folders out
 
@@ -39,6 +39,7 @@ Some folders inside a library folder don't belong in it, such as a folder of exp
 
 1. Right-click the folder in the sidebar's tree.
 2. Choose **Exclude from the library…**.
+3. Read the question and press **Exclude**.
 
 The folder is no longer tagged or searched, but you can still browse it as thumbnails. **Settings** › **Folders** lists every excluded folder under **Excluded from the library**, and **Include again** brings one back. There, **Add a name or pattern** leaves out every folder or file with that name anywhere in the library, such as `*.tmp`. A star stands for any text.
 
@@ -48,9 +49,10 @@ The folder is no longer tagged or searched, but you can still browse it as thumb
 ## Remove a library folder
 
 1. Right-click the library folder in the sidebar.
-2. Choose **Remove from library**.
+2. Choose **Remove from library…**.
+3. Read the question and press **Remove from library**.
 
-Nothing on disk changes, and your files stay where they are. The folder becomes an ordinary folder that you can still browse. Its tags and notes are kept. Everything else, such as its thumbnails, is kept for 30 days in case you add the folder back. **Settings** › **Folders** has the same **Remove from library** option.
+Nothing on disk changes, and your files stay where they are. The folder becomes an ordinary folder that you can still browse. Its tags and notes are kept. Everything else, such as its thumbnails, is kept for 30 days in case you add the folder back. **Settings** › **Folders** has the same **Remove from library…** option.
 
 ## The data and models folders stay apart
 

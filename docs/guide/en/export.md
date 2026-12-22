@@ -19,9 +19,9 @@ The work you put into your library is kept in the data folder: the tags you adde
 3. Check what will go in, then choose where to save the file and what to call it.
 4. Press **Export**.
 
-The dialog lists what's **In it**: confirmed and rejected tags with their kinds and other names, notes, the descriptions you wrote yourself, turns, collections and favourites, saved views, pins, batch labels, sources and your answers about duplicates and look-alikes. **Not in it** are suggestions, thumbnails and model results, including descriptions written by a model, because the app can make them again from the pictures. Your settings stay on this computer. Three things aren't in it yet either: what you said about faces, the pictures you said are not a sequence, and the pictures you gave to tags. A copy of the library has them all.
+The dialog lists what's **In it**: confirmed and rejected tags with their kinds and other names, notes, the descriptions you wrote yourself, turns, collections and favourites, saved views, pins, batch labels, sources, the pictures you gave to tags, and your answers about duplicates, look-alikes and sequences. **Not in it** are suggestions, thumbnails and model results, including descriptions written by a model, because the app can make them again from the pictures. Your settings stay on this computer. What you said about faces isn't in it either; a copy of the library has that too.
 
-You can keep working while the export is written; the pill in the status bar shows how far along it is. To export just one collection, right-click it in the sidebar and choose **Export this collection**.
+You can keep working while the export is written; the pill next to **Tools** shows how far along it is. To export just one collection, right-click it in the sidebar and choose **Export this collection**.
 
 > **Tip**
 > Make an export now and then, and keep it on another drive. The settings page shows when you last made one. Until you [choose another folder for the copies of the library](library-copies.md), an export is the only copy of your work outside the data folder.

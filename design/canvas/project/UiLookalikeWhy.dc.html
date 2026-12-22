@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3080px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
 
 <!-- The Look-alikes tab, board 11, with the why -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -26,7 +26,7 @@ body{margin:0}
 <div style="display: flex; gap: 8px; align-items: stretch">
 
 <div style="flex: 0 0 360px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Look-alike groups" count="840 groups · 61,204 files" style="display: block">Different pictures alike in what they show, by SigLIP 2 so400m. Nothing here is deleted.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Look-alike groups" count="840 groups · 61,204 files" style="display: block">Different pictures alike in what they show. Nothing here is deleted.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tighter</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Looser</x-import><span style="color: var(--mute)">Grouped when <span style="font-family: 'Geist Mono', monospace; font-size: 12px">85 %</span> alike or more</span></div>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Largest first,Most alike first" default-value="Largest first" fill="{{yes}}" aria-label="Order of the groups"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px">
@@ -190,7 +190,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3080}}'>
 class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Duplicates', 'Look-alikes'];

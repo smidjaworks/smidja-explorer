@@ -2,6 +2,8 @@
 
 How [ADR 0082](../adr/0082-video-thumbnails-playing-and-hover.md) §1, §3 and §4 are built, and why the way they are. Boards 253 (canvas page Browse), 254 (Viewer) and 255 (Settings). Playing videos (0082 §2, board 256) is told in the ADR; file groups and subtitles are [0083](../adr/0083-file-groups.md).
 
+Diagram: [thumbnails, hover and playing](../diagrams/video.svg).
+
 ## What shapes it
 
 - **`formats.Drawn()` means "an image the models may read"**: the taggers, the descriptions, the palettes and the hasher all list by it. So a video is *not* made `drawn`. The registry gets a second, separate answer, `Framed(name)`, true for the video extensions, which only the thumbnails ask. Videos then stay away from the models without a check in each of them.

@@ -25,7 +25,7 @@ Diagram: [the life of a file's row](../diagrams/lifecycle.svg).
 - **The purge** runs a few minutes after the start and then daily (`internal/app/feature/browse/purge.go`): rows marked deleted more than 30 days before go, with their thumbnails. The deletion in the app is what counts: a deleted row also marked missing (its folder went since) goes all the same, and file identity never gives a deleted row to a new file ([0043](0043-sources-batches-and-file-identity.md)). A row that is only missing is never purged.
 - An unreachable library folder (an unplugged drive) marks nothing missing until it can be read again. A file marked missing before its drive or library folder went away is shown in the list as away, in a muted group with the reason, never chosen and never removed (board 170).
 - The toast after a delete names the recycle bin and offers Undo ([0046](0046-phase-3b-views-undo-export-and-update-path.md)).
-- Files in visited folders that are not library folders hold no tags or notes; their rows are simply dropped.
+- A file gone from a visited folder that is not in the library is not kept as missing: its row is dropped, with any tag or note it holds ([0034](0034-tags-added-by-hand.md)). Only one that counts as NSFW stays, marked missing ([0079](0079-files-and-folders-marked-nsfw.md)).
 
 ### Renames in the app
 

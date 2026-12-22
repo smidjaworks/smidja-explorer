@@ -16,7 +16,7 @@ Your tags live in the app's own data folder. When another program needs to see t
 
 1. Select the pictures, right-click one of them and choose **Write metadata files…**. For a whole folder, right-click it in the folder tree. For a sequence, use the same button in the viewer's **Sequence** part.
 2. Under **Files**, tick the kinds of file you want.
-3. Under **What goes in them**, tick what to include: **Confirmed tags, with their kinds**, **Where it came from**, **Your description**, **Note**, **The sequence and the step**.
+3. Under **What goes in them**, tick what to include: **Confirmed tags, with their kinds**, **Where it came from**, **Your description**, **The model's description, where you wrote none**, **Note**, **The sequence and the step**.
 4. Press the button with the count, such as **Write 24 files**.
 
 For a folder, tick **With its subfolders** to include them as well. The dialog shows how many files are **To write**, how many are **Already there** and how many **Cannot be written**, for example because they're in a read-only folder. You can keep working while the files are written. **Stop** keeps the files written so far.

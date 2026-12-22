@@ -82,8 +82,8 @@ LangString unModels ${LANG_ENGLISH} "Also remove the downloaded models and the G
 LangString unModels ${LANG_CZECH} "Odebrat i stažené modely a balíček GPU ($ModelsSize)"
 LangString unModelsWhere ${LANG_ENGLISH} "The models folder $ModelsPath; they can be downloaded again"
 LangString unModelsWhere ${LANG_CZECH} "Složka modelů $ModelsPath; lze je stáhnout znovu"
-LangString unConfirm ${LANG_ENGLISH} "Remove the library for good?$\r$\n$\r$\nIts tags, your answers to suggestions, collections and notes cannot be brought back, unless you have an export. The library's files are deleted, not sent to the recycle bin ($DataSize).$\r$\n$\r$\nYes removes it; No keeps the library."
-LangString unConfirm ${LANG_CZECH} "Odebrat knihovnu natrvalo?$\r$\n$\r$\nJejí štítky, vaše odpovědi na návrhy, kolekce a poznámky nepůjde obnovit, pokud nemáte export. Soubory knihovny se smažou, nepřesunou se do koše ($DataSize).$\r$\n$\r$\nAno ji odebere; Ne knihovnu ponechá."
+LangString unConfirm ${LANG_ENGLISH} "Remove the library for good?$\r$\n$\r$\nIts tags, your answers to suggestions, collections and notes cannot be brought back, unless you have an export or a copy of the library in another folder. The library's files are deleted, not sent to the recycle bin ($DataSize).$\r$\n$\r$\nYes removes it; No keeps the library."
+LangString unConfirm ${LANG_CZECH} "Odebrat knihovnu natrvalo?$\r$\n$\r$\nJejí štítky, vaše odpovědi na návrhy, kolekce a poznámky nepůjde obnovit, pokud nemáte export nebo kopii knihovny v jiné složce. Soubory knihovny se smažou, nepřesunou se do koše ($DataSize).$\r$\n$\r$\nAno ji odebere; Ne knihovnu ponechá."
 
 LangString removedPath ${LANG_ENGLISH} "Removed: smidja from the PATH"
 LangString removedPath ${LANG_CZECH} "Odebráno: smidja z proměnné PATH"

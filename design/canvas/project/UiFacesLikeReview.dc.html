@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 4000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 4940px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner, 2026-12-07, on board 151 as built: "I see all recommendations for a person, but none of the ones I confirmed, and it is difficult to navigate", and "the faces page looks a bit inconsistent compared to review". Why, in the code: a person's faces are one list, those that wait first (facesview.go inSet), read 200 at a time, so with 200 or more suggestions the confirmed never come; the set's pane scrolls as a whole (style.css .faces__set), so the keys, the bar and Name… go down with the faces, and the cursor is never kept in view. This board redraws the tab with Review's parts (board 4, 109, 152): the kinds in the bar, the list a Table, the ticks, the answers in the group's head, the face under the cursor at the right, Review's keys. FaceCutout gains suggested, badge and children (the tick); nothing else is new. -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-07: the owner's feedback on board 151 as built; Q1 to Q10 agreed by the owner as recommended, and built 2026-12-07 on feat/faces-like-review: FacesService.Answer, TakeBack, Found and a person's confirmed and suggested faces two sets (facesmany.go, facesview.go); faceparts.ts, faceanswers.ts, facemove.ts, views/Faces*.tsx; FaceCutout suggested, badge and children. Board 151 moved to Earlier versions; its sections 3, 5, 6 to 9, 11 and 13 are kept. As built: a person's page reads Suggested and Confirmed 200 at a time each; the tooltip and the face's pane say a confirmed face's kind (Q5). 2026-12-11: the tab and the heading are People (Lidé), as the sidebar and the Tools menu; Faces stays for the faces on a picture. Not a face on this page: board 212; Yes and Not in In this photo: board 213; a person with Recognise by face off and the Banner's new suggestions: board 214" style="display: flex">Agreed and built</x-import></div>
@@ -144,7 +144,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. One answer, one step, one toast</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Confirmed Mira Hoshi on 12 faces</x-import></div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">2 faces are not Mira Hoshi. They are not offered as her again.</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">2 faces are not Mira Hoshi. They are not offered as them again.</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">10 faces named Aoi Tanaka</x-import></div>
 <span style="color: var(--mute)">Today Yes, Not and Take back send one call per face (faceview.ts answer, clearAnswer): 12 faces are 12 steps of undo. As Review: one call for all the ticked, one step, one toast with Undo. The faces answered leave their part in place; nothing else moves.</span>
 </div>
@@ -188,7 +188,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":4000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":4940}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
@@ -225,13 +225,13 @@ const keys = [
   { keys: ['Ctrl', 'A'], text: 'Tick all' },
   { keys: ['A'], text: 'Confirm ticked' },
   { keys: ['R'], text: 'Reject ticked' },
-  { keys: ['J', 'K'], text: 'Next or previous person' },
+  { keys: ['J', 'K'], text: 'Next or previous person or group' },
   { keys: ['Arrows'], text: 'Move among the faces' },
   { keys: ['Enter'], text: 'Open the photo' },
 ];
 const thisFace = [
   { label: 'Who', value: 'Suggested for Mira Hoshi, 91%' },
-  { label: 'Why', value: 'Like 3 of her confirmed faces' },
+  { label: 'Why', value: 'Like 3 of their confirmed faces' },
   { label: 'Photo', value: 'IMG_2231.jpg, 2024-05-11' },
 ];
 const inPhoto = [
@@ -361,7 +361,7 @@ const decide = [
   { n: 'Q1', text: 'A person\'s faces: two parts on one page (Suggested over Confirmed), or a switch between them?', rec: 'two parts on one page, each with its own count, ticks, buttons and Show more: the owner sees the whole collection at once and the arrows go through both.' },
   { n: 'Q2', text: 'Ticks, as Review, in place of the selection and its floating bar?', rec: 'yes: the same keys and the same counts on the buttons as Review; the answer acts on what is ticked, and nothing is answered by a stray click.' },
   { n: 'Q3', text: 'Which suggested faces start ticked?', rec: 'as Review: those at the merge\'s Suggest score or more start ticked (Review\'s Suggested), those between Not sure and Suggest do not (Review\'s Not sure). Confirmed and the others: nothing ticked first.' },
-  { n: 'Q4', text: 'Undoing a confirmation: Not Mira Hoshi (a no, the face is never offered as her again) or Take back (no answer, the face may be suggested again)?', rec: 'both, Not as the part\'s button and R, Take back in More: Not is what a wrong face needs; Take back is for an answer given by mistake, and Ctrl+Z covers the moment after.' },
+  { n: 'Q4', text: 'Undoing a confirmation: Not Mira Hoshi (a no, the face is never offered as them again) or Take back (no answer, the face may be suggested again)?', rec: 'both, Not as the part\'s button and R, Take back in More: Not is what a wrong face needs; Take back is for an answer given by mistake, and Ctrl+Z covers the moment after.' },
   { n: 'Q5', text: 'Confirmed: show apart the faces you confirmed and those taken from photos you confirmed?', rec: 'no mark in the grid (board 147 draws both as yours); the face\'s pane says which, and the tooltip. A filter only if the owner asks.' },
   { n: 'Q6', text: 'One button for a group, Name N ticked… with every face ticked first, in place of Name… and This is…?', rec: 'yes: naming the whole group stays T and Enter in the field; a stranger is unticked or taken out with R.' },
   { n: 'Q7', text: 'The list as a Table with a 16 px face in the name, or keep RelationList\'s 40 px faces?', rec: 'a Table, as Review and the tag manager: sorting, keys, loading and empty states come with it; the faces are at 96 px beside it and in the photo pane.' },

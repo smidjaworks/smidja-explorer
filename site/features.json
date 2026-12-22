@@ -137,6 +137,19 @@
           "cs": { "name": "Videa", "what": "Náhledy, krátká ukázka pod ukazatelem a přehrávání v prohlížeči, i s titulky" }
         },
         {
+          "status": "now",
+          "card": "works",
+          "article": "file-operations",
+          "en": {
+            "name": "Files shown as one",
+            "what": "A video and its subtitles are grouped; you can group other files yourself"
+          },
+          "cs": {
+            "name": "Soubory zobrazené jako jeden",
+            "what": "Video a jeho titulky se seskupí; další soubory můžete seskupit sami"
+          }
+        },
+        {
           "status": "trying",
           "card": "works",
           "article": "viewer",
@@ -185,6 +198,19 @@
         {
           "status": "now",
           "card": "works",
+          "article": "tag-manager",
+          "en": {
+            "name": "A picture for a tag",
+            "what": "From your library or a file on disk, shown beside the tag's name"
+          },
+          "cs": {
+            "name": "Obrázek štítku",
+            "what": "Z knihovny nebo ze souboru na disku, zobrazený vedle názvu štítku"
+          }
+        },
+        {
+          "status": "now",
+          "card": "works",
           "article": "tag-display",
           "en": {
             "name": "Which tags show where",
@@ -219,6 +245,19 @@
           "cs": {
             "name": "Štítky naučené z vašich odpovědí",
             "what": "Z vašich odpovědí se štítek naučí a navrhne ho u podobných obrázků"
+          }
+        },
+        {
+          "status": "now",
+          "card": "card",
+          "article": "tag-manager",
+          "en": {
+            "name": "Tags put on by themselves",
+            "what": "When the image model is as sure as you ask; photos and illustrations need no examples from you"
+          },
+          "cs": {
+            "name": "Štítky přidávané automaticky",
+            "what": "Když si je obrazový model tak jistý, jak požadujete; fotografie a ilustrace rozliší i bez vašich příkladů"
           }
         },
         {
@@ -349,8 +388,15 @@
           "status": "now",
           "card": "card",
           "article": "look-alikes",
-          "en": { "name": "Look-alike groups", "what": "Pictures that are nearly the same, grouped" },
-          "cs": { "name": "Skupiny podobných obrázků", "what": "Obrázky, které jsou skoro stejné, ve skupinách" }
+          "en": { "name": "Look-alike groups", "what": "Different pictures that show nearly the same thing, grouped" },
+          "cs": { "name": "Skupiny podobných obrázků", "what": "Různé obrázky, na kterých je skoro totéž, ve skupinách" }
+        },
+        {
+          "status": "now",
+          "card": "card",
+          "article": "descriptions",
+          "en": { "name": "Groups of alike descriptions", "what": "Pictures whose descriptions say much the same, grouped" },
+          "cs": { "name": "Skupiny podobných popisů", "what": "Obrázky, jejichž popisy říkají skoro totéž, ve skupinách" }
         },
         {
           "status": "now",
@@ -455,8 +501,8 @@
           "status": "now",
           "card": "works",
           "article": "undo",
-          "en": { "name": "Undo and redo", "what": "Every change can be undone, from its toast or with Ctrl+Z" },
-          "cs": { "name": "Zpět a znovu", "what": "Každou změnu lze vrátit, z jejího oznámení nebo klávesami Ctrl+Z" }
+          "en": { "name": "Undo and redo", "what": "Almost every change can be undone, from its toast or with Ctrl+Z" },
+          "cs": { "name": "Zpět a znovu", "what": "Téměř každou změnu lze vrátit, z jejího oznámení nebo klávesami Ctrl+Z" }
         },
         {
           "status": "now",
@@ -728,8 +774,8 @@
     },
     {
       "status": "build",
-      "en": { "name": "Recycle bin, watched folders and opening in the file manager", "what": "Linux has its own way for each. Deleting will still only move files to the bin." },
-      "cs": { "name": "Koš, sledování složek a otevření ve správci souborů", "what": "Linux má na každé z nich vlastní způsob. Mazání bude i tam soubory jen přesouvat do koše." }
+      "en": { "name": "Recycle bin, watched folders and opening in the file manager", "what": "Linux has its own way for each. The recycle bin is written and tested, the other two are not. Deleting will still only move files to the bin." },
+      "cs": { "name": "Koš, sledování složek a otevření ve správci souborů", "what": "Linux má na každé z nich vlastní způsob. Koš je napsaný a otestovaný, zbylé dvě ještě ne. Mazání bude i tam soubory jen přesouvat do koše." }
     },
     {
       "status": "build",

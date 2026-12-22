@@ -47,7 +47,7 @@ smidja tags knight: That tag, and the files that have it
 smidja tags --kind artist: Only the tags of one kind
 smidja similar <file>: The 50 files most like it; -n sets how many
 smidja similar <file> --by palette: The files with the most similar colours
-smidja similar <file> --by layout: The files whose light and dark masses lie in the same places, so a sketch finds the finished picture
+smidja similar <file> --by layout: The files whose lines and edges lie in the same places, so a sketch finds the finished picture
 smidja status: The library's folders and the background work: what's running, what's paused and why
 ```
 
@@ -84,7 +84,7 @@ Like `tag add`, these take a minus in place of the files and read them from stan
 
 ## Read the answer as JSON
 
-Every command except `smidja help` accepts `--json`. It then prints the app's full answer in one stable format, for scripts to read.
+Every command that asks the app something accepts `--json`. It then prints the app's full answer in one stable format, for scripts to read.
 
 `smidja` ends with an exit code that a script can check:
 

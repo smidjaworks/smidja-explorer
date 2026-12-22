@@ -6,7 +6,7 @@ lead: Karta Lidé ukazuje každý obličej, který aplikace na vašich fotografi
 version: 0.1.0
 minutes: 4
 screens: [boards 163, 212, 213, 214]
-translatedFrom: 25fd6d9fae08742d5bed37bf61b501261d848aa6a3f333fe984c7e9c0d47ba80
+translatedFrom: d5983a0540cb2828365ff21cd55af322e865f23a18356748a16c005aa4fb210a
 ---
 
 # Pojmenování lidí na vašich fotografiích
@@ -24,7 +24,7 @@ Jakmile má štítek osoby zapnuté **Rozpoznávat podle obličeje**, aplikace z
 Karta funguje jako **Kontrola**: každý obličej má zaškrtávátko a vaše odpověď platí pro všechny zaškrtnuté. Vpravo vidíte fotografii obličeje pod kurzorem a u ní, kdo to je a proč.
 
 > **Note**
-> Dokud nemá žádný štítek osoby zapnuté **Rozpoznávat podle obličeje**, aplikace obličeje nehledá a karta zůstane prázdná. Zapněte ho u někoho, koho jste označili, a obličeje všech ostatních na těch fotografiích se tu objeví.
+> Dokud nemá žádný štítek osoby zapnuté **Rozpoznávat podle obličeje**, aplikace obličeje nehledá a karta zůstane prázdná. Zapněte ho u někoho, koho jste označili, a obličeje všech ostatních na těch fotografiích se tu objeví. Pokud jste ještě nikoho neoznačili, stiskněte na prázdné kartě **Pojmenovat osobu…** a pak v prohlížeči řekněte, který obličej jí patří.
 
 ## Odpovězte na obličeje navržené pro osobu
 

@@ -5,7 +5,7 @@ chapter: Browsing
 lead: Select several files with the mouse or the keyboard, then act on all of them at once from the bar at the bottom. In Review, ticks work the same way.
 version: 0.1.0
 minutes: 3
-screens: [boards 109, 112, 113]
+screens: [boards 109, 112, 113, 169]
 ---
 
 # Selecting several
@@ -38,14 +38,18 @@ As soon as a file is selected, a bar appears at the bottom of the grid showing h
 
 ![The bar at the bottom, with one file of 18 selected.](../img/en/selection-bar.png)
 
-- **Show in Explorer**, when one file is selected.
+- **Copy to…**, **Move to…** and **Move to the recycle bin**, in a folder.
+- **Tags** and, in a folder, **Compare** for two to four files.
 - **Find similar**, or **Find images like these** for several.
-- **Tags**, **Add to favourites** and **Add to a collection**.
+- **Add to favourites** and **Add to a collection**.
 - **Make a sequence of 3**, **Add to a sequence…** and **Why isn't this a sequence?**, in a folder.
+- **Group as one file**, or **Ungroup** for files that are a group already, in a folder.
+- **Mark as NSFW**.
 - **Suggest tags** and **Describe now**, when the models for them are in use.
 - **Write metadata files…** and **Copy path**.
+- **Show in Explorer**, when one file is selected.
 
-When the window is narrow, the buttons that don't fit move under **More**. **Clear**, at the end, clears the selection. Right-click the selection for the same actions and a few more: **Cut**, **Copy**, **Rename** and **Move to the recycle bin**.
+When the window is narrow, the buttons that don't fit move under **More**. **Clear**, at the end, clears the selection. Right-click the selection for the same actions and a few more, such as **Cut**, **Copy** and **Rename**.
 
 ## Tick a run in Review
 

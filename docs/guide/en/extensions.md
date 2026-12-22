@@ -16,7 +16,8 @@ An extension is a tool of your own on this computer: a small program, a script o
 
 ```props
 A command: An entry under Extensions in the menu of a selection or a folder. While it works, it's a line in the Queue.
-A panel: What it answers, such as a list of pictures with a button, drawn by the app in a dialog.
+A panel: What it answers, such as a list of pictures with a button, drawn by the app in a dialog, in the viewer, in a tab of its own or in Settings.
+Pictures: Thumbnails and previews of files in a format the app doesn't read.
 Tags: Tags it adds or takes off, as one step you can undo.
 Events: It can be told when files or tags change, to keep something of its own up to date.
 ```
@@ -35,7 +36,7 @@ Some things are never offered, whatever you allow: moving, copying, renaming or 
 **Sources**, in **Settings** › **Extensions**, shows each source and whether it can be read. To add one you trust, press **Add a source…**, enter its address and its publisher's public key, then press **Check the key**. Compare the key with the one on the publisher's own page before you press **Add the source**.
 
 > **Note**
-> Neither of the two built-in sources is open in this version. Discover lists extensions once you add a source of your own; you can also add one from a file, as below.
+> Of the two built-in sources, smidja explorer extensions is open and smidja marketplace isn't yet. You can also add a source of your own, or an extension from a file, as below.
 
 ## Add your own
 

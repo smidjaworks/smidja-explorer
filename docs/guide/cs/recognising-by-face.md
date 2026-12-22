@@ -6,7 +6,7 @@ lead: U osoby, kterou jste označili štítkem, umí aplikace podle obličeje na
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147, 151, 156, 159, 213]
-translatedFrom: f039e79641bb15ffc609e744882e185f0c9d249d83f687a6490fc505fbd3a811
+translatedFrom: b69f9e55875108c4c4d823fa2efe325332fc8a768c362ed3f8a17660ef9446e3
 ---
 
 # Rozpoznání osoby podle obličeje
@@ -25,7 +25,7 @@ Dokud se nepoužívají oba modely, nic se neporovnává.
 
 ## Zapněte to u osoby
 
-1. Otevřete **Štítky** a vyberte štítek osoby.
+1. Otevřete **Nástroje**, zvolte **Správce štítků** a vyberte štítek osoby.
 2. V jeho panelu zapněte **Rozpoznávat podle obličeje**.
 
 Pokud je osoba zařazená jako postava nebo obecný štítek, přepínač nemá. Panel místo toho vysvětlí, že přepínač je jen pro osoby, a nabídne **Změnit na osobu**. Tím se změní druh štítku, což můžete vrátit klávesami <kbd>Ctrl</kbd>+<kbd>Z</kbd>, a přepínač se objeví, vypnutý.
@@ -41,7 +41,7 @@ Pod řádky ukazuje část **Použité obličeje** obličeje, podle kterých se 
 
 Fotografie nalezené podle obličeje přicházejí do části **Kontrola** stejně jako každý jiný návrh. Chcete-li vidět jen je, nastavte **Nalezeno v** na model obličejů. U každého obrázku ukazuje část **Proč** obličej, který se shodoval, vyříznutý z obrázku.
 
-Štítek osoby rozpoznávaný podle obličeje má vedle svého jména v postranním panelu a v části **Štítky** jeden ze svých obličejů. Malé číslo za ním říká, kolik obrázků čeká na vaši odpověď. Když ho stisknete, otevře se osoba v části **Lidé**, kde můžete odpovědět na její navržené obličeje.
+Štítek osoby rozpoznávaný podle obličeje má vedle svého jména v postranním panelu a na kartě **Správce štítků** jeden ze svých obličejů. Malé číslo za ním říká, kolik obrázků čeká na vaši odpověď. Když ho stisknete, otevře se osoba v části **Lidé**, kde můžete odpovědět na její navržené obličeje.
 
 ## Hledejte osobu
 
@@ -72,7 +72,7 @@ R: Není to ta osoba, u otevřeného obličeje
 Shift P: Nakreslit obličej
 ```
 
-Když klávesou <kbd>P</kbd> obličeje zapnete a žádné nelze ukázat, oznámení vysvětlí proč. Buď žádný štítek osoby nemá zapnuté **Rozpoznávat podle obličeje**, a pak nabídne **Otevřít osoby ve Štítcích**, nebo obrázek není fotografie. Nastavení se změní i tak, takže se rámečky ukážou, jakmile se obličeje vyhledají.
+Když klávesou <kbd>P</kbd> obličeje zapnete a žádné nelze ukázat, oznámení vysvětlí proč. Buď žádný štítek osoby nemá zapnuté **Rozpoznávat podle obličeje**, a pak nabídne **Otevřít osoby ve Správci štítků**, nebo obrázek není fotografie. Nastavení se změní i tak, takže se rámečky ukážou, jakmile se obličeje vyhledají.
 
 > **Tip**
 > **Najít obrázky s tímto obličejem** v nabídce obličeje vypíše fotografie s podobným obličejem, nejpodobnější jako první. Nepotřebuje k tomu štítek a nic neukládá.

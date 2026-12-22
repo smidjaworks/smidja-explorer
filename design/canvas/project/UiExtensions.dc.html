@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2560px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- Settings › Extensions: seven extensions, developer mode on -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -149,7 +149,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2560}}'>
 // The pictures two extensions carry as their own icon (manifest "icon": {"file": "icon.svg"}); the rest name an icon of the system.
 const pics = { deadLinks: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyM3YTJlM2InLz48cGF0aCBkPSdNMjggMjJsLTYtNmE4IDggMCAwIDAtMTEgMTFsNiA2JyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTM2IDQybDYgNmE4IDggMCAwIDAgMTEtMTFsLTYtNicgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnIGZpbGw9J25vbmUnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjxwYXRoIGQ9J00zNiAxNHY2TTUwIDI4aC02TTE0IDM2aDZNMjggNTB2LTYnIHN0cm9rZT0nI2YyYzE0ZScgc3Ryb2tlLXdpZHRoPSc0JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48L3N2Zz4=', gestureTimer: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyMxZjVmOGInLz48Y2lyY2xlIGN4PSczMicgY3k9JzM0JyByPScxNycgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnLz48cGF0aCBkPSdNMzIgMjR2MTBsNyA1JyBzdHJva2U9JyNmZmIzNDcnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTI3IDEyaDEwJyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+' };
 const picOf = { 'Dead links': pics.deadLinks, 'Gesture timer': pics.gestureTimer };
@@ -222,7 +222,7 @@ const trusts = [
   { level: 'reviewed', detail: '0.1.0', mono: false, line: trustLine.reviewed + ' Later.' },
   { level: 'refused', detail: '', mono: false, line: trustLine.refused },
 ];
-const rlText = 'smidja extensions off\nrl extensions on\nrl extensions list';
+const rlText = 'smidja extensions off\nsmidja extensions on\nsmidja extensions list';
 const cardActs = [mk('Button', { key: 'o', size: 'sm' }, 'Open'), mk('Button', { key: 's', size: 'sm', variant: 'plain' }, 'Switch off')];
 const goCalls = [
   { label: 'List', value: 'ExtensionAPI.List: per extension its id, name, icon, publisher, version, form (archive, folder, address), trust level and fingerprint, enabled, and the state as a code: on, off, needs, failed_off, changed, update_waiting, unreachable. Counts per filter. The words are the UI\'s' },

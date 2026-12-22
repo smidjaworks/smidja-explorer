@@ -163,7 +163,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (built: MarketService)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (built: ExtensionMarketService)</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
 </div>
 
@@ -198,9 +198,9 @@ const fromItems = [{ label: "smidja marketplace", value: "market", checked: true
 const fromMenu = [{ label: "smidja marketplace", value: "market", checked: true, hint: "0.2.0 · Reviewed" }, { label: "smidja-explorer-extensions", value: "github", hint: "0.2.0 · Signed" }];
 const P = (id, label, line, kind, granted, always) => ({ id, label, line, kind, granted, always });
 const perms = [
-  { title: "What it is given", items: [P("file.facts", "The file's facts", "Path from the library folder down, name, kind, size, dates, width, height, tags", "give", true, true), P("file.sources", "Where the file came from", "The recorded origin, the settled sources, the sidecars' facts", "give", true)] },
+  { title: "What it is given", items: [P("file.facts", "The file's facts", "Path from the library folder, name, kind, size, dates, width, height, tags", "give", true, true), P("file.sources", "Where it came from", "The origin Windows recorded, the settled sources, the sidecars' facts", "give", true)] },
   { title: "What it may change", items: [P("tags.add", "Add tags", "Tags your library has; one step of undo", "write", true)] },
-  { title: "Where it shows", items: [P("ui.command", "Commands", "In the menus, the command palette and keys", "place", true), P("ui.settings", "Its own settings", "On its page in Settings", "place", true)] },
+  { title: "Where it shows", items: [P("ui.command", "Commands in the menus", "In the menus of files and folders", "place", true), P("ui.settings", "Its settings", "On its page", "place", true)] },
 ];
 const publisher = [
   { label: "Publisher", value: "Kana Works (kanaworks)" },
@@ -233,7 +233,7 @@ const verRows = [
   v("1", "1.2.0", "28 Nov", "reviewed"),
   v("2", "1.1.2", "3 Oct", "reviewed"),
   v("3", "1.1.0", "12 Sep", "verified-publisher"),
-  v("4", "1.0.0", "30 Jul", "signed", "before the publisher was verified"),
+  v("4", "1.0.0", "30 Jul", "signed", ""),
 ];
 const revRows = [
   v("1", "1.1.0", "2 Dec", "signed", "", "1.8 MB"),
@@ -251,8 +251,8 @@ const keys = [
   "Versions is a Table: Up and Down move the row, Enter on a row that fits opens its review (an older version, said there).",
 ];
 const goCalls = [
-  { label: "Item", value: "MarketService.Item(source, name) MarketItemDetails: from the verified list kept, no request; the item as Discover has it, with its versions (level, published, size, fits), permissions, hosts, runtime, licence, repository, publisher, key, proved identities, the source's name and kind, and the version installed here and where from; the versions the list revokes with the reason and when; belowLevel on the item and each version" },
-  { label: "README", value: "MarketService.Readme(source, name, version) string: the README read apart (readmeUrl, at most readmeSize, checked against readmeSha256 and as UTF-8), once a run; a request in Privacy › Sent (market_readme); \"\" when the list gives none" },
+  { label: "Item", value: "ExtensionMarketService.Item(source, name) MarketItemDetails: from the verified list kept, no request; the item as Discover has it, with its versions (level, published, size, fits), permissions, hosts, runtime, licence, repository, publisher, key, proved identities, the source's name and kind, and the version installed here and where from; the versions the list revokes with the reason and when; belowLevel on the item and each version" },
+  { label: "README", value: "ExtensionMarketService.Readme(source, name, version) string: the README read apart (readmeUrl, at most readmeSize, checked against readmeSha256 and as UTF-8), once a run; a request in Privacy › Requests to the internet (market_readme); \"\" when the list gives none" },
   { label: "Notes and checks", value: "In the list: each MarketVersion's notes (its CHANGELOG section, Markdown, at most 4 KiB) and checks ({id, by}: source or publisher); readme says whether there is a README" },
 ];
 const rules = [
@@ -260,7 +260,7 @@ const rules = [
   { n: "2", text: "One primary button: Install, Update or nothing; it opens the review, never installs." },
   { n: "3", text: "Each version carries its own level; the head shows the chosen version's level and the publisher's." },
   { n: "4", text: "Permissions are read only here; they are given at the review." },
-  { n: "5", text: "Opening a page reads it from the verified list kept; its README, when the list gives one, is one request naming the item, in Privacy › Sent." },
+  { n: "5", text: "Opening a page reads it from the verified list kept; its README, when the list gives one, is one request naming the item, in Privacy › Requests to the internet." },
   { n: "8", text: "What was checked says who ran each check: the source by name, or its publisher in its own word. A check this app has no words for is passed over." },
   { n: "6", text: "Who signed it shows the key in full, lower case, groups of four, as the marketplace writes it." },
   { n: "7", text: "A static source's page says it checks no publisher and reviews no version." },

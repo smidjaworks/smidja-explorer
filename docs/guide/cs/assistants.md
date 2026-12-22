@@ -6,7 +6,7 @@ lead: Asistent, například Claude Desktop nebo Claude Code, může prohledávat
 version: 0.1.0
 minutes: 4
 screens: [boards 105, 106]
-translatedFrom: 7114c7cdfc8cde95551e1b56c86a61dbf9f3469628ed99f704f768d7ffc5d8bd
+translatedFrom: efddbf49f0b8085181af9ab193cbbd506ecfe22e1d49f27aa27f1f7180f6f488
 ---
 
 # Přístup asistenta ke knihovně
@@ -62,7 +62,7 @@ Přehled vedou tři místa:
 
 - **Poslední volání** na konci části **Asistenti (MCP)** vypisuje nejnovější volání: program, nástroj, počet souborů a výsledek, například **Odmítnuto: jen čtení**. **Zobrazit v Průzkumníkovi** otevře protokol všech volání, `logs\mcp.jsonl` v datové složce.
 - **Odesláno** v panelu informací prohlížeče ukazuje, co bylo o obrázku odesláno, kterému programu a kdy.
-- **Seznam odeslaného** v části **Soukromí** ukazuje, kolik souborů v posledních dnech odešlo kterému programu.
+- **Seznam odeslaného** v části **Soukromí** ukazuje, kolik souborů za posledních 90 dní odešlo kterému programu.
 
 ## Related
 

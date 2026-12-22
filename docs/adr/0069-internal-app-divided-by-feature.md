@@ -2,6 +2,8 @@
 
 Status: Accepted; done. Builds on the one `Job` and `JobRunner`, the shell's `assemble` and the narrow stores of the jobs, and adds rules to the linter beside those of [0050](0050-one-gateway-for-file-operations.md).
 
+Diagram: [the packages, and what may import what](../diagrams/packages.svg).
+
 ## Context
 
 `internal/app` was one flat package: 230 files and 49,233 lines without the tests, one `Core` struct with 83 fields and 519 methods, and 33 services that reached `.core.` 837 times. Any exported method could reach any field, nothing but reading told what a feature depended on, and the linter, which holds every other border of the module, had none to hold there. Counted with `go/types`, most ties between files went to a few shared helpers (the errors, the jobs, the steps and actors, the settings, the events) or stayed inside one cluster of files; the clusters at the edges (updates, the governor, the window, look-alikes, sources, palettes, sequences) used few names of the others. The centre was one knot: review used 20 names of describe and 14 of tags; roles 29 of describe and 12 of the classifier; tags 9 of the classifier and 6 of review; the classifier and the match by face used each other.

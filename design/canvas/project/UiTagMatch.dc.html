@@ -15,13 +15,13 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 1360px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A tag says what it entails (1c)</span>
 <x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="rim light" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" value="A bright edge of light along the outline of the subject, from a light behind it. The front of the subject is darker than the edge." hint="Say what an image with this tag shows, in a sentence or two. The description is optional. It is what image similarity reads to find images for the tag." style="display: block"></x-import>
 <div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Save</x-import><x-import component-from-global-scope="AtelierPaper.Button">Cancel</x-import></div>
-<span style="color: var(--mute)">Opened with "Edit description" in the menu of a tag, in the sidebar and on a file. The name is changed in the tag manager (phase 3).</span></div>
+<span style="color: var(--mute)">Opened with "Edit description" in the menu of a tag, in the sidebar and on a file. The name is changed in the tag manager.</span></div>
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Asking for suggestions (4, 5)</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}"></x-import></div>
@@ -79,7 +79,7 @@ body{margin:0}
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1310}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
 class Component extends DCLogic {
 renderVals() {
 const tones = ['#6b7f93', '#7d6a85', '#8a7a5c', '#5f8272', '#93706b', '#6b6f93'];
@@ -98,8 +98,8 @@ const rules = [
   { n: '3', text: 'Suggest tags uses each tag\'s description, and once it has 5 confirmed files, a rule from your examples.' },
   { n: '4', text: 'A description alone gives at most "Not sure"; examples can make a suggestion.' },
   { n: '5', text: 'A confirm or reject fits the tag\'s rule again within seconds, in the background.' },
-  { n: '6', text: 'Searching the library by a sentence is not here: it comes in phase 5.' },
-  { n: '7', text: 'Phase 5: the description model\'s check in the dialog, the pill and Find images is board 91; its Found from words board 92; its Queue cards and the whole-library switch board 93.' },
+  { n: '6', text: 'Searching the library by a sentence is not here: it is on boards 73 and 86.' },
+  { n: '7', text: 'The description model\'s check in the dialog, the pill and Find images is board 91; its Found from words board 92; its Queue cards and the whole-library switch board 93.' },
 ];
 const questions = [
   { n: 'Q1', text: '"Suggest tags" for over 20 files still asks first, with the time.' },

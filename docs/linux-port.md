@@ -1,6 +1,6 @@
 # The Linux port
 
-Later, outside any phase ([ADR 0011](adr/0011-windows-first-portable.md)): Windows first, Linux after it, CUDA as on Windows, no macOS. Started: the trash of step 3 is built; the rest is the plan.
+Later, outside any phase ([ADR 0011](adr/0011-windows-first-portable.md)): Windows first, Linux after it, CUDA as on Windows, no macOS. Started: how names compare (step 2), the trash of step 3 and the app's own texts of step 6 are built; the rest is the plan.
 
 ## What is ready
 

@@ -203,7 +203,7 @@ def body231():
                  "position: relative; width: 420px; height: 330px; border-radius: 8px; overflow: hidden; background: #151515")
     a = panel(head("1. From an image", "In the menu of one picked image in the browser, and in the full viewer's own small menu on a right click. The picture is chosen already, so only the tag is asked, then the square.")
               + div(col(cap("In the browser") + div(imgmenu, "width: 300px"), st="flex: none") + col(cap("In the full viewer: what the bar does with the picture, and this") + viewer, st="flex: none")
-                    + col(cap("Which tag, where the menu was") + div(picktag, "width: 320px"), st="flex: none"), "display: flex; gap: 24px; align-items: flex-start")
+                    + col(cap("Which tag, where the menu was") + div(picktag, "width: 320px"), st="flex: none"), "display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start")
               + cap("Then the square, in the dialog of both ways") + dialog("Dora Wheeler", "dora", (425, 78, 165), ["dora"], "1"))
     b = panel(head("2. From the tag", "Choose a picture… in the tag's menu or its panel offers the tag's own files, the most recent first. The strip has up to 40 of them, the count says how many there are.")
               + dialog("horse", "degas", (270, 50, 290), ["degas", "arabian", "saddled", "mound", "delacroix", "fair", "manhorse"], "19")
@@ -215,7 +215,7 @@ def body231():
     d = panel(head("3. Where the square starts", "So that most pictures need no touch.") + div(
         col(cropstage("couple", (365, 35, 165), 360) + small("Faces were found: the square is on the largest, a little wider than it. For a tag recognised by face, on the face that is that person."), st="width: 360px")
         + col(cropstage("windmill", (100, 1, 517), 360) + small("No face: the largest square in the middle, the cut a tile has in the grid."), st="width: 360px")
-        + col(cropstage("twilight", (135, 1, 448), 360) + small("The square never leaves the picture and is at least 64 px of it a side; a smaller picture is used whole."), st="width: 360px"), "display: flex; gap: 16px; align-items: flex-start"))
+        + col(cropstage("twilight", (135, 1, 448), 360) + small("The square never leaves the picture and is at least 64 px of it a side; a smaller picture is used whole."), st="width: 360px"), "display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start"))
     e = panel(head("4. From a file on disk", "The picture may come from outside the library too. The app keeps its own small copy, never the file.")
               + text("From a file on disk… opens the system's file dialog, Choose a picture for the tag, on images only; then the same square. The file is not added to the library and can be deleted after.")
               + text("Open the file it is from is greyed for such a picture: Not in the library. Change the square… reads the file again from where it was; when it is no longer there the same dialog asks for it, and the line below says why.")

@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1720px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The guide in Czech (ADR 0030, board 119): fit, names, and how the two languages are kept in step. -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built 2026-12-13 on feat/guide-tab: the tab, Help and the search in Czech, the articles in the language of the UI and read again when it changes; a test in Go reads every article in both languages and holds every ID the UI links to (guidelinks.ts) to both. The bold words (D6), on feat/guide-leftovers: frontend/src/i18n/guidewords.test.ts finds every bold phrase of every article among the texts of en.ts or cs.ts, as it is, with its values filled in (Make a sequence of 4), without the value after a name (Conflicts for Conflicts 2) or as a path of names (Settings › Folders); eleven articles were brought in step with the app's words" style="display: flex">Decided by recommendation, built</x-import></div>
@@ -83,7 +83,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1720}}'>
 class Component extends DCLogic {
 renderVals() {
 const A = window.AtelierPaper;

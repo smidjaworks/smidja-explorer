@@ -3598,7 +3598,7 @@ export const cs = defineLanguage({
   "settings.fileLog.means.every":
     "Řádek pro každý prohlédnutý nebo přečtený soubor. K hledání chyb; protokol se rychle plní.",
   "settings.fileLog.everyWarning":
-    "Je zapnuté každé čtení. Úplné projití knihovny zapíše zhruba 150 000 řádků a nejstarší soubory protokolu zmizí dříve.",
+    "Je zapnuté každé čtení. Úplné projití knihovny zapíše řádek za každý soubor a nejstarší soubory protokolu zmizí dříve.",
   "settings.fileLog.turnOff": "Vypnout",
   "settings.fileLog.size": {
     one: "{size} · {count} starší soubor, nejvýše {most}",
@@ -6037,14 +6037,14 @@ export const cs = defineLanguage({
   "exchange.export.cancel": "Zrušit",
   "exchange.export.in": "Obsahuje",
   "exchange.export.inValue":
-    "Potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, popisy, které jste napsali, otočení, kolekce a oblíbené, uložená zobrazení, připnutí, popisky dávek, zdroje a záznamy o stažení, odpovědi k duplikátům a podobným obrázkům",
+    "Potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, popisy, které jste napsali, otočení, kolekce a oblíbené, uložená zobrazení, připnutí, popisky dávek, zdroje a záznamy o stažení, odpovědi k duplikátům, podobným obrázkům a sekvencím, obrázky štítků",
   "exchange.export.inCollection":
     "Soubory kolekce s potvrzenými a odmítnutými štítky, poznámkami, popisy, které jste napsali, otočeními, popisky dávek, zdroji a záznamy o stažení",
   "exchange.export.files": "Soubory",
   "exchange.export.filesValue": "{files} s něčím vaším, z celkem {all}",
   "exchange.export.notIn": "Neobsahuje",
   "exchange.export.notInValue":
-    "Návrhy, náhledy a výsledky modelů: vytvoří se znovu z obrázků. Vaše odpovědi k obličejům, sekvence, o kterých jste řekli, že sekvencemi nejsou, a obrázky štítků. Nastavení zůstává v tomto počítači",
+    "Návrhy, náhledy a výsledky modelů: vytvoří se znovu z obrázků. Vaše odpovědi k obličejům. Nastavení zůstává v tomto počítači",
   "exchange.export.size": "Velikost",
   "exchange.export.sizeValue": "Přibližně {size}",
   "exchange.export.saveIn": "Uložit do",
@@ -7199,13 +7199,13 @@ export const cs = defineLanguage({
   "models.off.title": "Funkce modelů jsou vypnuté.",
   "models.off.noCard.title": "Nebyla nalezena grafická karta NVIDIA",
   "models.off.noCard":
-    "Označování štítky, hledání podobných, skupiny podobných, hledání obrázkem nebo podle toho, co obrázky zobrazují, a obličeje potřebují grafickou kartu NVIDIA s podporou CUDA. Popisy a hledání podle toho, co říkají, mohou dál přicházet z vašeho vlastního serveru modelů níže.",
+    "Označování štítky, hledání podobných podle toho, co obrázky zobrazují, skupiny podobných, hledání obrázkem nebo podle toho, co obrázky zobrazují, a obličeje potřebují grafickou kartu NVIDIA s podporou CUDA. Popisy a hledání podle toho, co říkají, mohou dál přicházet z vašeho vlastního serveru modelů níže.",
   "models.off.noReading.title": "Grafickou kartu se nepodařilo přečíst",
   "models.off.noReading": "Grafickou kartu nelze přečíst. Důvod uvádí protokol.",
   "models.nocard.table": "Co funguje bez karty",
   "models.nocard.col.purpose": "Účel",
   "models.nocard.col.fare": "Bez karty NVIDIA",
-  "models.nocard.row.off": "Označování štítky, hledání podobných, podobné, obličeje",
+  "models.nocard.row.off": "Označování štítky, hledání podobných podle toho, co obrázky zobrazují, podobné, obličeje",
   "models.nocard.fare.off": "Vypnuto: běží na grafické kartě tohoto počítače",
   "models.nocard.row.server": "Popisy, štítky z popisů",
   "models.nocard.fare.server": "Přes váš vlastní server modelů",
@@ -8475,7 +8475,7 @@ export const cs = defineLanguage({
   "toast.hint.foldersKept": "Do koše jdou jen soubory; vybrané složky zůstávají, kde jsou.",
   "toast.hint.facesOff": "Obličeje se nehledají: žádný štítek osoby nemá zapnuté Rozpoznávat podle obličeje.",
   "toast.hint.facesNotPhoto": "Obličeje se hledají jen na fotografiích a tento obrázek není fotografie.",
-  "toast.openPeople": "Otevřít osoby ve Štítcích",
+  "toast.openPeople": "Otevřít osoby ve Správci štítků",
   "toast.openSettings": "Otevřít Nastavení",
   "describeNow.game.title": "Popsat hned, když je v popředí program na celé obrazovce?",
   "describeNow.game.confirm": "Popsat hned",
@@ -8889,7 +8889,7 @@ export const cs = defineLanguage({
   "assistants.part.fullPath": "celá cesta",
   "assistants.part.refs": "jen odkaz",
   "privacy.lead":
-    "Nic o vaší knihovně neopustí tento počítač, dokud to nezapnete. Zatím lze zapnout jen asistenty (Asistenti (MCP)).",
+    "Nic o vaší knihovně neopustí tento počítač, dokud to nezapnete. Zapnout můžete asistenty (MCP) a rozšíření.",
   "privacy.never": "Nikdy neodesílat",
   "privacy.never.lead":
     "Soubory v těchto složkách nebo s těmito štítky asistent nevidí: nikdy se nevypíší, nezapočítají, nenajdou ani nepopíšou. Samotné štítky nejsou nikdy uvedeny.",
@@ -9336,7 +9336,7 @@ export const cs = defineLanguage({
   "lines.name.update": "Stažení verze {version}",
   "privacy.requests": "Požadavky na internet",
   "privacy.requests.lead":
-    "Všechny požadavky aplikace za posledních {days} dní, které se netýkaly žádného vašeho souboru: kontroly a stahování aktualizací, seznam modelů a jejich soubory a obrázky, které webový prohlížeč přetáhl jen jako adresu. Každý nese jen název aplikace; žádný váš soubor, cestu, štítek ani číslo.",
+    "Všechny požadavky aplikace za posledních {days} dní, které se netýkaly žádného vašeho souboru: kontroly a stahování aktualizací, seznam modelů a jejich soubory, zdroje a balíčky tržiště a obrázky, které webový prohlížeč přetáhl jen jako adresu. Každý nese jen název aplikace; žádný váš soubor, cestu, štítek ani číslo.",
   "privacy.requests.none": "Za posledních {days} dní žádný požadavek.",
   "privacy.requests.col.when": "Kdy",
   "privacy.requests.col.what": "Co",
@@ -9621,7 +9621,7 @@ export const cs = defineLanguage({
   "faceview.namePerson.then": "Pak v prohlížeči vyberte její fotografii a řekněte, který obličej to je (P).",
   "faceview.namePerson.make": "Pojmenovat",
   "faceview.namePerson.cancel": "Zrušit",
-  "faceview.openPeople": "Otevřít osoby ve Štítcích",
+  "faceview.openPeople": "Otevřít osoby ve Správci štítků",
   "faceview.list": "Lidé a skupiny obličejů",
   "faceview.kinds": "Které obličeje",
   "faceview.kind.people": {
@@ -10218,7 +10218,7 @@ export const cs = defineLanguage({
   "ext.perm.ui.viewer": "Část v prohlížeči",
   "ext.perm.ui.tab": "Karta nástroje",
   "ext.perm.ui.command": "Příkazy v nabídkách",
-  "ext.perm.ui.command.line": "V nabídkách, v paletě příkazů a na klávesách",
+  "ext.perm.ui.command.line": "V nabídkách souborů a složek",
   "ext.perm.ui.settings": "Vlastní nastavení",
   "ext.perm.events.files": "Přidané a změněné soubory",
   "ext.perm.events.tags": "Změněné štítky",
@@ -10633,10 +10633,10 @@ export const cs = defineLanguage({
   "market.intro.never.value":
     "Nic z vaší knihovny, nic o tom, co je nainstalované, žádné číslo tohoto počítače, žádný účet",
   "market.intro.where": "Kde je to vidět",
-  "market.intro.where.value": "Každý požadavek v Nastavení › Soukromí › Odesláno, se jménem zdroje",
+  "market.intro.where.value": "Každý požadavek v Nastavení › Soukromí › Požadavky na internet, se jménem zdroje",
   "market.intro.fromFile": "Rozšíření lze i s vypnutým přepínačem přidat ze souboru v části Nainstalovaná.",
   "market.sources": "Zdroje",
-  "market.openSent": "Otevřít Soukromí › Odesláno",
+  "market.openSent": "Otevřít Soukromí",
   "market.openSources": "Otevřít Zdroje",
   "market.openUpdates": "Otevřít Aktualizace",
   "market.tryAgain": "Zkusit znovu",
@@ -10914,7 +10914,8 @@ export const cs = defineLanguage({
   "market.updates.notes.title": "Co se změnilo v {name}, z {installed} na {version}",
   "market.updates.notes.close": "Zavřít",
   "market.daily": "Hledat aktualizace rozšíření jednou denně",
-  "market.daily.hint": "Jen když je tržiště zapnuté, a nikdy při spuštění. Každý požadavek je v Soukromí › Odesláno.",
+  "market.daily.hint":
+    "Jen když je tržiště zapnuté, a nikdy při spuštění. Každý požadavek je v Soukromí › Požadavky na internet.",
   "market.all.dialog": {
     one: "Aktualizovat {count} rozšíření?",
     few: "Aktualizovat {count} rozšíření?",

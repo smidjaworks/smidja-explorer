@@ -4,17 +4,18 @@ Status: Accepted
 
 ## Context
 
-The design ([design/README.md](../../design/README.md)) has no menu bar and no system title bar: one row of the app's own at the top of the window (board 180), holding the tabs: folders and the tool screens (Queue, Settings, Review, Tags, Duplicates, Look-alikes, Models, History, the file log and the others).
+The design ([design/README.md](../../design/README.md)) has no menu bar and no system title bar: one row of the app's own at the top of the window (board 180), holding the tabs: folders and the tool screens (Queue, Settings, Review, Tags, Duplicates, Look-alikes, History, the file log and the others).
 
 ## Decision
 
 ### A tab is a view, and views are UI state
 
-| Kind of tab      | Holds                                                                                                                |
-|------------------|----------------------------------------------------------------------------------------------------------------------|
-| Folder           | Its own back and forward history, current folder, folder or expanded view, sort, filter, scroll position, selection  |
-| Search           | A query and its results; otherwise like a folder tab                                                                 |
-| Tool             | One tool screen (Clusters is titled "Groups"). At most one tab per tool: opening Settings again goes to the open one |
+| Kind of tab  | Holds                                                                                                               |
+|--------------|---------------------------------------------------------------------------------------------------------------------|
+| Folder       | Its own back and forward history, current folder, folder or expanded view, sort, filter, scroll position, selection |
+| Find similar | What is searched with (files, a palette, a face, a picture from outside the library) and what was found             |
+| Tool         | One tool screen. At most one tab per tool: opening Settings again goes to the open one                              |
+| Extension    | One tab of an extension's ([0072](0072-extensions-hooks-and-blocks.md))                                             |
 
 The viewer is not a tab; it opens over its tab and returns to it. Opening a tab closes the viewer.
 
@@ -53,12 +54,12 @@ What belongs to one tab (the toolbar, Settings, Help, the search) stays in the t
 
 Wails reads the CSS property `--wails-non-client-region` and answers Windows' hit test from it:
 
-| Part                                                 | Mark                            | Windows sees                                               |
-|------------------------------------------------------|---------------------------------|------------------------------------------------------------|
-| The empty part after the tabs and "+"                | `caption`                       | The title bar: drag, double-click to maximise, system menu |
-| The empty part of the items' area                    | `caption`                       | The same                                                   |
-| Minimise, maximise, close                            | `minimize`, `maximize`, `close` | Its own buttons, so maximise shows the snap layouts        |
-| The mark, the tabs, the pills, Tools                 | none                            | The page: the mark keeps its tooltip                       |
+| Part                                  | Mark                            | Windows sees                                               |
+|---------------------------------------|---------------------------------|------------------------------------------------------------|
+| The empty part after the tabs and "+" | `caption`                       | The title bar: drag, double-click to maximise, system menu |
+| The empty part of the items' area     | `caption`                       | The same                                                   |
+| Minimise, maximise, close             | `minimize`, `maximize`, `close` | Its own buttons, so maximise shows the snap layouts        |
+| The mark, the tabs, the pills, Tools  | none                            | The page: the mark keeps its tooltip                       |
 
 The mark is inherited, so it never goes on a box that holds something to click: the items' area has an empty part of its own that carries it.
 

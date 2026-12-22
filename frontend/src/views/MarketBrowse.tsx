@@ -46,7 +46,7 @@ export function MarketBrowse(): JSX.Element | null {
   );
 }
 
-/** Board 206, 1: what reaching the marketplace means, the switch, Sources and Privacy › Sent. */
+/** Board 206, 1: what reaching the marketplace means, the switch, Sources and Privacy. */
 function ReachIntro(): JSX.Element {
   const facts = (["when", "what", "never", "where"] as const).map((k) => ({
     label: t(`market.intro.${k}`),

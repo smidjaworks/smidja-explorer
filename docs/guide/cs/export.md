@@ -6,7 +6,7 @@ lead: Uložte své štítky, poznámky, popisy, kolekce, zobrazení a připnutí
 version: 0.1.0
 minutes: 4
 screens: [board 43]
-translatedFrom: 4f20cc88b66bdad9864f6bf323de49278ea1750ec878aac4fdd75cc1f8b57d88
+translatedFrom: 868ae3f0e1cdc582bad20492825fd154801e7e6ef940879343c46ac2929fa546
 ---
 
 # Export a import
@@ -20,9 +20,9 @@ Práce, kterou jste do knihovny vložili, je uložená v datové složce: štít
 3. Zkontrolujte, co v exportu bude, a zvolte, kam soubor uložit a jak ho pojmenovat.
 4. Stiskněte **Exportovat**.
 
-Dialog uvádí, co export **Obsahuje**: potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, popisy, které jste sami napsali, otočení, kolekce a oblíbené, uložená zobrazení, připnutí, popisky dávek, zdroje a vaše odpovědi u duplikátů a podobných obrázků. **Neobsahuje** návrhy, náhledy a výsledky modelů včetně popisů, které napsal model, protože je aplikace umí z obrázků vytvořit znovu. Vaše nastavení zůstává v tomto počítači. Tři věci v něm zatím také nejsou: co jste řekli o obličejích, obrázky, o kterých jste řekli, že nejsou sekvence, a obrázky, které jste dali štítkům. Kopie knihovny je má všechny.
+Dialog uvádí, co export **Obsahuje**: potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, popisy, které jste sami napsali, otočení, kolekce a oblíbené, uložená zobrazení, připnutí, popisky dávek, zdroje, obrázky, které jste dali štítkům, a vaše odpovědi u duplikátů, podobných obrázků a sekvencí. **Neobsahuje** návrhy, náhledy a výsledky modelů včetně popisů, které napsal model, protože je aplikace umí z obrázků vytvořit znovu. Vaše nastavení zůstává v tomto počítači. Není v něm ani to, co jste řekli o obličejích; kopie knihovny obsahuje i to.
 
-Během zápisu exportu můžete pracovat dál; ukazatel práce ve stavovém řádku ukazuje, jak daleko je. Chcete-li exportovat jen jednu kolekci, klikněte na ni v postranním panelu pravým tlačítkem a zvolte **Exportovat tuto kolekci**.
+Během zápisu exportu můžete pracovat dál; ukazatel práce vedle **Nástroje** ukazuje, jak daleko je. Chcete-li exportovat jen jednu kolekci, klikněte na ni v postranním panelu pravým tlačítkem a zvolte **Exportovat tuto kolekci**.
 
 > **Tip**
 > Čas od času export vytvořte a uchovávejte ho na jiném disku. Stránka nastavení ukazuje, kdy jste ho naposledy vytvořili. Dokud [nezvolíte pro kopie knihovny jinou složku](library-copies.md), je export jediná kopie vaší práce mimo datovou složku.

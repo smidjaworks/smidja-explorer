@@ -5,8 +5,8 @@ chapter: Procházení
 lead: Kopírujte a přesouvejte soubory a složky klávesami nebo přetažením a rozhodněte, co se stane, když už tam soubor stejného názvu je. Přejmenujte soubor, posbírejte soubory z podsložek a přeneste soubory z Průzkumníka.
 version: 0.1.0
 minutes: 5
-screens: [boards 15, 23, 55, 104]
-translatedFrom: 01e3c8028d20608595a6c3475a2187d74dad0734a162d7188bf2596b7c1bd4cb
+screens: [boards 15, 23, 55, 104, 169, 257]
+translatedFrom: 8d348ab6c12a900ce933e0d816893dcd6376c60bf590831a5a9f689d1d0c3844
 ---
 
 # Kopírování, přesouvání a přejmenování
@@ -19,9 +19,11 @@ Aplikace kopíruje, přesouvá a přejmenovává soubory stejně jako Průzkumn�
 2. Stiskněte <kbd>Ctrl</kbd>+<kbd>C</kbd>, chcete-li je kopírovat, nebo <kbd>Ctrl</kbd>+<kbd>X</kbd>, chcete-li je přesunout. Vyjmuté položky zůstanou ztlumené, dokud je nevložíte. Vyjmutí zrušíte klávesou <kbd>Esc</kbd>.
 3. Otevřete cílovou složku a stiskněte <kbd>Ctrl</kbd>+<kbd>V</kbd>. Chcete-li vložit do složky, aniž byste ji otevírali, klikněte na ni pravým tlačítkem a zvolte **Vložit do této složky**.
 
+Nebo na liště dole stiskněte **Kopírovat do…** či **Přesunout do…** a vyberte složku.
+
 Výběr můžete také přetáhnout na složku mezi soubory nebo v postranním panelu. Přetažení soubory přesouvá; chcete-li je kopírovat, podržte <kbd>Ctrl</kbd>. Popisek u ukazatele vám řekne, co se stane a kam.
 
-Během kopírování nebo přesouvání ukazuje okno, jak daleko práce je. **Zastavit** ji zastaví a ponechá, co už je zkopírováno nebo přesunuto. **Skrýt** okno schová do malého ukazatele dole a tlačítko **Zobrazit** na něm okno vrátí. Pokud některé soubory zkopírovat nebo přesunout nešlo, aplikace je vypíše i s důvodem a nabídne **Zobrazit je**, **Zkusit tyto znovu** nebo **Kopírovat seznam**.
+Během kopírování nebo přesouvání ukazuje okno, jak daleko práce je. **Zastavit** ji zastaví a ponechá, co už je zkopírováno nebo přesunuto. **Skrýt** okno schová do malého ukazatele nahoře vedle **Nástroje** a tlačítko **Zobrazit** na něm okno vrátí. Pokud některé soubory zkopírovat nebo přesunout nešlo, aplikace je vypíše i s důvodem a nabídne **Zobrazit je**, **Zkusit tyto znovu** nebo **Kopírovat seznam**.
 
 > **Note**
 > Vyjmout, kopírovat a vložit používají schránku Windows stejně jako Průzkumník. Co tady zkopírujete nebo vyjmete, vložíte v Průzkumníkovi, a co zkopírujete nebo vyjmete v Průzkumníkovi, vložíte tady klávesami <kbd>Ctrl</kbd>+<kbd>V</kbd>. Oznámení řekne, kolik položek se zkopírovalo. Když ve schránce žádné soubory nejsou, <kbd>Ctrl</kbd>+<kbd>V</kbd> hledá podle obrázku ve schránce, nebo oznámí, že není co vložit. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> zkopíruje cesty vybraných položek jako text.

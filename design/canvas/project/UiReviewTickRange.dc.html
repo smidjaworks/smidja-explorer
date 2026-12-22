@@ -26,7 +26,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Review" style="display: block"></x-import>
 <span style="color: var(--mute)">Tags suggested for 612 files in the library folders</span>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Check again 6" default-value="Not sure 212" aria-label="What to review" style="margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{segOpts1}}" default-value="Not sure 212" aria-label="What to review" style="margin-left: auto"></x-import>
 </div>
 
 <div style="flex: 1; display: flex; gap: 8px; min-height: 0">
@@ -95,6 +95,7 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
 class Component extends DCLogic {
 renderVals() {
+const segOpts1 = ['Suggested 1,406', 'Not sure 212', 'Conflicts 3', 'New names 380', 'Check again 6'];
 const groupCols = [{ key: 'tag', label: 'Tag', width: 'minmax(0, 1fr)' }, { key: 'files', label: 'Files', width: '56px', align: 'end', mono: true }];
 const groups = [
   { key: 'plate', cells: ['plate armor', '24'] },
@@ -167,7 +168,7 @@ const decide = [
   { n: 'D6', text: 'The run follows the grid\'s order, across the end of a row, not a rectangle?', rec: 'yes, as the browse grid and Explorer stretch a selection.' },
   { n: 'D7', text: 'Images for a tag (board 27, built today: Shift adds the run) follows D1 too, so a run unpicks when its anchor was unpicked?', rec: 'yes: one rule for every list with ticks or picks that start some on; nothing starts picked there, so today\'s use does not change.' },
 ];
-return { yes: true, mixed: 'mixed', groupCols, groups, tiles, keys, steps, cmpCols, cmpRows, rules, decide };
+return { segOpts1, yes: true, mixed: 'mixed', groupCols, groups, tiles, keys, steps, cmpCols, cmpRows, rules, decide };
 }
 }
 </script>

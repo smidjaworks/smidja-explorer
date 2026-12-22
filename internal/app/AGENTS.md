@@ -4,11 +4,13 @@ The services registered with Wails, the background jobs and the features (ADR 00
 
 ## How it is cut
 
+Drawn in [packages.svg](../../docs/diagrams/packages.svg).
+
 - **The assembly**, `internal/app` itself: `Core`, the services that stay here (`LibraryService` for good, `WorkService`, `SettingsService`, ...), and the wiring of each feature in `<feature>use.go` (`browseuse.go`, `thumbworkuse.go`, `undouse.go`, ...). `forwards.go` keeps the leaves' names as this package calls them until a file moves to its feature; the tests' are `forwards_test.go`.
 - **The leaves**, which import nothing of `internal/app` (depguard `app-leaves`): `event` (how an event reaches the UI), `setting` (one stored setting, typed), `apierr` (the UI's errors; a refusal of one feature is declared in that feature).
 - **Below the features** (depguard `app-job`): `job` (`Job`, the loops, the one `JobRunner` and its plan, the Queue's board, the work log), `scans` (walks and watches), `counts` (the held counts).
 - **`base`**: what every feature is given (depguard `app-base`): the stores and the machine, the events, the jobs, and what more than three features use. It names no feature's type; what it needs of one is handed as a func.
-- **`feature/<name>`**, one package each (depguard `app-features`): `browse`, `datafolder`, `duplicates`, `exchanges`, `extensionmarket` (the marketplace's sources, over the registry `extensions`), `extensions`, `filegrouping`, `folderimport`, `governor`, `guidetab` (the user guide in its tab, with no base), `layouts`, `lookalikes`, `metafiles`, `modelmanager` (the one without the base), `origins`, `outside`, `palettes`, `sequencing`, `thumbwork`, `undo`, `updates`, `window`.
+- **`feature/<name>`**, one package each (depguard `app-features`): `browse`, `datafolder`, `duplicates`, `exchanges`, `extensionmarket` (the marketplace's sources, over the registry `extensions`), `extensions`, `filegrouping`, `folderimport`, `governor`, `guidetab` (the user guide in its tab), `layouts`, `lookalikes`, `metafiles`, `modelmanager`, `origins`, `outside`, `palettes`, `sequencing`, `thumbwork`, `undo`, `updates`, `window`. Four need no base and do not import it: `governor`, `guidetab`, `layouts` and `modelmanager`.
 - **`apptest`**: what the tests share (depguard `test-support`). A test inside `job`, `scans`, `counts`, the leaves or the base cannot import it, as depguard holds them below it (`app-job`, `app-leaves`, `app-base`): it takes `internal/testkit`, the helpers every package's tests share, which `apptest` names too.
 
 ## Rules

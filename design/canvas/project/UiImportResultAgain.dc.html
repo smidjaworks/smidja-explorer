@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2140px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
 
 <!-- 1 History: the import's step, with Show the result -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -69,7 +69,7 @@ body{margin:0}
 </div>
 <div style="display: flex; align-items: center; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" aria-label="Previous"></x-import>
-<div style="flex: 1; min-width: 0; display: flex; justify-content: center"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="var(--thumb-warm)" medium="Art" style="display: block; width: 62%"></x-import></div>
+<div style="flex: 1; min-width: 0; display: flex; justify-content: center"><div style="display: block; width: 62%"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="var(--thumb-warm)" medium="Art" style="display: block"></x-import></div></div>
 <x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" aria-label="Next"></x-import>
 </div>
 </div>
@@ -121,7 +121,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2140}}'>
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
