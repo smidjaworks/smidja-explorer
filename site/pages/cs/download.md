@@ -17,6 +17,8 @@ Disk: Asi 20 MB na 1 000 obrázků pro náhledy a knihovnu a k tomu asi 9 GB pro
 Jazyky: Čeština a angličtina.
 ```
 
+Nejste si jistí svým počítačem? Malý skript vypíše, co na něm poběží a co ne, ještě než cokoli nainstalujete: [Zjistěte, co na vašem počítači poběží](installing.md#zjistete-co-na-vasem-pocitaci-pobezi).
+
 Nemáte Windows 11? [Na čem běží](features.md#systems) říká, jak je to s Windows 10, Linuxem a macOS.
 
 ## Co je nového {#release-notes}

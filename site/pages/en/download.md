@@ -17,6 +17,8 @@ Disk: About 20 MB per 1,000 pictures for thumbnails and the library, plus about 
 Languages: English and Czech.
 ```
 
+Not sure about your computer? A small script lists what will work on it and what won't, before you install anything: [See what will work on your computer](installing.md#see-what-will-work-on-your-computer).
+
 Not on Windows 11? [Where it runs](features.md#systems) says how it stands with Windows 10, Linux and macOS.
 
 ## Release notes {#release-notes}
