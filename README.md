@@ -103,6 +103,12 @@ wails3 build                 # worker, bindings, UI and app into bin/
 .\bin\smidja-explorer.exe
 ```
 
+To see first which features your computer can run, use [scripts/check-system.ps1](scripts/check-system.ps1). It prints a table of the features and what each one lacks; it changes and sends nothing:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\check-system.ps1
+```
+
 On first start, add a library folder and the app indexes it in the background. The features that suggest tags, describe pictures and find faces need an NVIDIA graphics card (CUDA); you choose which models to download, after reading each licence, on the Models page. To learn the app, press **F1** or read the [user guide](https://smidjaworks.github.io/smidja-explorer/guide/).
 
 ## For developers
