@@ -15,7 +15,7 @@ import (
 )
 
 // smidja restore (board 122): the copies of library.db, and the restore at the
-// next start, as Settings › Data and thumbnails writes it. With the app
+// next start, as Settings › Backup and transfer writes it. With the app
 // running it asks the app, which shows the restore at once; otherwise it
 // reads and writes the data folder itself and never starts the app, so it
 // serves a library the app cannot open.

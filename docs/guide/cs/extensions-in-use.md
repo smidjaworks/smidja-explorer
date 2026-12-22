@@ -6,7 +6,7 @@ lead: Spusťte příkaz rozšíření, s kontrolou mrtvých odkazů jako příkl
 version: 0.1.0
 minutes: 5
 screens: [boards 189, 191, 193, 195, 210, 226]
-translatedFrom: 7e467f9d1ca108eb87033733cd78342123f7e2729d9567bd1133b9581f1d0af0
+translatedFrom: fa8427c41239dad254c1c79fc73ba80cca7db930a5d869b0c97aa8ac85d52b50
 ---
 
 # Používání rozšíření
@@ -15,10 +15,7 @@ Když je rozšíření přidané a zapnuté, jeho příkazy najdete ve svých na
 
 ## Zkontrolujte odkazy ve složce
 
-> **Note**
-> Kontrola mrtvých odkazů zatím nevyšla. Tato část popisuje, jak bude fungovat; příkazy ostatních rozšíření, která přidáte, najdete ve svých nabídkách na stejném místě.
-
-Kontrola mrtvých odkazů projde adresy, odkud jsou vaše obrázky uložené, a u každého webu se zeptá, jestli stránka pořád existuje. Žádá o údaje o souborech a jejich zdroje, o přidávání štítků a o příkaz. Běží v Dockeru, takže nejdřív spusťte Docker Desktop.
+Kontrola mrtvých odkazů projde adresy, odkud jsou vaše obrázky uložené, a u každého webu se zeptá, jestli stránka pořád existuje. Žádá o údaje o souborech a jejich zdroje, o přidávání štítků a o příkaz. Běží v Dockeru, takže nejdřív spusťte Docker Desktop. Najdete ji v části **Objevovat**; viz [Přidání rozšíření](extensions.md).
 
 1. Klikněte pravým tlačítkem na složku, nebo vyberte několik obrázků a klikněte pravým tlačítkem na jeden z nich.
 2. Zvolte **Rozšíření**, pak Kontrola mrtvých odkazů a pak Zkontrolovat odkazy.

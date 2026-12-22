@@ -49,8 +49,8 @@ type LibraryCopy struct {
 	Bytes  int64  `json:"bytes"`
 }
 
-// LibraryCopies is the copies of library.db as Settings › Data and
-// thumbnails shows them, and the payload of library.copies.
+// LibraryCopies is the copies of library.db as Settings › Backup
+// and transfer shows them, and the payload of library.copies.
 type LibraryCopies struct {
 	Rev
 	Every string `json:"every"`

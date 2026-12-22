@@ -1,6 +1,6 @@
 # 0058: The release: an installer, updates from GitHub Releases, a second language
 
-Status: Accepted in principle (the owner's choices of 2026-12-01 and 2026-12-04; the screens are drawn on boards 119 to 122). The installer and uninstall, board 121, are agreed (every recommendation, D1 to D14, the owner 2026-12-04) and decided below; so are the updates, board 120 (D1 to D15, the owner 2026-12-04).
+Status: Accepted (the owner's choices of 2026-12-01 and 2026-12-04; the screens are drawn on boards 119 to 122). The installer and uninstall, board 121, are agreed (every recommendation, D1 to D14, the owner 2026-12-04) and decided below; so are the updates, board 120 (D1 to D15, the owner 2026-12-04).
 
 ## Context
 

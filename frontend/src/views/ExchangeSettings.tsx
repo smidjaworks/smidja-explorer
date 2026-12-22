@@ -1,4 +1,4 @@
-// Settings › Data: the export and the import (design board 43, panel 1).
+// Settings › Backup and transfer: the export and the import (design board 43, panel 1).
 // The only markup written here is layout.
 
 import type { JSX } from "preact";

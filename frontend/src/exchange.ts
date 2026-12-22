@@ -80,7 +80,7 @@ export const shown = signal(false);
 /** The last export of the library, for the settings. */
 export const last = signal<api.LastExport | null>(null);
 
-/** Whether the last import left files not found, kept so their list can be opened again from Settings › Data. */
+/** Whether the last import left files not found, kept so their list can be opened again from Settings › Backup and transfer. */
 export const notFoundKept = signal(false);
 
 /** How many files the list of those not found shows; Save the list writes them all. */

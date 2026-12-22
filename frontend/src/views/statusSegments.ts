@@ -29,7 +29,7 @@ export interface Segment {
   detail?: string;
   title?: string;
   section: Section;
-  /** Opens something other than the Queue: the restore that waits opens Settings › Data and thumbnails, an update its dialog. */
+  /** Opens something other than the Queue: the restore that waits opens Settings › Backup and transfer, an update its dialog. */
   open?: () => void;
 }
 
@@ -253,7 +253,7 @@ export function updateSegment(): Segment | null {
   return { ...base, label: t("updates.bar.found", { version: found.version }), open: () => updates.open("found") };
 }
 
-/** A restore that waits for the next start (board 122, D10): it opens Settings › Data and thumbnails, where it can be cancelled. */
+/** A restore that waits for the next start (board 122, D10): it opens Settings › Backup and transfer, where it can be cancelled. */
 export function restoreSegment(): Segment | null {
   const waiting = copies.pending();
   if (!waiting) return null;

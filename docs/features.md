@@ -14,12 +14,11 @@ Decided, no date.
 
 | Feature | What it does |
 | --- | --- |
-| Video and more animated formats | Video, APNG, animated AVIF and JPEG XL |
+| More animated formats | APNG, animated AVIF and JPEG XL |
 | Find similar by descriptions too | Pictures alike in what they show, not only in how they look |
 | Search by place, a map of the library | For photos whose files say where they were taken |
 | A signed installer | No SmartScreen warning when you install |
 | Linux | Later; Windows comes first |
-| The dead-link checker | The first example: finds pictures whose page has gone and tags them |
 
 ## Getting started
 
@@ -40,9 +39,10 @@ Decided, no date.
 | [The viewer](guide/en/viewer.md) | Zoom, turn, full screen, the picture's facts and palette beside it | In 0.1.0 | Works |
 | [Where a photo was taken](guide/en/viewer.md) | Shown in the viewer when the file says so | In 0.1.0 | Works |
 | [Animated pictures in the grid](guide/en/settings.md) | They play where you browse, or stay still if you choose | In 0.1.0 | Works |
-| [Photoshop, Clip Studio Paint, PureRef and camera raw](guide/en/viewer.md) | Their previews, without opening the program; some kinds of file not checked yet | Experimental | Works |
+| [Videos](guide/en/viewer.md) | Thumbnails, a short preview under the pointer, and playing in the viewer, with subtitles | In 0.1.0 | Works |
+| [Photoshop, Clip Studio Paint, Krita, PureRef and camera raw](guide/en/viewer.md) | Their previews, without opening the program; some kinds of file not checked yet | Experimental | Works |
 | [Compare picked pictures side by side](guide/en/browsing.md) | Two to four, zoomed and moved together, with their facts | In 0.1.0 | Works |
-| Video and more animated formats | Video, APNG, animated AVIF and JPEG XL | Planned | — |
+| More animated formats | APNG, animated AVIF and JPEG XL | Planned | — |
 
 ## Tags and review
 
@@ -133,14 +133,14 @@ Decided, no date.
 | Feature | What it does | Status | Without an NVIDIA card |
 | --- | --- | --- | --- |
 | [Adding from a file, a folder or an address](guide/en/extensions.md) | You see what each one asks for before it can run | In 0.1.0 | Works |
-| [Discover and updates, from sources you trust](guide/en/extensions.md) | Signed lists of extensions to install from; the built-in ones aren't open yet | Experimental | Works |
+| [Discover and updates, from sources you trust](guide/en/extensions.md) | Signed lists of extensions to install from; the smidja marketplace isn't open yet | Experimental | Works |
 | [Pictures for formats the app can't read](guide/en/writing-extensions.md) | An extension draws them, and they show in the grid like any other | Experimental | Works |
 | [Your own tools, called by the app](guide/en/extensions-in-use.md) | At the moments they're made for, such as a command you pick | In 0.1.0 | Works |
 | [Permissions you grant, and a record of what was sent](guide/en/extensions.md) | It's given only what you tick, and each picture shows what an extension got of it | In 0.1.0 | Works |
 | [Docker, Node, Python or its own program](guide/en/extensions.md) | The app checks what it runs on and starts it; it never installs anything | In 0.1.0 | Works |
 | [Panels and commands drawn by the app](guide/en/extensions-in-use.md) | Its lists, tables and buttons look and behave like the rest of the app | In 0.1.0 | Works |
 | [smidja extension check, for authors](guide/en/writing-extensions.md) | Checks an extension the way the app does, without the app | In 0.1.0 | Works |
-| The dead-link checker | The first example: finds pictures whose page has gone and tags them | Planned | — |
+| [The dead-link checker](guide/en/extensions-in-use.md) | The first example: finds pictures whose page has gone and tags them | Experimental | Works |
 
 ## Where it runs
 

@@ -1,5 +1,4 @@
-// "Copies of the library" in Settings › Data and thumbnails, after Clean
-// up thumbnails (board 122): how often and how many, the folder they
+// "Copies of the library" in Settings › Backup and transfer (board 122): how often and how many, the folder they
 // go to, the last copy, Make a
 // copy now and Restore a copy…, the restore dialog, and the banner of a
 // restore that waits for the next start. The only markup written here is

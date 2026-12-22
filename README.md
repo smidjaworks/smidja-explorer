@@ -84,7 +84,7 @@ Every feature, what is still experimental, what is planned and where the app run
 
 ## Get started
 
-There is no installer yet, so the app is built from source. You need:
+There is no release to download yet, so the app is built from source. You need:
 
 | Tool         | Version        | Notes                                                       |
 | ------------ | -------------- | ----------------------------------------------------------- |
@@ -144,7 +144,7 @@ Each decision has a record with its reasons in [docs/adr](docs/adr/README.md); w
 | The models and the GPU pack                                                                                                                 | `models\` beside the app, unless changed in Settings                                   |
 | Your pictures                                                                                                                               | Where they already are                                                                 |
 
-Settings › Data and thumbnails moves the data folder; `data-folder.json` in the default folder then says where it is. `REFLIB_DATA` replaces the default folder. Deleting the data folder removes everything the app knows; your files are untouched.
+Settings › Storage moves the data folder; `data-folder.json` in the default folder then says where it is. `REFLIB_DATA` replaces the default folder. Deleting the data folder removes everything the app knows; your files are untouched.
 
 </details>
 
