@@ -165,6 +165,10 @@ Settings › Storage moves the data folder; `data-folder.json` in the default fo
 
 </details>
 
+## Security
+
+How to report a vulnerability, and what counts as one: [SECURITY.md](SECURITY.md).
+
 ## Licence
 
 [MIT](LICENSE). The components it is built from keep their own licences: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
