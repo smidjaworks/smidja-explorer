@@ -77,9 +77,10 @@ So four moments stay. The memory is for four inputs open at once; a moment at a 
 - `THIRD-PARTY-NOTICES.md`, `docs/build.md`, `docs/models.md`, the guide and the site's privacy page. The pin's age is in the release steps ([ADR 0058](../adr/0058-release-installer-updates-and-languages.md)): a month's last build is kept for two years.
 - The patent question was read and the download stays (0082 §1).
 
+The owner's sample videos are private and stay on their computer (the owner, 2026-12-16): nothing made from them is committed, uploaded or shown to an assistant, nor are their names or details; only anonymous numbers are noted. Screens are checked on generated videos, and the owner looks at the real ones.
+
 ## Open
 
 - **A newer pin for those who have the old one.** The row shows the installed download; a new version of the app with a newer pin replaces it only after Remove and Download. An Update on the row needs a frame on board 255, when the pin first moves.
-- **The owner's sample videos are private and stay on their computer** (the owner, 2026-12-16): nothing made from them is committed, uploaded or shown to an assistant, nor are their names or details; only anonymous numbers are noted. Screens are checked on generated videos, and the owner looks at the real ones.
 - The time limit: 30 seconds, as every thumbnail. A disk that has to spin up may pass it; the job is then tried again later.
 - Other systems: `StartInJob` is not written for them, so videos keep plain tiles there.

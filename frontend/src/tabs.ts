@@ -482,7 +482,7 @@ export function findImagesFor(tag: number): void {
 /** Closes the tab of the images for a tag. */
 export const closeTagMatch = (): void => leaveTool("tagmatch");
 
-/** Shows the history of undo in its own tab (board 42): from "Show history" in the menus, a toast, and Settings › Data. */
+/** Shows the history of undo in its own tab (board 42): from "Show history" in the menus, a toast, and Settings › Backup and transfer. */
 export const openHistory = (): void => openTool("history");
 
 /** Closes the history's tab. */

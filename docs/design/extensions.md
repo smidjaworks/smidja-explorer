@@ -428,7 +428,7 @@ While an action waits, its control shows the system's busy state; the rest of th
 
 ## 10. Image, chart and canvas
 
-Three levels of custom visuals, safest first. The frame around each (its title, the loading, the error) is the app's. All three are built (stages 5 and 6 of [the plan](extensions-implementation.md#stage-5-pictures)); the canvas is not yet run in the app with the samples (M5, [Open](extensions-implementation.md#open)).
+Three levels of custom visuals, safest first. The frame around each (its title, the loading, the error) is the app's. All three are built (stages 5 and 6 of [the plan](extensions-implementation.md#stage-5-pictures)); the canvas's samples are not yet looked at in the built app (M5, [Open](extensions-implementation.md#open)).
 
 ### 10.1 `image`
 
@@ -588,7 +588,7 @@ Drawn and agreed in Claude Design before the code (2026-12-09). The design syste
 | Sources and merge | `derive_test`: extension claims settle a site; `SaveSourceRead` keeps them; the cap; an older version still counts |
 | Stores | `libtest` on SQLite and in memory; `changes.go` |
 | Frontend | Vitest: each block (keyboard, labels), the form's checks, the action round trip, the canvas bridge (source checked, unknown messages ignored) |
-| Conformance for authors | `smidja extension check <folder>|<address>` (`extension.check`, `smidja` only): a folder's manifest through the checks, an address through `internal/extensions/conform` (the handshake, each hook point the manifest names with generated data, a bad request, an unknown hook point, the key, a retry, events, views against the schema) |
+| Conformance for authors | `smidja extension check <folder>|<address>` (`extension.check`, `smidja` only): a folder's manifest through the checks, an address through `internal/extensions/conform` (the handshake, each hook point the manifest names with generated data, a bad request, an unknown hook point, the key, a retry, events, and each view by the app's own check of a view) |
 | Live checks | In Windows Sandbox on generated folders ([build.md](../build.md#live-checks-in-a-sandbox)): `m1` the dead-link checker against `cmd/fakesites`; `m2` commands and events; `m3` the places, Find source and the dialog's round trip; `frame` the canvas kept closed; `market` the marketplace's sources; `drawn` `file.preview` |
 
 ## 18. Examples
@@ -664,7 +664,7 @@ Better built into the app than as extensions: reading AI images' embedded parame
 
 ## 20. Phases and sizes
 
-The phases first planned here were replaced by the stages and milestones of [extensions-implementation.md](extensions-implementation.md), which notes what was built where it differs from this design, and what is left: stages 0 to 6 (the foundations, the feature, commands and events, blocks and places, pictures, the canvas), stage 10 (the marketplace) and `file.preview` of profile 2 are built; the kits, `uv` and the rest of profile 2 (stages 7 to 9) are not started.
+The stages and milestones are in [extensions-implementation.md](extensions-implementation.md), which notes what was built where it differs from this design, and what is left: stages 0 to 6 (the foundations, the feature, commands and events, blocks and places, pictures, the canvas), stage 10 (the marketplace) and `file.preview` of profile 2 are built; the kits, `uv` and the rest of profile 2 (stages 7 to 9) are not started.
 
 ## 21. Decisions left to the owner
 

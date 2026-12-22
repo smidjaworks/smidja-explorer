@@ -223,7 +223,7 @@ func CopyDataFolder(ctx context.Context, from, to string, progress func(api.Move
 }
 
 // copyKinds are the library's copies a move carries with the databases:
-// those Settings › Library copies lists and a restore can choose.
+// those Settings › Backup and transfer lists and a restore can choose.
 var copyKinds = []datafiles.Kind{datafiles.UpdateCopy, datafiles.Scheduled, datafiles.BeforeRestore}
 
 // movedFiles are the files a move copies: the databases with their

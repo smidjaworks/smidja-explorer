@@ -14,10 +14,7 @@ Once an extension is added and on, its commands are in your menus and its work s
 
 ## Check a folder's links
 
-> **Note**
-> The dead-link checker isn't out yet. This section says how it will work; the commands of any other extension you add are in the same place in your menus.
-
-The dead-link checker looks at the addresses your pictures were saved from and asks each site whether the page is still there. It asks for the files' facts and sources, to add tags, and for a command. It runs in Docker, so start Docker Desktop first.
+The dead-link checker looks at the addresses your pictures were saved from and asks each site whether the page is still there. It asks for the files' facts and sources, to add tags, and for a command. It runs in Docker, so start Docker Desktop first. You'll find it in **Discover**; see [Adding an extension](extensions.md).
 
 1. Right-click a folder, or select some pictures and right-click one of them.
 2. Choose **Extensions**, then Dead link checker, then Check links.

@@ -1,5 +1,5 @@
-// The copies of the library and the restore of one, as Settings › Data and
-// thumbnails, the status bar and the Queue show them (board 122). Go makes
+// The copies of the library and the restore of one, as Settings › Backup
+// and transfer, the status bar and the Queue show them (board 122). Go makes
 // the copies on its schedule and says when one starts and ends; a restore
 // is only written for the next start, where the start-up window does it.
 

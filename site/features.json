@@ -130,16 +130,23 @@
           }
         },
         {
+          "status": "now",
+          "card": "works",
+          "article": "viewer",
+          "en": { "name": "Videos", "what": "Thumbnails, a short preview under the pointer, and playing in the viewer, with subtitles" },
+          "cs": { "name": "Videa", "what": "Náhledy, krátká ukázka pod ukazatelem a přehrávání v prohlížeči, i s titulky" }
+        },
+        {
           "status": "trying",
           "card": "works",
           "article": "viewer",
           "plan": "Real sample files",
           "en": {
-            "name": "Photoshop, Clip Studio Paint, PureRef and camera raw",
+            "name": "Photoshop, Clip Studio Paint, Krita, PureRef and camera raw",
             "what": "Their previews, without opening the program; some kinds of file not checked yet"
           },
           "cs": {
-            "name": "Photoshop, Clip Studio Paint, PureRef a raw z fotoaparátu",
+            "name": "Photoshop, Clip Studio Paint, Krita, PureRef a raw z fotoaparátu",
             "what": "Jejich náhledy bez otevírání programu; některé druhy souborů zatím nejsou ověřené"
           }
         },
@@ -153,8 +160,8 @@
         {
           "status": "planned",
           "plan": "APNG, animated AVIF and JPEG XL",
-          "en": { "name": "Video and more animated formats", "what": "Video, APNG, animated AVIF and JPEG XL" },
-          "cs": { "name": "Video a další animované formáty", "what": "Video, APNG, animovaný AVIF a JPEG XL" }
+          "en": { "name": "More animated formats", "what": "APNG, animated AVIF and JPEG XL" },
+          "cs": { "name": "Další animované formáty", "what": "APNG, animovaný AVIF a JPEG XL" }
         }
       ]
     },
@@ -582,11 +589,11 @@
           "plan": "The marketplace's key, when the smidja marketplace is hosted",
           "en": {
             "name": "Discover and updates, from sources you trust",
-            "what": "Signed lists of extensions to install from; the built-in ones aren't open yet"
+            "what": "Signed lists of extensions to install from; the smidja marketplace isn't open yet"
           },
           "cs": {
             "name": "Objevování a aktualizace ze zdrojů, kterým důvěřujete",
-            "what": "Podepsané seznamy rozšíření k instalaci; vestavěné zatím nejsou otevřené"
+            "what": "Podepsané seznamy rozšíření k instalaci; tržiště smidja zatím není otevřené"
           }
         },
         {
@@ -668,8 +675,9 @@
           }
         },
         {
-          "status": "planned",
-          "plan": "The dead-link checker published",
+          "status": "trying",
+          "card": "works",
+          "article": "extensions-in-use",
           "en": {
             "name": "The dead-link checker",
             "what": "The first example: finds pictures whose page has gone and tags them"

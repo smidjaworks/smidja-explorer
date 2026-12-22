@@ -178,15 +178,10 @@ func TestEveryUseCasePassesTheChecks(t *testing.T) {
 }
 
 // TestTheExampleManifestPassesTheChecks holds the profile's example to the
-// checks. known are its findings to fix in smidja-extensions: a settings
-// place without ui.settings asked.
+// checks, with nothing found.
 func TestTheExampleManifestPassesTheChecks(t *testing.T) {
-	known := []string{"places[1].in: not-asked (ui.settings)"}
-	got := codes(CheckManifest(readTestdata(t, "manifest.json"), nil).Findings)
-	for _, g := range got {
-		if !slices.Contains(known, g) {
-			t.Errorf("finding %s", g)
-		}
+	for _, g := range codes(CheckManifest(readTestdata(t, "manifest.json"), nil).Findings) {
+		t.Errorf("finding %s", g)
 	}
 }
 
