@@ -6,7 +6,7 @@ lead: Co přinesla každá verze aplikace, nejnovější nahoře. Stejné pozná
 version: 0.1.0
 minutes: 2
 screens: [board 120]
-translatedFrom: 00fde20d9e31c2c8153219f7a22d9a92da0b9e7439a9cd1e28c43f741c570522
+translatedFrom: cf64324059852ae1c2c2a0c83c0d2a5d48c8034ca81a0d80f928913ace4af39a
 ---
 
 # Co je nového
@@ -19,7 +19,7 @@ První vydání.
 
 - Procházení libovolné složky; složky knihovny navíc mají náhledy, štítky a hledání. Viz [Složky knihovny a ostatní složky](library-folders.md).
 - Štítky můžete přidávat sami nebo přijímat návrhy modelů, s kontrolou a správcem štítků. Viz [Odpovědi na navržené štítky v Kontrole](review.md).
-- Štítek se může přidávat automaticky, když si je obrazový model tak jistý, jak požadujete, a jedním krokem ho vezmete zpět. Viz [Pořádek ve štítcích](tag-manager.md).
+- Štítek se může přidávat automaticky, když si je obrazový model tak jistý, jak požadujete, a jedním krokem ho vezmete zpět. Fotografie a ilustrace aplikace rozliší i bez vašich příkladů. Viz [Pořádek ve štítcích](tag-manager.md).
 - Každému štítku můžete dát vlastní obrázek, z knihovny nebo ze souboru na disku. Viz [Pořádek ve štítcích](tag-manager.md).
 - Lidé ukazují každý obličej nalezený na vašich fotografiích a seskupují je tak, že pojmenujete celou skupinu najednou. Viz [Pojmenování lidí na vašich fotografiích](faces-view.md).
 - Hledání podle slov, štítků, věty, barvy, velikosti nebo obrázku. Viz [Hledání podle slov a štítků](search.md).

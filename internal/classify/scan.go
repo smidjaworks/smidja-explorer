@@ -88,18 +88,18 @@ func Scan(ctx context.Context, views Views, s Set, watch []c.TagID) (Result, err
 			res.Watched[tag] = map[c.FileID]float32{}
 		}
 	}
-	p, view := make([]float64, len(s.Rules)), make([]float64, len(s.Rules))
+	p, view := newScores(len(s.Rules)), newScores(len(s.Rules))
 	n := 0
 	for file, vecs := range views {
 		if err := looked(ctx, &n); err != nil {
 			return Result{}, err
 		}
 		best(s, vecs, p, view)
-		if hits := s.Hits(p, nil); len(hits) > 0 {
+		if hits := s.hits(p.p, p.least, nil); len(hits) > 0 {
 			res.Hits[file] = hits
 		}
 		for i, tag := range watched {
-			res.Watched[tag][file] = float32(p[i])
+			res.Watched[tag][file] = float32(p.p[i])
 		}
 	}
 	return res, nil
@@ -115,17 +115,24 @@ func looked(ctx context.Context, n *int) error {
 	return ctx.Err()
 }
 
-// best writes into p each rule's best probability over the views; view is
-// room for one view's.
-func best(s Set, vecs [][]float32, p, view []float64) {
+// scores are the rules' probabilities, and the trained ones' lesser.
+type scores struct{ p, least []float64 }
+
+func newScores(n int) scores { return scores{p: make([]float64, n), least: make([]float64, n)} }
+
+// best writes into p each rule's best probability over the views, with the
+// lesser one of that view; view is room for one view's.
+func best(s Set, vecs [][]float32, p, view scores) {
 	for j, v := range vecs {
 		if j == 0 {
-			s.Probabilities(v, p)
+			s.score(v, p.p, p.least)
 			continue
 		}
-		s.Probabilities(v, view)
-		for i := range p {
-			p[i] = max(p[i], view[i])
+		s.score(v, view.p, view.least)
+		for i := range p.p {
+			if view.p[i] > p.p[i] {
+				p.p[i], p.least[i] = view.p[i], view.least[i]
+			}
 		}
 	}
 }
@@ -159,7 +166,7 @@ func sameHits(a, b []Hit) bool {
 	}
 	for _, x := range a {
 		i := slices.IndexFunc(b, func(y Hit) bool { return y.Tag == x.Tag })
-		if i < 0 || b[i].Kind != x.Kind || math.Abs(b[i].P-x.P) >= Moved {
+		if i < 0 || b[i].Kind != x.Kind || math.Abs(b[i].P-x.P) >= Moved || math.Abs(b[i].Least-x.Least) >= Moved {
 			return false
 		}
 	}

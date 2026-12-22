@@ -145,12 +145,14 @@ type LabelScores struct {
 // that does not, and Descs[i] the DescriptionHash of the description the
 // tag was checked against. The match by face's has Boxes[i], the box of
 // the face that gave the score: its corner, width and height as fractions
-// of the picture (ADR 0065 §7).
+// of the picture (ADR 0065 §7). A trained rule's has Least[i], the lesser
+// score of its two ways, which a rule of the owner's may ask of (ADR 0085).
 type TagScores struct {
 	Tags   []TagID      `json:"t"`
 	Scores []uint16     `json:"s"`
 	Descs  []uint32     `json:"d,omitempty"`
 	Boxes  [][4]float64 `json:"b,omitempty"`
+	Least  []uint16     `json:"l,omitempty"`
 }
 
 // Caption is free text about a view, optionally with structured fields the

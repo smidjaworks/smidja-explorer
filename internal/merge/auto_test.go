@@ -26,6 +26,13 @@ func TestARuleTagsByTheClassifiersOwnScore(t *testing.T) {
 	on := func(tag c.TagID, percent int) []c.AutoRule {
 		return []c.AutoRule{{Tag: tag, Percent: percent, On: true}}
 	}
+	twoWays := func(p, least uint16) c.Evidence {
+		return c.Evidence{
+			Producer: c.ProducerClassifier, Model: "phrase:m", Kind: c.EvidenceTagScores,
+			Payload: payload(t, c.TagScores{Tags: []c.TagID{photo}, Scores: []uint16{p}, Least: []uint16{least}}),
+		}
+	}
+	sure := []c.AutoRule{{Tag: photo, Percent: 95, On: true, Sure: true}}
 	answered := func(tag c.TagID, s c.TagState) []c.TagAssignment { return []c.TagAssignment{{Tag: tag, State: s}} }
 	drawn := sidecar(t, "txt", raw("illustration"))
 	cases := []struct {
@@ -38,6 +45,11 @@ func TestARuleTagsByTheClassifiersOwnScore(t *testing.T) {
 		{"below it", c.MergeInput{Evidence: []c.Evidence{scores(photo, 949)}}, on(photo, 95), 0},
 		{"any tag", c.MergeInput{Evidence: []c.Evidence{scores(coat, 910)}}, on(coat, 90), coat},
 		{"a rule that is off", c.MergeInput{Evidence: []c.Evidence{scores(photo, 990)}}, []c.AutoRule{{Tag: photo, Percent: 95}}, 0},
+		{"both ways asked, one says less", c.MergeInput{Evidence: []c.Evidence{twoWays(970, 799)}}, sure, 0},
+		{"both ways asked, both reach it", c.MergeInput{Evidence: []c.Evidence{twoWays(970, 800)}}, sure, photo},
+		{"both ways asked, the blend below", c.MergeInput{Evidence: []c.Evidence{twoWays(940, 900)}}, sure, 0},
+		{"both ways not asked", c.MergeInput{Evidence: []c.Evidence{twoWays(970, 100)}}, on(photo, 95), photo},
+		{"both ways asked of a tag with one", c.MergeInput{Evidence: []c.Evidence{scores(photo, 970)}}, sure, photo},
 		{"another tag's rule", c.MergeInput{Evidence: []c.Evidence{scores(photo, 990)}}, on(coat, 95), 0},
 		{"the owner said no", c.MergeInput{Evidence: []c.Evidence{scores(photo, 990)}, Decided: answered(photo, c.TagRejected)}, on(photo, 95), 0},
 		{"the owner chose another medium", c.MergeInput{Evidence: []c.Evidence{scores(photo, 990)}, Decided: answered(drawing, c.TagConfirmed)}, on(photo, 95), 0},

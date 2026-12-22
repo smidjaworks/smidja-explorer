@@ -259,6 +259,8 @@ type RuleKind string
 const (
 	RulePhrase   RuleKind = "phrase"
 	RuleReady    RuleKind = "ready"
+	RuleTrained  RuleKind = "trained" // taught beforehand, for the media
+	RuleTaught   RuleKind = "taught"  // the same with the owner's examples beside it
 	RuleCentroid RuleKind = "centroid"
 	RuleLinear   RuleKind = "linear"
 )

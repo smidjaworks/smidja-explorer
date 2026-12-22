@@ -34,9 +34,9 @@ The UX review's findings not yet built (its report was a scratch file; each item
 
 ### Tags put on by a rule, and photo or illustration untaught
 
-Built ([0085](adr/0085-scoring-methods-and-tags-put-on-by-a-rule.md), board 262): several phrases a tag, the table of scoring methods, and the owner's rules that put a tag on by a percentage. Open:
+Built ([0085](adr/0085-scoring-methods-and-tags-put-on-by-a-rule.md), boards 262 and 263): several phrases a tag, the table of scoring methods, the owner's rules that put a tag on by a percentage, and the media's trained rule with Balanced or Extra sure. The teaching is in `../smidja-explorer-research`, `medium/`. Open:
 
-1. Ready-made rules for photo and illustration that hold against the other five media: pictures of renders and screenshots, the base model and a calibration measured in the media's softmax ("AI-generated" takes 82 of 100 photos by today's phrases). The work is in `../smidja-explorer-research`, `medium/`.
+1. The trained rule for the base model, and more pictures of the kinds it is weakest on: game screenshots, polished renders, pixel art drawn by people.
 
 ### Recognising a person by face
 

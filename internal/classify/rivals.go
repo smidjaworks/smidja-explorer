@@ -24,11 +24,19 @@ type rivalry struct {
 	others []c.ClassifierRule
 	own    *c.ClassifierRule
 	medium bool
+	// trained is the medium's part of the trained rule, in the phrases'
+	// place (ADR 0085); nil for the phrases.
+	trained *TrainedClass
 }
 
 // newRivalry is the tag's rivalry among the media's phrase rules, its own
-// among them when it has one; nil phrases is a tag that is not a medium.
-func newRivalry(tag c.TagID, phrases []c.ClassifierRule) rivalry {
+// among them when it has one, or by the trained rule; neither is a tag that
+// is not a medium.
+func newRivalry(tag c.TagID, ex Examples) rivalry {
+	if ex.Trained != nil {
+		return rivalry{medium: true, trained: ex.Trained}
+	}
+	phrases := ex.Rivals
 	r := rivalry{medium: phrases != nil}
 	for i, p := range phrases {
 		if p.Tag == tag {
@@ -48,15 +56,25 @@ func (r rivalry) parts(v []float32) (offset, phrase float64) {
 	if !r.medium {
 		return 0, 0
 	}
+	if r.trained != nil {
+		if r.trained.Class < 0 {
+			return 0, 0 // the trained classes make up the whole beside it
+		}
+		p := r.trained.Rule.head.score(v).p[r.trained.Class]
+		return logRest(p) - p, p
+	}
 	if r.own != nil {
 		phrase = linearLogit(*r.own, v)
 	}
 	return logSumExp(r.others, v) - phrase, phrase
 }
 
-// learnsPhrase says whether the rule has a phrase of its own to weigh
+// learnsPhrase says whether the rule has a phrase, or a class of the
+// trained rule, of its own to weigh
 // next to its examples.
-func (r rivalry) learnsPhrase() bool { return r.own != nil }
+func (r rivalry) learnsPhrase() bool {
+	return r.own != nil || r.trained != nil && r.trained.Class >= 0
+}
 
 // sample is an example's score at v as a Platt sample: a confirm (pos) or
 // a rejection, at full weight.
@@ -73,7 +91,7 @@ func (r rivalry) sample(v []float32, score float64, pos bool) sample {
 // fitted weight.
 func (r rivalry) backgroundSample(v []float32, score float64) sample {
 	offset, phrase := r.parts(v)
-	return sample{score: score, weight: BackgroundWeight, offset: offset, phrase: phrase, soft: r.own != nil}
+	return sample{score: score, weight: BackgroundWeight, offset: offset, phrase: phrase, soft: r.learnsPhrase()}
 }
 
 // logSumExp is log Σ e^logit of the rules at v; 0 for none.
@@ -99,6 +117,9 @@ func logSumExp(rules []c.ClassifierRule, v []float32) float64 {
 // the examples', one linear function of the vector, so it is stored and
 // scored as any rule.
 func (r rivalry) fold(rule c.ClassifierRule, phraseWeight float64) c.ClassifierRule {
+	if r.trained != nil && r.trained.Class >= 0 {
+		return taught(rule, phraseWeight, *r.trained)
+	}
 	if r.own == nil {
 		return rule
 	}

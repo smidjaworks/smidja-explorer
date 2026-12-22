@@ -18,6 +18,7 @@ import (
 func RunLocalChannel(t *testing.T, l c.LocalChannel) {
 	run(t, l, suite.Tests[c.LocalChannel]{
 		"DialReachesTheListener":    testDialReachesTheListener,
+		"AClientGoneBeforeAccept":   testAClientGoneBeforeAccept,
 		"DialFindsNoneWhereNoneIs":  testDialFindsNoneWhereNoneIs,
 		"AcceptAfterCloseIsAnError": testAcceptAfterCloseIsAnError,
 	})
@@ -50,6 +51,29 @@ func testDialReachesTheListener(t *testing.T, l c.LocalChannel) {
 		t.Fatal(err)
 	}
 	if text := <-got; text != "hello" {
+		t.Errorf("the listener read %q", text)
+	}
+}
+
+// A client that wrote and left before anyone accepted is still a client: its
+// words are read, not an error that would end who serves the channel.
+func testAClientGoneBeforeAccept(t *testing.T, l c.LocalChannel) {
+	name := channelName()
+	listener, err := l.ListenLocal(name)
+	if !supported(t, err) || err != nil {
+		t.Fatalf("ListenLocal: %v", err)
+	}
+	defer func() { _ = listener.Close() }()
+	conn, err := l.DialLocal(name)
+	if err != nil {
+		t.Fatalf("DialLocal: %v", err)
+	}
+	_, err = io.WriteString(conn, "hello")
+	_ = conn.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text := acceptOne(listener); text != "hello" {
 		t.Errorf("the listener read %q", text)
 	}
 }

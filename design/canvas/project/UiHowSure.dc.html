@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: 2026-12-22: we could add the function, and also a small network, and an option to combine these to be sure -->
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Proposed 2026-12-22, from the measurement in frame 4" style="display: flex">Proposed</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-22: agreed (&quot;looks good for now&quot;) and built (ADR 0085)" style="display: flex">Built</x-import>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Balanced, the start</span>
@@ -57,7 +57,7 @@ body{margin:0}
 </div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The app comes with both scores already taught. You teach nothing, and no other model is downloaded.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Where you gave your own examples or phrases for photo or illustration, yours are used and the choice is not shown.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> From five examples of yours, they are counted beside the two scores and the choice is not shown. Where you describe a medium in your own words, all the media go by their descriptions.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> The percentage shown on a suggestion is the one the rule reads.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Changing the choice does not take off what is already tagged. Taking back a run works as it does today.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> A picture whose file says it was made by AI is still never tagged photo.</span>

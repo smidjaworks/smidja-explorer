@@ -313,6 +313,7 @@ function scoredLong(sc: scoring.Scored): string {
   if (sc.how === "examples")
     return t("tagman.scored.examplesLong", { count: sc.examples, rejected: sc.rule?.negatives ?? 0 });
   if (sc.how === "description") return t("tagman.scored.descriptionLong", { need: sc.needed });
+  if (sc.how === "trained") return t("tagman.scored.trainedLong", { need: sc.needed });
   return t("tagman.scored.noneLong", { have: sc.examples, need: sc.needed });
 }
 

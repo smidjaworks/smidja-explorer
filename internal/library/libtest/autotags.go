@@ -37,10 +37,10 @@ func testAutoRulesAreKeptByTag(t *testing.T, l Store) {
 	}
 	testkit.Must(t, l.PutAutoRule(ctx, c.AutoRule{Tag: tags[1], Percent: 95}))
 	testkit.Same(t, "due for a rule that is off", len(mergeDueFiles(t, l)), 0)
-	testkit.Must(t, l.PutAutoRule(ctx, c.AutoRule{Tag: tags[1], Percent: 90, On: true}))
+	testkit.Must(t, l.PutAutoRule(ctx, c.AutoRule{Tag: tags[1], Percent: 90, On: true, Sure: true}))
 	testkit.Same(t, "due once it is on", mergeDueFiles(t, l), files[1:])
 	testkit.Must(t, l.PutAutoRule(ctx, c.AutoRule{Tag: tags[0], Percent: 99}))
-	testkit.Same(t, "the rules", must(l.AutoRules(ctx))(t), []c.AutoRule{{Tag: tags[0], Percent: 99}, {Tag: tags[1], Percent: 90, On: true}})
+	testkit.Same(t, "the rules", must(l.AutoRules(ctx))(t), []c.AutoRule{{Tag: tags[0], Percent: 99}, {Tag: tags[1], Percent: 90, On: true, Sure: true}})
 	if err := l.PutAutoRule(ctx, c.AutoRule{Tag: 9999, Percent: 90}); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("a rule of an unknown tag: %v", err)
 	}

@@ -123,7 +123,8 @@ func (l *pipeListener) connect(h windows.Handle) error {
 	defer func() { _ = windows.CloseHandle(ev) }()
 	ov := windows.Overlapped{HEvent: ev}
 	switch err := windows.ConnectNamedPipe(h, &ov); {
-	case err == nil, errors.Is(err, windows.ERROR_PIPE_CONNECTED):
+	case err == nil, errors.Is(err, windows.ERROR_PIPE_CONNECTED),
+		errors.Is(err, windows.ERROR_NO_DATA): // it came and left already; what it wrote is there to read
 		return nil
 	case !errors.Is(err, windows.ERROR_IO_PENDING):
 		return err
