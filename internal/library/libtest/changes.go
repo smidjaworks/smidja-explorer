@@ -66,6 +66,8 @@ var writeAreas = map[string]c.Area{
 	"RecordSequenceLabels": 0,
 	// the classifier's rules, which the classifier holds (no count)
 	"PutClassifierRule": aU, "DeleteClassifierRule": aU,
+	// the owner's rules; the tags they put on count
+	"AutoTag": aT | aS, "TakeBackAutoRun": aT | aS, "PutAutoRule": 0, "DeleteAutoRule": 0,
 	// no count changes
 	"AcceptLicence": 0, "AddIdentityChoice": 0, "AddPaths": 0, "AddPin": 0, "AddToCollection": 0,
 	"AnswerCopy": 0, "AnswerDuplicates": 0, "ClearClassifierDue": 0, "Complete": 0,
@@ -98,7 +100,7 @@ var writeAreas = map[string]c.Area{
 // reads are the methods that change nothing stored, and OnChange.
 var reads = []string{
 	"OnChange", "LastMarked",
-	"Aliases", "Assignments", "Batch", "BatchBriefs", "BatchItems", "BatchList", "BatchOf", "BatchPage", "BatchPictures",
+	"Aliases", "Assignments", "AutoRules", "AutoRuns", "Batch", "BatchBriefs", "BatchItems", "BatchList", "BatchOf", "BatchPage", "BatchPictures",
 	"Batches", "CensusCounts", "Characters", "ChildDirs", "ClassifierDue", "ClassifierRules",
 	"CollectionFiles", "Collections", "CollectionsOf", "ConditionScores", "CountAnswered", "CountJobs",
 	"CountMarkers", "CountMediaIn", "CountMergeDue", "CountModelJobs", "CountTagUsesIn", "CountTags", "CountTagsIn", "CountUnhashed",
@@ -435,6 +437,19 @@ var tagWrites = []markedWrite{
 		id := s.file(t, l)
 		s.start()
 		return l.TakeOff(ctx, 0, []c.FileID{id, s.first}, s.tags[0])
+	}},
+	{"AutoTag", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		_, err := l.AutoTag(ctx, t0, []c.TagAssignment{sureOf(id, s.tags[1])})
+		return err
+	}},
+	{"TakeBackAutoRun", func(t *testing.T, l Store, s *marksSeed) error {
+		_, err := l.AutoTag(ctx, t0, []c.TagAssignment{sureOf(s.file(t, l), s.tags[2])})
+		testkit.Must(t, err)
+		s.start()
+		_, err = l.TakeBackAutoRun(ctx, 0, s.tags[2], t0)
+		return err
 	}},
 	{"SettleTags", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)

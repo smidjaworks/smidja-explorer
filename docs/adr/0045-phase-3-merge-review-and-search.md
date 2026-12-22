@@ -40,7 +40,7 @@ The combination, per file and candidate tag:
 
 1. **Per producer**, the strongest of its rows: two sidecars of one download repeat each other, so they count once.
 2. **Per rank**, noisy-OR of its producers, capped: `c_r = min(cap_r, 1 − Π(1 − p_i))`.
-3. **Across ranks**, noisy-OR again, at most 0.99: `c = min(0.99, 1 − Π(1 − c_r))`. Only the owner makes a tag certain.
+3. **Across ranks**, noisy-OR again, at most 0.99: `c = min(0.99, 1 − Π(1 − c_r))`. Only the owner makes a tag certain, by an answer or by a rule of theirs for the tag ([0085](0085-scoring-methods-and-tags-put-on-by-a-rule.md)).
 
 The cap keeps any number of weak producers of one rank under what one strong rank gives: names and origins together never pass 0.85, captions never pass 0.6.
 

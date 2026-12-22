@@ -152,23 +152,30 @@ func byCollection(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 // tagged is an EXISTS test for a tag on the file in one of the wanted states.
 const tagged = `EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.tag_id IN (?) AND a.state IN (?))`
 
+// answered is tagged, passing over the tags a rule put on (Query.OwnersOnly).
+const answered = `EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.tag_id IN (?) AND a.state IN (?) AND ` + notRuleMade + `)`
+
 // byTags: tags the file must have, may have one of, and must not have.
 func byTags(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	states := q.TagStates
 	if len(states) == 0 {
 		states = []c.TagState{c.TagConfirmed}
 	}
+	carries := tagged
+	if q.OwnersOnly {
+		carries = answered
+	}
 	for _, tag := range q.AllTags {
-		sel = sel.Where(tagged, bun.List([]int64{int64(tag)}), bun.List(states))
+		sel = sel.Where(carries, bun.List([]int64{int64(tag)}), bun.List(states))
 	}
 	if len(q.AnyTags) > 0 {
-		sel = sel.Where(tagged, bun.List(conv.Plain(q.AnyTags)), bun.List(states))
+		sel = sel.Where(carries, bun.List(conv.Plain(q.AnyTags)), bun.List(states))
 	}
 	for _, set := range q.TagSets {
-		sel = sel.Where(tagged, bun.List(conv.Plain(set)), bun.List(states))
+		sel = sel.Where(carries, bun.List(conv.Plain(set)), bun.List(states))
 	}
 	if len(q.NoTags) > 0 {
-		sel = sel.Where("NOT "+tagged, bun.List(conv.Plain(q.NoTags)), bun.List(states))
+		sel = sel.Where("NOT "+carries, bun.List(conv.Plain(q.NoTags)), bun.List(states))
 	}
 	if q.NeedsReview {
 		sel = sel.Where(`(EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.state = ?)

@@ -55,7 +55,7 @@ const shareSlack = 0.01
 func (m *media) blur(t *testing.T, l lesson) {
 	t.Helper()
 	rule, ok := fitRule(classify.Fitting{Tag: l.tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()},
-		classify.Examples{Phrase: m.g.Phrase(m.centres[l.rejected-1])})
+		classify.Examples{Phrases: [][]float32{m.g.Phrase(m.centres[l.rejected-1])}})
 	if !ok {
 		t.Fatal("no phrase rule")
 	}
@@ -67,7 +67,7 @@ func (m *media) blur(t *testing.T, l lesson) {
 func (m *media) noise(t *testing.T, l lesson) {
 	t.Helper()
 	rule, ok := fitRule(classify.Fitting{Tag: l.tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()},
-		classify.Examples{Phrase: m.g.Phrase(m.g.At(m.centres[l.tag-1], l.noisy))})
+		classify.Examples{Phrases: [][]float32{m.g.Phrase(m.g.At(m.centres[l.tag-1], l.noisy))}})
 	if !ok {
 		t.Fatal("no phrase rule")
 	}

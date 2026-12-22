@@ -88,6 +88,9 @@ type Query struct {
 	NoTags    []TagID
 	TagSets   [][]TagID  // for each set, the file carries one of its tags: a tag: of a search that names several
 	TagStates []TagState // which assignment states the tag filters match; empty = confirmed only
+	// OwnersOnly has the tag filters pass over a tag a rule put on that the
+	// owner has not answered for (RuleMade): what may be learned from.
+	OwnersOnly bool
 	// SuggestedTags are tags every file must carry confirmed, suggested or
 	// as a Not sure item, never rejected: the sidebar's "Tags in this view"
 	// (board 53). TagStates does not apply to them.
@@ -948,6 +951,7 @@ type Library interface {
 	BacklogStore
 	RoutingStore
 	ClassifierStore
+	AutoTagStore
 	CensusStore
 	LookalikeStore
 	SpaceStore

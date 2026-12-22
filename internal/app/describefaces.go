@@ -85,7 +85,7 @@ func (d *Describe) faceExamples(ctx context.Context) (map[c.FileID]bool, error) 
 	if err != nil || len(tags) == 0 {
 		return nil, err
 	}
-	files, err := d.lib.QueryIDs(ctx, c.Query{AnyTags: tags, TagStates: []c.TagState{c.TagConfirmed}, ShowHidden: true})
+	files, err := d.lib.QueryIDs(ctx, c.Query{AnyTags: tags, TagStates: []c.TagState{c.TagConfirmed}, OwnersOnly: true, ShowHidden: true})
 	return conv.Set(files), err
 }
 

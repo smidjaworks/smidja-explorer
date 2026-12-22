@@ -58,7 +58,7 @@ func newMediaAt(t *testing.T, twin float64) *media {
 			file++
 		}
 		rule, ok := fitRule(classify.Fitting{Tag: tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()},
-			classify.Examples{Phrase: g.Phrase(centre)})
+			classify.Examples{Phrases: [][]float32{g.Phrase(centre)}})
 		if !ok {
 			t.Fatal("no phrase rule")
 		}

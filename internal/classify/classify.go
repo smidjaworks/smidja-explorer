@@ -8,10 +8,13 @@
 // A rule of any kind scores a vector the same way: the probability
 // sigmoid(CalibA × (Weights·v + Bias) + CalibB). A phrase rule's weights
 // are the phrase's vector and its calibration the embedding model's own
-// logit scale and bias; a centroid's are the positives' normalised mean,
+// logit scale and bias, several phrases their middle; a ready-made rule's
+// are the words its model's catalogue entry gives, with the calibration
+// measured for them; a centroid's are the positives' normalised mean,
 // calibrated by Platt scaling; a linear rule's are a logistic regression's,
 // calibrated the same way. A medium's example rule has its phrase folded
 // in (rivalry): its weights are the examples' and the phrase's together.
+// methods.go is the table of the kinds: a new way to score is a row there.
 //
 // Also: the media's softmax; a text model's scale fitted on the owner's
 // answers (FitScale, board 134); a picture scored by its best face, with
@@ -31,8 +34,9 @@ import (
 
 // Version is the fitting code's version, stored with each rule. A rule of
 // another version is fitted again: 2 learns the weight of a medium's own
-// phrase next to its examples.
-const Version = 2
+// phrase next to its examples, 3 reads each line of a description as a
+// phrase.
+const Version = 3
 
 // The starting values (ADR 0047 §8), chosen on generated data: see
 // classtest.
@@ -55,7 +59,8 @@ const (
 	BackgroundSize   = 2000
 	BackgroundWeight = 0.5
 	// PhraseFloor and ExampleFloor are the least probability written as
-	// evidence for a phrase rule and an example rule.
+	// evidence for a phrase rule and an example rule; a ready-made rule,
+	// whose calibration was measured, has the example rule's.
 	PhraseFloor  = 0.3
 	ExampleFloor = 0.5
 	// PhraseTrust and ExampleTrust are the merge's trust in the evidence
@@ -86,25 +91,6 @@ func (s Scale) Estimate(cosine float64) float64 {
 	}
 	return sigmoid(s.Logit*cosine + s.Bias)
 }
-
-// Floor is the least probability a rule of the kind writes as evidence.
-func Floor(kind c.RuleKind) float64 {
-	if kind == c.RulePhrase {
-		return PhraseFloor
-	}
-	return ExampleFloor
-}
-
-// Trust is the merge's trust in the evidence of a rule of the kind.
-func Trust(kind c.RuleKind) float64 {
-	if kind == c.RulePhrase {
-		return PhraseTrust
-	}
-	return ExampleTrust
-}
-
-// Kinds are the rule kinds, in the order they take over.
-var Kinds = []c.RuleKind{c.RulePhrase, c.RuleCentroid, c.RuleLinear}
 
 // EvidenceModel is the Model of the classifier's evidence from a rule of
 // the kind on an embedding model: "phrase:siglip2-so400m-16-384-v1".

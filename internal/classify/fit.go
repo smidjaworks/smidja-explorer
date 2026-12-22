@@ -16,9 +16,11 @@ type Examples struct {
 	// Background are library images not confirmed for it, weak negatives:
 	// most are true negatives (Background picks them).
 	Background [][]float32
-	// Phrase is the text vector of the tag's description, or of a
-	// category's phrase; nil when it has none.
-	Phrase []float32
+	// Phrases are the text vectors of the tag's description, one a phrase;
+	// none when it has none.
+	Phrases [][]float32
+	// Ready is the rule ready made for the tag; nil for none.
+	Ready *Ready
 	// Rivals are, for a medium, the phrase rules of the media (its own
 	// among them when it has a description): an example rule is calibrated
 	// in their softmax (ADR 0047 §8). nil for another tag.
@@ -41,10 +43,10 @@ type Fitting struct {
 	MeasuredWith int
 }
 
-// Fit fits a tag's rule (ADR 0044): linear with enough negatives, a
-// centroid from MinPositives positives, the phrase without them; ok is
-// false for a tag with neither examples enough nor a phrase, which is not
-// scored. It stops with ctx's error when ctx ends.
+// Fit fits a tag's rule (ADR 0044) by the last of the methods its examples
+// are enough for: linear with enough negatives, a centroid from MinPositives
+// positives, without them the ready-made rule or the phrases; ok is false
+// for a tag none of them takes, which is not scored. It stops with ctx's error when ctx ends.
 func Fit(ctx context.Context, f Fitting, ex Examples) (c.ClassifierRule, bool, error) {
 	if err := ctx.Err(); err != nil {
 		return c.ClassifierRule{}, false, err
@@ -53,29 +55,17 @@ func Fit(ctx context.Context, f Fitting, ex Examples) (c.ClassifierRule, bool, e
 		Tag: f.Tag, Model: f.Model, Positives: len(ex.Positives), Negatives: len(ex.Negatives),
 		Version: Version, FittedAt: f.At,
 	}
-	r := newRivalry(f.Tag, ex.Rivals)
-	var k calibration
-	var err error
-	switch {
-	case len(ex.Positives) >= MinPositives && linearReady(len(ex.Positives), len(ex.Negatives)):
-		rule.Kind = c.RuleLinear
-		rule.Weights, rule.Bias, k, err = fitLinear(ctx, ex, r)
-	case len(ex.Positives) >= MinPositives:
-		rule.Kind = c.RuleCentroid
-		rule.Weights, k = fitCentroid(ex, r)
-	case len(ex.Phrase) > 0:
-		rule.Kind = c.RulePhrase
-		rule.Weights, _ = vectors.Normalised(ex.Phrase)
-		rule.CalibA, rule.CalibB = f.Scale.Logit, f.Scale.Bias
-	default:
+	fits := false
+	for i := len(methods) - 1; i >= 0 && !fits; i-- {
+		if fits = methods[i].takes(ex); fits {
+			rule.Kind = methods[i].kind
+			if err := methods[i].fit(ctx, f, ex, &rule); err != nil {
+				return c.ClassifierRule{}, false, err
+			}
+		}
+	}
+	if rule.Weights == nil {
 		return c.ClassifierRule{}, false, nil
-	}
-	if err != nil || rule.Weights == nil {
-		return c.ClassifierRule{}, false, err
-	}
-	if rule.Kind != c.RulePhrase {
-		rule.CalibA, rule.CalibB = k.a, k.b
-		rule = r.fold(rule, k.w)
 	}
 	return rule, true, nil
 }
@@ -94,7 +84,7 @@ func Score(r c.ClassifierRule, v []float32) float64 {
 // turns into a probability, and what a medium brings to the media's
 // softmax.
 func Logit(r c.ClassifierRule, v []float32) float64 {
-	return r.CalibA*(dot(r.Weights, v)+r.Bias) + r.CalibB
+	return methodOf(r.Kind).logit(r, v)
 }
 
 // fitCentroid is the positives' normalised mean, calibrated by Platt

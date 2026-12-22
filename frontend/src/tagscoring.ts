@@ -36,13 +36,16 @@ export interface Scored {
   needed: number;
 }
 
+/** Whether a rule is made of words, a description's or ready made for the model, and not of examples (ADR 0085). */
+export const ofWords = (rule: string | undefined): boolean => rule === "phrase" || rule === "ready";
+
 /** How a tag with these confirmed files and this description is scored. */
 export function scoredOf(tag: api.Tag, st: api.TagScoringState | null = state.value): Scored {
   const rule = st?.tags.find((r) => r.tag === tag.id);
   const needed = st?.minExamples ?? 5;
   if (rule && (rule.rule === "centroid" || rule.rule === "linear"))
     return { how: "examples", rule, examples: rule.positives, needed };
-  if (rule?.rule === "phrase" || tag.description.trim() !== "")
+  if (ofWords(rule?.rule) || tag.description.trim() !== "")
     return { how: "description", rule, examples: tag.count, needed };
   return { how: "none", rule, examples: tag.count, needed };
 }

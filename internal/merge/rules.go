@@ -5,6 +5,8 @@
 // suggestions, unsure items, conflicts and new names. It is pure and
 // deterministic: the same evidence, vocabulary and rules give the same
 // result. A tag the owner confirmed or rejected is never touched.
+// auto.go carries out the owner's rules that put a tag on by the
+// classifier's score (ADR 0085).
 package merge
 
 import (

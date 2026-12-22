@@ -6,7 +6,6 @@ import (
 	"errors"
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -63,11 +62,12 @@ var (
 )
 
 // ClassifierModel is the embedding model in its role: its embedder, which
-// embeds a description's text, and its scale (the catalogue's
-// logit_scale and logit_bias).
+// embeds a description's text, its scale (the catalogue's
+// logit_scale and logit_bias) and its ready-made rules (ADR 0085).
 type ClassifierModel struct {
 	Embedder c.Embedder
 	Scale    classify.Scale
+	Ready    []models.ReadyRule // the rules ready made for the model
 }
 
 // classifierStores are the stores the classifier reads and writes: its
@@ -157,8 +157,7 @@ func (k *Classifier) pass(ctx context.Context) error {
 	if !ok {
 		return nil
 	}
-	model := m.Embedder.Info().ID
-	if err := k.checkFitted(ctx, model); err != nil {
+	if err := k.checkFitted(ctx, m); err != nil {
 		return err
 	}
 	if err := k.Faces.checkFitted(ctx); err != nil {
@@ -182,9 +181,9 @@ func (k *Classifier) pass(ctx context.Context) error {
 
 // checkFitted marks every tag due, and starts the scoring of new vectors
 // from the first, when the rules were fitted for another embedding model
-// or by another version of the fitting.
-func (k *Classifier) checkFitted(ctx context.Context, model string) error {
-	want := model + "|" + strconv.Itoa(classify.Version)
+// by another version of the fitting or with other ready-made rules.
+func (k *Classifier) checkFitted(ctx context.Context, m ClassifierModel) error {
+	model, want := m.Embedder.Info().ID, m.fitted()
 	if same, err := storedVersionIs(ctx, k.lib, settingClassifyFitted, want); err != nil || same {
 		return err
 	}
@@ -384,7 +383,7 @@ func (k *Classifier) storeRule(ctx context.Context, tag c.TagID, model string, r
 	return nil
 }
 
-// fit fits a tag's rule from its examples, its description and the
+// fit fits a tag's rule from its examples, its words and the
 // library's background, a medium's among the media's phrases; ok is false
 // when it gets none.
 func (k *Classifier) fit(ctx context.Context, m ClassifierModel, loaded *vectors.Loaded, tags map[c.TagID]c.Tag, tag c.Tag) (c.ClassifierRule, bool, error) {
@@ -404,9 +403,10 @@ func (k *Classifier) fit(ctx context.Context, m ClassifierModel, loaded *vectors
 		if tag.Type == c.TagMedium {
 			ex.Rivals, err = k.mediaPhrases(ctx, m, loaded.Model, tags)
 		}
-	case tag.Description != "":
-		if ex.Phrase, err = embedText(ctx, m.Embedder, tag.Description); err != nil {
-			return c.ClassifierRule{}, false, err
+	default:
+		var words []classify.Examples
+		if words, err = m.wordExamples(ctx, []c.Tag{tag}); err == nil {
+			ex.Phrases, ex.Ready = words[0].Phrases, words[0].Ready
 		}
 	}
 	if err != nil {
@@ -416,28 +416,24 @@ func (k *Classifier) fit(ctx context.Context, m ClassifierModel, loaded *vectors
 	return classify.Fit(ctx, f, ex)
 }
 
-// mediaPhrases are the phrase rules of the media with a description, from
-// their texts embedded at once: what a medium's example rule is fitted
+// mediaPhrases are the rules of the media's words, for those that have any,
+// from their texts embedded at once: what a medium's example rule is fitted
 // among (Examples.Rivals). Never nil, so a medium is fitted as one.
 func (k *Classifier) mediaPhrases(ctx context.Context, m ClassifierModel, model string, tags map[c.TagID]c.Tag) ([]c.ClassifierRule, error) {
 	var media []c.Tag
 	for _, id := range slices.Sorted(maps.Keys(tags)) {
-		if t := tags[id]; t.Type == c.TagMedium && t.Description != "" {
+		if t := tags[id]; t.Type == c.TagMedium && !m.wordsOf(t).none() {
 			media = append(media, t)
 		}
 	}
-	texts := make([]string, len(media))
-	for i, t := range media {
-		texts[i] = t.Description
-	}
-	vecs, err := embedTexts(ctx, m.Embedder, texts)
+	words, err := m.wordExamples(ctx, media)
 	if err != nil {
 		return nil, err
 	}
 	out := []c.ClassifierRule{}
 	for i, t := range media {
 		f := classify.Fitting{Tag: t.ID, Model: model, Scale: m.Scale, At: k.clock()}
-		rule, ok, err := classify.Fit(ctx, f, classify.Examples{Phrase: vecs[i]})
+		rule, ok, err := classify.Fit(ctx, f, words[i])
 		if err != nil {
 			return nil, err
 		}
@@ -448,10 +444,11 @@ func (k *Classifier) mediaPhrases(ctx context.Context, m ClassifierModel, model 
 	return out, nil
 }
 
-// examples are the vectors of the files where the tag is in the state:
+// examples are the vectors of the files the owner answered for so, a tag a
+// rule put on being no example (ADR 0085):
 // for many files the vectors this pass holds, for few the store's.
 func (k *Classifier) examples(ctx context.Context, loaded *vectors.Loaded, tag c.TagID, state c.TagState) (map[c.FileID][]c.ViewVector, error) {
-	files, err := k.lib.QueryIDs(ctx, c.Query{AllTags: []c.TagID{tag}, TagStates: []c.TagState{state}, ShowHidden: true})
+	files, err := k.lib.QueryIDs(ctx, c.Query{AllTags: []c.TagID{tag}, TagStates: []c.TagState{state}, OwnersOnly: true, ShowHidden: true})
 	if err != nil || len(files) == 0 {
 		return nil, err
 	}
@@ -685,7 +682,7 @@ func filesPast(
 }
 
 // FindForTag ranks the library by its images' cosine to the tag's
-// description ("Find images for this tag", ADR 0036 step 1, 0047 §8): the
+// words ("Find images for this tag", ADR 0036 step 1, 0047 §8): the
 // best n files, nearest first, each with the model's own estimate in
 // Cosine's place. It writes nothing.
 func (k *Classifier) FindForTag(ctx context.Context, tag c.TagID, n int) ([]classify.Match, error) {
@@ -701,10 +698,11 @@ func (k *Classifier) FindForTag(ctx context.Context, tag c.TagID, n int) ([]clas
 	if !ok {
 		return nil, c.ErrNoRow
 	}
-	if t.Description == "" {
+	words := m.wordsOf(t)
+	if words.none() {
 		return nil, errNoDescription
 	}
-	vec, err := embedText(ctx, m.Embedder, t.Description)
+	vecs, err := embedTexts(ctx, m.Embedder, words.phrases)
 	if err != nil {
 		return nil, err
 	}
@@ -712,7 +710,7 @@ func (k *Classifier) FindForTag(ctx context.Context, tag c.TagID, n int) ([]clas
 	if err != nil {
 		return nil, err
 	}
-	hits, err := loaded.Similar(ctx, vec, n, nil)
+	hits, err := loaded.Similar(ctx, classify.Middle(vecs), n, nil)
 	if err != nil {
 		return nil, err
 	}

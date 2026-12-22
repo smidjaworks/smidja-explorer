@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/classify"
 	"reflib/internal/conv"
 	"reflib/internal/tagkey"
 
@@ -44,8 +45,8 @@ var modelFrom = map[string]string{
 
 // The classifier's rules behind "description" and "your examples".
 var (
-	descriptionRules = []c.RuleKind{c.RulePhrase}
-	exampleRules     = []c.RuleKind{c.RuleCentroid, c.RuleLinear}
+	descriptionRules = classify.WordKinds
+	exampleRules     = classify.ExampleKinds
 )
 
 // reviewFilter is the store's part of a query.

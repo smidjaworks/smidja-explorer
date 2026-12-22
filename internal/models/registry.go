@@ -90,6 +90,8 @@ type Installed struct {
 	// Scale is an embedder's calibration of a cosine to a text: its
 	// logit scale (already exponentiated) and bias; zero for none.
 	Scale Scale
+	// Ready are an embedder's ready-made rules (ADR 0085); nil for none.
+	Ready []ReadyRule
 	// GroupCut is a recogniser's cosine for the groups of unnamed faces
 	// (ADR 0070); zero for none, and then its faces are not grouped.
 	GroupCut float32
@@ -154,6 +156,7 @@ type RoleReader interface {
 type Registry struct {
 	infos  map[string]c.ModelInfo // every installed model whose entry reads
 	scales map[string]Scale
+	ready  map[string][]ReadyRule
 	cuts   map[string]float32     // the recognisers' cuts for the groups of unnamed faces
 	splits map[string]FaceCentres // the recognisers' centres of a person's faces
 	roles  []Role                 // the ready models in roles: active, then pending, in role order
@@ -180,7 +183,7 @@ func Build(ctx context.Context, store RoleReader, read Reader, run Runners) (*Re
 // filled only by a model that is ready.
 func NewRegistry(models []c.InstalledModel, roles []c.RoleSlot, read Reader, run Runners) *Registry {
 	r := &Registry{
-		infos: map[string]c.ModelInfo{}, scales: map[string]Scale{}, cuts: map[string]float32{},
+		infos: map[string]c.ModelInfo{}, scales: map[string]Scale{}, ready: map[string][]ReadyRule{}, cuts: map[string]float32{},
 		splits: map[string]FaceCentres{}, held: map[string]bool{},
 	}
 	entries := r.readEntries(models, read)
@@ -207,6 +210,7 @@ func (r *Registry) readEntries(models []c.InstalledModel, read Reader) map[strin
 		}
 		r.infos[m.ID] = in.Entry.Info
 		r.scales[m.ID] = in.Scale
+		r.ready[m.ID] = in.Ready
 		r.cuts[m.ID] = in.GroupCut
 		r.splits[m.ID] = in.Centres
 		if m.State == c.ModelReady {
@@ -440,6 +444,10 @@ func errNoInfo(id string) error { return fmt.Errorf("the entry of %s has no prod
 // entry gives none.
 func (r *Registry) Scale(id string) Scale { return r.scales[id] }
 
+// ReadyRules are an installed embedder's ready-made rules; none when its
+// entry gives none.
+func (r *Registry) ReadyRules(id string) []ReadyRule { return r.ready[id] }
+
 // Conditions are the conditions of the roles filled, the face models'
 // too, each once.
 func (r *Registry) Conditions() []When {
@@ -468,7 +476,7 @@ func ReadInstalled(row c.InstalledModel, root string) (Installed, error) {
 	if err := json.Unmarshal(row.Manifest, &e); err != nil {
 		return Installed{}, err
 	}
-	e = withBuiltInFaces(e)
+	e = withBuiltInRules(withBuiltInFaces(e))
 	if e.Kind != KindModel || (!e.Supported() && !e.Served()) {
 		return Installed{}, fmt.Errorf("it runs in %q, which this version does not run", e.RunsIn)
 	}
@@ -476,7 +484,7 @@ func ReadInstalled(row c.InstalledModel, root string) (Installed, error) {
 		return Installed{}, errNoInfo(row.ID)
 	}
 	dir := ModelDir(root, row.ID)
-	in := Installed{Entry: e.Runner(dir, row.Labels), When: e.When, Scale: e.Scale()}
+	in := Installed{Entry: e.Runner(dir, row.Labels), When: e.When, Scale: e.Scale(), Ready: e.ReadyRules}
 	in.GroupCut, _ = e.GroupCut()
 	if e.Faces != nil && e.Faces.Centres != nil {
 		in.Centres = *e.Faces.Centres
@@ -507,6 +515,24 @@ func withBuiltInFaces(e CatalogueEntry) CatalogueEntry {
 	}
 	spec := *now.Faces
 	e.Faces = &spec
+	return e
+}
+
+// withBuiltInRules gives an embedder the ready-made rules of the built-in
+// entry of the same ID, as they are the app's and not the model's files', so
+// a model installed before a change of them takes the change. An ID the
+// built-in catalogue does not have keeps its own.
+func withBuiltInRules(e CatalogueEntry) CatalogueEntry {
+	if e.LogitScale == 0 {
+		return e // it reads no text
+	}
+	cat, err := BuiltIn()
+	if err != nil {
+		return e
+	}
+	if now, ok := cat.Entry(e.ID); ok {
+		e.ReadyRules = now.ReadyRules
+	}
 	return e
 }
 

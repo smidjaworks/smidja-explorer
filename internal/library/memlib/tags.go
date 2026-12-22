@@ -407,7 +407,7 @@ func (l *Library) AnsweredBy(_ context.Context, producer string) ([]c.TagAssignm
 			continue
 		}
 		for _, a := range tags {
-			if (a.State == c.TagConfirmed || a.State == c.TagRejected) && slices.Contains(a.Producers, producer) {
+			if (a.State == c.TagConfirmed || a.State == c.TagRejected) && !c.RuleMade(a) && slices.Contains(a.Producers, producer) {
 				a.Producers = slices.Clone(a.Producers)
 				out = append(out, a)
 			}

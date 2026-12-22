@@ -201,7 +201,7 @@ func (f *FaceMatch) Read(ctx context.Context, files []c.FileID) error {
 	var due []c.TagID
 	for _, tag := range on {
 		answered, err := f.lib.QueryIDs(ctx, c.Query{
-			AllTags: []c.TagID{tag}, TagStates: []c.TagState{c.TagConfirmed, c.TagRejected}, Only: files, ShowHidden: true,
+			AllTags: []c.TagID{tag}, TagStates: []c.TagState{c.TagConfirmed, c.TagRejected}, OwnersOnly: true, Only: files, ShowHidden: true,
 		})
 		if err != nil {
 			return err
@@ -719,7 +719,7 @@ func (f *FaceMatch) gather(ctx context.Context, m FaceModels, tag c.TagID) (gath
 
 // filesOf are the files where the tag is in the state, by ID.
 func (f *FaceMatch) filesOf(ctx context.Context, tag c.TagID, state c.TagState) ([]c.FileID, error) {
-	files, err := f.lib.QueryIDs(ctx, c.Query{AllTags: []c.TagID{tag}, TagStates: []c.TagState{state}, ShowHidden: true})
+	files, err := f.lib.QueryIDs(ctx, c.Query{AllTags: []c.TagID{tag}, TagStates: []c.TagState{state}, OwnersOnly: true, ShowHidden: true})
 	slices.Sort(files)
 	return files, err
 }

@@ -217,7 +217,7 @@ func mediaSet(rules map[c.TagID]c.ClassifierRule, tags map[c.TagID]c.Tag) classi
 
 // ruleSource is what a rule of the kind ranks by.
 func ruleSource(kind c.RuleKind) string {
-	if kind == c.RulePhrase {
+	if slices.Contains(classify.WordKinds, kind) {
 		return matchFromDescription
 	}
 	return matchFromExamples

@@ -17,6 +17,7 @@ import type { PropertyItem } from "../ui";
 import { nameOf, shortNameOf } from "../modelnames";
 import { groupName } from "../review";
 import { shownNameOf, tagById } from "../tagging";
+import { ofWords } from "../tagscoring";
 import { kindName } from "./kindText";
 
 /** The roles whose models suggest tags of a picture: the taggers and the image model (board 162). */
@@ -53,7 +54,7 @@ export function captionMatchText(e: Evidence): string {
 function modelLabel(e: Evidence, name: (id: string) => string): string {
   if (e.producer === "tagger") return t("review.from.tagger", { model: name(e.model ?? ""), text: e.text });
   if (describerPiece(e)) return t("source.describer", { model: name(e.model ?? "") });
-  if (e.rule === "phrase") return t("review.from.description");
+  if (ofWords(e.rule)) return t("review.from.description");
   if (e.producer === "face_match") return t("review.from.faces", { faces: e.positives ?? 0, others: e.negatives ?? 0 });
   return t("review.from.examples", { confirmed: e.positives ?? 0, rejected: e.negatives ?? 0 });
 }
@@ -64,7 +65,7 @@ export function modelTitle(e: Evidence, tag = 0): string {
   const score = formatPercent(e.score);
   if (e.producer === "tagger") return t("source.title", { label: modelLabel(e, nameOf), value: score });
   const rule = t(
-    e.producer === "face_match" ? "source.faces" : e.rule === "phrase" ? "source.description" : "source.examples",
+    e.producer === "face_match" ? "source.faces" : ofWords(e.rule) ? "source.description" : "source.examples",
   );
   return t("source.title.model", { model: nameOf(e.model ?? ""), rule, score });
 }
@@ -158,7 +159,7 @@ function modelWhy(p: Evidence, tag: number): PropertyItem {
   const score = formatPercent(p.score);
   if (p.producer === "tagger")
     return { label: t("review.why.tagger"), value: t("review.why.value", { text: evidenceLabel(p), score }) };
-  if (p.rule === "phrase") {
+  if (ofWords(p.rule)) {
     const model = p.model ? shortNameOf(p.model) : evidenceLabel(p);
     return { label: t("review.why.description"), value: t("review.why.value", { text: model, score }) };
   }

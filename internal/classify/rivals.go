@@ -19,6 +19,7 @@ import (
 // pull its calibration far down, so a background vector counts as of the
 // medium by the phrases' share on it (a soft sample). The zero value is a
 // tag that is not a medium: no offset, the background all weak negatives.
+// The phrase rules are rules of words, linear every one, which fold needs.
 type rivalry struct {
 	others []c.ClassifierRule
 	own    *c.ClassifierRule
@@ -48,7 +49,7 @@ func (r rivalry) parts(v []float32) (offset, phrase float64) {
 		return 0, 0
 	}
 	if r.own != nil {
-		phrase = Logit(*r.own, v)
+		phrase = linearLogit(*r.own, v)
 	}
 	return logSumExp(r.others, v) - phrase, phrase
 }
@@ -83,7 +84,7 @@ func logSumExp(rules []c.ClassifierRule, v []float32) float64 {
 	z := make([]float64, len(rules))
 	most := math.Inf(-1)
 	for i, o := range rules {
-		z[i] = Logit(o, v)
+		z[i] = linearLogit(o, v)
 		most = max(most, z[i])
 	}
 	sum := 0.0

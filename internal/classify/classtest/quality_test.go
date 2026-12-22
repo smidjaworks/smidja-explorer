@@ -146,7 +146,7 @@ func TestPrecisionAndRecallOnGeneratedData(t *testing.T) {
 		for _, tr := range trials {
 			ex := w.examples(tag.spread, tr.pos, tr.neg)
 			if tr.phrase {
-				ex = classify.Examples{Phrase: w.g.Phrase(w.centre)}
+				ex = classify.Examples{Phrases: [][]float32{w.g.Phrase(w.centre)}}
 			}
 			rule := fit(t, ex)
 			if rule.Kind != tr.kind {
