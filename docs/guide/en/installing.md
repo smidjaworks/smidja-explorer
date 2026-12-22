@@ -12,6 +12,16 @@ screens: [board 121, board 145]
 
 The app runs on 64-bit Windows 11. It comes in two forms: an installer, which adds it to the Start menu and can update it later, and a portable zip, which runs from any folder. Both contain the same program. Neither one changes your pictures, and neither needs an administrator.
 
+## See what will work on your computer
+
+Not sure whether your graphics card is good enough? A small script checks before you install. It lists the app's features in a table, with what works on your computer, what doesn't and why. It only reads: it changes nothing, sends nothing and doesn't need an administrator.
+
+1. Open [check-system.ps1](https://github.com/smidjaworks/smidja-explorer/blob/main/scripts/check-system.ps1) on GitHub and press "Download raw file".
+2. Open PowerShell in your Downloads folder.
+3. Type `powershell -ExecutionPolicy Bypass -File .\check-system.ps1` and press <kbd>Enter</kbd>.
+
+The script is in English only. How much of the card's memory a model needs is an estimate, so for a small card it says "May not fit" and not a plain no.
+
 ## Download and check the file
 
 1. Open the Download page on the site.

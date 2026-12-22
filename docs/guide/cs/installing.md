@@ -6,12 +6,22 @@ lead: Stáhněte instalátor nebo přenosný zip, ověřte, že jde o soubor, kt
 version: 0.1.0
 minutes: 4
 screens: [board 121, board 145]
-translatedFrom: 77121269b978140d922d8df2dbdc6b62a77a4aa24afd8767face0dbf83d22dcc
+translatedFrom: 012aa83bcd43c8c9a0849ce84aa99bfc381c542559a6a5c40de5d0aa4b531b30
 ---
 
 # Instalace aplikace
 
 Aplikace běží v 64bitových Windows 11. Dostanete ji ve dvou podobách: jako instalátor, který ji přidá do nabídky Start a později ji umí aktualizovat, nebo jako přenosný zip, který spustíte z libovolné složky. Obě obsahují stejný program. Ani jedna nemění vaše obrázky a ani jedna nepotřebuje správce.
+
+## Zjistěte, co na vašem počítači poběží
+
+Nejste si jistí, jestli vaše grafická karta stačí? Malý skript to ověří ještě před instalací. Vypíše funkce aplikace v tabulce: co na vašem počítači funguje, co ne a proč. Jen čte: nic nemění, nic neodesílá a nepotřebuje správce.
+
+1. Otevřete na GitHubu [check-system.ps1](https://github.com/smidjaworks/smidja-explorer/blob/main/scripts/check-system.ps1) a stiskněte „Download raw file“.
+2. Otevřete PowerShell ve složce Stažené soubory.
+3. Napište `powershell -ExecutionPolicy Bypass -File .\check-system.ps1` a stiskněte <kbd>Enter</kbd>.
+
+Skript je jen v angličtině. Kolik paměti karty model potřebuje, je odhad, a tak u malé karty píše „May not fit“ (nemusí se vejít), a ne rovnou ne.
 
 ## Stáhněte a ověřte soubor
 
