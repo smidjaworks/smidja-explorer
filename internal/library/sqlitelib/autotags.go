@@ -72,6 +72,20 @@ func (l *Library) DeleteAutoRule(ctx context.Context, tag c.TagID) error {
 	return err
 }
 
+func (l *Library) AutoOpen(ctx context.Context, tag c.TagID) ([]c.FileID, error) {
+	files, err := touchedBy(ctx, l.db, []c.TagID{tag}, nil)
+	if err != nil {
+		return nil, err
+	}
+	var before []int64
+	if err := l.db.NewSelect().Model((*autoTaggedRow)(nil)).Column("g.file_id").
+		Where("g.tag_id = ?", int64(tag)).Scan(ctx, &before); err != nil {
+		return nil, err
+	}
+	done := conv.Set(before)
+	return conv.Typed[c.FileID](slices.DeleteFunc(files, func(f int64) bool { return done[f] })), nil
+}
+
 func (l *Library) AutoTag(ctx context.Context, run time.Time, tags []c.TagAssignment) (_ []c.FileID, err error) {
 	areas := c.AreaTags | c.AreaSuggestions
 	defer l.changes.ToldAs(&areas, &err)
@@ -137,12 +151,13 @@ func ruleTagged(db bun.IDB, tag c.TagID) *bun.SelectQuery {
 		Where("g.tag_id = ?", int64(tag)).Where("a.state = ?", c.TagConfirmed).Where("NOT " + notRuleMade)
 }
 
-func (l *Library) AutoRuns(ctx context.Context, tag c.TagID, limit int) ([]c.AutoRun, error) {
+func (l *Library) AutoRuns(ctx context.Context, tag c.TagID, limit int, nsfw c.NsfwChoice) ([]c.AutoRun, error) {
 	var rows []struct {
 		Run   int64 `bun:"run"`
 		Files int   `bun:"files"`
 	}
-	err := ruleTagged(l.db, tag).ColumnExpr("g.run, COUNT(*) AS files").Group("g.run").
+	err := takesNsfw(ruleTagged(l.db, tag).Join("JOIN files AS f ON f.id = g.file_id"), nsfw).
+		ColumnExpr("g.run, COUNT(*) AS files").Group("g.run").
 		OrderExpr("g.run DESC").Apply(sqlitedb.Limit(limit)).Scan(ctx, &rows)
 	out := make([]c.AutoRun, len(rows))
 	for i, r := range rows {
@@ -171,4 +186,20 @@ func (l *Library) TakeBackAutoRun(ctx context.Context, step c.StepID, tag c.TagI
 		return markDue(ctx, tx, files, true)
 	})
 	return files, err
+}
+
+// dropRuledMedia takes off the files the media a rule put on, when the owner
+// confirmed another: a file has one medium, and the owner's word goes before
+// a rule's (ADR 0085). What the owner said of a medium stays.
+func dropRuledMedia(ctx context.Context, tx bun.Tx, files []int64, tag c.TagID) error {
+	medium, err := tx.NewSelect().Model((*tagRow)(nil)).Where("id = ?", int64(tag)).Where("type = ?", string(c.TagMedium)).Exists(ctx)
+	if err != nil || !medium {
+		return err
+	}
+	return eachChunk(conv.Typed[c.FileID](files), func(part []int64) error {
+		_, err := tx.NewDelete().Model((*assignmentRow)(nil)).Where("a.file_id IN (?)", bun.List(part)).
+			Where("a.tag_id <> ?", int64(tag)).Where("NOT "+notRuleMade).
+			Where("a.tag_id IN (SELECT id FROM tags WHERE type = ?)", string(c.TagMedium)).Exec(ctx)
+		return err
+	})
 }

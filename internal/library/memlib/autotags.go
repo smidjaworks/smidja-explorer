@@ -47,6 +47,32 @@ func (l *Library) DeleteAutoRule(_ context.Context, tag c.TagID) error {
 	return nil
 }
 
+func (l *Library) AutoOpen(_ context.Context, tag c.TagID) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	touched := l.touchedBy([]c.TagID{tag}, nil)
+	out := []c.FileID{}
+	for _, f := range slices.Sorted(maps.Keys(touched)) {
+		if _, before := l.autoTagged[fileTag{f, tag}]; !before {
+			out = append(out, f)
+		}
+	}
+	return out, nil
+}
+
+// dropRuledMedia takes off the file the media a rule put on, when the owner
+// confirmed another. The lock is held.
+func (l *Library) dropRuledMedia(file c.FileID, tag c.TagID) {
+	if l.tags[tag].Type != c.TagMedium {
+		return
+	}
+	for other, a := range l.assigned[file] {
+		if other != tag && l.tags[other].Type == c.TagMedium && c.RuleMade(a) {
+			delete(l.assigned[file], other)
+		}
+	}
+}
+
 func (l *Library) AutoTag(_ context.Context, run time.Time, tags []c.TagAssignment) (_ []c.FileID, err error) {
 	ids := conv.Map(tags, func(a c.TagAssignment) c.TagID { return a.Tag })
 	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|l.nsfwArea(ids...), &err)
@@ -81,12 +107,12 @@ func (l *Library) autoTag(run time.Time, a c.TagAssignment) bool {
 	return true
 }
 
-func (l *Library) AutoRuns(_ context.Context, tag c.TagID, limit int) ([]c.AutoRun, error) {
+func (l *Library) AutoRuns(_ context.Context, tag c.TagID, limit int, nsfw c.NsfwChoice) ([]c.AutoRun, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	files := map[int64]int{}
 	for key, run := range l.autoTagged {
-		if key.tag == tag && c.RuleMade(l.assigned[key.file][tag]) {
+		if key.tag == tag && c.RuleMade(l.assigned[key.file][tag]) && l.takes(nsfw, l.files[key.file]) {
 			files[run.UnixNano()]++
 		}
 	}

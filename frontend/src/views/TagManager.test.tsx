@@ -93,7 +93,7 @@ describe("the tag manager", () => {
       expect(api.saveList).toHaveBeenLastCalledWith("tags", {
         sort: "name",
         desc: true,
-        filters: { kind: "", files: "" },
+        filters: { kind: "", files: "", rule: "" },
       }),
     );
     expect(row("tmp").className).toContain("is-muted");

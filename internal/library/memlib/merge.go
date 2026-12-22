@@ -74,6 +74,18 @@ func (l *Library) counted(id c.FileID) bool {
 func (l *Library) MarkMergeDueFor(_ context.Context, tags []c.TagID, keys []string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	touched := l.touchedBy(tags, keys)
+	for _, id := range l.sortedFiles() {
+		if touched[id] {
+			l.markDue(true, id)
+		}
+	}
+	return nil
+}
+
+// touchedBy are the files with a suggestion or an open item of the tags, or
+// a new name of the keys. The lock is held.
+func (l *Library) touchedBy(tags []c.TagID, keys []string) map[c.FileID]bool {
 	touched := map[c.FileID]bool{}
 	for f, on := range l.assigned {
 		for _, t := range tags {
@@ -87,12 +99,7 @@ func (l *Library) MarkMergeDueFor(_ context.Context, tags []c.TagID, keys []stri
 			touched[item.File] = true
 		}
 	}
-	for _, id := range l.sortedFiles() {
-		if touched[id] {
-			l.markDue(true, id)
-		}
-	}
-	return nil
+	return touched
 }
 
 // namesTag says whether an unsure or conflict item names one of the tags.
@@ -557,6 +564,9 @@ func (l *Library) settle(f c.FileID, decisions []c.TagDecision) {
 		a.File, a.Tag, a.State, a.UpdatedAt = f, d.Tag, d.State, now
 		a.Producers = c.Answered(a.Producers, d.State)
 		l.assigned[f][d.Tag] = a
+		if d.State == c.TagConfirmed {
+			l.dropRuledMedia(f, d.Tag)
+		}
 	}
 	l.markDue(true, f)
 }

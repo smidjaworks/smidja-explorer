@@ -22,6 +22,7 @@ import * as ignoring from "../tagignored";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
 import * as picks from "../tagpicks";
+import * as tr from "../tagrules";
 import * as scoring from "../tagscoring";
 import { shownTagName } from "../shipped";
 import { useKeepChosen } from "../listview";
@@ -49,6 +50,7 @@ import { PairList, PairPanel } from "./TagManagerPairs";
 import { RailSection } from "./TagManagerRail";
 import { TagPanel } from "./TagManagerPanel";
 import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManagerPicked";
+import { TagRuleDialog } from "./TagManagerRules";
 import { TagManagerTaggers } from "./TagManagerTaggers";
 import { columnSet, tagColumns, tagRow, type TagColumn } from "./TagManagerColumns";
 import { TagFiles } from "./TagManagerFiles";
@@ -63,7 +65,7 @@ const keys = toolKeys({ close: () => (picks.picked.value.size > 0 ? picks.clear(
 
 /** Escape clears the tags picked, else goes back, and Ctrl+N opens "New tag"; while a dialog of the manager is open, the keys are its own. */
 function onKey(event: KeyboardEvent): void {
-  if (tm.creating.value || tm.splitting.value !== null) return;
+  if (tm.creating.value || tm.splitting.value !== null || tr.asking.value !== null) return;
   const command = commandFor("tagManager", event);
   if (command === undefined) return keys(event);
   event.preventDefault();
@@ -87,6 +89,7 @@ function OpenManager(): JSX.Element {
       <Body />
       <SplitDialog />
       <NewTagDialog />
+      <TagRuleDialog />
       <PickedMenu />
     </ToolTab>
   );
@@ -164,6 +167,15 @@ function tagFilters(): FindFilter[] {
       value: tm.filesFilter(),
       options: files,
       onChange: (v) => tm.setFiles(tm.FILES_FILTERS.find((f) => f === v) ?? ""),
+    },
+    {
+      label: t("tagrule.title"),
+      value: tm.list.filters.value.rule,
+      options: [
+        { value: "", label: t("tagrule.filter.any") },
+        { value: "on", label: t("tagrule.filter.on"), chip: t("tagrule.filter.chip") },
+      ],
+      onChange: (v) => tm.list.filter("rule", v),
     },
   ];
 }
@@ -309,18 +321,27 @@ function useChosenListed(list: readonly Tag[]): void {
   }, []);
 }
 
+/** What the rule filter keeps: every tag, or those whose rule is on. */
+function passesRule(): (tag: Tag) => boolean {
+  if (tm.list.filters.value.rule !== "on") return () => true;
+  const on = tr.tagsOn();
+  return (tag) => on.has(tag.id);
+}
+
 /** The tags of the line chosen at the left that the find and the filters keep, in the sort's order; a click or the arrow keys choose one, Enter goes to its panel. */
 function TagTable({ compact }: MiddleProps): JSX.Element {
   const [box, width] = useWidth<HTMLElement>();
   useChosenInView(box);
   const set = columnSet(width, compact);
-  const list = tm.listed(tm.tags.value, tm.shown.value, tm.query.value, tm.filesFilter(), tm.list.sort.value);
+  const list = tm
+    .listed(tm.tags.value, tm.shown.value, tm.query.value, tm.filesFilter(), tm.list.sort.value)
+    .filter(passesRule());
   useChosenListed(list);
   useKeepChosen(
     list,
     (x) => x.id === tm.chosen.value,
     (x) => tm.choose(x.id),
-    [tm.query.value, tm.filesFilter(), tm.shown.value, tm.list.sort.value],
+    [tm.query.value, tm.filesFilter(), tm.list.filters.value.rule, tm.shown.value, tm.list.sort.value],
   );
   return (
     <section class="panel tagman__list tagman__list--tags" aria-label={t("tagman.table")} ref={box}>

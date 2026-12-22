@@ -64,6 +64,7 @@ import "./tagfiles";
 import "./tagging";
 import "./tagmanager";
 import "./tagmatch";
+import "./tagrules";
 import "./tagscoring";
 import "./tilesize";
 import "./gridspacing";

@@ -127,7 +127,8 @@ func (m *Merge) checkRules(ctx context.Context) error {
 // pass merges the files due, a chunk at a time, while the work may run.
 func (m *Merge) pass(ctx context.Context) error {
 	var told mergeTold
-	began := time.Now() // the run its automatic tags are of
+	// The run its automatic tags are of, in the milliseconds the UI names it by.
+	began := time.UnixMilli(time.Now().UnixMilli())
 	due := m.lineStarts(ctx)
 	defer func() {
 		if ctx.Err() == nil {

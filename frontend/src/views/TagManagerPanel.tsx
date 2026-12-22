@@ -2,7 +2,8 @@
 // one column at most the measure wide: its picture (board 230) and name, its
 // files and suggested files, kind and which files it applies to (board 59),
 // its other names (TagManagerIdentity.tsx), its description with the hint of
-// why to write one, its links (board 111) and relations; then the rarely used
+// why to write one, the rule that puts it on by itself (board 262,
+// TagManagerRules.tsx), its links (board 111) and relations; then the rarely used
 // sections, folded with a line each (TagManagerFolds.tsx): how it is scored
 // (phase 4) with "Find images for this tag", how it is suggested from the
 // descriptions (TagManagerContext.tsx), a character's series and a person's
@@ -31,6 +32,7 @@ import { TagField, type NewRow } from "./TagField";
 import { OtherNames, Relations, SeriesChips } from "./TagManagerIdentity";
 import { HowSuggested, TagLinks } from "./TagManagerContext";
 import { ByFace } from "./TagManagerFaces";
+import { TagRule } from "./TagManagerRules";
 import { TagPicture } from "./TagPicture";
 import { TagFold, scoringSummary } from "./TagManagerFolds";
 import { pictureLines } from "./TagPictureMenu";
@@ -55,6 +57,7 @@ export function TagPanel({ tag }: TagPanelProps): JSX.Element {
       </div>
       <OtherNames tag={tag} />
       <Description key={tag.description} tag={tag} />
+      <TagRule tag={tag} />
       <TagLinks key={tag.id} tag={tag} />
       <Relations tag={tag} />
       <RarelyUsed tag={tag} />

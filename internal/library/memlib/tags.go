@@ -181,6 +181,9 @@ func (l *Library) setState(files []c.FileID, tag c.TagID, s c.TagState) error {
 			a.Confidence, a.Producers = 1, []string{c.ProducerManual}
 		}
 		on[tag] = a
+		if s == c.TagConfirmed {
+			l.dropRuledMedia(f, tag)
+		}
 	}
 	return nil
 }

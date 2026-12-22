@@ -315,6 +315,33 @@ type TagMatches struct {
 	Images     int       `json:"images"`
 }
 
+// AutoRule is a rule of the owner's that puts a tag on every file the image
+// model is at least Percent sure of, 50 to 99, while On (board 262, ADR
+// 0085).
+type AutoRule struct {
+	Tag     int64 `json:"tag"`
+	Percent int   `json:"percent"`
+	On      bool  `json:"on"`
+}
+
+// AutoWould is what a tag's rule would do now. Counts is how many files it
+// would tag from each percentage, the first from 50, the last from 99.
+// Files are some of those it would tag from the percentage asked for, the
+// least sure first, without the files hidden now, and Scores how sure the
+// image model is of each, 0 to 1, in their order.
+type AutoWould struct {
+	Counts []int     `json:"counts"`
+	Files  []FileRow `json:"files"`
+	Scores []float64 `json:"scores"`
+}
+
+// AutoRun is one run of a tag's rule: when it began, which names it, and how
+// many files still have the tag from it, unanswered by the owner.
+type AutoRun struct {
+	AtMs  int64 `json:"atMs"`
+	Files int   `json:"files"`
+}
+
 // The reasons of "Find images for this tag" besides ReasonNoEmbedder.
 const (
 	// ReasonTagNotDescribed: the tag has no description and too few
@@ -505,6 +532,21 @@ type TagAPI interface {
 	// is 200, 1000 at most), from its rule when it has one, else its
 	// description. It writes nothing.
 	FindImages(ctx context.Context, tag int64, limit int) (TagMatches, error)
+	// AutoRules lists the owner's rules that put tags on (board 262).
+	AutoRules() ([]AutoRule, error)
+	// AutoWould says what a rule of the tag would do now, with at most limit
+	// files from the percentage (0 is 6, 1000 at most). It writes nothing.
+	AutoWould(ctx context.Context, tag int64, percent, limit int) (AutoWould, error)
+	// SetAutoRule stores the tag's rule; one that is on is carried out in
+	// the background. A percentage out of range is refused.
+	SetAutoRule(rule AutoRule) error
+	// AutoRuns lists the runs of the tag's rule with files left, newest
+	// first, 20 at most.
+	AutoRuns(tag int64) ([]AutoRun, error)
+	// TakeBackAutoRun takes the tag off the files a run put it on, but those
+	// the owner answered for since, as one step of undo; it is a suggestion
+	// on them again, and no rule puts it on them again.
+	TakeBackAutoRun(tag, atMs int64) error
 	// AnsweredFiles says, by tag type ("general", "character", ...), how
 	// many files carry a tag of it the owner confirmed or rejected: what
 	// the comparison of taggers needs (board 47, ADR 0047 §3).

@@ -7,11 +7,12 @@
 
 import type { JSX } from "preact";
 import type { TagOnFile } from "../api";
-import { t } from "../i18n";
+import { formatPercent, t } from "../i18n";
 import * as meta from "../metadata";
 import * as nsfw from "../nsfw";
 import * as sugg from "../suggestions";
-import { Chip, Disclosure } from "../ui";
+import { ruleMade } from "../tagrules";
+import { Button, Chip, Disclosure, SourceChip } from "../ui";
 import { shownTagName } from "../shipped";
 import * as tagging from "../tagging";
 import * as v from "../viewer";
@@ -41,6 +42,32 @@ function FileTag({ tag }: FileTagProps): JSX.Element {
     >
       {shownTagName(tag)}
     </Chip>
+  );
+}
+
+/** A tag a rule put on (board 262): it says so, with how sure the image model was; Confirm makes it the owner's, Not … takes it off. */
+function RuledTag({ tag }: FileTagProps): JSX.Element {
+  const name = shownTagName(tag);
+  return (
+    <div class="viewer__ruled">
+      <span class="viewer__suggest-item">
+        <FileTag tag={tag} />
+        <SourceChip
+          source="examples"
+          label={t("tagrule.by")}
+          score={formatPercent(tag.score)}
+          title={t("tagrule.by.title", { name })}
+        />
+      </span>
+      <div class="viewer__actions">
+        <Button size="sm" onClick={() => void v.confirmTag(tag.tag)}>
+          {t("tagrule.confirm")}
+        </Button>
+        <Button size="sm" variant="quiet" onClick={() => void v.untag(tag.tag)}>
+          {t("tagrule.not", { name })}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -78,7 +105,7 @@ function FileTags({ id }: ViewerTagsProps): JSX.Element {
           typeOf={(x) => x.type}
           nameOf={(x) => x.name}
           keyOf={(x) => x.tag}
-          render={(x) => <FileTag tag={x} />}
+          render={(x) => (ruleMade(x) ? <RuledTag tag={x} /> : <FileTag tag={x} />)}
         />
       ) : null}
       <TagField

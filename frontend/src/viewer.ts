@@ -713,6 +713,12 @@ export async function tag(t: api.Tag | string): Promise<void> {
   if (id !== undefined && (await tagging.add([id], t))) readDetail(id);
 }
 
+/** Makes a tag a rule put on the file shown the owner's own (board 262), and reads its tags again. */
+export async function confirmTag(tagId: number): Promise<void> {
+  const known = tagging.tagById(tagId);
+  if (known) await tag(known);
+}
+
 /** Takes a tag off the file shown. */
 export async function untag(tagId: number): Promise<void> {
   const id = file();

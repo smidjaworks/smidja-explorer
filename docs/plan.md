@@ -34,11 +34,9 @@ The UX review's findings not yet built (its report was a scratch file; each item
 
 ### Tags put on by a rule, and photo or illustration untaught
 
-Built below the window: [0085](adr/0085-scoring-methods-and-tags-put-on-by-a-rule.md): several phrases a tag, ready-made rules in the catalogue, the table of scoring methods, and the owner's rules that put a tag on by a percentage. Open:
+Built ([0085](adr/0085-scoring-methods-and-tags-put-on-by-a-rule.md), board 262): several phrases a tag, the table of scoring methods, and the owner's rules that put a tag on by a percentage. Open:
 
-1. The board of the rules (the tag, the percentage from 95, a count and samples before one is switched on, its runs and taking one back, the mark of a tag a rule put on), then the service and the screen. Until then no rule can be made.
-2. Ready-made rules for photo and illustration that hold against the other five media: pictures of renders and screenshots, the base model and a calibration measured in the media's softmax ("AI-generated" takes 82 of 100 photos by today's phrases). The work is in `../smidja-explorer-research`, `medium/`.
-3. Choosing another medium by hand where a rule put one on: the rule's should go.
+1. Ready-made rules for photo and illustration that hold against the other five media: pictures of renders and screenshots, the base model and a calibration measured in the media's softmax ("AI-generated" takes 82 of 100 photos by today's phrases). The work is in `../smidja-explorer-research`, `medium/`.
 
 ### Recognising a person by face
 

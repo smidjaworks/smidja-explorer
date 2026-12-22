@@ -20,6 +20,8 @@ var sameShown = map[string]string{
 	"Review.NameRead":               "no description model here; it counts the files of Review.GroupFiles",
 	"Settings.FolderOverlaps":       "Windows' own folders, which the fake has none of",
 	"Suggest.Plan":                  "the files are asked for by the owner; those hidden are dropped as Describe.Plan drops them",
+	"Tag.AutoRuns":                  "no rule here: TestARuleCountsNothingHidden",
+	"Tag.AutoWould":                 "no image model here: TestARuleCountsNothingHidden",
 	"Tag.FacesOf":                   "no face is answered here: TestHiddenFilesLeaveTheFaces",
 	"Tag.FindImages":                "no rule and no text model here: TestTagMatchLeavesHiddenFilesOut",
 	"Tag.HowSuggested":              "about the tag, no file",
@@ -52,7 +54,7 @@ var leftOut = map[string]string{
 		Model.MoveFolder Model.Pause Model.Remove Model.Resume Model.Retry Model.RevealFolder Model.Select Model.SetCatalogueAddress Model.VideoPack
 		Model.ShowModelFiles Server.CheckServer Server.Server Server.SetServer Server.SetServerKey Server.StartServer
 		Server.StartServerAgain Server.StopServer Tag.CompareTaggers Tag.CancelComparison Tag.ComparisonState Tag.ComparisonReport
-		Tag.CaptionCalibration Tag.Scoring Sequence.Learning Sequence.SetLearning Role.SetRoleRule`,
+		Tag.CaptionCalibration Tag.Scoring Tag.AutoRules Tag.SetAutoRule Sequence.Learning Sequence.SetLearning Role.SetRoleRule`,
 	"the user guide built into the app: its articles, no file of the library": `
 		Guide.Article Guide.Contents Guide.Search`,
 	"the app's own updates": `
@@ -115,6 +117,8 @@ var leftOut = map[string]string{
 		Tag.AliasesToCheck Tag.Duplicates Descriptions.LikeTags Review.Ignored Review.Seq`,
 	"faces: TestHiddenFilesLeaveTheFaces": `
 		Faces.Faces Faces.SetOf Tag.FacesUsed Library.PersonMatches`,
+	"takes a run of a rule back and answers with nothing": `
+		Tag.TakeBackAutoRun`,
 	"the tag match's answered files: TestTagMatchLeavesHiddenFilesOut": `
 		Tag.AnsweredFiles`,
 	"a tag's picture being cut; one cut from a hidden file is neither listed nor served, and no hidden file is held (TestATagsPictureOfAHiddenFileIsNotShown)": `

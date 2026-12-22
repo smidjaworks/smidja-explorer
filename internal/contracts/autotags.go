@@ -64,6 +64,9 @@ type AutoTagStore interface {
 	PutAutoRule(ctx context.Context, r AutoRule) error
 	// DeleteAutoRule removes a tag's rule; the tags it put on stay.
 	DeleteAutoRule(ctx context.Context, tag TagID) error
+	// AutoOpen lists, by ID, the files a tag's rule has still to say of: the
+	// tag is suggested or not sure on them, and no rule put it there before.
+	AutoOpen(ctx context.Context, tag TagID) ([]FileID, error)
 	// AutoTag confirms the tags on their files for the rules, with
 	// ProducerAutoTag beside the producers given, as part of the run that
 	// began at run, and marks the files due. A tag the owner answered for is
@@ -71,8 +74,9 @@ type AutoTagStore interface {
 	// taken back is not put on again. It returns the files it tagged. It is
 	// no step of undo: TakeBackAutoRun is.
 	AutoTag(ctx context.Context, run time.Time, tags []TagAssignment) ([]FileID, error)
-	// AutoRuns lists a tag's runs with files left, newest first.
-	AutoRuns(ctx context.Context, tag TagID, limit int) ([]AutoRun, error)
+	// AutoRuns lists a tag's runs with files left, newest first, by the
+	// files nsfw takes alone.
+	AutoRuns(ctx context.Context, tag TagID, limit int, nsfw NsfwChoice) ([]AutoRun, error)
 	// TakeBackAutoRun takes the tag off the files the run put it on, but
 	// those the owner answered for since, and marks them due, so that it is
 	// a suggestion again. It returns the files.
