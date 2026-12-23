@@ -36,7 +36,7 @@ func TestAnExportIsRefusedWhereItCannotGo(t *testing.T) {
 		{"exports", "a.jsonl", api.ReasonPathNotFull},
 		{"", "a.jsonl", api.ReasonPathNotFull},
 		{out, "", api.ReasonPathNotFull},
-		{out, `sub\..`, api.ReasonPathNotFull},
+		{out, filepath.FromSlash("sub/.."), api.ReasonPathNotFull},
 		{r.root, "a.jsonl", api.ReasonExportInLibrary},
 		{filepath.Join(r.root, "sub1"), "a.jsonl", api.ReasonExportInLibrary},
 		{out, "taken.jsonl", api.ReasonNameTaken},
@@ -64,7 +64,7 @@ func TestAnExportRunsToItsEnd(t *testing.T) {
 	r := newExportRig(t, filepath.Join(base, "Refs"))
 	r.work(t, rels)
 	svc := NewExportService(r.core)
-	must(t, svc.Export(0, base, `..\elsewhere\all.jsonl`))
+	must(t, svc.Export(0, base, filepath.FromSlash("../elsewhere/all.jsonl")))
 	now := r.ended(t)
 	path := filepath.Join(base, "all.jsonl")
 	if now.State != api.ExchangeDone || now.Kind != api.ExchangeExport || now.Path != path || now.Failure != nil || now.Export == nil || now.Export.Path != path {

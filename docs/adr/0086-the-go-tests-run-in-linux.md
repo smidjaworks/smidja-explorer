@@ -10,7 +10,7 @@ The app ships for Windows only ([0011](0011-windows-first-portable.md)), but its
 
 ## Decision
 
-- **`wails3 task test` runs the Go tests in a Linux container**, and beside it, on this computer, the Windows group, the worker's tests and the UI's. `cmd/dockertest` does both Go parts.
+- **`wails3 task test` runs the Go tests in a Linux container**, and beside it, on this computer, the Windows group and the worker's tests; the UI's run after them, as the longest of those pass their time limit when all share the processors. `cmd/dockertest` does both Go parts.
 - **The container is fresh for each run.** The image (`build/tests/Dockerfile`) holds Go and the module's packages and is named after the files it is made of, so it is built again when one changes. The working tree is streamed in, what git tracks and the new files, with the times they were changed; nothing of the repository is mounted. Scratch files are in memory. One volume is kept, Go's build cache, which holds the results of tests nothing changed for.
 - **One run at a time, on at most 8 processors** (`SMIDJA_TEST_CPUS`), whichever worktree started it: the next one waits. A run that is stopped takes its container with it.
 - **A test that holds only on Windows says so**: `testkit.Windows(t)` skips it elsewhere, and `dockertest windows` finds it by that call in the source, so it stands in the test itself; in a helper it is an error. Packages that are Windows' own (`internal/platform`), or need the built worker, this computer's ffmpeg or a sister repository, are in the group whole (`cmd/dockertest/windows.go`).

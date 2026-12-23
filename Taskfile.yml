@@ -207,14 +207,21 @@ tasks:
 
   test:parts:
     internal: true
-    summary: The Go tests in the container and the Windows group (vet first), the worker's and the UI's at the same time
+    summary: The Go tests in the container, the Windows group (vet first) and the worker's at the same time, then the UI's
+    cmds:
+      - task: test:parts:go
+        vars: { GO_TEST_FLAGS: "{{.GO_TEST_FLAGS}}" }
+      # after them, not beside: with the processors shared, its longest tests run past their time limit
+      - task: test:ui
+
+  test:parts:go:
+    internal: true
     deps:
       - task: test:linux
         vars: { CLI_ARGS: "{{.GO_TEST_FLAGS}} ./..." }
       - task: test:windows
         vars: { CLI_ARGS: "{{.GO_TEST_FLAGS}}" }
       - task: worker:test
-      - task: test:ui
 
   test:host:parts:
     internal: true
