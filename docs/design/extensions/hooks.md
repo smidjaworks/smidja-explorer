@@ -211,10 +211,10 @@ What changed in the library, for a tool that keeps something in step (a rule eng
 
 | Event | Sent when | `changes` |
 |---|---|---|
-| `files.added` | A file is seen and its MD5 is known (not waiting for its thumbnail) | `[{"ref", "path"}]` |
-| `files.changed` | A listing found a file's size or modified time changed | `[{"ref", "path"}]` |
+| `files.added` | A file is seen and its MD5 is known (not waiting for its thumbnail), at the path it has then; a folder with files entered the library, or is no longer left out of it: a `reset` | `[{"ref", "path"}]` |
+| `files.changed` | A listing found a file's size or modified time changed; one that could not be compared is a `reset` of this and of `files.added` | `[{"ref", "path"}]` |
 | `files.moved` | A file was moved or renamed, by the app, `smidja` or outside it (found by the scan with its MD5) | `[{"ref", "from", "to"}]` |
-| `files.removed` | A file went to the recycle bin, or the scan found it gone | `[{"ref", "path", "trashed": bool}]` |
+| `files.removed` | A file went to the recycle bin, or the scan found it gone; a folder with files left the library, or is left out of it: a `reset` | `[{"ref", "path", "trashed": bool}]` |
 | `tags.changed` | A file's confirmed tags changed, by anyone | `[{"ref", "added": [name], "removed": [name]}]` |
 | `vocabulary.changed` | A tag was made, renamed, merged or removed | `[{"kind": "made" \| "renamed" \| "merged" \| "removed", "tag", "to"?}]` |
 
@@ -236,7 +236,7 @@ A file event's `path`, `from` and `to` are the file's library path, as a given f
 | `reset` | True instead of `changes` when more than 2,000 changes came in one batch, or batches were dropped: "read again what you need" |
 | `by` | `owner` (the window), `cli` (the command line, `smidja`), `mcp`, `scan` (found on disk), `job` (the app's own work), or `extension` with `"extension": "<id>"` for another one's write |
 
-**Scope**: a file outside the extension's scope is never named; a move out of scope is sent as `files.removed`, a move into it as `files.added`, also to an extension that does not listen to `files.moved`. What the never-send rules hold back, or the window hides as NSFW, is out of scope in the same way: the file is not named, nor is a never-send tag. When the rules cannot be read the event is a `reset`.
+**Scope**: a file outside the extension's scope is never named; a move out of scope is sent as `files.removed`, a move into it as `files.added`, also to an extension that does not listen to `files.moved`. What the never-send rules hold back, or the window hides as NSFW, is out of scope in the same way: the file is not named, nor is a never-send tag. When the rules cannot be read the event is a `reset`. A batch is judged again when it is sent, and before each retry: one that names what may no longer be told is sent as a `reset`.
 
 ### 7.3 Delivery
 
@@ -244,7 +244,7 @@ A file event's `path`, `from` and `to` are the file's library path, as a given f
 |---|---|
 | Batching | Per extension and event, at most one batch every 2 s; a batch waits until the change has committed |
 | Order | One batch at a time per extension, in `seq` order, across events (a move after a tag is sent after it) |
-| Retries | 2 s, 10 s, 60 s, the same `call.id`; then the batch is dropped and the next is `reset` |
+| Retries | 2 s, 10 s, 60 s, the same `call.id`, while what it names may still be told; then the batch is dropped and the next is `reset` |
 | Not reachable | Batches pile up to 2,000 changes, then fold into one `reset` |
 | Paused | Held, then sent in order |
 | The app closed | Nothing is kept across a quit; `seq` starts again at 1, which tells the tool the app started again (no marker says whether changes were dropped, so the first batch is not a `reset`) |

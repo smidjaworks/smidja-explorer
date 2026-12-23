@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 
+	"reflib/internal/conv"
 	"reflib/internal/extensions"
 
 	c "reflib/internal/contracts"
@@ -12,9 +13,10 @@ import (
 
 // What the events leave out for every extension (ADR 0072): a file the
 // never-send rules hold back, and the tags they name. Each change is
-// judged once, after its write, as the file is then; a file removed is
+// judged after its write, as the file is then; a file removed is
 // judged before it (its row tells nothing after), and a move also as the
-// file was before. A tag gone is still named by the rule that holds it. When the rules cannot be read nothing is named: the
+// file was before. It is judged again when its batch is sent (stillTold),
+// which names nothing once one of its changes may not be told. A tag gone is still named by the rule that holds it. When the rules cannot be read nothing is named: the
 // events are told as resets.
 
 // tell tells the extensions the changes, less what is held back.
@@ -40,6 +42,47 @@ func (w *Watched) tell(ctx context.Context, changes ...Change) {
 		}
 	}
 	x.Tell(ctx, changes)
+}
+
+// stillTold says whether every change b names may still be told to the
+// extension id: in its folders as they are now, its file held back by
+// nothing, a file removed apart (its row tells nothing), and no tag of it
+// one never named. False when it cannot be read; a reset names nothing.
+func (x *Extensions) stillTold(ctx context.Context, id string, b *batch) bool {
+	if b.reset {
+		return true
+	}
+	e, err := x.store.Extension(ctx, id)
+	if err != nil {
+		return false
+	}
+	var files []c.FileID
+	if b.event != extensions.EventFilesRemoved && b.event != extensions.EventVocabularyChanged {
+		files = conv.Distinct(conv.Map(b.seen, func(ch Change) c.FileID { return ch.Ref }))
+	}
+	held, tags, err := x.heldBack(ctx, files)
+	if err != nil {
+		return false
+	}
+	if len(files) == 0 {
+		held = nil
+	}
+	see := sightOf(ScopeOf(e.Scope), x.libraryRoots(ctx))
+	return !slices.ContainsFunc(b.seen, func(ch Change) bool { return held[ch.Ref] || !see.stillSees(ch) || names(ch, tags) })
+}
+
+// stillSees says whether every path a change names is in sight.
+func (s sight) stillSees(ch Change) bool {
+	if ch.Event == extensions.EventVocabularyChanged {
+		return true
+	}
+	return s.sees(ch.Path) && (ch.From == "" || s.sees(ch.From))
+}
+
+// names says whether a change names one of tags.
+func names(ch Change, tags map[c.TagID]bool) bool {
+	in := func(t TagNamed) bool { return tags[t.ID] }
+	return in(ch.Tag) || in(ch.To) || slices.ContainsFunc(ch.Added, in) || slices.ContainsFunc(ch.Removed, in)
 }
 
 // errNoRules says no assembly told what is held back.

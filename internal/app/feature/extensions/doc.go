@@ -163,14 +163,16 @@
 //     path (c.LibraryPath), its path on disk deciding the scope only;
 //     FromCLI marks smidja's commands.
 //   - eventheld.go: what the events leave out: files the never-send rules
-//     hold back and the tags they name.
+//     hold back and the tags they name, judged as a change is told and
+//     again as its batch is sent.
 //   - eventhub.go: one extension's batches, sent through Do at most every
 //     2 s (longer after failures in a row, up to a minute), one at a time
 //     with seq, folded into resets past 2,000 or after a batch dropped,
 //     held by the pause, dropped when a call is refused before it is sent
 //     and at a quit.
 //   - eventlib.go, eventtags.go: Watched, the library as the events see
-//     it: the writes of the files and the tags told after they commit.
+//     it: the writes of the files, the tags and the library's own bounds
+//     told after they commit.
 //   - service.go: ExtensionService and the DTOs.
 //   - previewview.go: Formats, what an extension draws as its page and its
 //     review show it (board 249).
