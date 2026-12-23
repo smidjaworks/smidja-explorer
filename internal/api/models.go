@@ -164,6 +164,10 @@ type VideoDownload struct {
 	Detail     string `json:"detail"` // as Model.Detail
 	Done       int64  `json:"done"`
 	Total      int64  `json:"total"`
+	// Update is a newer one than this, which is ready: offered (State ""),
+	// on its way or stopped. This one serves until the new one is ready and
+	// takes its place; nil for none.
+	Update *VideoDownload `json:"update"`
 }
 
 // ModelFile is one download of an entry, for getting it by hand.

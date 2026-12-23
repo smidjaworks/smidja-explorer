@@ -3,6 +3,7 @@
 
 import { DescribeProgress as DescribeProgressEvent } from "../../bindings/events";
 import type {
+  FaceBox,
   DescribeProgress as DescribeProgressDTO,
   FileRow,
   GPUReading,
@@ -131,10 +132,17 @@ export const tagScoring = (): Promise<TagScoringState> =>
     faces: { ...s.faces, tags: (s.faces.tags ?? []).map((x) => ({ ...x, state: faceStateOf(x.state) })) },
   }));
 /** The images found for a tag, best first, and how much of the library has been read for it. */
-export interface TagMatches extends Omit<TagMatchesDTO, "files" | "similarity"> {
+export interface TagMatches extends Omit<TagMatchesDTO, "files" | "similarity" | "faces"> {
   files: readonly FileRow[];
   similarity: readonly number[];
+  /** Ranked by faces: each file's face that matched, in the files' order; none otherwise. */
+  faces: readonly FaceBox[];
 }
-/** Finds the library's images for a tag, from its rule or else its description; nothing is written. */
+/** Finds the library's images for a tag, by its faces, its rule or else its description; nothing is written. */
 export const findImages = (tag: number, limit: number): Stoppable<TagMatches> =>
-  TagService.FindImages(tag, limit).then((m) => ({ ...m, files: m.files ?? [], similarity: m.similarity ?? [] }));
+  TagService.FindImages(tag, limit).then((m) => ({
+    ...m,
+    files: m.files ?? [],
+    similarity: m.similarity ?? [],
+    faces: m.faces ?? [],
+  }));

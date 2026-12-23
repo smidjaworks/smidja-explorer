@@ -452,6 +452,58 @@ func (f *FaceMatch) rescore(ctx context.Context, m FaceModels, all *faceVectors,
 	return f.writeHits(ctx, m, files, after, faceWrite{redone: isRedone, exact: exact})
 }
 
+// rank ranks the pictures for a tag by its rule on faces ("Find images
+// for this tag", ADR 0065 §7), each by its best face, the faces the owner
+// said are not the person left out; the n best, with the box of the face
+// that matched. ok is false for a tag not recognised by face, or without
+// a rule yet: it is ranked by the whole picture. It writes nothing.
+func (f *FaceMatch) rank(ctx context.Context, tag c.TagID, n int) (_ tagRanking, ok bool, err error) {
+	m, ok := f.models()
+	if !ok {
+		return tagRanking{}, false, nil
+	}
+	on, err := f.lib.TagsByFace(ctx)
+	if err != nil || !slices.Contains(on, tag) {
+		return tagRanking{}, false, err
+	}
+	rules, err := f.faceRules(ctx, m.Recogniser)
+	if err != nil {
+		return tagRanking{}, false, err
+	}
+	rule, ok := rules[tag]
+	if !ok {
+		return tagRanking{}, false, nil
+	}
+	all, err := f.load(ctx, m)
+	if err != nil {
+		return tagRanking{}, false, err
+	}
+	refused, err := f.refused(ctx, m, []c.TagID{tag}, nil)
+	if err != nil {
+		return tagRanking{}, false, err
+	}
+	found, err := classify.RankFaces(ctx, all.views(), rule, refused[tag], n)
+	if err != nil {
+		return tagRanking{}, false, err
+	}
+	out, err := f.boxed(ctx, m, found)
+	return out, err == nil, err
+}
+
+// boxed is the ranking of the pictures found, with the box of each one's
+// face that matched.
+func (f *FaceMatch) boxed(ctx context.Context, m FaceModels, found []classify.FaceMatch) (tagRanking, error) {
+	out := tagRanking{from: matchFromFaces, boxes: map[c.FileID]c.FaceBox{}}
+	out.matches = conv.Map(found, func(x classify.FaceMatch) classify.Match { return x.Match })
+	seen, err := markedFaces(ctx, f.vecs, f.lib, m.Detector, conv.Map(found, func(x classify.FaceMatch) c.FileID { return x.File }))
+	for _, x := range found {
+		if box, ok := boxIn(seen[x.File])(x.Face); ok {
+			out.boxes[x.File] = box
+		}
+	}
+	return out, err
+}
+
 // refused are the faces the owner said are not the tags' persons (ADR
 // 0065 §7), in the files given, or in every file for nil: each answer's
 // box named by the found faces it is.

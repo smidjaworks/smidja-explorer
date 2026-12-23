@@ -249,7 +249,7 @@ func (x *Extensions) view(e c.Extension, bg []string) api.Extension {
 func (x *Extensions) viewAs(e c.Extension, m extensions.Manifest, h held, bg []string) api.Extension {
 	out := api.Extension{
 		ID: e.ID, Name: texts(m.Name), About: texts(m.About), Version: e.Version, Form: string(e.Form),
-		Path: e.Path, Address: e.Address, Icon: iconName(m.Icon), Homepage: m.Homepage,
+		Path: e.Path, Address: e.Address, Icon: iconName(m.Icon), IconSrc: iconSrc(e, m), Homepage: m.Homepage,
 		On: e.On, Off: offReason(e.On, h), Reach: h.reach, Failure: h.failure, FailureCode: h.code,
 		Needs: conv.Map(h.needs, func(n extensions.Need) api.ExtensionNeed { return api.ExtensionNeed{What: n.What, How: n.How} }),
 		Asked: conv.NotNil(m.Permissions), Granted: conv.NotNil(grantOf(e.Granted)), AsksMore: conv.NotNil(h.asksMore),

@@ -2744,6 +2744,16 @@ export const en = defineMessages({
   "settings.video.drop.body":
     "The pictures already made stay. New videos get a plain tile, unless ffmpeg is installed on this computer.",
   "settings.video.drop.confirm": "Remove",
+  "settings.video.update": "Update…",
+  "settings.video.newer": "A newer ffmpeg can be downloaded",
+  "settings.video.newer.detail": "{version}, about {size}",
+  "settings.video.renew.title": "Update video support?",
+  "settings.video.renew.body":
+    "The app downloads ffmpeg {version}, about {size}, and checks it before use. The one you have is used until then. It comes from {page}, under the LGPL licence. Nothing about your files is sent.",
+  "settings.video.renew.bin": "Then the old one's files ({size}) go to the recycle bin.",
+  "settings.video.renew.byHand":
+    "The old one's files ({size}) stay, as deleting files is switched off. You can delete this folder yourself afterwards:",
+  "settings.video.renew.confirm": "Update",
   "settings.videos.play": "Play videos in the grid",
   "settings.videos.hint": "A video shows a short silent preview on its tile, made the first time you point at it.",
   "settings.videos.needs": "This needs video support, above.",
@@ -5301,12 +5311,15 @@ export const en = defineMessages({
   "tagmatch.count": { one: "{count} file", other: "{count} files" },
   "tagmatch.by.examples":
     "By your examples, most alike first. Files with the tag already, or where you rejected it, are left out.",
+  "tagmatch.by.faces":
+    "By the faces in your confirmed pictures, most alike first. Files with the tag already, or where you rejected it, are left out.",
   "tagmatch.by.description":
     "By the tag's description, most alike first. Files with the tag already, or where you rejected it, are left out.",
   "tagmatch.reading": "Looking for images…",
   "tagmatch.partly": "Image similarity has read {embedded} of {images} images. The others are not in the results yet.",
   "tagmatch.none": "No images found",
   "tagmatch.noneBody": "Image similarity has found no image like this tag that does not have it already.",
+  "tagmatch.noneFaces": "Every picture with a face read has the tag already, or you rejected it there.",
   "tagmatch.notDescribed": '"{name}" has no description yet, so images cannot be found for it.',
   "tagmatch.describe": "Add a description",
   "tagmatch.needs": "Find images needs the image similarity model",
@@ -7503,6 +7516,7 @@ export const en = defineMessages({
   "privacy.requests.what.market_signature": "A marketplace source's signature",
   "privacy.requests.what.market_package": "An extension's package",
   "privacy.requests.what.market_readme": "An extension's README",
+  "privacy.requests.what.market_icon": "An extension's own icon",
   "privacy.requests.got.too_large": "Larger than allowed",
   "privacy.requests.got.web_fetch_failed": "Did not give the picture",
   "privacy.requests.got.web_no_picture": "Not a picture",

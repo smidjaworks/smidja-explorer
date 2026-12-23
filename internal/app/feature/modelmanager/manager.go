@@ -152,6 +152,7 @@ func (m *Manager) Catalogue() models.Catalogue {
 // download that was running goes on first, the queue after it, a check
 // that had not ended runs again. A paused download stays paused.
 func (m *Manager) Start(ctx context.Context) error {
+	m.retireVideoPacks(ctx) // one the app closed on after its update was ready
 	rows, err := m.store.Models(ctx)
 	if err != nil {
 		return err

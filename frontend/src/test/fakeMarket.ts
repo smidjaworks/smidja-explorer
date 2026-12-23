@@ -73,6 +73,7 @@ export function itemFixture(over: Partial<MarketItem> = {}): MarketItem {
     title: { en: "Dead link checker" },
     about: { en: "Tags the pictures whose page is gone with dead link." },
     icon: "external",
+    iconSrc: "",
     license: "MIT",
     repository: "https://github.com/smidjaworks/dead-links",
     homepage: "",

@@ -3298,6 +3298,16 @@ export const cs = defineLanguage({
   "settings.video.drop.body":
     "Už vytvořené obrázky zůstanou. Nová videa budou mít jen prostou dlaždici, pokud v tomto počítači není nainstalovaný ffmpeg.",
   "settings.video.drop.confirm": "Odebrat",
+  "settings.video.update": "Aktualizovat…",
+  "settings.video.newer": "Lze stáhnout novější ffmpeg",
+  "settings.video.newer.detail": "{version}, asi {size}",
+  "settings.video.renew.title": "Aktualizovat podporu videa?",
+  "settings.video.renew.body":
+    "Aplikace stáhne ffmpeg {version}, asi {size}, a před použitím ho ověří. Do té doby se používá ten, který máte. Pochází z {page} a má licenci LGPL. O vašich souborech se nic neposílá.",
+  "settings.video.renew.bin": "Soubory starého ({size}) se pak přesunou do koše.",
+  "settings.video.renew.byHand":
+    "Soubory starého ({size}) zůstanou, protože mazání souborů je vypnuté. Tuto složku pak můžete smazat sami:",
+  "settings.video.renew.confirm": "Aktualizovat",
   "settings.videos.play": "Přehrávat videa v mřížce",
   "settings.videos.hint": "Video na své dlaždici ukáže krátký náhled bez zvuku, vytvořený, když na něj poprvé ukážete.",
   "settings.videos.needs": "Vyžaduje podporu videa, viz výše.",
@@ -6645,6 +6655,8 @@ export const cs = defineLanguage({
   },
   "tagmatch.by.examples":
     "Podle vašich příkladů, nejpodobnější první. Soubory, které štítek už mají nebo u kterých jste ho odmítli, jsou vynechány.",
+  "tagmatch.by.faces":
+    "Podle obličejů na obrázcích, které jste potvrdili, nejpodobnější první. Soubory, které štítek už mají nebo u kterých jste ho odmítli, jsou vynechány.",
   "tagmatch.by.description":
     "Podle popisu štítku, nejpodobnější první. Soubory, které štítek už mají nebo u kterých jste ho odmítli, jsou vynechány.",
   "tagmatch.reading": "Hledání obrázků…",
@@ -6652,6 +6664,7 @@ export const cs = defineLanguage({
     "Podobnost obrázků zatím zpracovala {embedded} z {images} obrázků. Ostatní ve výsledcích zatím nejsou.",
   "tagmatch.none": "Nenalezeny žádné obrázky",
   "tagmatch.noneBody": "Podobnost obrázků nenašla žádný obrázek podobný tomuto štítku, který by ho ještě neměl.",
+  "tagmatch.noneFaces": "Každý obrázek s přečteným obličejem už štítek má, nebo jste ho u něj odmítli.",
   "tagmatch.notDescribed": "„{name}“ zatím nemá popis, takže pro něj nelze najít obrázky.",
   "tagmatch.describe": "Přidat popis",
   "tagmatch.needs": "Hledání obrázků vyžaduje model podobnosti obrázků",
@@ -9369,6 +9382,7 @@ export const cs = defineLanguage({
   "privacy.requests.what.market_signature": "Podpis zdroje tržiště",
   "privacy.requests.what.market_package": "Balíček rozšíření",
   "privacy.requests.what.market_readme": "README rozšíření",
+  "privacy.requests.what.market_icon": "Vlastní ikona rozšíření",
   "privacy.requests.got.too_large": "Větší, než je dovoleno",
   "privacy.requests.got.web_fetch_failed": "Obrázek nevrátil",
   "privacy.requests.got.web_no_picture": "Není to obrázek",

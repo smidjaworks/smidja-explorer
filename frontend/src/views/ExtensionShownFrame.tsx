@@ -147,6 +147,7 @@ export function ExtensionShownFrame(props: ExtensionShownFrameProps): JSX.Elemen
       name={name}
       title={title}
       icon={e.icon}
+      iconSrc={e.iconSrc}
       {...(now ? { view: now.view, errors: now.errors, viewCount: now.viewCount } : {})}
       status={frameStatus(st, e, x.allOn.value, slow)}
       host={placeHost(shown.place, shown.spec.in, name, undefined, canvas)}

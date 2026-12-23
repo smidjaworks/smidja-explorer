@@ -103,6 +103,8 @@
 //     answers it from the view kept (an Answer, plain data that
 //     internal/app writes); and the point of a press on a
 //     clickable image, sent only for that image and inside it.
+//   - icon.go: its own icon, from its folder, checked again as it is
+//     served.
 //   - canvas.go: an extension's own component (step 6.1): where each
 //     canvas of a kept view is served from (placeCanvases; an inline
 //     one's html kept by a token, gone with the view), and Canvas,

@@ -31,7 +31,6 @@ import {
   Button,
   Chip,
   gridOf,
-  FaceBox,
   FolderTile,
   GridTile,
   under,
@@ -47,6 +46,7 @@ import { frameFailed, isVideo } from "../videos";
 import { animatedTile, plainTitle, standInTile, tileType, videoTile } from "./kind";
 import { tileTurn, turnBadge } from "./look";
 import { tileAction } from "./TileFind";
+import { MatchedFace } from "./MatchedFace";
 import { NameField } from "./NameField";
 import { nsfwBadge } from "./nsfwLines";
 import { roleText } from "./ViewerSequence";
@@ -478,16 +478,10 @@ function fitBadge(id: number): { badge?: string } {
   return fit === undefined ? {} : { badge: formatPercent(fit) };
 }
 
-/** The tile's width over its height: four thirds (tilesize.tileWidth). */
-const TILE_RATIO = 4 / 3;
-
-/** The face that matched the person searched, dashed as a suggestion is and without a name, on a picture found by face (board 159); nothing otherwise. */
+/** The face that matched the person searched, on a picture found by face (board 159); nothing otherwise. */
 function matchedFace(r: FileRow): JSX.Element | null {
   const match = person.personMatchOf(r.id);
-  if (!match?.face) return null;
-  const shown = shownSize(r);
-  const b = person.boxOnTile(match.box, r.turn, shown ? shown.width / shown.height : 0, TILE_RATIO);
-  return <FaceBox x={b.x} y={b.y} width={b.w} height={b.h} look="suggested" aria-label={t("person.box")} />;
+  return match?.face ? <MatchedFace file={r} box={match.box} turn={r.turn} /> : null;
 }
 
 /** A file's thumbnail as a tile, drawn turned with a mark when the owner turned the file in the viewer (board 35); its medium badge top right. */

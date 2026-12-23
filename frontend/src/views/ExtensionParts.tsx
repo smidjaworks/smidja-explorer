@@ -11,7 +11,10 @@ import { listedUpdate } from "../marketupdates";
 import { contactsOf, runFacts, runtimeText, stateText } from "./extensionText";
 import { copyWords } from "../ui/blocks/copywords";
 
-/** The icon of the system its manifest names; the extension icon for one the system lacks. */
+/** Its own picture, for what draws an ExtensionIcon beside iconOf's, its fallback; nothing when it has none. */
+export const pictureOf = (of: { iconSrc: string }): { src?: string } => (of.iconSrc !== "" ? { src: of.iconSrc } : {});
+
+/** The icon of the system its manifest names, or its picture's fallback; the extension icon for one the system lacks. */
 export const iconOf = (e: Extension): IconName => (isIconName(e.icon) ? e.icon : "extension");
 
 export interface ExtensionPartProps {

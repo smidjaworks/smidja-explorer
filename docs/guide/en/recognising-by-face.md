@@ -42,6 +42,8 @@ Photos found by face go to **Review**, just like any other suggestion. To see on
 
 A person tag that's recognised by face shows one of its faces next to its name in the sidebar and in **Tag manager**. A small number after it tells you how many pictures are waiting for your answer. Press it to open the person in **People**, where you can answer their suggested faces.
 
+To look through more candidates yourself, choose **Find images for this tag** from the tag's menu. For a person recognised by face it lists your photos by how alike the faces are, most alike first, with a box around the face that matched. Tick the right ones and confirm them together.
+
 ## Search for a person
 
 Type `person:` and the name in the search field, or pick the person from the list below it. The search finds pictures with the tag, plus those where the person's face was recognised, as long as the face models are in use and the tag has **Recognise by face** turned on. Otherwise it finds only the tagged pictures, and a banner explains why, with **Open the tag** or **Open Models**.

@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"math"
+	"slices"
 	"testing"
 
 	"reflib/internal/api"
@@ -123,5 +124,43 @@ func TestFindImagesFromADescriptionAndTheRefusals(t *testing.T) {
 	tags.core.Classifier = nil
 	if _, err := tags.FindImages(tctx, int64(r.tag), 5); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("no classifier: %v", err)
+	}
+}
+
+// A person recognised by face is ranked by the faces, not by the whole
+// picture, once it has a rule on them: the pictures that show her first,
+// each with its face, those answered and a face said not to be hers left
+// out. Before that, and with the switch off, the whole picture ranks.
+func TestFindImagesForAPersonRanksByTheFaces(t *testing.T) {
+	t.Parallel()
+	r := newFaceMatchRig(t)
+	tags := r.tagService(t)
+	r.confirm(t, r.photos[:5]...)
+	r.pass(t)
+	got, err := tags.FindImages(tctx, int64(r.anna), 5)
+	must(t, err)
+	if got.From != matchFromFaces || len(got.Files) != 5 || len(got.Faces) != 5 || got.Images != 0 {
+		t.Fatalf("found %+v", got)
+	}
+	for i, row := range got.Files {
+		if !slices.Contains(r.photos[5:annaIn+2], c.FileID(row.ID)) {
+			t.Errorf("file %d of the list does not show her", i)
+		}
+		if !c.FaceBox(got.Faces[i]).SameFace(firstBox.Box()) || (i > 0 && got.Similarity[i] > got.Similarity[i-1]) {
+			t.Errorf("file %d: face %+v, scores %v", i, got.Faces[i], got.Similarity)
+		}
+	}
+	no := r.photos[5]
+	must(t, r.lib.SetTagFace(r.ctx, 0, c.TagFace{File: no, Tag: r.anna, Box: firstBox.Box(), Answer: c.FaceNo}))
+	got, err = tags.FindImages(tctx, int64(r.anna), 0)
+	must(t, err)
+	if len(got.Files) != photoCount-6 || slices.ContainsFunc(got.Files, func(f api.FileRow) bool { return c.FileID(f.ID) == no }) {
+		t.Errorf("%d files, want every other photo without the one whose face is not hers", len(got.Files))
+	}
+	must(t, r.lib.SetTagByFace(r.ctx, 0, r.anna, false))
+	got, err = tags.FindImages(tctx, int64(r.anna), 5)
+	must(t, err)
+	if got.From != matchFromExamples || len(got.Faces) != 0 || got.Images == 0 {
+		t.Errorf("with the switch off: from %s, %d faces", got.From, len(got.Faces))
 	}
 }

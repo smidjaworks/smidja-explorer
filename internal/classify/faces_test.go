@@ -2,9 +2,11 @@ package classify
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 func faceVec(n int, v ...float32) c.ViewVector {
@@ -50,6 +52,34 @@ func TestAPicturesScoreIsItsBestFaces(t *testing.T) {
 	cancel()
 	if _, err := ScanFaces(ctx, views, []c.ClassifierRule{faceRule(7)}, nil); err == nil {
 		t.Error("a scan after its end gave no error")
+	}
+}
+
+// "Find images for this tag" of a person: every picture with a face that
+// counts, by its best face, those under the floor last and named still.
+func TestPicturesAreRankedByTheirBestFace(t *testing.T) {
+	views := GivenFaces(map[c.FileID][]c.ViewVector{
+		1: {faceVec(1, 0.2, 0), faceVec(2, 0.9, 0)},
+		2: {faceVec(1, -0.5, 0)},
+		3: {faceVec(1, 0.9, 0, 0)}, // another model's size
+		4: {faceVec(1, 0.95, 0), faceVec(2, 0.4, 0)},
+	})
+	rank := func(refused map[c.FaceRef]bool, n int) []c.FaceRef {
+		t.Helper()
+		got, err := RankFaces(context.Background(), views, faceRule(7), refused, n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return conv.Map(got, func(m FaceMatch) c.FaceRef { return c.FaceRef{File: m.File, Face: m.Face} })
+	}
+	if got, want := rank(nil, 10), []c.FaceRef{{File: 4, Face: 1}, {File: 1, Face: 2}, {File: 2, Face: 1}}; !slices.Equal(got, want) {
+		t.Errorf("ranked %v, want %v", got, want)
+	}
+	if got, want := rank(map[c.FaceRef]bool{{File: 4, Face: 1}: true}, 2), []c.FaceRef{{File: 1, Face: 2}, {File: 4, Face: 2}}; !slices.Equal(got, want) {
+		t.Errorf("with a face refused %v, want %v", got, want)
+	}
+	if got := rank(nil, 0); len(got) != 0 {
+		t.Errorf("none asked for, %v given", got)
 	}
 }
 

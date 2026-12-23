@@ -239,6 +239,7 @@ const empty = (): ModelsData => ({
     detail: "",
     done: 0,
     total: 78 * 1024 * 1024,
+    update: null,
   },
   calibration: { using: "", answers: 0, needed: 50, fittedOn: 0, fittedMs: 0 },
   matches: new Map(),
@@ -291,7 +292,10 @@ export function fakeModels(act: () => Promise<void>, reject: Reject, sendHeavy: 
     videoPack: vi.fn(async (): Promise<VideoDownload> => ({ ...data.video })),
     cancelVideoPack: vi.fn(async (): Promise<void> => {
       await act();
-      data.video = { ...data.video, state: "", detail: "", done: 0 };
+      const { update } = data.video;
+      data.video = update
+        ? { ...data.video, update: { ...update, state: "", detail: "", done: 0 } }
+        : { ...data.video, state: "", detail: "", done: 0 };
     }),
     selectModel: vi.fn(async (role: string, id: string): Promise<void> => {
       await act();
@@ -408,4 +412,4 @@ export const matchesOf = (
   from = "description",
   embedded = 412,
   images = 412,
-): TagMatches => ({ files, similarity, from, embedded, images });
+): TagMatches => ({ files, similarity, from, faces: [], embedded, images, looking: 0 });

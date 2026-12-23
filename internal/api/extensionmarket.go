@@ -100,6 +100,7 @@ const (
 	SentMarketSignature = "market_signature" // a document's signature
 	SentMarketPackage   = "market_package"   // a package to install
 	SentMarketReadme    = "market_readme"    // a version's README, for its page
+	SentMarketIcon      = "market_icon"      // an item's own picture, for its card
 )
 
 // EvMarketDownload is sent while Review downloads a package: the bytes
@@ -184,7 +185,8 @@ type MarketItem struct {
 	MarketVersion
 	Title      map[string]string `json:"title"`
 	About      map[string]string `json:"about"`
-	Icon       string            `json:"icon"` // a design-system icon by name
+	Icon       string            `json:"icon"`    // a design-system icon by name
+	IconSrc    string            `json:"iconSrc"` // where its own picture is served, "" for none; Icon is then its fallback
 	License    string            `json:"license"`
 	Repository string            `json:"repository"`
 	Homepage   string            `json:"homepage"`

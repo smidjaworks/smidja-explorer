@@ -9,8 +9,8 @@ import * as problem from "./problem";
 /** The download, offered or installed; null until it is known. */
 export const pack = signal<api.VideoDownload | null>(null);
 
-/** The question open: before the download, or before it is removed. */
-export const asking = signal<"" | "download" | "remove">("");
+/** The question open: before the download, before it is updated, or before it is removed. */
+export const asking = signal<"" | "download" | "update" | "remove">("");
 
 let reads = 0;
 
@@ -29,7 +29,8 @@ async function read(): Promise<void> {
 export function watch(): () => void {
   asking.value = "";
   const off = api.onModelsChanged((e) => {
-    if (e.id === "" || pack.value === null || e.id === pack.value.id) void read();
+    const now = pack.value;
+    if (e.id === "" || now === null || e.id === now.id || e.id === now.update?.id) void read();
   });
   void read();
   return off;
@@ -40,16 +41,18 @@ async function act(run: () => Promise<unknown>): Promise<void> {
   await read();
 }
 
-/** The question was answered yes: downloads, or removes. */
+/** The question was answered yes: downloads, updates, or removes. */
 export async function confirm(): Promise<void> {
   const what = asking.value;
   const now = pack.value;
   asking.value = "";
   if (!now || what === "") return;
-  await act(() => (what === "download" ? api.downloadModel(now.id, now.licenceKey) : api.removeModel(now.id)));
+  const wanted = what === "update" ? now.update : now;
+  if (!wanted) return;
+  await act(() => (what === "remove" ? api.removeModel(now.id) : api.downloadModel(wanted.id, wanted.licenceKey)));
 }
 
-/** Gives up the download; nothing that came of it is kept. */
+/** Gives up the download, an update's alone; nothing that came of it is kept, and one in use stays. */
 export const cancel = (): Promise<void> => act(api.cancelVideoPack);
 
 /** Goes on with a download that stopped, or starts one that failed again. */
