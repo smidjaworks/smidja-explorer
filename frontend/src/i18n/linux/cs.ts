@@ -111,7 +111,7 @@ export const linuxCs = defineOverrides({
     many: "Zkopírováno {count} položky: vložte je sem nebo ve správci souborů",
     other: "Zkopírováno {count} položek: vložte je sem nebo ve správci souborů",
   },
-  "outside.popover.hint": "Ze správce souborů, prohlížeče nebo snímku obrazovky; Ctrl+V vkládá",
+  "outside.popover.hint": "Přetáhněte ze správce souborů, nebo vložte z prohlížeče či snímku obrazovky pomocí Ctrl+V",
   "toast.hint.nothingToPaste":
     "Schránka neobsahuje soubory ani obrázek. Zkopírujte soubory tady nebo ve správci souborů, nebo je sem ze správce souborů přetáhněte.",
   "assistants.connect.missing": "V tomto sestavení není smidja vedle aplikace, takže se žádný program nemůže připojit.",

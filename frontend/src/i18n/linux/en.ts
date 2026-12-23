@@ -199,7 +199,7 @@ export const linuxEn = defineOverrides({
     one: "Copied {count} item: paste it here or in the file manager",
     other: "Copied {count} items: paste them here or in the file manager",
   },
-  "outside.popover.hint": "From the file manager, a browser or a screenshot; Ctrl+V pastes",
+  "outside.popover.hint": "Drop from the file manager, or paste from a browser or a screenshot with Ctrl+V",
   "lookalikes.vs.toDo.duplicates": "Keep one, send the others to the trash",
   "toast.deletingOff": "Moving files to the trash is switched off in Settings › Files.",
   "toast.hint.nothingToPaste":

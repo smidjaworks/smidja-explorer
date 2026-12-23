@@ -6187,7 +6187,7 @@ export const en = defineMessages({
   "outside.popover.title": "Search with an image",
   "outside.popover.close": "Close",
   "outside.popover.drop": "Drop an image here, or paste one",
-  "outside.popover.hint": "From Explorer, a browser or a screenshot; Ctrl+V pastes",
+  "outside.popover.hint": "Drop from Explorer, or paste from a browser or a screenshot with Ctrl+V",
   "outside.popover.choose": "Choose a file…",
   "outside.popover.note": "The image is not added to the library, and nothing of it is kept once its tab is closed.",
   "outside.choose.title": "Choose an image to search with",
@@ -6995,7 +6995,7 @@ export const en = defineMessages({
   "assistants.level.read":
     "Search, and read files' tags, suggestions, descriptions, palettes, metadata and sources; find similar; see thumbnails; read collections and what the app is working on.",
   "assistants.level.tag":
-    "Also add and take off tags, accept or reject suggestions, ask for a description sooner, and put files in collections. Each change is a step in Undo.",
+    "Also add and take off tags, accept or reject suggestions, ask for a description sooner, and put files in collections. Each change to tags and collections is a step in Undo.",
   "assistants.status.connected": "Connected",
   "assistants.status.since": "{client}, since {time}",
   "assistants.status.notConnected": "Not connected",
