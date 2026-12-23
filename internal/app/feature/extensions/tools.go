@@ -58,6 +58,8 @@ type Tools struct {
 	// holds are the extensions whose tool may not start for now (hold),
 	// each closed when it may again.
 	holds map[string]chan struct{}
+	// containers are the names of docker's containers, kept for the next run.
+	containers containers
 }
 
 // starting is a start under way.
@@ -87,7 +89,7 @@ func (x *Extensions) UseTools() *Tools {
 	t := &Tools{
 		x: x, Minute: time.Minute,
 		running: map[string]*tool{}, starting: map[string]*starting{}, ending: map[*tool]chan struct{}{},
-		holds: map[string]chan struct{}{},
+		holds: map[string]chan struct{}{}, containers: containers{dataDir: x.b.DataDir},
 	}
 	x.tools = t
 	return t
@@ -222,6 +224,9 @@ func (t *Tools) start(ctx context.Context, e c.Extension, s *starting) (string, 
 	if err != nil {
 		return "", err
 	}
+	if run.Runtime == runtime.Docker {
+		t.removeLeft(ctx, checked.Program)
+	}
 	if err := t.pulled(ctx, e, run, checked); err != nil {
 		return "", err
 	}
@@ -296,6 +301,7 @@ func (t *Tools) begin(e c.Extension, run toolRun, checked runtime.Result) (*tool
 	if err != nil {
 		return nil, errStart(e.ID, whyStart, err)
 	}
+	t.containers.started(launch.Container)
 	out := t.output(e.ID)
 	writeLine(out, "%s started: %s", t.x.now().Format(time.RFC3339), t.x.shownOf(e.ID))
 	proc, err := t.x.b.Plat.StartInJob(c.JobStart{
@@ -304,6 +310,7 @@ func (t *Tools) begin(e c.Extension, run toolRun, checked runtime.Result) (*tool
 		MemoryBytes: toolMemory, Processes: toolProcesses,
 	})
 	if err != nil {
+		t.containers.gone(launch.Container)
 		closeQuietly(out)
 		return nil, errStart(e.ID, whyStart, err)
 	}
@@ -584,14 +591,20 @@ func (t *Tools) end(r *tool) {
 }
 
 // stopContainer stops the container docker ran r in; nothing for another
-// runtime.
+// runtime. One docker did not say is gone stays named for the next run.
 func (t *Tools) stopContainer(r *tool) {
+	gone := false
 	for _, args := range r.launch.Stops {
 		ctx, cancel := context.WithTimeout(context.Background(), stopWithin)
 		if _, err := t.x.b.Plat.ProgramOutput(ctx, r.launch.Program, args...); err != nil {
 			logger.Debug("stop an extension's container", "extension", r.id, "args", args, "err", err)
+		} else {
+			gone = true
 		}
 		cancel()
+	}
+	if gone {
+		t.containers.gone(r.launch.Container)
 	}
 }
 

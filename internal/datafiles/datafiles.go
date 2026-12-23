@@ -106,16 +106,20 @@ const (
 	LanguageName     = "language.json"
 	SequenceRules    = "sequence-rules.json"     // the sequence finder's table fitted on the owner's answers (ADR 0061 §2)
 	ExtensionCalling = "extensions-calling.json" // the extensions whose calls are under way: the crash marker (step 2.2)
-	RestorePending   = dbcopy.PendingFile
-	CopiesFolder     = dbcopy.PlacesFile // where the scheduled copies go; the folder itself is the owner's
-	newSuffix        = ".new"
-	unmatchedPattern = "import-*-unmatched.jsonl"
+	// ExtensionContainers names docker's containers of the extensions' tools
+	// running, for the next run to remove after a crash (ADR 0072).
+	ExtensionContainers = "extensions-containers.json"
+	RestorePending      = dbcopy.PendingFile
+	CopiesFolder        = dbcopy.PlacesFile // where the scheduled copies go; the folder itself is the owner's
+	newSuffix           = ".new"
+	unmatchedPattern    = "import-*-unmatched.jsonl"
 )
 
 // records are the small files.
 var records = []string{
 	WindowName, SessionName, LastExportName, ComparisonName, CatalogueName, BootstrapName,
 	CrashName, InstallerResult, UpdatePending, LanguageName, RestorePending, CopiesFolder, SequenceRules, ExtensionCalling,
+	ExtensionContainers,
 }
 
 // Of is the kind of a file at the top of the data folder, by its name.
