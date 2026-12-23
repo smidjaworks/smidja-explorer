@@ -23,8 +23,8 @@ import (
 // public file with the parts its grant names; a file the never-send rules
 // hold back as its ref and kind with held; a file outside the scope never
 // named. Metadata, location, thumbnail and preview are made only when
-// granted (extensiongiveparts.go, step 2.3), each within the
-// schema's limits (extensiongivelimits.go).
+// granted (extensiongiveparts.go, step 2.3), each within the schema's
+// limits (extensiongivelimits.go).
 
 // giveExtension builds the given files of ids for an extension of scope
 // and grant, in the order of ids.

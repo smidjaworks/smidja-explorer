@@ -193,8 +193,9 @@ func (w *Watched) dropFresh(ids []c.FileID) {
 
 // ClaimNew tells a new file as added once its MD5 is known and it is no
 // file that went (none it may be), at the path it has then: it, or a
-// folder above it, may have moved since it was listed. One that may be is no longer kept:
-// the owner's choice (ResolveIdentityChoice) or AttachFile tells it.
+// folder above it, may have moved since it was listed. One that may be is
+// no longer kept: the owner's choice (ResolveIdentityChoice) or AttachFile
+// tells it.
 func (w *Watched) ClaimNew(ctx context.Context, id c.FileID) ([]c.File, error) {
 	twins, err := w.Library.ClaimNew(ctx, id)
 	if err != nil {

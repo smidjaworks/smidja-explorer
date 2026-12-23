@@ -16,8 +16,9 @@ import (
 // judged after its write, as the file is then; a file removed is
 // judged before it (its row tells nothing after), and a move also as the
 // file was before. It is judged again when its batch is sent (stillTold),
-// which names nothing once one of its changes may not be told. A tag gone is still named by the rule that holds it. When the rules cannot be read nothing is named: the
-// events are told as resets.
+// which names nothing once one of its changes may not be told. A tag gone
+// is still named by the rule that holds it. When the rules cannot be read
+// nothing is named: the events are told as resets.
 
 // tell tells the extensions the changes, less what is held back.
 func (w *Watched) tell(ctx context.Context, changes ...Change) {
