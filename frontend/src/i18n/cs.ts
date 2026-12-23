@@ -10548,6 +10548,7 @@ export const cs = defineLanguage({
   "ext.goBack.button": "Vrátit se k verzi {version}",
   "ext.version": "Verze",
   "ext.version.lead": "Aktualizace přicházejí jako soubor: zvolte Přidat a pak Ze souboru…",
+  "ext.version.lead.market": "Aktualizace přicházejí ze zdroje {source} a najdete je v části Aktualizace.",
   "ext.version.installed": "Nainstalovaná",
   "ext.version.previous": "Předchozí",
   "ext.version.none": "Žádná ponechaná",
