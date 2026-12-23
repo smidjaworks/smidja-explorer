@@ -4,14 +4,14 @@ title: Psaní rozšíření
 chapter: Rozšíření
 lead: Rozšíření je složka s manifestem a malým webovým serverem v libovolném jazyce. Jak se skládá, co mu aplikace posílá a co smí odpovědět, a jak ho zkontrolovat, než ho přidáte.
 version: 0.1.0
-minutes: 7
+minutes: 8
 screens: [boards 190, 194, 261]
-translatedFrom: e747bcee4e841f3789392365b08eebc3c942dad2b6417533c2cf86e424bcc1da
+translatedFrom: feadecbf1003a1f8ae8ec1a0810fb010d8eda03feb3e9b646e179c3cba181825
 ---
 
 # Psaní rozšíření
 
-Váš nástroj naslouchá v tomto počítači a aplikace ho volá přes HTTP s JSON. Nepotřebujete žádnou sadu nástrojů a nic se do aplikace nepřekládá: každou zprávu popisuje schéma a aplikace podle něj každou ověří. Úplný popis je specifikace smidja extensions, její jádro a profil pro explorer; tento článek je krátká cesta dovnitř.
+Váš nástroj naslouchá v tomto počítači a aplikace ho volá přes HTTP s JSON. Nepotřebujete žádnou sadu nástrojů a nic se do aplikace nepřekládá: každou zprávu popisuje schéma a aplikace podle něj každou ověří. Tento článek je začátek; chyby, opakování, události a limity popisuje [Když vaše rozšíření běží](running-extensions.md). Dvě hotová rozšíření, šablonu a postup vydání najdete v [smidja-explorer-extensions](https://github.com/smidjaworks/smidja-explorer-extensions).
 
 ## Jak to funguje
 
@@ -72,21 +72,25 @@ Během psaní složku přidejte na kartě **Rozšíření**, v části **Nainsta
 ```
 
 ```props
-id, version: Malá písmena, číslice a pomlčky; verze je libovolný text.
+id: Malá písmena, číslice a pomlčky. Nikdy se nemění: podle něj aplikace rozšíření pozná.
+version: Tři čísla, například 1.2.0. Ve složce to může být libovolný text, v balíčku ne.
 name, about: Klíč %key% vyhledaný v locales/<jazyk>.json, nebo {"en": …, "cs": …}.
 permissions: O co žádá; vlastník povolí všechno, něco, nebo nic.
 hooks: Chvíle, kdy ho aplikace smí volat.
-commands: Jeho položky v nabídkách: rozsah files, folder nebo app a max, nejvíc souborů na jedno volání.
+events: Změny, o kterých chce vědět. Každá musí být i v hooks, jinak aplikace manifest odmítne.
+commands: Jeho položky v nabídkách: rozsah files nebo folder a max, nejvíc souborů na jedno volání.
 tags: Štítky, které smějí jeho odpovědi vytvořit, když je knihovna nemá, i s jejich druhem.
-run: Běhové prostředí (exe, node, python, docker nebo command) a vstupní soubor nebo obraz; nástroji se nikdy neposílá.
+run: Běhové prostředí (exe, node, python, docker nebo command) a vstupní soubor nebo obraz; když nástroj manifest vrací, tuto část vynechá.
 ```
+
+Obraz Dockeru se uvádí i s otiskem, `…@sha256:…`. Samotný tag aplikace odmítne, protože obraz za ním se může změnit.
 
 ## Body volání
 
 Při startu se aplikace zeptá `GET /extension` a čeká, že dostane manifest zpátky, bez `run`. Potom volá `POST /hooks/<hook>` v každé chvíli, kterou rozšíření obsluhuje:
 
 ```props
-files.command: Vlastník zvolil některý z jeho příkazů, na souborech, na složce (po dávkách o velikosti max) nebo na aplikaci. Nejvýše 10 minut.
+files.command: Vlastník zvolil některý z jeho příkazů, na souborech nebo na složce (po dávkách o velikosti max). Nejvýše 10 minut.
 source.find: Aplikace se ptá, odkud obrázek pochází; odpověď jsou tvrzení o příspěvku, webu a autorovi.
 file.preview: Aplikace žádá o obrázek souboru, jehož formát nečte. 30 sekund.
 view, action: Ukazuje se některý z jeho panelů, nebo se v něm použilo tlačítko, řádek či formulář. Pár sekund.
@@ -95,12 +99,12 @@ files.added, files.changed, files.moved, files.removed: Soubory se změnily; pos
 tags.changed, vocabulary.changed: Změnily se štítky souboru, nebo vznikl, se přejmenoval, sloučil či odstranil štítek.
 ```
 
-Každé volání je obálka s klíčem aplikace v hlavičce `X-Smidja-Key`. Nástroj dostane svůj port a tento klíč jako `SMIDJA_PORT` a `SMIDJA_KEY`. Volání `files.command`:
+Každé volání je obálka s klíčem aplikace v hlavičce `X-Smidja-Key`. Nástroj, který spouští aplikace, dostane svůj port a tento klíč jako `SMIDJA_PORT` a `SMIDJA_KEY`. Volání `files.command`:
 
 ```json
 {
   "protocol": 1,
-  "app": { "name": "smidja explorer", "version": "0.1.0", "shape": 1 },
+  "app": { "id": "explorer", "name": "smidja explorer", "version": "0.1.0", "profile": 1 },
   "call": { "id": "6f1c2a4e-8b0d-4c39-9e57-2d1f0a6b7c11", "hook": "files.command", "attempt": 1, "at": "2026-12-10T14:05:00Z" },
   "language": "cs",
   "data": {
@@ -118,7 +122,7 @@ Každé volání je obálka s klíčem aplikace v hlavičce `X-Smidja-Key`. Nás
 
 ## Odpovědi
 
-Odpověď je `{"protocol": 1, "ok": …}`, nebo `{"protocol": 1, "error": {"code": …, "message": …}}`. Dlouhé volání může napřed posílat řádky `{"progress": {"done", "total", "text"}}`, které ukazuje fronta.
+Odpověď je `{"protocol": 1, "ok": …}`, nebo `{"protocol": 1, "error": {"code": …, "message": …}}`. Na dlouhé volání lze odpovědět jako `application/x-ndjson`: nejdřív řádky `{"progress": {"done", "total", "text"}}`, které ukazuje fronta, a na posledním řádku odpověď.
 
 ```json
 {
@@ -179,7 +183,7 @@ Pohled je seznam bloků: nadpisy, text, údaje, seznam, tabulka, formulář, tla
 
 Ikona je některá z ikon aplikace podle názvu, například `"search"`, nebo vlastní obrázek rozšíření: `{"file": "icon.svg", "fallback": "link"}`, SVG nebo PNG, čtvercový, nejvýše 64 KiB. Ukazuje se jen tam, kde se jmenuje rozšíření jako celek; jeho příkazy si nechávají ikony aplikace.
 
-Každý text manifestu je klíč `%key%` v `locales/en.json` a pro češtinu v `locales/cs.json`. Angličtina je povinná a použije se pro každý klíč, který čeština nemá. Pole `language` volání říká, kterým jazykem vlastník čte, aby v něm nástroj mohl odpovídat i ve svých pohledech.
+Každý text manifestu je klíč `%key%` v `locales/en.json` a pro češtinu v `locales/cs.json`. Angličtina je povinná a použije se pro každý klíč, který čeština nemá. Pole `language`, v každé obálce vedle `call`, je `en` nebo `cs`: jazyk, kterým vlastník čte. Pište v něm pohledy, oznámení i chyby.
 
 ## Zkontrolujte ho
 
@@ -193,7 +197,9 @@ smidja extension check <folder> --address <address>: Obojí a navíc porovná ma
 --json: Výsledky jako JSON, pro skript
 ```
 
-Nic, co kontrola volá, se vaší knihovny nedotkne.
+Nic, co kontrola volá, se vaší knihovny nedotkne. Nástroj ze složky sama nespustí: spusťte ho a zadejte jeho adresu.
+
+## Sdílejte ho a aktualizujte
 
 Chcete-li rozšíření dát někomu dalšímu, udělejte ze složky jeden soubor `.smidja-extension`, podepsaný vaším klíčem, pokud nějaký máte:
 
@@ -203,8 +209,14 @@ smidja extension pack <folder>: Balíček bez podpisu
 smidja extension pack <folder> --key <key file>: Podepsaný balíček; --out určí, kam se uloží
 ```
 
+`pack` odmítne složku, ve které je odkaz na jiný soubor nebo soukromý klíč. `--key` přijme soubor, který vytvořil `keygen`, i ten z vlastního nástroje smidja marketplace. Soubor s klíčem dobře uschovejte: bez něj nevydáte žádnou aktualizaci.
+
+Ostatní najdou rozšíření v části **Objevovat**, když ho uvádí některý zdroj. Zdroj je sada podepsaných souborů na webovém serveru, třeba na GitHub Pages; jedním z nich je [smidja-explorer-extensions](https://github.com/smidjaworks/smidja-explorer-extensions) a postup je v jeho dokumentaci.
+
+Pro aktualizaci zvyšte verzi a balíček vytvořte znovu. ID, vydavatel i klíč zůstávají stejné, jinak se aktualizace odmítne. Co vlastník povolil, zůstane povolené. Přehled mu ukáže, co je nové, a zeptá se na každé nové oprávnění a na změněný příkaz.
+
 ## Related
 
+- [Když vaše rozšíření běží](running-extensions.md)
 - [Bloky vedle svého JSON](extension-blocks.md)
-- [Nápady na rozšíření](extension-ideas.md)
 - [Přidání rozšíření](extensions.md)

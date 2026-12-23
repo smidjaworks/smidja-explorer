@@ -4,13 +4,13 @@ title: Writing an extension
 chapter: Extensions
 lead: An extension is a folder with a manifest and a small web server in any language. How one is put together, what the app sends it and what it may answer, and how to check it before you add it.
 version: 0.1.0
-minutes: 7
+minutes: 8
 screens: [boards 190, 194, 261]
 ---
 
 # Writing an extension
 
-Your tool listens on this computer, and the app calls it over HTTP with JSON. No kit is needed and nothing is compiled into the app: a schema describes every message, and the app checks each one against it. The full description is the smidja extensions specification, its core and its explorer profile; this article is the short way in.
+Your tool listens on this computer, and the app calls it over HTTP with JSON. No kit is needed and nothing is compiled into the app: a schema describes every message, and the app checks each one against it. This article is the way in; [When your extension runs](running-extensions.md) has the errors, the retries, the events and the limits. Two finished extensions, a template and how to publish are in [smidja-explorer-extensions](https://github.com/smidjaworks/smidja-explorer-extensions).
 
 ## How it works
 
@@ -71,21 +71,25 @@ While you write it, add the folder on the **Extensions** tab, under **Installed*
 ```
 
 ```props
-id, version: Lower case, digits and hyphens; the version is any text.
+id: Lower case letters, digits and hyphens. It never changes: it is how the app knows the extension.
+version: Three numbers, such as 1.2.0. In a folder it may be any text, in a package it may not.
 name, about: A %key% looked up in locales/<language>.json, or {"en": …, "cs": …}.
 permissions: What it asks for; the owner grants all, some or none.
 hooks: The moments the app may call it.
-commands: Its entries in the menus: scope files, folder or app, and max, the most files a call takes.
+events: The changes it wants to hear of. Each is named in hooks too, or the manifest is refused.
+commands: Its entries in the menus: scope files or folder, and max, the most files a call takes.
 tags: Tags its replies may make when the library lacks them, with their kind.
-run: The runtime (exe, node, python, docker or command) and its entry or image; never sent to the tool.
+run: The runtime (exe, node, python, docker or command) and its entry or image; the tool leaves it out when it serves the manifest.
 ```
+
+A Docker image is named with its digest, `…@sha256:…`. A tag alone is refused, since the image behind it can change.
 
 ## Hook points
 
 At start, the app asks `GET /extension` and expects the manifest back, without `run`. Then it calls `POST /hooks/<hook>` at each moment the extension serves:
 
 ```props
-files.command: The owner picked one of its commands, on files, a folder (in batches of max) or the app. Up to 10 minutes.
+files.command: The owner picked one of its commands, on files or on a folder (in batches of max). Up to 10 minutes.
 source.find: The app asks where a picture came from; the answer is claims of a post, site and artist.
 file.preview: The app asks for the picture of a file whose format it doesn't read. 30 seconds.
 view, action: One of its panels is shown, or a button, row or form in it is used. A few seconds.
@@ -94,12 +98,12 @@ files.added, files.changed, files.moved, files.removed: Files changed; sent in b
 tags.changed, vocabulary.changed: A file's tags changed, or a tag was made, renamed, merged or removed.
 ```
 
-Every call is an envelope, with the app's key in the `X-Smidja-Key` header. The tool gets its port and that key as `SMIDJA_PORT` and `SMIDJA_KEY`. A call of `files.command`:
+Every call is an envelope, with the app's key in the `X-Smidja-Key` header. A tool the app starts gets its port and that key as `SMIDJA_PORT` and `SMIDJA_KEY`. A call of `files.command`:
 
 ```json
 {
   "protocol": 1,
-  "app": { "name": "smidja explorer", "version": "0.1.0", "shape": 1 },
+  "app": { "id": "explorer", "name": "smidja explorer", "version": "0.1.0", "profile": 1 },
   "call": { "id": "6f1c2a4e-8b0d-4c39-9e57-2d1f0a6b7c11", "hook": "files.command", "attempt": 1, "at": "2026-12-10T14:05:00Z" },
   "language": "en",
   "data": {
@@ -117,7 +121,7 @@ Every call is an envelope, with the app's key in the `X-Smidja-Key` header. The 
 
 ## Replies
 
-A reply is `{"protocol": 1, "ok": …}`, or `{"protocol": 1, "error": {"code": …, "message": …}}`. A long call may first send lines of `{"progress": {"done", "total", "text"}}`, which the Queue shows.
+A reply is `{"protocol": 1, "ok": …}`, or `{"protocol": 1, "error": {"code": …, "message": …}}`. A long call may answer as `application/x-ndjson`: first lines of `{"progress": {"done", "total", "text"}}`, which the Queue shows, then the reply as the last line.
 
 ```json
 {
@@ -178,7 +182,7 @@ A view is a list of blocks: headings, text, facts, a list, a table, a form, butt
 
 The icon is one of the app's icons by name, such as `"search"`, or a picture of the extension's own: `{"file": "icon.svg", "fallback": "link"}`, SVG or PNG, square, at most 64 KiB. It shows only where the extension as a whole is named; its commands keep the app's icons.
 
-Every text of the manifest is a `%key%` in `locales/en.json`, and in `locales/cs.json` for Czech. English is required and used for any key Czech lacks. The call's `language` says which one the owner reads, so the tool can answer its views in it.
+Every text of the manifest is a `%key%` in `locales/en.json`, and in `locales/cs.json` for Czech. English is required and used for any key Czech lacks. `language`, beside `call` in every envelope, is `en` or `cs`: the one the owner reads. Write your views, toasts and errors in it.
 
 ## Check it
 
@@ -192,7 +196,9 @@ smidja extension check <folder> --address <address>: Both, and the manifest the 
 --json: The results as JSON, for a script
 ```
 
-Nothing the check calls touches your library.
+Nothing the check calls touches your library. It doesn't start the tool of a folder: start it yourself and give its address.
+
+## Share it and update it
 
 To give the extension to someone else, make the folder into one `.smidja-extension` file, signed with your own key if you have one:
 
@@ -202,8 +208,14 @@ smidja extension pack <folder>: The package, not signed
 smidja extension pack <folder> --key <key file>: The package, signed; --out says where it goes
 ```
 
+`pack` refuses a folder that holds a link or a private key. `--key` takes the file `keygen` made, or the one the smidja marketplace's own tool makes. Keep that file safe: without it you can't publish an update.
+
+Others can find an extension in **Discover** when a source lists it. A source is a set of signed files on a web server, such as GitHub Pages; [smidja-explorer-extensions](https://github.com/smidjaworks/smidja-explorer-extensions) is one, and its docs describe the steps.
+
+For an update, raise the version and pack again. The ID, the publisher and the key stay the same, or the update is refused. What the owner granted stays granted. The review shows them what is new, and asks about each new permission and about a changed command.
+
 ## Related
 
+- [When your extension runs](running-extensions.md)
 - [Blocks, each beside its JSON](extension-blocks.md)
-- [Ideas for extensions](extension-ideas.md)
 - [Adding an extension](extensions.md)
