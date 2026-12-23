@@ -19,6 +19,7 @@ import (
 	"reflib/internal/extensions/market"
 	"reflib/internal/extensions/market/markettest"
 	"reflib/internal/extensions/pack"
+	"reflib/internal/models/fetch"
 )
 
 var now = time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
@@ -172,6 +173,50 @@ func TestAPackageCutShortGoesOnFromWhatItGot(t *testing.T) {
 	data, err = c.Package(context.Background(), "test", srv.URL+"/index.json", v, []byte("other"), nil)
 	if err == nil || bytes.Equal(data, whole) {
 		t.Errorf("bytes held of another file went on: %v", err)
+	}
+}
+
+// stoppedTimer is a stall watch's timer the test fires itself.
+type stoppedTimer struct{}
+
+func (stoppedTimer) Reset(time.Duration) bool { return true }
+func (stoppedTimer) Stop() bool               { return true }
+
+// A body that brings nothing more ends the request as unreachable, with
+// what came for the next try to go on from; the caller's own cancel does
+// not wait for it.
+func TestAStalledBodyEndsTheRequest(t *testing.T) {
+	ended := make(chan struct{}, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "1000")
+		_, _ = w.Write(make([]byte, 300))
+		w.(http.Flusher).Flush()
+		<-r.Context().Done() // never more
+		ended <- struct{}{}
+	}))
+	t.Cleanup(srv.Close)
+	stall := make(chan func(), 1)
+	c := &Client{HTTP: srv.Client(), StallTimer: func(d time.Duration, f func()) fetch.StallTimer {
+		if d != fetch.StallAfter {
+			t.Errorf("a stall after %v", d)
+		}
+		stall <- f
+		return stoppedTimer{}
+	}}
+	v := market.Version{URL: srv.URL + "/p.smidja-extension", Size: 1000, SHA256: "x"}
+	_, err := c.Package(context.Background(), "test", srv.URL+"/index.json", v, nil, func(got int64) {
+		if got == 300 {
+			(<-stall)()
+		}
+	})
+	var cut *Error
+	if !errors.As(err, &cut) || cut.Code != FailedUnreachable || len(cut.Got) != 300 || !errors.Is(err, fetch.ErrStalled) {
+		t.Fatalf("stalled: %v", err)
+	}
+	select {
+	case <-ended:
+	case <-time.After(60 * time.Second):
+		t.Error("the request goes on after the stall")
 	}
 }
 
