@@ -79,16 +79,11 @@ function UpdatesHeadEnd({ offered }: UpdatesHeadEndProps): JSX.Element {
   );
 }
 
-/** The updates offered, the extensions they are for left out of Up to date. */
-function waitingList(): MarketUpdate[] {
-  return (mu.updates.value?.updates ?? []).filter((up) => x.byId(up.id)?.version !== up.version); // one updated since drops out
-}
-
 /** The head with Review all and Check now, the line of when, the failing sources, the rows, Up to date, and where the daily look is. */
 function UpdatesList(): JSX.Element {
   const u = mu.updates.value;
   const failed = mu.failed.value ?? m.stateFailed.value;
-  const list = waitingList();
+  const list = mu.waiting.value;
   const sources = u?.read.sources ?? [];
   const at = mu.checkedMs.value;
   const read = at > 0 ? t("market.updates.read", { time: formatTime(at), count: sources.length }) : "";
@@ -101,7 +96,7 @@ function UpdatesList(): JSX.Element {
         level={1}
         title={t("extab.view.updates")}
         {...(list.length > 0 ? { count: formatNumber(list.length) } : {})}
-        end={<UpdatesHeadEnd offered={list.filter(mu.offered).length} />}
+        end={<UpdatesHeadEnd offered={mu.waitingOffered.value.length} />}
       >
         {u !== null ? read : ""}
       </Heading>

@@ -1,15 +1,19 @@
 // Review all on Updates (board 210): an update refused while installing
 // drops the downloads of the rest, and a Review all cancelled meanwhile
-// writes nothing into the one opened after it.
+// writes nothing into the one opened after it; an update installed since
+// the check, and all of them with the marketplace off, wait no more.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Extension, ExtensionReview, MarketUpdate } from "./api";
+import { controlsOf } from "./test/fakeApi";
 import { extensionFixture } from "./test/fakeExtensions";
 import { reviewFixture } from "./test/fakeMarket";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
 const api = await import("./api");
+const list = await import("./extensionlist");
+const m = await import("./market");
 const mu = await import("./marketupdates");
 const ra = await import("./marketreviewall");
 
@@ -35,9 +39,20 @@ function held<T>(): { promise: Promise<T>; answer: (v: T) => void } {
   return { promise, answer };
 }
 
+/** The extensions installed, by ID with their versions. */
+function installed(versions: Readonly<Record<string, string>>): void {
+  const extensions = Object.entries(versions).map(([id, version]) => extensionFixture({ id, version }));
+  list.list.value = { on: true, extensions, notice: null, profile: [], minLevel: "any" };
+}
+
 beforeEach(async () => {
   await ra.cancelReviewAll();
   vi.mocked(api.cancelMarketItem).mockClear();
+  vi.mocked(api.reviewMarketItem).mockClear();
+  vi.mocked(api.installMarketItem).mockClear();
+  m.resetMarket();
+  controlsOf(api).market({ on: true });
+  list.list.value = null;
   mu.updates.value = { updates: [update("a"), update("b"), update("c")], read: { sources: [], revoked: [] } };
 });
 
@@ -80,5 +95,33 @@ describe("Review all", () => {
     first.answer(extensionFixture());
     await done;
     expect(vi.mocked(api.installMarketItem).mock.calls.map((c) => c[1])).toEqual(["a"]);
+  });
+
+  it("takes none installed since the check, as the page and the alerts do", async () => {
+    installed({ a: "0.2.0", b: "0.1.0" }); // a updated since, c removed
+    expect(mu.waiting.value.map((u) => u.id)).toEqual(["b"]);
+    expect(mu.listedUpdate("a")).toBe("");
+    expect(mu.listedUpdate("b")).toBe("0.2.0");
+    await ra.startReviewAll();
+    expect(vi.mocked(api.reviewMarketItem).mock.calls.map((c) => c[1])).toEqual(["b"]);
+  });
+
+  it("puts no version over itself: one Go finds the same is dropped, not installed", async () => {
+    vi.mocked(api.reviewMarketItem).mockResolvedValueOnce(reviewFixture({ case: "same" }));
+    await ra.startReviewAll();
+    await ra.confirmReviewAll();
+    expect(vi.mocked(api.installMarketItem).mock.calls.map((c) => c[1])).toEqual(["b", "c"]);
+    expect(vi.mocked(api.cancelMarketItem).mock.calls.map((c) => c[1])).toEqual(["a"]);
+  });
+});
+
+describe("the updates waiting", () => {
+  it("are none while the marketplace is off", async () => {
+    installed({ a: "0.1.0" });
+    m.state.value = { on: true, daily: false, sources: [] };
+    expect(mu.waitingOffered.value).toHaveLength(1);
+    m.state.value = { on: false, daily: false, sources: [] };
+    expect(mu.waiting.value).toEqual([]);
+    expect(mu.listedUpdate("a")).toBe("");
   });
 });

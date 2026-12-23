@@ -3,7 +3,8 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MarketItemDetails, MarketState } from "./api";
-import { itemFixture } from "./test/fakeMarket";
+import { controlsOf } from "./test/fakeApi";
+import { itemFixture, sourceFixture } from "./test/fakeMarket";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -60,6 +61,41 @@ describe("market page", () => {
     late.answer(details("alpha"));
     await open;
     expect(m.item.value).toBeNull();
+  });
+});
+
+describe("Discover's reads of the sources", () => {
+  it("are of those added or switched on since the last, when it opens, never at once", async () => {
+    const one = sourceFixture({ id: "one", status: "ready" });
+    const two = sourceFixture({ id: "two", status: "ready" });
+    const market = controlsOf(api).market;
+    const asked = (): string[] => vi.mocked(api.refreshMarket).mock.calls.map((c) => c[0]);
+    vi.mocked(api.refreshMarket).mockClear();
+    market({ on: true, sources: [one, { ...two, on: false }] });
+    await m.openSegment("discover");
+    expect(asked()).toEqual([""]);
+    await m.switchSource("two", true);
+    expect(asked()).toEqual([""]);
+    await m.openSegment("installed");
+    await m.openSegment("discover");
+    expect(asked()).toEqual(["", "two"]);
+    await m.openSegment("discover");
+    expect(asked()).toEqual(["", "two"]);
+    market({ sources: [one] });
+    await m.loadState();
+    market({ sources: [one, two] }); // removed, and added again
+    await m.openSegment("discover");
+    expect(asked()).toEqual(["", "two", "two"]);
+  });
+
+  it("are none when the switch is turned on elsewhere, with Discover the view chosen last", async () => {
+    vi.mocked(api.refreshMarket).mockClear();
+    controlsOf(api).market({ on: false, sources: [sourceFixture({ status: "ready" })] });
+    await m.openSegment("discover");
+    await m.switchMarket(true); // the Extensions tab is not on screen: this is Settings
+    expect(api.refreshMarket).not.toHaveBeenCalled();
+    await m.readDiscover();
+    expect(api.refreshMarket).toHaveBeenCalledTimes(1);
   });
 });
 

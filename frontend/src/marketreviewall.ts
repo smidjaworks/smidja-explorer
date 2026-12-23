@@ -8,7 +8,7 @@ import * as api from "./api";
 import type { ApiError, ExtensionReview, MarketUpdate } from "./api";
 import { dialogSignal, turns } from "./dialogsession";
 import { marketChange } from "./market";
-import { offered, updates } from "./marketupdates";
+import { waitingOffered } from "./marketupdates";
 
 /** One update in the review: its row on Updates, and its review once downloaded, or why it was refused. */
 export interface ReviewAllItem {
@@ -54,7 +54,7 @@ const heldNow = (u: MarketUpdate): boolean =>
 /** Review all: each update offered downloaded in turn; the dialog shows how far. */
 export async function startReviewAll(): Promise<void> {
   if (reviewAll.value !== null) return;
-  const list = (updates.value?.updates ?? []).filter(offered);
+  const list = waitingOffered.value;
   if (list.length === 0) return;
   sessions.next();
   const mine = sessions.mine();
@@ -72,8 +72,9 @@ export async function startReviewAll(): Promise<void> {
   if (end !== null && mine()) reviewAll.value = { ...end, busy: false };
 }
 
-/** The items downloaded and ready to install. */
-export const ready = (r: ReviewAll): ReviewAllItem[] => r.items.filter((x) => x.review !== null);
+/** The items downloaded and ready to install; not one whose version is installed already: put over itself, Go back would lose the version before it. */
+export const ready = (r: ReviewAll): ReviewAllItem[] =>
+  r.items.filter((x) => x.review !== null && x.review.case !== "same");
 
 /** Update: each one reviewed installed, a new permission left unticked. One refused stops the rest, whose downloads are dropped; so does Cancel. */
 export async function confirmReviewAll(): Promise<void> {
@@ -90,7 +91,8 @@ export async function confirmReviewAll(): Promise<void> {
       installed++;
     }
   });
-  if (!ok) for (const x of items.slice(installed)) await drop(x.update);
+  const left = ok ? [] : items.slice(installed);
+  for (const x of [...r.items.filter((i) => i.review?.case === "same"), ...left]) await drop(x.update);
   if (mine()) reviewAll.value = null;
 }
 
