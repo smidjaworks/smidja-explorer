@@ -25,7 +25,7 @@ const (
 	CheckEvents      Name = "events"       // an event's batch, reset and gap answered 204
 	CheckBadRequest  Name = "bad_request"  // data missing its fields answered invalid
 	CheckUnknownHook Name = "unknown_hook" // a hook point not served answered unsupported
-	CheckKey         Name = "key"          // a wrong key refused, when the manifest says checksKey
+	CheckKey         Name = "key"          // a wrong key told from the right one, when the manifest says checksKey
 	CheckRetry       Name = "retry"        // the same call ID twice answered the same
 	CheckViews       Name = "views"        // the views returned are whole
 )
@@ -37,7 +37,7 @@ type Status string
 const (
 	Pass Status = "pass"
 	Fail Status = "fail"
-	Skip Status = "skip" // the manifest does not ask for it
+	Skip Status = "skip" // the manifest does not ask for it, or the check could not tell
 )
 
 // Result is one check's outcome: Hook names the hook point of CheckHook and
@@ -58,6 +58,10 @@ type Options struct {
 	Key string
 	// AppVersion is the app's version in the envelope and the headers.
 	AppVersion string
+	// InlineHTML: the tool is one added by address, whose canvases the app
+	// lets carry their html; without it such a canvas fails CheckViews, as
+	// the app leaves it out.
+	InlineHTML bool
 	// Resolver resolves a name; nil is net.DefaultResolver.
 	Resolver loopback.Resolver
 	// Timeouts replace hook points' times (call.Options.Timeouts).
@@ -94,14 +98,13 @@ func client(address string, o Options, key string) (*call.Client, error) {
 	})
 }
 
-// run is one Check: the tool, its manifest, and how its view answered.
+// run is one Check: the tool, its manifest, and the views it returned.
 type run struct {
 	ctx     context.Context
 	c       *call.Client
 	m       extensions.Manifest
 	address string
 	o       Options
-	viewErr error
 	views   []returned // the views the tool returned, to draw
 	dialog  *dialog    // the first view a command's reply carried
 }
@@ -155,11 +158,8 @@ func (r *run) hook(h string) Result {
 		return Result{Check: CheckHook, Hook: h, Status: Fail, Detail: err.Error()}
 	}
 	rep, err := call.Do[any, json.RawMessage](r.ctx, r.c, call.Call[any]{Hook: h, Data: d})
-	if h == extensions.HookView {
-		r.viewErr = err
-		if err == nil {
-			r.views = append(r.views, returned{from: "the place " + r.m.Places[0].ID, in: r.m.Places[0].In, view: rep})
-		}
+	if h == extensions.HookView && err == nil {
+		r.views = append(r.views, returned{from: "the place " + r.m.Places[0].ID, in: r.m.Places[0].In, view: rep})
 	}
 	if f := call.AsFailure(err); f != nil && !acceptable(f) {
 		return failed(CheckHook, h, err)
@@ -181,11 +181,9 @@ type returned struct {
 
 // drawn checks that every view returned draws whole, as the app draws it
 // (blocks.Check): no block left out and no label missing. The schema has
-// checked each already.
+// checked each already. A place that answered with an error returned none:
+// whether it may is its hook point's check.
 func (r *run) drawn() Result {
-	if r.viewErr != nil {
-		return failed(CheckViews, extensions.HookView, r.viewErr)
-	}
 	if len(r.views) == 0 {
 		return Result{Check: CheckViews, Status: Skip, Detail: "no view was returned"}
 	}
@@ -208,7 +206,7 @@ func (r *run) env(in string) blocks.Env {
 	every := func(refs []int64) map[int64]bool { return conv.Set(refs) }
 	return blocks.Env{
 		Place: in, Library: every, Scope: every, Tags: func(names []string) map[string]bool { return conv.Set(names) },
-		Components: conv.Map(r.m.Components, func(k extensions.Component) string { return k.ID }), InlineHTML: true,
+		Components: conv.Map(r.m.Components, func(k extensions.Component) string { return k.ID }), InlineHTML: r.o.InlineHTML,
 	}
 }
 

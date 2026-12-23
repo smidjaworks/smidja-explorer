@@ -12,8 +12,8 @@
 //   - press.go: files.command, every command with its scope's request;
 //     action with no place, pressed in the view a command returned.
 //   - rules.go: the rules every tool keeps: a bad request answered
-//     invalid, an unknown hook point unsupported, a wrong key refused, a
-//     retry answered the same, the events answered 204.
+//     invalid, an unknown hook point unsupported, a wrong key told from
+//     the right one, a retry answered the same, the events answered 204.
 //   - data.go: the generated requests, one per hook point, built from the
 //     manifest (its commands by scope, place and component).
 package conform
