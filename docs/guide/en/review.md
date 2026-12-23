@@ -18,7 +18,7 @@ Without a tagging model, suggestions come only from what's beside and inside the
 
 1. Open **Tools** and choose **Models**.
 2. Under **Tagging**, find the **Art tagger**, read its licence and press **Accept and download**.
-3. The first time, the app also asks for **The GPU pack**, which runs the models on your graphics card. Press **Download the GPU pack**.
+3. The first time, the app asks about the GPU pack before the model. It runs the models on your graphics card. Press **Accept and download** for the pack, then again for the model.
 
 Once the model is installed, it reads your pictures in the background, and new suggestions show up in Review as it goes. For photos, add the **Photo tagger** the same way.
 

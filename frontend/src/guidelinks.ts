@@ -47,7 +47,7 @@ const BY_SECTION: Readonly<Partial<Record<set.Section, string>>> = {
   files: "guide.deleting",
   tags: "guide.tag-display",
   models: GUIDE_MODELS,
-  storage: "guide.library-copies",
+  data: "guide.library-copies",
   language: "guide.language",
   privacy: "guide.privacy",
   assistants: "guide.assistants",

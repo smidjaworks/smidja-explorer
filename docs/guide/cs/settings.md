@@ -6,7 +6,7 @@ lead: Co obsahuje každá část nastavení, v pořadí, v jakém je ukazuje sez
 version: 0.1.0
 minutes: 6
 screens: [boards 7, 70, 98, 162, 176, 184, 227]
-translatedFrom: ee5e5434da09a8a67e1c337e45a4bc113cc82496bda0c150e59270348a643315
+translatedFrom: 7bee6edb5f158f0113f7f01bed98d375d8c9f55d0f4413c4e579ccb8069b50e3
 ---
 
 # Prohlídka nastavení
@@ -27,7 +27,7 @@ Nastavení se otevírá na vlastní kartě. Otevřete **Nástroje** a zvolte **N
 
 ## Štítky
 
-V části **Které štítky se zobrazují, druh po druhu** rozhodnete u každého druhu, jestli se jeho štítky objeví mezi nejpoužívanějšími v postranním panelu, na dlaždicích a v prohlížeči. Pod tím jsou štítky **Zobrazené jako první**, štítky **Vynechané z nejpoužívanějších** a **Druhy v pořadí**. **Obnovit výchozí** vrátí vaše volby v této části. Viz [Které štítky se kde zobrazují](tag-display.md).
+V části **Které štítky se zobrazují, druh po druhu** rozhodnete u každého druhu, jestli se jeho štítky objeví mezi nejpoužívanějšími v postranním panelu, na dlaždicích a v prohlížeči. Pod tím jsou štítky **Zobrazené jako první**, štítky **Vynechané z nejpoužívanějších** a **Druhy v pořadí**. **Obnovit výchozí** vrátí volby u jednotlivých druhů do původního stavu a tyto seznamy nechá, jak jsou. Viz [Které štítky se kde zobrazují](tag-display.md).
 
 ## Procházení
 
@@ -77,7 +77,7 @@ Tady nastavíte **Velikost náhledů** a **Kvalita náhledů**, zapnete nebo vyp
 
 ## Soukromí
 
-Tato část určuje, co se asistentovi nesmí nikdy poslat, podle složky a podle štítku. Najdete tu také **Seznam odeslaného**: kolik souborů dostal každý asistent a kolik bylo předáno každému rozšíření. Pod ním **Požadavky na internet** ukazují každý požadavek, který aplikace udělala. Viz [Soukromí](privacy.md).
+Tato část určuje, co se asistentovi nesmí nikdy poslat, podle složky a podle štítku. Najdete tu také **Seznam odeslaného**: kolik souborů dostal každý asistent a kolik bylo předáno každému rozšíření. Pod ním **Požadavky na internet** ukazují požadavky, které aplikace poslala za posledních 90 dní. Viz [Soukromí](privacy.md).
 
 ## Asistenti (MCP)
 

@@ -39,7 +39,7 @@ Downloads run one at a time, showing how much is done and how long is left, with
 To use a different model for a role, download it, press **Make it active** on its row, then **Switch**. Every picture is read again for the new model in the background, and the previous one keeps working until that's done.
 
 > **Caution: a licence is remembered**
-> When you accept, the licence is stored with what's installed. Some models have a non-commercial licence, and their row says so. Read it before you accept.
+> When you accept, the licence is stored with what's installed. Read it before you accept.
 
 On a computer without internet access, use **Where the files come from** on the model's row: it lists each file with the repository and commit it comes from, its size and its SHA-256. **Copy the addresses** gives you every file with its size and SHA-256. Put the files in the folder it names, then press **Accept and download**; any files already in place are used as they are.
 

@@ -75,7 +75,7 @@ Skici se počítají mezi ilustrace a velmi realistický obrázek vytvořený AI
 
 Nové soubory pak dostanou štítek, jakmile je model přečte. **Co pravidlo udělalo** vypisuje každé takové přidání a **Vzít zpět** ho celé zase odebere. Štítky, které jste sami potvrdili, zůstanou a štítek, který jste odmítli, se už nepřidá.
 
-V prohlížeči je u takového štítku napsáno **Přidalo vaše pravidlo**. Tlačítkem **Potvrdit** ho přijmete za svůj, tlačítkem **Není to illustration** ho odeberete. Aplikace se učí jen z vašich vlastních odpovědí, takže se pravidlo nemůže učit z vlastních chyb. Štítky se zapnutým pravidlem vypíše filtr **Přidávat automaticky** nad tabulkou.
+V prohlížeči je u takového štítku napsáno **Přidalo vaše pravidlo**. Tlačítkem **Potvrdit** ho přijmete za svůj, tlačítkem **Není to ilustrace** ho odeberete. Aplikace se učí jen z vašich vlastních odpovědí, takže se pravidlo nemůže učit z vlastních chyb. Štítky se zapnutým pravidlem vypíše filtr **Přidávat automaticky** nad tabulkou.
 
 ## Dejte štítku obrázek
 

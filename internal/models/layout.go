@@ -12,7 +12,7 @@ import (
 	"reflib/internal/platform/program"
 )
 
-// The models folder's layout (ADR 0047 §4, 0071 §2): where the owner's
+// The models folder's layout (ADR 0047 §4, 0071 §1): where the owner's
 // choice of it is read, the folders of the models, the packs and
 // llama-server in it, an entry's folder and files, and the names of the
 // files the app writes there. What reads the folder, the registry, the

@@ -6,7 +6,7 @@ lead: Najděte soubory podle názvů, štítků a textu, který nesou, v otevře
 version: 0.1.0
 minutes: 4
 screens: [board 37]
-translatedFrom: 900ec8c6d52c60efecf38bb00131f445d12c6b1e577a45e8a772e94c14602b49
+translatedFrom: e7da1f8f65f7091c0718c5956970328f1bccd522ed3c803d9088c1d6f055f484
 ---
 
 # Hledání podle slov a štítků
@@ -28,10 +28,10 @@ Pruh pod panelem nástrojů ukazuje, kolik souborů odpovídá a kde. V nabídce
 
 ## Hledejte podle štítků
 
-1. Napište začátek názvu štítku. Seznam pod polem nabídne odpovídající štítky s jejich druhem a počtem souborů, které je mají.
+1. Napište `tag:` a začátek názvu štítku, například `tag:arm`. Seznam pod polem nabídne odpovídající štítky s jejich druhem a počtem souborů, které je mají.
 2. Jeden vyberte klávesami <kbd>Šipka dolů</kbd> a <kbd>Enter</kbd>, nebo na něj klikněte.
 
-Štítek se v poli změní na čip a odpovídat budou jen soubory, na kterých je tento štítek potvrzený. Stejný čip vytvoříte i tak, že napíšete `tag:`, za něj název a mezeru. Pokud název obsahuje mezeru, dejte ho do uvozovek, například `tag:"rim light"`. Poslední řádek seznamu, například **Hledat v textu „arm“**, místo toho hledá slova.
+Štítek se v poli změní na čip a odpovídat budou jen soubory, na kterých je tento štítek potvrzený. Stejný čip vytvoříte i tak, že za `tag:` napíšete celý název a mezeru. Pokud název obsahuje mezeru, dejte ho do uvozovek, například `tag:"rim light"`. Bez `tag:` se napsaný text hledá jako slova v názvech, štítcích i textu a seznam nabídne **Hledat v textu „arm“**.
 
 Chcete-li hledat štítek jednoho druhu, napište místo `tag:` klíč toho druhu: `artist:`, `character:`, `series:`, `person:`, `subject:`, `general:` nebo `meta:`. `medium:art` najde umění a `medium:photo` fotografie.
 

@@ -6,7 +6,7 @@ lead: Jakmile to povolíte, aplikace umí přesouvat soubory do koše Windows, a
 version: 0.1.0
 minutes: 3
 screens: [board 129]
-translatedFrom: 1d02ffbb4391d102a9e0b56cdfc4a052d81687b2c5fd8052a7cf1675bd236881
+translatedFrom: b53a261c814876764d151e32dbbe5f3b35bfa02792960129c2d188ca06035ee1
 ---
 
 # Odstraňování a koš

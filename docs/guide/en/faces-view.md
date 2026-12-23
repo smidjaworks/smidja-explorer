@@ -31,7 +31,7 @@ The tab works like **Review**: each face has a tick, and your answer applies to 
 2. Look through **Suggested**. Faces the app is sure of are already ticked. Tick or untick the others with <kbd>Space</kbd> or a click.
 3. Press **Confirm 2 ticked** or **Reject 2 ticked**.
 
-Below **Suggested** is **Confirmed**, the person's own faces, shown however many are waiting above. Nothing is ticked there to begin with. If you spot a face that isn't that person, tick it and press **Not Mira Hoshi: 1 ticked**, or **This is someone else…** to say who it is. **Take back your answer** is in the menu button next to it. Each answer is one step of undo, however many faces it covers.
+Below **Suggested** is **Confirmed**, the person's own faces, shown however many are waiting above. Nothing is ticked there to begin with. If you spot a face that isn't that person, tick it and press **Not Mira Hoshi: 1 ticked**. The menu button next to it has **This is someone else…**, to say who it is, and **Take back your answer**. Each answer is one step of undo, however many faces it covers.
 
 If a person shows **Off** under **Waiting**, their tag has **Recognise by face** turned off, so no faces are suggested for them. The faces you confirmed stay theirs. Choose them and press **Turn it on** in the note at the top to start suggestions again. Until their faces are matched, **Suggested** says **Matching Mira Hoshi's faces**; the first suggestions come in about a minute.
 

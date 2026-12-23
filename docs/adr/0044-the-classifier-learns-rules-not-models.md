@@ -33,7 +33,7 @@ The owner wants the app to suggest characters and categories from the images it 
 
 - At least **5 positives** before example-based scoring is used for a tag; below that only the zero-shot rule scores it, and a tag with neither is not scored.
 - At least **5 negatives**, and as many as a fifth of the positives, before the linear classifier replaces the centroid.
-- A **calibrated threshold** per rule: scores are mapped to a probability on the tag's own examples (Platt scaling, held-out by cross-validation), and only a probability of about 0.5 or more is written as evidence. Below it nothing is written, so the merge makes no "unsure" item from noise.
+- A **calibrated threshold** per rule: scores are mapped to a probability on the tag's own examples (Platt scaling, held-out by cross-validation), and only a probability of 0.5 or more is written as evidence. Below it nothing is written, so the merge makes no "unsure" item from noise. A phrase rule, which has no examples, is written from 0.3 ([0047](0047-phase-4-fast-models.md) §8).
 - **A medium's phrase gets a third Platt parameter**: its weight next to the examples, from a quarter to 2, learned on the owner's examples (§8 of 0047). The examples' slope and bias are fitted at each weight, and the weight kept is the one that best predicts the confirms and rejections against the library as weak negatives; 1, the phrase as the model gives it, unless another does better.
 
 **Changing the embedding model** re-embeds the library in the background ([0014](0014-model-management.md)) and refits every rule from the confirmed and rejected tags, which are kept in `file_tags` independent of any model. The phrase rules are recomputed from their text. No owner data is lost, only GPU time.

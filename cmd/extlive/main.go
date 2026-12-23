@@ -1,14 +1,15 @@
 // Command extlive is the fixture of the extensions' M2 and M3 live checks
 // (docs/design/extensions-implementation.md, steps 3.5 and 4.7; ADR 0073)
-// and of the canvas frame's isolation check (M5), beside cmd/fakesites,
-// which writes the dead-link checker's part of M2 and M3: the samples of
+// of the canvas frame's isolation check (M5), of the check of the files an
+// extension draws and of the videos' check, beside cmd/fakesites, which
+// writes the dead-link checker's part of M2 and M3: the samples of
 // smidja-extensions packed for Windows Sandbox, the small pictures the
 // checks tag, two extensions of its own (one with a tool tab and a
 // settings place, one with a canvas component that tries to leave its
 // frame), and the helper the checks start inside the sandbox.
 //
-// On the host, before the run (the tasks livecheck:m2, livecheck:m3 and
-// livecheck:frame):
+// On the host, before the run (the tasks livecheck:m2, livecheck:m3,
+// livecheck:drawn, livecheck:video and livecheck:frame):
 //
 //	extlive sample -from <sample's folder> -node <system>=<node> -out <folder> -at <path> -var <name>
 //	extlive places -program <system>=<extlive built for the sandbox> -out <folder> -at <path>

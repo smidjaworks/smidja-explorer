@@ -44,17 +44,17 @@ Když podržíte <kbd>Ctrl</kbd> a otočíte kolečkem myši, obrázek se přibl
 
 ## Přehrání videa
 
-Dvojklikem otevřete video v prohlížeči a pak stiskněte **Přehrát** nebo <kbd>Space</kbd>. Samo od sebe se nic nepřehraje.
+Dvojklikem otevřete video v prohlížeči a pak stiskněte **Přehrát** nebo <kbd>Mezerník</kbd>. Samo od sebe se nic nepřehraje.
 
 ```keys
-Space: Přehrát nebo pozastavit
-Shift Left: 5 sekund zpět
-Shift Right: 5 sekund vpřed
+Mezerník: Přehrát nebo pozastavit
+Shift / Šipka vlevo: 5 sekund zpět
+Shift / Šipka vpravo: 5 sekund vpřed
 M: Vypnout nebo zapnout zvuk
 C: Vypnout nebo zapnout titulky
 ```
 
-Lišta pod obrazem ukazuje, kde ve videu jste. Tažením jejího posuvníku se dostanete kamkoli. <kbd>Left</kbd> a <kbd>Right</kbd> dál přecházejí na předchozí a další soubor. Na celé obrazovce se lišta po dvou sekundách schová a vrátí se, když pohnete myší nebo stisknete klávesu.
+Lišta pod obrazem ukazuje, kde ve videu jste. Tažením jejího posuvníku se dostanete kamkoli. <kbd>Šipka vlevo</kbd> a <kbd>Šipka vpravo</kbd> dál přecházejí na předchozí a další soubor. Na celé obrazovce se lišta po dvou sekundách schová a vrátí se, když pohnete myší nebo stisknete klávesu.
 
 Když jsou vedle videa titulky, například `film.srt` nebo `film.en.srt` vedle `film.mp4`, má lišta tlačítko **Titulky**. Vyberte v něm jazyk, nebo **Vypnuto**. <kbd>C</kbd> titulky vypne a zase zapne. Aplikace si jazyk pamatuje a další video jím začne, pokud ho má. Čte soubory `.srt`, `.vtt`, `.ass` a `.ssa` a ukazuje jejich text bez zvláštního vzhledu. Titulky uložené uvnitř videa neukáže.
 

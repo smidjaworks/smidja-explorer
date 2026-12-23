@@ -6,7 +6,7 @@ lead: Shromážděte obrázky z libovolných složek, aniž byste je přesouvali
 version: 0.1.0
 minutes: 4
 screens: [boards 40, 41]
-translatedFrom: 11541b44ab59c0e75dc5f2319eced39643fdb23de0ccf4b7f6815506f3888d32
+translatedFrom: 63451138d9c9eeb296d566eba9c51c6cfaa8996204879f3c606ab1c125417d87
 ---
 
 # Připnuté, oblíbené a kolekce

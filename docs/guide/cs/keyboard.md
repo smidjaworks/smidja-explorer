@@ -6,7 +6,7 @@ lead: Otevřete nápovědu ke klávesnici z libovolné obrazovky, vyhledejte kl�
 version: 0.1.0
 minutes: 4
 screens: [board 13]
-translatedFrom: aa964539827f087e14859d47997a9ede1a5be515a6315ab064b4194846f655b7
+translatedFrom: ae833f1f6769510ad64dfa8947bb84dd9962dee26e482ec3b2ad9a4947e6abca
 ---
 
 # Klávesové zkratky

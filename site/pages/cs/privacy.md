@@ -33,7 +33,7 @@ Když zapnete asistenty (MCP), může se program jako Claude Desktop ptát aplik
 
 ## Rozšíření
 
-Rozšíření, které přidáte, je samostatný program ve vašem počítači. Aplikace mu dá jen to, co povolíte, a zapíše, co mu dala. Nevidí, co rozšíření pak posílá na internet, proto přidávejte jen ta, kterým důvěřujete.
+Rozšíření, které přidáte, je samostatný program ve vašem počítači. Pokud běží v Dockeru, stáhne Docker jeho obraz z registru, který rozšíření uvádí, a to při prvním spuštění a po aktualizaci, která přináší nový obraz. Toto stahování není v seznamu požadavků aplikace. Aplikace rozšíření dá jen to, co povolíte, a zapíše, co mu dala. Nevidí, co rozšíření pak posílá na internet, proto přidávejte jen ta, kterým důvěřujete.
 
 ## Tento web
 

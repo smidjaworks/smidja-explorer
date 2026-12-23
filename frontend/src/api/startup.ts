@@ -35,7 +35,7 @@ export const startupUpdateProgress = (): Promise<UpdateProgress> => StartupServi
 export const startupBeginCheck = (): Promise<void> => StartupService.BeginCheck();
 /** How far the check of library.db is, and what can be done when it failed. */
 export const startupCheckProgress = (): Promise<LibraryCheck> => StartupService.CheckProgress();
-/** Puts the copy from before the last update in the damaged file's place and starts the app. */
+/** Puts the newest copy that passes its check in the damaged file's place and starts the app. */
 export const startupUseCopy = (): Promise<void> => StartupService.UseCopy();
 /** Sets the damaged file aside and starts the app with a new library. */
 export const startupStartFresh = (): Promise<void> => StartupService.StartFresh();

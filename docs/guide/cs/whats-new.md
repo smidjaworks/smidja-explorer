@@ -26,7 +26,7 @@ První vydání.
 - Najít podobné hledá podle obsahu obrázku, nebo podle jeho rozvržení, takže skica může najít hotovou malbu. Viz [Hledání podobných obrázků](find-similar.md).
 - Porovnání dvou až čtyř obrázků vedle sebe, se společným přibližováním a posouváním. Viz [Složky, karty a postranní panel](browsing.md).
 - Označení souborů a složek jako NSFW a jejich skrytí jedním přepínačem. Viz [Skrytí souborů NSFW](nsfw.md).
-- Videa mají náhledy, krátkou ukázku pod ukazatelem a přehrávají se v prohlížeči obrázků. Video a jeho titulky jsou jeden soubor. Viz [Prohlížeč](viewer.md) a [Kopírování, přesouvání a přejmenování](file-operations.md).
+- Videa mají náhledy, krátkou ukázku pod ukazatelem a přehrávají se v prohlížeči obrázků. Video a jeho titulky se zobrazují jako jeden soubor. Viz [Prohlížeč](viewer.md) a [Kopírování, přesouvání a přejmenování](file-operations.md).
 - Duplikáty, skupiny podobných obrázků a sekvence. Viz [Úklid duplikátů](duplicates.md), [Skupiny podobných obrázků](look-alikes.md) a [Hledání sekvencí](finding-sequences.md).
 - Popisy, které píše model na vaší grafické kartě. Můžete je procházet jako řádky nebo karty a číst a opravovat jeden za druhým a ty, které říkají skoro totéž, jsou ve skupinách. Viz [Popisy](descriptions.md).
 - Import složky se štítky a soubory metadat uložené vedle obrázků. Viz [Import složky se štítky](import-folder.md) a [Soubory metadat vedle obrázků](metadata-files.md).

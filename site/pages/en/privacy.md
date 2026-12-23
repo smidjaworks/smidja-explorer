@@ -33,7 +33,7 @@ If you turn on Assistants (MCP), a program such as Claude Desktop can ask the ap
 
 ## Extensions
 
-An extension you add is a program of its own on your computer. The app gives it only what you allow and records what it gave. It can't see what the extension then sends to the internet, so add only ones you trust.
+An extension you add is a program of its own on your computer. If it runs in Docker, Docker downloads its image from the registry the extension names, the first time it starts and after an update that brings a new image. That download isn't in the app's list of requests. The app gives the extension only what you allow and records what it gave. It can't see what the extension then sends to the internet, so add only ones you trust.
 
 ## This website
 

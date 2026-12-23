@@ -6,7 +6,7 @@ lead: Aplikace navrhuje štítky pro obrázky ve složkách knihovny. V Kontrole
 version: 0.1.0
 minutes: 5
 screens: [boards 4, 39, 60, 92]
-translatedFrom: 3cc89bff2731f6f5ec9ede15a573210cdbd6e8d1e8291d2fe834d7ef7828b9aa
+translatedFrom: 19b7c2a89a0d188a6b0f7bede3af8e8cc59aae25ad6ac54a99cba266f8aba5df
 ---
 
 # Odpovědi na navržené štítky v Kontrole
@@ -19,7 +19,7 @@ Bez štítkovacího modelu pocházejí návrhy jen z toho, co je u souborů a v 
 
 1. Otevřete **Nástroje** a zvolte **Modely**.
 2. V části **Označování štítky** najděte **Štítkovací model umění**, přečtěte si jeho licenci a stiskněte **Přijmout a stáhnout**.
-3. Poprvé si aplikace řekne také o **Balíček GPU**, se kterým modely běží na grafické kartě. Stiskněte **Stáhnout balíček GPU**.
+3. Poprvé se aplikace před modelem zeptá na balíček GPU, se kterým modely běží na grafické kartě. Stiskněte **Přijmout a stáhnout** u balíčku a potom znovu u modelu.
 
 Jakmile je model nainstalovaný, čte vaše obrázky na pozadí a nové návrhy průběžně přibývají v Kontrole. Pro fotografie stejným způsobem přidejte **Štítkovací model fotografií**.
 

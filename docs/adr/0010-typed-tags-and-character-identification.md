@@ -37,4 +37,4 @@ A flat tag list (no series, artists mixed with characters), an artist kept as an
 - A review screen for confirming and rejecting suggestions is a core part of the UI.
 - Embedding choice matters: an anime-specific model may separate characters better than general SigLIP, and can be a second catalogue entry ([0047](0047-phase-4-fast-models.md)).
 - A character drawn in very different styles needs more examples, and similar-looking characters are told apart by the owner's rejections ([0044](0044-the-classifier-learns-rules-not-models.md)).
-- Other names need upkeep: Review's answers and pixiv's translated tags bring most, and the tag manager's "Other names to check" lists those the sources contradict ([0049](0049-tag-identity-aliases-and-relations.md) §7).
+- Other names need upkeep: Review's answers and pixiv's translated tags bring most, and the tag manager's "Other names to look at" lists those the sources contradict ([0049](0049-tag-identity-aliases-and-relations.md) §7).

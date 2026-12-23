@@ -6,7 +6,7 @@ lead: Pomocí smidja vypíšete, najdete a označíte štítky obrázky ve své 
 version: 0.1.0
 minutes: 4
 screens: []
-translatedFrom: 80f9fb21dac6ca4aefbd882e0988cda337239fea827944111886608b72ffbb08
+translatedFrom: d53964ee8bbf089cb4540f4607a980d7b9ffd2a1a290e1c9ed6c3790d5742096
 ---
 
 # Příkazový řádek smidja
@@ -37,7 +37,7 @@ smidja find "red cloak" --folder D:\Refs
 smidja find armor --sort modified
 ```
 
-První příkaz vypíše všechny soubory ve složce Armor a pod ní. Druhý najde soubory se štítkem knight, ale bez štítku sketch. Když hledání nic nenajde kvůli něčemu, co knihovna nemá, třeba štítku, webu nebo sekvenci, nebo kvůli hodnotě, kterou nepřečte, třeba `kind:picture`, `smidja` to napíše do chybového výstupu. Třetí hledá frázi v jedné složce a poslední dá naposledy změněné soubory dopředu. Každý řádek výstupu je jedna úplná cesta, takže ji můžete předat jinému programu. `--tags` přidá štítky každého souboru a `--long` jeho velikost a data.
+První příkaz vypíše všechny soubory ve složce Armor a pod ní. Druhý najde soubory se štítkem knight, ale bez štítku sketch. Když hledání nic nenajde kvůli něčemu, co knihovna nemá, třeba štítku, webu nebo sekvenci, nebo kvůli hodnotě, kterou nepřečte, třeba `kind:picture`, `smidja` to napíše do chybového výstupu. Třetí hledá frázi v jedné složce a poslední dá naposledy změněné soubory dopředu. Každý řádek výstupu je jedna úplná cesta, takže ji můžete předat jinému programu. `--tags` přidá štítky každého souboru a `--long` jeho druh, velikost a čas poslední změny.
 
 ## Přečtěte soubor, štítky a podobné obrázky
 
@@ -81,7 +81,7 @@ smidja collections Coats: Soubory kolekce Coats
 smidja collection add Coats <soubor>...: Vloží soubory do kolekce Coats
 ```
 
-Stejně jako `tag add` berou místo souborů minus a načtou je ze standardního vstupu a každá změna je jeden krok zpět. `smidja` kolekce nikdy nevytváří; nejdřív ji vytvořte v aplikaci. `smidja describe` potřebuje model pro popisy, který se právě používá.
+Stejně jako `tag add` berou místo souborů minus a načtou je ze standardního vstupu a každá odpověď i každé přidání do kolekce je jeden krok zpět. `smidja` kolekce nikdy nevytváří; nejdřív ji vytvořte v aplikaci. `smidja describe` potřebuje model pro popisy, který se právě používá.
 
 ## Čtěte odpověď jako JSON
 
@@ -100,7 +100,7 @@ Stejně jako `tag add` berou místo souborů minus a načtou je ze standardního
 
 ## Zapínejte a vypínejte rozšíření
 
-Rozšíření jsou nástroje, které jste přidali na kartě **Rozšíření**. `smidja` je vypíše a přepíná stejnými přepínači jako tam, i když je okno zavřené nebo se nespustí:
+Rozšíření jsou nástroje, které jste přidali na kartě **Rozšíření**. `smidja` je vypíše a přepíná stejnými přepínači jako tam, i když je okno zavřené:
 
 ```props
 smidja extensions list: Každé rozšíření s ID, jestli je zapnuté, jestli jeho nástroj odpovídá, s verzí, názvem a umístěním
