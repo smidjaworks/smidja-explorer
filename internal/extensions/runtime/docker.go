@@ -40,8 +40,16 @@ func containerBase(id string) string {
 		}
 		return '-'
 	}, id)
-	return "smidja-ext-" + safe + "-"
+	return containerPrefix + safe + "-"
 }
+
+// containerPrefix starts the name of every tool's container.
+const containerPrefix = "smidja-ext-"
+
+// ToolContainer says whether name is one containerName could give.
+func ToolContainer(name string) bool { return toolContainer.MatchString(name) }
+
+var toolContainer = regexp.MustCompile(`^` + containerPrefix + `[A-Za-z0-9._-]*-[a-z0-9]{10}$`)
 
 // dockerArgs are the docker CLI's arguments for a tool: the container
 // removed when it stops, its port bound to loopback only, the port and
