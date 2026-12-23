@@ -27,7 +27,7 @@ import (
 // names a library.db (ADR 0039: on the owner's request); the file is
 // copied beside itself first, so the seeded one is never changed.
 //
-//	REFLIB_PERF_DB=J:\reflib-perf\runs\seed\library.db [REFLIB_PERF_PLANS=1] go test -run TestPerf -v ./internal/library/sqlitelib
+//	REFLIB_PERF_DB=G:\workspaces\smidja-perf\runs\seed-2026-12-01\library.db [REFLIB_PERF_PLANS=1] go test -run TestPerf -v ./internal/library/sqlitelib
 
 // nl ends a line of the log.
 const nl = "\n"
