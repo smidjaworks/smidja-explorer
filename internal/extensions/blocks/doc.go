@@ -11,7 +11,8 @@
 // file, no network, no app.
 //
 // Files:
-//   - view.go: Check, Env, View, the limits, the codes of the app's notices.
+//   - view.go: Check, Env, View, the limits and what a view weighs (images
+//     and inline html apart), the codes of the app's notices.
 //   - checker.go: the checker of one view, its two passes (gathering the refs
 //     and names, then checking with the library's answers) and the helpers
 //     every block uses: text, ids, enums, icons, refs, lists.

@@ -57,20 +57,32 @@ func (c *checker) block(path string, raw json.RawMessage, depth int) []Block {
 		return nil
 	}
 	c.count++
-	check, ok := kinds[head.Type]
-	if !ok {
-		c.problem(path+".type", "%q needs a newer app; drawn as a notice", head.Type)
-		return []Block{appNotice(CodeNewer, head.Type)}
+	apart := c.apart
+	b := c.checked(path, head.Type, raw, depth)
+	if b == nil {
+		return nil
 	}
-	if c.env.Place == PlaceSettings && !slices.Contains(inSettings, head.Type) {
-		c.problem(path, "a settings page does not draw %q; drawn as a notice", head.Type)
-		return []Block{appNotice(CodePlace, head.Type)}
+	b.base().wire = wireSize{all: len(raw), apart: c.apart - apart}
+	return []Block{b}
+}
+
+// checked is the block of the type t as its own check leaves it, or the
+// app's notice in place of one not drawn here; nil for one left out.
+func (c *checker) checked(path, t string, raw json.RawMessage, depth int) Block {
+	check, ok := kinds[t]
+	if !ok {
+		c.problem(path+".type", "%q needs a newer app; drawn as a notice", t)
+		return appNotice(CodeNewer, t)
+	}
+	if c.env.Place == PlaceSettings && !slices.Contains(inSettings, t) {
+		c.problem(path, "a settings page does not draw %q; drawn as a notice", t)
+		return appNotice(CodePlace, t)
 	}
 	b := check(c, path, raw, depth)
 	if b == nil || !c.blockID(path, b.base()) {
 		return nil
 	}
-	return []Block{b}
+	return b
 }
 
 // flatten gives the blocks of a group inside a group.

@@ -315,7 +315,7 @@ When an extension is registered, the app makes a random key; a tool the app star
 |---|---|
 | Request body | 16 MiB (thumbnails are at most 512 px, about 60 KiB each, in base64); with `file.bytes`, `multipart/form-data` (the envelope as the part `call`, the original as the part `file`) up to 256 MiB, one file a call ([§21](#21-decisions-left-to-the-owner)) |
 | Reply body | 256 KiB for the handshake, `source.find` and the events; 8 MiB for `view`, `action`, `files.command`, `canvas.call` and `file.preview`, which may carry an `image` block, a canvas or a picture (`internal/extensions/call/hooks.go`) |
-| A view | 256 KiB of JSON past its images; 200 blocks, nested ones counted; one level of grouping (`section`, `card`) |
+| A view | 256 KiB of JSON past its images and its canvases' inline `html`; 200 blocks, nested ones counted; one level of grouping (`section`, `card`) |
 | Text | 500 characters a label or message, 20,000 a `text` block |
 | Handshake | 3 s |
 | `view` | 5 s (the place shows the loading state from 150 ms) |
