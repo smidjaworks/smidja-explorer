@@ -2895,8 +2895,7 @@ export const en = defineMessages({
   "startup.damaged.openAnyway": "Open it anyway",
   "startup.damaged.showLog": "Open the log folder",
   "startup.damaged.choice.copy": "Use the copy",
-  "startup.damaged.choice.copyText":
-    "Made {date}; it passed its check. Changes made since then are not in it",
+  "startup.damaged.choice.copyText": "Made {date}; it passed its check. Changes made since then are not in it",
   "startup.damaged.choice.import": "Add from an export",
   "startup.damaged.choice.importText": "A new library filled from your export of {date}",
   "startup.damaged.choice.fresh": "Start a new library",

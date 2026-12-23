@@ -3455,8 +3455,7 @@ export const cs = defineLanguage({
   "startup.damaged.openAnyway": "Přesto otevřít",
   "startup.damaged.showLog": "Otevřít složku protokolu",
   "startup.damaged.choice.copy": "Použít kopii",
-  "startup.damaged.choice.copyText":
-    "Pořízena {date}; prošla kontrolou. Změny provedené od té doby v ní nejsou",
+  "startup.damaged.choice.copyText": "Pořízena {date}; prošla kontrolou. Změny provedené od té doby v ní nejsou",
   "startup.damaged.choice.import": "Přidat z exportu",
   "startup.damaged.choice.importText": "Nová knihovna naplněná z vašeho exportu ze dne {date}",
   "startup.damaged.choice.fresh": "Založit novou knihovnu",
