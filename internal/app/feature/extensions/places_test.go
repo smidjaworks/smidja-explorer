@@ -2,6 +2,7 @@ package extensions
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -97,6 +98,33 @@ func findFromPart(t *testing.T, r *findRig, place, shown string) {
 		return bytes.Contains(res.Payload, []byte("post/2"))
 	}) {
 		t.Errorf("the claim of Use this source is not kept: %+v", results)
+	}
+}
+
+// An ask its caller gave up after the tool answered (a press goes by the
+// view before) keeps nothing: the view before stays, its press goes on.
+func TestAnAskGivenUpLeavesTheViewBefore(t *testing.T) {
+	t.Parallel()
+	ds := &dialogs{}
+	kept := func(id string) *dialog {
+		d := &dialog{id: id, key: "place", ext: "x"}
+		d.ctx, d.cancel = context.WithCancel(t.Context())
+		return d
+	}
+	before := kept("before")
+	if !ds.keep(before) {
+		t.Fatal("the view before is not kept")
+	}
+	caller, giveUp := context.WithCancel(t.Context())
+	ctx, a, done := ds.ask(caller, "x", "place")
+	defer done()
+	giveUp()
+	late := kept("late")
+	if ds.keepAsked(ctx, late, a) || !late.closed() {
+		t.Error("the answer of an ask given up is kept")
+	}
+	if d, ok := ds.get("before"); !ok || d.closed() {
+		t.Error("the view before is gone")
 	}
 }
 

@@ -4,14 +4,19 @@
 // shown: when it opens, when the viewer's file changes (the call before it
 // given up), by Refresh and Try again, and by the view's own refresh while
 // the window is in view and no press waits (asked again would give the
-// press up). Its presses go through extensionplace.ts, as the dialog's do. A file the never-send rules hold back, or one outside the
-// extension's folders, is not asked about: the place says so in the app's
-// words. Hidden, Go forgets it and a press waiting is dropped; a tab's or
-// the settings' place is then let go here too.
+// press up). A press gives up a refresh on its way, whose view would drop
+// it; the view's refresh is planned anew once the press is done. Its
+// presses go through extensionplace.ts, as the dialog's do. A file the
+// never-send rules hold back, or one outside the extension's folders, is
+// not asked about: the place says so in the app's words. Hidden, Go
+// forgets it, a press waiting is dropped and a Start again or Switch on
+// under way asks nothing more; a tab's or the settings' place is then let
+// go here too.
 
 import { computed, signal, type ReadonlySignal } from "@preact/signals";
 import * as api from "./api";
 import type { ApiError, Extension, ExtensionPlace, ExtensionShown, ShowWhy } from "./api";
+import { turns } from "./dialogsession";
 import {
   isOffRefusal,
   openReplied,
@@ -174,17 +179,21 @@ function refresher(
   return { plan, stop };
 }
 
+/** What the presses of a place shown need of it: the view Go keeps, giving up the refresh under way before a press leaves, planning it anew, asking the view again, and whether the view is another file's. */
+interface ShownDoings {
+  kept: () => { id: string; view: View | undefined };
+  giveUp: () => void;
+  replan: () => void;
+  again: () => void;
+  stale: () => boolean;
+}
+
 /** The ways a place shown sends its presses to the view Go keeps, and takes their replies: the toast, what they open, the refresh planned anew once none waits. */
-function shownWays(
-  spec: ShownSpec,
-  kept: () => { id: string; view: View | undefined },
-  replan: () => void,
-  again: () => void,
-  stale: () => boolean,
-): PlaceWays {
+function shownWays(spec: ShownSpec, { kept, giveUp, replan, again, stale }: ShownDoings): PlaceWays {
   return {
     stale,
     send: (press) => {
+      giveUp();
       const { id, view } = kept();
       return api.extensionAct({ dialog: id, view: view?.id ?? "", ...sent(press) });
     },
@@ -198,7 +207,7 @@ function shownWays(
       const { name, title } = spec.names();
       toastReplied(reply, name, title);
     },
-    gone: () => again(),
+    gone: again,
     kept: () => kept().id,
   };
 }
@@ -243,13 +252,17 @@ export function shownPlace(spec: ShownSpec): ShownPlace {
   const busy = (): boolean => p.busy.value.size > 0;
   const refresh = refresher(() => show("refresh"), busy);
   const p = place(
-    shownWays(
-      spec,
-      () => ({ id: kept.id(), view: view() }),
-      () => !busy() && refresh.plan(view()),
-      () => show("again"),
-      () => asked !== file.value,
-    ),
+    shownWays(spec, {
+      kept: () => ({ id: kept.id(), view: view() }),
+      giveUp: () => {
+        if (state.value.kind !== "loading") return;
+        calls.stop(); // its view would take the press's place
+        state.value = { kind: "ready" };
+      },
+      replan: () => !busy() && refresh.plan(view()),
+      again: () => show("again"),
+      stale: () => asked !== file.value,
+    }),
   );
   const kept = keptView(p);
   const take = (got: ExtensionShown): void => {
@@ -270,14 +283,15 @@ export function shownPlace(spec: ShownSpec): ShownPlace {
     state.value = { kind: "loading" };
     calls.run(askView(spec, why, f), take, (err) => (state.value = refusedState(api.toApiError(err))));
   };
+  const waker = wakerOf(spec.extension, show, (err) => (state.value = wokeState(err)));
   const hide = (): void => {
+    waker.end();
     calls.stop();
     refresh.stop();
     kept.forget();
     state.value = { kind: "idle" };
   };
-  const { wake, waking } = waker(spec.extension, show, (err) => (state.value = wokeState(err)));
-  return { spec, place: p, state, id: kept.id, file, show, hide, wake, waking };
+  return { spec, place: p, state, id: kept.id, file, show, hide, wake: waker.wake, waking: waker.waking };
 }
 
 /** Whether an extension may be called now, as the list says: it and every extension on. */
@@ -289,24 +303,30 @@ const wakeCall = (id: string, how: "start" | "switchOn"): Promise<unknown> => {
   return allOn.value ? api.switchExtension(id, true) : api.switchAllExtensions(true);
 };
 
-/** Start again and Switch on of a place, one at a time: after Start again the place is asked again; after Switch on it is asked again once the list says the extension is on (the frame asks then), at once when it says so already. */
-function waker(
+/** Start again and Switch on of a place, one at a time: after Start again the place is asked again; after Switch on it is asked again once the list says the extension is on (the frame asks then), at once when it says so already. Ended (the place hidden), one under way neither asks nor says anything more, and another may start. */
+function wakerOf(
   id: string,
   show: (why: ShowWhy) => void,
   refused: (err: ApiError) => void,
-): { wake: (how: "start" | "switchOn") => void; waking: ReadonlySignal<boolean> } {
+): { wake: (how: "start" | "switchOn") => void; waking: ReadonlySignal<boolean>; end: () => void } {
   const waking = signal(false);
+  const wakes = turns();
   const wake = (how: "start" | "switchOn"): void => {
     if (waking.value) return;
     waking.value = true;
+    const mine = wakes.mine();
     wakeCall(id, how)
       .then(
-        () => (how === "start" || callableNow(id)) && show("again"),
-        (err: unknown) => refused(api.toApiError(err)),
+        () => mine() && (how === "start" || callableNow(id)) && show("again"),
+        (err: unknown) => mine() && refused(api.toApiError(err)),
       )
-      .finally(() => (waking.value = false));
+      .finally(() => mine() && (waking.value = false));
   };
-  return { wake, waking };
+  const end = (): void => {
+    wakes.next();
+    waking.value = false;
+  };
+  return { wake, waking, end };
 }
 
 const kept = new Map<string, ShownPlace>();
