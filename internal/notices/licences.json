@@ -297,7 +297,7 @@
     },
     {
       "name": "@preact/signals",
-      "version": "2.11.4",
+      "version": "2.12.0",
       "licence": "MIT",
       "part": "npm",
       "url": "https://www.npmjs.com/package/@preact/signals",
@@ -305,7 +305,7 @@
     },
     {
       "name": "@preact/signals-core",
-      "version": "1.14.5",
+      "version": "1.15.0",
       "licence": "MIT",
       "part": "npm",
       "url": "https://www.npmjs.com/package/@preact/signals-core",
@@ -321,7 +321,7 @@
     },
     {
       "name": "preact",
-      "version": "11.2.0",
+      "version": "11.3.0",
       "licence": "MIT",
       "part": "npm",
       "url": "https://www.npmjs.com/package/preact",
