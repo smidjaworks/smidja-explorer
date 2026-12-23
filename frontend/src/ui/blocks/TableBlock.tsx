@@ -191,6 +191,7 @@ function RowMenu({ block, row, at, presser, onClose }: RowMenuProps): JSX.Elemen
           label: a.label,
           danger: a.variant === "danger",
           disabled: a.disabled === true,
+          ...(a.disabled === true && a.why ? { reason: a.why } : {}),
         }))}
         onSelect={(id) => {
           onClose();

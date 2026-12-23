@@ -2,22 +2,24 @@
 // to 227): the view shown (Discover, Installed, Updates), Discover's page
 // (the list or an item's page), the switch and the sources, and the lists
 // read. Nothing is asked of a source until the owner opens Discover with
-// the switch on, presses Read again, or checks for updates; Go checks
-// every rule; a change refused is shown over the tab, whichever view is
-// shown, and a read that failed in the place of what it read. The sources and the
-// switches over all extensions are in Settings › Extensions.
+// the switch on, presses Read again, or checks for updates; a source added
+// or switched on is read when Discover opens or comes back, never at once
+// from the settings. Go checks every rule; a change refused is shown over
+// the tab, whichever view is shown, and a read that failed in the place of
+// what it read. The sources and the switches over all extensions are in
+// Settings › Extensions.
 
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
-import type { MarketItem, MarketItemDetails, MarketRead, MarketState } from "./api";
+import type { MarketItem, MarketItemDetails, MarketRead, MarketSource, MarketState } from "./api";
 import { failure } from "./apiError";
 import { latest } from "./latest";
 import { say } from "./notice";
 import { nameById } from "./extensionlist";
 import { back, open } from "./extensionpage";
-import type { BrowseQuery } from "./marketstate";
+import { readable, type BrowseQuery } from "./marketstate";
 import { ordered } from "./ordered";
-import { openSettingsAt, type ExtensionsView } from "./tabs";
+import { extensionsShown, openSettingsAt, type ExtensionsView } from "./tabs";
 
 /** The view of the Extensions tab shown. */
 export const segment = signal<ExtensionsView>("installed");
@@ -61,11 +63,20 @@ export const failed = computed(() => stateFailed.value ?? sourceReads.failed.val
 /** Why the page open could not be read; null when it was. */
 export const itemFailed = itemReading.error;
 
-/** Whether the sources were read in this run: Browse reads them the first time it opens. */
-let read = false;
+/** The sources read in this run, or tried, by ID; null before the first read: Discover reads the others when it opens. */
+let read: Set<string> | null = null;
 
-/** Reads the switch and the sources; asks nothing of them. */
-export const loadState = (): Promise<boolean> => stateReads.read(state, api.marketState);
+/** The sources that may be read and were not in this run. */
+const unread = (): MarketSource[] =>
+  (state.value?.sources ?? []).filter((s) => readable(s) && read?.has(s.id) !== true);
+
+/** Reads the switch and the sources; asks nothing of them. One removed is forgotten: added again, it is read again. */
+export async function loadState(): Promise<boolean> {
+  const ok = await stateReads.read(state, api.marketState);
+  const known = new Set(state.value?.sources.map((s) => s.id));
+  if (ok && read !== null) read = new Set([...read].filter((id) => known.has(id)));
+  return ok;
+}
 
 /** Reads what the lists read in this run hold; asks nothing of a source. */
 const loadItems = (): Promise<boolean> => listReads.read(items, api.browseMarket);
@@ -76,7 +87,7 @@ const change = (run: () => Promise<unknown>): Promise<boolean> => refusal.run(ru
 export const switchMarket = (on: boolean): Promise<boolean> =>
   change(async () => {
     await api.switchMarket(on);
-    if (on && segment.value === "discover") void readSources();
+    if (on && segment.value === "discover" && extensionsShown()) void readSources();
   });
 export const switchSource = (id: string, on: boolean): Promise<boolean> => change(() => api.switchMarketSource(id, on));
 
@@ -88,13 +99,19 @@ export function sayRevoked(r: MarketRead): void {
   }
 }
 
+/** Notes the sources a read was of: the one asked, or every one that may be read. */
+function noteRead(source: string, got: MarketRead | null): void {
+  const of = source === "" ? (got?.sources.filter(readable).map((s) => s.id) ?? []) : [source];
+  read = new Set([...(read ?? []), ...of]);
+}
+
 /** Reads the sources (one, or "" every one on and ready), then what they list; the cards stay until the new ones come. */
 export async function readSources(source = ""): Promise<void> {
   if (reading.value) return;
   reading.value = true;
   try {
     const got: { value: MarketRead | null } = { value: null };
-    if (await sourceReads.read(got, () => api.refreshMarket(source))) read = true;
+    if (await sourceReads.read(got, () => api.refreshMarket(source))) noteRead(source, got.value);
     if (got.value !== null) sayRevoked(got.value);
     await loadItems();
     await loadState();
@@ -109,15 +126,22 @@ async function loadHeld(): Promise<void> {
   if (state.value?.on === true) await loadItems();
 }
 
-/** Opens a view; Discover reads the sources the first time in this run, when the switch is on; the others ask nothing. */
+/** Discover in front, with the switch on: the sources read the first time in this run, then only those added or switched on since; else what the lists hold. */
+export async function readDiscover(): Promise<void> {
+  if (state.value?.on !== true) return;
+  if (read === null) return readSources();
+  const fresh = unread();
+  if (fresh.length === 0) return void (await loadItems());
+  for (const s of fresh) await readSources(s.id);
+}
+
+/** Opens a view; Discover reads the sources not read in this run, when the switch is on; the others ask nothing. */
 export async function openSegment(next: ExtensionsView): Promise<void> {
   segment.value = next;
   if (next !== "discover") return loadHeld();
   page.value = { kind: "list" };
   await loadState();
-  if (state.value?.on !== true) return;
-  if (read) await loadItems();
-  else await readSources();
+  await readDiscover();
 }
 
 /** Opens an extension's page (board 208), then reads its README apart when the list gives one. */
@@ -200,7 +224,7 @@ export const openSources = (): void => openSettingsAt("extensions");
 
 /** For the tests: nothing read, the first segment. */
 export function resetMarket(): void {
-  read = false;
+  read = null;
   itemReads.drop();
   segment.value = "installed";
   page.value = { kind: "list" };

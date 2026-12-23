@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import * as api from "./api";
-import type { ExtensionActReply, ExtensionShown } from "./api";
+import type { Extension, ExtensionActReply, ExtensionShown } from "./api";
 import { list } from "./extensionlist";
 import { partsOpen, placesIn, setPartOpen, shownPlace, widensTab, type ShownSpec } from "./extensionshown";
 import * as meta from "./metadata";
@@ -18,6 +18,7 @@ vi.mock("./api", async (importOriginal) => {
     showExtensionPlace: vi.fn(),
     extensionAct: vi.fn(),
     closeExtensionDialog: vi.fn(() => Promise.resolve()),
+    reachExtension: vi.fn(),
     savePanel: vi.fn(() => Promise.resolve()),
   };
 });
@@ -226,6 +227,57 @@ describe("a place shown", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(vi.mocked(api.showExtensionPlace).mock.calls[1]?.[0].why).toBe("refresh");
     s.hide();
+  });
+
+  it("gives up a refresh on its way for a press, takes the press's reply, and plans the refresh anew", async () => {
+    vi.useFakeTimers();
+    const refreshing: View = { ...START, refresh: 5 };
+    let late: (v: ExtensionShown) => void = () => undefined;
+    const cancels = answers(shown({ shown: "v1", view: refreshing }), new Promise<ExtensionShown>((r) => (late = r)));
+    let answer: (r: ExtensionActReply) => void = () => undefined;
+    vi.mocked(api.extensionAct)
+      .mockClear()
+      .mockReturnValue(new Promise((r) => (answer = r)));
+    const s = shownPlace({ ...SPEC, in: "tab" });
+    s.show("shown");
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(s.state.value.kind).toBe("loading");
+    s.place.press({ action: "find", values: {}, key: "find" });
+    expect(cancels[1]).toHaveBeenCalledTimes(1);
+    expect(s.state.value.kind).toBe("ready");
+    expect(api.extensionAct).toHaveBeenCalledWith(expect.objectContaining({ dialog: "v1", action: "find" }));
+    late(shown({ shown: "v2", view: { id: "late", blocks: [] } }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.place.shown.value?.view.id).toBe("start");
+    answer({ ...actReply(), view: { ...refreshing, id: "found" } });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.place.shown.value?.view.id).toBe("found");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(api.showExtensionPlace).toHaveBeenCalledTimes(3);
+    s.hide();
+  });
+
+  it("asks and says nothing after Start again when it was hidden before the tool answered", async () => {
+    answers(shown({ shown: "v1", view: START }));
+    let started: (e: Extension) => void = () => undefined;
+    let refuse: (err: unknown) => void = () => undefined;
+    vi.mocked(api.reachExtension)
+      .mockReturnValueOnce(new Promise((r) => (started = r)))
+      .mockReturnValueOnce(new Promise((_, r) => (refuse = r)));
+    const s = shownPlace(SPEC);
+    s.wake("start");
+    s.hide();
+    expect(s.waking.value).toBe(false);
+    s.wake("start");
+    started(extensionFixture());
+    await flush();
+    expect(api.showExtensionPlace).not.toHaveBeenCalled();
+    expect(s.waking.value).toBe(true); // the second one's, which the first's end leaves
+    s.hide();
+    refuse(new Error("no start"));
+    await flush();
+    expect(s.state.value.kind).toBe("idle");
   });
 });
 

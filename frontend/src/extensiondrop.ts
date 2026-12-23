@@ -4,13 +4,14 @@
 // tab; a folder under the pointer takes it as any file (its own drop wins).
 // Let go, Go hands it back (extensions.dropped) and the Extensions tab
 // opens at Installed with Add's review of it (board 190), the same as Add › From a
-// file… and Review. One dropped while a dialog of the section is open
-// waits behind it, as a second file does (board 190, 7).
+// file… and Review. One dropped while a dialog of the extensions or the
+// marketplace is open waits behind it, the view left as it is, as a second
+// file does (board 190, 7).
 
-import { effect, signal } from "@preact/signals";
+import { effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
-import { addDropped, dialog } from "./extensiondialogs";
-import { versionDialog } from "./extensionupdates";
+import { dialogOpen } from "./dialogsession";
+import { addDropped } from "./extensiondialogs";
 import { live } from "./live";
 import { openExtensions } from "./tabs";
 
@@ -32,16 +33,14 @@ const waiting: api.ExtensionDrop[] = [];
 /** Opens the first one waiting, when no dialog is in the way: the Extensions tab, Add's review. */
 function next(): void {
   const d = waiting[0];
-  if (d === undefined || dialog.value !== null || versionDialog.value !== null) return;
-  waiting.shift();
+  if (d === undefined || dialogOpen()) return;
   openExtensions("installed");
-  addDropped(d.way, d.path);
+  if (addDropped(d.way, d.path)) waiting.shift();
 }
 
 /** One extension let go on the window: its review now, or after the dialog open. */
 export function dropped(d: api.ExtensionDrop): void {
   waiting.push(d);
-  openExtensions("installed");
   next();
 }
 
@@ -52,7 +51,7 @@ export function listen(): void {
   stop?.();
   const drops = api.onExtensionDropped(dropped);
   const closed = effect(() => {
-    if (dialog.value === null && versionDialog.value === null) next();
+    if (!dialogOpen()) untracked(next);
   });
   stop = () => {
     drops();

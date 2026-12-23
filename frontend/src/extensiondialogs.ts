@@ -7,6 +7,7 @@
 // level to install gets its review with Install off (board 211), never
 // added.
 
+import { batch } from "@preact/signals";
 import * as api from "./api";
 import type { Extension, ExtensionRun } from "./api";
 import { patchDialog } from "./dialogpatch";
@@ -107,8 +108,11 @@ async function updated(path: string, adding: () => boolean): Promise<boolean> {
     dialog.value = { kind: "below", review };
     return true;
   }
-  dialog.value = null;
-  openUpdate(review); // Go holds it as the update waiting either way
+  // Go holds it as the update waiting either way. In one step: what waits for the dialogs to close must not come between.
+  batch(() => {
+    dialog.value = null;
+    openUpdate(review);
+  });
   return true;
 }
 
@@ -191,15 +195,9 @@ export async function chooseAdd(): Promise<void> {
   }
 }
 
-/** Whether a drop may open Add now: no dialog open, or Add's not running. */
-const free = (): boolean => {
-  const d = dialog.value;
-  return !dialogOpen() || (d?.kind === "add" && !d.busy);
-};
-
 /** One extension dropped on the window (board 189, 3): Add's dialog with its path, reviewed at once as Review would; false while another dialog is open, which stays. */
 export function addDropped(way: Exclude<AddWay, "address">, path: string): boolean {
-  if (!free()) return false;
+  if (dialogOpen()) return false;
   adds.next();
   dialog.value = { kind: "add", way, value: path, error: null, busy: false };
   void confirmAdd();

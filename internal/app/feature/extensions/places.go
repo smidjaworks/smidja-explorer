@@ -69,11 +69,13 @@ func (ds *dialogs) ask(ctx context.Context, ext, key string) (context.Context, *
 }
 
 // keepAsked keeps d when a is still the newest ask of its place; false
-// when a later one took its place, its extension changed or the app quits.
-func (ds *dialogs) keepAsked(d *dialog, a *asking) bool {
+// when its caller gave it up (ctx, the ask's, ended: a press goes by the
+// view before), a later one took its place, its extension changed or the
+// app quits.
+func (ds *dialogs) keepAsked(ctx context.Context, d *dialog, a *asking) bool {
 	ds.mu.Lock()
 	defer ds.mu.Unlock()
-	if ds.asked[d.key] != a {
+	if ctx.Err() != nil || ds.asked[d.key] != a {
 		d.cancel()
 		return false
 	}
@@ -128,7 +130,7 @@ func (x *Extensions) ShowPlace(ctx context.Context, ask api.ExtensionShowPlace) 
 		return out, nil
 	}
 	d.ctx, d.cancel = context.WithCancel(context.Background())
-	if !x.dialogs.keepAsked(d, a) {
+	if !x.dialogs.keepAsked(actx, d, a) {
 		out.Failure = string(call.KindCancelled)
 		return out, nil
 	}

@@ -1,9 +1,10 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/preact";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { describe, expect, it, vi, type Mock } from "vitest";
 import { drawBlocks, testHost } from "../../test/blockhost";
 import { servedSrc } from "./CanvasBlock";
 import type { CanvasAnswer, CanvasHost, Place } from "./host";
 import type { CanvasBlock } from "./types";
+import { ViewBlocks } from "./ViewBlocks";
 
 const SRC = "/ext/source-lookup/component/compare/";
 const INLINE = "/ext/fake/canvas/0123456789abcdef0123456789abcdef/";
@@ -126,6 +127,26 @@ describe("the canvas's frame", () => {
     hear({ type: "resize", height: 10 }, frame.contentWindow);
     expect(height()).toBe("40px");
     expect(container.querySelector(".ap-canvas__limit")).toBeNull();
+  });
+
+  it("takes a new height a patch gives, and keeps the component's own while the block's stays", () => {
+    const host = testHost("viewer", { canvas: testCanvas() });
+    const at = (height: number, data: string): CanvasBlock => ({
+      type: "canvas",
+      component: "compare",
+      src: SRC,
+      height,
+      data,
+    });
+    const { container, rerender } = render(<ViewBlocks blocks={[at(420, "a")]} host={host} />);
+    const height = (): string | undefined => container.querySelector<HTMLElement>(".ap-canvas")?.style.height;
+    hear({ type: "resize", height: 600 }, windowOf(container.querySelector("iframe")!));
+    rerender(<ViewBlocks blocks={[at(420, "b")]} host={host} />);
+    expect(height()).toBe("600px");
+    act(() => rerender(<ViewBlocks blocks={[at(300, "b")]} host={host} />));
+    expect(height()).toBe("300px");
+    act(() => rerender(<ViewBlocks blocks={[at(420, "b")]} host={host} viewCount={1} />));
+    expect(height()).toBe("420px");
   });
 
   it("gives a tab 2,000 px", () => {
@@ -254,8 +275,16 @@ describe("the canvas's messages", () => {
     expect(canvas.toast).not.toHaveBeenCalled();
   });
 
-  it("gives the focus back to the place on the frame's Escape", () => {
+  it("gives the focus back to the place on the frame's Escape, only from the frame", () => {
     const { container, frame } = drawCanvas();
+    const elsewhere = document.createElement("input");
+    document.body.append(elsewhere);
+    elsewhere.focus();
+    hear({ type: "escape" }, frame.contentWindow);
+    expect(document.activeElement).toBe(elsewhere); // a component cannot take the focus
+    elsewhere.remove();
+    frame.tabIndex = 0;
+    frame.focus();
     hear({ type: "escape" }, frame.contentWindow);
     expect(document.activeElement).toBe(container.querySelector(".xb-canvas"));
   });

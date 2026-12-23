@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Values } from "./host";
-import { checkForm, shownValue, type FieldError, type FieldValue } from "./formvalues";
+import { checkForm, shownValue, type FieldError, type FieldValue, type GivenValue } from "./formvalues";
 import type { Block, FormBlock, FormField } from "./types";
 import { formsOf } from "./walk";
 
@@ -24,8 +24,8 @@ export interface FocusAsk {
 export interface FormsAccess {
   /** The value a field shows: the owner's, else its starting one. */
   value: (form: FormBlock, field: FormField) => FieldValue;
-  /** The owner gave a field a value: kept, and its error line cleared. */
-  change: (form: string, name: string, value: FieldValue) => void;
+  /** The owner gave a field a value, or cleared it (null): kept, and its error line cleared. */
+  change: (form: string, name: string, value: GivenValue) => void;
   error: (form: string, name: string) => FieldError | undefined;
   /** A form's submit: its values by field name, or null when a field fails (its error shown, the focus moved to it); also, a value given in the same press (a switch that sends). */
   submit: (form: FormBlock, also?: { name: string; value: FieldValue }) => Values | null;
@@ -89,7 +89,7 @@ export function useForms(
   viewCount: number,
 ): FormsAccess {
   const forms = formsOf(blocks);
-  const [given, setGiven] = useViewMap<FieldValue>(viewCount);
+  const [given, setGiven] = useViewMap<GivenValue>(viewCount);
   const [errors, setErrors] = useViewMap<FieldError>(viewCount);
   const [focus, setFocus] = useState<FocusAsk | null>(null);
   const show = (next: ReadonlyMap<string, FieldError>): void => {

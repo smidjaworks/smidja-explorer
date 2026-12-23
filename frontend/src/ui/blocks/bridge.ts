@@ -185,6 +185,7 @@ export interface BridgeWays {
   open: (ref: number) => void;
   resize: (height: number) => void;
   toast: (text: string) => void;
+  /** The focus back to the place; the place does it only while the frame has the focus. */
   escape: () => void;
   post: (message: ToComponent) => void;
   now: () => number;

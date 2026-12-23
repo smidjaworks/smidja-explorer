@@ -11,6 +11,9 @@ import type { FormBlock, FormField } from "./types";
 /** A field's value while the form is shown: text (a number field's too), a number, a tick, names, a ref. */
 export type FieldValue = string | number | boolean | readonly string[] | undefined;
 
+/** What the owner gave a field: a value, null for a file field cleared, undefined when nothing was given. */
+export type GivenValue = FieldValue | null;
+
 /** Why a field's value cannot be sent, as a code and its numbers; the words are the UI's (FormFields). */
 export type FieldProblem =
   | { code: "required" }
@@ -62,8 +65,9 @@ export function startValue(field: FormField): FieldValue {
   return fits(field, v) ? v : undefined;
 }
 
-/** The value shown: what the owner gave while it fits the field's kind, else the starting one. */
-export function shownValue(field: FormField, given: FieldValue): FieldValue {
+/** The value shown: what the owner gave while it fits the field's kind, none for a file field cleared, else the starting one. */
+export function shownValue(field: FormField, given: GivenValue): FieldValue {
+  if (given === null && field.kind === "file") return undefined;
   return given !== undefined && fits(field, given) ? given : startValue(field);
 }
 
@@ -168,7 +172,7 @@ export type FormCheck =
   { ok: true; values: Record<string, unknown> } | { ok: false; problems: ReadonlyMap<string, FieldProblem> };
 
 /** Checks every field of a form with the values given (by field name) and gathers what it sends. */
-export function checkForm(form: FormBlock, given: (name: string) => FieldValue): FormCheck {
+export function checkForm(form: FormBlock, given: (name: string) => GivenValue): FormCheck {
   const values: Record<string, unknown> = {};
   const problems = new Map<string, FieldProblem>();
   for (const field of form.fields) {

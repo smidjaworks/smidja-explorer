@@ -116,4 +116,21 @@ describe("the reads of the counts", () => {
     await vi.advanceTimersByTimeAsync(5 * f.READ_EVERY);
     expect(read).toHaveBeenCalledTimes(2);
   });
+
+  it("do not keep another extension's waiting: its read cuts the wait short", async () => {
+    vi.useFakeTimers();
+    const api = await import("../api");
+    const f = await import("../extensionformats");
+    f.reset();
+    const read = vi.mocked(api.extensionFormats).mockClear();
+    const one = extensionFixture({ id: "one", formats: [".vox"] });
+    void f.readFormats(one);
+    void f.readFormats(one); // waits its moment
+    await vi.advanceTimersByTimeAsync(1);
+    void f.readFormats(extensionFixture({ id: "two", formats: [".qb"] }));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(read.mock.calls.map((c) => c[0])).toEqual(["one", "two"]);
+    await vi.advanceTimersByTimeAsync(5 * f.READ_EVERY);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
 });
