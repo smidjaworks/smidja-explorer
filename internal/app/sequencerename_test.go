@@ -11,6 +11,7 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/sequences"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -21,6 +22,7 @@ import (
 // and the sequence is listed with its steps, not with none until the
 // folder changes.
 func TestASequenceRenamedOutsideKeepsItsSteps(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	ctx := tctx
 	root := t.TempDir()

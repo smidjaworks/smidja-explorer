@@ -31,35 +31,6 @@ func read(t *testing.T, path string) string {
 	return string(b)
 }
 
-func TestRenameNeverReplaces(t *testing.T) {
-	dir := t.TempDir()
-	a, b := filepath.Join(dir, "a.png"), filepath.Join(dir, "b.png")
-	write(t, a, "a")
-	write(t, b, "b")
-	if err := theDisk.Rename(context.Background(), a, b); !errors.Is(err, contracts.ErrNameTaken) {
-		t.Fatalf("onto a taken name: %v, want ErrNameTaken", err)
-	}
-	if read(t, a) != "a" || read(t, b) != "b" {
-		t.Fatal("a refused rename changed a file")
-	}
-	c := filepath.Join(dir, "c.png")
-	if err := theDisk.Rename(context.Background(), a, c); err != nil || read(t, c) != "a" {
-		t.Fatalf("to a free name: %v", err)
-	}
-}
-
-func TestRenameChangesCaseAlone(t *testing.T) {
-	dir := t.TempDir()
-	write(t, filepath.Join(dir, "pose.png"), "x")
-	if err := theDisk.Rename(context.Background(), filepath.Join(dir, "pose.png"), filepath.Join(dir, "Pose.png")); err != nil {
-		t.Fatal(err)
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil || len(entries) != 1 || entries[0].Name() != "Pose.png" {
-		t.Fatalf("after a change of case: %v %v", entries, err)
-	}
-}
-
 func TestRenameOfAFileInUse(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "open.png")

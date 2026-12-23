@@ -5,7 +5,6 @@ package windows
 import (
 	"bytes"
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -209,19 +208,12 @@ func TestProgramOutputReadsAVersion(t *testing.T) {
 	}
 }
 
-func TestFindProgram(t *testing.T) {
+// A program on the PATH is found by its name without its .exe; what every
+// system answers is in rolestest.
+func TestFindProgramOnThePath(t *testing.T) {
 	found, err := native{}.FindProgram("cmd", "")
 	if err != nil || !strings.EqualFold(filepath.Base(found.Path), "cmd.exe") || found.StoreAlias {
 		t.Fatalf("cmd: %+v, %v", found, err)
-	}
-	if _, err := (native{}).FindProgram("no-such-program-anywhere", ""); !errors.Is(err, contracts.ErrProgramNotFound) {
-		t.Fatalf("missing: %v", err)
-	}
-	if found, err := (native{}).FindProgram("", os.Args[0]); err != nil || found.Path != os.Args[0] {
-		t.Fatalf("at: %+v, %v", found, err)
-	}
-	if _, err := (native{}).FindProgram("", t.TempDir()); !errors.Is(err, contracts.ErrProgramNotFound) {
-		t.Fatalf("a folder: %v", err)
 	}
 }
 

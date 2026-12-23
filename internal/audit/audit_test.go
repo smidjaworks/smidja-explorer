@@ -218,6 +218,7 @@ func TestARefusedChangeHasItsCode(t *testing.T) {
 }
 
 func TestARenameIntoAnotherFolderIsAMove(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newRig(t)
 	r.put(t, "a.png", "a")
@@ -246,6 +247,7 @@ func TestTheActorIsWritten(t *testing.T) {
 }
 
 func TestTheAppsOwnFoldersAreNotRecorded(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newRig(t)
 	r.fake.AddRoot(r.at("app-data"))
@@ -257,6 +259,7 @@ func TestTheAppsOwnFoldersAreNotRecorded(t *testing.T) {
 }
 
 func TestALibraryFolderInsideTheDataFolderIsRecorded(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newRig(t)
 	inner := r.at(`app-data\pictures`)
@@ -445,9 +448,9 @@ func TestTheLogRotatesKeepingTen(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	r.log.limit = 400
-	// Each line passes the limit, so 8 folders turn the files over about
-	// sixteen times: more than Keep, without hundreds of renames on the disk.
-	for i := range 8 {
+	// Each folder turns the files over once or twice, by how long the path of
+	// the test's folder is: as many as pass Keep, and no more renames than that.
+	for i := 0; i < 40 && r.log.rotations <= Keep; i++ {
 		testkit.Must(t, r.files.MakeDir(ctx, r.at("d"+strings.Repeat("x", i%7)+string(rune('a'+i%26))+string(rune('a'+i/26)))))
 	}
 	if r.log.rotations <= Keep {

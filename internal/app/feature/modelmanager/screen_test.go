@@ -8,9 +8,11 @@ import (
 	"reflib/internal/app/apptest"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
+	"reflib/internal/testkit"
 )
 
 func TestALicenceRowNamesItsVersion(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	cat, err := models.BuiltIn()
 	if err != nil {
@@ -71,6 +73,7 @@ func TestTheFolderIsShownOnlyWhenItCanBeUsed(t *testing.T) {
 // Each part of the GPU pack names the download it comes in (board 217, 5):
 // ONNX Runtime its package, cuBLAS and cuDNN NVIDIA's archives.
 func TestEachPartOfThePackNamesItsDownload(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	cat, err := models.BuiltIn()
 	if err != nil {

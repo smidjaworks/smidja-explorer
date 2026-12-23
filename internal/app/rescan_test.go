@@ -15,6 +15,7 @@ import (
 	"reflib/internal/index"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -364,6 +365,7 @@ func TestEachFileOperationLeavesNothingForARescan(t *testing.T) {
 // it after its folder has moved, and reading the list must not bring the
 // folder back as a row.
 func TestTheListOfTransfersDoesNotBringBackAFolder(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newOpsRig(t)
 	r.transfer(t, true, []int64{r.file(t, "A/a.png")}, nil, r.dir(t, "A/sub"), "")

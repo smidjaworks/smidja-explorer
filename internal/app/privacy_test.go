@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -14,6 +15,7 @@ import (
 // many library files it keeps from an assistant; a rule taken off gives
 // them back (board 106).
 func TestTheNeverSendRulesAreListedAndTakenOff(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newAssistantRig(t)
 	s := NewPrivacyService(r.k)

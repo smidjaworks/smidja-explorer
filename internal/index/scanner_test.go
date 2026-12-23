@@ -159,6 +159,7 @@ func TestScanDirMarksGoneSubfolders(t *testing.T) {
 // mark, a walk goes into a hidden folder only while the scanner shows them,
 // and walking again with the switch off marks nothing missing.
 func TestHiddenIsMarkedNotMissing(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	ctx := bg
 	root := t.TempDir()

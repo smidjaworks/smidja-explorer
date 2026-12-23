@@ -111,7 +111,7 @@ func TestAHeldHandshakeIsTriedAgainOnANewConnection(t *testing.T) {
 			return
 		}
 		_, _ = w.Write(manifest)
-	}, Options{Timeouts: map[string]time.Duration{extensions.Handshake: 600 * time.Millisecond}})
+	}, Options{Timeouts: map[string]time.Duration{extensions.Handshake: 1500 * time.Millisecond}}) // a third for each try: enough for the last on a busy machine
 	if _, err := c.Handshake(context.Background()); err != nil {
 		t.Fatal(err)
 	}

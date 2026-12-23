@@ -7,11 +7,13 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
 
 func TestCheckName(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
@@ -67,6 +69,7 @@ func TestRenameKeepsTheRowAndItsNote(t *testing.T) {
 }
 
 func TestRenameNeverReplaces(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)

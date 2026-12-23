@@ -173,6 +173,7 @@ func TestAPackFileFoundRightIsRecordedAtOnce(t *testing.T) {
 // fetched into the download folder and copied beside them; its program is
 // used only with the GPU pack ready, whose folder its libraries come from.
 func TestLlamasDownloadIsARuntimeOfItsOwn(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	d, gpu := packTest(t)
 	ctx := context.Background()

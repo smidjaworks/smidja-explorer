@@ -11,6 +11,7 @@ import (
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -38,6 +39,7 @@ func (p *countingPlat) DriveKind(path string) (string, error) {
 }
 
 func TestAFolderViewReadsItsSubfoldersAtOnce(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	ctx := tctx
 	root := t.TempDir()

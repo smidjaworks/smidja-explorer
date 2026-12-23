@@ -15,8 +15,10 @@ Then check that everything builds and passes:
 
 ```powershell
 wails3 build
-wails3 task test
+wails3 task test        # with Docker running; without it: wails3 task test:host
 ```
+
+The Go tests run in a Linux container, where no antivirus slows them, and those that hold only on Windows on your computer ([ADR 0086](docs/adr/0086-the-go-tests-run-in-linux.md)).
 
 The first build fetches libvips into `worker/deps/`. [docs/build.md](docs/build.md) explains each tool and dependency. To run the app on test folders only, set `REFLIB_DATA` and `REFLIB_PLACES` ([docs/build.md](docs/build.md#running-the-app-on-test-folders-only)).
 

@@ -22,6 +22,7 @@ import (
 	"reflib/internal/models"
 	"reflib/internal/models/fetch"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 )
 
 // The model manager against a local HTTP server, the fake platform and the
@@ -200,6 +201,7 @@ func rowOf(t *testing.T, lib *memlib.Library, id string) c.InstalledModel {
 // The models llama-server runs are offered with llama-server's own
 // download, which needs the GPU pack's cuBLAS (the spike of phase 5).
 func TestTheModelsTheServerRunsAreOfferedWithTheServer(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	cat, err := models.BuiltIn()
 	if err != nil {
@@ -244,6 +246,7 @@ func TestTheEmbeddedLicencesAreTheOnesNamed(t *testing.T) {
 // NVIDIA's terms are read in the app before anything is downloaded, as the
 // pinned archives have them; the pack keeps the archive's own file.
 func TestNvidiasLicencesAreShownBeforeTheDownload(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	cat, _ := models.BuiltIn()
 	pack, _ := cat.Pack()
@@ -336,6 +339,7 @@ func writeFile(t *testing.T, dir, name, text string) string {
 }
 
 func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	m, _, _ := newTestManager(t)
 	st, err := m.State(context.Background())

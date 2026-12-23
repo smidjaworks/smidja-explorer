@@ -5,9 +5,11 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/testkit"
 )
 
 func TestPlaceOf(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	roots := []c.Dir{{Name: "Refs", Path: `D:\Refs`}, {Name: "Old", Path: `D:\Refs\Old`}}
 	for path, want := range map[string]string{

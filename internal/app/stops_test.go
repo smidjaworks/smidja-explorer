@@ -49,9 +49,10 @@ func TestAFullDriveStopsTheBacklogUntilTryAgain(t *testing.T) {
 		bg, _ := jobs.Background()
 		return bg.Reason == api.ReasonDiskFull && bg.Light == "paused"
 	})
-	if bg, ok := bt.ev.Last(api.EvBackgroundState).(api.BackgroundState); !ok || bg.Reason != api.ReasonDiskFull {
-		t.Errorf("background.state sent %+v, want the full drive", bt.ev.Last(api.EvBackgroundState))
-	}
+	eventually(t, "background.state says the full drive", func() bool { // sent after the state is noted
+		bg, ok := bt.ev.Last(api.EvBackgroundState).(api.BackgroundState)
+		return ok && bg.Reason == api.ReasonDiskFull
+	})
 	eventually(t, "the job it stopped on goes back", func() bool { n := bt.counts(t); return n.Running == 0 && n.Pending > 0 })
 	if err := jobs.Pause(""); err != nil {
 		t.Fatal(err)

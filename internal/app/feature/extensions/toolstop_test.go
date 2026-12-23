@@ -84,9 +84,12 @@ func TestACrashDuringACallCountsOnce(t *testing.T) {
 	if f := call.AsFailure(<-errs); f == nil || f.Kind != call.KindDropped {
 		t.Fatalf("the call: %v", f)
 	}
-	apptest.EventuallyWithin(t, slow, "the exit noted", func() bool { return !r.x.toolRunning(id) })
 	var n int
-	r.x.with(id, func(h *held) { n = len(h.failures) })
+	apptest.EventuallyWithin(t, slow, "the exit noted", func() bool {
+		noted := false
+		r.x.with(id, func(h *held) { noted, n = h.failure == failureExited, len(h.failures) })
+		return noted
+	})
 	if n != 1 {
 		t.Errorf("%d failures for one crash", n)
 	}

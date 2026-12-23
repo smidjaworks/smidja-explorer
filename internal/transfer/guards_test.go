@@ -74,6 +74,7 @@ func TestRetryKeepsTheFolderTree(t *testing.T) {
 // A folder that failed is tried again whole; the files below it that
 // failed with it are not tried a second time on their own.
 func TestRetryOfAFolderTakesWhatFailedBelowIt(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	failed := []Failure{
 		{Path: `C:\a\set`, To: `D:\x\set`, Code: CodeDenied},

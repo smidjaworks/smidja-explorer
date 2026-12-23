@@ -9,6 +9,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -66,6 +67,7 @@ func TestALibraryFolderAwayIsShownFromWhatIsStored(t *testing.T) {
 }
 
 func TestReachNamesTheDriveThatIsAway(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	if got := reach(tctx, platformtest.NewFake(), t.TempDir()); got != "" {
 		t.Errorf("a folder that is there: %q", got)

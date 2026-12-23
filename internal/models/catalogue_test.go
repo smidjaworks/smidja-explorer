@@ -5,9 +5,11 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/testkit"
 )
 
 func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	cat, err := BuiltIn()
 	if err != nil {

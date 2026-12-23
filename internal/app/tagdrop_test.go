@@ -9,6 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -29,6 +30,7 @@ func confirmedOn(t *testing.T, tags *TagService, files []int64, tag c.TagID) int
 }
 
 func TestOnlyTheLibrarysFilesAreFoundByTheirPaths(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
@@ -51,6 +53,7 @@ func TestOnlyTheLibrarysFilesAreFoundByTheirPaths(t *testing.T) {
 }
 
 func TestADraggedImageIsUnsearchedOutsideTheLibraryInAFormatNotApproved(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	core, _, root := newCore(t)
 	must(t, os.WriteFile(filepath.Join(root, "kept.psd"), []byte("psd"), 0o644))

@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"reflib/internal/testkit"
 )
 
 func TestNewerComparesThreeNumbers(t *testing.T) {
@@ -96,6 +98,7 @@ func (f *fakeGitHub) fullRelease(tag string) {
 }
 
 func TestLatestReadsAFullReleaseAndSendsOnlyTheName(t *testing.T) {
+	testkit.Windows(t)
 	f := newFake(t)
 	f.fullRelease("v1.1.0")
 	r, _, err := f.source().Latest(context.Background())
@@ -258,6 +261,7 @@ func TestANamedClientSaysOnlyTheAppsName(t *testing.T) {
 }
 
 func TestOnlyTheInstallerNamedForTheTagsVersionIsTaken(t *testing.T) {
+	testkit.Windows(t)
 	f := newFake(t)
 	f.publish("v99.0.0", false, false, f.asset("smidja-explorer-0.1.0-amd64-installer.exe", 10),
 		f.asset(SumsName, 10), f.asset(SignatureName, 10))

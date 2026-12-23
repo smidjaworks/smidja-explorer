@@ -15,6 +15,7 @@ import (
 	"reflib/internal/app/apptest"
 	"reflib/internal/models"
 	"reflib/internal/models/fetch"
+	"reflib/internal/testkit"
 )
 
 // The catalogue's updates against a local https server: the fetch, the
@@ -290,6 +291,7 @@ func TestAFailedFetchSaysWhyAndTheOpeningTriesOnceADay(t *testing.T) {
 }
 
 func TestAFetchedCatalogueCannotTouchTheRuntimePack(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	pack, _ := mustBuiltIn(t).Pack()
 	srv := newCatalogueServer(t, fetchedJSON(t, func(entries []map[string]any) []map[string]any {

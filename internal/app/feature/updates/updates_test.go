@@ -23,6 +23,7 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/fetch"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 	"reflib/internal/update"
 
 	c "reflib/internal/contracts"
@@ -240,6 +241,7 @@ func TestTheSettingTheSkippedVersionAndTheFindAreKept(t *testing.T) {
 }
 
 func TestADownloadIsCheckedThenInstalledOnlyAfterRestartAndInstall(t *testing.T) {
+	testkit.Windows(t)
 	r := newReleaseServer(t)
 	asked := make(chan func(), 2)
 	k, busy := updatesCore(t, r, func(cfg *UpdatesConfig) { cfg.Quit = func(agreed func()) { asked <- agreed } })
@@ -299,6 +301,7 @@ func TestADownloadIsCheckedThenInstalledOnlyAfterRestartAndInstall(t *testing.T)
 }
 
 func TestInstallAtQuitRunsTheInstallerAtAnyQuit(t *testing.T) {
+	testkit.Windows(t)
 	r := newReleaseServer(t)
 	k, _ := updatesCore(t, r, nil)
 	u := k.Updates
@@ -335,6 +338,7 @@ func TestAListNotSignedWithTheKeyFailsAndNothingIsKept(t *testing.T) {
 }
 
 func TestAnInstallerWithOtherBytesFailsItsCheckAndIsThrownAway(t *testing.T) {
+	testkit.Windows(t)
 	r := newReleaseServer(t)
 	r.signFor([]byte("other bytes of the same length....."))
 	k, _ := updatesCore(t, r, nil)
@@ -353,6 +357,7 @@ func TestAnInstallerWithOtherBytesFailsItsCheckAndIsThrownAway(t *testing.T) {
 }
 
 func TestADriveWithoutRoomStopsTheDownload(t *testing.T) {
+	testkit.Windows(t)
 	r := newReleaseServer(t)
 	k, _ := updatesCore(t, r, nil)
 	k.Plat.(*platformtest.Fake).FreeBytes = 100
@@ -365,6 +370,7 @@ func TestADriveWithoutRoomStopsTheDownload(t *testing.T) {
 }
 
 func TestPauseKeepsThePartAndStopThrowsItAway(t *testing.T) {
+	testkit.Windows(t)
 	r := newReleaseServer(t)
 	r.hold = make(chan struct{})
 	k, _ := updatesCore(t, r, nil)
@@ -485,6 +491,7 @@ func TestTwoRequestsRecordedTogetherAreBothInTheSentList(t *testing.T) {
 }
 
 func TestCloseWaitsForTheDownloadAndStartsNoOther(t *testing.T) {
+	testkit.Windows(t)
 	r := newReleaseServer(t)
 	r.hold = make(chan struct{})
 	defer close(r.hold)
@@ -516,6 +523,7 @@ func readyUpdate(t *testing.T) (*Updates, *[]string) {
 }
 
 func TestInstallAtQuitWaitsForWorkRunningAsTheAppEnds(t *testing.T) {
+	testkit.Windows(t)
 	u, busy := readyUpdate(t)
 	if err := u.InstallAtQuit(true); err != nil {
 		t.Fatal(err)
@@ -533,6 +541,7 @@ func TestInstallAtQuitWaitsForWorkRunningAsTheAppEnds(t *testing.T) {
 }
 
 func TestAnInstallerChangedAfterItsCheckIsNotRun(t *testing.T) {
+	testkit.Windows(t)
 	u, _ := readyUpdate(t)
 	if err := u.InstallAtQuit(true); err != nil {
 		t.Fatal(err)
@@ -549,6 +558,7 @@ func TestAnInstallerChangedAfterItsCheckIsNotRun(t *testing.T) {
 // list (board 131, D5): SHA256SUMS, its signature and the installer from
 // the assets' host; the check, not redirected, names none.
 func TestTheSentListNamesTheHostThatAnswered(t *testing.T) {
+	testkit.Windows(t)
 	r := newReleaseServer(t)
 	r.assets = httptest.NewServer(http.HandlerFunc(r.serve))
 	t.Cleanup(r.assets.Close)

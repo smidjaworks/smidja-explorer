@@ -11,6 +11,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/base"
 	"reflib/internal/audit"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -119,6 +120,7 @@ func TestTheFileLogsCodesMatch(t *testing.T) {
 // the source of one that failed, the folder of a file sent to the recycle
 // bin, the folder of a file gone since; an entry not in the log is not found.
 func TestShowTheFileOfAnEntry(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	u, plat, root := newUndoing(t)
 	logs := t.TempDir()

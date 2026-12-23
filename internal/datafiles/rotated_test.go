@@ -4,6 +4,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"reflib/internal/testkit"
 )
 
 // rotatedOf is a log of four files in a new folder, each holding its own
@@ -45,6 +47,7 @@ func TestATurnMovesEachFileOnAndDropsTheOldest(t *testing.T) {
 // A current file that cannot be moved costs no older one, however often the
 // turn is tried.
 func TestATurnThatCannotMoveTheFileDropsNone(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := rotatedOf(t, "0123")
 	f, err := os.Open(r.Path(0))

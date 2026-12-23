@@ -6,12 +6,14 @@ import (
 	"testing"
 
 	"reflib/internal/app/base"
+	"reflib/internal/testkit"
 )
 
 // A data folder may hold the owner's files (review 2026-12-04, A1): the
 // start removes from updates\ and standins\ only the files the app named,
 // and a folder that still holds anything stays.
 func TestTheStartRemovesOnlyTheAppsOwnFiles(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	dir := t.TempDir()
 	ours := []string{
@@ -42,6 +44,7 @@ func TestTheStartRemovesOnlyTheAppsOwnFiles(t *testing.T) {
 
 // updates\ goes once the app's installers were the only files in it.
 func TestAnEmptiedUpdatesFolderGoes(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, updateDirName, "smidja-explorer-1.2.0-amd64-installer.exe"))

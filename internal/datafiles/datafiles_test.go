@@ -1,6 +1,10 @@
 package datafiles
 
-import "testing"
+import (
+	"testing"
+
+	"reflib/internal/testkit"
+)
 
 // Every name the app gives a file of the data folder is the app's, of its
 // kind; a name of the owner's like one of them is not.
@@ -37,6 +41,7 @@ func TestOfNamesTheAppsFiles(t *testing.T) {
 
 // Below the app's folders, only the names it writes are its.
 func TestInNamesOnlyWhatTheAppWrote(t *testing.T) {
+	testkit.Windows(t)
 	cases := []struct {
 		folder, rel string
 		want        Kind

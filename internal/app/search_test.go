@@ -18,6 +18,7 @@ import (
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/search"
 	"reflib/internal/sqlitedb/dbtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -361,6 +362,7 @@ func (s synthetic) within(want []c.FileID, rel, scope string) []c.FileID {
 // metadata, in the folder, below it and across the library, through the
 // background indexer and the SQLite store.
 func TestPhase3SearchFindsTheSyntheticFilesAgain(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	lib := dbtest.Opened(t, sqlitelib.Open, dbtest.Template(t, sqlitelib.Open, sqlitelib.FileName))
 	r := newSearchRig(t, lib)

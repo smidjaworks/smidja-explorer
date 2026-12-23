@@ -19,6 +19,7 @@ import (
 	"reflib/internal/extensions/exttest"
 	"reflib/internal/formats"
 	"reflib/internal/previews"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -311,6 +312,7 @@ func TestWhatThePreviewLineKeeps(t *testing.T) {
 // Switched off, an extension is not asked, and what it made stays; the
 // pause holds the line.
 func TestThePreviewLineIsHeldAndSwitchedOff(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newPreviewRig(t, exttest.Previewer(), true)
 	held := &atomic.Bool{}

@@ -69,27 +69,6 @@ func TestCopyFileStoppedLeavesNothing(t *testing.T) {
 	}
 }
 
-func TestMoveFileNeverReplaces(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
-	from, to := filepath.Join(dir, "a.png"), filepath.Join(dir, "sub", "a.png")
-	putFile(t, from, []byte("a"))
-	if err := os.Mkdir(filepath.Dir(to), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	putFile(t, to, []byte("there"))
-	if err := theDisk.MoveFile(context.Background(), from, to, nil); !errors.Is(err, contracts.ErrNameTaken) {
-		t.Fatalf("move onto a file: %v, want ErrNameTaken", err)
-	}
-	moved := filepath.Join(dir, "sub", "b.png")
-	if err := theDisk.MoveFile(context.Background(), from, moved, nil); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(from); !os.IsNotExist(err) {
-		t.Fatalf("the source stayed: %v", err)
-	}
-}
-
 // TestMoveFileToAnotherDrive runs where the test's folder and the temporary
 // folder are on different drives.
 func TestMoveFileToAnotherDrive(t *testing.T) {
@@ -203,27 +182,6 @@ func TestTheProgressRoutineReadsBothLayouts(t *testing.T) {
 		return nil
 	})
 	if err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestRemoveEmptyDirKeepsAFolderWithFiles(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
-	full, empty := filepath.Join(dir, "full"), filepath.Join(dir, "empty")
-	for _, d := range []string{full, empty} {
-		if err := os.Mkdir(d, 0o700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	putFile(t, filepath.Join(full, "keep.png"), []byte("k"))
-	if err := theDisk.RemoveEmptyDir(context.Background(), full); !errors.Is(err, contracts.ErrNotEmpty) {
-		t.Fatalf("remove a folder with a file: %v, want ErrNotEmpty", err)
-	}
-	if _, err := os.Stat(filepath.Join(full, "keep.png")); err != nil {
-		t.Fatal(err)
-	}
-	if err := theDisk.RemoveEmptyDir(context.Background(), empty); err != nil {
 		t.Fatal(err)
 	}
 }

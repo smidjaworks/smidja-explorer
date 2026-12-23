@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"reflib/internal/livecheck"
+	"reflib/internal/testkit"
 	"reflib/internal/testkit/golden"
 )
 
@@ -24,6 +25,7 @@ func setup(recorder, network bool) livecheck.Setup {
 }
 
 func TestWSBMatchesTheGoldenFiles(t *testing.T) {
+	testkit.Windows(t)
 	cases := map[string]livecheck.Setup{
 		"plain.wsb":    setup(false, false),
 		"recorded.wsb": setup(true, true),
@@ -61,6 +63,7 @@ func TestListsAny(t *testing.T) {
 }
 
 func TestWSBMapsTheFixtureReadOnly(t *testing.T) {
+	testkit.Windows(t)
 	s := setup(false, false)
 	s.Fixture = livecheck.Mount{Host: `C:\work\bin\livecheck\market`}
 	got, err := WSB(s, "")
@@ -75,6 +78,7 @@ func TestWSBMapsTheFixtureReadOnly(t *testing.T) {
 }
 
 func TestWSBLendsTheWebViewReadOnly(t *testing.T) {
+	testkit.Windows(t)
 	got, err := WSB(setup(false, false), `C:\runtime`)
 	if err != nil {
 		t.Fatal(err)
