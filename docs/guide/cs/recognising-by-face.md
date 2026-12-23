@@ -6,7 +6,7 @@ lead: U osoby, kterou jste označili štítkem, umí aplikace podle obličeje na
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147, 151, 156, 159, 213]
-translatedFrom: 5b9d182a3b2ba7d2d24528899afbb13425ec5567244cfe810fb9134ba1fd89a4
+translatedFrom: 23ba9fb315c7ab6c93b03a9c53a60a03124150d09f4911c7b9877e010a5d9995
 ---
 
 # Rozpoznání osoby podle obličeje
