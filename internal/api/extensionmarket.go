@@ -197,8 +197,14 @@ type MarketItem struct {
 	// the source it came from, "" for a file, a folder or an address.
 	Installed string `json:"installed"`
 	From      string `json:"from"`
+	// TakenBy is the name of the extension installed under the same ID
+	// that is not this item, another publisher's or one that says none; ""
+	// for none. Only one can stand, so this one is not installed (Review
+	// refuses with ReasonExtensionPublisher) until that one is removed.
+	TakenBy string `json:"takenBy"`
 	// Update says it would update the one installed: installed from this
-	// source, at an earlier version than the one listed here.
+	// source, at an earlier version than the one offered here, which is
+	// signed by a key that may update it.
 	Update bool `json:"update"`
 	// InstalledRevoked says a source revoked the version installed, or its
 	// key: it is switched off, and Browse's card says Revoked (board 207).

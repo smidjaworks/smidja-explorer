@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import type { MarketItemDetails, MarketVersion } from "../api";
 import { formatDate, formatNumber, formatSize, t } from "../i18n";
 import { install, installing } from "../marketinstall";
+import { isTaken } from "../marketstate";
 import { Disclosure, Heading, Table, TrustMark, type TableColumn, type TableRow } from "../ui";
 import { MarkdownText } from "./MarkdownText";
 import { levelText } from "./marketText";
@@ -46,9 +47,9 @@ function VersionLevel({ v, i }: VersionLevelProps): JSX.Element {
   );
 }
 
-/** Whether a version can be reviewed from its row: it fits, is listed, is not the one installed and not below the least level. */
+/** Whether a version can be reviewed from its row: it fits, is listed, is not the one installed and not below the least level, and no other publisher's extension has its ID. */
 const reviewable = (v: MarketVersion, i: MarketItemDetails): boolean =>
-  v.fits && v.revoked === "" && !v.belowLevel && v.version !== i.installed;
+  v.fits && v.revoked === "" && !v.belowLevel && v.version !== i.installed && !isTaken(i);
 
 /** The versions' Table; Enter or a double click on one that can be reviewed opens its review; a revoked one shows its reason. */
 export function MarketVersions({ i }: MarketVersionsProps): JSX.Element {

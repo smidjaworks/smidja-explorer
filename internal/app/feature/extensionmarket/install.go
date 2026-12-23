@@ -34,18 +34,12 @@ func (m *Market) Review(ctx context.Context, source, name, version string) (api.
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
-	it, v, err := m.versionToReview(r.Index, source, name, version)
+	it, v, in, err := m.versionToReview(ctx, s, r.Index, name, version) // refused before the package is asked
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
 	id := market.IDOf(it)
-	e, installed, err := m.installedFrom(ctx, id, source) // refused before the package is asked
-	if err != nil {
-		return api.ExtensionReview{}, err
-	}
-	if installed && !mayUpdate(s, e, v) {
-		return api.ExtensionReview{}, apierr.ExtensionSigner(e.ID, e.Signer, v.Key)
-	}
+	e, updating := in.of(it)
 	if err := m.reg.AtLeast(ctx, id, v.Version, string(v.Level)); err != nil {
 		return api.ExtensionReview{}, err
 	}
@@ -54,10 +48,10 @@ func (m *Market) Review(ctx context.Context, source, name, version string) (api.
 		return api.ExtensionReview{}, err
 	}
 	vouched := ""
-	if installed && e.Signer != "" && e.Signer != v.Key {
+	if updating && e.Signer != "" && e.Signer != v.Key {
 		vouched = v.Key // a new key of the same publisher, as the source lists it (Q3)
 	}
-	p := marketPending{source: source, name: name, version: v.Version, level: string(v.Level), id: id, isNew: !installed}
+	p := marketPending{source: source, name: name, version: v.Version, level: string(v.Level), id: id, isNew: !updating}
 	rev, err := m.reviewDownload(ctx, p, data, vouched)
 	if err != nil {
 		return rev, err
@@ -102,36 +96,43 @@ func (m *Market) readNow(ctx context.Context, s market.Source) (reach.Read, erro
 	return reach.Read{}, errRead(s.ID, code)
 }
 
-// versionToReview is the item name of idx at version, "" the one offered.
-func (m *Market) versionToReview(idx market.Index, source, name, version string) (market.Item, market.Version, error) {
+// versionToReview is the item name of idx, of s, at version, "" the one
+// offered, and what is installed: refused when another publisher's stands
+// under its ID, when it came from elsewhere than s, and when a key that may
+// not update it signed the version.
+func (m *Market) versionToReview(ctx context.Context, s market.Source, idx market.Index, name, version string) (market.Item, market.Version, installed, error) {
 	it, ok := market.Find(idx, name)
 	if !ok {
-		return it, market.Version{}, errItemUnknown(source, name, version)
+		return it, market.Version{}, nil, errItemUnknown(s.ID, name, version)
+	}
+	in, err := m.installedNow(ctx)
+	if err != nil {
+		return it, market.Version{}, nil, err
+	}
+	if by := in.inPlaceOf(it); by != "" {
+		return it, market.Version{}, nil, apierr.ExtensionPublisher(market.IDOf(it), by, name)
 	}
 	v, ok := market.VersionOf(it, version)
 	if version == "" {
-		v, ok = market.Offered(it, m.b.Version)
+		v, ok = in.offered(s, it, m.b.Version)
 	}
 	if !ok {
-		return it, v, errItemUnknown(source, name, version)
+		return it, v, nil, errItemUnknown(s.ID, name, version)
 	}
-	return it, v, nil
+	e, standing := in.of(it)
+	switch {
+	case standing && e.Source != s.ID:
+		return it, v, nil, errOtherSource(e)
+	case standing && !mayUpdate(s, e, v):
+		return it, v, nil, apierr.ExtensionSigner(e.ID, e.Signer, v.Key)
+	}
+	return it, v, in, nil
 }
 
-// installedFrom is the extension of id when one is installed: refused when
-// it came from anywhere but source.
-func (m *Market) installedFrom(ctx context.Context, id, source string) (c.Extension, bool, error) {
-	e, err := m.store.Extension(ctx, id)
-	switch {
-	case errors.Is(err, c.ErrNoRow):
-		return e, false, nil
-	case err != nil:
-		return e, false, storeError(err)
-	case e.Source != source:
-		return e, true, apierr.New(api.APIInvalid, api.ReasonMarketOtherSource, "The extension "+id+" is updated only from where it came",
-			map[string]string{"id": id, valSource: e.Source})
-	}
-	return e, true, nil
+// errOtherSource refuses an update of e from elsewhere than it came from.
+func errOtherSource(e c.Extension) error {
+	return apierr.New(api.APIInvalid, api.ReasonMarketOtherSource, "The extension "+e.ID+" is updated only from where it came",
+		map[string]string{"id": e.ID, valSource: e.Source})
 }
 
 // download fetches the package of v and checks it is signed by the key

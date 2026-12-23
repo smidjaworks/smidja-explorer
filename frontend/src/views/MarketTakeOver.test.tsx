@@ -47,4 +47,16 @@ describe("Taking over a file's updates", () => {
     expect(await screen.findByText(/It is updated only from there/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Get updates from/ })).toBeNull();
   });
+
+  it("offers no Install while another publisher's extension has its ID, and says why", async () => {
+    const { fake } = await opened();
+    fake.extensions([extensionFixture({ id: "dead-links" })]);
+    fake.market({ on: true, sources: [ready] }, [itemFixture({ takenBy: "kana.dead-links" })]);
+    await extensionsView("Discover");
+    expect(await screen.findByText("Its ID is in use")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dead link checker" }));
+    expect(await screen.findByText(/kana\.dead-links, installed here, has the same ID/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Install 0/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Open on Installed" })).toBeTruthy();
+  });
 });

@@ -420,7 +420,12 @@ const (
 	// one the installed extension was, or not signed when it was; values:
 	// id, before (the key remembered), signer ("" unsigned). The way on is
 	// Remove, then a new install.
-	ReasonExtensionSigner   = "extension_signer"
+	ReasonExtensionSigner = "extension_signer"
+	// ReasonExtensionPublisher: the package or a market's item has the ID of
+	// the installed extension, and is another publisher's; values: id,
+	// before (the installed one's name, its publisher's ID and its own),
+	// name (the one refused). The way on is Remove, then a new install.
+	ReasonExtensionPublisher = "extension_publisher"
 	ReasonExtensionNoUpdate = "extension_no_update" // no update of the extension waits; values: id
 	ReasonExtensionNoBack   = "extension_no_back"   // no previous version is kept; values: id
 	// ReasonExtensionNotPackage: an extension of that ID is a folder or an

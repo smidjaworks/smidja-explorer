@@ -78,7 +78,7 @@ func (m *Market) updateOf(s market.Source, e c.Extension, least market.Level) (a
 	if !ok {
 		return api.MarketUpdate{}, false
 	}
-	it.Versions = slices.DeleteFunc(slices.Clone(it.Versions), func(v market.Version) bool { return !mayUpdate(s, e, v) })
+	it = mayTake(s, it, e)
 	if v, ok := market.UpdateOf(it, e.Version, m.b.Version); ok {
 		u := updateView(e, it, v)
 		if market.Below(v.Level, least) {

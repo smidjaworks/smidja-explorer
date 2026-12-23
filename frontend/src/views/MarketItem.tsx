@@ -13,7 +13,7 @@ import * as x from "../extensions";
 import { formatList, formatSize, t } from "../i18n";
 import * as m from "../market";
 import { downloadOf, dropFailed, failed, install, installing, isInstalling, otherInstalling } from "../marketinstall";
-import { idOf, listingState, trustLevel } from "../marketstate";
+import { idOf, isTaken, listingState, trustLevel } from "../marketstate";
 import {
   Banner,
   Button,
@@ -93,13 +93,16 @@ function ItemBody({ i }: ItemProps): JSX.Element {
   );
 }
 
-/** Under the head: one installed from elsewhere, its take-over, and below the least level. */
+/** Under the head: another publisher's installed with its ID, one installed from elsewhere, its take-over, and below the least level. */
 function ItemNotices({ i }: ItemProps): JSX.Element {
   return (
     <>
+      {isTaken(i) ? (
+        <Banner tone="warn">{t("market.item.taken.body", { name: titleOf(i), other: i.takenBy })}</Banner>
+      ) : null}
       {i.installed !== "" && i.from !== i.source ? <MarketElsewhere i={i} /> : null}
       <MarketTakeOverDialog i={i} />
-      {i.belowLevel && listingState(i) !== "installed" ? <BelowLevelBanner i={i} /> : null}
+      {i.belowLevel && listingState(i) !== "installed" && !isTaken(i) ? <BelowLevelBanner i={i} /> : null}
     </>
   );
 }
@@ -226,6 +229,14 @@ function actionOf(i: MarketItemDetails): JSX.Element {
         <Status tone="ok" detail={t("market.item.installedFrom", { version: i.installed, source: i.sourceName })}>
           {t("market.card.installed")}
         </Status>
+        <Button onClick={() => m.openInstalled(idOf(i))}>{t("market.item.openInstalled")}</Button>
+      </>
+    );
+  }
+  if (isTaken(i)) {
+    return (
+      <>
+        <Status tone="warn">{t("market.item.taken")}</Status>
         <Button onClick={() => m.openInstalled(idOf(i))}>{t("market.item.openInstalled")}</Button>
       </>
     );
