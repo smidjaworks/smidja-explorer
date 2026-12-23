@@ -33,7 +33,7 @@ export interface PackPartProps {
   pack: VideoDownload | null;
 }
 
-/** The one button of the row, by where the download is. */
+/** The row's button, by where the download is; Update beside Remove while a newer one is offered. */
 function PackButton({ pack }: PackPartProps): JSX.Element | null {
   if (!pack) return null;
   switch (own.stage(pack)) {
@@ -43,24 +43,64 @@ function PackButton({ pack }: PackPartProps): JSX.Element | null {
       return <OfferButton />;
     case "queued":
     case "loading":
-      return (
-        <Button size="sm" onClick={() => void own.cancel()}>
-          {t("settings.video.cancel")}
-        </Button>
-      );
+      return <CancelButton />;
     case "ready":
-      return (
-        <Button size="sm" onClick={() => (own.asking.value = "remove")}>
-          {t("settings.video.remove")}
-        </Button>
-      );
+      return pack.update ? <UpdateButtons update={pack.update} /> : <RemoveButton />;
     default:
-      return (
-        <Button size="sm" onClick={() => void own.again(pack)}>
-          {t("settings.video.again")}
-        </Button>
-      );
+      return <AgainButton pack={pack} />;
   }
+}
+
+export interface UpdatePartProps {
+  /** The newer one: offered, on its way or stopped. */
+  update: VideoDownload;
+}
+
+/** What can be done about a newer one, the old one in use: got, given up, or tried again. */
+function UpdateButtons({ update }: UpdatePartProps): JSX.Element {
+  const stage = own.stage(update);
+  if (stage === "queued" || stage === "loading") return <CancelButton />;
+  return (
+    <span class="settings__pair">
+      {stage === "offered" ? (
+        <>
+          <Button size="sm" onClick={() => (own.asking.value = "update")}>
+            {t("settings.video.update")}
+          </Button>
+          <RemoveButton />
+        </>
+      ) : (
+        <>
+          <AgainButton pack={update} />
+          <CancelButton />
+        </>
+      )}
+    </span>
+  );
+}
+
+function CancelButton(): JSX.Element {
+  return (
+    <Button size="sm" onClick={() => void own.cancel()}>
+      {t("settings.video.cancel")}
+    </Button>
+  );
+}
+
+function RemoveButton(): JSX.Element {
+  return (
+    <Button size="sm" onClick={() => (own.asking.value = "remove")}>
+      {t("settings.video.remove")}
+    </Button>
+  );
+}
+
+function AgainButton({ pack }: PackQuestionProps): JSX.Element {
+  return (
+    <Button size="sm" onClick={() => void own.again(pack)}>
+      {t("settings.video.again")}
+    </Button>
+  );
 }
 
 /** Download, quiet when an ffmpeg of this computer serves already. */
@@ -73,9 +113,35 @@ function OfferButton(): JSX.Element {
   );
 }
 
-/** What the row says: how the download goes or why it does not, else the ffmpeg in use. */
+/** What the row says: how the download goes or why it does not, else the ffmpeg in use, and of a newer one the same under it. */
 function PackStatus({ pack }: PackPartProps): JSX.Element | null {
   if (!pack) return <InUse pack={pack} />;
+  return (
+    <>
+      <DownloadStatus pack={pack} otherwise={<InUse pack={pack} />} />
+      {pack.update ? <DownloadStatus pack={pack.update} otherwise={<Offered update={pack.update} />} /> : null}
+    </>
+  );
+}
+
+/** That a newer one can be had, with its version and size. */
+function Offered({ update }: UpdatePartProps): JSX.Element {
+  const detail = t("settings.video.newer.detail", { version: update.version, size: formatSize(update.sizeBytes) });
+  return (
+    <Status tone="idle" detail={detail}>
+      {t("settings.video.newer")}
+    </Status>
+  );
+}
+
+export interface DownloadStatusProps {
+  pack: VideoDownload;
+  /** What to say while nothing is on its way and nothing went wrong. */
+  otherwise: JSX.Element;
+}
+
+/** How a download goes, or why it does not. */
+function DownloadStatus({ pack, otherwise }: DownloadStatusProps): JSX.Element {
   switch (own.stage(pack)) {
     case "queued":
       return <Status tone="idle">{t("settings.video.queued")}</Status>;
@@ -102,7 +168,7 @@ function PackStatus({ pack }: PackPartProps): JSX.Element | null {
         </Status>
       );
     default:
-      return <InUse pack={pack} />;
+      return otherwise;
   }
 }
 
@@ -156,8 +222,9 @@ export interface PackQuestionProps {
   pack: VideoDownload;
 }
 
-/** The question open: before the download, or before removing it. */
+/** The question open: before the download, before the update, or before removing it. */
 function PackQuestion({ pack }: PackQuestionProps): JSX.Element | null {
+  if (own.asking.value === "update" && pack.update) return <UpdateQuestion pack={pack} update={pack.update} />;
   if (own.asking.value === "download") return <DownloadQuestion pack={pack} />;
   return own.asking.value === "remove" ? <RemoveQuestion pack={pack} /> : null;
 }
@@ -179,6 +246,34 @@ function DownloadQuestion({ pack }: PackQuestionProps): JSX.Element {
         disk: formatSize(pack.diskBytes),
         page: pack.page.replace("https://", ""),
       })}
+    </Dialog>
+  );
+}
+
+export interface UpdateQuestionProps extends PackQuestionProps, UpdatePartProps {}
+
+/** What is downloaded, that the one in use serves until then, and where its files go. */
+function UpdateQuestion({ pack, update }: UpdateQuestionProps): JSX.Element {
+  const size = formatSize(pack.diskBytes);
+  return (
+    <Dialog
+      title={t("settings.video.renew.title")}
+      confirm={t("settings.video.renew.confirm")}
+      cancel={t("settings.video.cancel")}
+      onConfirm={() => void own.confirm()}
+      onCancel={close}
+    >
+      <span class="models__dialog">
+        <span>
+          {t("settings.video.renew.body", {
+            version: update.version,
+            size: formatSize(update.sizeBytes),
+            page: update.page.replace("https://", ""),
+          })}
+        </span>
+        <span>{t(allowDelete() ? "settings.video.renew.bin" : "settings.video.renew.byHand", { size })}</span>
+        {allowDelete() ? null : <span class="ap-mono">{pack.dir}</span>}
+      </span>
     </Dialog>
   );
 }

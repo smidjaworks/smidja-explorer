@@ -198,7 +198,9 @@ func (m *Manager) finish(ctx context.Context, id string, e models.CatalogueEntry
 		}
 		m.setState(ctx, id, c.ModelReady, "")
 		if e.ForVideos() {
-			m.videosMoved()
+			if !m.retireVideoPacks(ctx) {
+				m.videosMoved()
+			}
 			return nil // no model runs on it
 		}
 		m.recheckAfter(ctx, e)

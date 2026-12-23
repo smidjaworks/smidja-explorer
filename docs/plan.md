@@ -54,7 +54,6 @@ Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 an
 Built: [0082](adr/0082-video-thumbnails-playing-and-hover.md) (boards 253 to 256) and [0083](adr/0083-file-groups.md) (boards 257 and 258). Open:
 
 1. **Before a release**: check the age of the ffmpeg download's pin.
-2. An Update of the downloaded ffmpeg when a new version of the app pins a newer one; until then Remove and Download.
 
 ### Animated previews in the grid
 

@@ -3,14 +3,18 @@ package modelmanager
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
 	"reflib/internal/app/setting"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
+	"reflib/internal/testkit"
 )
 
 // videoTest is a manager that offers a small video pack on a computer
@@ -193,6 +197,133 @@ func TestTheLastByteOfAFileIsStoredAtOnce(t *testing.T) {
 		p.at(step.n, step.n == 10)
 		if row, err := d.lib.Model(ctx, d.e.ID); err != nil || row.BytesDone != step.want {
 			t.Errorf("at %d: %d stored, want %d (%v)", step.n, row.BytesDone, step.want, err)
+		}
+	}
+}
+
+// offerNewer has the catalogue offer a newer pack than the one installed, as
+// a release of the app that moved the pin does; the server gives its bytes.
+func (d dl) offerNewer(t *testing.T) models.CatalogueEntry {
+	t.Helper()
+	next := d.e
+	next.ID, next.Version = "test-ffmpeg-10", "10.0-20270131"
+	d.m.mu.Lock()
+	d.m.cat.Entries = []models.CatalogueEntry{next}
+	d.m.mu.Unlock()
+	return next
+}
+
+func TestANewerVideoPackIsOfferedAndTakesThePlaceOfTheOld(t *testing.T) {
+	t.Parallel()
+	d, told := videoTest(t)
+	ctx := context.Background()
+	d.download(t)
+	settle(t, d.m)
+	if got, _ := d.m.VideoPack(ctx); got.Update != nil {
+		t.Fatalf("the pack offered is its own update: %+v", got.Update)
+	}
+	testkit.Must(t, setting.Write(ctx, d.lib, settingAllowDelete, true))
+	d.plat.BinDir = t.TempDir()
+	old, next := d.m.VideoDir(ctx), d.offerNewer(t)
+	got, err := d.m.VideoPack(ctx)
+	if err != nil || got.ID != d.e.ID || got.Update == nil || got.Update.ID != next.ID || got.Update.State != "" {
+		t.Fatalf("offered: %+v, %v", got, err)
+	}
+	hold := make(chan struct{})
+	d.srv.hold = hold
+	testkit.Must(t, d.m.Download(ctx, next.ID, got.Update.LicenceKey))
+	waitFor(t, d.m, func() bool {
+		got, _ := d.m.VideoPack(ctx)
+		return got.Update != nil && got.Update.State == string(c.ModelDownloading)
+	})
+	if d.m.VideoDir(ctx) != old {
+		t.Error("the old one does not serve while the new one is fetched")
+	}
+	close(hold) // the connection breaks: the update stops, and Try again goes on
+	settle(t, d.m)
+	if got, _ := d.m.VideoPack(ctx); got.Update == nil || got.Update.State != string(c.ModelPaused) || d.m.VideoDir(ctx) != old {
+		t.Fatalf("a stopped update: %+v", got)
+	}
+	testkit.Must(t, d.m.Resume(ctx, next.ID))
+	settle(t, d.m)
+	got, err = d.m.VideoPack(ctx)
+	if err != nil || got.ID != next.ID || got.State != string(c.ModelReady) || got.Update != nil {
+		t.Errorf("updated: %+v, %v", got, err)
+	}
+	if dir := d.m.VideoDir(ctx); dir != models.EntryDir(d.m.rootPath(ctx), next) || models.FileExists(old) {
+		t.Errorf("used from %q; the old one is there: %v", dir, models.FileExists(old))
+	}
+	if !slices.Equal(*told, []string{"changed", "stop", "changed"}) {
+		t.Errorf("told %v", *told)
+	}
+}
+
+// With deleting off, the old pack's files stay and only its row goes; an
+// update given up leaves the old one serving; a catalogue older than what is
+// installed offers nothing.
+func TestAnUpdateOfTheVideoPackGivenUpKeepsTheOld(t *testing.T) {
+	t.Parallel()
+	d, _ := videoTest(t)
+	ctx := context.Background()
+	d.download(t)
+	settle(t, d.m)
+	old, next := d.m.VideoDir(ctx), d.offerNewer(t)
+	testkit.Must(t, d.m.CancelVideoPack(ctx)) // only offered
+	hold := make(chan struct{})
+	d.srv.hold = hold
+	testkit.Must(t, d.m.Download(ctx, next.ID, next.LicenceKey()))
+	part := filepath.Join(models.EntryDir(d.m.rootPath(ctx), next), models.ArchiveDir, "pack.zip.part")
+	waitFor(t, d.m, func() bool { return models.FileExists(part) })
+	testkit.Must(t, d.m.CancelVideoPack(ctx))
+	got, err := d.m.VideoPack(ctx)
+	if err != nil || got.State != string(c.ModelReady) || got.Update == nil || got.Update.State != "" || models.FileExists(part) || d.m.VideoDir(ctx) != old {
+		t.Fatalf("after the cancel: %+v, %v", got, err)
+	}
+	close(hold)
+	d.srv.mu.Lock()
+	d.srv.hold = nil
+	d.srv.mu.Unlock()
+	testkit.Must(t, d.m.Download(ctx, next.ID, next.LicenceKey()))
+	settle(t, d.m)
+	if got, _ := d.m.VideoPack(ctx); got.ID != next.ID || !models.FileExists(old) {
+		t.Errorf("updated with deleting off: %+v, the old files there: %v", got, models.FileExists(old))
+	}
+	d.m.mu.Lock()
+	d.m.cat.Entries = []models.CatalogueEntry{d.e}
+	d.m.mu.Unlock()
+	if got, _ := d.m.VideoPack(ctx); got.ID != next.ID || got.Update != nil {
+		t.Errorf("an older catalogue offers %+v", got.Update)
+	}
+}
+
+// An app that closed after the new pack was ready and before the old one
+// was removed removes it at the next start.
+func TestAStartRemovesTheVideoPackBefore(t *testing.T) {
+	t.Parallel()
+	d, _ := videoTest(t)
+	ctx := context.Background()
+	d.download(t)
+	settle(t, d.m)
+	next := d.offerNewer(t)
+	manifest, err := json.Marshal(next)
+	testkit.Must(t, err)
+	row := d.m.newRow(next, manifest)
+	row.State = c.ModelReady
+	testkit.Must(t, d.lib.PutModel(ctx, row))
+	testkit.Must(t, d.m.Start(ctx))
+	if _, err := d.lib.Model(ctx, d.e.ID); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("the old one's row: %v", err)
+	}
+}
+
+func TestVersionsOfThePackAreComparedByTheirNumbers(t *testing.T) {
+	t.Parallel()
+	order := []string{"8.1.3-20261130", "8.1.3-20261231", "8.1.10-20261130", "8.2", "10.0-20270131"}
+	for i, a := range order {
+		for j, b := range order {
+			if got := compareVersions(a, b); (got < 0) != (i < j) || (got == 0) != (i == j) {
+				t.Errorf("%s against %s: %d", a, b, got)
+			}
 		}
 	}
 }

@@ -3,7 +3,7 @@
 #   python -X utf8 design/scripts/boards_videos.py design/canvas/project
 import sys
 
-from boardkit import (CREDIT, PICS, board, btn, c, cap, col, div, el, grid, numbered, panel, questions, row, small, src, window)
+from boardkit import (J, CREDIT, PICS, board, btn, c, cap, col, div, el, grid, numbered, panel, questions, row, small, src, window)
 
 OWNER = "2026-12-16: thumbnails of videos and a preview on hover, design first; video is its own kind of medium; four moments; ffmpeg straight from BtbN, as an option"
 
@@ -148,6 +148,16 @@ def small_btn(label, **p):
     return el("Button", label, size="sm", **p)
 
 
+def pair(*labels):
+    """Two buttons at the row's end."""
+    return J("React.createElement('span', {style: {display: 'flex', gap: 8}}, " + ", ".join(small_btn(l, key=l) for l in labels) + ")")
+
+
+def newer(tone, word, detail):
+    """The second status, of the newer ffmpeg, under the one in use."""
+    return c("Status", word, st="display: flex", tone=tone, detail=detail)
+
+
 def settings_body():
     rows = col(
         support("1 No ffmpeg on this computer", ("idle", "Not set up", "videos keep a plain tile"), small_btn("Download…")) +
@@ -155,12 +165,17 @@ def settings_body():
         support("3 Downloading", ("idle", "Downloading", "from github.com"), small_btn("Cancel"), c("Progress", st="display: block; width: 320px", label="31 MB of 78 MB", value=31, max=78)) +
         support("4 Downloaded", ("ok", "Using the downloaded ffmpeg", "8.1.3, 161 MB on disk"), small_btn("Remove…")) +
         support("5 The download did not check out", ("danger", "The download was damaged and has been thrown away"), small_btn("Try again")) +
-        support("8 The download stopped: no connection, a full drive, or the models folder away", ("warn", "The download stopped", "there is no connection"), small_btn("Try again")), gap=12, st="flex: 0 0 900px")
+        support("8 The download stopped: no connection, a full drive, or the models folder away", ("warn", "The download stopped", "there is no connection"), small_btn("Try again")) +
+        support("9 A newer ffmpeg came with an update of the app: the one in use goes on", ("ok", "Using the downloaded ffmpeg", "8.1.3, 161 MB on disk"), pair("Update…", "Remove…"), newer("idle", "A newer ffmpeg can be downloaded", "9.0-20270131, about 80 MB")) +
+        support("10 The update on its way: Cancel gives up the new one alone", ("ok", "Using the downloaded ffmpeg", "8.1.3, 161 MB on disk"), small_btn("Cancel"), newer("idle", "Downloading", "from github.com") + c("Progress", st="display: block; width: 320px", label="20 MB of 80 MB", value=20, max=80)) +
+        support("11 The update stopped", ("ok", "Using the downloaded ffmpeg", "8.1.3, 161 MB on disk"), pair("Try again", "Cancel"), newer("warn", "The download stopped", "there is no connection")), gap=12, st="flex: 0 0 900px")
     dialogs = panel(cap("6 Before the download") + c("Dialog",
                     "The app downloads ffmpeg, about 78 MB, and checks it before use. It takes about 161 MB on disk. It comes from github.com/FFmpeg-Builds/FFmpeg-Builds, under the LGPL licence. Nothing about your files is sent.",
                     title="Download video support?", confirm="Download", cancel="Cancel")) + panel(cap("7 Before removing it") + c("Dialog",
                     "The pictures already made stay. New videos get a plain tile, unless ffmpeg is installed on this computer. Its files (161 MB) go to the recycle bin.",
-                    title="Remove video support?", confirm="Remove", cancel="Cancel"))
+                    title="Remove video support?", confirm="Remove", cancel="Cancel")) + panel(cap("12 Before the update") + c("Dialog",
+                    "The app downloads ffmpeg 9.0-20270131, about 80 MB, and checks it before use. The one you have is used until then. It comes from github.com/FFmpeg-Builds/FFmpeg-Builds, under the LGPL licence. Nothing about your files is sent. Then the old one's files (161 MB) go to the recycle bin.",
+                    title="Update video support?", confirm="Update", cancel="Cancel"))
     rules = numbered("Rules", [
         "The row stands in Settings, Thumbnails, above Play animations in the grid and Play videos in the grid.",
         "The downloaded one is used first, then the one installed on the computer. With neither, nothing asks or pops up: the row and a tile's tooltip are the only places that say so.",
@@ -168,6 +183,7 @@ def settings_body():
         "The download can be cancelled, which keeps nothing of it, and is listed in Privacy, Requests to the internet, as every request is. One that stopped by itself keeps what came, and Try again goes on from there.",
         "With neither, Play videos in the grid is disabled, and its hint says it needs video support.",
         "With Allow deleting files off, the question before removing says that the files stay, names their folder, and its button is Remove from the list, as for a model.",
+        "A newer ffmpeg is offered only for the downloaded one, when an update of the app names a newer version; nothing asks or pops up. The old one serves until the new one is checked and ready, then goes as Remove does it. With Allow deleting files off, the question before the update says that the old one's files stay, and names their folder. Agreed by recommendation, 2026-12-23.",
         "No new component: SettingRow, Status, Progress, Button and Dialog."])
     qs = questions([("Offer the download when ffmpeg is already installed?", "yes, as the quiet button of frame 2: an old one may miss a format."),
                     ("Offer it at the first start?", "no. Only people with videos need it, and their tiles say where to get it.")])
@@ -179,7 +195,7 @@ def write(out):
           "2026-12-16: how a video looks in the grid (ADR 0082), agreed with the recommendations", grid_body, tone="ok", state="Agreed and built")
     board(out, "UiVideoViewer", "A video in the viewer, until the app plays it", 1000, OWNER,
           "Board 256, the player, replaced this one 2026-12-17. 2026-12-16: the viewer on a video before it had a player (ADR 0082), agreed with the recommendations", viewer_body, tone="idle", state="Replaced by board 256")
-    board(out, "UiVideoSupport", "Settings: video support, ffmpeg found or downloaded", 960, OWNER,
+    board(out, "UiVideoSupport", "Settings: video support, ffmpeg found or downloaded", 1500, OWNER,
           "2026-12-16: where ffmpeg comes from, and the download as an option (ADR 0082), agreed with the recommendations", settings_body, tone="ok", state="Agreed and built")
 
 

@@ -3298,6 +3298,16 @@ export const cs = defineLanguage({
   "settings.video.drop.body":
     "Už vytvořené obrázky zůstanou. Nová videa budou mít jen prostou dlaždici, pokud v tomto počítači není nainstalovaný ffmpeg.",
   "settings.video.drop.confirm": "Odebrat",
+  "settings.video.update": "Aktualizovat…",
+  "settings.video.newer": "Lze stáhnout novější ffmpeg",
+  "settings.video.newer.detail": "{version}, asi {size}",
+  "settings.video.renew.title": "Aktualizovat podporu videa?",
+  "settings.video.renew.body":
+    "Aplikace stáhne ffmpeg {version}, asi {size}, a před použitím ho ověří. Do té doby se používá ten, který máte. Pochází z {page} a má licenci LGPL. O vašich souborech se nic neposílá.",
+  "settings.video.renew.bin": "Soubory starého ({size}) se pak přesunou do koše.",
+  "settings.video.renew.byHand":
+    "Soubory starého ({size}) zůstanou, protože mazání souborů je vypnuté. Tuto složku pak můžete smazat sami:",
+  "settings.video.renew.confirm": "Aktualizovat",
   "settings.videos.play": "Přehrávat videa v mřížce",
   "settings.videos.hint": "Video na své dlaždici ukáže krátký náhled bez zvuku, vytvořený, když na něj poprvé ukážete.",
   "settings.videos.needs": "Vyžaduje podporu videa, viz výše.",

@@ -2744,6 +2744,16 @@ export const en = defineMessages({
   "settings.video.drop.body":
     "The pictures already made stay. New videos get a plain tile, unless ffmpeg is installed on this computer.",
   "settings.video.drop.confirm": "Remove",
+  "settings.video.update": "Update…",
+  "settings.video.newer": "A newer ffmpeg can be downloaded",
+  "settings.video.newer.detail": "{version}, about {size}",
+  "settings.video.renew.title": "Update video support?",
+  "settings.video.renew.body":
+    "The app downloads ffmpeg {version}, about {size}, and checks it before use. The one you have is used until then. It comes from {page}, under the LGPL licence. Nothing about your files is sent.",
+  "settings.video.renew.bin": "Then the old one's files ({size}) go to the recycle bin.",
+  "settings.video.renew.byHand":
+    "The old one's files ({size}) stay, as deleting files is switched off. You can delete this folder yourself afterwards:",
+  "settings.video.renew.confirm": "Update",
   "settings.videos.play": "Play videos in the grid",
   "settings.videos.hint": "A video shows a short silent preview on its tile, made the first time you point at it.",
   "settings.videos.needs": "This needs video support, above.",
