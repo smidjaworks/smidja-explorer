@@ -39,8 +39,11 @@ export function rowLine(e: Extension, allOn: boolean): string {
   return t("extab.line", { where: whereText(e), last: lastText(e) });
 }
 
-/** The states a row shows as its one Status, by the card's look: an update, a failure, a revocation; the rest wait as a warning. */
-const LOOKS: Readonly<Partial<Record<StateCode, ListingState>>> = {
+/** Each state's look as its row's one Status: an update, a failure, a revocation; the rest that wait a warning; none for on, off and all off. */
+const LOOKS: Readonly<Record<StateCode, ListingState>> = {
+  on: "none",
+  off: "none",
+  allOff: "none",
   updateWaiting: "update",
   failures: "failed",
   failing: "failed",
@@ -51,13 +54,17 @@ const LOOKS: Readonly<Partial<Record<StateCode, ListingState>>> = {
   needs: "below",
   needsRuntime: "below",
   notReachable: "below",
+  otherExtension: "below",
+  needsNewerApp: "below",
+  tooOld: "below",
+  notReady: "below",
   belowLevel: "below",
 };
 
 /** Its row's one Status, only when something waits (board 224): none while on, off or all off. */
 export function rowState(e: Extension, allOn: boolean, listed: string): { state: ListingState; label: string } {
   const code = stateOf(e, allOn, listed);
-  const state = LOOKS[code] ?? "none";
+  const state = LOOKS[code];
   if (state === "none") return { state, label: "" };
   if (code === "updateWaiting") {
     return { state, label: t("extab.row.waiting", { version: e.waiting !== "" ? e.waiting : listed }) };

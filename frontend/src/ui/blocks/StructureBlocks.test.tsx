@@ -196,6 +196,26 @@ describe("table", () => {
     expect(screen.getAllByRole("row")[3]!.getAttribute("aria-selected")).not.toBe("true");
   });
 
+  it("says in a row's menu why an action is disabled", () => {
+    const table: TableBlock = {
+      type: "table",
+      id: "t",
+      columns: [{ id: "name", label: "Name" }],
+      rows: [
+        {
+          id: "r1",
+          cells: { name: "One" },
+          actions: [{ id: "use", label: "Use it", disabled: true, why: "Already used" }],
+        },
+      ],
+    };
+    drawBlocks([table], testHost());
+    fireEvent.contextMenu(screen.getAllByRole("row")[1]!);
+    const item = screen.getByRole("menuitem", { name: /Use it/ });
+    expect(item).toHaveProperty("disabled", true);
+    expect(item.textContent).toContain("Already used");
+  });
+
   it("opens a row's menu with a right click, its entries sending the row", () => {
     const host = testHost("tab");
     drawBlocks([TABLE], host);

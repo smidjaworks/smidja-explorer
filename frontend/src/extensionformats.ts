@@ -1,7 +1,8 @@
 // How far an extension is with the formats it draws (file.preview, board
 // 249): for its page, its review and Remove. Go counts the files at each
-// read, so one read runs at a time and the next waits a moment, however
-// often the pictures arrive.
+// read, so one read runs at a time and the next of the same extension
+// waits a moment, however often the pictures arrive; another extension's
+// cuts that wait short.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -21,10 +22,24 @@ let reading = false;
 export const formatsOf = (e: Extension): readonly ExtensionFormat[] | null =>
   formats.value?.id === e.id ? formats.value.rows : null;
 
-const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+/** Ends the pause under way; null while none is. */
+let endPause: (() => void) | null = null;
+
+/** Waits before the next read, unless another extension's formats are asked for meanwhile. */
+const pause = (ms: number): Promise<void> =>
+  new Promise((done) => {
+    const end = (): void => {
+      clearTimeout(timer);
+      endPause = null;
+      done();
+    };
+    const timer = setTimeout(end, ms);
+    endPause = end;
+  });
 
 /** Reads the formats of e; asked while a read runs, it reads once more after it. The read of an extension no longer wanted is dropped. */
 export async function readFormats(e: Extension): Promise<void> {
+  if (wantedNow !== null && wantedNow.id !== e.id) endPause?.();
   wantedNow = e;
   if (reading) return;
   reading = true;
@@ -68,4 +83,5 @@ export const allAnswered = (rows: readonly ExtensionFormat[]): boolean => rows.e
 export function reset(): void {
   formats.value = null;
   wantedNow = null;
+  endPause?.();
 }
