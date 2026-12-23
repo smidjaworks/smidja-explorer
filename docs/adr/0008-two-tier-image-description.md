@@ -14,7 +14,7 @@ The owner wants images described automatically, and the descriptions searchable 
 - Taggers (PixAI, WD, JoyTag): tags from a fixed vocabulary, including known characters and series.
 - Perceptual hash: exact and near-duplicate detection.
 
-**Tier 2, descriptions:** a vision-language model writes a description of the images the owner asks for: the pictures picked, a folder (and, when asked, its new pictures later) or a tag, in the order asked, kept across a restart. The whole library is described, as a resumable, pausable, newest-first background job, only while the owner's switch "Describe the whole library in the background" is on; it is off at first (board 97, [0059](0059-model-contracts-and-search-by-meaning.md) §5).
+**Tier 2, descriptions:** a vision-language model writes a description of the images the owner asks for: the pictures picked, a folder (and, when asked, its new pictures later) or a tag, in the order asked, kept across a restart. The whole library is described, as a resumable, pausable, newest-first background job, only while the owner's switch "Describe the whole library in the background" is on; it is off at first (board 97, [0059](0059-model-contracts-and-search-by-meaning.md) §2).
 
 - **The models, chosen by the owner on the spike's result, Qwen3.5-2B the default and MiniCPM-V 4.6 the second:**
 

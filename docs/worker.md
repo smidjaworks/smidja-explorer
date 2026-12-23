@@ -153,12 +153,12 @@ See [build.md](build.md#build-steps).
 | Decode pool | One per CPU core     | A `thumbnail` or a `header` whole (read, hash, shim, reply); the decodes of a model batch |
 | Inference   | One per loaded model | Gathers a batch from its queue, runs one tensor, writes one reply per request             |
 
-Shared: the reply writer (a mutex), the model table (a read-write lock) and the queues.
+Shared: the reply writer, the model table and the queues, each behind a mutex of its own.
 
 ## Memory
 
 - Each request has an arena freed in one step after its reply is written.
-- Long-lived data (model table, label lists, queues) uses a general-purpose allocator, leak-checked in debug builds.
+- Long-lived data (model table, label lists, queues) uses the C allocator, a model's settings and labels in an arena freed when it is unloaded.
 - Shim memory belongs to the C library and is freed only by the shim.
 - The peak is bounded by pool size times the file size limit: about 4 GB worst case on 16 cores at the default, far less in practice.
 

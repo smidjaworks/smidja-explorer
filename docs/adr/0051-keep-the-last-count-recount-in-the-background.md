@@ -59,8 +59,8 @@ const (
 	AreaReview
 	AreaSites
 	AreaBatches
-	AreaRules     // the classifier's rules; no count reads it
 	AreaSequences // sequences, their steps and the owner's answers
+	AreaRules     // the classifier's rules; no count reads it
 	AreaAll = AreaFiles | AreaTags | AreaSuggestions | AreaReview | AreaSites | AreaBatches | AreaSequences
 )
 
@@ -139,10 +139,11 @@ type CountsChanged struct {
 |-------|-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------|
 | 1     | Review counts                     | `files`, `suggestions`, `review`, `sites` (the new names from sites)                                                                       | one value                                         |
 | 2     | Site counts                       | `files`, `sites`                                                                                                                           | one list                                          |
-| 3     | Tag uses of the tag list          | `files`, `tags`                                                                                                                            | one map per "show hidden" (two at most)           |
+| 3     | Tag uses of the tag list          | `files`, `tags`                                                                                                                            | one map per "show hidden" and NSFW choice (two at most) |
 | 4     | Tags in this view                 | `files`, `tags`, `suggestions`, `review` (its Not sure items count as suggested), and `sites` or `batches` for a view of a site or a batch | one map per view, for the views read last (below) |
 | 5     | Suggested uses of the tag manager | `files`, `suggestions`                                                                                                                     | one map                                           |
 
+- **A count is held for the files the settings show**, files marked NSFW or not ([0079](0079-files-and-folders-marked-nsfw.md)): when that switch changes, every count but Tags in this view is counted again at once (`Counts.Switched`), and a view is counted at its next read, its query being another key.
 - **Tags in this view** is held only for views whose query reads nothing outside the areas: the whole library, a folder with or without its subfolders, a site, a batch (`heldView` in `internal/app/counts/countsview.go`: the query without its order, written out as JSON, is the key). A view with a search text, a collection or any other filter is counted at each read; those are narrow and cheap (8 ms for a site). It is held for the four views read last. On a mark the view read most recently is counted again at once; the others are marked stale, and their next read returns the held value and counts it again behind it.
 - **Not moved**: the batches of the sidebar (11 ms since board 52), the folders' file counts, the answered files of the tagger comparison (read on opening it), the Queue's job counts, and the duplicates' groups (about 250 ms, a list worked out in Go; its own change). **The whole-library listing** is not a count but a list of 150,000 IDs for one query and order; holding it is a separate decision.
 

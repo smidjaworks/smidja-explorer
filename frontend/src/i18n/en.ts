@@ -5210,7 +5210,7 @@ export const en = defineMessages({
   "bg.mode.hint.auto": "Automatic: whenever the card is free.",
   "bg.mode.hint.scheduled": "Only at the hours below, when the card is free.",
   "bg.mode.hint.manual":
-    "Nothing runs on the card until Run now, or Resume the models in the Queue, which puts back the mode chosen before.",
+    "Nothing runs on the card until Run now, or Run models without waiting for me in the Queue, which puts back the mode chosen before.",
   "bg.hours.from": "From",
   "bg.hours.to": "To",
   "bg.hours.hint": "A full-screen program still holds the work inside these hours.",
@@ -6737,7 +6737,7 @@ export const en = defineMessages({
   "description.state.held": "Held",
   "description.state.held.body": "Descriptions go on once the hold ends.",
   "description.state.paused.body":
-    "The models wait until you say: Resume the models in the Queue, or choose when they work in Settings › Background work.",
+    "The models wait until you say: choose Run models without waiting for me in the Queue, or choose when they work in Settings › Background work.",
   "description.state.serverDown": "The model server is not running",
   "description.server.ended_twice": "it ended twice by itself",
   "description.server.no_program": "llama-server is not in the models folder",

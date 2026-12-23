@@ -63,7 +63,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Models" note="On the graphics card. Waiting until you say: Only when I say, in Settings › Background work" action="Resume the models" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="When to work on the graphics card" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Automatic,Only at set hours,Only when I say" value="Only when I say" aria-label="When to work on the graphics card"></x-import>
-<span style="color: var(--mute)">Nothing runs on the card until Run now, or Resume the models in the Queue, which puts back the mode chosen before.</span>
+<span style="color: var(--mute)">Nothing runs on the card until Run now, or Run models without waiting for me in the Queue, which puts back the mode chosen before.</span>
 <x-import component-from-global-scope="AtelierPaper.StatusBar" items="{{bar}}" aria-label="Status" style="display: block"></x-import>
 <span style="font-size: 12px; color: var(--mute)">Pause the models (the Queue, Images for a tag's strip) stores Only when I say and remembers the mode before; Resume the models puts it back, Automatic when there was none. Choosing Only when I say in Settings shows the models paused in the Queue. A pause of the models kept from an earlier version becomes the mode at the start. Pause all is unchanged, and the pauses of the other cards stay theirs.</span>
 </div>

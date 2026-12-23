@@ -15,7 +15,7 @@ The grid shows thousands of thumbnails per scroll session. Decoding originals in
 - **The version is in the thumbnail URL**, so the route needs no lookup in `library.db` and the webview caches by URL.
 - **A miss is made on the request**: the route makes the thumbnail in the on-screen lane and answers with it. The `thumbs.ready` event is for tiles whose request failed ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)). This also refills the store after `thumbs.db` is deleted.
 - **Write order.** The backlog is generated newest-first and the grid reads newest-first, so scrolling is close to a sequential read; the occasional compaction rewrites the file in order.
-- The grid loads thumbnails from a service mounted on an HTTP route ([0019](0019-ui-to-app-communication.md)). Image bytes never pass through the call bridge.
+- The grid loads thumbnails over an HTTP route ([0019](0019-ui-to-app-communication.md)). Image bytes never pass through the call bridge.
 - The grid is virtualised: only items on screen exist in the DOM.
 
 ## Alternatives considered

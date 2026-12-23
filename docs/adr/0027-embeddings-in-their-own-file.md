@@ -4,7 +4,7 @@ Status: Accepted. Adds to [0003](0003-sqlite-single-store.md) and [0017](0017-st
 
 ## Context
 
-Embeddings of 150,000 images take 110 to 230 MB and are rewritten when the model changes. `library.db` is backed up because it holds what cannot be made again; embeddings can be remade with GPU time, like thumbnails ([0004](0004-thumbnail-cache-and-asset-handler.md)).
+Embeddings of 150,000 images take about 380 MB ([0047](0047-phase-4-fast-models.md) §1) and are rewritten when the model changes. `library.db` is backed up because it holds what cannot be made again; embeddings can be remade with GPU time, like thumbnails ([0004](0004-thumbnail-cache-and-asset-handler.md)).
 
 ## Decision
 

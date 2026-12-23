@@ -8,10 +8,11 @@
 //
 // Times are RFC 3339 in UTC; shares are 0 to 1; a file's path is from
 // its library folder down, under the folder's name ("Refs/cats/a.png").
-// Standard library only: smidja holds no other code of the app.
+// Standard library only: what reads the JSON takes no other code of the
+// app with it.
 //
 // The shapes: file, listing, hits, file detail, tags, similar, writes,
-// library, status, extensions, extension checks, errors.
+// library, status, copies, extensions, extension checks, errors.
 package shape
 
 // Version is the version of the shape below.

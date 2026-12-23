@@ -1156,10 +1156,10 @@ export const cs = defineLanguage({
     other: "Potvrdit {count}",
   },
   "review.rejectCount": {
-    one: "Zamítnout {count}",
-    few: "Zamítnout {count}",
-    many: "Zamítnout {count}",
-    other: "Zamítnout {count}",
+    one: "Odmítnout {count}",
+    few: "Odmítnout {count}",
+    many: "Odmítnout {count}",
+    other: "Odmítnout {count}",
   },
   "review.none.kind": "Ke kontrole nečeká nic tohoto druhu",
   "review.groups": "Skupiny ke kontrole",
@@ -6525,7 +6525,7 @@ export const cs = defineLanguage({
   "bg.mode.hint.auto": "Automaticky: kdykoli je karta volná.",
   "bg.mode.hint.scheduled": "Jen v hodinách níže, když je karta volná.",
   "bg.mode.hint.manual":
-    "Na kartě nic neběží, dokud nezvolíte „Spustit hned“ nebo Pokračovat v práci modelů ve frontě, které vrátí režim zvolený předtím.",
+    "Na kartě nic neběží, dokud nezvolíte „Spustit hned“ nebo ve frontě „Spouštět modely bez čekání na mě“, což vrátí režim zvolený předtím.",
   "bg.hours.from": "Od",
   "bg.hours.to": "Do",
   "bg.hours.hint": "Program na celé obrazovce práci v těchto hodinách stále pozastaví.",
@@ -8404,7 +8404,7 @@ export const cs = defineLanguage({
   "description.state.held": "Pozastaveno",
   "description.state.held.body": "Popisování bude pokračovat, až pozastavení skončí.",
   "description.state.paused.body":
-    "Modely čekají, až řeknete: Pokračovat v práci modelů ve frontě, nebo zvolte, kdy pracují, v Nastavení › Práce na pozadí.",
+    "Modely čekají, až řeknete: ve frontě zvolte „Spouštět modely bez čekání na mě“, nebo v Nastavení › Práce na pozadí určete, kdy mají pracovat.",
   "description.state.serverDown": "Modelový server neběží",
   "description.server.ended_twice": "dvakrát se sám ukončil",
   "description.server.no_program": "llama-server není ve složce modelů",
