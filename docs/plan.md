@@ -80,8 +80,13 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 - The static source, `smidjaworks/smidja-explorer-extensions` on GitHub Pages, lists the dead-link checker and the gesture timer, their images pinned by digest. Open: the dead-link checker installed from it in the built app, once; and the source published again at least every two weeks, since its signed documents expire 30 days after they are built (those online on 2026-12-22 expire on 2027-01-14) and the app then refuses the source (that repository's `docs/publishing.md`).
 - M5 run in the app: the sample's Compare in the viewer and the gesture timer in a tab (`../smidja-explorer-extensions`, `extensions/gesture-timer`) looked at, and `wails3 task livecheck:frame` run, which waits on a component's own files loading (Not doing, or later). Then the kits for authors and the rest of profile 2.
-- A look at M4's blocks in the built app (`cmd/extfake -view`).
+- A look in the built app at M4's image and chart blocks (`cmd/extfake -view`).
 - The marketplace's key, when the smidja marketplace is hosted.
+- The caller's key shown, with Copy, on the page of a tool added by address: today such a tool cannot learn it, so one that checks the key cannot be added at all.
+- An extension's own icon in Discover, which shows an icon of the app's.
+- A revoked key reaching a copy installed from a file once its source no longer lists the item.
+- A permission only a later app gives, shown as such in the review.
+- The containers a crash left, removed at the next docker start: tried once with real Docker.
 
 ### Phase 8: the release
 
