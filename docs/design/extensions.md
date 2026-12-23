@@ -149,12 +149,12 @@ The manifest asks; the owner grants all, some or none; Go checks the grant at ev
 | `file.md5` | The MD5 | Ticked |
 | `file.sources` | The recorded origin, the settled sources, the sidecars' facts | Ticked |
 | `file.metadata` | EXIF, XMP, IPTC, PNG text, without the place | Ticked |
-| `file.location` | The position and place names (ADR 0067) | Unticked |
+| `file.location` | The position, with the place's names; names without a position are not given (ADR 0067) | Unticked |
 | `file.description`, `file.note` | The local model's description; the owner's note | Ticked |
 | `file.thumbnail` | The stored thumbnail, 512 px | Ticked |
 | `file.preview` | A preview up to 2048 px, made by the worker | Ticked |
 | `file.path` | The full path and a `file:///` address; the tool reads the file itself. The hook point `file.preview` needs it | Unticked |
-| `file.bytes` | The original's bytes, one file a call, multipart ([§5.5](#55-limits-and-timeouts)) | Unticked, with a warning |
+| `file.bytes` (later) | The original's bytes, one file a call, multipart ([§5.5](#55-limits-and-timeouts)); not given yet, so the manifest check warns of it and it is never granted | Unticked, with a warning |
 | `library.read` | Search, tags, similar, a file's detail: for a canvas through the bridge | Ticked |
 | `sources.claim` | Source claims kept as results | Ticked |
 | `tags.add`, `tags.remove` | Tags the library has; one step of undo | Ticked |
@@ -313,7 +313,7 @@ When an extension is registered, the app makes a random key; a tool the app star
 
 | | Limit |
 |---|---|
-| Request body | 16 MiB (thumbnails are at most 512 px, about 60 KiB each, in base64); with `file.bytes`, `multipart/form-data` (the envelope as the part `call`, the original as the part `file`) up to 256 MiB, one file a call ([§21](#21-decisions-left-to-the-owner)). One past it is not sent: a folder command's batch goes in smaller ones, any other call ends with the app's own failure (`request_too_large`), which is not the tool's: not in the call log, not in Sent, not counted |
+| Request body | 16 MiB (thumbnails are at most 512 px, about 60 KiB each, in base64); later, with `file.bytes`, `multipart/form-data` (the envelope as the part `call`, the original as the part `file`) up to 256 MiB, one file a call ([§21](#21-decisions-left-to-the-owner)). One past it is not sent: a folder command's batch goes in smaller ones, any other call ends with the app's own failure (`request_too_large`), which is not the tool's: not in the call log, not in Sent, not counted |
 | Reply body | 256 KiB for the handshake, `source.find` and the events; 8 MiB for `view`, `action`, `files.command`, `canvas.call` and `file.preview`, which may carry an `image` block, a canvas or a picture (`internal/extensions/call/hooks.go`) |
 | A view | 256 KiB of JSON past its images; 200 blocks, nested ones counted; one level of grouping (`section`, `card`) |
 | Text | 500 characters a label or message, 20,000 a `text` block |
@@ -678,7 +678,7 @@ Decided (2026-12-10): every row took its recommendation; "phase" in the rows mea
 | Question | Recommended | Why |
 |---|---|---|
 | Do the never-send rules of Settings › Privacy apply to extensions? | Yes, with a switch per extension to turn them off | A tool may send on what it is given; the rules were made for what may leave |
-| How large may `file.bytes` send? | 256 MiB, one file a call | Larger originals are video, which `file.path` serves better |
+| How large may `file.bytes` send, once it is built? | 256 MiB, one file a call | Larger originals are video, which `file.path` serves better |
 | Does the app keep an extension's secrets (an API key)? | No: the tool keeps its own | Nothing to protect in the app, no settings schema for secrets |
 | Is the background `source.find` line in phase 1? | No, phase 2 | On demand proves the path; the background line needs rate rules and the pause |
 | May an image block load a picture from an address? | No | The webview would fetch it: a request the app does not record |

@@ -27,7 +27,8 @@ func TestTheServiceGivesPlainDTOs(t *testing.T) {
 	}
 	if len(list.Profile) != len(extensions.Permissions()) || !slices.Contains(list.Profile,
 		api.ExtensionPermission{Name: "file.facts", Group: "give", Offered: "always"}) ||
-		!slices.Contains(list.Profile, api.ExtensionPermission{Name: "file.bytes", Group: "give", Offered: "warned"}) ||
+		!slices.Contains(list.Profile, api.ExtensionPermission{Name: "file.bytes", Group: "give", Offered: "unticked"}) || // a later app's
+		!slices.Contains(list.Profile, api.ExtensionPermission{Name: "tags.suggest", Group: "write", Offered: "unticked"}) ||
 		!slices.Contains(list.Profile, api.ExtensionPermission{Name: "events.tags", Group: "event", Offered: "ticked"}) {
 		t.Errorf("profile %+v", list.Profile)
 	}
