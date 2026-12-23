@@ -54,7 +54,7 @@ ADR 0072, with ADRs 0032, 0012, 0016 and 0028 edited for what it changes (an ext
 
 The shared names of smidja-extensions taken (`app` and `profile` in the manifest, the envelope's `app` object, `ref` and `refs`, `item.changed`); the schema, the examples and the use-case views copied into `internal/extensions/schema/` (embedded) and `internal/extensions/testdata/`, with the commit they came from in `internal/extensions/schema/SOURCE`; `wails3 task ext:sync` copies them again from `../smidja-extensions`. The shared package vectors, packages made with smidja-marketplace's `mkt` (good, signed, unsigned, and one per refusal) with the verdict expected of each (`verdicts.json`), are run by the marketplace's tests and this app's (1.2), so the two never disagree on a package.
 
-As built: the copies are read from smidja-extensions' commit (`git show`), never its working tree, so `SOURCE` names exactly what was copied; the test compares them with that commit's files and skips when the folder is missing or at another commit. The vectors are in `internal/extensions/testdata/packages/`; the sample is smidja-extensions' `samples/explorer/source-lookup/`.
+As built: the copies are read from smidja-extensions' commit (`git show`), never its working tree, so `SOURCE` names exactly what was copied; the test compares them with that commit's files and skips only when the folder or that commit is missing; a second one says, as a skip, when a copied file changed there since (a document alone does not count). The vectors are in `internal/extensions/testdata/packages/`; the sample is smidja-extensions' `samples/explorer/source-lookup/`.
 
 ### 0.3 The design system's new components
 
