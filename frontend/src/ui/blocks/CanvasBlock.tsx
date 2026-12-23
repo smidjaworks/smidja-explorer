@@ -149,14 +149,21 @@ function useTold(
   useTell(loaded, String(host.item), false, () => post({ type: "item.changed", data: { ref: host.item } }));
 }
 
-/** The frame's height: the block's within the place's limit, changed by the component's resize; past the limit it stops there, told once. */
+/** The frame's height: the block's within the place's limit, changed by the component's resize until a patch or a new view gives the block another; past the limit it stops there, told once. */
 function useHeight(
   block: CanvasBlock,
   limit: number,
   grew: (height: number) => void,
 ): [{ height: number; over: boolean }, (height: number) => void] {
-  const [size, setSize] = useState(() => heightWithin(block.height ?? START_HEIGHT, limit));
+  const asked = block.height ?? START_HEIGHT;
+  const [size, setSize] = useState(() => heightWithin(asked, limit));
+  const taken = useRef(asked);
   const told = useRef(false);
+  useEffect(() => {
+    if (taken.current === asked) return; // the same height again leaves the component's own
+    taken.current = asked;
+    setSize(heightWithin(asked, limit));
+  }, [asked, limit]);
   const resize = (height: number): void => {
     const next = heightWithin(height, limit);
     setSize(next);
@@ -181,7 +188,10 @@ function Canvas({ block, env, host, src }: CanvasProps): JSX.Element {
   const [size, resize] = useHeight(block, PLACE_LIMIT[env.place], host.overgrown);
   const focused = useFocusInside(frame);
   const [address] = useState(() => `${src}?theme=${host.theme}`); // the theme after it is told by message
-  const escape = (): void => void takeFocus(wrap.current);
+  // Only while the frame has the focus: a component may send the app's own Escape at any time.
+  const escape = (): void => {
+    if (frame.current !== null && document.activeElement === frame.current) takeFocus(wrap.current);
+  };
   const post = useBridge(frame, {
     host,
     component: block.component ?? "",

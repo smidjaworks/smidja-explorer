@@ -469,7 +469,7 @@ The escape hatch for interactive visuals (a timer, drawing, a comparison, live z
 | `{"type": "tool", "id", "name", "payload"}` | The tool's `canvas.call` ([hooks §10](extensions/hooks.md#10-canvascall)), for a component of the manifest or an inline canvas (no `component` in the request), always the extension's own tool, `name` at most 60 characters; the reply comes back | — |
 | `{"type": "action", "id", "values"?}` | Sent as an action of the place, with the view's ticked files and rows as a button's press sends them (`files`, `items`, unless the values name them); its reply applies, and its `data` comes back | — |
 | `{"type": "open", "ref": ref}` | Opens the viewer on a library file, only right after the owner's own click or key in the frame; any other is dropped | — |
-| `{"type": "resize", "height"}` | Within the place's limit | — |
+| `{"type": "resize", "height"}` | Within the place's limit; it stays until a patch or a new view gives the block another height | — |
 | `{"type": "toast", "text"}` | A toast, the extension named; at most one every 2 seconds and 5 a minute, the rest dropped | — |
 
 | To the component | When |
