@@ -43,6 +43,8 @@ Fotografie nalezené podle obličeje přicházejí do části **Kontrola** stejn
 
 Štítek osoby rozpoznávaný podle obličeje má vedle svého jména v postranním panelu a na kartě **Správce štítků** jeden ze svých obličejů. Malé číslo za ním říká, kolik obrázků čeká na vaši odpověď. Když ho stisknete, otevře se osoba v části **Lidé**, kde můžete odpovědět na její navržené obličeje.
 
+Chcete-li sami projít další možnosti, zvolte v nabídce štítku **Najít obrázky pro tento štítek**. U osoby rozpoznávané podle obličeje seřadí vaše fotografie podle toho, jak jsou si obličeje podobné, nejpodobnější první, s rámečkem kolem obličeje, který se shodoval. Zaškrtněte ty správné a potvrďte je najednou.
+
 ## Hledejte osobu
 
 Napište do pole hledání `person:` a jméno, nebo osobu vyberte ze seznamu pod ním. Hledání najde obrázky se štítkem a k nim ty, na kterých se obličej osoby rozpoznal, pokud se modely obličejů používají a štítek má zapnuté **Rozpoznávat podle obličeje**. Jinak najde jen obrázky se štítkem a pruh vysvětlí proč, s tlačítkem **Otevřít štítek** nebo **Otevřít Modely**.

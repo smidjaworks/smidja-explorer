@@ -1,7 +1,9 @@
 // "Images for a tag" (board 27, phase 4): a tab of its own, on demand. The
 // heading says what the images were ranked by; a banner says when image
-// similarity has not read every image, or the tag can be found by neither
-// description nor examples. The images, most alike first, with their score;
+// similarity, or the face models for a person recognised by face, have not
+// read every image, or the tag can be found by neither description nor
+// examples. The images, most alike first, with their score, and the face
+// that matched when ranked by faces;
 // under the heading, the description model's check of them (board 91);
 // each tile has its tick, a click ticks it, and the keys are Review's files'
 // (board 113, D5): the arrows move the cursor, Space ticks, Shift and an
@@ -14,7 +16,7 @@
 // tile size, so Ctrl+ and Ctrl- step it here too (board 66). The only markup written here is layout.
 
 import type { JSX } from "preact";
-import type { FileRow } from "../api";
+import type { FaceBox, FileRow, TagMatches } from "../api";
 import { enabled, handle, run } from "../commands";
 import { findSimilarOf } from "../findsimilar";
 import { formatNumber, formatPercent, t } from "../i18n";
@@ -27,6 +29,7 @@ import { closeTagMatch, tagMatchShown } from "../tabs";
 import * as tagging from "../tagging";
 import * as tm from "../tagmatch";
 import { Banner, Button, GridTile, Heading, SelectionBar, TabState, VirtualGrid } from "../ui";
+import { MatchedFace } from "./MatchedFace";
 import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
@@ -107,6 +110,29 @@ function OpenTagMatch(): JSX.Element {
   );
 }
 
+/** What the images were ranked by, in words. */
+function rankedBy(from: string): "tagmatch.by.faces" | "tagmatch.by.examples" | "tagmatch.by.description" {
+  if (from === "faces") return "tagmatch.by.faces";
+  return from === "examples" ? "tagmatch.by.examples" : "tagmatch.by.description";
+}
+
+export interface UnreadProps {
+  found: TagMatches;
+  /** The tag's name, as shown. */
+  name: string;
+}
+
+/** That the models have not read every image yet, so more may be found; nothing once they have. */
+function Unread({ found, name }: UnreadProps): JSX.Element | null {
+  if (found.looking > 0) return <Banner>{t("person.banner.looking", { count: found.looking, name })}</Banner>;
+  if (!tm.partly(found)) return null;
+  return (
+    <Banner tone="warn">
+      {t("tagmatch.partly", { embedded: formatNumber(found.embedded), images: formatNumber(found.images) })}
+    </Banner>
+  );
+}
+
 /** While the images are looked for, why none can be, or the images. */
 function Body(): JSX.Element {
   const problem = tm.problem.value;
@@ -117,21 +143,17 @@ function Body(): JSX.Element {
   return (
     <div class="panel tagmatch__body">
       <Heading title={t("tagmatch.title", { name })} count={t("tagmatch.count", { count: found.files.length })}>
-        {t(found.from === "examples" ? "tagmatch.by.examples" : "tagmatch.by.description")}
+        {t(rankedBy(found.from))}
       </Heading>
       <TagCheck tag={tm.tag.value} name={name} />
-      {tm.partly(found) ? (
-        <Banner tone="warn">
-          {t("tagmatch.partly", { embedded: formatNumber(found.embedded), images: formatNumber(found.images) })}
-        </Banner>
-      ) : null}
+      <Unread found={found} name={name} />
       {found.files.length === 0 ? (
         <TabState state="empty" icon="search" title={t("tagmatch.none")}>
           <NsfwHidden />
-          {t("tagmatch.noneBody")}
+          {t(found.from === "faces" ? "tagmatch.noneFaces" : "tagmatch.noneBody")}
         </TabState>
       ) : (
-        <Images files={found.files} scores={found.similarity} />
+        <Images found={found} />
       )}
       <Picked name={name} />
     </div>
@@ -165,13 +187,12 @@ function Refused({ problem }: RefusedProps): JSX.Element {
 }
 
 export interface ImagesProps {
-  files: readonly FileRow[];
-  scores: readonly number[];
+  found: TagMatches;
 }
 
-/** The images, most alike first, each with its score. */
-function Images({ files, scores }: ImagesProps): JSX.Element {
-  const rows = files.map((f, i) => ({ file: f, score: scores[i] ?? 0 }));
+/** The images, most alike first, each with its score and, ranked by faces, the face that matched. */
+function Images({ found }: ImagesProps): JSX.Element {
+  const rows = found.files.map((f, i) => ({ file: f, score: found.similarity[i] ?? 0, face: found.faces[i] }));
   const tile = size.value;
   return (
     <div class="tagmatch__files">
@@ -183,7 +204,7 @@ function Images({ files, scores }: ImagesProps): JSX.Element {
         onMove={(i, e) => tm.moveTo(i, e.shiftKey)}
         ring
         aria-label={t("tagmatch.grid", { name: tagging.shownNameOf(tm.tag.value) })}
-        renderItem={(r, i) => <Tile file={r.file} score={r.score} at={i} />}
+        renderItem={(r, i) => <Tile file={r.file} score={r.score} face={r.face} at={i} />}
       />
     </div>
   );
@@ -192,6 +213,8 @@ function Images({ files, scores }: ImagesProps): JSX.Element {
 export interface TileProps {
   file: FileRow;
   score: number;
+  /** The face that matched, when the images are ranked by faces. */
+  face: FaceBox | undefined;
   /** Its place in the list. */
   at: number;
 }
@@ -228,7 +251,7 @@ function boxClick(at: number): (e: MouseEvent) => void {
  * the one ticked last takes its tick; the cursor goes there; a double click opens it in the viewer; Find
  * similar on its tile.
  */
-function Tile({ file, score, at }: TileProps): JSX.Element {
+function Tile({ file, score, face, at }: TileProps): JSX.Element {
   const height = size.value;
   const picture = pictureProps(file, wantsLargeAt(height));
   const ticked = tm.picked.value.has(file.id);
@@ -247,7 +270,9 @@ function Tile({ file, score, at }: TileProps): JSX.Element {
         {...tileAction(file)}
         {...picture}
         tick={{ checked: ticked, label: file.name, onTick: boxClick(at) }}
-      />
+      >
+        {face ? <MatchedFace file={file} box={face} turn={0} /> : null}
+      </GridTile>
     </div>
   );
 }

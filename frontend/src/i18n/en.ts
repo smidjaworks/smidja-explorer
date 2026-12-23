@@ -5312,12 +5312,15 @@ export const en = defineMessages({
   "tagmatch.count": { one: "{count} file", other: "{count} files" },
   "tagmatch.by.examples":
     "By your examples, most alike first. Files with the tag already, or where you rejected it, are left out.",
+  "tagmatch.by.faces":
+    "By the faces in your confirmed pictures, most alike first. Files with the tag already, or where you rejected it, are left out.",
   "tagmatch.by.description":
     "By the tag's description, most alike first. Files with the tag already, or where you rejected it, are left out.",
   "tagmatch.reading": "Looking for images…",
   "tagmatch.partly": "Image similarity has read {embedded} of {images} images. The others are not in the results yet.",
   "tagmatch.none": "No images found",
   "tagmatch.noneBody": "Image similarity has found no image like this tag that does not have it already.",
+  "tagmatch.noneFaces": "Every picture with a face read has the tag already, or you rejected it there.",
   "tagmatch.notDescribed": '"{name}" has no description yet, so images cannot be found for it.',
   "tagmatch.describe": "Add a description",
   "tagmatch.needs": "Find images needs the image similarity model",

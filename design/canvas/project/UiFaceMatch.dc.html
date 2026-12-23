@@ -17,7 +17,7 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- The owner, 2026-12-05: "we have for example 10 photos of a cosplayer and we want others to be categorized by that"; "we want this only on tags of our choice"; agreed: photos only, no step that looks for people first. ADR 0065. Switch, Card, DownloadRow, SourceChip (source examples), JobCard, PropertyList; section 6 uses FaceCutout and ReorderList's face. As built 2026-12-05: sections 1, 2, 3, 4 brought in step with the app, section 6 added. -->
+<!-- The owner, 2026-12-05: "we have for example 10 photos of a cosplayer and we want others to be categorized by that"; "we want this only on tags of our choice"; agreed: photos only, no step that looks for people first. ADR 0065. Switch, Card, DownloadRow, SourceChip (source examples), JobCard, PropertyList; section 6 uses FaceCutout and ReorderList's face. As built 2026-12-05: sections 1, 2, 3, 4 brought in step with the app, section 6 added; 2026-12-23: section 7. -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-05: agreed by the owner (&quot;looks good, implement all&quot;), with board 147, which replaces D6. ADR 0065" style="display: flex">Agreed and built</x-import></div>
 
 <!-- 1. The tag's panel -->
@@ -56,7 +56,7 @@ body{margin:0}
 <div style="flex: 1 1 320px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{why}}"></x-import></div>
 </div>
 <span style="font-size: 12px; color: var(--mute)">Why shows the face that matched, cut out of the picture at 72 px, beside its line; with several faces in the picture, the one that scored best. The boxes on the picture are board 147. Rejecting the suggestion keeps the No as always, and that picture's best face becomes a negative for the tag's face rule.</span>
-<span style="font-size: 12px; color: var(--mute)">Images for a tag (board 134) is unchanged and ranks by the whole picture, as today; ranking it by the faces is not built. From a face, Find pictures with this face (board 147) is the way to the pictures with it.</span>
+<span style="font-size: 12px; color: var(--mute)">Images for a tag ranks a person by the faces (section 7). From one face, Find pictures with this face (board 147) is the way to the pictures with it.</span>
 </div>
 
 <!-- 4. The Queue -->
@@ -83,6 +83,15 @@ body{margin:0}
 <span style="font-size: 12px; color: var(--mute)">The count is of the pictures suggested for the tag by face that wait for an answer. In the sidebar it is the row's own press after the files' count (a small button with a check and the number, its tooltip the sentence); in the tag manager it is a button in the tag's panel under Recognise by face, and the table's Suggested column stays as it is. Either opens the person in People, at Suggested faces (board 172). The face is the first of Faces used (board 147), cut from the file's thumbnail: no picture of a face is made.</span>
 </div>
 
+<!-- 7. Images for a tag -->
+<div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="7. Images for a tag: a person, ranked by the faces" style="display: block">Find images for this tag (board 27) goes by the faces once the tag is recognised by face and has its five example faces. Before that, and for every other tag, it goes by the whole picture. 2026-12-23.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Images for Mira Hoshi" count="200 files" style="display: block">By the faces in your confirmed pictures, most alike first. Files with the tag already, or where you rejected it, are left out.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Faces are still looked for in 1,204 photos: more pictures of Mira Hoshi may be found.</x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px"><sc-for list="{{byFaces}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.tone}}" badge="{{t.badge}}" title="{{t.name}}" tick="{{t.tick}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{t.x}}" y="{{t.y}}" width="{{t.w}}" height="{{t.h}}" look="suggested" aria-label="The face that matched" style="display: contents"></x-import></x-import></sc-for></div>
+<span style="font-size: 12px; color: var(--mute)">The score is that of the picture's best face, whose box is drawn dashed, as on a person searched (board 159). A face you said is not the person does not count; a picture without a face is not in the list. The ticks, the keys and the bar are board 27's.</span>
+</div>
+
 <!-- 5. Decisions and Go -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (ADR 0065)</span>
@@ -98,6 +107,10 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
 class Component extends DCLogic {
 renderVals() {
+const byFaces = [
+  ['IMG_4410.jpg', 93, 0.36, 0.16, 0.2, 0.3], ['IMG_4415.jpg', 88, 0.2, 0.22, 0.18, 0.27], ['group_shoot_07.jpg', 81, 0.6, 0.28, 0.12, 0.18],
+  ['DSC08812.jpg', 76, 0.42, 0.12, 0.2, 0.3], ['panel_q_and_a.jpg', 58, 0.12, 0.34, 0.12, 0.18], ['DSC08830.jpg', 41, 0.48, 0.2, 0.17, 0.25],
+].map(([name, score, x, y, w, h], i) => ({ name, badge: score + '%', x, y, w, h, tone: i % 2 ? '#b9a48a' : '#8b98a8', tick: { checked: i < 2, label: name, onTick: () => {} } }));
 const states = [
   { when: 'Off (as every tag starts)', on: false, lines: ['Photos with a face like the ones in this tag\'s pictures are suggested for it. Works on photos only.'], action: '' },
   { when: 'On, a face model is not in use', on: true, lines: ['The models that find and recognise faces are not both in use yet. Nothing is matched until they are.'], action: 'Open Models' },
@@ -175,7 +188,7 @@ const goSide = [
 const R = window.React;
 const A = window.AtelierPaper;
 const facesStatus = R && A && A.Status ? R.createElement(A.Status, { tone: 'warn', detail: 'YuNet is ready; SFace is not downloaded' }, 'One of two downloaded') : null;
-return { yes: true, states, roles, sources, found, why, jobs, people, stepCols, stepRows, decide, goSide, facesStatus };
+return { byFaces, yes: true, states, roles, sources, found, why, jobs, people, stepCols, stepRows, decide, goSide, facesStatus };
 }
 }
 </script>
