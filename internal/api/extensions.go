@@ -160,8 +160,10 @@ type Extension struct {
 	Path    string `json:"path"`
 	Address string `json:"address"`
 	// Icon is an icon of the design system by name; "" shows the extension
-	// icon (an icon file of its own is served in a later step).
+	// icon. IconSrc is where its own picture is served, "" for none; Icon
+	// is then its fallback.
 	Icon     string `json:"icon"`
+	IconSrc  string `json:"iconSrc"`
 	Homepage string `json:"homepage"`
 	On       bool   `json:"on"`
 	Off      string `json:"off"`

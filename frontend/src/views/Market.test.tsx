@@ -101,6 +101,24 @@ describe("the Extensions tab's Discover", () => {
     await vi.waitFor(() => expect(api.removeExtension).toHaveBeenCalledWith("dead-links", false));
   });
 
+  it("shows an extension's own picture on its card and its page, and the app's icon when the picture fails", async () => {
+    const { fake } = await opened();
+    const iconSrc = `/marketicon/${"ab".repeat(32)}`;
+    fake.market({ on: true, sources: [ready] }, [itemFixture({ iconSrc })]);
+    await extensionsView("Discover");
+    const card = await screen.findByRole("article", { name: "Dead link checker" });
+    const picture = (at: ParentNode): Element | null => at.querySelector(`.ap-exticon img[src="${iconSrc}"]`);
+    expect(picture(card)).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Dead link checker" }));
+    await screen.findByText("Who signed it");
+    const head = document.querySelector(".market__head");
+    const drawn = head ? picture(head) : null;
+    if (head === null || drawn === null) throw new Error("the page has no picture");
+    fireEvent.error(drawn);
+    await vi.waitFor(() => expect(picture(head)).toBeNull());
+    expect(head.querySelector(".ap-exticon svg")).toBeTruthy();
+  });
+
   it("says no time before any source was read", async () => {
     const { fake } = await opened();
     fake.market({ on: true, sources: [sourceFixture({ status: "ready", items: 1 })] }, [itemFixture()]);

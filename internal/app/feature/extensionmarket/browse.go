@@ -148,6 +148,9 @@ func (m *Market) itemView(s market.Source, it market.Item, v market.Version, in 
 		License: v.License, Repository: v.Repository, Homepage: v.Homepage,
 		Permissions: conv.NotNil(a.Permissions), Hosts: conv.NotNil(a.Hosts), Hooks: conv.NotNil(a.Hooks), Runtime: a.Run.Runtime,
 	}
+	if v.HasIcon() {
+		out.IconSrc = api.RouteMarketIcon + v.IconSHA256
+	}
 	out.TakenBy = in.inPlaceOf(it)
 	if e, ok := in.of(it); ok {
 		out.Installed, out.From = e.Version, e.Source

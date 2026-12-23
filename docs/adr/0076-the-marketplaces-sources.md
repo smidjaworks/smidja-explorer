@@ -52,13 +52,18 @@ The owner accepted the marketplace's Q1 to Q6 (smidja-marketplace's `docs/plan.m
 - **Someone else's Markdown is drawn as text** (`MarkdownText`, the app's release notes' subset, `releasenotes.ts`): headings, list items and paragraphs, bold and italic. A link shows its words, HTML is dropped, and nothing opens or loads. The README is shown under About, each version's notes under Versions (What changed), and Updates' notes in a dialog.
 - **What was checked says who ran each check.** The source's own (the package, its signature and its manifest on every version; the review on a Reviewed one) say "Checked by <source>"; a publisher's (product-check, conformance, tests, stated in a static source's config) say "Its publisher says it ran this". A source that lists none says so.
 
+### An extension's own picture
+
+- **A listing's picture is asked of its source as its card or page is drawn** (`Market.Icon`): the index gives its address and SHA-256 (`iconUrl`, `iconSha256`), and `MarketItem.IconSrc` where the app serves it, `/marketicon/<SHA-256>`. Only a picture a source read in this run lists is asked for, only while that source may be reached, and once in a run, kept in memory; one that fails its check is not asked for again. It is checked against the SHA-256 and as an installed extension's is (`extensions.CheckIconPicture`: a square PNG, or an SVG of shapes and paint only), served sandboxed and drawn as an image. Without one, or until it comes, the card shows the icon of the design system the index names.
+- **An installed extension's picture comes from its own folder** (`/ext/<id>/icon`, `Extension.IconSrc`), so drawing it asks nothing.
+
 ### Privacy
 
 - **Off until switched on.** One switch, `extensionsMarketOn`, off by default, governs every source; each source can also be switched off on its own.
 - **Reached only when Discover opens (Refresh), updates are checked (Updates), or the daily check runs.** A source added or switched on is read when Discover next opens or comes back, not at once from the settings. The daily check (`extensionsMarketDaily`, off by default, a switch in Settings › Extensions) reads the installed extensions' sources once a day while the marketplace is on, never sooner than two minutes after the start; it sends the same requests as Updates, each in Privacy › Requests to the internet, and tells the UI (`extensions.market.checked`), which toasts the updates it has not told before: the version last told of each extension is kept (`extensionsMarketTold`), so a restart, or a source not reached for a day, tells nothing again. The time of the last check is kept in `extensionsMarketDailyMs`.
 - **The requests name nothing of the library or of what is installed.** They fetch the same documents for everyone; updates and revocations are worked out on this computer. Updates asks only the sources the installed extensions came from. The client is the app's client of the internet (`fetch.ExternalClient`, the system's proxy), with a user agent that names no one.
-- **Every request is in Privacy › Requests to the internet and names its source** (`SentRequest.Source`; `market_catalogue`, `market_index`, `market_signature`, `market_package`, `market_readme`).
-- **Sizes are capped.** A catalogue is at most 1 MiB, an index 32 MiB, a signature 4 KiB, a README its index's size (at most 128 KiB), and a package its index's size, never past the package limit of 256 MiB.
+- **Every request is in Privacy › Requests to the internet and names its source** (`SentRequest.Source`; `market_catalogue`, `market_index`, `market_signature`, `market_package`, `market_readme`, `market_icon`). A README and a picture are asked for as they are shown, so a source can tell which of its extensions were looked at, as it can which were downloaded.
+- **Sizes are capped.** A catalogue is at most 1 MiB, an index 32 MiB, a signature 4 KiB, a README its index's size (at most 128 KiB), an extension's picture 64 KiB, and a package its index's size, never past the package limit of 256 MiB.
 
 ### Sources the owner adds
 

@@ -19,6 +19,7 @@ import {
   ExtensionStatus,
   ExtensionTrust,
   iconOf,
+  pictureOf,
   WhatItStarts,
   type ExtensionPartProps,
 } from "./ExtensionParts";
@@ -47,6 +48,7 @@ export function ExtensionPage({ e }: ExtensionPageProps): JSX.Element {
       </div>
       <ExtensionLayout
         icon={iconOf(e)}
+        {...pictureOf(e)}
         title={x.nameOf(e)}
         meta={sourceMeta(e)}
         marks={<Marks e={e} />}

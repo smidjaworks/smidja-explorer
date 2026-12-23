@@ -9370,6 +9370,7 @@ export const cs = defineLanguage({
   "privacy.requests.what.market_signature": "Podpis zdroje tržiště",
   "privacy.requests.what.market_package": "Balíček rozšíření",
   "privacy.requests.what.market_readme": "README rozšíření",
+  "privacy.requests.what.market_icon": "Vlastní ikona rozšíření",
   "privacy.requests.got.too_large": "Větší, než je dovoleno",
   "privacy.requests.got.web_fetch_failed": "Obrázek nevrátil",
   "privacy.requests.got.web_no_picture": "Není to obrázek",

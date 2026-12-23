@@ -49,8 +49,13 @@ func (x *Extensions) Picture(path, ifNoneMatch string) Answer {
 	if !ok {
 		return Answer{Status: statusNotFound}
 	}
-	// Asked again each time it is drawn, so it is gone when its view is;
-	// while the view is kept, the same bytes are not sent twice.
+	return pictureAnswer(mime, sum, data, ifNoneMatch)
+}
+
+// pictureAnswer is the answer with a picture whose sum is sum, sandboxed.
+// It is asked again each time it is drawn, so it is gone when its view or
+// its extension is; the same bytes are not sent twice.
+func pictureAnswer(mime, sum string, data []byte, ifNoneMatch string) Answer {
 	ans := Answer{Status: statusOK, Body: data, Headers: []canvas.Header{
 		{Name: "Content-Type", Value: mime},
 		{Name: "X-Content-Type-Options", Value: "nosniff"},

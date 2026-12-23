@@ -247,3 +247,47 @@ func TestAReadmeIsReadAndChecked(t *testing.T) {
 		t.Error("a version without a README was read")
 	}
 }
+
+func TestAnIconIsReadAndChecked(t *testing.T) {
+	const drawn = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>`
+	r := newRig(t, market.KindStatic)
+	r.src.Add("a.b", "1.0.0", market.LevelSigned, "ed25519:k", []byte("package bytes"))
+	icon := func(ext, data string) (market.Version, string) {
+		t.Helper()
+		r.src.SetIcon("a.b", "1.0.0", ext, []byte(data))
+		got, err := r.read(t, Serials{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Index.Items[0].Versions[0], got.IndexURL
+	}
+	v, index := icon(".svg", drawn)
+	pic, err := r.c.Icon(context.Background(), "test", index, v)
+	if err != nil || pic.Type != "image/svg+xml" || string(pic.Data) != drawn {
+		t.Fatalf("icon %+v, %v", pic, err)
+	}
+	if last := r.sent[len(r.sent)-1]; last.What != WhatIcon || last.Source != "test" {
+		t.Errorf("sent %+v", last)
+	}
+	r.src.ReplaceAt(v.IconURL, []byte(drawn+" "))
+	if _, err := r.c.Icon(context.Background(), "test", index, v); FailureCode(err) != FailedCheck {
+		t.Errorf("another picture: %v", err)
+	}
+	for ext, data := range map[string]string{
+		".svg": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><script>1</script></svg>`,
+		".png": "no png", ".html": "<p>page</p>",
+	} {
+		v, index := icon(ext, data)
+		if _, err := r.c.Icon(context.Background(), "test", index, v); FailureCode(err) != FailedCheck {
+			t.Errorf("%s: %v", ext, err)
+		}
+	}
+	v, index = icon(".svg", strings.Repeat(" ", 65<<10))
+	if _, err := r.c.Icon(context.Background(), "test", index, v); FailureCode(err) != FailedTooLarge {
+		t.Errorf("a picture over the limit: %v", err)
+	}
+	v.IconURL = ""
+	if _, err := r.c.Icon(context.Background(), "test", index, v); err == nil {
+		t.Error("a version without a picture was read")
+	}
+}
