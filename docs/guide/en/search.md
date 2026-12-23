@@ -27,10 +27,10 @@ A strip under the toolbar shows how many files match and where. Use the menu at 
 
 ## Search by tags
 
-1. Type the start of a tag's name. A list under the field offers matching tags, with their kind and how many files have them.
+1. Type `tag:` and the start of a tag's name, such as `tag:arm`. A list under the field offers matching tags, with their kind and how many files have them.
 2. Choose one with <kbd>Down</kbd> and <kbd>Enter</kbd>, or click it.
 
-The tag becomes a chip in the field, and only files where that tag is confirmed will match. You can also type `tag:` followed by the name and a space to make the same chip. If the name has a space in it, put it in quotes, like `tag:"rim light"`. The last line of the list, such as **Search the text for "arm"**, searches for the words instead.
+The tag becomes a chip in the field, and only files where that tag is confirmed will match. You can also type the whole name after `tag:` and then a space to make the same chip. If the name has a space in it, put it in quotes, like `tag:"rim light"`. Without `tag:`, what you type is searched as words, in names, tags and text, and the list offers **Search the text for "arm"**.
 
 To look for a tag of one kind, type that kind's key instead of `tag:`: `artist:`, `character:`, `series:`, `person:`, `subject:`, `general:` or `meta:`. `medium:art` finds art, and `medium:photo` finds photos.
 

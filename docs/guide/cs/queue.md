@@ -6,7 +6,7 @@ lead: Aplikace na pozadí vytváří náhledy, čte zdroje a spouští modely, a
 version: 0.1.0
 minutes: 5
 screens: [boards 61, 94, 95, 108, 184]
-translatedFrom: ddbfdf96175c3344b588babb127028a14867140884e348933b5e3439703acfef
+translatedFrom: 65a004bf52956efcffa5590786b4441dd38f20cfeeea5d0b8b9ba34a32d73078
 ---
 
 # Práce na pozadí a fronta
@@ -40,7 +40,7 @@ Každá karta ukazuje svůj stav, například **Pracuje**, **Čeká** nebo **Akt
 - Chcete-li pozastavit jeden druh práce, stiskněte na jeho kartě **Pozastavit**. Modely mají jedno společné pozastavení: **Spouštět modely, jen když řeknu** u jejich skupiny, stejná volba jako v nabídce **Pozastavit** v souhrnu.
 - Chcete-li pokračovat, stiskněte **Pokračovat** na kartě, **Pokračovat ve všem** v souhrnu nebo tlačítko na ukazateli práce.
 
-Vaše pozastavení platí, dokud nebudete pokračovat, kromě volby **Pozastavit na hodinu**, která skončí sama. Ukazatel práce říká, co je pozastavené, například **1 druh pozastaven vámi**.
+Vaše pozastavení platí, dokud nebudete pokračovat, kromě volby **Pozastavit na hodinu**, která skončí sama. Ukazatel práce říká, co je pozastavené, například **2 druhy pozastaveny vámi**.
 
 ## Proč práce čeká
 
@@ -70,7 +70,7 @@ Stavový řádek to ukazuje na každé kartě vedle **Obrazový modul**, napří
 
 ## Soubory, které nešlo zpracovat
 
-Když soubor nejde přečíst, objeví se pod **Nelze zpracovat** se složkou, krokem, který selhal, důvodem a počtem pokusů. Poškozený nebo nepodporovaný soubor se vypíše hned; každý jiný se nejdřív třikrát zkusí znovu. Soubor na disku, který není dostupný, se zkusí znovu, až bude disk zpět.
+Když soubor nejde přečíst, objeví se pod **Nelze zpracovat** se složkou, krokem, který selhal, důvodem a počtem pokusů. Poškozený nebo nepodporovaný soubor se vypíše hned; každý jiný se nejdřív třikrát zkusí. Soubor na disku, který není dostupný, se zkusí znovu, až bude disk zpět.
 
 1. Vyberte soubory, které chcete zkusit znovu. Kliknutí vybere jeden, <kbd>Ctrl</kbd> nebo <kbd>Shift</kbd> s kliknutím jich vybere několik.
 2. Na liště stiskněte **Zkusit znovu: 3**, nebo stejné tlačítko nad seznamem, například **Zkusit tyto 3 znovu**, chcete-li znovu zkusit všechny soubory zobrazeného kroku.

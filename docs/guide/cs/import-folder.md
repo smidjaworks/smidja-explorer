@@ -6,7 +6,7 @@ lead: Zkopírujte složku s obrázky do složky knihovny a označte každý soub
 version: 0.1.0
 minutes: 4
 screens: [boards 63, 90, 116, 219]
-translatedFrom: 631210e2ea3e4287aee88db8b64ad0928b3e24c8676815f2fa6a430d6e34e5ab
+translatedFrom: 19b4401907d1442da1ea422b3e07aab2d01216fa1be157f0d4251861639c6978
 ---
 
 # Import složky se štítky
@@ -31,9 +31,9 @@ Jakmile aplikace složku projde, uvede dialog v části **Štítky z názvů pod
 
 ## Co se zkopíruje a co se přeskočí
 
-Aplikace nejdřív přečte každý soubor, aby našla ty, které už knihovna má. V tu chvíli se ještě nic nekopíruje, takže když stisknete **Zastavit**, nic po sobě nezanechá.
+Aplikace nejdřív přečte každý soubor, aby našla ty, které už má složka knihovny, do které importujete. V tu chvíli se ještě nic nekopíruje, takže když stisknete **Zastavit**, nic po sobě nezanechá.
 
-Soubor se stejným obsahem jako soubor, který už v knihovně je, se přeskočí, protože první dialog má nastaveno **Přeskočit je**. Chcete-li seznam vidět dřív, než se cokoli zkopíruje, zvolte tam **Zeptat se** a pak vyberte **Přeskočit je** nebo **Importovat je také**. Kopie, které přesto naimportujete, se objeví na kartě **Duplikáty**.
+Soubor se stejným obsahem jako soubor, který už v této složce knihovny je, se přeskočí, protože první dialog má nastaveno **Přeskočit je**. Chcete-li seznam vidět dřív, než se cokoli zkopíruje, zvolte tam **Zeptat se** a pak vyberte **Přeskočit je** nebo **Importovat je také**. Kopie, které přesto naimportujete, se objeví na kartě **Duplikáty**. Kopie v jiné složce knihovny se nehledají: takový soubor se naimportuje a objeví se tam také.
 
 Poslední dialog vše shrne: kolik souborů se našlo, kolik se přeskočí a zkopíruje, štítky a volné místo. Import spustíte tlačítkem, například **Importovat 120 souborů**. Každý soubor dostane své štítky hned, jak dorazí, a ukazatel práce vedle **Nástroje** ukazuje, jak daleko import je. Mezitím můžete pracovat dál.
 
@@ -42,9 +42,9 @@ Poslední dialog vše shrne: kolik souborů se našlo, kolik se přeskočí a zk
 
 ## Označte soubory, které už ve složce knihovny jsou
 
-Někdy už knihovna má všechny soubory ze složky, třeba když jste je seřadili ručně a teď chcete jen názvy složek jako štítky. Pak není co kopírovat a poslední dialog se místo toho zeptá: **Označit štítky 212 souborů, které už jsou v D:\Refs\Art?** U každého štítku ukáže, kolik souborů ho dostane, a u prvních několika souborů štítky, které dostanou. Stiskněte **Označit 212 souborů**. Pokud názvy podsložek ještě čekají na odpověď, tlačítko zůstane šedé a řekne proč.
+Někdy už složka knihovny má všechny soubory z importované složky, třeba když jste je seřadili ručně a teď chcete jen názvy složek jako štítky. Pak není co kopírovat a poslední dialog se místo toho zeptá: **Označit štítky 212 souborů, které už jsou v D:\Refs\Art?** U každého štítku ukáže, kolik souborů ho dostane, a u prvních několika souborů štítky, které dostanou. Stiskněte **Označit 212 souborů**. Pokud názvy podsložek ještě čekají na odpověď, tlačítko zůstane šedé a řekne proč.
 
-Pokud soubory už mají všechny štítky, dialog to řekne a není co dělat. Když jsou některé soubory nové a jiné už v knihovně, import nové zkopíruje a při zaškrtnutém **Označit štítky i 40 souborů, které už jsou v D:\Refs\Art** označí ostatní ve stejném kroku.
+Pokud soubory už mají všechny štítky, dialog to řekne a není co dělat. Když jsou některé soubory nové a jiné už ve složce knihovny, import nové zkopíruje a při zaškrtnutém **Označit štítky i 40 souborů, které už jsou v D:\Refs\Art** označí ostatní ve stejném kroku.
 
 Potom zpráva ukáže, kolik souborů dostalo štítky, s tlačítky **Zobrazit je**, které je otevře na kartě, a **Vrátit zpět**, které všechny štítky jedním krokem zase odebere.
 

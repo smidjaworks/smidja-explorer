@@ -6,7 +6,7 @@ lead: Rozšíření je složka s manifestem a malým webovým serverem v libovol
 version: 0.1.0
 minutes: 8
 screens: [boards 190, 194, 261]
-translatedFrom: feadecbf1003a1f8ae8ec1a0810fb010d8eda03feb3e9b646e179c3cba181825
+translatedFrom: cdd88f01e184bfc03c760d31dd7ca4a863b11bd1ca4a1704487ce972395a158d
 ---
 
 # Psaní rozšíření
@@ -213,7 +213,7 @@ smidja extension pack <folder> --key <key file>: Podepsaný balíček; --out ur�
 
 Ostatní najdou rozšíření v části **Objevovat**, když ho uvádí některý zdroj. Zdroj je sada podepsaných souborů na webovém serveru, třeba na GitHub Pages; jedním z nich je [smidja-explorer-extensions](https://github.com/smidjaworks/smidja-explorer-extensions) a postup je v jeho dokumentaci.
 
-Pro aktualizaci zvyšte verzi a balíček vytvořte znovu. ID, vydavatel i klíč zůstávají stejné, jinak se aktualizace odmítne. Co vlastník povolil, zůstane povolené. Přehled mu ukáže, co je nové, a zeptá se na každé nové oprávnění a na změněný příkaz.
+Pro aktualizaci zvyšte verzi a balíček vytvořte znovu. ID, vydavatel i klíč zůstávají stejné, jinak se aktualizace odmítne. Co vlastník povolil, zůstane povolené. Přehled mu ukáže, co je nové, a zeptá se na každé nové oprávnění. Když se změnil příkaz, rozšíření zůstane vypnuté, dokud s novým příkazem na jeho stránce nebude souhlasit.
 
 ## Related
 

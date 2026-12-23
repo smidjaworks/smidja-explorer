@@ -34,7 +34,7 @@ To add more later, drag pictures onto the collection in the sidebar, or choose *
 Open a collection from the sidebar. It's shown in **Your order** until you sort it by something else.
 
 - To move a picture, drag it to a new place, or right-click it and choose **Move to the start** or **Move to the end**.
-- To take a picture out, press <kbd>Del</kbd> or choose **Remove from this collection**. The file itself isn't touched.
+- To take a picture out, press <kbd>Delete</kbd> or choose **Remove from this collection**. The file itself isn't touched.
 - To see where a picture lives, choose **Show in its folder**.
 
 Right-click a collection in the sidebar to **Rename** it, **Export this collection** or **Delete the collection**. Deleting a collection never deletes its pictures. Each change is one step of undo, and the toast that follows offers **Undo**.

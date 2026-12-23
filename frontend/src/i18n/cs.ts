@@ -3456,7 +3456,7 @@ export const cs = defineLanguage({
   "startup.damaged.showLog": "Otevřít složku protokolu",
   "startup.damaged.choice.copy": "Použít kopii",
   "startup.damaged.choice.copyText":
-    "Uložena před aktualizací ze dne {date}; prošla kontrolou. Změny provedené od té doby v ní nejsou",
+    "Pořízena {date}; prošla kontrolou. Změny provedené od té doby v ní nejsou",
   "startup.damaged.choice.import": "Přidat z exportu",
   "startup.damaged.choice.importText": "Nová knihovna naplněná z vašeho exportu ze dne {date}",
   "startup.damaged.choice.fresh": "Založit novou knihovnu",
@@ -3465,9 +3465,9 @@ export const cs = defineLanguage({
   "startup.damaged.choice.openText":
     "Nedoporučuje se: některé štítky nebo poznámky se mohou načíst chybně nebo ztratit; práce na pozadí zůstane pozastavená",
   "startup.damaged.noCopy":
-    "Kopie z doby před aktualizací neexistuje. Novou knihovnu můžete naplnit z posledního exportu; poškozený soubor zůstane vedle ní.",
+    "Není tu žádná kopie, ke které by se šlo vrátit. Novou knihovnu můžete naplnit z posledního exportu; poškozený soubor zůstane vedle ní.",
   "startup.damaged.noCopyNoExport":
-    "Kopie z doby před aktualizací neexistuje a export také ne. Nová knihovna začne prázdná; poškozený soubor zůstane v datové složce.",
+    "Není tu žádná kopie, ke které by se šlo vrátit, ani export. Nová knihovna začne prázdná; poškozený soubor zůstane v datové složce.",
   "startup.damaged.lastExport": "Poslední export: {date} · {path}",
   "startup.damaged.noOpen":
     "Takto jej nelze otevřít: tato verze by jej musela nejprve aktualizovat a poškozený soubor se nikdy neaktualizuje.",

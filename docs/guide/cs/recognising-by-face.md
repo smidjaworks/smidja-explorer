@@ -6,7 +6,7 @@ lead: U osoby, kterou jste označili štítkem, umí aplikace podle obličeje na
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147, 151, 156, 159, 213]
-translatedFrom: b69f9e55875108c4c4d823fa2efe325332fc8a768c362ed3f8a17660ef9446e3
+translatedFrom: 5b9d182a3b2ba7d2d24528899afbb13425ec5567244cfe810fb9134ba1fd89a4
 ---
 
 # Rozpoznání osoby podle obličeje
@@ -21,7 +21,7 @@ Práci dělají dva modely. Jeden hledá obličeje na fotografii a druhý porovn
 2. Přejděte k poslední části, **Obličeje**.
 3. Pod každým z jejích dvou nadpisů stáhněte jeden model.
 
-Dokud se nepoužívají oba modely, nic se neporovnává.
+Dokud se nepoužívají oba modely, nic se neporovnává. Používat se musí i model podobnosti obrázků z části **Hledání obrázků**.
 
 ## Zapněte to u osoby
 

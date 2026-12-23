@@ -53,7 +53,7 @@ Arrows: Choose a copy
 Shift Arrows: Select a run
 Space: Select or unselect
 D: Don't remove the selected copies
-Del: Move the selected copies to the recycle bin
+Delete: Move the selected copies to the recycle bin
 N: Not duplicates
 M: Move the others to the recycle bin
 Shift D: Keep all

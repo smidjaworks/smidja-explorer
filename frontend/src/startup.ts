@@ -74,7 +74,7 @@ export function followCheck(): () => void {
 
 /** What the window offers for a damaged library.db, in the board's order (board 44). */
 export interface DamagedChoices {
-  /** The primary button: the copy from before the last update when there is one, else a new library. */
+  /** The primary button: the newest copy that passes its check when there is one, else a new library. */
   first: "copy" | "fresh";
   /** A new library is filled from the last export, when there is one. */
   fromExport: boolean;
@@ -144,7 +144,7 @@ export async function keepLibrary(): Promise<void> {
   await steps.run(api.startupKeepLibrary);
 }
 
-/** Puts the copy from before the last update in place; the app starts again. */
+/** Puts the newest copy that passes its check in place; the app starts again. */
 export async function useCopy(): Promise<void> {
   await steps.run(api.startupUseCopy);
 }

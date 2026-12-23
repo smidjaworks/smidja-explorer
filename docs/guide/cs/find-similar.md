@@ -6,7 +6,7 @@ lead: Začněte od kteréhokoli obrázku, nebo od obrázku, který přetáhnete 
 version: 0.1.0
 minutes: 4
 screens: [boards 25, 71, 72, 112, 221]
-translatedFrom: 620abe8691416c1f49c7b4f2e790856764673054acff4ef1141e116591e45c0a
+translatedFrom: bda5929f0d3993113eb95c0b8d20eb05b10c43ba3cc9242af886f4e682f5bccd
 ---
 
 # Hledání podobných obrázků
@@ -31,14 +31,14 @@ Vedle **Kde** volí **Podobné podle**, co se počítá za podobné:
 Když je zvolené Rozvržení, stiskněte na obrázku <kbd>I</kbd> a uvidíte **Proč je tady**: obě rozvržení vedle sebe, tmavší tam, kde je víc hran, s orámovanými místy, kde se liší nejvíc.
 
 > **Note**
-> Obsah potřebuje, aby obrázek přečetl model podobnosti obrázků. Do té doby, nebo na počítači bez podporované grafické karty, se Najít podobné otevře na **Rozvržení**, Obsahu je šedý a vedle něj je důvod. Model získáte v Modelech v části **Hledání obrázků**. Rozvržení dříve přidaných obrázků se čtou na pozadí, na řádku **Rozvržení** ve Frontě.
+> Obsah potřebuje, aby obrázek přečetl model podobnosti obrázků. Do té doby, nebo na počítači bez podporované grafické karty, se Najít podobné otevře na **Rozvržení**, volba **Obsahu** je šedá a vedle ní je důvod. Model získáte v Modelech v části **Hledání obrázků**. Rozvržení dříve přidaných obrázků se čtou na pozadí, na řádku **Rozvržení** ve Frontě.
 
 ## Z obrázku mimo knihovnu
 
 1. Stiskněte **Hledat pomocí obrázku**, tlačítko hned za polem hledání.
-2. Přetáhněte na ně obrázek z Průzkumníka nebo webového prohlížeče, vložte ho, nebo stiskněte **Vybrat soubor…**.
+2. Přetáhněte na ně obrázek z Průzkumníka, vložte zkopírovaný, třeba z webového prohlížeče, nebo stiskněte **Vybrat soubor…**.
 
-Obrázek můžete přetáhnout i rovnou na tlačítko nebo na pole hledání. Nebo, když máte obrázek ve schránce, třeba snímek obrazovky, stiskněte ve složce <kbd>Ctrl</kbd>+<kbd>V</kbd>. Najednou můžete hledat pomocí až 20 obrázků. Karta funguje stejně jako výše a nahoře ukazuje obrázek, pomocí kterého jste hledali.
+Obrázek můžete přetáhnout i rovnou na tlačítko nebo na pole hledání. Nebo, když máte obrázek ve schránce, třeba snímek obrazovky, stiskněte ve složce <kbd>Ctrl</kbd>+<kbd>V</kbd>. Najednou můžete hledat pomocí až 20 obrázků. Karta funguje jako ta výše a nahoře ukazuje obrázek, pomocí kterého jste hledali, ale hledá jen podle obsahu: potřebuje model podobnosti obrázků a podporovanou grafickou kartu.
 
 Obrázek mimo knihovnu může být JPEG, PNG, WebP, GIF, AVIF nebo TIFF. Podle jiných formátů, třeba BMP, Photoshopu, raw z fotoaparátu, Clip Studio Paint, PureRefu nebo Krity, mimo knihovnu hledat nelze. Nejdřív obrázek uložte v jednom z těchto formátů, nebo přidejte jeho složku do knihovny: v knihovně se hledá stejně podle každého obrázku, který má náhled.
 

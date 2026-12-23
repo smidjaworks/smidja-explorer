@@ -66,7 +66,7 @@ Shift Enter: In the search field, search by what the pictures show
 Ctrl A: Select all
 Esc: Select none
 F2: Rename
-Del: Move to the recycle bin
+Delete: Move to the recycle bin
 T: Add a tag
 S: Add to favourites
 Shift S: Find similar

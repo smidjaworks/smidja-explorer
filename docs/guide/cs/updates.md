@@ -6,7 +6,7 @@ lead: Aplikace hledá novější verzi, když o to požádáte, nebo jednou denn
 version: 0.1.0
 minutes: 3
 screens: [board 120]
-translatedFrom: e82329c9c4dec3b1611ae1441222ba77f29dee57da68f8816fbbb1fccef6ed55
+translatedFrom: 33a936b4d291dfe98f61b027f2135f77c3eef6cd4e9e268766733a7e51073e5f
 ---
 
 # Aktualizace aplikace
@@ -35,7 +35,7 @@ Po aktualizaci aplikace oznámí **Aktualizováno na verzi 0.2.0**. Stisknutím 
 1. Stiskněte **Nainstalovat**. Aplikace na pozadí stáhne instalační program a zkontroluje ho podle podepsaného seznamu vydání.
 2. Až bude připravený, zeptá se vás druhé okno znovu. Stiskněte **Restartovat a nainstalovat**.
 
-Aplikace se zavře, nainstaluje novou verzi a znovu se spustí, což trvá asi minutu. Než nová verze poprvé otevře vaši knihovnu, vytvoří si její kopii. Práce na pozadí po restartu znovu naběhne.
+Aplikace se zavře, nainstaluje novou verzi a znovu se spustí, což trvá asi minutu. Pokud nová verze musí převést knihovnu na novou podobu, nejdřív uloží její kopii. Práce na pozadí po restartu znovu naběhne.
 
 Pokud teď nechcete přestat pracovat, stiskněte **Teď ne**, nebo **Nainstalovat při ukončení aplikace** a aktualizace se nainstaluje, až aplikaci příště ukončíte. Dokud běží export, import, kopírování nebo přesun, zápis souborů metadat nebo kopie knihovny, **Restartovat a nainstalovat** počká, až skončí.
 

@@ -33,7 +33,7 @@ An extension in Docker | When it's first started, and after an update that bring
 
 Each one the app makes is a plain request, with no cookie, no ID and no app version. Update and model requests only say that they come from smidja-explorer.
 
-To see every request, open **Settings**, choose **Privacy** and look under **Requests to the internet**. It shows when each was made, what it asked for, which address it went to and what came back. Docker's own downloads aren't in it.
+To see the requests of the last 90 days, open **Settings**, choose **Privacy** and look under **Requests to the internet**. It shows when each was made, what it asked for, which address it went to and what came back. Docker's own downloads aren't in it.
 
 Most browsers hand over a dragged picture themselves. If you never want the app to fetch one from its address, turn off **Fetch a picture a web browser drags in as its address only** in the same place.
 

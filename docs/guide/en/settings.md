@@ -20,13 +20,13 @@ Settings opens in a tab of its own. Open **Tools** and choose **Settings**, or p
 
 ## Files
 
-**Allow deleting files** lets <kbd>Del</kbd> move files to the recycle bin. While it's off, the app can't remove any file. **File log** sets how much of the app's file reading is written down, and **Open the file log** shows it.
+**Allow deleting files** lets <kbd>Delete</kbd> move files to the recycle bin. While it's off, the app can't remove any file. **File log** sets how much of the app's file reading is written down, and **Open the file log** shows it.
 
 **Files grouped by their names** keeps files that belong together on one tile, and they go together when you move, copy, rename or delete them: **Subtitles with their video**, **Metadata files with their picture** and **Camera raw with its JPEG**, which is off at first.
 
 ## Tags
 
-**Which tags show, kind by kind** lets you decide, for each kind, whether its tags appear among the most used in the sidebar, on the tiles and in the viewer. Below that are the tags **Shown first**, the tags **Left out of the most used**, and **The kinds in order**. **Back to the defaults** undoes your choices in this section. See [Choosing which tags show where](tag-display.md).
+**Which tags show, kind by kind** lets you decide, for each kind, whether its tags appear among the most used in the sidebar, on the tiles and in the viewer. Below that are the tags **Shown first**, the tags **Left out of the most used**, and **The kinds in order**. **Back to the defaults** resets what you chose for each kind and leaves these lists as they are. See [Choosing which tags show where](tag-display.md).
 
 ## Browsing
 
@@ -76,7 +76,7 @@ The **Theme** can be **Paper**, **Graphite** or **Same as Windows**. **Spacing i
 
 ## Privacy
 
-This section sets what must never be sent to an assistant, by folder and by tag. It also has the **Sent list**: how many files were sent to each assistant and given to each extension. Below it, **Requests to the internet** lists every request the app has made. See [Privacy](privacy.md).
+This section sets what must never be sent to an assistant, by folder and by tag. It also has the **Sent list**: how many files were sent to each assistant and given to each extension. Below it, **Requests to the internet** lists the requests the app made in the last 90 days. See [Privacy](privacy.md).
 
 ## Assistants (MCP)
 

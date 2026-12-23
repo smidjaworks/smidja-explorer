@@ -2896,7 +2896,7 @@ export const en = defineMessages({
   "startup.damaged.showLog": "Open the log folder",
   "startup.damaged.choice.copy": "Use the copy",
   "startup.damaged.choice.copyText":
-    "Saved before the update of {date}; it passed its check. Changes made since then are not in it",
+    "Made {date}; it passed its check. Changes made since then are not in it",
   "startup.damaged.choice.import": "Add from an export",
   "startup.damaged.choice.importText": "A new library filled from your export of {date}",
   "startup.damaged.choice.fresh": "Start a new library",
@@ -2905,9 +2905,9 @@ export const en = defineMessages({
   "startup.damaged.choice.openText":
     "Not advised: some tags or notes may read wrong or be lost; background work stays paused",
   "startup.damaged.noCopy":
-    "There is no copy from before an update. Your last export can fill a new library; the damaged file is kept beside it.",
+    "There is no copy to go back to. Your last export can fill a new library; the damaged file is kept beside it.",
   "startup.damaged.noCopyNoExport":
-    "There is no copy from before an update, and no export. A new library starts empty; the damaged file stays in the data folder.",
+    "There is no copy to go back to, and no export. A new library starts empty; the damaged file stays in the data folder.",
   "startup.damaged.lastExport": "Last export: {date} · {path}",
   "startup.damaged.noOpen":
     "It cannot be opened as it is: this version would have to update it first, and a damaged file is never updated.",
