@@ -8448,6 +8448,7 @@ export const en = defineMessages({
   "ext.goBack.button": "Go back to {version}",
   "ext.version": "Version",
   "ext.version.lead": "Updates come as a file: choose Add, then From a file…",
+  "ext.version.lead.market": "Updates come from {source} and show in Updates.",
   "ext.version.installed": "Installed",
   "ext.version.previous": "Previous",
   "ext.version.none": "None kept",
