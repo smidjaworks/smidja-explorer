@@ -146,11 +146,7 @@ type WrittenFile struct {
 	Size      int64
 	Modified  time.Time // the file's changed time right after the write
 	WrittenAt time.Time
-	// Step is the step of undo that wrote it last; Before is what it held
-	// before that write when the write replaced an earlier one of the
-	// app's, nil for a new file.
-	Step   StepID
-	Before []byte
+	Step      StepID // the step of undo that wrote it last
 }
 
 // WrittenStore keeps the app's record of the metadata files it wrote, in
@@ -160,6 +156,12 @@ type WrittenStore interface {
 	// RecordWritten records the files, each replacing what was recorded
 	// for its identity (Kind and File, or Sequence), wherever it was.
 	RecordWritten(ctx context.Context, files []WrittenFile) error
+	// KeepHeld keeps with a step what the files it wrote again held before,
+	// by the path its PathChange names; it goes with the step. ErrNoRow
+	// when there is no such step.
+	KeepHeld(ctx context.Context, step StepID, held map[string][]byte) error
+	// HeldBefore reads what KeepHeld kept with a step, by path.
+	HeldBefore(ctx context.Context, step StepID) (map[string][]byte, error)
 	// WrittenFiles reads what is recorded at the paths, by their PathKey;
 	// a path with nothing recorded is left out.
 	WrittenFiles(ctx context.Context, paths []string) (map[string]WrittenFile, error)

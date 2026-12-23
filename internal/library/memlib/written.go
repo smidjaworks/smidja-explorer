@@ -33,7 +33,6 @@ func (l *Library) RecordWritten(_ context.Context, files []c.WrittenFile) error 
 		l.written = map[writtenKey]c.WrittenFile{}
 	}
 	for _, f := range files {
-		f.Before = slices.Clone(f.Before)
 		if f.Kind == c.WrittenSequence {
 			f.File = 0
 		} else {
@@ -44,10 +43,35 @@ func (l *Library) RecordWritten(_ context.Context, files []c.WrittenFile) error 
 	return nil
 }
 
-// cloneWritten is a record handed out.
-func cloneWritten(f c.WrittenFile) c.WrittenFile {
-	f.Before = slices.Clone(f.Before)
-	return f
+func (l *Library) KeepHeld(_ context.Context, step c.StepID, held map[string][]byte) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if len(held) == 0 {
+		return nil
+	}
+	s := l.step(step)
+	if s == nil {
+		return c.ErrNoRow
+	}
+	if s.held == nil {
+		s.held = map[string][]byte{}
+	}
+	for path, data := range held {
+		s.held[path] = slices.Clone(data)
+	}
+	return nil
+}
+
+func (l *Library) HeldBefore(_ context.Context, step c.StepID) (map[string][]byte, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := map[string][]byte{}
+	if s := l.step(step); s != nil {
+		for path, data := range s.held {
+			out[path] = slices.Clone(data)
+		}
+	}
+	return out, nil
 }
 
 func (l *Library) WrittenFiles(_ context.Context, paths []string) (map[string]c.WrittenFile, error) {
@@ -61,7 +85,7 @@ func (l *Library) WrittenFiles(_ context.Context, paths []string) (map[string]c.
 	for _, f := range l.written {
 		key := c.PathKey(f.Path)
 		if had, ok := out[key]; want[key] && (!ok || had.WrittenAt.Before(f.WrittenAt)) {
-			out[key] = cloneWritten(f)
+			out[key] = f
 		}
 	}
 	return out, nil
@@ -73,7 +97,7 @@ func (l *Library) WrittenOf(_ context.Context, kind c.WrittenKind, files []c.Fil
 	out := map[c.FileID]c.WrittenFile{}
 	for _, id := range files {
 		if f, ok := l.written[writtenKey{kind: kind, file: id}]; ok {
-			out[id] = cloneWritten(f)
+			out[id] = f
 		}
 	}
 	return out, nil
@@ -85,7 +109,7 @@ func (l *Library) WrittenSequencesOf(_ context.Context, uids []string) (map[stri
 	out := map[string]c.WrittenFile{}
 	for _, uid := range uids {
 		if f, ok := l.written[writtenKey{kind: c.WrittenSequence, sequence: uid}]; ok {
-			out[uid] = cloneWritten(f)
+			out[uid] = f
 		}
 	}
 	return out, nil

@@ -96,25 +96,29 @@ func (s *Sources) LabelLater(files []c.FileID, label string) {
 }
 
 // labelLater labels the batches made of the files waiting for one; a file
-// not in a batch yet waits for the next pass.
+// not in a batch yet waits for the next pass, as does every label a
+// failure kept from being given.
 func (s *Sources) labelLater(ctx context.Context) error {
 	s.mu.Lock()
 	todo := s.labels
 	s.labels = nil
 	s.mu.Unlock()
 	var left []laterLabel
-	for _, l := range todo {
+	defer func() {
+		s.mu.Lock()
+		s.labels = append(left, s.labels...)
+		s.mu.Unlock()
+	}()
+	for i, l := range todo {
 		rest, err := s.labelBatches(ctx, l)
 		if err != nil {
+			left = append(left, todo[i:]...)
 			return err
 		}
 		if len(rest.files) > 0 {
 			left = append(left, rest)
 		}
 	}
-	s.mu.Lock()
-	s.labels = append(left, s.labels...)
-	s.mu.Unlock()
 	return nil
 }
 

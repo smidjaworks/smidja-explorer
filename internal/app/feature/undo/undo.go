@@ -122,12 +122,18 @@ func toRedo(steps []c.Step) (c.Step, bool) {
 	return c.Step{}, false
 }
 
-// turn undoes a step (back) or does it again, and says what changed.
+// turn undoes a step (back) or does it again, and says what changed. A
+// step of files waits for the transfer of the one turned before it.
 func (k *Undoing) turn(ctx context.Context, st c.Step, back bool) (api.UndoResult, error) {
 	var (
 		r   api.UndoResult
 		err error
 	)
+	if st.Paths && k.Transfers != nil {
+		if err := k.Transfers.AwaitUndoing(ctx); err != nil {
+			return api.UndoResult{}, err
+		}
+	}
 	whole, ok := k.Turns.Steps[st.Action]
 	switch {
 	case ok && st.Paths:

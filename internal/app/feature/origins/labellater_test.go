@@ -1,6 +1,8 @@
 package origins
 
 import (
+	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 
@@ -70,5 +72,43 @@ func TestAnEmptyLabelIsNotKept(t *testing.T) {
 	src.LabelLater(nil, "Imported from Refs")
 	if len(src.labels) != 0 {
 		t.Errorf("kept %+v", src.labels)
+	}
+}
+
+// busyLabels is a library that cannot label a batch while busy.
+type busyLabels struct {
+	sourceStores
+	busy bool
+}
+
+func (b *busyLabels) LabelBatch(ctx context.Context, step c.StepID, id c.BatchID, label string) error {
+	if b.busy {
+		return errors.New("the database is busy")
+	}
+	return b.sourceStores.LabelBatch(ctx, step, id, label)
+}
+
+// A label that could not be given waits for the next pass, and so do those
+// behind it.
+func TestALabelOutlivesAFailedPass(t *testing.T) {
+	t.Parallel()
+	k, src, ids := labelRig(t)
+	lib := &busyLabels{sourceStores: src.lib, busy: true}
+	src.lib = lib
+	src.Found(nil)
+	src.LabelLater([]c.FileID{ids["t1.jpg"]}, "Imported from Refs")
+	src.LabelLater([]c.FileID{ids["a.png"]}, "Imported from Art")
+	if err := src.pass(tctx); err == nil {
+		t.Fatal("the pass did not say the label failed")
+	}
+	lib.busy = false
+	must(t, src.pass(tctx))
+	for name, want := range map[string]string{"t1.jpg": "Imported from Refs", "a.png": "Imported from Art"} {
+		if got, _ := labelOf(t, k, ids[name]); got != want {
+			t.Errorf("%s: %q, want %q", name, got, want)
+		}
+	}
+	if len(src.labels) != 0 {
+		t.Errorf("labels left: %+v", src.labels)
 	}
 }

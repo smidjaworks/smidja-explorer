@@ -30,7 +30,15 @@ type writtenRow struct {
 	Modified    int64   `bun:"modified"`
 	WrittenAt   int64   `bun:"written_at"`
 	StepID      int64   `bun:"step_id"`
-	Before      []byte  `bun:"before"`
+}
+
+// heldRow is what one file a step wrote again held before.
+type heldRow struct {
+	bun.BaseModel `bun:"table:undo_held,alias:uh"`
+
+	StepID int64  `bun:"step_id,pk"`
+	Path   string `bun:"path,pk"`
+	Held   []byte `bun:"held"`
 }
 
 // writtenChunk is how many paths one statement names.
@@ -40,7 +48,7 @@ const writtenChunk = 500
 func writtenRowOf(f c.WrittenFile) writtenRow {
 	r := writtenRow{
 		Kind: string(f.Kind), PathKey: c.PathKey(f.Path), Path: f.Path, MD5: f.MD5, Size: f.Size,
-		Modified: nanos(f.Modified), WrittenAt: nanos(f.WrittenAt), StepID: int64(f.Step), Before: f.Before,
+		Modified: nanos(f.Modified), WrittenAt: nanos(f.WrittenAt), StepID: int64(f.Step),
 	}
 	if f.Kind == c.WrittenSequence {
 		uid := f.Sequence
@@ -56,7 +64,7 @@ func writtenRowOf(f c.WrittenFile) writtenRow {
 func (r writtenRow) record() c.WrittenFile {
 	out := c.WrittenFile{
 		Kind: c.WrittenKind(r.Kind), Path: r.Path, MD5: r.MD5, Size: r.Size, Modified: fromNanos(r.Modified),
-		WrittenAt: fromNanos(r.WrittenAt), Step: c.StepID(r.StepID), Before: r.Before,
+		WrittenAt: fromNanos(r.WrittenAt), Step: c.StepID(r.StepID),
 	}
 	if r.FileID != nil {
 		out.File = c.FileID(*r.FileID)
@@ -79,6 +87,37 @@ func (l *Library) RecordWritten(ctx context.Context, files []c.WrittenFile) erro
 		}
 		return nil
 	})
+}
+
+func (l *Library) KeepHeld(ctx context.Context, step c.StepID, held map[string][]byte) error {
+	if len(held) == 0 {
+		return nil
+	}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if err := mustExist(ctx, tx, "undo_steps", int64(step)); err != nil {
+			return err
+		}
+		for path, data := range held {
+			row := heldRow{StepID: int64(step), Path: path, Held: data}
+			_, err := tx.NewInsert().Model(&row).On("CONFLICT (step_id, path) DO UPDATE").Set("held = EXCLUDED.held").Exec(ctx)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (l *Library) HeldBefore(ctx context.Context, step c.StepID) (map[string][]byte, error) {
+	var rows []heldRow
+	if err := l.db.NewSelect().Model(&rows).Where("step_id = ?", int64(step)).Scan(ctx); err != nil {
+		return nil, err
+	}
+	out := make(map[string][]byte, len(rows))
+	for _, r := range rows {
+		out[r.Path] = r.Held
+	}
+	return out, nil
 }
 
 // recordOne replaces the record of the row's identity.

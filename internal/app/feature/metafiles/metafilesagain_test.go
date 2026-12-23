@@ -294,3 +294,33 @@ func TestASequenceWithNothingToWriteIsRefused(t *testing.T) {
 		apptest.WantReason(t, tc.what, err, tc.reason)
 	}
 }
+
+// Several writings of one file are undone one after the other, each to
+// what the file held before it, and done again the same way: down to
+// another program's file the first was merged into.
+func TestEachWritingAgainIsUndoneToWhatItReplaced(t *testing.T) {
+	t.Parallel()
+	r := newWritingRig(t)
+	path := r.beside(t, 0, c.XMPSuffix)
+	must(t, os.WriteFile(path, []byte(ratedXMP), 0o644))
+	r.allowDelete(t, true)
+	held := [][]byte{readAt(t, path)}
+	for _, tag := range []string{"coat", "hat", "scarf"} {
+		r.tags = []string{tag}
+		if res := r.write(t, api.MetadataChoices{XMP: true, MergeXMP: true, Tags: true, Again: true}, 0); res.Written+res.Again != 1 {
+			t.Fatalf("written with %s: %+v", tag, res)
+		}
+		held = append(held, readAt(t, path))
+	}
+	steps, err := r.m.Lib.Steps(tctx, c.UndoKeep)
+	must(t, err)
+	for i, st := range steps { // newest first
+		paths, err := r.m.Lib.StepPaths(tctx, st.ID)
+		must(t, err)
+		res, err := r.m.TurnMetadata(tctx, st, paths, true)
+		must(t, err)
+		if want := held[len(steps)-1-i]; res.Done != 1 || len(res.Left) != 0 || !bytes.Equal(readAt(t, path), want) {
+			t.Fatalf("undo %d: %+v, the file holds\n%s\nwant\n%s", i+1, res, readAt(t, path), want)
+		}
+	}
+}

@@ -1,12 +1,15 @@
 package exchanges
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -125,7 +128,24 @@ func (k *Exchanges) lastRest() string {
 	if len(found) == 0 {
 		return ""
 	}
-	return found[len(found)-1] // the names sort by their time
+	return slices.MaxFunc(found, byRestOrder)
+}
+
+// byRestOrder compares two files of a rest by when they were made: by the
+// time in their names, then by the number createRest gave those of one
+// second, where none is the first.
+func byRestOrder(a, b string) int {
+	ta, na := restOrder(filepath.Base(a))
+	tb, nb := restOrder(filepath.Base(b))
+	return cmp.Or(cmp.Compare(ta, tb), cmp.Compare(na, nb))
+}
+
+// restOrder is the time in the name of a file of a rest, and its number.
+func restOrder(name string) (stamp string, number int) {
+	name = strings.TrimSuffix(name, "-unmatched.jsonl")
+	at := min(len("import-20060102-150405"), len(name))
+	number, _ = strconv.Atoi(strings.TrimPrefix(name[at:], "-"))
+	return name[:at], number
 }
 
 // errNoUnmatched says no import left files not matched.

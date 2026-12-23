@@ -1,6 +1,8 @@
 package app
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -8,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
+	"reflib/internal/app/feature/undo"
 	"reflib/internal/conv"
 	"reflib/internal/sqlitedb"
 
@@ -286,5 +289,48 @@ func TestAViewAndACollectionAreSteps(t *testing.T) {
 	}
 	if ev.Count(api.EvUndoChanged) == 0 || ev.Count(api.EvViewsChanged) == 0 || ev.Count(api.EvCollectionsChanged) == 0 {
 		t.Errorf("events: %v", ev.Names())
+	}
+}
+
+// A step of files waits for the transfer of the one undone before it, so
+// "Undo to here" across a move finds the file back where the older step
+// left it, and so does a second Ctrl+Z pressed at once.
+func TestUndoAcrossAMoveWaitsForTheFileToBeBack(t *testing.T) {
+	t.Parallel()
+	for name, turn := range map[string]func(u *undo.UndoService, here int64) error{
+		"to here": func(u *undo.UndoService, here int64) error {
+			got, err := u.UndoTo(here)
+			if err == nil && (len(got) != 2 || got[1].Reason != "") {
+				err = fmt.Errorf("undone %+v", got)
+			}
+			return err
+		},
+		"twice at once": func(u *undo.UndoService, _ int64) error {
+			_, first := u.Undo()
+			res, err := u.Undo()
+			if err == nil && res.Reason != "" {
+				err = fmt.Errorf("the second: %+v", res)
+			}
+			return errors.Join(first, err)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r, wait := newTransferRig(t)
+			sub := r.dir(t, filepath.Join(r.root, "sub"))
+			a := r.o.rows[0] // a.png
+			_, err := r.ops.Rename(a.ID, "z.png")
+			must(t, err)
+			id, err := r.ops.Move([]int64{a.ID}, nil, sub.ID)
+			must(t, err)
+			wait(id, "done")
+			u := newUndo(r.core)
+			hist, err := u.History(5)
+			must(t, err)
+			must(t, turn(u, hist.Steps[1].ID))
+			if free(filepath.Join(r.root, "a.png")) || !free(filepath.Join(r.root, "z.png")) || !free(filepath.Join(sub.Path, "z.png")) {
+				t.Error("the file is not back at its first name")
+			}
+		})
 	}
 }

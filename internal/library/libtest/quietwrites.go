@@ -202,7 +202,7 @@ var notRun = map[string][]string{
 	"the search index":               {"ResetSearch", "SaveSearch"},
 	"the classifier's due tags":      {"ClearClassifierDue", "MarkClassifierDue"},
 	"an import's results and copies": {"PutImportResult", "PutImportTaggings", "DropImportTaggings"},
-	"the metadata files written":     {"RecordWritten", "ForgetWritten", "RepathWritten"},
+	"the metadata files written":     {"RecordWritten", "KeepHeld", "ForgetWritten", "RepathWritten"},
 	"the extensions and their results": {
 		"InsertExtension", "SetExtensionAgreed", "SetExtensionVersion", "SetExtensionOn", "SetExtensionGrant",
 		"SetExtensionScope", "SetExtensionSeen", "SetExtensionServed", "SetExtensionSource", "SetExtensionLevel",

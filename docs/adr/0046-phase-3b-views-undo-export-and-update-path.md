@@ -105,7 +105,7 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
 | Background work: the merge, the scan, the hasher, file identity attaching a file | Not the owner's action; the owner's answers on top of it are undone                 |
 
   Their toast has no Undo, and the history (below) lists the owner's ones with "Can't be undone" and why. They do not block the steps before them: Ctrl+Z passes over them, and an earlier step undone after one of them leaves out the rows it removed and says how many.
-- **Linear, one line**: Ctrl+Z undoes the last step, Ctrl+Y (and Ctrl+Shift+Z) does it again. A new action after an undo drops the steps that could be done again. No step is undone out of order: "Undo to here" in the history undoes every step after it, newest first, and that step itself, one at a time; it stops at the first refused.
+- **Linear, one line**: Ctrl+Z undoes the last step, Ctrl+Y (and Ctrl+Shift+Z) does it again. A new action after an undo drops the steps that could be done again. No step is undone out of order: "Undo to here" in the history undoes every step after it, newest first, and that step itself, one at a time; it stops at the first refused. A step of files waits for the transfer of the one turned before it, so it finds the files where that one puts them.
 - **How it is stored**: two tables.
 
 | Table        | Holds                                                                                                                                                                                                                                                                                                                                                |
