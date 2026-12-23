@@ -98,4 +98,59 @@ describe("Compare", () => {
     cmp.takeOut(c);
     expect(cmp.activeFile()).toBe(d);
   });
+
+  /** Two pictures compared, both measured in a stage of 400 × 300. */
+  async function measured() {
+    const app = await picked(2);
+    app.commands.run("browser", "compare");
+    await screen.findByText("Compare 2 files");
+    const [a, b] = app.cmp.files.value;
+    if (a === undefined || b === undefined) throw new Error("not two");
+    for (const id of [a, b]) {
+      app.cmp.zoomAt(id).measuredStage({ width: 400, height: 300 });
+      app.cmp.measured(id, { width: 1600, height: 1200 });
+    }
+    return { ...app, a, b, zoom: (id: number) => app.cmp.zoomAt(id) };
+  }
+
+  it("zooms the others with the active pane while they go together, and alone after", async () => {
+    const { cmp, a, b, zoom } = await measured();
+    const size = { width: 1600, height: 1200 };
+    cmp.setMode("full");
+    expect(zoom(a).mode.value).toBe("full");
+    expect(zoom(b).scale(size)).toBeCloseTo(zoom(a).scale(size));
+    cmp.setTogether(false);
+    cmp.zoomStep(1);
+    expect(zoom(a).scale(size)).toBeGreaterThan(zoom(b).scale(size));
+    cmp.setTogether(true);
+    expect(zoom(b).scale(size)).toBeCloseTo(zoom(a).scale(size));
+  });
+
+  it("makes the pane pressed the active one, and the others follow its drag", async () => {
+    const { cmp, a, b, zoom } = await measured();
+    const size = { width: 1600, height: 1200 };
+    cmp.setMode("full");
+    const pane = cmp.paneTarget(b);
+    pane.pressed?.();
+    expect(cmp.activeFile()).toBe(b);
+    pane.zoom.panBy(size, { x: 40, y: -20 });
+    expect(zoom(b).panNow(size)).toEqual({ x: 40, y: -20 });
+    expect(zoom(a).panNow(size)).toEqual({ x: 40, y: -20 });
+  });
+
+  it("drops a file hidden meanwhile, and closes with fewer than two left", async () => {
+    const { cmp, commands, api } = await picked(3);
+    commands.run("browser", "compare");
+    await screen.findByText("Compare 3 files");
+    const [, b, c] = cmp.files.value;
+    const rows = (ids: (number | undefined)[]) => api.rows(ids.filter((id) => id !== undefined));
+    const { tell } = await import("../live");
+    const left = await rows([b, c]);
+    vi.mocked(api.rows).mockResolvedValueOnce(left);
+    tell("onNsfw");
+    await vi.waitFor(() => expect(cmp.files.value).toEqual([b, c]));
+    vi.mocked(api.rows).mockResolvedValueOnce(await rows([c]));
+    tell("onNsfw");
+    await vi.waitFor(() => expect(cmp.isOpen()).toBe(false));
+  });
 });
