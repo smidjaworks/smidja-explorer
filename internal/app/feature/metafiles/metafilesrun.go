@@ -67,6 +67,7 @@ type metaRun struct {
 	done    int
 	changes []c.PathChange
 	records []c.WrittenFile
+	held    map[string][]byte // what the files written again held before, by path
 	// steps are the pictures of the sequences' steps, read with the rest.
 	steps map[c.FileID]metaPicture
 	// mergeTheirs merges into another program's XMP files: ticked, and
@@ -87,7 +88,7 @@ func (k *Metafiles) newMetaRun(ctx context.Context, t Targets, choices api.Metad
 	}
 	return &metaRun{
 		k: k, choices: choices, look: newMetaLook(k), content: content,
-		result: api.MetadataResult{Failures: []api.MetadataFailure{}}, steps: map[c.FileID]metaPicture{},
+		result: api.MetadataResult{Failures: []api.MetadataFailure{}}, steps: map[c.FileID]metaPicture{}, held: map[string][]byte{},
 		turn:        func(ctx context.Context) bool { return ctx.Err() == nil },
 		mergeTheirs: choices.XMP && choices.MergeXMP && k.DeleteAllowed(ctx),
 	}, nil
@@ -312,12 +313,13 @@ func (r *metaRun) written(ctx context.Context, t metaTarget, data, before []byte
 	}
 	now := time.Now()
 	rec := t.id.record(t.path)
-	rec.MD5, rec.Size, rec.Modified, rec.WrittenAt, rec.Before = md5Hex(data), e.Size, e.Changed, now, before
+	rec.MD5, rec.Size, rec.Modified, rec.WrittenAt = md5Hex(data), e.Size, e.Changed, now
 	r.records = append(r.records, rec)
 	r.look.noted(rec, e)
 	change := c.PathChange{Kind: c.PathFile, After: t.path, Size: e.Size, Modified: e.Changed, At: now}
 	if before != nil {
 		change.Before = t.path
+		r.held[t.path] = before
 	}
 	r.changes = append(r.changes, change)
 }
@@ -344,10 +346,15 @@ func (r *metaRun) finish(ctx context.Context) api.MetadataResult {
 	return r.result
 }
 
-// record records the files written, with the step that wrote them.
+// record records the files written, with the step that wrote them, which
+// keeps what those written again held: each step its own, so several
+// writings of one file are undone one after the other.
 func (r *metaRun) record(ctx context.Context, step c.StepID) {
 	for i := range r.records {
 		r.records[i].Step = step
+	}
+	if err := r.k.Lib.KeepHeld(ctx, step, r.held); err != nil {
+		logger.Error("what the files written again held", "n", len(r.held), "err", err)
 	}
 	if err := r.k.Lib.RecordWritten(ctx, r.records); err != nil {
 		logger.Error("the record of the written files", "n", len(r.records), "err", err)

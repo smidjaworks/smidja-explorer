@@ -117,9 +117,7 @@ func TestTheExtensionsRouteRefusesWhatItDoesNotKnow(t *testing.T) {
 	page := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
 	k := &Core{Base: r.b, Extensions: r.x}
 	ask := func(h http.Handler, method, path, etag string) *httptest.ResponseRecorder {
-		// The route names no actor for the read of the folder's file, which
-		// the fake refuses: the request brings one.
-		req, w := httptest.NewRequest(method, path, nil).WithContext(tctx), httptest.NewRecorder()
+		req, w := httptest.NewRequest(method, path, nil), httptest.NewRecorder()
 		req.Header.Set("If-None-Match", etag)
 		h.ServeHTTP(w, req)
 		return w

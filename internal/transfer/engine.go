@@ -50,6 +50,7 @@ type job struct {
 	State
 	answers chan Choice // the owner's answer while Asking
 	cancel  chan struct{}
+	ended   chan struct{} // closed once it ended and the library was told
 	once    sync.Once
 	all     Choice // the answer for every clash after, once "do the same" was ticked
 	clashes int    // counted when planned
@@ -91,7 +92,7 @@ func (e *Engine) Start(r Request) int64 {
 	e.next++
 	j := &job{
 		State:   State{ID: e.next, Request: r, Phase: Waiting, Started: time.Now()},
-		answers: make(chan Choice, 1), cancel: make(chan struct{}),
+		answers: make(chan Choice, 1), cancel: make(chan struct{}), ended: make(chan struct{}),
 	}
 	e.jobs = append(e.jobs, j)
 	s := j.snapshot()
@@ -102,6 +103,30 @@ func (e *Engine) Start(r Request) int64 {
 	default:
 	}
 	return s.ID
+}
+
+// AwaitUndoing waits for the transfers that undo or do again a step, so the
+// step before it finds the files where it left them; ctx or the engine's
+// end ends the wait.
+func (e *Engine) AwaitUndoing(ctx context.Context) error {
+	e.mu.Lock()
+	var waits []chan struct{}
+	for _, j := range e.jobs {
+		if j.Undoing {
+			waits = append(waits, j.ended)
+		}
+	}
+	e.mu.Unlock()
+	for _, ended := range waits {
+		select {
+		case <-ended:
+		case <-e.done:
+			return c.ErrCancelled
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return nil
 }
 
 // States are the transfers waiting, running and lately ended.

@@ -90,7 +90,7 @@ var writeAreas = map[string]c.Area{
 	// does not read: a write, though no count reads merge_due
 	"MergeDue": 0,
 	// the metadata files the app wrote (no count)
-	"RecordWritten": 0, "ForgetWritten": 0, "RepathWritten": 0,
+	"RecordWritten": 0, "KeepHeld": 0, "ForgetWritten": 0, "RepathWritten": 0,
 	// the extensions and what they found (no count; a result changes a
 	// site only through SaveSourceRead, which marks it)
 	"InsertExtension": 0, "SetExtensionAgreed": 0, "SetExtensionVersion": 0, "SetExtensionOn": 0, "SetExtensionGrant": 0, "SetExtensionScope": 0, "SetExtensionSeen": 0, "SetExtensionServed": 0, "SetExtensionSource": 0, "SetExtensionLevel": 0,
@@ -116,7 +116,7 @@ var reads = []string{
 	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "CountPalettesIn", "Unpaletted", "CountUnpaletted", "PalettesLike",
 	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceNotPairs", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "ConfirmedSequences", "SequenceLabels",
-	"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagsSaidByFace", "TagFaces", "FileTagFaces", "FacesApart", "FacesHidden", "FaceMarks", "FaceMarkFiles", "CountDescribeLeft", "EvidenceFiles",
+	"WrittenFiles", "WrittenOf", "HeldBefore", "WrittenSequencesOf", "TagsByFace", "TagsSaidByFace", "TagFaces", "FileTagFaces", "FacesApart", "FacesHidden", "FaceMarks", "FaceMarkFiles", "CountDescribeLeft", "EvidenceFiles",
 	"Extension", "Extensions", "ExtensionResultsFor", "NsfwTag", "NsfwDirs", "NsfwOf", "NsfwAt", "NsfwTwins", "FileGroups",
 }
 

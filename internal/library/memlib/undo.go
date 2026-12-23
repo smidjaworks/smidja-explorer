@@ -31,6 +31,7 @@ type memStep struct {
 	open  bool
 	rows  []memRow
 	paths []c.PathChange
+	held  map[string][]byte // what the files it wrote again held before, by path
 	// result is what an import from a folder did, as JSON; it goes with
 	// the step (ADR 0052).
 	result    string

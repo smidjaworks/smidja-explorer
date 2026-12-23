@@ -28,14 +28,14 @@ import (
 // TurnMetadata undoes a writing (back) or does it again.
 func (k *Metafiles) TurnMetadata(ctx context.Context, st c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	if back {
-		return k.unwriteMeta(ctx, paths)
+		return k.unwriteMeta(ctx, st.ID, paths)
 	}
 	return k.rewriteMeta(ctx, st, paths)
 }
 
 // unwriteMeta sends the new files to the bin and writes back what the
 // files written again held.
-func (k *Metafiles) unwriteMeta(ctx context.Context, paths []c.PathChange) (api.UndoResult, error) {
+func (k *Metafiles) unwriteMeta(ctx context.Context, step c.StepID, paths []c.PathChange) (api.UndoResult, error) {
 	var made, again []c.PathChange
 	for _, p := range paths {
 		if p.Before == "" {
@@ -51,8 +51,12 @@ func (k *Metafiles) unwriteMeta(ctx context.Context, paths []c.PathChange) (api.
 	if err != nil {
 		return api.UndoResult{}, apierr.Store(err, apierr.StepUnknown())
 	}
+	held, err := k.Lib.HeldBefore(ctx, step)
+	if err != nil {
+		return api.UndoResult{}, apierr.Store(err, apierr.StepUnknown())
+	}
 	var r api.UndoResult
-	if err := k.putBackOwn(ctx, &r, again, recs); err != nil {
+	if err := k.putBackOwn(ctx, &r, again, recs, held); err != nil {
 		return r, err
 	}
 	return r, k.binMade(ctx, &r, made, recs)
@@ -89,24 +93,25 @@ func (k *Metafiles) fileMD5(ctx context.Context, path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// putBackOwn writes back what each file written again held, while it is
-// as the writing left it.
-func (k *Metafiles) putBackOwn(ctx context.Context, r *api.UndoResult, again []c.PathChange, recs map[string]c.WrittenFile) error {
+// putBackOwn writes back what each file written again held, as its step
+// keeps it by path, while it is as the writing left it.
+func (k *Metafiles) putBackOwn(ctx context.Context, r *api.UndoResult, again []c.PathChange, recs map[string]c.WrittenFile, held map[string][]byte) error {
 	var back []c.WrittenFile
 	for _, p := range again {
 		rec := recs[c.PathKey(p.After)]
+		before, kept := held[p.After]
 		why := k.asWritten(ctx, p.After, recs)
-		if why == "" && rec.Before == nil {
+		if why == "" && !kept {
 			why = api.UndoFileChanged
 		}
 		if why == "" {
-			why = ownError(writeOwn(ctx, k.Files, p.After, rec.MD5, rec.Before))
+			why = ownError(writeOwn(ctx, k.Files, p.After, rec.MD5, before))
 		}
 		if why != "" {
 			base.Leave(r, p.After, why)
 			continue
 		}
-		back = append(back, k.rewritten(ctx, rec, p.After, rec.Before))
+		back = append(back, k.rewritten(ctx, rec, p.After, before))
 		r.Done++
 	}
 	return apierr.Store(k.Lib.RecordWritten(ctx, back), apierr.StepUnknown())

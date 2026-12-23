@@ -60,7 +60,7 @@ func (k *Exchanges) startExport(in c.CollectionID, folder, name string) error {
 }
 
 // exportPath is where the export is written: a full path, not in a library
-// folder or the data folder, and not over a file that is there.
+// folder (ADR 0046 §4), and not over a file that is there.
 func (k *Exchanges) exportPath(ctx context.Context, folder, name string) (string, error) {
 	name = filepath.Base(filepath.Clean(name))
 	if !filepath.IsAbs(folder) || name == "." || name == string(filepath.Separator) {

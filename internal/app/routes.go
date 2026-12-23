@@ -90,11 +90,11 @@ func (k *Core) serveExtension(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if canvas.Served(r.URL.Path) {
-		writeAnswer(w, k.Extensions.Canvas(r.Context(), r.Method, r.URL.Path, originOf(r)))
+		writeAnswer(w, k.Extensions.Canvas(k.Browsing(r.Context()), r.Method, r.URL.Path, originOf(r)))
 		return
 	}
 	if extensions.IconPath(r.URL.Path) {
-		writeAnswer(w, k.Extensions.Icon(r.Context(), r.URL.Path, r.Header.Get("If-None-Match")))
+		writeAnswer(w, k.Extensions.Icon(k.Browsing(r.Context()), r.URL.Path, r.Header.Get("If-None-Match")))
 		return
 	}
 	writeAnswer(w, k.Extensions.Picture(r.URL.Path, r.Header.Get("If-None-Match")))

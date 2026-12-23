@@ -21,7 +21,7 @@ import (
 // only with the dialog's tick and while deleting is allowed, read and
 // merged, sent to the recycle bin and the merged file written in its
 // place, brought back from the bin if that write fails. Its bytes are kept
-// as the record's Before, so an undo writes them back in place.
+// with the step, so an undo writes them back in place.
 
 // writeXMPs writes the XMP files of one chunk, whose facts are read.
 func (r *metaRun) writeXMPs(ctx context.Context, pics []metaPicture) error {

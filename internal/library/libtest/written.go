@@ -1,6 +1,8 @@
 package libtest
 
 import (
+	"errors"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -39,7 +41,6 @@ func testWrittenFilesAreKnownByWhatTheyDescribe(t *testing.T, l Store) {
 	testkit.Must(t, l.RecordWritten(ctx, []c.WrittenFile{first, other, xmp}))
 	again := first
 	again.Path, again.MD5, again.Size, again.Modified, again.WrittenAt, again.Step = p("/lib/b/X.PNG.reflib.json"), "cc", 11, at, at, 4
-	again.Before = []byte(`{"old":true}`)
 	testkit.Must(t, l.RecordWritten(ctx, []c.WrittenFile{again}))
 
 	got, err := l.WrittenOf(ctx, c.WrittenSidecar, []c.FileID{x, y, 999})
@@ -48,10 +49,10 @@ func testWrittenFilesAreKnownByWhatTheyDescribe(t *testing.T, l Store) {
 		t.Fatalf("records: %+v, want 2", got)
 	}
 	if r := got[x]; r.Path != again.Path || r.MD5 != "cc" || r.Size != 11 || !r.Modified.Equal(at) || r.Step != 4 ||
-		string(r.Before) != `{"old":true}` || r.Kind != c.WrittenSidecar || r.File != x {
+		r.Kind != c.WrittenSidecar || r.File != x {
 		t.Errorf("the record written again: %+v", r)
 	}
-	if r := got[y]; r.MD5 != "bb" || r.Before != nil || r.Step != 0 {
+	if r := got[y]; r.MD5 != "bb" || r.Step != 0 {
 		t.Errorf("the other record: %+v", r)
 	}
 	if xs, _ := l.WrittenOf(ctx, c.WrittenXMP, []c.FileID{x, y}); len(xs) != 1 || xs[x].MD5 != "dd" {
@@ -65,6 +66,42 @@ func testWrittenFilesAreKnownByWhatTheyDescribe(t *testing.T, l Store) {
 	testkit.Must(t, l.ForgetWritten(ctx, []string{again.Path}))
 	if got, _ := l.WrittenOf(ctx, c.WrittenSidecar, []c.FileID{x, y}); len(got) != 1 {
 		t.Errorf("after forgetting one: %+v", got)
+	}
+}
+
+// testWhatAFileHeldIsKeptWithItsStep: two steps that wrote one file again
+// each keep what it held before them; it goes with its step, and a step
+// that is not there keeps nothing.
+func testWhatAFileHeldIsKeptWithItsStep(t *testing.T, l Store) {
+	path, other := p("/lib/a/x.png.reflib.json"), p("/lib/a/y.png.reflib.json")
+	wrote := func(held map[string][]byte) c.StepID {
+		step, err := l.NewStep(ctx, c.StepInfo{Action: "file.metadata"})
+		testkit.Must(t, err)
+		testkit.Must(t, l.AddPaths(ctx, step, []c.PathChange{{Kind: c.PathFile, Before: path, After: path}}))
+		testkit.Must(t, l.KeepHeld(ctx, step, held))
+		return step
+	}
+	first := wrote(map[string][]byte{path: []byte("one"), other: {0xff, 0}})
+	second := wrote(map[string][]byte{path: []byte("two")})
+	for step, want := range map[c.StepID]map[string][]byte{
+		first: {path: []byte("one"), other: {0xff, 0}}, second: {path: []byte("two")}, 999: {},
+	} {
+		if got, err := l.HeldBefore(ctx, step); err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("step %d kept %q, %v; want %q", step, got, err, want)
+		}
+	}
+	testkit.Must(t, l.KeepHeld(ctx, second, map[string][]byte{path: []byte("three")}))
+	if got, _ := l.HeldBefore(ctx, second); string(got[path]) != "three" {
+		t.Errorf("kept again: %q", got)
+	}
+	if err := l.KeepHeld(ctx, 999, map[string][]byte{path: []byte("x")}); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("kept with no step: %v, want ErrNoRow", err)
+	}
+	testkit.Must(t, l.SetStepState(ctx, second, c.StepUndone))
+	_, err := l.NewStep(ctx, c.StepInfo{Action: "file.metadata"}) // drops the undone one
+	testkit.Must(t, err)
+	if got, _ := l.HeldBefore(ctx, second); len(got) != 0 {
+		t.Errorf("left after its step went: %q", got)
 	}
 }
 

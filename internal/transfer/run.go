@@ -19,6 +19,7 @@ const finalListing = 5 * time.Second
 // run does one transfer from its plan to its end. One cancelled while it
 // waited ends there: nothing was planned, nothing landed.
 func (e *Engine) run(ctx context.Context, j *job) {
+	defer close(j.ended)
 	if j.stopped() {
 		e.lib.Ended(j.Request, false)
 		e.update(j, func(s *State) { s.Phase = Cancelled })
