@@ -2,7 +2,7 @@
 // a fake API: a change refused shows over whichever view is shown, a first
 // read that failed says so with Try again, the others' Install and Review
 // are off while a package is on its way, and a revoked extension is not
-// switched on from its row's menu either.
+// switched on from its row's menu either, nor checked.
 
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -136,5 +136,17 @@ describe("a revoked extension", () => {
     fireEvent.contextMenu(within(list).getByRole("listitem"));
     const item = await screen.findByRole("menuitem", { name: /Switch on/ });
     expect(item.hasAttribute("disabled") || item.getAttribute("aria-disabled") === "true").toBe(true);
+  });
+
+  it("is not checked from its page, which says why", async () => {
+    const { api, fake } = await opened();
+    fake.extensions([extensionFixture({ on: false, off: "revoked" })]);
+    await screen.findByRole("list", { name: "Installed extensions" });
+    fireEvent.click(await screen.findByText("Dead links"));
+    const check = await screen.findByRole("button", { name: "Check" });
+    await vi.waitFor(() => expect(check.getAttribute("aria-disabled")).toBe("true"));
+    expect(check.getAttribute("title")).toBe("Its source revoked this version or its key.");
+    fireEvent.click(check);
+    expect(api.testExtension).not.toHaveBeenCalled();
   });
 });

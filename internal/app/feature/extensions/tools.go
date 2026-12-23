@@ -149,9 +149,16 @@ func (t *Tools) hold(id string) (release func()) {
 }
 
 // now is the row of e read again once its start is noted: the caller's may
-// be from before its version was swapped, it was switched off or removed.
-// A hold or a stop from here on ends the start.
+// be from before its version was swapped, it was switched off or removed,
+// or all were switched off. A hold or a stop from here on ends the start.
 func (t *Tools) now(ctx context.Context, e c.Extension) (c.Extension, error) {
+	all, err := t.x.AllOn(ctx)
+	if err != nil {
+		return e, storeError(err)
+	}
+	if !all {
+		return e, errAllOff()
+	}
 	cur, err := t.x.store.Extension(ctx, e.ID)
 	if err != nil {
 		return e, storeError(err)
@@ -241,15 +248,19 @@ func (t *Tools) start(ctx context.Context, e c.Extension, s *starting) (string, 
 	return r.address, nil
 }
 
-// checked is e as it is now, its run and its runtime, once its manifest
-// file is the one agreed to and its command may start. A start for an event
-// or a background line reads the folder as an action of its own.
+// checked is e as it is now, its run and its runtime, once no source revoked
+// it, its manifest file is the one agreed to and its command may start: the
+// one gate of every start. A start for an event or a background line reads
+// the folder as an action of its own.
 func (t *Tools) checked(ctx context.Context, e c.Extension) (c.Extension, toolRun, runtime.Result, error) {
 	if _, ok := c.ActorOf(ctx); !ok {
 		ctx = t.x.b.Browsing(ctx)
 	}
 	e, err := t.now(ctx, e)
 	if err != nil {
+		return e, toolRun{}, runtime.Result{}, err
+	}
+	if err := t.x.notRevoked(ctx, e); err != nil {
 		return e, toolRun{}, runtime.Result{}, err
 	}
 	run, ok := runOf(e)
@@ -289,7 +300,7 @@ func (t *Tools) begin(e c.Extension, run toolRun, checked runtime.Result) (*tool
 	writeLine(out, "%s started: %s", t.x.now().Format(time.RFC3339), t.x.shownOf(e.ID))
 	proc, err := t.x.b.Plat.StartInJob(c.JobStart{
 		Path: launch.Program, Args: launch.Args, Dir: launch.Dir, Out: out,
-		Env:         []string{runtime.PortVariable + "=" + strconv.Itoa(port), runtime.KeyVariable + "=" + e.CallKey},
+		Env:         append([]string{runtime.PortVariable + "=" + strconv.Itoa(port), runtime.KeyVariable + "=" + e.CallKey}, launch.Env...),
 		MemoryBytes: toolMemory, Processes: toolProcesses,
 	})
 	if err != nil {
