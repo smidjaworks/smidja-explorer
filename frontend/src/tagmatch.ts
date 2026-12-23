@@ -1,6 +1,7 @@
 // "Find images for this tag" (board 27, ADR 0036, 0047 §8): on demand, the
-// library's images most like a tag, from its rule when it has examples,
-// else its description; the files that have the tag or rejected it are
+// library's images most like a tag, by the faces in them for a person
+// recognised by face, else from its rule when it has examples, else its
+// description; the files that have the tag or rejected it are
 // left out. A tab of its own (tabs.ts), answered as Review (board 134): the
 // files are ticked, then the tag is confirmed or rejected on them, kept as
 // Review keeps its answers, so a rejected file is not offered again. The
@@ -191,10 +192,10 @@ export async function answer(act: Act, files: readonly number[], name: string): 
   });
 }
 
-/** The matches without some files, their scores kept in step. */
+/** The matches without some files, their scores and faces kept in step. */
 export function withoutFiles(m: api.TagMatches, gone: ReadonlySet<number>): api.TagMatches {
-  const keep = m.files.map((f, i) => ({ f, sim: m.similarity[i] ?? 0 })).filter(({ f }) => !gone.has(f.id));
-  return { ...m, files: keep.map((k) => k.f), similarity: keep.map((k) => k.sim) };
+  const kept = <T>(list: readonly T[]): T[] => list.filter((_, i) => !gone.has(m.files[i]?.id ?? 0));
+  return { ...m, files: kept(m.files), similarity: kept(m.similarity), faces: kept(m.faces) };
 }
 
 /** Files are hidden this moment: they leave what was found. */

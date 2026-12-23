@@ -52,6 +52,25 @@ describe("images for a tag", () => {
     await vi.waitFor(() => expect(screen.queryByText("84%")).toBeNull());
   });
 
+  it("ranks a person by faces: the face that matched on each picture, and how many photos are still looked at", async () => {
+    const { fake, tabs, tagging } = await drawn();
+    const tag = tagging.vocabulary.value[0];
+    if (!tag) throw new Error("no tag");
+    const box = { x: 0.1, y: 0.1, w: 0.2, h: 0.2 };
+    fake.models.matches.set(tag.id, {
+      ...matchesOf([201, 202].map(fileRow), [0.91, 0.84], "faces", 0, 0),
+      faces: [box, box],
+      looking: 12,
+    });
+    tabs.findImagesFor(tag.id);
+    expect(await screen.findByText(/^By the faces in your confirmed pictures/)).toBeTruthy();
+    expect(screen.getByText(/^Faces are still looked for in 12 photos/)).toBeTruthy();
+    expect(screen.getAllByLabelText("The face that matched")).toHaveLength(2);
+    fireEvent.click(screen.getByText("84%"));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm 1 ticked" }));
+    await vi.waitFor(() => expect(screen.getAllByLabelText("The face that matched")).toHaveLength(1));
+  });
+
   it("opens a picture over the tab with Enter, and Escape is back on the tab, the cursor on it (board 57)", async () => {
     const { fake, tabs, tagging } = await drawn();
     const { Viewer } = await import("./Viewer");

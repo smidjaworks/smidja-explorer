@@ -408,4 +408,4 @@ export const matchesOf = (
   from = "description",
   embedded = 412,
   images = 412,
-): TagMatches => ({ files, similarity, from, embedded, images });
+): TagMatches => ({ files, similarity, from, faces: [], embedded, images, looking: 0 });

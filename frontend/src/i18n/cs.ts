@@ -6646,6 +6646,8 @@ export const cs = defineLanguage({
   },
   "tagmatch.by.examples":
     "Podle vašich příkladů, nejpodobnější první. Soubory, které štítek už mají nebo u kterých jste ho odmítli, jsou vynechány.",
+  "tagmatch.by.faces":
+    "Podle obličejů na obrázcích, které jste potvrdili, nejpodobnější první. Soubory, které štítek už mají nebo u kterých jste ho odmítli, jsou vynechány.",
   "tagmatch.by.description":
     "Podle popisu štítku, nejpodobnější první. Soubory, které štítek už mají nebo u kterých jste ho odmítli, jsou vynechány.",
   "tagmatch.reading": "Hledání obrázků…",
@@ -6653,6 +6655,7 @@ export const cs = defineLanguage({
     "Podobnost obrázků zatím zpracovala {embedded} z {images} obrázků. Ostatní ve výsledcích zatím nejsou.",
   "tagmatch.none": "Nenalezeny žádné obrázky",
   "tagmatch.noneBody": "Podobnost obrázků nenašla žádný obrázek podobný tomuto štítku, který by ho ještě neměl.",
+  "tagmatch.noneFaces": "Každý obrázek s přečteným obličejem už štítek má, nebo jste ho u něj odmítli.",
   "tagmatch.notDescribed": "„{name}“ zatím nemá popis, takže pro něj nelze najít obrázky.",
   "tagmatch.describe": "Přidat popis",
   "tagmatch.needs": "Hledání obrázků vyžaduje model podobnosti obrázků",

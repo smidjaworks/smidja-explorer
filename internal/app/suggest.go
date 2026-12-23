@@ -329,8 +329,8 @@ func (k *Core) suggestable(ctx context.Context, files []c.FileID) ([]c.FileID, e
 	return ids, storeError(err, errNotBuilt())
 }
 
-// tagFiles are the files a tag's check covers: its best matches by its
-// rule or description, not answered, at most api.SuggestTagFiles. The tag
+// tagFiles are the files a tag's check covers: its best matches as Find
+// images for this tag ranks them (rankTag), not answered, at most api.SuggestTagFiles. The tag
 // needs a description, and the description model.
 func (k *Core) tagFiles(ctx context.Context, tag c.TagID) ([]c.FileID, error) {
 	if k.Classifier == nil {
@@ -354,12 +354,12 @@ func (k *Core) tagFiles(ctx context.Context, tag c.TagID) ([]c.FileID, error) {
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
-	matches, _, err := k.Classifier.RankForTag(ctx, tag, api.SuggestTagFiles+len(answered))
+	ranked, err := k.Classifier.rankTag(ctx, tag, api.SuggestTagFiles+len(answered))
 	if err != nil {
 		return nil, tagMatchError(err, tag)
 	}
 	out := []c.FileID{}
-	for _, m := range matches {
+	for _, m := range ranked.matches {
 		if !answered[m.File] && len(out) < api.SuggestTagFiles {
 			out = append(out, m.File)
 		}

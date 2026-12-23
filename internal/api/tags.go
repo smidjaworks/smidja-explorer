@@ -305,15 +305,21 @@ type TagFaceScoring struct {
 // TagMatches are the images "Find images for this tag" found (board 27):
 // the library's images most like the tag, best first, without the files
 // that have it confirmed or rejected. From is what they were ranked by:
-// "examples" (the tag's rule from its confirmed files) or "description".
-// Embedded and Images say how much of the library image similarity has
-// read: the others are not in the results yet.
+// "examples" (the tag's rule from its confirmed files), "description", or
+// "faces" for a person recognised by face (ADR 0065 §7): each file's score
+// is then its best face's, and Faces that face's box, in the order of
+// Files; empty otherwise. Embedded and Images say how much of the library
+// image similarity has read, both 0 when ranked by faces, and Looking how
+// many photos the face models have still to look at or read then: the
+// others are not in the results yet.
 type TagMatches struct {
 	Files      []FileRow `json:"files"`
 	Similarity []float64 `json:"similarity"` // each file's score, 0 to 1, in the order of Files
 	From       string    `json:"from"`
+	Faces      []FaceBox `json:"faces"`
 	Embedded   int       `json:"embedded"`
 	Images     int       `json:"images"`
+	Looking    int       `json:"looking"`
 }
 
 // AutoRule is a rule of the owner's that puts a tag on every file the image
@@ -532,8 +538,9 @@ type TagAPI interface {
 	// Scoring says how each tag is scored (board 38).
 	Scoring() (TagScoringState, error)
 	// FindImages ranks the library's images for a tag, at most limit (0
-	// is 200, 1000 at most), from its rule when it has one, else its
-	// description. It writes nothing.
+	// is 200, 1000 at most): by the faces in them for a person recognised
+	// by face with enough example faces, else from its rule when it has
+	// one, else its description. It writes nothing.
 	FindImages(ctx context.Context, tag int64, limit int) (TagMatches, error)
 	// AutoRules lists the owner's rules that put tags on (board 262).
 	AutoRules() ([]AutoRule, error)

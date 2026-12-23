@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/classify"
+	"reflib/internal/conv"
 	"reflib/internal/merge"
 
 	c "reflib/internal/contracts"
@@ -22,6 +23,7 @@ import (
 const (
 	matchFromExamples    = "examples"
 	matchFromDescription = "description"
+	matchFromFaces       = "faces"
 )
 
 // How many files "Find images for this tag" returns.
@@ -88,8 +90,8 @@ func suggestsAt(kind c.RuleKind) float64 {
 	return min(1, merge.DefaultRules().Suggest/classify.Trust(kind))
 }
 
-// FindImages ranks the library's images for a tag, from its rule, else its
-// description, without the files where it is confirmed or rejected.
+// FindImages ranks the library's images for a tag (rankTag), without the
+// files where it is confirmed or rejected.
 func (s *TagService) FindImages(ctx context.Context, tag int64, limit int) (api.TagMatches, error) {
 	if s.core.Classifier == nil {
 		return api.TagMatches{}, errEmbedderNotInUse()
@@ -99,11 +101,11 @@ func (s *TagService) FindImages(ctx context.Context, tag int64, limit int) (api.
 	if err != nil {
 		return api.TagMatches{}, storeError(err, errTagUnknown())
 	}
-	matches, from, err := s.core.Classifier.RankForTag(ctx, c.TagID(tag), limit+len(answered))
+	ranked, err := s.core.Classifier.rankTag(ctx, c.TagID(tag), limit+len(answered))
 	if err != nil {
 		return api.TagMatches{}, tagMatchError(err, c.TagID(tag))
 	}
-	return s.core.tagMatches(ctx, matches, answered, limit, from)
+	return s.core.tagMatches(ctx, ranked, answered, limit)
 }
 
 // tagMatchError is what the UI is told of a failed ranking.
@@ -134,11 +136,11 @@ func (k *Core) answeredFiles(ctx context.Context, tag c.TagID) (map[c.FileID]boo
 }
 
 // tagMatches are the rows of the matches not answered, at most limit, with
-// how much of the library the model has read.
-func (k *Core) tagMatches(ctx context.Context, matches []classify.Match, answered map[c.FileID]bool, limit int, from string) (api.TagMatches, error) {
+// how much of the library the model has read, or the face models have.
+func (k *Core) tagMatches(ctx context.Context, ranked tagRanking, answered map[c.FileID]bool, limit int) (api.TagMatches, error) {
 	score := map[c.FileID]float64{}
 	var ids []c.FileID
-	for _, m := range matches {
+	for _, m := range ranked.matches {
 		if !answered[m.File] && len(ids) < limit {
 			ids = append(ids, m.File)
 			score[m.File] = math.Max(0, math.Min(1, m.Cosine))
@@ -148,8 +150,13 @@ func (k *Core) tagMatches(ctx context.Context, matches []classify.Match, answere
 	if err != nil {
 		return api.TagMatches{}, err
 	}
-	out := api.TagMatches{Files: rows, Similarity: similarity, From: from}
-	out.Embedded, out.Images, err = k.embeddedShare(ctx)
+	out := api.TagMatches{Files: rows, Similarity: similarity, From: ranked.from, Faces: []api.FaceBox{}}
+	if ranked.from == matchFromFaces {
+		out.Faces = conv.Map(rows, func(r api.FileRow) api.FaceBox { return api.FaceBox(ranked.boxes[c.FileID(r.ID)]) })
+		out.Looking, err = k.photosLeftForFaces(ctx)
+	} else {
+		out.Embedded, out.Images, err = k.embeddedShare(ctx)
+	}
 	return out, storeError(err, errNotBuilt())
 }
 
@@ -165,6 +172,29 @@ func (k *Core) embeddedShare(ctx context.Context) (embedded, images int, err err
 	}
 	images, err = k.Lib.CountQuery(ctx, c.Query{WholeLibrary: true, Kinds: []c.MediaKind{c.KindImage}, ShowHidden: k.ShowsHidden()})
 	return embedded, images, err
+}
+
+// tagRanking is the images ranked for a tag, best first, and what by; for
+// one ranked by faces, the box of each picture's face that matched.
+type tagRanking struct {
+	matches []classify.Match
+	from    string
+	boxes   map[c.FileID]c.FaceBox
+}
+
+// rankTag ranks the images for a tag, the n best: a person recognised by
+// face by the faces in them, once the tag has a rule on faces (ADR 0065
+// §7); any other tag, and a person before that, by the whole picture
+// (RankForTag).
+func (k *Classifier) rankTag(ctx context.Context, tag c.TagID, n int) (tagRanking, error) {
+	if _, ok := k.Model(); !ok {
+		return tagRanking{}, errNoEmbedder
+	}
+	if ranked, ok, err := k.Faces.rank(ctx, tag, n); ok || err != nil {
+		return ranked, err
+	}
+	matches, from, err := k.RankForTag(ctx, tag, n)
+	return tagRanking{matches: matches, from: from}, err
 }
 
 // RankForTag ranks the vectors held for a tag, best first: by its rule
