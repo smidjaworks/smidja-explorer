@@ -110,6 +110,25 @@ func TestTheMarketplacesDocumentsAreRefusedWhenTheyShouldBe(t *testing.T) {
 	}
 }
 
+// A document of a later format says so, not that it is broken, even when a
+// field this app knows has another type in it.
+func TestALaterFormatNeedsANewerApp(t *testing.T) {
+	pub, key, _ := ed25519.GenerateKey(nil)
+	e := Expect{Key: pub, Product: Product, Now: time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)}
+	for format, want := range map[int]string{Format + 1: RefusedFormat, Format: RefusedJSON} {
+		s, err := docsign.Sign(map[string]any{"format": format, "product": []string{Product}, "serial": "8", "kinds": 3, "items": "elsewhere"}, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := VerifyCatalog(s.Body, s.Signature, e); RefusalCode(err) != want {
+			t.Errorf("a catalogue of format %d: %v, want %s", format, err, want)
+		}
+		if _, err := VerifyIndex(s.Body, s.Signature, e, Kind, s.SHA256); RefusalCode(err) != want {
+			t.Errorf("an index of format %d: %v, want %s", format, err, want)
+		}
+	}
+}
+
 // signedIndex is an index of one item at level, its publisher with ids,
 // signed by a new key.
 func signedIndex(t *testing.T, level Level, ids ...Identity) (docsign.Signed, Expect) {
