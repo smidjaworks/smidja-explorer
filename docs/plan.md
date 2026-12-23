@@ -24,7 +24,7 @@ Status: phases 0 to 5 and 7, most of phase 8, the owner's lists and ideas throug
 
 The UX review's findings not yet built (its report was a scratch file; each item needs a look at the screen before a fix):
 
-- Keyboard and screen readers: the focus order and names of the tool screens' controls past the browser, the Queue and Models (the live check `a11y` saves what UI Automation sees of a screen; add a `tree` step per tool screen and read it).
+- Keyboard: the focus order and names of the tool screens' controls past the browser, the Queue and Models (the live check `a11y` saves what UI Automation sees of a screen; add a `tree` step per tool screen and read it).
 - The Queue: whether a held card should say only Held, with the reason said once in the summary, is the owner's to decide on board 61, which draws "Held: <reason>" on every held card (H10).
 
 ### Tags and descriptions

@@ -7622,7 +7622,7 @@ export const cs = defineLanguage({
   "outside.popover.title": "Hledat pomocí obrázku",
   "outside.popover.close": "Zavřít",
   "outside.popover.drop": "Přetáhněte sem obrázek nebo ho vložte",
-  "outside.popover.hint": "Z Průzkumníka, prohlížeče nebo snímku obrazovky; Ctrl+V vkládá",
+  "outside.popover.hint": "Přetáhněte z Průzkumníka, nebo vložte z prohlížeče či snímku obrazovky pomocí Ctrl+V",
   "outside.popover.choose": "Vybrat soubor…",
   "outside.popover.note": "Obrázek se nepřidá do knihovny a po zavření jeho karty se z něj nic neuchová.",
   "outside.choose.title": "Vyberte obrázek, podle kterého hledat",
@@ -8742,7 +8742,7 @@ export const cs = defineLanguage({
   "assistants.level.read":
     "Hledat a číst štítky souborů, návrhy, popisy, palety, metadata a zdroje; najít podobné; zobrazit náhledy; číst kolekce a na čem aplikace pracuje.",
   "assistants.level.tag":
-    "Navíc přidávat a odebírat štítky, přijímat nebo odmítat návrhy, urychlit popis a vkládat soubory do kolekcí. Každá změna je jeden krok příkazu Vrátit zpět.",
+    "Navíc přidávat a odebírat štítky, přijímat nebo odmítat návrhy, urychlit popis a vkládat soubory do kolekcí. Každá změna štítků a kolekcí je jeden krok příkazu Vrátit zpět.",
   "assistants.status.connected": "Připojeno",
   "assistants.status.since": "{client}, od {time}",
   "assistants.status.notConnected": "Nepřipojeno",
