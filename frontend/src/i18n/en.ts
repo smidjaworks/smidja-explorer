@@ -6422,6 +6422,10 @@ export const en = defineMessages({
     one: "{count} file it was not given was left alone",
     other: "{count} files it was not given were left alone",
   },
+  "ext.ran.failedWrites": {
+    one: "{count} change could not be saved",
+    other: "{count} changes could not be saved",
+  },
   "ext.ran.unknownNames": {
     one: "{count} name the library does not have was left out",
     other: "{count} names the library does not have were left out",
@@ -8090,6 +8094,7 @@ export const en = defineMessages({
   "ext.failure.invalid": "Its answer was not valid",
   "ext.failure.error": "Error",
   "ext.failure.request": "The app's request was refused",
+  "ext.failure.request_too_large": "This is too much to send at once, so nothing was sent; try fewer files",
   "ext.failure.other_app": "It is made for another app",
   "ext.failure.needs_newer_app": "It needs a newer smidja explorer",
   "ext.failure.too_old": "It is too old for this app",

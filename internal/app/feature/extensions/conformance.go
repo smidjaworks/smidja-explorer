@@ -14,16 +14,9 @@ import (
 // app starts is started for it, and counted as called while the checks
 // run (the crash marker, its idle time).
 func (x *Extensions) Test(ctx context.Context, id string) ([]conform.Result, error) {
-	all, err := x.AllOn(ctx)
+	e, err := x.askable(ctx, id)
 	if err != nil {
-		return nil, storeError(err)
-	}
-	if !all {
-		return nil, errAllOff()
-	}
-	e, err := x.store.Extension(ctx, id)
-	if err != nil {
-		return nil, storeError(err)
+		return nil, err
 	}
 	address, err := x.address(ctx, e)
 	if err != nil {
@@ -44,12 +37,25 @@ func (x *Extensions) Test(ctx context.Context, id string) ([]conform.Result, err
 // error says why it did not match; what it found is in the list either
 // way.
 func (x *Extensions) Reach(ctx context.Context, id string) error {
-	all, err := x.AllOn(ctx)
-	if err != nil {
-		return storeError(err)
-	}
-	if !all {
-		return errAllOff()
+	if _, err := x.askable(ctx, id); err != nil {
+		return err
 	}
 	return x.handshake(ctx, id)
+}
+
+// askable is the extension id's row when the owner may have it asked, on or
+// off: the switch for all on, and no source revoked it.
+func (x *Extensions) askable(ctx context.Context, id string) (c.Extension, error) {
+	all, err := x.AllOn(ctx)
+	if err != nil {
+		return c.Extension{}, storeError(err)
+	}
+	if !all {
+		return c.Extension{}, errAllOff()
+	}
+	e, err := x.store.Extension(ctx, id)
+	if err != nil {
+		return c.Extension{}, storeError(err)
+	}
+	return e, x.notRevoked(ctx, e)
 }

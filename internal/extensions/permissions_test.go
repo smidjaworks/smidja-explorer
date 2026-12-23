@@ -109,7 +109,7 @@ func TestGiveSendsWhatEachPermissionGrants(t *testing.T) {
 
 func TestTheGrantFollowsTheDefaults(t *testing.T) {
 	asked := []string{"file.facts", "file.md5", "file.path", "file.bytes", "files.create", "ui.command", "no.such"}
-	got := NewGrant(asked, []string{"file.path", "files.create", "library.read", "no.such"})
+	got := NewGrant(asked, []string{"file.path", "file.bytes", "files.create", "library.read", "no.such"})
 	if !slices.Equal(got, Grant{"file.facts", "file.path"}) {
 		t.Errorf("grant %v: the always given and the ticked asked, nothing later or unknown", got)
 	}

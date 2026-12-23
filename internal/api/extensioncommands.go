@@ -127,7 +127,8 @@ type ExtensionWritten struct {
 // ExtensionRefusal is a write of a reply the app refused: Why (a
 // permission not granted, "denied", with Permission; a name the library
 // lacks, "unknown_tag", with Names; a file the call did not give,
-// "not_given", with Count), never written.
+// "not_given", with Count), or one the library could not make ("failed",
+// with Count, the files it was for): not written.
 type ExtensionRefusal struct {
 	Why        string   `json:"why"`
 	Permission string   `json:"permission"`
@@ -141,6 +142,7 @@ const (
 	RefusedUnknownTag = "unknown_tag"
 	RefusedAmbiguous  = "ambiguous_tag"
 	RefusedNotGiven   = "not_given"
+	RefusedFailed     = "failed"
 )
 
 // ExtensionCommandAPI runs the extensions' commands (step 3.1): part of

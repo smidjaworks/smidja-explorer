@@ -62,6 +62,9 @@ func (x *Extensions) handshake(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
+	if e, err = x.store.Extension(ctx, id); err != nil { // its version may have been swapped meanwhile
+		return storeError(err)
+	}
 	client, err := x.client(id, address, e.CallKey)
 	if err != nil {
 		return err

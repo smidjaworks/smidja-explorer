@@ -7943,6 +7943,12 @@ export const cs = defineLanguage({
     many: "{count} souboru, které nedostalo, zůstalo beze změny",
     other: "{count} souborů, které nedostalo, zůstalo beze změny",
   },
+  "ext.ran.failedWrites": {
+    one: "{count} změnu se nepodařilo uložit",
+    few: "{count} změny se nepodařilo uložit",
+    many: "{count} změny se nepodařilo uložit",
+    other: "{count} změn se nepodařilo uložit",
+  },
   "ext.ran.unknownNames": {
     one: "{count} název, který knihovna nemá, byl vynechán",
     few: "{count} názvy, které knihovna nemá, byly vynechány",
@@ -10165,6 +10171,7 @@ export const cs = defineLanguage({
   "ext.failure.invalid": "Odpověď nebyla platná",
   "ext.failure.error": "Chyba",
   "ext.failure.request": "Požadavek aplikace byl odmítnut",
+  "ext.failure.request_too_large": "Najednou je toho příliš mnoho, proto se nic neposlalo; zkuste méně souborů",
   "ext.failure.other_app": "Je určeno pro jinou aplikaci",
   "ext.failure.needs_newer_app": "Potřebuje novější smidja explorer",
   "ext.failure.too_old": "Pro tuto aplikaci je příliš staré",

@@ -68,8 +68,8 @@ func TestARequestPastItsLimitIsNotSent(t *testing.T) {
 	c := server(t, func(http.ResponseWriter, *http.Request) { sent = true }, Options{})
 	data := map[string]any{"component": "c", "name": "big", "payload": strings.Repeat("x", MaxRequest)}
 	_, err := Do[map[string]any, json.RawMessage](context.Background(), c, Call[map[string]any]{Hook: "canvas.call", Data: data})
-	if wantKind(t, err, KindTooLarge); sent {
-		t.Fatal("sent")
+	if f := wantKind(t, err, KindRequestTooLarge); sent || f.Went {
+		t.Fatalf("sent %v, %+v", sent, f)
 	}
 }
 

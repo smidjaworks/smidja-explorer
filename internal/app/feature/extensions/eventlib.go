@@ -1,8 +1,11 @@
 package extensions
 
 import (
+	"cmp"
 	"context"
+	"errors"
 	"path/filepath"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -22,9 +25,9 @@ type Watched struct {
 	x atomic.Pointer[Extensions]
 
 	mu sync.Mutex
-	// fresh are files listed new while files.added was listened to, by
-	// path, until their MD5 tells they are new and not a file moved.
-	fresh map[c.FileID]string
+	// fresh are files listed new while files.added was listened to, until
+	// their MD5 tells they are new and not a file moved.
+	fresh map[c.FileID]bool
 }
 
 // freshKept is the most files waiting for their MD5; past it a new file
@@ -32,7 +35,7 @@ type Watched struct {
 const freshKept = 100_000
 
 // Watch is lib watched for the events.
-func Watch(lib c.Library) *Watched { return &Watched{Library: lib, fresh: map[c.FileID]string{}} }
+func Watch(lib c.Library) *Watched { return &Watched{Library: lib, fresh: map[c.FileID]bool{}} }
 
 // Use has the changes told to x.
 func (w *Watched) Use(x *Extensions) { w.x.Store(x) }
@@ -88,39 +91,54 @@ func (w *Watched) paths(ctx context.Context, ids []c.FileID) map[c.FileID]string
 // The files' events.
 
 // UpsertScan tells a file back at its path as added, one whose size or
-// time changed as changed, and keeps a new one for its MD5 (ClaimNew).
+// time changed as changed, and keeps a new one for its MD5 (ClaimNew). A
+// listing that cannot be compared is a reset of both.
 func (w *Watched) UpsertScan(ctx context.Context, dir string, entries []c.ScanEntry) error {
 	if !w.listens(ctx, extensions.EventFilesAdded, extensions.EventFilesChanged) {
 		return w.Library.UpsertScan(ctx, dir, entries)
 	}
-	before := w.scanState(ctx, dir)
+	before, unread := w.scanState(ctx, dir)
 	if err := w.Library.UpsertScan(ctx, dir, entries); err != nil {
 		return err
 	}
-	if before == nil {
+	if before == nil && unread == nil {
 		return nil
 	}
-	after := w.scanState(ctx, dir)
+	after, err := w.scanState(ctx, dir)
+	if err = cmp.Or(unread, err); err != nil {
+		logger.Error("events: read a folder's files; told as resets", "err", err)
+		w.resets(ctx, extensions.EventFilesAdded, extensions.EventFilesChanged)
+		return nil
+	}
 	w.tell(ctx, w.scanned(dir, entries, before, after)...)
 	return nil
 }
 
 // scanState is a library folder's files by name before or after a
-// listing; nil for a folder outside the library or not known.
-func (w *Watched) scanState(ctx context.Context, dir string) map[string]c.ScanKnown {
+// listing; nil for a folder outside the library or not known, an error
+// when that cannot be read.
+func (w *Watched) scanState(ctx context.Context, dir string) (map[string]c.ScanKnown, error) {
 	d, err := w.DirByPath(ctx, dir)
 	if err != nil || !d.Library {
-		return nil
+		return nil, noRowIsNone(err)
 	}
 	state, err := w.ScanState(ctx, d.ID)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	out := make(map[string]c.ScanKnown, len(state))
 	for _, k := range state {
 		out[c.NameKey(k.Name)] = k
 	}
-	return out
+	return out, nil
+}
+
+// noRowIsNone is err, none for a row that is not there.
+func noRowIsNone(err error) error {
+	if errors.Is(err, c.ErrNoRow) {
+		return nil
+	}
+	return err
 }
 
 // scanned is what a listing changed, the new files kept for ClaimNew.
@@ -133,7 +151,7 @@ func (w *Watched) scanned(dir string, entries []c.ScanEntry, before, after map[s
 		switch {
 		case now.ID == 0:
 		case was.ID == 0:
-			out = append(out, w.keepFresh(now.ID, path)...)
+			out = append(out, w.keepFresh(now.ID)...)
 		case was.Missing || was.Deleted:
 			out = append(out, Change{Event: extensions.EventFilesAdded, Ref: now.ID, Path: path})
 		case was.Size != e.Size || !was.ModifiedAt.Equal(e.ModifiedAt):
@@ -145,23 +163,23 @@ func (w *Watched) scanned(dir string, entries []c.ScanEntry, before, after map[s
 
 // keepFresh keeps a new file until its MD5 is read; past freshKept it is
 // a reset of files.added now.
-func (w *Watched) keepFresh(id c.FileID, path string) []Change {
+func (w *Watched) keepFresh(id c.FileID) []Change {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if len(w.fresh) >= freshKept {
 		return []Change{{Event: extensions.EventFilesAdded, Reset: true}}
 	}
-	w.fresh[id] = path
+	w.fresh[id] = true
 	return nil
 }
 
-// takeFresh is a new file's path, no longer kept; false when it was not.
-func (w *Watched) takeFresh(id c.FileID) (string, bool) {
+// takeFresh keeps a new file no longer; false when it was not kept.
+func (w *Watched) takeFresh(id c.FileID) bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	p, ok := w.fresh[id]
+	kept := w.fresh[id]
 	delete(w.fresh, id)
-	return p, ok
+	return kept
 }
 
 // dropFresh keeps the files no longer for their MD5.
@@ -174,17 +192,99 @@ func (w *Watched) dropFresh(ids []c.FileID) {
 }
 
 // ClaimNew tells a new file as added once its MD5 is known and it is no
-// file that went (none it may be). One that may be is no longer kept:
-// the owner's choice (ResolveIdentityChoice) or AttachFile tells it.
+// file that went (none it may be), at the path it has then: it, or a
+// folder above it, may have moved since it was listed. One that may be is
+// no longer kept: the owner's choice (ResolveIdentityChoice) or AttachFile
+// tells it.
 func (w *Watched) ClaimNew(ctx context.Context, id c.FileID) ([]c.File, error) {
 	twins, err := w.Library.ClaimNew(ctx, id)
 	if err != nil {
 		return twins, err
 	}
-	if path, ok := w.takeFresh(id); ok && len(twins) == 0 {
-		w.tell(ctx, Change{Event: extensions.EventFilesAdded, Ref: id, Path: path})
+	if w.takeFresh(id) && len(twins) == 0 {
+		path := w.path(ctx, id)
+		w.tell(ctx, Change{Event: extensions.EventFilesAdded, Ref: id, Path: path, Reset: path == ""})
 	}
 	return twins, nil
+}
+
+// The library's bounds.
+
+// SetLibrary tells a folder that entered or left the library.
+func (w *Watched) SetLibrary(ctx context.Context, id c.DirID, on bool) error {
+	return w.bounding(ctx, id, func() error { return w.Library.SetLibrary(ctx, id, on) })
+}
+
+// SetExcluded tells a folder left out of the library, or taken in again.
+func (w *Watched) SetExcluded(ctx context.Context, id c.DirID, why string) error {
+	return w.bounding(ctx, id, func() error { return w.Library.SetExcluded(ctx, id, why) })
+}
+
+// bounds are a folder's place in the library: whether it is in it, marked
+// itself, and holds a file of it.
+type bounds struct {
+	path                   string
+	library, marked, holds bool
+}
+
+// bounding runs write and tells what it changed of the folder's place in
+// the library: its files added or removed, as a reset, to those whose
+// folders it touches. A folder of no files, as one just made, tells
+// nothing: what a scan lists in it is told one by one.
+func (w *Watched) bounding(ctx context.Context, id c.DirID, write func() error) error {
+	if !w.listens(ctx, extensions.EventFilesAdded, extensions.EventFilesRemoved) {
+		return write()
+	}
+	before, unread := w.boundsOf(ctx, id)
+	if err := write(); err != nil {
+		return err
+	}
+	after, err := w.boundsOf(ctx, id)
+	if err = cmp.Or(unread, err); err != nil {
+		logger.Error("events: read a folder's place in the library; told as resets", "err", err)
+		w.resets(ctx, extensions.EventFilesRemoved, extensions.EventFilesAdded)
+		return nil
+	}
+	if ch, ok := before.changed(after); ok {
+		ch.Dir, ch.Path, ch.Reset = id, after.path, true
+		w.tell(ctx, ch)
+	}
+	return nil
+}
+
+// boundsOf reads a folder's place in the library.
+func (w *Watched) boundsOf(ctx context.Context, id c.DirID) (bounds, error) {
+	d, err := w.Dir(ctx, id)
+	if err != nil {
+		return bounds{}, err
+	}
+	out := bounds{path: d.Path, library: d.Library}
+	if !d.Library {
+		return out, nil
+	}
+	roots, err := w.LibraryDirs(ctx)
+	if err != nil {
+		return bounds{}, err
+	}
+	out.marked = slices.ContainsFunc(roots, func(r c.Dir) bool { return r.ID == id })
+	n, err := w.CountQuery(ctx, c.Query{Dirs: []c.DirID{id}, Recursive: true, InLibrary: true, ShowHidden: true})
+	out.holds = n > 0
+	return out, err
+}
+
+// changed is what a folder's bounds, b before and after now, tell: its
+// files gone or new for all, or, while the folder above it keeps it in the
+// library, for those alone whose scope names it.
+func (b bounds) changed(after bounds) (Change, bool) {
+	was, is := b.library && b.holds, after.library && after.holds
+	stays := b.library && after.library
+	switch {
+	case was && (!after.library || stays && b.marked && !after.marked):
+		return Change{Event: extensions.EventFilesRemoved, Named: stays}, true
+	case is && (!b.library || stays && !b.marked && after.marked):
+		return Change{Event: extensions.EventFilesAdded, Named: stays}, true
+	}
+	return Change{}, false
 }
 
 // moves are the events a move may be told as: one out of an extension's

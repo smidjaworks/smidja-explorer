@@ -98,7 +98,8 @@ func (e *fileError) Error() string { return e.err.Error() }
 func (e *fileError) Unwrap() error { return e.err }
 
 // findOne asks the tool where one file came from and keeps its answer. A
-// file outside the scope is passed over; one held back is not sent.
+// file outside the scope is passed over; one held back is not sent, nor
+// sent again once it may no longer be given.
 func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 	if err := x.allowed(r); err != nil {
 		return err
@@ -118,11 +119,20 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 	in := call.Call[extensions.SourceFindRequest]{
 		Hook: extensions.HookSourceFind, Data: extensions.SourceFindRequest{File: file, Reason: r.find.reason}, Background: r.find.background,
 	}
+	takenBack := false
+	in.Still = func(ctx context.Context) bool {
+		takenBack = !x.stillSendable(ctx, r.ext.ID, r.grant, c.FileID(file.Ref))
+		return !takenBack
+	}
 	rep, err := Do[extensions.SourceFindRequest, extensions.SourceFindReply](r.ctx, x, r.ext.ID, in, 1)
-	r.sent++
 	if sent(err) {
 		x.recordGiven(r.ctx, r.ext.ID, given)
 	}
+	if takenBack {
+		r.find.held++
+		return nil
+	}
+	r.sent++
 	if f := call.AsFailure(err); f != nil && f.Kind == call.KindError && f.Code == extensions.CodeNotFound {
 		rep, err = extensions.SourceFindReply{Claims: []extensions.Claim{}}, nil // nothing found is an answer
 	}

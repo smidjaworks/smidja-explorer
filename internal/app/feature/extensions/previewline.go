@@ -229,7 +229,8 @@ func (x *Extensions) mayPreview(ctx context.Context, s *previewState) (*replyWri
 }
 
 // askPreview asks for one file's picture and keeps the answer. A file
-// outside the scope now, held back or gone is passed over.
+// outside the scope now, held back or gone is passed over, also between
+// two tries of a call.
 func (x *Extensions) askPreview(ctx context.Context, s *previewState, f c.File) error {
 	if x.Give == nil {
 		x.passOver(s, f.ID)
@@ -251,12 +252,17 @@ func (x *Extensions) askPreview(ctx context.Context, s *previewState, f c.File) 
 		Hook: extensions.HookFilePreview, Background: true,
 		Data: extensions.FilePreviewRequest{File: given[0], MaxSide: extensions.PreviewSide},
 	}
+	takenBack := false
+	in.Still = func(ctx context.Context) bool {
+		takenBack = !x.stillSendable(ctx, s.plan.e.ID, previewGrant, f.ID)
+		return !takenBack
+	}
 	rep, err := Do[extensions.FilePreviewRequest, extensions.FilePreviewReply](ctx, x, s.plan.e.ID, in, 1)
 	if sent(err) {
 		x.recordGiven(ctx, s.plan.e.ID, given)
 	}
-	if e := call.AsFailure(err); e != nil && e.Kind == call.KindError && e.Code == extensions.CodeNotFound {
-		x.passOver(s, f.ID) // gone meanwhile; the next scan says so
+	if e := call.AsFailure(err); takenBack || e != nil && e.Kind == call.KindError && e.Code == extensions.CodeNotFound {
+		x.passOver(s, f.ID) // no longer given, or gone meanwhile: the next scan says so
 		return nil
 	}
 	if err != nil {

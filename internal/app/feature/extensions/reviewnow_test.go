@@ -6,8 +6,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/extensions"
 )
 
@@ -49,4 +51,27 @@ func TestTheReviewShowsWhatAgreeAgreesTo(t *testing.T) {
 	if e.Version != "1.1.0" || !strings.HasSuffix(e.Command, "-unseen") {
 		t.Errorf("agreed to version %q, command %q", e.Version, e.Command)
 	}
+}
+
+// Agreeing to a changed folder counts at once: what the tool served before
+// is forgotten, and the tool still running as it was is stopped.
+func TestAgreeForgetsWhatTheToolServedBefore(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	r.x.tools.Minute = time.Minute // not stopped as idle meanwhile
+	must(t, r.action(id))
+	m := manifest()
+	m.Version, m.Run = "1.1.0", exeRun()
+	m.Commands = append(slices.Clone(m.Commands), extensions.Command{
+		ID: "newer", Scope: "files", Label: extensions.Localised{Text: map[string]string{"en": "Newer"}},
+	})
+	writeJSON(t, filepath.Join(r.dir, "extension.json"), m)
+	agree(t, r.x, id, nil)
+	e, err := r.lib.Extension(tctx, id)
+	must(t, err)
+	v := r.x.View(tctx, e)
+	if !slices.ContainsFunc(v.Commands, func(cmd api.ExtensionCommand) bool { return cmd.ID == "newer" }) {
+		t.Errorf("the new command does not show: %+v", v.Commands)
+	}
+	apptest.EventuallyWithin(t, slow, "the tool of before stopped", r.plat.started()[0].Stopped)
 }

@@ -38,6 +38,11 @@ func (x *Extensions) ReviewNow(ctx context.Context, id string) (api.ExtensionNow
 	}
 	out := x.viewAs(next, m, h, x.backgroundOn(ctx))
 	out.Run.Agreed = e.Command // the one agreed before: next has the one it would start with now
+	if run, ok := runOf(next); ok {
+		before := next
+		before.Command = e.Command
+		out.Run.Agreed = agreedShown(before, run, h)
+	}
 	return api.ExtensionNow{Extension: x.marketView(ctx, next, out), Agreeing: agreeingOf(next)}, nil
 }
 
@@ -54,7 +59,9 @@ func agreeingOf(next c.Extension) string {
 // beyond the agreed; and for a tool the app starts, to its program and the
 // command it starts with now, when its runtime is ready (consent.go).
 // agreeing is what ReviewNow named: anything changed since is refused, for
-// the owner to review again.
+// the owner to review again. What a folder's or a package's tool served
+// before is forgotten, and a tool still running as it was is stopped: the
+// manifest agreed to counts until the next handshake.
 func (x *Extensions) Agree(ctx context.Context, id string, ticked []string, agreeing string) error {
 	x.installing.Lock() // no version is swapped in meanwhile
 	defer x.installing.Unlock()
@@ -77,8 +84,14 @@ func (x *Extensions) Agree(ctx context.Context, id string, ticked []string, agre
 	if err := x.putAgreed(ctx, next); err != nil {
 		return storeError(err)
 	}
+	if agreeingOf(e) != agreeing {
+		x.stopTool(id)
+	}
 	x.with(id, func(h *held) {
 		h.changed, h.asksMore = false, nil
+		if e.Form != c.ExtensionAddress {
+			h.served, h.servedRaw = nil, nil
+		}
 		if found != nil {
 			h.warnings = warnings(found)
 		}

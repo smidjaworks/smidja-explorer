@@ -35,3 +35,21 @@ func TestALanguageTheSettingsDoNotOfferIsRefused(t *testing.T) {
 		t.Fatalf("after a refusal: %q", got)
 	}
 }
+
+// The language shown is resolved as the window resolves it.
+func TestTheLanguageShown(t *testing.T) {
+	t.Parallel()
+	for l, want := range map[api.Language]string{
+		{Chosen: api.LanguageSystem, Windows: "cs-CZ"}:  api.LanguageCzech,
+		{Chosen: api.LanguageSystem, Windows: "CS"}:     api.LanguageCzech,
+		{Chosen: api.LanguageSystem, Windows: "csb-PL"}: api.LanguageEnglish,
+		{Chosen: api.LanguageSystem, Windows: "de-DE"}:  api.LanguageEnglish,
+		{Chosen: api.LanguageSystem}:                    api.LanguageEnglish,
+		{Chosen: api.LanguageCzech, Windows: "en-US"}:   api.LanguageCzech,
+		{Chosen: api.LanguageEnglish, Windows: "cs-CZ"}: api.LanguageEnglish,
+	} {
+		if got := ShownLanguage(l); got != want {
+			t.Errorf("%+v is shown in %q, want %q", l, got, want)
+		}
+	}
+}
