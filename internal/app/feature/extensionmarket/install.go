@@ -30,29 +30,18 @@ func (m *Market) Review(ctx context.Context, source, name, version string) (api.
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
-	r, err := m.readNow(ctx, s)
+	got, err := m.downloading(ctx, s, name, version)
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
-	it, v, in, err := m.versionToReview(ctx, s, r.Index, name, version) // refused before the package is asked
-	if err != nil {
-		return api.ExtensionReview{}, err
-	}
-	id := market.IDOf(it)
-	e, updating := in.of(it)
-	if err := m.reg.AtLeast(ctx, id, v.Version, string(v.Level)); err != nil {
-		return api.ExtensionReview{}, err
-	}
-	data, err := m.downloading(ctx, source, r.IndexURL, name, v)
-	if err != nil {
-		return api.ExtensionReview{}, err
-	}
+	it, v := got.item, got.version
+	e, updating := got.installed.of(it)
 	vouched := ""
 	if updating && e.Signer != "" && e.Signer != v.Key {
 		vouched = v.Key // a new key of the same publisher, as the source lists it (Q3)
 	}
-	p := marketPending{source: source, name: name, version: v.Version, level: string(v.Level), id: id, isNew: !updating}
-	rev, err := m.reviewDownload(ctx, p, data, vouched)
+	p := marketPending{source: source, name: name, version: v.Version, level: string(v.Level), id: market.IDOf(it), isNew: !updating}
+	rev, err := m.reviewDownload(ctx, p, got.data, vouched)
 	if err != nil {
 		return rev, err
 	}
@@ -62,6 +51,34 @@ func (m *Market) Review(ctx context.Context, source, name, version string) (api.
 		rev.NewKeyOf = it.Publisher.Name
 	}
 	return rev, nil
+}
+
+// downloaded is a package Review reads: the item and the version chosen,
+// what was installed then, and the package's bytes, checked as listed.
+type downloaded struct {
+	item      market.Item
+	version   market.Version
+	installed installed
+	data      []byte
+}
+
+// listedPackage reads s when its last read is none or expired, chooses the
+// version of name to review and downloads it: refused before the package is
+// asked when it may not be installed.
+func (m *Market) listedPackage(ctx context.Context, s market.Source, name, version string) (downloaded, error) {
+	r, err := m.readNow(ctx, s)
+	if err != nil {
+		return downloaded{}, err
+	}
+	it, v, in, err := m.versionToReview(ctx, s, r.Index, name, version)
+	if err != nil {
+		return downloaded{}, err
+	}
+	if err := m.reg.AtLeast(ctx, market.IDOf(it), v.Version, string(v.Level)); err != nil {
+		return downloaded{}, err
+	}
+	data, err := m.download(ctx, s.ID, r.IndexURL, name, v)
+	return downloaded{item: it, version: v, installed: in, data: data}, err
 }
 
 // vouchesForKeys says whether s may vouch for a new key of e's publisher
@@ -138,12 +155,10 @@ func errOtherSource(e c.Extension) error {
 // download fetches the package of v and checks it is signed by the key
 // the index lists and is the item named.
 func (m *Market) download(ctx context.Context, source, indexURL, name string, v market.Version) ([]byte, error) {
-	m.reading.Lock()
-	data, err := m.client.Package(ctx, source, indexURL, v, m.takeCut(source, name, v), m.toldDownload(source, name, v.Size))
-	m.reading.Unlock()
+	data, err := m.fetchPackage(ctx, source, indexURL, name, v)
 	if err != nil {
 		if errors.Is(context.Cause(ctx), errDownloadCanceled) {
-			return nil, errCanceled(source, name)
+			return nil, err // Cancel dropped what it got; downloading says so
 		}
 		m.keepCut(source, name, v, err)
 		code := reach.FailureCode(err)
@@ -153,6 +168,17 @@ func (m *Market) download(ctx context.Context, source, indexURL, name string, v 
 		return nil, errPackage(source, name, code)
 	}
 	return data, sameListed(source, name, v, pack.Read(data, pack.DefaultLimits))
+}
+
+// fetchPackage downloads the package of v once no other read or download
+// runs, going on from what an earlier try got.
+func (m *Market) fetchPackage(ctx context.Context, source, indexURL, name string, v market.Version) ([]byte, error) {
+	release, err := m.hold(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	return m.client.Package(ctx, source, indexURL, v, m.takeCut(source, name, v), m.toldDownload(source, name, v.Size))
 }
 
 // sameListed refuses the package read as verdict unless it passes the

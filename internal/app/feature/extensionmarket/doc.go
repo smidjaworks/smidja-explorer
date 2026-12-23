@@ -47,8 +47,8 @@
 //     file or another source got from a source that lists it signed by
 //     the same key, after the owner confirms (board 208).
 //   - daily.go: the daily check of updates (off by default; only
-//     while the marketplace is on), told with what is new
-//     (api.EvMarketChecked).
+//     while the marketplace is on), told with what was not told before,
+//     kept across runs (api.EvMarketChecked).
 //   - service.go: ExtensionMarketService.
 package extensionmarket
 

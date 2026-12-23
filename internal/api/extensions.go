@@ -426,8 +426,8 @@ const (
 	// before (the installed one's name, its publisher's ID and its own),
 	// name (the one refused). The way on is Remove, then a new install.
 	ReasonExtensionPublisher = "extension_publisher"
-	ReasonExtensionNoUpdate = "extension_no_update" // no update of the extension waits; values: id
-	ReasonExtensionNoBack   = "extension_no_back"   // no previous version is kept; values: id
+	ReasonExtensionNoUpdate  = "extension_no_update" // no update of the extension waits; values: id
+	ReasonExtensionNoBack    = "extension_no_back"   // no previous version is kept; values: id
 	// ReasonExtensionNotPackage: an extension of that ID is a folder or an
 	// address, which a package does not update; values: id, form.
 	ReasonExtensionNotPackage = "extension_not_package"

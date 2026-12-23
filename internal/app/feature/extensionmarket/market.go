@@ -97,8 +97,13 @@ type Market struct {
 	// client reaches the sources; nil before Use, when none is reached.
 	client  *reach.Client
 	builtin []market.Source
-	// reading holds one read or download at a time.
-	reading sync.Mutex
+	// reading holds one read or download at a time (hold): a channel of
+	// one, as waiting for it ends with its caller's context.
+	reading chan struct{}
+	// applying holds what a source's read writes (its serials, the read, its
+	// marks) and a source's removal apart, so nothing is written of a
+	// source that is gone. It is taken before HoldInstalls, never under it.
+	applying sync.Mutex
 	// settings guards the market's settings read, changed and written
 	// (changeMarket).
 	settings sync.Mutex
@@ -116,10 +121,9 @@ type Market struct {
 	// readmes are the READMEs read in this run, by their SHA-256.
 	readmes map[string]string
 	// daily is the daily check of updates' timer, nil while none is set;
-	// closed after the job's stop; told the updates the last check found.
+	// closed after the job's stop.
 	daily  *time.Timer
 	closed bool
-	told   []string
 	// checks are the daily checks under way, which stop ends.
 	checks sync.WaitGroup
 	stop   context.CancelFunc
@@ -137,7 +141,18 @@ type marketPending struct {
 
 // New is the marketplace over the base and store, installing through reg.
 func New(b *base.Base, store stores, reg Registry) *Market {
-	return &Market{b: b, store: store, reg: reg}
+	return &Market{b: b, store: store, reg: reg, reading: make(chan struct{}, 1)}
+}
+
+// hold waits for the one read or download at a time and gives its release,
+// or why ctx ended first: a Cancel or the quit does not wait for a source.
+func (m *Market) hold(ctx context.Context) (release func(), err error) {
+	select {
+	case m.reading <- struct{}{}:
+		return func() { <-m.reading }, nil
+	case <-ctx.Done():
+		return nil, context.Cause(ctx)
+	}
 }
 
 // Use gives the market the client of its sources;

@@ -114,7 +114,7 @@ func (s *ExtensionMarketService) TakeOver(ctx context.Context, source, name stri
 func (s *ExtensionMarketService) Updates(ctx context.Context) (api.MarketUpdates, error) {
 	u, err := s.m.Updates(ctx)
 	if err == nil {
-		s.m.newUpdates(u.Updates) // seen: the daily check tells only what comes after
+		s.m.newUpdates(ctx, u.Updates) // seen: the daily check tells only what comes after
 	}
 	return u, err
 }
