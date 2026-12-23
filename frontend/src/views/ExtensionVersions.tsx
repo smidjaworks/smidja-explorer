@@ -180,6 +180,12 @@ function Waiting({ e }: ExtensionVersionProps): JSX.Element | null {
   );
 }
 
+/** Where its updates come from: the market source by name, or a file (also once its source was removed). */
+const updatesFrom = (e: Extension): string =>
+  e.source !== "" && e.sourceName !== ""
+    ? t("ext.version.lead.market", { source: e.sourceName })
+    : t("ext.version.lead");
+
 /** The Version part of a package's page (board 192, 2): the facts, the update waiting, Go back. */
 export function ExtensionVersion({ e }: ExtensionVersionProps): JSX.Element | null {
   if (e.form !== "archive") return null;
@@ -187,7 +193,7 @@ export function ExtensionVersion({ e }: ExtensionVersionProps): JSX.Element | nu
   return (
     <div class="settings__part settings__part--ruled">
       <Heading level={2} title={t("ext.version")}>
-        {t("ext.version.lead")}
+        {updatesFrom(e)}
       </Heading>
       <Waiting e={e} />
       <Facts items={versionFacts(e)} columns={3} />
