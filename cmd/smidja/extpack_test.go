@@ -2,7 +2,10 @@ package main
 
 import (
 	"bytes"
+	"crypto/ed25519"
+	"encoding/base64"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -82,6 +85,70 @@ func TestPackRefusesAPrivateKey(t *testing.T) {
 	files, err := folderFiles(dir)
 	if _, ok := files[".git"]; err != nil || ok {
 		t.Errorf("the .git file packed %v, %v", ok, err)
+	}
+}
+
+// mktKey is a key file as smidja-marketplace's mkt keygen writes it.
+func mktKey(key ed25519.PrivateKey) string {
+	pub, _ := key.Public().(ed25519.PublicKey)
+	return `{
+  "fingerprint": "` + pack.Fingerprint(pub) + `",
+  "public": "` + strings.TrimSpace(pack.PublicText(pub)) + `",
+  "seed": "` + base64.StdEncoding.EncodeToString(key.Seed()) + `"
+}
+`
+}
+
+// A key the marketplace's own tool made is a private key too, whatever its
+// name; a public key beside the extension's files is not.
+func TestPackRefusesTheMarketplacesKeyFile(t *testing.T) {
+	t.Parallel()
+	key := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{5}, ed25519.SeedSize))
+	pub, _ := key.Public().(ed25519.PublicKey)
+	for name, tc := range map[string]struct {
+		text    string
+		refused bool
+	}{
+		"publisher.json": {mktKey(key), true},
+		"publisher.pub":  {mktKey(key), true},
+		"author.pub":     {pack.PublicText(pub), false},
+		"package.json":   {`{"name": "a tool"}`, false},
+	} {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(tc.text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := folderFiles(dir); (err != nil) != tc.refused || (err != nil && !strings.Contains(err.Error(), name)) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// A link in the folder is named and refuses it, never left out unsaid; one
+// inside .git goes with it.
+func TestPackRefusesALink(t *testing.T) {
+	t.Parallel()
+	dir, target := t.TempDir(), t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := func(path string) {
+		t.Helper()
+		if os.Symlink(target, path) == nil {
+			return
+		}
+		// Windows lets everyone make a junction, and not a symlink.
+		if out, err := exec.Command("cmd", "/c", "mklink", "/J", path, target).CombinedOutput(); err != nil {
+			t.Skipf("no link can be made here: %v %s", err, out)
+		}
+	}
+	link(filepath.Join(dir, ".git", "inside"))
+	if _, err := folderFiles(dir); err != nil {
+		t.Errorf("a link inside .git: %v", err)
+	}
+	link(filepath.Join(dir, "shared"))
+	if _, err := folderFiles(dir); err == nil || !strings.Contains(err.Error(), "shared") {
+		t.Errorf("a link among the files: %v", err)
 	}
 }
 

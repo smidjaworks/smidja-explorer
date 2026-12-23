@@ -1,9 +1,32 @@
 package pack
 
 import (
+	"bytes"
 	"crypto/ed25519"
+	"encoding/base64"
+	"strings"
 	"testing"
 )
+
+// A key file is read as keygen writes it and as the marketplace's mkt
+// keygen does; an object without a seed is none.
+func TestBothKeyFilesAreRead(t *testing.T) {
+	key := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{7}, ed25519.SeedSize))
+	seed := strings.TrimSpace(PrivateText(key))
+	for name, text := range map[string]string{
+		"keygen's": PrivateText(key),
+		"mkt's":    `{"fingerprint": "ed25519:x", "public": "` + base64.StdEncoding.EncodeToString(key.Seed()) + `", "seed": "` + seed + `"}` + "\n",
+	} {
+		if got, err := ParsePrivate(text); err != nil || !got.Equal(key) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	for _, text := range []string{`{"id":"an-extension"}`, `{"seed":3}`, `{"seed":"c2hvcnQ="}`, "{", ""} {
+		if _, err := ParsePrivate(text); err == nil {
+			t.Errorf("%q was read as a key", text)
+		}
+	}
+}
 
 // A package built is read back: listed, signed by the key, the packer's
 // own files replaced.

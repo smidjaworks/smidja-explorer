@@ -92,9 +92,21 @@ func PublicText(pub ed25519.PublicKey) string {
 	return base64.StdEncoding.EncodeToString(pub) + "\n"
 }
 
-// ParsePrivate reads a private key file: a seed in standard base64.
+// ParsePrivate reads a private key file: a seed in standard base64, alone
+// as PrivateText writes it, or in the seed field of a JSON object, as
+// smidja-marketplace's mkt keygen does.
 func ParsePrivate(text string) (ed25519.PrivateKey, error) {
-	seed, err := base64.StdEncoding.DecodeString(strings.TrimSpace(text))
+	text = strings.TrimSpace(text)
+	if strings.HasPrefix(text, "{") {
+		var file struct {
+			Seed string `json:"seed"`
+		}
+		if err := json.Unmarshal([]byte(text), &file); err != nil {
+			return nil, fmt.Errorf("private key: %w", err)
+		}
+		text = file.Seed
+	}
+	seed, err := base64.StdEncoding.DecodeString(text)
 	if err != nil {
 		return nil, fmt.Errorf("private key: %w", err)
 	}
