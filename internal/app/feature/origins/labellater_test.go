@@ -6,6 +6,7 @@ import (
 
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -36,6 +37,7 @@ func labelOf(t *testing.T, k *rig, f c.FileID) (string, bool) {
 // they are made; a batch the owner labelled keeps the owner's words, and
 // no other batch is touched.
 func TestAnImportsBatchesAreLabelledOnceTheyAreMade(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	k, src, ids := labelRig(t)
 	const label = "Imported from Refs"
