@@ -309,6 +309,30 @@ describe("an extension's reply and failure", () => {
     expect(failureSentence("timed_out", "")).toEqual(say("ext.failure.timed_out"));
   });
 
+  it("names a write that failed before what else was refused", () => {
+    const refusal = (why: string, count: number): (typeof told)["reply"]["refused"][number] => ({
+      why,
+      count,
+      permission: "",
+      names: [],
+    });
+    const told: Extract<Parameters<typeof sentenceOf>[0], { kind: "placeReplied" }> = {
+      kind: "placeReplied",
+      reply: { toast: "", written, refused: [] },
+      extension: "Rules",
+      command: "Map",
+    };
+    const said = sentenceOf({
+      ...told,
+      reply: { ...told.reply, refused: [refusal("not_given", 1), refusal("failed", 3)] },
+    });
+    expect("key" in said ? said.values["refused"] : undefined).toEqual({
+      write: "sentence",
+      said: say("ext.ran.failedWrites", { count: 3 }),
+      inside: false,
+    });
+  });
+
   it("toasts a place's reply as written, with Undo for its step", () => {
     const told = {
       kind: "placeReplied",

@@ -59,6 +59,12 @@ type Change struct {
 	// Reset is a change too wide to name: the event says "read again".
 	// A folder's move carries its path before and after.
 	Reset bool
+	// Dir is the folder of a reset about one folder that entered or left
+	// the library, at Path: told to those whose folders it touches. Named
+	// has it told only to those that name the folder itself: it stays in
+	// the library by the one above it.
+	Dir   c.DirID
+	Named bool
 	// Held is a file the never-send rules hold back: it is not told.
 	// WasHeld, a move's, that they did before it.
 	Held, WasHeld bool
@@ -104,11 +110,13 @@ type listener struct {
 }
 
 // sight is where an extension sees changes: every library folder (all), or
-// below dirs alone. With folders named of which none is a library folder
-// now it sees nothing.
+// below dirs alone, the library folders among those its scope names
+// (folders). With folders named of which none is a library folder now it
+// sees nothing.
 type sight struct {
-	all  bool
-	dirs []string
+	all     bool
+	folders []c.DirID
+	dirs    []string
 }
 
 // sightOf is the sight of a scope over the library folders as they are.
@@ -116,7 +124,7 @@ func sightOf(s Scope, roots func() []c.Dir) sight {
 	if len(s.Folders) == 0 {
 		return sight{all: true}
 	}
-	var out sight
+	out := sight{folders: s.Folders}
 	for _, d := range roots() {
 		if slices.Contains(s.Folders, d.ID) {
 			out.dirs = append(out.dirs, d.Path)
@@ -203,7 +211,7 @@ func (l *listener) tell(ch Change, see sight, by, from string, shown func(string
 	case got.Reset:
 		l.hub.reset(got.Event, by, from)
 	default:
-		l.hub.add(got.Event, by, from, payload(got, shown))
+		l.hub.add(got, by, from, payload(got, shown))
 	}
 }
 
@@ -212,6 +220,8 @@ func (l *listener) tell(ch Change, see sight, by, from string, shown func(string
 // an addition, a folder's as a file's.
 func (s sight) of(ch Change) (Change, bool) {
 	switch {
+	case ch.Dir != 0:
+		return ch, s.touches(ch)
 	case ch.Event == extensions.EventVocabularyChanged, ch.Reset && ch.From == "":
 		return ch, true
 	case ch.Event != extensions.EventFilesMoved:
@@ -227,6 +237,16 @@ func (s sight) of(ch Change) (Change, bool) {
 		return Change{Event: extensions.EventFilesRemoved, Ref: ch.Ref, Path: ch.From, Reset: ch.Reset}, true
 	}
 	return ch, false
+}
+
+// touches says whether a folder that entered or left the library changes
+// what is in sight: one the scope names, one in sight, or one above it.
+func (s sight) touches(ch Change) bool {
+	if ch.Named || slices.Contains(s.folders, ch.Dir) {
+		return slices.Contains(s.folders, ch.Dir)
+	}
+	above := func(dir string) bool { return c.Within(dir, ch.Path) }
+	return s.sees(ch.Path) || slices.ContainsFunc(s.dirs, above)
 }
 
 // sees says whether path is in sight.

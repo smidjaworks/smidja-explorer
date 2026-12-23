@@ -62,8 +62,13 @@ var offered = map[extensions.Default]string{
 	extensions.Always: "always", extensions.Ticked: "ticked", extensions.Unticked: "unticked", extensions.Warned: "warned",
 }
 
-// profileRow is a row of the profile's table as the UI reads it.
+// profileRow is a row of the profile's table as the UI reads it. One only a
+// later app gives is offered unticked, whatever its default: a tick grants
+// nothing yet (extensions.NewGrant).
 func profileRow(p extensions.Permission) api.ExtensionPermission {
+	if p.Later {
+		p.Default = extensions.Unticked
+	}
 	return api.ExtensionPermission{Name: p.Name, Group: string(p.Group), Offered: offered[p.Default]}
 }
 

@@ -39,6 +39,11 @@ type Call[T any] struct {
 	// exited and was started again listens elsewhere. Its error ends the
 	// retries with the last attempt's failure (the tool is gone or off).
 	Resolve func(ctx context.Context) (*Client, error)
+	// Still, when not nil, is asked before each retry whether what Data
+	// holds may still be sent: a file may be held back, a permission or a
+	// folder taken back while the retry waits. False ends the retries with
+	// the last attempt's failure.
+	Still func(ctx context.Context) bool
 }
 
 // Do makes the call: its request checked against the schema, sent, and the
@@ -61,24 +66,37 @@ type Sizes struct {
 func DoSized[Req, Rep any](ctx context.Context, c *Client, in Call[Req]) (Rep, Sizes, error) {
 	in = in.withDefaults()
 	s := specOf(in.Hook)
-	to := c
+	to, went := c, false
 	for attempt := in.Attempt; ; attempt++ {
 		out, sizes, err := attemptOnce[Req, Rep](ctx, to, s, in, attempt)
 		if err == nil {
 			return out, sizes, nil
 		}
+		if f := AsFailure(err); f != nil {
+			went = went || f.leaves()
+			f.Went = went
+		}
 		wait, again := c.retryAfter(in.Background, attempt-in.Attempt, attempt, err)
 		if !again || c.wait(ctx, wait) != nil {
 			return out, sizes, err
 		}
-		if in.Resolve != nil {
-			next, rerr := in.Resolve(ctx)
-			if rerr != nil {
-				return out, sizes, err
-			}
-			to = next
+		if to, again = in.next(ctx, to); !again {
+			return out, sizes, err
 		}
 	}
+}
+
+// next is the client of the retry due now, to when none is resolved;
+// false when the call is not made again.
+func (in Call[T]) next(ctx context.Context, to *Client) (*Client, bool) {
+	if in.Still != nil && !in.Still(ctx) {
+		return to, false
+	}
+	if in.Resolve == nil {
+		return to, true
+	}
+	next, err := in.Resolve(ctx)
+	return next, err == nil
 }
 
 // withDefaults fills what the caller left out.
@@ -107,7 +125,7 @@ func attemptOnce[Req, Rep any](ctx context.Context, c *Client, s hookSpec, in Ca
 		return zero, Sizes{}, &Failure{Kind: KindRequest, Problems: ps}
 	}
 	if len(body) > MaxRequest {
-		return zero, Sizes{}, &Failure{Kind: KindTooLarge}
+		return zero, Sizes{}, &Failure{Kind: KindRequestTooLarge}
 	}
 	b, err := c.post(ctx, s, in.Hook, in.ID, body, in.Progress)
 	sizes := Sizes{Sent: int64(len(body)), Got: int64(len(b))}

@@ -68,15 +68,17 @@ Every hook point that names files gives each as one object: the public `File` of
 | `origin` | `file.sources` | `{"host", "referrer"}` as Windows recorded them at download |
 | `sources` | `file.sources` | The public `Sources`: the settled posts, the batch, the sidecars' names |
 | `sidecars` | `file.sources` | Each sidecar's parsed facts: `{"name", "site"?, "postURL"?, "artist"?, "names"?}` |
-| `metadata` | `file.metadata` | The viewer's metadata parts: `[{"part", "fields": [{"label", "value"}]}]`, without the place |
-| `location` | `file.location` | `{"lat", "lon", "place"?}` |
+| `metadata` | `file.metadata` | The viewer's metadata parts: `[{"part", "fields": [{"label", "value"}]}]`, without the place; at most 20 parts of 500 fields |
+| `location` | `file.location` | `{"lat", "lon", "place"?}`: the position, with the names of the place the file writes ("Bennelong Point, Sydney, Australia"); left out for a file that has names alone |
 | `description` | `file.description` | The local model's description: `{"text", "model"}` |
 | `note` | `file.note` | The owner's note |
 | `thumbnail` | `file.thumbnail` | `{"mime", "width", "height", "data"}`: the stored thumbnail, at most 512 px, base64 |
 | `preview` | `file.preview` | The same, at most 2,048 px, made by the worker on demand (slower: asked only by the hook points that say so) |
 | `fullPath`, `fileURL` | `file.path` | The path on disk and its `file:///` address |
 
-A file outside the extension's scope ([design §4.2](../extensions.md#42-permissions)) is never given or named; a file the never-send rules hold back is given as its `ref` and `kind` alone, with `"held": true`, so the tool can say why it has nothing. Both are asked again for each call of a run and for each reply's writes, with the permissions as they are then. What each call gave is recorded in Sent, per file, with the permissions used.
+A text past the schema's limit is cut and ends with an ellipsis ("…"): a metadata value, the note and the description at 20,000 characters, a label or a tag at 200. A list past it is cut short, and an address too long is given without its query, else as its site, else not at all.
+
+A file outside the extension's scope ([design §4.2](../extensions.md#42-permissions)) is never given or named; a file the never-send rules hold back is given as its `ref` and `kind` alone, with `"held": true`, so the tool can say why it has nothing. Both are asked again for each call of a run, for each retry of a background call and for each reply's writes, with the permissions as they are then. A file given as held is given to be named only: a reply does not write to it. What each call gave is recorded in Sent, per file, with the permissions used.
 
 Which parts a hook point fills: `source.find` all granted; `files.command` all granted but `preview` (a command of 500 files would make 500 previews; `smidja` hands no picture out either); `view` and `action` all granted for the place's one file, facts alone for more; events none (refs only, [§7](#7-events)).
 
@@ -91,8 +93,9 @@ Replies of `files.command` and `action` may write tags; `action` may also keep c
 | Rule | Meaning |
 |---|---|
 | By name | `{"add": [{"refs": [int], "names": [string]}], "remove": [...]}`; at most 5,000 pairs a reply |
-| Names the library has | A name is matched as the library matches one (its other names too); a name the vocabulary lacks is made only under `add` when the manifest's `tags` declares it, else refused (`unknown_tag`; its closest names, as for MCP, [0028](../../adr/0028-command-line-and-mcp-server.md), are not given yet); the rest is written; the toast says what was refused |
-| Files the call named | A ref the call did not give (or out of scope) is refused; a tool cannot tag what it was not shown |
+| Names the library has | A name is matched as the library matches one (its other names too); a name the vocabulary lacks is made only under `add` when the manifest's `tags` declares it, else refused (`unknown_tag`, as is a tag the never-send rules name, declared or not, as for the assistants; its closest names, as for MCP, [0028](../../adr/0028-command-line-and-mcp-server.md), are not given yet); the rest is written; the toast says what was refused |
+| Files the call named | A ref the call did not give, gave only as `held`, or that may no longer be given (out of scope, held back since) is refused (`not_given`); a tool cannot tag what it was not shown |
+| What changes | Only the files the tag changes are written and counted; a reply that changes nothing makes no step. A write the library could not make is refused as `failed`, with its count |
 | Granted | `tags.add` for `add`, `tags.remove` for `remove`; else `denied`, naming the permission, and in the call log under the call's ID |
 | One step of undo | Named "<extension>: <command or action's label>"; counts marked (0051) |
 | Before the view | Writes are made before a `view` or `patch` of the same reply is drawn, so the view may show them |
@@ -112,7 +115,7 @@ A tool may answer any call with `error` ([design §5.2](../extensions.md#52-enve
 
 ## 4. The handshake: `GET /extension`
 
-**When**: on adding (the add dialog shows the answer); on every start of a tool the app starts, before any call; on Test; every 10 minutes while a place or a line of it is in use; after `unsupported`.
+**When**: on adding (the add dialog shows the answer); on every start of a tool the app starts, before any call; on Test; every 10 minutes while a place or a line of it is in use. An answer `unsupported` starts none.
 
 **Request**: `GET {base}/extension` with `X-Smidja-Key` and `X-Smidja-App: explorer; profile=1; version=<version>`.
 
@@ -182,14 +185,17 @@ The owner runs one of the extension's commands on files, a folder or the app.
 |---|---|
 | `command` | The command's `id` |
 | `scope` | `files`, `folder`, `app` |
-| `files` | `[GivenFile]` for `files` (all granted but `preview`); none for `folder` and `app` |
-| `folder` | The folder for `folder` ([§3.2](#32-the-folder)); its files are read by the tool through `smidja` |
+| `files` | `[GivenFile]` for `files` and, a batch a call, for `folder` (all granted but `preview`); none for `app` |
+| `folder` | The folder for `folder` ([§3.2](#32-the-folder)) |
+| `batch` | For `folder`, `{"run", "index", "count"}`: a call takes at most the command's `max` files, and fewer when they would be past the request's limit; `count` then grows during the run, and the last call is the one whose `index` is its `count` |
 | `search` | The current tab's search line, when it has one, so a command can act on "what I see" |
 | `values` | The answers to the command's `ask` form, when it has one (below) |
 
 **Asking first**: a command may declare `ask`, a `form` block ([components §8](components.md#form)); the app shows it in a dialog before calling, checks it in Go and sends its values (not switched on yet: such a command is shown disabled, "Needs a newer smidja explorer"). A command needing a live dialog answers with a `view` instead.
 
 **Reply `ok`**: any of `toast`, `tags` ([§3.3](#33-a-write-in-a-reply)), `open` (`{"search"}` or `{"file"}`), `view` (shown in a dialog, [design §7](../extensions.md#7-places)), `claims` (`[{ref, claims}]`, as `source.find`'s, with `sources.claim`).
+
+**Too large**: a selection is one call; one past the request's limit ([design §5.5](../extensions.md#55-limits-and-timeouts)) is not sent, and the owner is told to try fewer files.
 
 **The Queue**: a line "Source lookup: Check links" while it runs, its progress if the tool streams it ([§3.4](#34-the-calls-life)); Cancel closes the connection, and a reply that comes after is dropped; a write is never half made.
 
@@ -207,10 +213,10 @@ What changed in the library, for a tool that keeps something in step (a rule eng
 
 | Event | Sent when | `changes` |
 |---|---|---|
-| `files.added` | A file is seen and its MD5 is known (not waiting for its thumbnail) | `[{"ref", "path"}]` |
-| `files.changed` | A listing found a file's size or modified time changed | `[{"ref", "path"}]` |
+| `files.added` | A file is seen and its MD5 is known (not waiting for its thumbnail), at the path it has then; a folder with files entered the library, or is no longer left out of it: a `reset` | `[{"ref", "path"}]` |
+| `files.changed` | A listing found a file's size or modified time changed; one that could not be compared is a `reset` of this and of `files.added` | `[{"ref", "path"}]` |
 | `files.moved` | A file was moved or renamed, by the app, `smidja` or outside it (found by the scan with its MD5) | `[{"ref", "from", "to"}]` |
-| `files.removed` | A file went to the recycle bin, or the scan found it gone | `[{"ref", "path", "trashed": bool}]` |
+| `files.removed` | A file went to the recycle bin, or the scan found it gone; a folder with files left the library, or is left out of it: a `reset` | `[{"ref", "path", "trashed": bool}]` |
 | `tags.changed` | A file's confirmed tags changed, by anyone | `[{"ref", "added": [name], "removed": [name]}]` |
 | `vocabulary.changed` | A tag was made, renamed, merged or removed | `[{"kind": "made" \| "renamed" \| "merged" \| "removed", "tag", "to"?}]` |
 
@@ -232,7 +238,7 @@ A file event's `path`, `from` and `to` are the file's library path, as a given f
 | `reset` | True instead of `changes` when more than 2,000 changes came in one batch, or batches were dropped: "read again what you need" |
 | `by` | `owner` (the window), `cli` (the command line, `smidja`), `mcp`, `scan` (found on disk), `job` (the app's own work), or `extension` with `"extension": "<id>"` for another one's write |
 
-**Scope**: a file outside the extension's scope is never named; a move out of scope is sent as `files.removed`, a move into it as `files.added`, also to an extension that does not listen to `files.moved`. What the never-send rules hold back, or the window hides as NSFW, is out of scope in the same way: the file is not named, nor is a never-send tag. When the rules cannot be read the event is a `reset`.
+**Scope**: a file outside the extension's scope is never named; a move out of scope is sent as `files.removed`, a move into it as `files.added`, also to an extension that does not listen to `files.moved`. What the never-send rules hold back, or the window hides as NSFW, is out of scope in the same way: the file is not named, nor is a never-send tag. When the rules cannot be read the event is a `reset`. A batch is judged again when it is sent, and before each retry: one that names what may no longer be told is sent as a `reset`.
 
 ### 7.3 Delivery
 
@@ -240,7 +246,7 @@ A file event's `path`, `from` and `to` are the file's library path, as a given f
 |---|---|
 | Batching | Per extension and event, at most one batch every 2 s; a batch waits until the change has committed |
 | Order | One batch at a time per extension, in `seq` order, across events (a move after a tag is sent after it) |
-| Retries | 2 s, 10 s, 60 s, the same `call.id`; then the batch is dropped and the next is `reset` |
+| Retries | 2 s, 10 s, 60 s, the same `call.id`, while what it names may still be told; then the batch is dropped and the next is `reset` |
 | Not reachable | Batches pile up to 2,000 changes, then fold into one `reset` |
 | Paused | Held, then sent in order |
 | The app closed | Nothing is kept across a quit; `seq` starts again at 1, which tells the tool the app started again (no marker says whether changes were dropped, so the first batch is not a `reset`) |

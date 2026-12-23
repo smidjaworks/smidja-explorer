@@ -15,7 +15,8 @@ import (
 // event.IDHub's pattern: changes gathered and sent at most every 2 s, one
 // batch at a time and in order across events, each with the next seq;
 // more than 2,000 waiting fold into a reset per event, and a batch
-// dropped after its retries makes the next of its event a reset. A call
+// dropped after its retries makes the next of its event a reset, as does
+// one that names what may no longer be told. A call
 // refused before it is sent (the extension off, its runtime missing, its
 // tool not started) drops what waits. Failures in a row space the flushes
 // out, doubling up to eventBackoffMax. Held while the pause holds the
@@ -37,12 +38,18 @@ type eventRequest struct {
 	Extension string `json:"extension,omitempty"`
 }
 
-// batch is a batch waiting: one event's changes by one writer.
+// batch is a batch waiting: one event's changes by one writer, as they are
+// sent, and as they were seen, which they are judged by again before they
+// are sent (stillTold).
 type batch struct {
 	event, by, from string
 	changes         []any
+	seen            []Change
 	reset           bool
 }
+
+// fold makes b a reset: it names nothing any more.
+func (b *batch) fold() { b.changes, b.seen, b.reset = nil, nil, true }
 
 // hub is the batches of one extension waiting to be sent.
 type hub struct {
@@ -69,19 +76,19 @@ func newHub(x *Extensions, id string, every time.Duration) *hub {
 	return &hub{x: x, id: id, every: every, ctx: ctx, cancel: cancel}
 }
 
-// add gathers a change of event, by the writer by (from the extension
-// from, if one), for the next batch.
-func (h *hub) add(event, by, from string, change any) {
+// add gathers a change seen, sent as change, by the writer by (from the
+// extension from, if one), for the next batch of its event.
+func (h *hub) add(seen Change, by, from string, change any) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.closed {
 		return
 	}
-	if n := len(h.queue); n > 0 && h.queue[n-1].fits(event, by, from) {
-		h.queue[n-1].changes = append(h.queue[n-1].changes, change)
-	} else {
-		h.queue = append(h.queue, &batch{event: event, by: by, from: from, changes: []any{change}})
+	if n := len(h.queue); n == 0 || !h.queue[n-1].fits(seen.Event, by, from) {
+		h.queue = append(h.queue, &batch{event: seen.Event, by: by, from: from})
 	}
+	last := h.queue[len(h.queue)-1]
+	last.changes, last.seen = append(last.changes, change), append(last.seen, seen)
 	h.waiting++
 	if h.waiting > eventCap {
 		h.queue, h.waiting = folded(h.queue), 0
@@ -222,10 +229,16 @@ func (h *hub) sendAll(queue []*batch) (left []*batch, err error) {
 }
 
 // send makes one batch's call with the next seq, retried in the
-// background by the client.
+// background by the client. What it names is judged again first, and
+// before each retry, as it may have been held back while the batch waited:
+// then a batch not sent yet is a reset, and one being retried is given up,
+// to come back as one.
 func (h *hub) send(b *batch) error {
 	if !h.x.grantedEvent(h.ctx, h.id, b.event) {
 		return nil // taken back while the batch waited
+	}
+	if !h.x.stillTold(h.ctx, h.id, b) {
+		b.fold()
 	}
 	h.mu.Lock()
 	h.seq++
@@ -235,6 +248,9 @@ func (h *hub) send(b *batch) error {
 		req.Changes = b.changes
 	}
 	in := call.Call[eventRequest]{Hook: b.event, Data: req, Background: true}
+	in.Still = func(ctx context.Context) bool {
+		return h.x.grantedEvent(ctx, h.id, b.event) && h.x.stillTold(ctx, h.id, b)
+	}
 	_, err := Do[eventRequest, json.RawMessage](h.ctx, h.x, h.id, in, len(req.Changes))
 	if err != nil {
 		logger.Info("events: a batch dropped", "extension", h.id, "event", b.event, "seq", req.Seq, "err", err)

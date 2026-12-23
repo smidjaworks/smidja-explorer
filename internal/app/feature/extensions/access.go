@@ -12,9 +12,11 @@ import (
 // What an extension may be given and may write, asked each time it
 // matters (ADR 0072: a permission or a folder taken back takes effect at
 // once). A run reads its grant and its folders from the row again before
-// each call (allowed) and before each reply's writes (mayWrite); a press
-// asks whether its file may still be given (MayGive); an event leaves out
-// what the never-send rules hold back (HeldBack). Which files those are
+// each call (allowed) and before each reply's writes (mayWrite), which go
+// only to files that may be given then; a press asks whether its file may
+// still be given (MayGive), and so does each retry of a background call
+// (stillSendable); an event leaves out what the never-send rules hold back
+// (HeldBack), asked again when its batch is sent (stillTold). Which files those are
 // the assembly says, by the one scope every way out of the library uses.
 
 // MayGive answers which of files an extension of scope may be given now:
@@ -69,12 +71,12 @@ func (x *Extensions) allowed(r *commandRun) error {
 }
 
 // mayWrite has w go by its extension's row as it is after a call, and
-// gives those of files a reply may write to: inside the extension's
-// folders now. None when the extension is gone or off, or the files
-// cannot be read.
+// gives those of files a reply may write to: those the extension may be
+// given now, inside its folders and held back by nothing. None when the
+// extension is gone or off, or the files cannot be read.
 func (x *Extensions) mayWrite(ctx context.Context, w *replyWriter, files []c.FileID) map[c.FileID]bool {
 	none := map[c.FileID]bool{}
-	if len(files) == 0 || x.RefsIn == nil {
+	if len(files) == 0 || x.MayGive == nil {
 		return none
 	}
 	e, err := x.store.Extension(ctx, w.ext.ID)
@@ -83,12 +85,35 @@ func (x *Extensions) mayWrite(ctx context.Context, w *replyWriter, files []c.Fil
 		return none
 	}
 	w.goBy(e)
-	_, in, err := x.RefsIn(ctx, w.scope, files)
+	w.never = nil // the never-send tags too are read again
+	may, err := x.MayGive(ctx, w.scope, files)
 	if err != nil {
 		logger.Error("read the files of a reply's writes", "extension", e.ID, "err", err)
 		return none
 	}
-	return in
+	return may
+}
+
+// stillSendable says whether a retry may send file to the extension id
+// again: every permission of used granted still, and the file one it may
+// be given now. True when the extension may not be called: the retry then
+// refuses itself (ready).
+func (x *Extensions) stillSendable(ctx context.Context, id string, used extensions.Grant, file c.FileID) bool {
+	e, err := x.callable(ctx, id)
+	if err != nil {
+		return true
+	}
+	now := grantOf(e.Granted)
+	for _, p := range used {
+		if !extensions.Allowed(now, p) {
+			return false
+		}
+	}
+	ok, err := x.mayBeGiven(ctx, e, file)
+	if err != nil {
+		logger.Error("read whether a file may still be given", "extension", id, "err", err)
+	}
+	return err == nil && ok
 }
 
 // mayBeGiven says whether e may be given file now.

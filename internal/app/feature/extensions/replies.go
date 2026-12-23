@@ -3,6 +3,7 @@ package extensions
 import (
 	"cmp"
 	"context"
+	"maps"
 	"slices"
 
 	"reflib/internal/api"
@@ -17,9 +18,12 @@ import (
 // A command's replies (step 3.2; profiles/explorer.md §5.2, §5.4): each
 // call's tags and claims written as it answers, checked first: tags.add
 // for add, tags.remove for remove, sources.claim for claims, else refused
-// as denied; a ref the call did not give refused; a name the library
-// lacks refused, unless the manifest declares it, when it is made with its
-// kind on first use. All the run's writes are one step of undo named
+// as denied; a ref the call did not give, or gave only as held back,
+// refused, and one that may no longer be given (mayWrite); a name the
+// library lacks refused, unless the manifest declares it, when it is made
+// with its kind on first use; a tag never sent refused as one the library
+// lacks, as for the assistants. Only the files a tag changes are written
+// and counted; a write the store failed is refused as failed. All the run's writes are one step of undo named
 // after the extension and the command; the store's writes mark the
 // counts' areas (ADR 0051). The last call's toast, open and view are
 // kept. Never a file operation.
@@ -41,6 +45,7 @@ type replyWriter struct {
 	planned int    // how many files the step is about
 	step    c.StepID
 	names   map[string][]c.Tag // the library's tags by name and other name, read once
+	never   map[c.TagID]bool   // the tags never sent, read again for each reply
 	made    []string
 	added   int
 	removed int
@@ -68,7 +73,13 @@ func (x *Extensions) answer(r *commandRun, i int, a answered) {
 	if i == len(r.batches)-1 {
 		r.last = rep
 	}
-	given := conv.Map(a.given, func(f extensions.GivenFile) c.FileID { return c.FileID(f.Ref) })
+	var given []c.FileID
+	for _, f := range a.given {
+		r.named = append(r.named, c.FileID(f.Ref))
+		if !f.Held {
+			given = append(given, c.FileID(f.Ref))
+		}
+	}
 	r.gave = append(r.gave, given...)
 	if rep.Tags == nil && len(rep.Claims) == 0 {
 		return
@@ -90,7 +101,8 @@ func (x *Extensions) writeReply(ctx context.Context, w *replyWriter, given map[c
 	x.keepClaims(ctx, w, given, claims)
 }
 
-// writePairs writes the pairs of add (extensions.PermTagsAdd) or remove.
+// writePairs writes the pairs of add (extensions.PermTagsAdd) or remove;
+// the files of a write that failed are refused, not lost.
 func (x *Extensions) writePairs(ctx context.Context, w *replyWriter, given map[c.FileID]bool, pairs []extensions.TagPairs, perm string) {
 	if len(pairs) == 0 {
 		return
@@ -105,11 +117,22 @@ func (x *Extensions) writePairs(ctx context.Context, w *replyWriter, given map[c
 			continue
 		}
 		for _, name := range conv.Distinct(p.Names) {
-			if tag, ok := x.tagFor(ctx, w, name, perm == extensions.PermTagsAdd); ok {
-				x.put(ctx, w, files, tag, perm == extensions.PermTagsAdd)
+			if err := x.writeTag(ctx, w, files, name, perm == extensions.PermTagsAdd); err != nil {
+				logger.Error("write an extension's tag", "extension", w.ext.ID, "tag", name, "err", err)
+				w.refuseCount(api.RefusedFailed, len(files))
 			}
 		}
 	}
+}
+
+// writeTag puts the tag of name on files, or takes it off; an error is
+// the store's, a name refused is none.
+func (x *Extensions) writeTag(ctx context.Context, w *replyWriter, files []c.FileID, name string, add bool) error {
+	tag, ok, err := x.tagFor(ctx, w, name, add)
+	if err != nil || !ok {
+		return err
+	}
+	return x.put(ctx, w, files, tag, add)
 }
 
 // onlyGiven are the refs the call gave; the others are refused.
@@ -163,30 +186,52 @@ func (w *replyWriter) refuseName(why, name string) {
 }
 
 // tagFor is the one tag a name means; under add, a name the library lacks
-// that the manifest declares is made with its kind. Any other is refused.
-func (x *Extensions) tagFor(ctx context.Context, w *replyWriter, name string, add bool) (c.TagID, bool) {
+// that the manifest declares is made with its kind. Any other is refused,
+// false. A tag never sent is none the extension can name: its name is
+// refused as unknown, declared or not, and does not make another tag's
+// name ambiguous.
+func (x *Extensions) tagFor(ctx context.Context, w *replyWriter, name string, add bool) (c.TagID, bool, error) {
+	if err := x.readTags(ctx, w); err != nil {
+		return 0, false, err
+	}
+	key := tagkey.Alias(name)
+	known := w.names[key]
+	found := slices.DeleteFunc(slices.Clone(known), func(t c.Tag) bool { return w.never[t.ID] })
+	switch {
+	case len(found) == 1:
+		return found[0].ID, true, nil
+	case len(found) > 1:
+		w.refuseName(api.RefusedAmbiguous, name)
+		return 0, false, nil
+	}
+	declared, ok := declaredTag(w.m, key)
+	if !add || !ok || len(known) > 0 {
+		w.refuseName(api.RefusedUnknownTag, name)
+		return 0, false, nil
+	}
+	id, err := x.makeTag(ctx, w, declared)
+	return id, err == nil, err
+}
+
+// readTags reads the library's tags once for w, and the tags never sent
+// once for each reply.
+func (x *Extensions) readTags(ctx context.Context, w *replyWriter) error {
 	if w.names == nil {
 		names, err := x.tagNames(ctx)
 		if err != nil {
-			logger.Error("read the tags for an extension's reply", "extension", w.ext.ID, "err", err)
-			return 0, false
+			return err
 		}
 		w.names = names
 	}
-	key := tagkey.Alias(name)
-	switch found := w.names[key]; {
-	case len(found) == 1:
-		return found[0].ID, true
-	case len(found) > 1:
-		w.refuseName(api.RefusedAmbiguous, name)
-		return 0, false
+	if w.never == nil {
+		_, never, err := x.heldBack(ctx, nil)
+		if err != nil {
+			return err
+		}
+		w.never = map[c.TagID]bool{} // read, though none may be
+		maps.Copy(w.never, never)
 	}
-	declared, ok := declaredTag(w.m, key)
-	if !add || !ok {
-		w.refuseName(api.RefusedUnknownTag, name)
-		return 0, false
-	}
-	return x.makeTag(ctx, w, declared)
+	return nil
 }
 
 // declaredTag is the tag the manifest declares by key.
@@ -200,21 +245,20 @@ func declaredTag(m extensions.Manifest, key string) (extensions.DeclaredTag, boo
 
 // makeTag makes a declared tag in the run's step, so its undo takes it
 // away again.
-func (x *Extensions) makeTag(ctx context.Context, w *replyWriter, t extensions.DeclaredTag) (c.TagID, bool) {
-	step, ok := x.stepOf(ctx, w)
-	if !ok {
-		return 0, false
+func (x *Extensions) makeTag(ctx context.Context, w *replyWriter, t extensions.DeclaredTag) (c.TagID, error) {
+	step, err := x.stepOf(ctx, w)
+	if err != nil {
+		return 0, err
 	}
 	tag := c.Tag{Type: c.TagType(cmp.Or(t.Kind, string(c.TagGeneral))), Name: t.Name}
 	id, err := x.store.PutTag(ctx, step, tag)
 	if err != nil {
-		logger.Error("make an extension's declared tag", "extension", w.ext.ID, "tag", t.Name, "err", err)
-		return 0, false
+		return 0, err
 	}
 	tag.ID = id
 	w.names[tagkey.Alias(t.Name)] = []c.Tag{tag}
 	w.made = append(w.made, t.Name)
-	return id, true
+	return id, nil
 }
 
 // tagNames are the library's tags by name and other name, as a reply's
@@ -247,35 +291,41 @@ func (x *Extensions) tagNames(ctx context.Context) (map[string][]c.Tag, error) {
 }
 
 // stepOf is the run's one step of undo, made at its first write.
-func (x *Extensions) stepOf(ctx context.Context, w *replyWriter) (c.StepID, bool) {
+func (x *Extensions) stepOf(ctx context.Context, w *replyWriter) (c.StepID, error) {
 	if w.step != 0 {
-		return w.step, true
+		return w.step, nil
 	}
 	info := base.StepOf(stepAction, w.planned, "extension", english(w.m.Name), "command", w.label, "id", w.ext.ID)
 	step, err := x.store.NewStep(ctx, info)
 	if err != nil {
-		logger.Error("make the step of an extension's command", "extension", w.ext.ID, "err", err)
-		return 0, false
+		return 0, err
 	}
 	w.step = step
-	return step, true
+	return step, nil
 }
 
-// put puts a tag on files, confirmed, or takes it off, in the run's step.
-func (x *Extensions) put(ctx context.Context, w *replyWriter, files []c.FileID, tag c.TagID, add bool) {
-	step, ok := x.stepOf(ctx, w)
-	if !ok {
-		return
+// put puts a tag on those of files without it, confirmed, or takes it off
+// those with it, in the run's step; none left, nothing is written.
+func (x *Extensions) put(ctx context.Context, w *replyWriter, files []c.FileID, tag c.TagID, add bool) error {
+	has, err := x.store.TagsOf(ctx, files)
+	if err != nil {
+		return err
 	}
-	var err error
+	files = slices.DeleteFunc(slices.Clone(files), func(f c.FileID) bool { return slices.Contains(has[f], tag) == add })
+	if len(files) == 0 {
+		return nil
+	}
+	step, err := x.stepOf(ctx, w)
+	if err != nil {
+		return err
+	}
 	if add {
 		err = x.store.SetState(ctx, step, files, tag, c.TagConfirmed)
 	} else {
 		err = x.store.TakeOff(ctx, step, files, tag)
 	}
 	if err != nil {
-		logger.Error("write an extension's tags", "extension", w.ext.ID, "tag", tag, "err", err)
-		return
+		return err
 	}
 	for _, f := range files {
 		w.files[f] = true
@@ -285,6 +335,7 @@ func (x *Extensions) put(ctx context.Context, w *replyWriter, files []c.FileID, 
 	} else {
 		w.removed += len(files)
 	}
+	return nil
 }
 
 // keepClaims keeps a reply's claims as the extension's results
@@ -305,6 +356,7 @@ func (x *Extensions) keepClaims(ctx context.Context, w *replyWriter, given map[c
 		n, err := x.keepResult(ctx, w, c.FileID(rc.Ref), extensions.SourceFindReply{Claims: rc.Claims})
 		if err != nil {
 			logger.Error("keep an extension's claims", "extension", w.ext.ID, "file", rc.Ref, "err", err)
+			w.refuseCount(api.RefusedFailed, 1)
 			continue
 		}
 		if n > 0 {

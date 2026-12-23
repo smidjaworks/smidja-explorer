@@ -303,7 +303,8 @@ func writeArgs(op canvas.Op, args json.RawMessage) (extensions.ActionReply, erro
 // the place was given (a write naming any other is not found, and nothing
 // is written), inside the extension's folders now, one step of undo named
 // after the extension and the operation. The value says how many files it
-// wrote to; what it refused is in the reply.
+// changed, none for a tag they had already; what it refused is in the
+// reply.
 func (x *Extensions) bridgeWrite(ctx context.Context, d *dialog, e c.Extension, id string, op canvas.Op, args json.RawMessage, out *api.ExtensionBridgeReply) (int, error) {
 	rep, err := writeArgs(op, args)
 	if err != nil {
@@ -321,6 +322,9 @@ func (x *Extensions) bridgeWrite(ctx context.Context, d *dialog, e c.Extension, 
 	if n == 0 && len(out.Refused) > 0 && out.Refused[0].Permission != "" {
 		out.Permission = out.Refused[0].Permission
 		return 0, &BridgeFailure{canvas.CodeDenied, "the write was refused: " + out.Refused[0].Why}
+	}
+	if n == 0 && slices.ContainsFunc(out.Refused, func(f api.ExtensionRefusal) bool { return f.Why == api.RefusedFailed }) {
+		return 0, &BridgeFailure{canvas.CodeFailed, "the library could not make the write"}
 	}
 	out.Value, err = json.Marshal(map[string]int{"files": n})
 	return n, err

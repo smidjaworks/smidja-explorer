@@ -69,7 +69,6 @@ Metadata and place: EXIF, XMP and IPTC; where a photo was taken is a permission 
 Description and note: The description the local model wrote, and your note.
 Thumbnail and preview: A picture of at most 512 pixels, or 2,048 for a preview.
 Full path: Where the file is on the disk, so the extension reads the file itself. Unticked.
-The original: The file's own bytes, one file a call. Unticked, with a warning.
 Add and remove tags: Tags the library already has, as one step you can undo.
 Commands and panels: Its entries in the menus and the places its panels show.
 ```

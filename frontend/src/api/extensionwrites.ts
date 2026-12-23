@@ -14,7 +14,7 @@ export interface ExtensionWritten {
   step: number;
 }
 
-/** A write of a reply the app refused, and why: a permission not granted, names the library lacks, files the call did not give. */
+/** A write of a reply the app refused, and why: a permission not granted, names the library lacks, files the call did not give; or one it could not save. */
 export interface ExtensionRefusal {
   why: string;
   permission: string;

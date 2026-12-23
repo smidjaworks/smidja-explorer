@@ -5,11 +5,14 @@ import (
 	"context"
 	"image"
 	"image/jpeg"
+	"slices"
+	"strings"
 
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp" // the thumbnails
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/extensions"
 	"reflib/internal/metadata"
 
@@ -50,21 +53,30 @@ func (g *giving) metadataOf(ctx context.Context, out *extensions.GivenFile, f c.
 	if err != nil {
 		return
 	}
+	out.Location = givenLocation(m.Place)
 	for _, p := range m.Parts {
 		part := extensions.MetadataPart{Part: p.Code}
 		for _, field := range p.Fields {
-			if field.Code == metadata.Location {
-				out.Location = &extensions.Location{Lat: field.Lat, Lon: field.Lon}
-				continue
-			}
-			if value := metadataValue(field); value != "" {
-				part.Fields = append(part.Fields, extensions.MetadataField{Label: field.Name, Value: value})
+			if value := metadataValue(field); value != "" && field.Code != metadata.Location {
+				part.Fields = append(part.Fields, extensions.MetadataField{Label: cutGiven(field.Name, givenName), Value: cutGiven(value, givenText)})
 			}
 		}
-		if len(part.Fields) > 0 {
+		if part.Fields = conv.First(part.Fields, givenFields); len(part.Fields) > 0 {
 			out.Metadata = append(out.Metadata, part)
 		}
 	}
+	out.Metadata = conv.First(out.Metadata, givenParts)
+}
+
+// givenLocation is where a picture was taken: its position, with the
+// names of the place its file writes. nil without a position, which the
+// schema wants: a name alone is not given.
+func givenLocation(p api.MetadataPlace) *extensions.Location {
+	if !p.HasPosition {
+		return nil
+	}
+	names := slices.DeleteFunc([]string{p.Sublocation, p.City, p.State, p.Country}, func(n string) bool { return n == "" })
+	return &extensions.Location{Lat: p.Lat, Lon: p.Lon, Place: cutGiven(strings.Join(names, ", "), givenPlace)}
 }
 
 // metadataValue is a field's value as text: as written, else its date.

@@ -197,12 +197,12 @@ func TestAFailedCallIsInSent(t *testing.T) {
 func TestSentIsWhenTheRequestWentOut(t *testing.T) {
 	t.Parallel()
 	cases := map[error]bool{
-		nil:                                    true,
-		&call.Failure{Kind: call.KindError}:    true,
-		&call.Failure{Kind: call.KindTimedOut}: true,
-		&call.Failure{Kind: call.KindRefused}:  false,
-		&call.Failure{Kind: call.KindRequest}:  false,
-		errOff("x"):                            false,
+		nil: true,
+		&call.Failure{Kind: call.KindError, Went: true}:   true,
+		&call.Failure{Kind: call.KindRefused, Went: true}: true, // an attempt before went out
+		&call.Failure{Kind: call.KindRefused}:             false,
+		&call.Failure{Kind: call.KindRequestTooLarge}:     false,
+		errOff("x"): false,
 	}
 	for err, want := range cases {
 		if sent(err) != want {

@@ -38,8 +38,8 @@
 //     core/protocol.md §4: another id refused, a new version kept, a hook
 //     point gone dropped, more permissions asked not granted, a changed
 //     manifest file off until agreed.
-//   - health.go: a call made and logged (Do), a dropped call told apart
-//     from its tool's exit, the failures counted and the switch-off after
+//   - health.go: a call made in the app's language and logged (Do), a
+//     dropped call told apart from its tool's exit, the failures counted and the switch-off after
 //     three within a minute.
 //   - underway.go: the hook calls under way by their IDs, and CallOf, the
 //     extension whose call smidja names with SMIDJA_CALL (step 2.4).
@@ -68,15 +68,16 @@
 //     menus' feed), and the checks before a run.
 //   - commandrun.go: RunCommand and CancelCommand: the files given (Give,
 //     FolderFiles, handed in by the assembly), a folder in batches of the
-//     command's max, one line of the Queue with the tool's progress, the
+//     command's max, smaller when a request would be too large, one line of the Queue with the tool's progress, the
 //     event extensions.ran (a last call's view kept for its dialog).
 //   - replies.go: replyWriter, what the replies of a command's run or an
 //     action's press write (step 3.2): their tags, in one step of undo, a
 //     declared tag made on first use, each write checked against the
-//     grant; claims as results of the hook point that answered.
+//     grant and the never-send rules, only the files a tag changes
+//     written, a write that failed told; claims as results of the hook point that answered.
 //   - access.go: what an extension may be given and may write now: a run's
 //     grant and folders read again before each call and each reply's
-//     writes, MayGive and HeldBack, handed in by the assembly.
+//     writes, a file asked about again before each retry, MayGive and HeldBack, handed in by the assembly.
 //   - dialogs.go: a command's dialog (step 4.6): the last reply's view
 //     checked (internal/extensions/blocks) and kept, at most one a command
 //     and maxDialogs in all (places shown counted), each at most
@@ -167,14 +168,16 @@
 //     path (c.LibraryPath), its path on disk deciding the scope only;
 //     FromCLI marks smidja's commands.
 //   - eventheld.go: what the events leave out: files the never-send rules
-//     hold back and the tags they name.
+//     hold back and the tags they name, judged as a change is told and
+//     again as its batch is sent.
 //   - eventhub.go: one extension's batches, sent through Do at most every
 //     2 s (longer after failures in a row, up to a minute), one at a time
 //     with seq, folded into resets past 2,000 or after a batch dropped,
 //     held by the pause, dropped when a call is refused before it is sent
 //     and at a quit.
 //   - eventlib.go, eventtags.go: Watched, the library as the events see
-//     it: the writes of the files and the tags told after they commit.
+//     it: the writes of the files, the tags and the library's own bounds
+//     told after they commit.
 //   - service.go: ExtensionService and the DTOs.
 //   - previewview.go: Formats, what an extension draws as its page and its
 //     review show it (board 249).

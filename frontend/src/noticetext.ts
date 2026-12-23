@@ -367,12 +367,13 @@ function writtenSentence(r: Replied, extension: string): Sentence | null {
   return null;
 }
 
-/** What was refused, the first refusal named; null for none. */
+/** What was refused, one refusal named: a write that failed before all, else the first; null for none. */
 function refusedSentence(r: Replied, extension: string): Sentence | null {
-  const first = r.refused[0];
+  const first = r.refused.find((x) => x.why === "failed") ?? r.refused[0];
   if (!first) return null;
   if (first.why === "denied")
     return say("ext.ran.denied", { extension, permission: { write: "permission", name: first.permission } });
+  if (first.why === "failed") return say("ext.ran.failedWrites", { count: first.count });
   if (first.why === "not_given") return say("ext.ran.notGiven", { count: first.count });
   return say("ext.ran.unknownNames", { count: first.names.length });
 }
