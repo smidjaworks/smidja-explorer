@@ -18,6 +18,7 @@ import (
 	"reflib/internal/platform"
 	"reflib/internal/sources"
 	"reflib/internal/sqlitedb/dbtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -133,6 +134,7 @@ func synthLibrary(t *testing.T, k *rig, root string, files []synthFile) map[stri
 // Done when (ADR 0043): files with recorded origins and known names come
 // out as the right sites and posts, and fall into the expected batches.
 func TestSourcesDoneWhen(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
@@ -228,6 +230,7 @@ func checkBatches(t *testing.T, svc *SourceService, ids map[string]c.FileID, wan
 
 // New files are grouped around their time; a labelled batch takes none.
 func TestSourcesGroupNewFilesAroundThem(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
@@ -364,6 +367,7 @@ func TestSourcesReadLibraryFoldersOnly(t *testing.T) {
 // The panel says what named each file's site, and a pass that read files
 // sends sources.changed, as does a label.
 func TestSourcesSayWhatFoundTheSite(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
@@ -403,6 +407,7 @@ func TestSourcesSayWhatFoundTheSite(t *testing.T) {
 // that answered, marked older when another is installed now; one removed
 // with what it found kept still shows.
 func TestFileSourceSaysWhichExtensionFoundIt(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
@@ -444,6 +449,7 @@ func TestFileSourceSaysWhichExtensionFoundIt(t *testing.T) {
 // the panel, as the sites and batches leave it out; back in, it shows
 // them again.
 func TestFileSourceOfAFolderOutsideTheLibrary(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()
@@ -478,6 +484,7 @@ func TestFileSourceOfAFolderOutsideTheLibrary(t *testing.T) {
 // padded with NULs, a JSON sidecar with "\u0000", a UTF-16 text sidecar.
 // Folder names with characters SQL quotes are read as any other.
 func TestSourcesReadTextWithNulCharacters(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	ctx := tctx
 	root := filepath.Join(t.TempDir(), "not library", "lib! 'one' [x]")
@@ -559,6 +566,7 @@ func (l failingSaves) SaveSourceRead(ctx context.Context, r c.SourceRead) error 
 // A file whose read cannot be saved fails alone: the pass reads the
 // others and goes on to group them.
 func TestSourcesOneFailedFileDoesNotStopThePass(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	root := filepath.Join(t.TempDir(), "lib")
 	files := synthFiles()

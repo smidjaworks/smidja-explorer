@@ -353,6 +353,9 @@ func testRemoveEmptyDirRefusesAFullFolder(t *testing.T, s Subject) {
 	mkdir(t, s, empty)
 	put(t, s, filepath.Join(full, "a.txt"), "a")
 	wantErr(t, "a full folder", s.Files.RemoveEmptyDir(ctx, full), c.ErrNotEmpty)
+	if got := read(t, s, filepath.Join(full, "a.txt")); got != "a" {
+		t.Errorf("the file in the full folder: %q", got)
+	}
 	if err := s.Files.RemoveEmptyDir(ctx, empty); err != nil {
 		t.Errorf("an empty folder: %v", err)
 	}

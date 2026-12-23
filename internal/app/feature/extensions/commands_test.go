@@ -12,6 +12,7 @@ import (
 	"reflib/internal/app/job"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/exttest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -163,6 +164,7 @@ func TestAFolderGoesInBatches(t *testing.T) {
 
 // The tool's streamed progress is on the run's line while it runs.
 func TestACommandsProgressIsOnItsLine(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r, f, id := commandRig(t)
 	f.Script(extensions.HookFilesCommand, exttest.Script{

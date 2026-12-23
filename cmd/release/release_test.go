@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"reflib/internal/testkit"
 	"reflib/internal/update"
 )
 
@@ -105,6 +106,7 @@ func keyed(t *testing.T) (root string, s settings) {
 }
 
 func TestAPackedReleasePassesTheAppsOwnCheck(t *testing.T) {
+	testkit.Windows(t)
 	root, s := keyed(t)
 	key, err := readKey(s)
 	must(t, err)
@@ -123,6 +125,7 @@ func TestAPackedReleasePassesTheAppsOwnCheck(t *testing.T) {
 }
 
 func TestAnotherKeyIsRefused(t *testing.T) {
+	testkit.Windows(t)
 	_, s := keyed(t)
 	pub, _, err := ed25519.GenerateKey(nil)
 	must(t, err)

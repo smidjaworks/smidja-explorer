@@ -1,7 +1,6 @@
 package windows
 
 import (
-	"net/url"
 	"strings"
 	"testing"
 )
@@ -19,21 +18,5 @@ func TestTheCardAndItsDriverAreRead(t *testing.T) {
 	}
 	if !strings.Contains(info.Driver, ".") || info.Name == "" || info.ComputeMajor < 3 {
 		t.Errorf("read %+v", info)
-	}
-}
-
-// The system's proxy for an address: none, or a proxy address.
-func TestTheSystemsProxyIsAsked(t *testing.T) {
-	target, err := url.Parse("https://huggingface.co/")
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := New().Proxy(target)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("the proxy: %v", got)
-	if got != nil && got.Host == "" {
-		t.Errorf("a proxy without a host: %v", got)
 	}
 }

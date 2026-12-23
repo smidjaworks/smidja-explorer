@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/testkit"
 )
 
 func TestWithinIsTheRootOrBelowIt(t *testing.T) {
@@ -173,6 +174,7 @@ func TestSamePathComparesAsWritten(t *testing.T) {
 }
 
 func TestADrivesRootKeepsItsSeparator(t *testing.T) {
+	testkit.Windows(t)
 	root := filepath.VolumeName(t.TempDir())
 	if root == "" {
 		t.Skip("no volume names here")

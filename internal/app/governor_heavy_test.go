@@ -8,6 +8,7 @@ import (
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 )
 
 // The rules of ADR 0047 §12 on the fake platform and a fake clock: each
@@ -253,6 +254,7 @@ func TestACardThatCannotBeReadHoldsNothing(t *testing.T) {
 }
 
 func TestTheRulesAreStoredMadeSoundAndLoaded(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	ctx := tctx
 	core := newBareCore(t)

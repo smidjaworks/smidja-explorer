@@ -9,6 +9,7 @@ import (
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/library/memlib"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -104,6 +105,7 @@ func TestTheCardsReadingAndItsSwitch(t *testing.T) {
 }
 
 func TestRunningProgramsAreEachOnceSorted(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	gt := newGovTest(t)
 	s := jobsOn(gt)

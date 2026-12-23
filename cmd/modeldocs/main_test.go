@@ -8,12 +8,14 @@ import (
 	"testing"
 
 	"reflib/internal/models"
+	"reflib/internal/testkit"
 )
 
 // docs/models.md is what the command writes from the catalogue built
 // into the app. When this fails, run `wails3 task models:docs` and commit
 // docs/models.md.
 func TestTheModelsPageIsInStepWithTheCatalogue(t *testing.T) {
+	testkit.Windows(t)
 	root := filepath.Join("..", "..")
 	want, err := build(root)
 	if err != nil {

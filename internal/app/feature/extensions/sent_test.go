@@ -9,6 +9,7 @@ import (
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
 	"reflib/internal/extensions/exttest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -49,6 +50,7 @@ func heavy(r *rig) {
 // A folder's batch too large for one request goes in smaller ones, each
 // file once; the count the calls say grows with them.
 func TestAFolderTooLargeForACallGoesInSmallerOnes(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r, f, id := commandRig(t)
 	heavy(r)
@@ -72,6 +74,7 @@ func TestAFolderTooLargeForACallGoesInSmallerOnes(t *testing.T) {
 // A selection too large for one request is refused as that: nothing sent,
 // nothing in Sent or the call log, and nothing against the extension.
 func TestASelectionTooLargeIsTheAppsFailure(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r, f, id := commandRig(t)
 	heavy(r)

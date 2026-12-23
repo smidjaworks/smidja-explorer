@@ -15,6 +15,7 @@ import (
 	"reflib/internal/capabilities"
 	"reflib/internal/instance"
 	"reflib/internal/shape"
+	"reflib/internal/testkit"
 )
 
 // fakeCommands is an app that answers one command with reply and hands
@@ -104,6 +105,7 @@ func TestFindKeepsALeftOutTermAsAWord(t *testing.T) {
 }
 
 func TestTagAddReadsFilesFromStandardInput(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	stdin := "C:\\Refs\\a.png\tcat\n\nC:\\Refs\\b.png\n"
 	code, out, errs, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 2, Tags: []string{"cat"}, Changed: 2}}, stdin, "tag", "add", "cat", "-")

@@ -393,6 +393,7 @@ func takenPort(t *testing.T) int {
 // Another program that answers on the port is never taken for the
 // server: the test above once failed so, the port gone to another test's.
 func TestAnotherProgramsAnswerIsNotTheLlamaServers(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	s, _ := llama(t, modeltest.LlamaDies)
 	onPorts(s, takenPort(t), takenPort(t))
@@ -404,6 +405,7 @@ func TestAnotherProgramsAnswerIsNotTheLlamaServers(t *testing.T) {
 // A server that could not take its port is started again on another, and
 // that one is the one said to be ready.
 func TestALlamaServerWhosePortWasTakenGetsAnother(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	s, _ := llama(t, modeltest.LlamaServe)
 	taken := takenPort(t)
@@ -693,6 +695,7 @@ func TestTheLlamaServerIsBoundToTheApp(t *testing.T) {
 // does not know, and a runtime with other roles are refused, so Download
 // never reads a role that is not there (review MW-1).
 func TestAnEntrysRolesAreValidated(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	cat, err := models.BuiltIn()
 	if err != nil {

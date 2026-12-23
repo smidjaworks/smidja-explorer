@@ -8,6 +8,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -34,6 +35,7 @@ func (r *exportRig) marked(t *testing.T) string {
 // library folder, elsewhere at their path, also one not on this computer.
 // The import's undo takes the marks back.
 func TestMarkedFoldersSurviveTheExport(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	base := t.TempDir()
 	rootA, rootB := filepath.Join(base, "a", "Refs"), filepath.Join(base, "b", "Refs 2")

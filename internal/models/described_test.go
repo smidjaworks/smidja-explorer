@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"reflib/internal/testkit"
 )
 
 // Every entry says what it is, where its card and its licences' pages
@@ -73,6 +75,7 @@ func TestAFetchedCatalogueOfTheOldFormatIsNotRead(t *testing.T) {
 }
 
 func TestPlaceIsWhereTheDownloadFindsAFile(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	cat := mustBuiltIn(t)
 	so, _ := cat.Entry("siglip2-so400m-16-384-v1")

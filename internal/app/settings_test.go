@@ -10,6 +10,7 @@ import (
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/platform"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 )
 
 func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
@@ -33,6 +34,7 @@ func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
 }
 
 func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
@@ -190,6 +192,7 @@ func TestSwitchesStoredBeforeTheCardsKeepItOn(t *testing.T) {
 }
 
 func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	core := newBareCore(t)
 	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)

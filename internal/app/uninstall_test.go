@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"reflib/internal/app/feature/exchanges"
+	"reflib/internal/testkit"
 
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/thumbwork"
@@ -29,6 +30,7 @@ import (
 // name the app writes there must be one it knows, or ticking "Also remove
 // the library" would leave it behind.
 func TestUninstallKnowsTheDataFolder(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	dir := t.TempDir()
 	names := appDataNames(filepath.Join(dir, sqlitelib.FileName))

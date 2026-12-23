@@ -115,7 +115,8 @@ On first start, add a library folder and the app indexes it in the background. T
 
 ```powershell
 wails3 dev                   # the app with hot reload of the UI
-wails3 task test             # go vet, go test, the worker's tests, the UI's unit tests
+wails3 task test             # go vet, the Go tests (in Docker), the worker's tests, the UI's unit tests
+wails3 task test:host        # the same without Docker
 wails3 task lint             # golangci-lint, the UI type check and ESLint
 wails3 task fmt              # gofumpt, goimports, prettier
 wails3 task portable         # a portable folder and its zip, with the licences

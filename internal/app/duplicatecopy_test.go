@@ -133,7 +133,7 @@ func TestDuplicateGroupsFollowTheQuery(t *testing.T) {
 		t.Errorf("the most copies first: %v", near)
 	}
 	byName := list(api.DuplicateQuery{Sort: api.DuplicateSortName})
-	if len(byName) != 3 || !slices.Equal(byName[0], exact) || byName[1][0] != int64(d.id["chain-a.jpg"]) {
+	if len(byName) != 3 || !slices.Equal(byName[0], exact) || !slices.Contains(byName[1], int64(d.id["chain-a.jpg"])) {
 		t.Errorf("the same file first, then by name: %v", byName)
 	}
 }

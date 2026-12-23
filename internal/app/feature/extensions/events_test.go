@@ -16,6 +16,7 @@ import (
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/exttest"
 	"reflib/internal/library/memlib"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -68,6 +69,7 @@ func waitEvents(t *testing.T, f *exttest.Fake, n int) []eventRequest {
 // A tag made and confirmed on files is sent as vocabulary.changed, then
 // tags.changed, in order with seq 1 and 2, by the owner, with the names.
 func TestEventsAreBatchedInOrderWithSeq(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newRig(t)
 	f, _, w := r.listened(t, 20*time.Millisecond)
@@ -124,6 +126,7 @@ func TestAFileEventNamesTheLibraryPath(t *testing.T) {
 // A new file in a library folder is sent as files.added with its library
 // path, read from the library's folders.
 func TestANewFileIsSentByItsLibraryPath(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newRig(t)
 	f, _, _ := r.listened(t, 20*time.Millisecond)
@@ -144,6 +147,7 @@ func TestANewFileIsSentByItsLibraryPath(t *testing.T) {
 // batch of its event is a reset. The fake fails every call, so the first
 // reset it is sent comes after the dropped batch whatever the timing.
 func TestADroppedBatchMakesTheNextAReset(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newRig(t)
 	f, _, _ := r.listened(t, 20*time.Millisecond)
@@ -165,6 +169,7 @@ func TestADroppedBatchMakesTheNextAReset(t *testing.T) {
 // The loop guard: a change made by the extension's own writes (its reply,
 // or smidja during its call) is not sent back to it; the owner's is.
 func TestTheLoopGuardLeavesOutItsOwnWrites(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newRig(t)
 	f, id, _ := r.listened(t, 20*time.Millisecond)
@@ -183,6 +188,7 @@ func TestTheLoopGuardLeavesOutItsOwnWrites(t *testing.T) {
 // The scope: a file outside it is never named; a move out of it is a
 // removal, one into it an addition.
 func TestTheScopeDecidesWhatIsNamed(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	see := sight{dirs: []string{`C:\lib`}}
 	cases := []struct {
@@ -222,6 +228,7 @@ func TestTooManyChangesFoldIntoAReset(t *testing.T) {
 // the tag it makes) are not sent back to the extension, the owner's later
 // write is.
 func TestACommandsOwnWritesAreNotSentBack(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r, f, id, files := replyRig(t)
 	must(t, r.x.Grant(tctx, id, []string{extensions.PermCommand, extensions.PermSources, "tags.add", extensions.PermEventsTags}))

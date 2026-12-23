@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"reflib/internal/models"
+	"reflib/internal/testkit"
 )
 
 // put writes files below dir, made with their folders.
@@ -64,6 +65,7 @@ var notOurs = []string{
 }
 
 func TestDataFilesTakesOnlyTheAppsByName(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	dir := t.TempDir()
 	put(t, dir, ownData...)
@@ -80,6 +82,7 @@ func TestDataFilesTakesOnlyTheAppsByName(t *testing.T) {
 }
 
 func TestRemoveKeepsWhatIsNotOurs(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	dir := t.TempDir()
 	put(t, dir, ownData...)
@@ -104,6 +107,7 @@ func TestRemoveKeepsWhatIsNotOurs(t *testing.T) {
 }
 
 func TestRemoveTakesTheFolderLeftEmpty(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "reflib")
 	put(t, dir, ownData...)

@@ -12,6 +12,7 @@ import (
 	"reflib/internal/app/apptest"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
+	"reflib/internal/testkit"
 )
 
 // Files got by hand (board 87): found by size when the screen is read,
@@ -34,6 +35,7 @@ func dtoOf(t *testing.T, m *Manager, id string) api.Model {
 }
 
 func TestTheScreenSaysWhatEachEntryIsAndWhereItsFilesGo(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	m, _, _ := newTestManager(t)
 	st, err := m.State(context.Background())

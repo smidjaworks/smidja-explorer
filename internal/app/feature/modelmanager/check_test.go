@@ -162,6 +162,7 @@ func tagRef(a *answering, id, ref string) {
 }
 
 func TestAModelGivingTheKnownAnswersIsReady(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	for _, tc := range []struct{ id, ref string }{
 		{"pixai-tagger-v0.9", "pixai_tagger_v0_9"},
@@ -185,6 +186,7 @@ func TestAModelGivingTheKnownAnswersIsReady(t *testing.T) {
 }
 
 func TestAModelGivingOtherAnswersFailsItsCheck(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	for _, off := range []func(*answering){func(a *answering) { a.drop = true }, func(a *answering) { a.extra = true }} {
 		a := newAnswering(t)
@@ -206,6 +208,7 @@ func TestAModelGivingOtherAnswersFailsItsCheck(t *testing.T) {
 }
 
 func TestACheckWaitsForTheWorkerAndThePack(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	a := newAnswering(t)
 	d, e := checkTest(t, "joytag-v1", a)
@@ -229,6 +232,7 @@ func TestACheckWaitsForTheWorkerAndThePack(t *testing.T) {
 // A check that waits for the card's memory runs again by itself once the
 // memory is free, without a restart of the app.
 func TestACheckWaitingForTheCardRunsAgainByItself(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	a := newAnswering(t)
 	tagRef(a, "joytag-v1", "joytag")

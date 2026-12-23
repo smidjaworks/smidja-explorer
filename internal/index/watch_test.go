@@ -46,6 +46,7 @@ func next(t *testing.T, got chan Refresh) Refresh {
 
 // The watches over the fake platform run on the clock of a bubble\n(testing/synctest): the settle times take no wall time.
 func TestWatchGathersChangesIntoOneBatch(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		root := filepath.FromSlash("/lib")
@@ -120,6 +121,7 @@ func TestStartWatchWhereThereIsNone(t *testing.T) {
 }
 
 func TestRefreshListsWhatChanged(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	ctx := bg
 	root := t.TempDir()

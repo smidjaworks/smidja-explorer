@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"reflib/internal/testkit"
 )
 
 func TestTheLogStartsANewFileAtItsLimitAndKeepsOneOld(t *testing.T) {
@@ -84,6 +86,7 @@ func size(t *testing.T, path string) int64 {
 
 // A tool's output starts again, empty, when it would pass its limit.
 func TestAToolsLogIsCapped(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	dir := t.TempDir()
 	l, err := OpenToolLog(dir, "dead-links")

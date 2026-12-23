@@ -21,14 +21,21 @@ import (
 
 var ctx = context.Background()
 
-// Run runs every test, each on a new file. tables are the tables the schema
-// creates; the down scripts must leave none of them.
+// Run runs every test, each on a new file and side by side. tables are the
+// tables the schema creates; the down scripts must leave none of them.
 func Run(t *testing.T, schema sqlitedb.Schema, tables ...string) {
-	t.Run("MigrationsGoUpAndDown", func(t *testing.T) { testUpAndDown(t, schema, tables) })
-	t.Run("AFileFromANewerAppIsRefused", func(t *testing.T) { testNewerIsRefused(t, schema) })
-	t.Run("TheStateOfAFileIsReadWithoutChangingIt", func(t *testing.T) { testState(t, schema) })
-	t.Run("AFileFromBeforeTheBaselineIsAdopted", func(t *testing.T) { testAdopted(t, schema) })
-	t.Run("AFileOlderThanTheBaselineIsRefused", func(t *testing.T) { testTooOld(t, schema) })
+	for name, test := range map[string]func(*testing.T){
+		"MigrationsGoUpAndDown":                  func(t *testing.T) { testUpAndDown(t, schema, tables) },
+		"AFileFromANewerAppIsRefused":            func(t *testing.T) { testNewerIsRefused(t, schema) },
+		"TheStateOfAFileIsReadWithoutChangingIt": func(t *testing.T) { testState(t, schema) },
+		"AFileFromBeforeTheBaselineIsAdopted":    func(t *testing.T) { testAdopted(t, schema) },
+		"AFileOlderThanTheBaselineIsRefused":     func(t *testing.T) { testTooOld(t, schema) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			test(t)
+		})
+	}
 }
 
 func connect(t *testing.T) (*bun.DB, string) {

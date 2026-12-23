@@ -12,6 +12,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
+	"reflib/internal/testkit"
 	"reflib/internal/vectors"
 )
 
@@ -132,6 +133,7 @@ func faceCheckOf(t *testing.T, id string, off func(*faceAnswering)) c.InstalledM
 }
 
 func TestAFaceModelGivingTheKnownAnswersIsReady(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	for _, id := range []string{"yunet-2023mar", "sface-2021dec", "auraface-v1"} {
 		if row := faceCheckOf(t, id, nil); row.State != c.ModelReady || row.StateDetail != "" {
@@ -141,6 +143,7 @@ func TestAFaceModelGivingTheKnownAnswersIsReady(t *testing.T) {
 }
 
 func TestAFaceModelGivingOtherAnswersFailsItsCheck(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	for _, tc := range []struct {
 		id, detail string

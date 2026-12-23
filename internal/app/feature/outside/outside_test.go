@@ -17,6 +17,7 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/models/modeltest"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -203,6 +204,7 @@ func TestADroppedImageFindsTheMostAlikeFirst(t *testing.T) {
 }
 
 func TestADroppedLibraryFileIsSearchedByItsStoredVector(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newOutsideRig(t)
 	d := r.drop(t, filepath.Join(r.lib, "C.PNG"), filepath.Join(r.out, "x.png"))

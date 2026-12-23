@@ -3,9 +3,12 @@ package main
 import (
 	"strings"
 	"testing"
+
+	"reflib/internal/testkit"
 )
 
 func TestNSISFilesPutsAndTakesTheSameNames(t *testing.T) {
+	testkit.Windows(t)
 	got := nsisFiles(`C:\b\smidja-explorer`, []string{"smidja.exe", `licenses\app-Wails.txt`, "smidja-explorer.exe"})
 	for _, want := range []string{
 		`    SetOutPath "$INSTDIR"` + "\n" + `    File "/oname=smidja-explorer.exe" "C:\b\smidja-explorer\smidja-explorer.exe"` + "\n" +

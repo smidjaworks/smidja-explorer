@@ -144,6 +144,9 @@ func TestPrecisionAndRecallOnGeneratedData(t *testing.T) {
 	for ti, tag := range tags {
 		t.Run(tag.name, func(t *testing.T) {
 			t.Parallel()
+			if testing.Short() && !tag.tight {
+				t.Skip("skipped with -short: its numbers are reported, not held to a value")
+			}
 			w := newWorld(t, uint64(100+ti), tag.spread, tag.twinCos)
 			report := "\nrule           | precision | recall\n"
 			for _, tr := range trials {

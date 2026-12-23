@@ -120,6 +120,7 @@ func TestASourceFileIsRenamedWithItsPictureAndBack(t *testing.T) {
 // A rename keeps the source file's ending as the folder spells it, and a
 // rename of the letters' case alone takes the source file along.
 func TestARenameKeepsTheSourceFilesEnding(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newSourceRig(t, false, map[string]string{"sea.jpg": "sea", "sea.jpg.JSON": "{}"})
 	_, err := r.ops.Rename(r.id(t, "sea.jpg"), "Sea.jpg")

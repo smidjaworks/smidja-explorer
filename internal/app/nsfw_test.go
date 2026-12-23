@@ -12,6 +12,7 @@ import (
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/undo"
 	"reflib/internal/conv"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -75,6 +76,7 @@ func TestFilesAreMarkedAndTheMarkTakenOff(t *testing.T) {
 }
 
 func TestAFolderIsMarkedWithEverythingInIt(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newLeakRig(t, false)
 	svc := NewNsfwService(r.core)

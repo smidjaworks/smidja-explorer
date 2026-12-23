@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"reflib/internal/exchange/facts"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -33,6 +34,7 @@ var knightFacts = facts.File{
 // The sidecar is a view of the facts: the golden file's bytes, confirmed
 // tags only, in the order of their names (ADR 0066).
 func TestTheSidecarIsAViewOfTheFacts(t *testing.T) {
+	testkit.Windows(t)
 	head := Head{Format: FormatSidecar, Version: SidecarVersion, App: "0.4.0", WrittenAt: writtenAt}
 	got, err := MarshalMeta(SidecarOf(head, knightFacts))
 	if err != nil {

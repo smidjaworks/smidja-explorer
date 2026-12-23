@@ -8,6 +8,7 @@ import (
 
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -55,6 +56,7 @@ func excludedTree(t *testing.T) (root string, lib *memlib.Library, s *Scanner) {
 }
 
 func TestScanTreeSkipsWhatIsExcluded(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	ctx := bg
 	root, lib, s := excludedTree(t)
