@@ -4,7 +4,8 @@
 // part and checks it by size and SHA-256; FetchFile, lent to the app's own
 // update; HashFile and HashReader, the one SHA-256 of a file the model
 // manager, the downloader and the update check with; and the client of the
-// internet.
+// internet and the watch of a body that stalls, both also the extension
+// market's (internal/extensions/market/reach).
 //
 // It imports nothing of internal/models, and nothing under internal/models
 // imports internal/api or internal/app (depguard models-below, models-root).

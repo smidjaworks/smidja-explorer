@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"maps"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
 	"time"
@@ -111,7 +113,7 @@ var broken = map[string]struct {
 	"a slow view": {
 		setup: func(f *exttest.Fake) { f.Script("view", exttest.Script{Delay: 2 * time.Second}) },
 		opts:  func(o *Options) { o.Timeouts = map[string]time.Duration{"view": 50 * time.Millisecond} },
-		want:  []string{"hook:view", "views"},
+		want:  []string{"hook:view"},
 	},
 	"a view with a block left out": {
 		setup: func(f *exttest.Fake) {
@@ -210,6 +212,69 @@ func TestAToolNotCheckingTheKeySkipsThatCheck(t *testing.T) {
 		if r.Check == CheckKey && r.Status != Skip || r.Status == Fail {
 			t.Errorf("%+v", r)
 		}
+	}
+}
+
+// resultOf is the one result of check in res.
+func resultOf(t *testing.T, res []Result, check Name) Result {
+	t.Helper()
+	i := slices.IndexFunc(res, func(r Result) bool { return r.Check == check })
+	if i < 0 {
+		t.Fatalf("no %s in %+v", check, res)
+	}
+	return res[i]
+}
+
+// An error the right key gets too says nothing of the key; one only a
+// wrong key gets refuses it, as 401 does.
+func TestTheSameErrorToBothKeysDoesNotTell(t *testing.T) {
+	t.Parallel()
+	notFound := `{"protocol":1,"error":{"code":"not_found","message":"No such file."}}`
+	f := exttest.New()
+	f.SetKey("")
+	f.Script(extensions.HookSourceFind, exttest.Script{Reply: []byte(notFound)})
+	if r := resultOf(t, Check(context.Background(), f.Serve(t), opts), CheckKey); r.Status != Skip || r.Detail == "" {
+		t.Errorf("the key ignored behind an error: %+v", r)
+	}
+	told := exttest.New()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Smidja-Key") != exttest.DefaultKey {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(notFound))
+			return
+		}
+		told.ServeHTTP(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	if r := resultOf(t, Check(context.Background(), srv.URL, opts), CheckKey); r.Status != Pass {
+		t.Errorf("an error a wrong key alone gets: %+v", r)
+	}
+}
+
+// A canvas with its html draws whole only for a tool added by address, as
+// in the app.
+func TestInlineHTMLIsForAnAddressOnly(t *testing.T) {
+	t.Parallel()
+	for _, byAddress := range []bool{true, false} {
+		f := exttest.New()
+		f.Script(extensions.HookView, exttest.Script{Reply: []byte(`{"protocol":1,"ok":{"id":"v","blocks":[{"type":"canvas","html":"<p>hi</p>"}]}}`)})
+		o := opts
+		o.InlineHTML = byAddress
+		if r := resultOf(t, Check(context.Background(), f.Serve(t), o), CheckViews); (r.Status == Pass) != byAddress {
+			t.Errorf("by address %v: %+v", byAddress, r)
+		}
+	}
+}
+
+// A place that fairly answers an error returned no view: no fault of the
+// views, and those of its commands are judged still.
+func TestAPlaceAnsweringAnErrorDoesNotFailTheViews(t *testing.T) {
+	t.Parallel()
+	f := exttest.New()
+	f.Script(extensions.HookView, exttest.Script{Reply: []byte(`{"protocol":1,"error":{"code":"not_found","message":"No such file."}}`)})
+	res := Check(context.Background(), f.Serve(t), opts)
+	if got := failing(res); len(got) > 0 {
+		t.Errorf("failed %v", got)
 	}
 }
 

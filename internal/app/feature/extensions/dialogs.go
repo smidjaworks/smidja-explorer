@@ -24,7 +24,7 @@ import (
 // than maxDialogs are open, or its extension is removed, switched off or
 // given other folders. Its presses (act.go) go to the tool one at a time,
 // with the files picked and the view's state; a reply may write to any
-// file of its run. A place shown (places.go: a part of the viewer, a tool
+// file its run gave whole, not to one given as held back. A place shown (places.go: a part of the viewer, a tool
 // tab, the settings) keeps its view the same way, one a place (and a
 // tab's aim). Once the app quits, none is kept.
 
@@ -75,7 +75,7 @@ type dialog struct {
 	mu    sync.Mutex
 	view  blocks.View
 	refs  []int64    // the files picked (scope files), sent as an action's refs
-	files []c.FileID // every file the run gave, sorted: a reply may write to them
+	files []c.FileID // every file the run gave whole, sorted: a reply may write to them
 	// inline are the view's inline canvas documents by their tokens, gone
 	// with the view; flying the bridge's calls under way (canvas.go); grew
 	// that a component of the view asked past the place's limit, logged.
@@ -125,7 +125,7 @@ func (d *dialog) picked() []int64 {
 	return d.refs
 }
 
-// gave says whether the run gave the file.
+// gave says whether the run gave the file, more than as held back.
 func (d *dialog) gave(f c.FileID) bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -224,12 +224,12 @@ func (ds *dialogs) dropOf(id string) {
 // too big), which is logged, or the app quits.
 func (x *Extensions) keepView(r *commandRun) string {
 	d := &dialog{id: r.id, key: r.key, ext: r.ext.ID, cmd: r.cmd, in: extensions.PlaceDialog, press: make(chan struct{}, 1)}
-	files := slices.Compact(slices.Sorted(slices.Values(r.gave)))
+	once := func(files []c.FileID) []c.FileID { return slices.Compact(slices.Sorted(slices.Values(files))) }
 	var refs []int64
 	if r.cmd.Scope == extensions.ScopeFiles {
-		refs = conv.Map(files, func(f c.FileID) int64 { return int64(f) })
+		refs = conv.Map(once(r.named), func(f c.FileID) int64 { return int64(f) })
 	}
-	d.setFiles(refs, files)
+	d.setFiles(refs, once(r.gave))
 	ctx := context.WithoutCancel(r.ctx)
 	e, err := x.store.Extension(ctx, r.ext.ID) // its folders now: they may have changed during the run
 	if err != nil || !e.On {

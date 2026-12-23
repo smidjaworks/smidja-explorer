@@ -32,17 +32,17 @@ type answers struct {
 // checker checks one view. Without answers it is the first pass: every ref
 // passes and is gathered, as is every tag name.
 type checker struct {
-	env       Env
-	answers   *answers
-	refs      map[int64]bool
-	tags      map[string]bool
-	problems  []extensions.Problem
-	ids       map[string]bool
-	count     int
-	primary   bool // the view has its one primary button
-	notices   int  // the tool's notices, those of the app's own apart
-	imageText int
-	images    int
+	env      Env
+	answers  *answers
+	refs     map[int64]bool
+	tags     map[string]bool
+	problems []extensions.Problem
+	ids      map[string]bool
+	count    int
+	primary  bool // the view has its one primary button
+	notices  int  // the tool's notices, those of the app's own apart
+	apart    int  // the bytes counted apart from the view's (wireSize)
+	images   int
 }
 
 func newChecker(env Env, a *answers) *checker {

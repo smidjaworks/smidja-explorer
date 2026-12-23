@@ -7943,6 +7943,12 @@ export const cs = defineLanguage({
     many: "{count} souboru, které nedostalo, zůstalo beze změny",
     other: "{count} souborů, které nedostalo, zůstalo beze změny",
   },
+  "ext.ran.failedWrites": {
+    one: "{count} změnu se nepodařilo uložit",
+    few: "{count} změny se nepodařilo uložit",
+    many: "{count} změny se nepodařilo uložit",
+    other: "{count} změn se nepodařilo uložit",
+  },
   "ext.ran.unknownNames": {
     one: "{count} název, který knihovna nemá, byl vynechán",
     few: "{count} názvy, které knihovna nemá, byly vynechány",
@@ -10165,6 +10171,7 @@ export const cs = defineLanguage({
   "ext.failure.invalid": "Odpověď nebyla platná",
   "ext.failure.error": "Chyba",
   "ext.failure.request": "Požadavek aplikace byl odmítnut",
+  "ext.failure.request_too_large": "Najednou je toho příliš mnoho, proto se nic neposlalo; zkuste méně souborů",
   "ext.failure.other_app": "Je určeno pro jinou aplikaci",
   "ext.failure.needs_newer_app": "Potřebuje novější smidja explorer",
   "ext.failure.too_old": "Pro tuto aplikaci je příliš staré",
@@ -10535,6 +10542,8 @@ export const cs = defineLanguage({
   "ext.toast.updated": "Rozšíření {name} je aktualizováno na verzi {version}",
   "ext.toast.wentBack": "Rozšíření {name} je zpět na verzi {version}",
   "error.extension_signer": "Je podepsané někým jiným než nainstalovaná verze",
+  "error.extension_publisher":
+    "Se stejným ID je nainstalované {before} a tohle je {name} od jiného vydavatele. Než ho nainstalujete, odeberte to první",
   "error.extension_no_update": "Nečeká žádná jeho aktualizace",
   "error.extension_no_back": "Žádná jeho starší verze není ponechaná",
   "error.extension_not_package": "Nebylo nainstalováno ze souboru, takže ho soubor neaktualizuje",
@@ -10769,6 +10778,10 @@ export const cs = defineLanguage({
   "market.item.needsApp": "Potřebuje smidja explorer {requires}",
   "market.item.needsApp.detail": "tato verze je starší",
   "market.item.fromHint": "{version} · {level}",
+  "market.item.taken": "Jeho ID už je obsazené",
+  "market.item.taken.detail": "Se stejným ID je nainstalované {name}",
+  "market.item.taken.body":
+    "Rozšíření {other}, které je tu nainstalované, má stejné ID a není od tohoto vydavatele. Nainstalované může být jen jedno z nich: než nainstalujete {name}, odeberte to druhé.",
   "market.item.elsewhere":
     "Rozšíření {name} tady nainstalované pochází ze souboru nebo jiného zdroje. Aktualizuje se jen odtamtud.",
   "market.item.takeOver":

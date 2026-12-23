@@ -269,6 +269,13 @@ func ExtensionRefused(code, path, detail string) error {
 		map[string]string{"code": code, "path": path, "detail": detail})
 }
 
+// ExtensionPublisher refuses the extension name, a package's or a market
+// item's, for the installed one of the same id by another publisher, before.
+func ExtensionPublisher(id, before, name string) error {
+	return New(api.APIInvalid, api.ReasonExtensionPublisher, name+" is another publisher's than "+before+", installed as "+id,
+		map[string]string{"id": id, "before": before, "name": name})
+}
+
 // ExtensionSigner refuses a package of id signed by another key, signer,
 // than the one before.
 func ExtensionSigner(id, before, signer string) error {

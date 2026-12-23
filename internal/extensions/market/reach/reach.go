@@ -9,7 +9,9 @@
 // read as bytes within a cap, never by its Content-Type.
 //
 // A package's download tells its bytes as they come (Progress) and stops
-// when its context is cancelled. One whose source stopped answering keeps
+// when its context is cancelled. A body of any request that brings nothing
+// for a minute ends it as unreachable (the models' downloads' stall watch).
+// A package whose source stopped answering keeps
 // what it got (Error.Got), and the next try goes on from there by a Range
 // request; a source that answers with the whole file again is read whole.
 // A version's README is fetched alone, for the item's page, and checked
@@ -34,6 +36,7 @@ import (
 	"reflib/internal/applog"
 	"reflib/internal/extensions/market"
 	"reflib/internal/extensions/pack"
+	"reflib/internal/models/fetch"
 )
 
 var logger = applog.For("extensions")
@@ -96,11 +99,13 @@ type Request struct {
 
 // Client reaches the sources. Its HTTP client is the app's of the
 // internet; Record keeps each request (nil keeps none); Now is the
-// documents' clock (time.Now when nil).
+// documents' clock (time.Now when nil); StallTimer times a body that
+// brings nothing (time.AfterFunc when nil).
 type Client struct {
-	HTTP   *http.Client
-	Record func(Request)
-	Now    func() time.Time
+	HTTP       *http.Client
+	Record     func(Request)
+	Now        func() time.Time
+	StallTimer fetch.AfterFunc
 }
 
 func (c *Client) now() time.Time {
@@ -138,8 +143,11 @@ func (c *Client) get(ctx context.Context, source, what string, d download) ([]by
 	return body, err
 }
 
-// fetch is the body of d and the address that answered.
+// fetch is the body of d and the address that answered; a body that brings
+// nothing for fetch.StallAfter ends it, what came kept.
 func (c *Client) fetch(ctx context.Context, d download) ([]byte, string, error) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.address, nil)
 	if err != nil {
 		return nil, "", &Error{Code: FailedUnreachable, Err: err}
@@ -158,7 +166,9 @@ func (c *Client) fetch(ctx context.Context, d download) ([]byte, string, error) 
 	if err != nil {
 		return nil, answered, err
 	}
-	body, err := readBody(ctx, resp.Body, d.limit, have, d.progress)
+	watch := fetch.NewStallWatch(c.StallTimer, fetch.StallAfter, func() { cancel(fetch.ErrStalled) })
+	defer watch.Stop()
+	body, err := readBody(ctx, watch.Reader(resp.Body), d.limit, have, d.progress)
 	if err != nil {
 		return nil, answered, err
 	}

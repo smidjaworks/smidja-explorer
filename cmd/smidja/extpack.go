@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
 	"errors"
@@ -73,8 +74,9 @@ func packFolder(dir string, key ed25519.PrivateKey) ([]byte, string, error) {
 	return data, m.ID + "-" + m.Version + ".smidja-extension", nil
 }
 
-// folderFiles are dir's files by path with /, but those left out. A
-// private key among them refuses the folder: a package is for everyone.
+// folderFiles are dir's files by path with /, but those left out. A link
+// among them refuses the folder, as a package holds none and the tool would
+// miss it; so does a private key: a package is for everyone.
 func folderFiles(dir string) (map[string][]byte, error) {
 	files := map[string][]byte{}
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
@@ -88,8 +90,10 @@ func folderFiles(dir string) (map[string][]byte, error) {
 		switch {
 		case d.IsDir() && rel != "." && isLeftOut(rel):
 			return filepath.SkipDir
-		case !d.Type().IsRegular() || isLeftOut(rel):
+		case d.IsDir() || isLeftOut(rel):
 			return nil
+		case !d.Type().IsRegular():
+			return fmt.Errorf("%s is a link or no plain file, which a package cannot hold: put the file itself in its place, or take it out", path)
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {
@@ -104,10 +108,12 @@ func folderFiles(dir string) (map[string][]byte, error) {
 	return files, err
 }
 
-// isPrivateKey says whether the file rel holds a key as keygen writes it.
-// A public key reads the same, so one named .pub is taken at its name.
+// isPrivateKey says whether the file rel holds a key as keygen or the
+// marketplace's mkt keygen writes it. A public key of keygen's reads the
+// same, so one named .pub is taken at its name; mkt's names its seed.
 func isPrivateKey(rel string, data []byte) bool {
-	if strings.EqualFold(filepath.Ext(rel), ".pub") {
+	named := bytes.HasPrefix(bytes.TrimSpace(data), []byte("{"))
+	if !named && strings.EqualFold(filepath.Ext(rel), ".pub") {
 		return false
 	}
 	_, err := pack.ParsePrivate(string(data))

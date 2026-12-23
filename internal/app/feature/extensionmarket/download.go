@@ -26,10 +26,11 @@ const downloadTellEvery = 150 * time.Millisecond
 // errDownloadCanceled is the cause of a download Cancel stopped.
 var errDownloadCanceled = errors.New("the download was cancelled")
 
-// downloading is download under a context Cancel can stop.
-func (m *Market) downloading(ctx context.Context, source, indexURL, name string, v market.Version) ([]byte, error) {
+// downloading is listedPackage under a context Cancel can stop, also while
+// it waits for another read or download.
+func (m *Market) downloading(ctx context.Context, s market.Source, name, version string) (downloaded, error) {
 	ctx, stop := context.WithCancelCause(ctx)
-	key := pendingKey(source, name)
+	key := pendingKey(s.ID, name)
 	m.mu.Lock()
 	m.downloads[key] = stop
 	m.mu.Unlock()
@@ -39,7 +40,11 @@ func (m *Market) downloading(ctx context.Context, source, indexURL, name string,
 		m.mu.Unlock()
 		stop(nil)
 	}()
-	return m.download(ctx, source, indexURL, name, v)
+	got, err := m.listedPackage(ctx, s, name, version)
+	if err != nil && errors.Is(context.Cause(ctx), errDownloadCanceled) {
+		return got, errCanceled(s.ID, name)
+	}
+	return got, err
 }
 
 // stopDownload stops the download of name from source, if one is under

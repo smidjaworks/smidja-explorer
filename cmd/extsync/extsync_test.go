@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"reflib/cmd/internal/sibling"
@@ -15,8 +16,8 @@ import (
 const moduleRoot = "../.."
 
 // TestTheCopiesAreTheSharedFiles holds the copies to the files of the commit
-// SOURCE names, when smidja-extensions is beside the module and at that
-// commit: every copy byte for byte, and none missing or left over.
+// SOURCE names, wherever smidja-extensions beside the module stands now:
+// every copy byte for byte, and none missing or left over.
 func TestTheCopiesAreTheSharedFiles(t *testing.T) {
 	src, err := readSource(moduleRoot)
 	if err != nil {
@@ -46,20 +47,34 @@ func TestTheCopiesAreTheSharedFiles(t *testing.T) {
 	}
 }
 
-// sharedAt finds smidja-extensions and checks its HEAD is commit, or skips
-// saying why.
+// TestNothingNewerWaitsToBeCopied says, by a skip and never a failure, that
+// smidja-extensions changed a copied file since SOURCE's commit: it changes
+// first, and the copies follow when the app takes the change. Its documents
+// alone changed say nothing.
+func TestNothingNewerWaitsToBeCopied(t *testing.T) {
+	src, err := readSource(moduleRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	from := sharedAt(t, src.Commit)
+	out, err := sibling.Git(from, "diff", "--name-only", "--no-renames", src.Commit, "HEAD", "--", schemaPath, examples, packages)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if newer := pick(strings.Fields(string(out))); len(newer) > 0 {
+		t.Skipf("%d copied files changed in %s since %s (%s, ...): wails3 task ext:sync copies them", len(newer), from, src.Commit[:12], newer[0].From)
+	}
+}
+
+// sharedAt finds smidja-extensions, holding commit, or skips saying why.
 func sharedAt(t *testing.T, commit string) string {
 	t.Helper()
 	from, err := sibling.Find(moduleRoot, sharedName)
 	if err != nil {
 		t.Skip(err)
 	}
-	head, err := sibling.Head(from)
-	if err != nil {
-		t.Skipf("%s is not a repository git can read: %v", from, err)
-	}
-	if head != commit {
-		t.Skipf("%s is at %s, SOURCE names %s: the copies are checked only at that commit", from, head, commit)
+	if _, err := sibling.Git(from, "cat-file", "-e", commit+"^{commit}"); err != nil {
+		t.Skipf("%s lacks the commit SOURCE names: %v", from, err)
 	}
 	return from
 }

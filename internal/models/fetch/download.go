@@ -46,15 +46,15 @@ var errRange = errors.New("the server sent another part of the file")
 // errStatus is an answer other than the file or a part of it.
 var errStatus = errors.New("the server answered")
 
-// errStalled is a download whose server sent nothing for the stall time.
-var errStalled = errors.New("the download stalled")
+// ErrStalled is a download whose server sent nothing for the stall time.
+var ErrStalled = errors.New("the download stalled")
 
-// stallAfter is how long a download waits for its next bytes, or for the
+// StallAfter is how long a download waits for its next bytes, or for the
 // server's answer, before it stops, to be resumed from its part.
-const stallAfter = time.Minute
+const StallAfter = time.Minute
 
 // Fetcher downloads files; progress is told the bytes of the file so far.
-// A body that sends nothing for stallAfter stops it, timed by StallTimer
+// A body that sends nothing for StallAfter stops it, timed by StallTimer
 // (time.AfterFunc when nil).
 type Fetcher struct {
 	Client     *http.Client
@@ -159,22 +159,22 @@ func restart(p *PartFile, h hash.Hash) int64 {
 }
 
 // get appends the bytes from have on to the part. A server that sends
-// nothing for the stall time ends it with errStalled.
+// nothing for the stall time ends it with ErrStalled.
 func (d *Fetcher) get(ctx context.Context, f File, p *PartFile, h hash.Hash, have int64) error {
 	rctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	watch := newStallWatch(d.StallTimer, stallAfter, func() { cancel(errStalled) })
-	defer watch.stop()
+	watch := NewStallWatch(d.StallTimer, StallAfter, func() { cancel(ErrStalled) })
+	defer watch.Stop()
 	err := d.request(rctx, f, p, h, have, watch)
-	if err != nil && ctx.Err() == nil && errors.Is(context.Cause(rctx), errStalled) {
-		return fmt.Errorf("%s: %w", f.Name, errStalled)
+	if err != nil && ctx.Err() == nil && errors.Is(context.Cause(rctx), ErrStalled) {
+		return fmt.Errorf("%s: %w", f.Name, ErrStalled)
 	}
 	return err
 }
 
 // request asks for the bytes from have on and appends them to the part,
 // telling watch of each read, and tells sent of the request.
-func (d *Fetcher) request(ctx context.Context, f File, p *PartFile, h hash.Hash, have int64, watch *stallWatch) error {
+func (d *Fetcher) request(ctx context.Context, f File, p *PartFile, h hash.Hash, have int64, watch *StallWatch) error {
 	answered := ""
 	err := d.ask(ctx, f, p, h, have, watch, &answered)
 	if d.Sent != nil && answered != "-" {
@@ -185,7 +185,7 @@ func (d *Fetcher) request(ctx context.Context, f File, p *PartFile, h hash.Hash,
 
 // ask is request's work: answered is set to the address the answer came
 // from, or "-" when nothing was asked.
-func (d *Fetcher) ask(ctx context.Context, f File, p *PartFile, h hash.Hash, have int64, watch *stallWatch, answered *string) error {
+func (d *Fetcher) ask(ctx context.Context, f File, p *PartFile, h hash.Hash, have int64, watch *StallWatch, answered *string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.URL, nil)
 	if err != nil {
 		*answered = "-"
@@ -208,7 +208,7 @@ func (d *Fetcher) ask(ctx context.Context, f File, p *PartFile, h hash.Hash, hav
 	// One byte past the size is read, to know the server sends too many;
 	// no more is written, so a wrong reply cannot fill the drive.
 	w := &counting{done: have, progress: d.Progress}
-	n, err := io.Copy(io.MultiWriter(p.File(), h, w), io.LimitReader(watch.reader(resp.Body), f.Size-have+1))
+	n, err := io.Copy(io.MultiWriter(p.File(), h, w), io.LimitReader(watch.Reader(resp.Body), f.Size-have+1))
 	switch {
 	case err != nil:
 		return err
@@ -264,30 +264,32 @@ type StallTimer interface {
 // or stopped: time.AfterFunc, or a test's, which fires when the test says.
 type AfterFunc func(d time.Duration, f func()) StallTimer
 
-// stallWatch calls its stalled func when no read brought bytes for its
-// time.
-type stallWatch struct {
+// StallWatch calls its stalled func when no read brought bytes for its
+// time: here, and for what else is downloaded from the internet
+// (internal/extensions/market/reach).
+type StallWatch struct {
 	every time.Duration
 	timer StallTimer
 }
 
-// newStallWatch starts a watch of every through start, nil for
+// NewStallWatch starts a watch of every through start, nil for
 // time.AfterFunc.
-func newStallWatch(start AfterFunc, every time.Duration, stalled func()) *stallWatch {
+func NewStallWatch(start AfterFunc, every time.Duration, stalled func()) *StallWatch {
 	if start == nil {
-		return &stallWatch{every: every, timer: time.AfterFunc(every, stalled)}
+		return &StallWatch{every: every, timer: time.AfterFunc(every, stalled)}
 	}
-	return &stallWatch{every: every, timer: start(every, stalled)}
+	return &StallWatch{every: every, timer: start(every, stalled)}
 }
 
-func (s *stallWatch) stop() { _ = s.timer.Stop() }
+// Stop ends the watch.
+func (s *StallWatch) Stop() { _ = s.timer.Stop() }
 
-// reader is r, putting the stall off at every read that brings bytes.
-func (s *stallWatch) reader(r io.Reader) io.Reader { return &watchedReader{r: r, s: s} }
+// Reader is r, putting the stall off at every read that brings bytes.
+func (s *StallWatch) Reader(r io.Reader) io.Reader { return &watchedReader{r: r, s: s} }
 
 type watchedReader struct {
 	r io.Reader
-	s *stallWatch
+	s *StallWatch
 }
 
 func (w *watchedReader) Read(b []byte) (int, error) {
@@ -351,7 +353,7 @@ func outcomeOf(ctx context.Context, err error) Outcome {
 	switch {
 	case err == nil:
 		return OutcomeFile
-	case ctx.Err() != nil && !errors.Is(context.Cause(ctx), errStalled):
+	case ctx.Err() != nil && !errors.Is(context.Cause(ctx), ErrStalled):
 		return OutcomeStopped
 	case errors.Is(err, errStatus), errors.Is(err, errLong), errors.Is(err, errShort), errors.Is(err, errRange):
 		return OutcomeBadReply

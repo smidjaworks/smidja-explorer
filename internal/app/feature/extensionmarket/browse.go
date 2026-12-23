@@ -12,23 +12,22 @@ import (
 	"reflib/internal/conv"
 	"reflib/internal/extensions/market"
 	"reflib/internal/extensions/pack"
-
-	c "reflib/internal/contracts"
 )
 
 // Browse and an item's page (ADR 0076): what the sources read in this run
 // list, each item naming its source; nothing is asked.
 
 // Browse is every item of the sources read in this run, at the version
-// offered, by name, the marketplace's first when two sources list one.
+// offered (offered.go), by name, the marketplace's first when two sources
+// list one.
 func (m *Market) Browse(ctx context.Context) ([]api.MarketItem, error) {
 	set, err := m.marketSettings(ctx)
 	if err != nil {
 		return nil, storeError(err)
 	}
-	installed, err := m.installedByID(ctx)
+	in, err := m.installedNow(ctx)
 	if err != nil {
-		return nil, storeError(err)
+		return nil, err
 	}
 	out := []api.MarketItem{}
 	sources := m.sources(set)
@@ -43,8 +42,8 @@ func (m *Market) Browse(ctx context.Context) ([]api.MarketItem, error) {
 		}
 		as.revoked = r.Index.Revoked
 		for _, it := range r.Index.Items {
-			if v, ok := market.Offered(it, m.b.Version); ok {
-				out = append(out, m.itemView(s, it, v, installed, as))
+			if v, ok := in.offered(s, it, m.b.Version); ok {
+				out = append(out, m.itemView(s, it, v, in, as))
 			}
 		}
 	}
@@ -64,14 +63,11 @@ func (m *Market) Item(ctx context.Context, source, name string) (api.MarketItemD
 	if err != nil {
 		return api.MarketItemDetails{}, err
 	}
-	installed, err := m.installedByID(ctx)
+	in, err := m.installedNow(ctx)
 	if err != nil {
-		return api.MarketItemDetails{}, storeError(err)
+		return api.MarketItemDetails{}, err
 	}
-	v, ok := market.Offered(it, m.b.Version)
-	if !ok && len(it.Versions) > 0 {
-		v = it.Versions[0] // none fits this app: the page says so
-	}
+	v, _ := in.shown(s, it, m.b.Version)
 	r, _ := m.readOf(source)
 	as, err := m.listedNow(ctx)
 	if err != nil {
@@ -79,7 +75,7 @@ func (m *Market) Item(ctx context.Context, source, name string) (api.MarketItemD
 	}
 	as.revoked = r.Index.Revoked
 	versions := conv.Map(it.Versions, func(v market.Version) api.MarketVersion { return m.versionView(it.Name, v, as) })
-	return api.MarketItemDetails{MarketItem: m.itemView(s, it, v, installed, as), Versions: withRevoked(versions, it.Name, as.revoked)}, nil
+	return api.MarketItemDetails{MarketItem: m.itemView(s, it, v, in, as), Versions: withRevoked(versions, it.Name, as.revoked)}, nil
 }
 
 // withRevoked is versions with the versions of the item name the revoked
@@ -119,20 +115,6 @@ func (m *Market) listed(ctx context.Context, source, name string) (market.Source
 	return s, it, nil
 }
 
-// installedByID are the extensions installed, by the name an index lists
-// each by.
-func (m *Market) installedByID(ctx context.Context) (map[string]c.Extension, error) {
-	rows, err := m.store.Extensions(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]c.Extension, len(rows))
-	for _, e := range rows {
-		out[fullName(e)] = e
-	}
-	return out, nil
-}
-
 // listedAs is what a version's view is read against: the least level to
 // install, its source's revoked lists, and the revocations kept of those
 // installed, by extension.
@@ -155,8 +137,8 @@ func (m *Market) listedNow(ctx context.Context) (listedAs, error) {
 	return listedAs{least: least, marks: marks}, nil
 }
 
-// itemView is it at v, from s, as Browse shows it.
-func (m *Market) itemView(s market.Source, it market.Item, v market.Version, installed map[string]c.Extension, as listedAs) api.MarketItem {
+// itemView is it at v, from s, as Browse shows it against in.
+func (m *Market) itemView(s market.Source, it market.Item, v market.Version, in installed, as listedAs) api.MarketItem {
 	a := attributesOf(v.Attributes)
 	out := api.MarketItem{
 		Name: it.Name, Source: s.ID, SourceName: s.Name, SourceKind: string(s.Kind),
@@ -166,9 +148,10 @@ func (m *Market) itemView(s market.Source, it market.Item, v market.Version, ins
 		License: v.License, Repository: v.Repository, Homepage: v.Homepage,
 		Permissions: conv.NotNil(a.Permissions), Hosts: conv.NotNil(a.Hosts), Hooks: conv.NotNil(a.Hooks), Runtime: a.Run.Runtime,
 	}
-	if e, ok := installed[it.Name]; ok {
+	out.TakenBy = in.inPlaceOf(it)
+	if e, ok := in.of(it); ok {
 		out.Installed, out.From = e.Version, e.Source
-		out.Update = e.Source == s.ID && market.Later(v, e.Version)
+		out.Update = updates(s, e, v)
 		_, out.InstalledRevoked = as.marks.holding(installedAs(e, ""))
 		out.TakeOver = takesOver(e, s.ID, it)
 	}

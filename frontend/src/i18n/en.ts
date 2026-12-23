@@ -6422,6 +6422,10 @@ export const en = defineMessages({
     one: "{count} file it was not given was left alone",
     other: "{count} files it was not given were left alone",
   },
+  "ext.ran.failedWrites": {
+    one: "{count} change could not be saved",
+    other: "{count} changes could not be saved",
+  },
   "ext.ran.unknownNames": {
     one: "{count} name the library does not have was left out",
     other: "{count} names the library does not have were left out",
@@ -8090,6 +8094,7 @@ export const en = defineMessages({
   "ext.failure.invalid": "Its answer was not valid",
   "ext.failure.error": "Error",
   "ext.failure.request": "The app's request was refused",
+  "ext.failure.request_too_large": "This is too much to send at once, so nothing was sent; try fewer files",
   "ext.failure.other_app": "It is made for another app",
   "ext.failure.needs_newer_app": "It needs a newer smidja explorer",
   "ext.failure.too_old": "It is too old for this app",
@@ -8437,6 +8442,8 @@ export const en = defineMessages({
   "ext.toast.updated": "{name} is updated to {version}",
   "ext.toast.wentBack": "{name} is back at {version}",
   "error.extension_signer": "It is signed by someone else than the installed one",
+  "error.extension_publisher":
+    "{before} is installed with the same ID, and this is another publisher's {name}. Remove that one first to install it",
   "error.extension_no_update": "No update of it waits",
   "error.extension_no_back": "No earlier version of it is kept",
   "error.extension_not_package": "It was not installed from a file, so a file does not update it",
@@ -8638,6 +8645,10 @@ export const en = defineMessages({
   "market.item.needsApp": "Needs smidja explorer {requires}",
   "market.item.needsApp.detail": "this version is older",
   "market.item.fromHint": "{version} · {level}",
+  "market.item.taken": "Its ID is in use",
+  "market.item.taken.detail": "{name} is installed with the same ID",
+  "market.item.taken.body":
+    "{other}, installed here, has the same ID and is not from this publisher. Only one of them can be installed: remove that one first to install {name}.",
   "market.item.elsewhere":
     "The {name} installed here came from a file or another source. It is updated only from there.",
   "market.item.takeOver":

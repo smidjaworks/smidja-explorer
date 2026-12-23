@@ -25,7 +25,7 @@ import (
 // their background lines (step 3.4, extensionfind.go), the pictures they
 // make of files (extensionpreview.go), the reads of a
 // canvas's bridge and the tokens its document starts with (stage 6,
-// extensionbridge.go), the client of the
+// extensionbridge.go), the language its calls say, the client of the
 // marketplace's sources (ADR 0076), and the job of their handshakes, whose
 // stop also stops the tools.
 
@@ -57,6 +57,7 @@ func (k *Core) UseExtensions() {
 	x.MayGive, x.HeldBack = k.extensionMayGive, k.extensionHeldBack
 	x.RefsIn, x.FolderIn = k.extensionRefs, k.extensionFolderIn
 	x.ChooserRows = k.extensionChooser
+	x.Language = k.ShownLanguage
 	x.BridgeRead, x.CanvasTokens = k.extensionBridgeRead, extensions.Tokens(k.CanvasTokens) // the canvas and its bridge (stage 6)
 	x.UseFindHold(k.Runner.Hold(api.JobExtensionFind, false, nil))                          // the pause and the governor's light hold
 	x.UsePreviewHold(k.Runner.Hold(api.JobExtensionPreview, false, nil))

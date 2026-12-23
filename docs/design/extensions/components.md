@@ -527,7 +527,7 @@ A patch naming an `id` the view does not have fails the reply ("The extension's 
 
 | What | Limit | Past it |
 |---|---|---|
-| A view's JSON | 256 KiB (images apart) | The view is refused: Failed |
+| A view's JSON | 256 KiB (images and inline canvas `html` apart) | The view is refused: Failed |
 | Blocks in a view, nested counted | 200 | The rest left out, logged |
 | Nesting | One level (`section`, `card`) | Inner groups drawn as their blocks, logged |
 | A text | 500 characters unless the field says more | Cut with "…", logged |

@@ -67,7 +67,8 @@ func (s *Source) Public() string {
 }
 
 // Add lists the package data as version of the item name at level, its
-// key's fingerprint keyFP; served at a host-relative URL.
+// key's fingerprint keyFP; served at a host-relative URL. The item's
+// publisher is the one its name starts with.
 func (s *Source) Add(name, version string, level market.Level, keyFP string, data []byte) market.Version {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -81,7 +82,8 @@ func (s *Source) Add(name, version string, level market.Level, keyFP string, dat
 	}
 	it, ok := s.items[name]
 	if !ok {
-		it = &market.Item{Name: name, Publisher: market.Publisher{ID: "test", Name: "Test publisher"}}
+		id, _, _ := strings.Cut(name, ".")
+		it = &market.Item{Name: name, Publisher: market.Publisher{ID: id, Name: strings.ToUpper(id[:1]) + id[1:] + " publisher"}}
 		s.items[name] = it
 	}
 	it.Versions = append(it.Versions, v)
@@ -154,24 +156,11 @@ func (s *Source) RevokeKey(fingerprint, reason string) {
 	s.revoked.Keys = append(s.revoked.Keys, market.RevokedKey{Fingerprint: fingerprint, Reason: reason, At: s.now})
 }
 
-// SetSerial, SetNow and SetTTL change the next documents' header.
+// SetSerial numbers the next documents.
 func (s *Source) SetSerial(n int64) { s.mu.Lock(); s.serial = n; s.mu.Unlock() }
-
-// SetNow dates the next documents.
-func (s *Source) SetNow(t time.Time) { s.mu.Lock(); s.now = t; s.mu.Unlock() }
 
 // SetTTL sets how long the next documents are valid.
 func (s *Source) SetTTL(d time.Duration) { s.mu.Lock(); s.ttl = d; s.mu.Unlock() }
-
-// SetIdentities gives the item's publisher identities, which only the
-// marketplace may claim.
-func (s *Source) SetIdentities(name string, ids ...market.Identity) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if it, ok := s.items[name]; ok {
-		it.Publisher.Identities = ids
-	}
-}
 
 // Requests are the paths asked so far.
 func (s *Source) Requests() []string {

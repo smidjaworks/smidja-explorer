@@ -27,7 +27,7 @@ const (
 	// KindCancelled: the caller gave up (Cancel, leaving the place, the app
 	// quitting).
 	KindCancelled Kind = "cancelled"
-	// KindTooLarge: a body past its limit, the reply or the app's request.
+	// KindTooLarge: a reply past its limit.
 	KindTooLarge Kind = "too_large"
 	// KindNotJSON: a reply that is not JSON.
 	KindNotJSON Kind = "not_json"
@@ -38,6 +38,9 @@ const (
 	KindError Kind = "error"
 	// KindRequest: the app built a request the schema refuses; never sent.
 	KindRequest Kind = "request"
+	// KindRequestTooLarge: the app's request is past MaxRequest; never
+	// sent, and not the tool's fault.
+	KindRequestTooLarge Kind = "request_too_large"
 	// KindOtherApp: the handshake answered a manifest for another app.
 	KindOtherApp Kind = "other_app"
 	// KindNeedsNewerApp: the tool serves only versions newer than the app's.
@@ -61,6 +64,15 @@ type Failure struct {
 	Problems []extensions.Problem
 	// Err is the error underneath, from the network or the context.
 	Err error
+	// Went says a request of the call went out, on this attempt or on one
+	// before it, so the tool may hold what it gave.
+	Went bool
+}
+
+// leaves says whether an attempt that ended so sent its request: any but
+// one the app refused to send and one whose connection was refused.
+func (f *Failure) leaves() bool {
+	return f.Kind != KindRequest && f.Kind != KindRequestTooLarge && f.Kind != KindRefused
 }
 
 // Error says the kind and what is known of it.

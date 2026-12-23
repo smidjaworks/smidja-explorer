@@ -78,7 +78,7 @@ var permissionTable = []Permission{
 	{Name: PermThumbnail, Group: GroupGive, Default: Ticked, Sends: []string{"thumbnail"}},
 	{Name: PermPreview, Group: GroupGive, Default: Ticked, Sends: []string{"preview"}},
 	{Name: PermPath, Group: GroupGive, Default: Unticked, Sends: []string{"fullPath", "fileURL"}},
-	{Name: PermBytes, Group: GroupGive, Default: Warned},
+	{Name: PermBytes, Group: GroupGive, Default: Warned, Later: true},
 	{Name: "library.read", Group: GroupRead, Default: Ticked},
 	{Name: PermClaim, Group: GroupWrite, Default: Ticked},
 	{Name: PermTagsAdd, Group: GroupWrite, Default: Ticked},

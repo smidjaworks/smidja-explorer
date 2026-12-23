@@ -20,6 +20,7 @@ func TestOfNamesTheAppsFiles(t *testing.T) {
 		"library.db-wal.failed-copy":                             SetAside,
 		"window.json":                                            Record, "window.json.new": Record, "restore.json": Record, "restore.json.new": Record, "copies-folder.json": Record,
 		"language.json": Record, "data-folder.json": Record, "update.json": Record, "installer-result.json": Record,
+		"extensions-calling.json": Record, "extensions-containers.json": Record,
 		"import-20261204-101500-unmatched.jsonl": Record,
 		"reflib-export-123.scratch":              Scratch, "reflib-pasted-4567.png": Scratch,
 		// The owner's.

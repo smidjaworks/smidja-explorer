@@ -94,7 +94,10 @@ func (r *run) wantCode(check Name, hook string, code extensions.ErrorCode) Resul
 }
 
 // key calls the first hook point with a wrong key, when the manifest says
-// the tool checks it: refused with 401 or 403, or an error.
+// the tool checks it: refused with 401 or 403, or answered with an error
+// the right key does not get. The same error to both is skipped: the
+// generated data may fairly get one, so it does not tell whether the key was
+// looked at.
 func (r *run) key() Result {
 	switch {
 	case !r.m.ChecksKey:
@@ -117,7 +120,14 @@ func (r *run) key() Result {
 	switch {
 	case err == nil:
 		return Result{Check: CheckKey, Hook: h, Status: Fail, Detail: "a wrong key was answered ok"}
-	case f != nil && (f.Status == statusUnauthorized || f.Status == statusForbidden || f.Kind == call.KindError):
+	case f != nil && (f.Status == statusUnauthorized || f.Status == statusForbidden):
+		return Result{Check: CheckKey, Hook: h, Status: Pass}
+	}
+	_, right := call.Do[any, json.RawMessage](r.ctx, r.c, call.Call[any]{Hook: h, Data: d})
+	switch {
+	case right != nil && sameAnswer(nil, nil, err, right):
+		return Result{Check: CheckKey, Hook: h, Status: Skip, Detail: "could not tell: the right key gets the same error, " + right.Error()}
+	case f != nil && f.Kind == call.KindError:
 		return Result{Check: CheckKey, Hook: h, Status: Pass}
 	}
 	return failed(CheckKey, h, err)

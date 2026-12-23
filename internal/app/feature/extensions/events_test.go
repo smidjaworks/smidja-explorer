@@ -209,9 +209,9 @@ func TestTooManyChangesFoldIntoAReset(t *testing.T) {
 	t.Parallel()
 	h := newHub(nil, "", time.Hour)
 	for i := range eventCap + 1 {
-		h.add(extensions.EventTagsChanged, byOwner, "", tagsChange{Ref: c.FileID(i + 1)})
+		h.add(Change{Event: extensions.EventTagsChanged}, byOwner, "", tagsChange{Ref: c.FileID(i + 1)})
 	}
-	h.add(extensions.EventFilesAdded, byScan, "", fileChange{Ref: 1})
+	h.add(Change{Event: extensions.EventFilesAdded}, byScan, "", fileChange{Ref: 1})
 	if len(h.queue) != 2 || !h.queue[0].reset || h.queue[0].event != extensions.EventTagsChanged || h.queue[1].reset {
 		t.Errorf("queue %+v", h.queue)
 	}
@@ -351,8 +351,8 @@ func TestNewFilesAreNotKeptForever(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	w := Watch(twinLib{r.lib})
-	w.keepFresh(1, `C:\lib\a.png`)
-	w.keepFresh(2, `C:\lib\b.png`)
+	w.keepFresh(1)
+	w.keepFresh(2)
 	_, err := w.ClaimNew(tctx, 1)
 	must(t, err)
 	must(t, w.MarkMissing(tctx, []c.FileID{2}))
@@ -427,7 +427,7 @@ func TestFailedFlushesBackOff(t *testing.T) {
 func TestAClosedHubIsNotArmedAgain(t *testing.T) {
 	t.Parallel()
 	h := newHub(nil, "", time.Hour)
-	h.add(extensions.EventTagsChanged, byOwner, "", tagsChange{Ref: 1})
+	h.add(Change{Event: extensions.EventTagsChanged}, byOwner, "", tagsChange{Ref: 1})
 	h.close()
 	h.mu.Lock()
 	h.queue = []*batch{{event: extensions.EventTagsChanged}}

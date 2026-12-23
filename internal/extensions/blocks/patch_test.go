@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -116,6 +117,55 @@ func TestAPatchKeepsTheViewsNotices(t *testing.T) {
 	}
 	if got, err = Patch(v, patch("b", `{"type":"notice","text":"new"}`), testEnv(PlaceTab)); err != nil || got.Blocks[0].(*Notice).Text != "new" {
 		t.Errorf("a notice patched with a notice: %+v %v", got.Blocks, err)
+	}
+}
+
+// marked is a text block of Markdown, its words of n bytes; the app's own
+// copy of it, with its tree, is many times that.
+func marked(id string, n int) string {
+	return `{"type":"text","id":"` + id + `","markdown":true,"text":"` + strings.Repeat("**a** & <b> ", n/12) + `"}`
+}
+
+// A patch is measured by what the tool sent, not by the app's own copy of
+// the view: one Check took is patched, in a group too, up to the limit and
+// no further.
+func TestAPatchMeasuresWhatTheToolSent(t *testing.T) {
+	v, _ := checked(t, view(
+		many(12, func(i int) string { return marked("t"+strconv.Itoa(i), 19000) }),
+		`{"type":"section","id":"s","title":"S","blocks":[`+marked("in", 19000)+`,{"type":"text","id":"end","text":"x"}]}`,
+	), testEnv(PlaceTab))
+	if raw, err := json.Marshal(v); err != nil || len(raw) <= MaxViewBytes {
+		t.Fatalf("the app's copy is %d bytes, too small for this test (%v)", len(raw), err)
+	}
+	got, err := Patch(v, patch("end", `{"type":"text","text":"y"}`), testEnv(PlaceTab))
+	if err != nil {
+		t.Fatalf("a small patch: %v", err)
+	}
+	if got.View.wire.all != v.wire.all {
+		t.Errorf("patched with as many bytes, %d became %d", v.wire.all, got.View.wire.all)
+	}
+	if got, err = Patch(got.View, patch("end", marked("end", 6000)), testEnv(PlaceTab)); err != nil {
+		t.Fatalf("a patch within the limit: %v", err)
+	}
+	if _, err = Patch(got.View, patch("end", marked("end", 19900)), testEnv(PlaceTab)); !errors.Is(err, ErrRefused) {
+		t.Errorf("a patch past the limit: %v", err)
+	}
+	if _, err = Patch(got.View, patch("s", `{"type":"text","text":"gone"}`), testEnv(PlaceTab)); err != nil {
+		t.Errorf("a group patched away: %v", err)
+	}
+}
+
+// A block given without its id takes it, and nothing else of it changes.
+func TestAPatchedBlockTakesItsID(t *testing.T) {
+	for raw, want := range map[string]string{
+		`{"type":"text","text":"<a>"}`: `{"id":"x","type":"text","text":"<a>"}`,
+		" {}":                          `{"id":"x"}`,
+		`{"id":"y"}`:                   `{"id":"y"}`,
+		`[1]`:                          `[1]`,
+	} {
+		if got := string(withID(json.RawMessage(raw), "x")); got != want {
+			t.Errorf("%s became %s, want %s", raw, got, want)
+		}
 	}
 }
 

@@ -190,9 +190,15 @@ func OwnerSource(name, base, key, fingerprint string) (Source, error) {
 	if name == "" {
 		name = hostOf(b)
 	}
-	id := "owner-" + strings.TrimPrefix(f, "ed25519:")[:12]
+	id := ownerID + strings.TrimPrefix(f, "ed25519:")[:12]
 	return Source{ID: id, Name: name, Kind: KindStatic, Base: b, Key: strings.TrimSpace(key), Owner: true}, nil
 }
+
+// ownerID starts the ID of every source the owner added, and of no other.
+const ownerID = "owner-"
+
+// IsOwnerID says whether id is that of a source the owner added.
+func IsOwnerID(id string) bool { return strings.HasPrefix(id, ownerID) }
 
 // ErrFingerprint is a key whose fingerprint is not the one the owner
 // confirmed.

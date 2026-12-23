@@ -117,20 +117,6 @@ func TestPythonStoreAlias(t *testing.T) {
 	}
 }
 
-func TestThePathTheOwnerSet(t *testing.T) {
-	f := machine(map[string]string{"node": "v16.0.0"})
-	f.Found[`D:\node20\node`] = contracts.FoundProgram{Path: `D:\node20\node`}
-	f.Outputs[`D:\node20\node --version`] = "v20.1.0"
-	got := Check(context.Background(), f, Run{Runtime: Node, Requires: ">=18"}, Where{Path: `D:\node20\node`})
-	if !got.OK() || got.Program != `D:\node20\node` {
-		t.Fatalf("got %+v", got)
-	}
-	got = Check(context.Background(), f, Run{Runtime: Node}, Where{Path: `D:\gone\node`})
-	if got.Status != Missing {
-		t.Fatalf("a set path not there: %+v", got)
-	}
-}
-
 func TestExeForThisSystem(t *testing.T) {
 	dir := filepath.Join("C:", "ext")
 	f := machine(nil)
@@ -180,12 +166,13 @@ func TestStartBuildsTheCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"-3", "server.py", "--port", "51234", "--url=http://127.0.0.1:51234/"}
-	if launch.Program != `C:\bin\py` || !slices.Equal(launch.Args, want) || launch.Dir != `C:\ext` {
+	if launch.Program != `C:\bin\py` || !slices.Equal(launch.Args, want) || launch.Dir != `C:\ext` ||
+		!slices.Equal(launch.Env, []string{"PYTHONDONTWRITEBYTECODE=1"}) {
 		t.Fatalf("got %+v", launch)
 	}
 	exe := Result{Runtime: Exe, Status: Ready, Program: `C:\ext\tool.exe`}
 	launch, _ = Start(Run{Runtime: Exe, Entry: "tool.exe", Args: []string{"{port}"}}, exe, w, Tool{Port: 7})
-	if !slices.Equal(launch.Args, []string{"7"}) {
+	if !slices.Equal(launch.Args, []string{"7"}) || len(launch.Env) != 0 {
 		t.Fatalf("exe: %+v", launch)
 	}
 	if _, err := Start(run, Result{Status: Missing}, w, Tool{Port: 1}); !errors.Is(err, ErrNotReady) {
@@ -195,9 +182,9 @@ func TestStartBuildsTheCommand(t *testing.T) {
 
 func TestMissingPrograms(t *testing.T) {
 	f := machine(map[string]string{"ffmpeg": ""})
-	f.Found[`D:\tools\exiftool`] = contracts.FoundProgram{Path: `D:\tools\exiftool`}
-	got := MissingPrograms(f, []string{"ffmpeg", "exiftool", "magick"}, map[string]string{"exiftool": `D:\tools\exiftool`})
-	if !slices.Equal(got, []string{"magick"}) {
+	f.Found["python"] = contracts.FoundProgram{Path: `C:\apps\python`, StoreAlias: true}
+	got := MissingPrograms(f, []string{"ffmpeg", "python", "magick"})
+	if !slices.Equal(got, []string{"python", "magick"}) {
 		t.Fatalf("got %v", got)
 	}
 }

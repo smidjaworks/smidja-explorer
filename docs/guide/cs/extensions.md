@@ -70,7 +70,6 @@ Metadata a místo: EXIF, XMP a IPTC; kde byla fotka pořízena, je samostatné o
 Popis a poznámka: Popis, který napsal místní model, a vaše poznámka.
 Náhled a větší náhled: Obrázek o velikosti nejvýše 512 pixelů, u většího náhledu 2 048.
 Úplná cesta: Kde soubor na disku je, aby si ho rozšíření přečetlo samo. Nezaškrtnuté.
-Originál: Samotná data souboru, jeden soubor na volání. Nezaškrtnuté, s upozorněním.
 Přidávat a odebírat štítky: Štítky, které už knihovna má, jako jeden krok, který lze vrátit zpět.
 Příkazy a panely: Jeho položky v nabídkách a místa, kde se ukazují jeho panely.
 ```

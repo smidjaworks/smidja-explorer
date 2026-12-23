@@ -18,7 +18,7 @@
 //     connections of their own: the manifest or the tool's error, the
 //     versions both serve.
 //   - do.go: Call, Do (a hook call, retried with the same call ID when it
-//     runs in the background), Raw (a body sent as it is, for the
+//     runs in the background, while what it holds may still be sent), Raw (a body sent as it is, for the
 //     conformance check), Envelope and NewID.
 //   - read.go: a reply read: a JSON body or an ndjson stream of progress
 //     lines then the reply, the progress passed on at most every 250 ms.

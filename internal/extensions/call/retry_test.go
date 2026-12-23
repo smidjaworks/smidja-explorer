@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
@@ -96,6 +97,56 @@ func TestARetryResolvesItsClient(t *testing.T) {
 	in.Resolve = func(context.Context) (*Client, error) { return nil, errors.New("off") }
 	if _, err := find(c, in); wantKind(t, err, KindDropped) != nil && len(gone.got) != 1 {
 		t.Errorf("%d attempts after the tool was gone", len(gone.got))
+	}
+}
+
+// A retry is asked for first: what may no longer be sent ends the call
+// with the failure before it, which says the request went out once.
+func TestARetryIsNotMadeOfWhatMayNoLongerBeSent(t *testing.T) {
+	t.Parallel()
+	s := &script{replies: []func(http.ResponseWriter){drop}}
+	c := server(t, s.serve, Options{Wait: (&waits{}).wait})
+	in := findCall()
+	in.Background = true
+	asked, resolved := 0, 0
+	in.Still = func(context.Context) bool {
+		asked++
+		return asked < 2
+	}
+	in.Resolve = func(context.Context) (*Client, error) {
+		resolved++
+		return c, nil
+	}
+	_, err := find(c, in)
+	if f := wantKind(t, err, KindDropped); !f.Went {
+		t.Errorf("the request went out, %+v", f)
+	}
+	if len(s.got) != 2 || asked != 2 || resolved != 1 {
+		t.Errorf("%d attempts, asked %d times, resolved %d", len(s.got), asked, resolved)
+	}
+}
+
+// A call whose last attempt was refused still went out on an earlier one.
+func TestACallThatWentOutOnceSaysSo(t *testing.T) {
+	t.Parallel()
+	s := &script{replies: []func(http.ResponseWriter){drop}}
+	c := server(t, s.serve, Options{Wait: (&waits{}).wait})
+	closed := httptest.NewServer(http.NotFoundHandler())
+	nobody, err := New(Options{Address: closed.URL, Wait: (&waits{}).wait})
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed.Close()
+	in := findCall()
+	in.Background = true
+	in.Resolve = func(context.Context) (*Client, error) { return nobody, nil }
+	_, err = find(c, in)
+	if f := wantKind(t, err, KindRefused); !f.Went {
+		t.Errorf("one attempt went out, %+v", f)
+	}
+	_, err = find(nobody, findCall())
+	if f := wantKind(t, err, KindRefused); f.Went {
+		t.Errorf("none went out, %+v", f)
 	}
 }
 

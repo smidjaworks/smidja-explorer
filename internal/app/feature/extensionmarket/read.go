@@ -1,6 +1,7 @@
 package extensionmarket
 
 import (
+	"cmp"
 	"context"
 	"time"
 
@@ -52,37 +53,69 @@ func (m *Market) toRead(ctx context.Context, id string) ([]market.Source, error)
 	return out, nil
 }
 
-// readSources reads each source, one after the other.
+// readSources reads each source, one after the other. One whose lists could
+// not be kept or applied leaves the others theirs: the first such error
+// comes with what was read. A source removed meanwhile is left out.
 func (m *Market) readSources(ctx context.Context, sources []market.Source) (api.MarketRead, error) {
 	out := api.MarketRead{Sources: []api.MarketSource{}, Revoked: []api.MarketRevoked{}}
+	var failed error
 	for _, s := range sources {
 		revoked, err := m.readSource(ctx, s)
-		if err != nil {
-			return out, err
-		}
 		out.Revoked = append(out.Revoked, revoked...)
+		if ctx.Err() != nil {
+			return out, storeError(context.Cause(ctx)) // the quit, or nobody waits any more
+		}
+		if err != nil && apiReason(err) != api.ReasonMarketSourceUnknown {
+			logger.Error("a market source's lists were not applied", "source", s.ID, "err", err)
+			failed = cmp.Or(failed, err)
+		}
 	}
 	set, err := m.marketSettings(ctx)
 	if err != nil {
 		return out, storeError(err)
 	}
 	for _, s := range sources {
-		out.Sources = append(out.Sources, m.sourceView(s, set))
+		if _, ok := sourceOf(m.sources(set), s.ID); ok {
+			out.Sources = append(out.Sources, m.sourceView(s, set))
+		}
 	}
 	m.reg.Changed()
-	return out, nil
+	return out, failed
 }
 
 // readSource reads s, keeps what passed and applies its revoked lists. A
-// read that fails is kept as its source's failure, not an error.
+// read that fails is kept as its source's failure, not an error; one that
+// ctx ended says nothing of the source.
 func (m *Market) readSource(ctx context.Context, s market.Source) ([]api.MarketRevoked, error) {
 	kept, err := m.serials(ctx)
 	if err != nil {
 		return nil, storeError(err) // without them a rollback would pass
 	}
-	m.reading.Lock()
+	release, err := m.hold(ctx)
+	if err != nil {
+		return nil, storeError(err)
+	}
 	r, err := m.client.Read(ctx, s, kept[s.ID])
-	m.reading.Unlock()
+	release()
+	if err != nil && ctx.Err() != nil {
+		return nil, storeError(context.Cause(ctx))
+	}
+	return m.keepRead(ctx, s, r, err)
+}
+
+// keepRead keeps what the read of s gave, r or why it failed, and applies
+// its revoked lists; nothing of a source removed while it was read
+// (errSourceUnknown).
+func (m *Market) keepRead(ctx context.Context, s market.Source, r reach.Read, err error) ([]api.MarketRevoked, error) {
+	m.applying.Lock()
+	defer m.applying.Unlock()
+	set, unread := m.marketSettings(ctx)
+	if unread != nil {
+		return nil, storeError(unread)
+	}
+	if _, ok := sourceOf(m.sources(set), s.ID); !ok {
+		return nil, errSourceUnknown(s.ID)
+	}
 	if err != nil {
 		code := reach.FailureCode(err)
 		logger.Warn("a market source was not read", "source", s.ID, "code", code, "err", err)

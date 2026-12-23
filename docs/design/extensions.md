@@ -149,12 +149,12 @@ The manifest asks; the owner grants all, some or none; Go checks the grant at ev
 | `file.md5` | The MD5 | Ticked |
 | `file.sources` | The recorded origin, the settled sources, the sidecars' facts | Ticked |
 | `file.metadata` | EXIF, XMP, IPTC, PNG text, without the place | Ticked |
-| `file.location` | The position and place names (ADR 0067) | Unticked |
+| `file.location` | The position, with the place's names; names without a position are not given (ADR 0067) | Unticked |
 | `file.description`, `file.note` | The local model's description; the owner's note | Ticked |
 | `file.thumbnail` | The stored thumbnail, 512 px | Ticked |
 | `file.preview` | A preview up to 2048 px, made by the worker | Ticked |
 | `file.path` | The full path and a `file:///` address; the tool reads the file itself. The hook point `file.preview` needs it | Unticked |
-| `file.bytes` | The original's bytes, one file a call, multipart ([§5.5](#55-limits-and-timeouts)) | Unticked, with a warning |
+| `file.bytes` (later) | The original's bytes, one file a call, multipart ([§5.5](#55-limits-and-timeouts)); not given yet, so the manifest check warns of it and it is never granted | Unticked, with a warning |
 | `library.read` | Search, tags, similar, a file's detail: for a canvas through the bridge | Ticked |
 | `sources.claim` | Source claims kept as results | Ticked |
 | `tags.add`, `tags.remove` | Tags the library has; one step of undo | Ticked |
@@ -176,7 +176,8 @@ When the manifest has `run`, the app starts the tool the first time it is needed
 - its runtime checked first ([§4.4](#44-runtimes-and-what-the-app-checks)), then started through `contracts.Platform`'s `StartInJob` as the runtime says (no window; output to `logs\extensions\<id>.log`), its life bound to the app's job, in the extension's folder;
 - with a free loopback port and the caller's key, given as `{port}` in `args` and as `SMIDJA_PORT`, `SMIDJA_KEY`; the address is then `http://127.0.0.1:<port>`;
 - ready when `GET /extension` answers with its manifest, within 15 seconds; an answer `unavailable` with `needs` is shown as the tool's missing dependencies and the extension stays off;
-- stopped after `idleAfterMinutes` without a call (default 10), and when the extension is switched off or the app quits;
+- stopped after `idleAfterMinutes` without a call (default 10), and when the extension is switched off or the app quits; a container left by an app that crashed is removed at the next run's first docker start;
+- never started while its source has revoked it, Check and Try again included;
 - in a Windows job object (through `contracts.Platform`): its memory capped at 1 GiB, at most 16 processes, all of them ended with it;
 - three exits within a minute switch the extension off, as three failed calls do ([§13](#13-failures)).
 
@@ -195,7 +196,7 @@ The command as it will run (the runtime's program with its path and version, the
 |---|---|---|---|
 | `exe` | `entry`: a path, or one per system `{"windows-amd64": "bin/lookup.exe", "linux-amd64": "bin/lookup"}` | An entry for this system exists in the folder | The program itself |
 | `node` | `entry`, `requires` (`>=18`) | `node --version` on `PATH` | `node <entry> <args>` |
-| `python` | `entry`, `requires` (`>=3.11`) | `py -3 --version`, else `python --version` | `<python> <entry> <args>` |
+| `python` | `entry`, `requires` (`>=3.11`) | `py -3 --version`, else `python --version` | `<python> <entry> <args>`, with `PYTHONDONTWRITEBYTECODE=1`, so no `__pycache__` changes the folder's hash |
 | `docker` | `image` pinned by digest (`…@sha256:…`; a tag is accepted and said), `port` inside it | `docker version`: the client found and its engine running | `docker run --rm --name smidja-ext-<id>-<random> -p 127.0.0.1:{port}:<port> -e SMIDJA_PORT=<port> -e SMIDJA_KEY <image> <args>`; stopped by `docker stop --time 5`, then `docker rm -f` |
 | `command` | `command`, `args` | The program exists | As written; the escape hatch, shown whole |
 
@@ -213,7 +214,7 @@ The app never runs `npm install` or `pip install`: that would be network, a chan
 
 The review before Agree and the extension's page show What it starts: the runtime found, its version and the command (a Settings › Extensions › Runtimes list, and a runtime's path set by hand, are not built). The review reads the folder as it is now, so a changed manifest's permissions and command are the ones shown, and Agree refuses anything that changed after they were. What the owner agrees to names it: "Runs server.mjs with Node 20.11 (C:\Program Files\nodejs\node.exe)".
 
-**Hashes** ([§4](#4-life-cycle)): for `exe`, the program and the manifest; for `node` and `python`, every file of the folder, as the entry imports the others; for `docker`, the image's digest. A change turns the extension off until the owner agrees again.
+**Hashes** ([§4](#4-life-cycle)): for `exe`, the program and the manifest; for `node` and `python`, every file of the folder, as the entry imports the others, so a tool never writes in its own folder; for `docker`, the image's digest; for `command`, its program and each file its arguments name (whole, or after `=`), those that lie in the extension's folder, while a program on `PATH` is not the extension's and what such a file loads is not looked at. A change turns the extension off until the owner agrees again. The command agreed to is compared too: an update or Go back, which only moves a package's program to another version's folder, is the same command.
 
 ### 4.5 The schema, and what it cannot check
 
@@ -249,7 +250,7 @@ Request body (every `POST`):
 | `protocol` | integer | `1` |
 | `app` | object | `{"id": "explorer", "name": "smidja explorer", "version": "…", "profile": 1}`: which app is calling and which version of its profile the payload follows; profile 1's payloads use the public shape version 1 ([0062](../adr/0062-the-public-json-shape.md)) |
 | `call` | object | `{"id": "<uuid>", "hook": "source.find", "attempt": 1, "at": "<RFC 3339 UTC>"}`; `id` is the same on a retry, so a tool can skip work done |
-| `language` | string | `en` or `cs`: the app's language; the tool answers in it |
+| `language` | string | `en` or `cs`: the language the window shows (for Windows's own, its display language, English when the app lacks it); the tool answers in it |
 | `data` | object | The hook point's request ([§6](#6-hook-points)) |
 
 Reply body (HTTP 200):
@@ -270,7 +271,7 @@ Error codes:
 | `not_found` | Nothing for this file or action | Shows the message; not a failure |
 | `unavailable` | Try later (the tool's own service is down) | Retries a background call after `retryAfter` or the backoff; a call the owner made shows the message and Try again |
 | `rate_limited` | Too many calls | Waits `retryAfter` seconds (at most 3600) before the next background call |
-| `unsupported` | The hook point is not served | Logs it; the hook point is dropped until the manifest is read again |
+| `unsupported` | The hook point is not served | Logs it and shows it as the tool's error; not a failure that counts. Nothing is dropped: the manifest alone says what is served |
 | `internal` | The tool failed | Counts as a failure |
 
 `message` is the tool's text, in the request's language, shown as it is (at most 500 characters).
@@ -313,9 +314,9 @@ When an extension is registered, the app makes a random key; a tool the app star
 
 | | Limit |
 |---|---|
-| Request body | 16 MiB (thumbnails are at most 512 px, about 60 KiB each, in base64); with `file.bytes`, `multipart/form-data` (the envelope as the part `call`, the original as the part `file`) up to 256 MiB, one file a call ([§21](#21-decisions-left-to-the-owner)) |
+| Request body | 16 MiB (thumbnails are at most 512 px, about 60 KiB each, in base64); later, with `file.bytes`, `multipart/form-data` (the envelope as the part `call`, the original as the part `file`) up to 256 MiB, one file a call ([§21](#21-decisions-left-to-the-owner)). One past it is not sent: a folder command's batch goes in smaller ones, any other call ends with the app's own failure (`request_too_large`), which is not the tool's: not in the call log, not in Sent, not counted |
 | Reply body | 256 KiB for the handshake, `source.find` and the events; 8 MiB for `view`, `action`, `files.command`, `canvas.call` and `file.preview`, which may carry an `image` block, a canvas or a picture (`internal/extensions/call/hooks.go`) |
-| A view | 256 KiB of JSON past its images; 200 blocks, nested ones counted; one level of grouping (`section`, `card`) |
+| A view | 256 KiB of JSON past its images and its canvases' inline `html`; 200 blocks, nested ones counted; one level of grouping (`section`, `card`) |
 | Text | 500 characters a label or message, 20,000 a `text` block |
 | Handshake | 3 s |
 | `view` | 5 s (the place shows the loading state from 150 ms) |
@@ -330,7 +331,7 @@ Headers sent: `Content-Type: application/json`, `User-Agent: smidja-explorer/<ve
 
 ### 5.6 Retries and order
 
-- **Background calls** (events, the background `source.find` line): retried after 2 s, 10 s, 60 s, then given up and logged; the same `call.id`. A dropped batch of events makes the next one a `reset` ([hooks §7.3](extensions/hooks.md#73-delivery)).
+- **Background calls** (events, the background `source.find` line): retried after 2 s, 10 s, 60 s, then given up and logged; the same `call.id`. Before each retry the app asks whether what the call holds may still be given (the never-send rules, NSFW, the folders, the permissions): when not, the call ends there. A dropped batch of events makes the next one a `reset` ([hooks §7.3](extensions/hooks.md#73-delivery)).
 - **Calls the owner made** (a command, Find source, a view, an action): never retried by the app; the failure is shown with Try again.
 - **Order**: events go in order per extension, one batch at a time. Of the background lines only `file.preview` asks about several files at once, up to `concurrency`.
 
@@ -497,7 +498,7 @@ As built (stage 6): a reply's `error` is one code, `denied`, `not_found`, `limit
 - **Nothing leaves the machine through the app**: loopback only, checked when registered and on every call (the name is resolved again).
 - **What a call sends** is listed per hook point ([§6](#6-hook-points)) and governed by the permissions granted ([§4.2](#42-permissions)); a canvas's calls through the bridge are checked against the same grant.
 - **The Sent record**: each file a call names goes into `sent_log` with producer `extension`, host the extension's ID, and what was sent (`facts`, `thumbnail`, `fullPath`, …), so the viewer's Sent shows "given to <name>" with the parts given. Events (refs only) are not recorded yet.
-- **Scope**: library folders only, all or those the owner picks, hidden files as the browser shows them; what may be given is asked again at each call and each write (`feature/extensions/access.go`); the never-send rules of Settings › Privacy apply (the switch that turns them off for one extension is not built, so they always apply).
+- **Scope**: library folders only, all or those the owner picks, hidden files as the browser shows them; what may be given is asked again at each call, each retry and each write (`feature/extensions/access.go`); the never-send rules of Settings › Privacy apply (the switch that turns them off for one extension is not built, so they always apply).
 - **What is never offered**: moving, renaming, copying, writing over or trashing a file (`files.create`, later, only makes a new one); new folders, imports, exports; settings, models, roles, library folders, exclusions; the tag manager's edits; collections and saved views; duplicates' and look-alikes' answers; undo itself. The tool may reach the rest of what `smidja` offers through `smidja`.
 - **The owner's tool is the owner's**: what it sends to the internet the app cannot see; the settings page says so in one line.
 
@@ -540,7 +541,7 @@ The log, `logs/extensions.jsonl`: one line per call (time, extension, hook point
 
 `sent_log`: no change of schema; producer `extension`.
 
-The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `logs/extensions/<id>.log` (one file, started again past 2 MiB), an archive unpacked in `extensions/<id>/<version>/`, and the crash marker `extensions-calling.json`, named in `internal/datafiles` (so Settings › Storage, the uninstaller and the start's clean-ups know them).
+The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `logs/extensions/<id>.log` (one file, started again past 2 MiB), an archive unpacked in `extensions/<id>/<version>/`, the crash marker `extensions-calling.json`, and `extensions-containers.json`, docker's containers running for the tools, named in `internal/datafiles` (so Settings › Storage, the uninstaller and the start's clean-ups know them).
 
 ## 15. Code map
 
@@ -678,7 +679,7 @@ Decided (2026-12-10): every row took its recommendation; "phase" in the rows mea
 | Question | Recommended | Why |
 |---|---|---|
 | Do the never-send rules of Settings › Privacy apply to extensions? | Yes, with a switch per extension to turn them off | A tool may send on what it is given; the rules were made for what may leave |
-| How large may `file.bytes` send? | 256 MiB, one file a call | Larger originals are video, which `file.path` serves better |
+| How large may `file.bytes` send, once it is built? | 256 MiB, one file a call | Larger originals are video, which `file.path` serves better |
 | Does the app keep an extension's secrets (an API key)? | No: the tool keeps its own | Nothing to protect in the app, no settings schema for secrets |
 | Is the background `source.find` line in phase 1? | No, phase 2 | On demand proves the path; the background line needs rate rules and the pause |
 | May an image block load a picture from an address? | No | The webview would fetch it: a request the app does not record |

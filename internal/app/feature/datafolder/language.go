@@ -2,6 +2,7 @@ package datafolder
 
 import (
 	"slices"
+	"strings"
 	"sync"
 
 	"reflib/internal/api"
@@ -41,6 +42,21 @@ func (s *LanguageService) Language() api.Language {
 		chosen = languages[0]
 	}
 	return api.Language{Chosen: chosen, Windows: s.plat.DisplayLanguage()}
+}
+
+// ShownLanguage is the language l has the window show (api.LanguageEnglish
+// or api.LanguageCzech), as the window resolves it
+// (frontend/src/i18n/language.ts): the choice, or for Windows's its display
+// language when the app has it, else English.
+func ShownLanguage(l api.Language) string {
+	shown := l.Chosen
+	if shown == api.LanguageSystem {
+		shown, _, _ = strings.Cut(strings.ReplaceAll(strings.ToLower(l.Windows), "_", "-"), "-")
+	}
+	if shown == api.LanguageCzech {
+		return api.LanguageCzech
+	}
+	return api.LanguageEnglish
 }
 
 // SetLanguage stores a choice the settings offer.

@@ -195,6 +195,7 @@ const FAILURES = {
   invalid: "ext.failure.invalid",
   error: "ext.failure.error",
   request: "ext.failure.request",
+  request_too_large: "ext.failure.request_too_large",
   other_app: "ext.failure.other_app",
   needs_newer_app: "ext.failure.needs_newer_app",
   too_old: "ext.failure.too_old",
