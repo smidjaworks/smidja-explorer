@@ -68,13 +68,15 @@ Every hook point that names files gives each as one object: the public `File` of
 | `origin` | `file.sources` | `{"host", "referrer"}` as Windows recorded them at download |
 | `sources` | `file.sources` | The public `Sources`: the settled posts, the batch, the sidecars' names |
 | `sidecars` | `file.sources` | Each sidecar's parsed facts: `{"name", "site"?, "postURL"?, "artist"?, "names"?}` |
-| `metadata` | `file.metadata` | The viewer's metadata parts: `[{"part", "fields": [{"label", "value"}]}]`, without the place |
-| `location` | `file.location` | `{"lat", "lon", "place"?}` |
+| `metadata` | `file.metadata` | The viewer's metadata parts: `[{"part", "fields": [{"label", "value"}]}]`, without the place; at most 20 parts of 500 fields |
+| `location` | `file.location` | `{"lat", "lon", "place"?}`: the position, with the names of the place the file writes ("Bennelong Point, Sydney, Australia"); left out for a file that has names alone |
 | `description` | `file.description` | The local model's description: `{"text", "model"}` |
 | `note` | `file.note` | The owner's note |
 | `thumbnail` | `file.thumbnail` | `{"mime", "width", "height", "data"}`: the stored thumbnail, at most 512 px, base64 |
 | `preview` | `file.preview` | The same, at most 2,048 px, made by the worker on demand (slower: asked only by the hook points that say so) |
 | `fullPath`, `fileURL` | `file.path` | The path on disk and its `file:///` address |
+
+A text past the schema's limit is cut and ends with an ellipsis ("…"): a metadata value, the note and the description at 20,000 characters, a label or a tag at 200. A list past it is cut short, and an address too long is given without its query, else as its site, else not at all.
 
 A file outside the extension's scope ([design §4.2](../extensions.md#42-permissions)) is never given or named; a file the never-send rules hold back is given as its `ref` and `kind` alone, with `"held": true`, so the tool can say why it has nothing. Both are asked again for each call of a run, for each retry of a background call and for each reply's writes, with the permissions as they are then. A file given as held is given to be named only: a reply does not write to it. What each call gave is recorded in Sent, per file, with the permissions used.
 

@@ -23,7 +23,8 @@ import (
 // public file with the parts its grant names; a file the never-send rules
 // hold back as its ref and kind with held; a file outside the scope never
 // named. Metadata, location, thumbnail and preview are made only when
-// granted (extensiongiveparts.go, step 2.3).
+// granted (extensiongiveparts.go, step 2.3), each within the
+// schema's limits (extensiongivelimits.go).
 
 // giveExtension builds the given files of ids for an extension of scope
 // and grant, in the order of ids.
@@ -190,11 +191,11 @@ func (g *giving) one(ctx context.Context, f c.File, fa facts.File) (extensions.G
 	out := extensions.GivenFile{
 		Ref: int64(f.ID), Path: shown, Name: f.Name, Folder: shown[:max(strings.LastIndex(shown, "/"), 0)],
 		Kind: string(f.Kind), Size: f.Size, Added: f.CreatedAt.UTC(), Modified: f.ModifiedAt.UTC(),
-		Width: f.Width, Height: f.Height, Tags: g.tagNames(fa), MD5: fa.MD5, Note: fa.Note,
+		Width: f.Width, Height: f.Height, Tags: g.tagNames(fa), MD5: givenMD5(fa.MD5), Note: cutGiven(fa.Note, givenText),
 		FullPath: path, FileURL: fileURL(path),
 	}
 	if d := fa.Description; d != nil && d.Text != "" {
-		out.Description = &extensions.Description{Text: d.Text, Model: d.Model}
+		out.Description = &extensions.Description{Text: cutGiven(d.Text, givenText), Model: cutGiven(d.Model, givenModel)}
 	}
 	if extensions.Allowed(g.grant, extensions.PermSources) {
 		g.sourcesOf(ctx, &out, fa, path)
@@ -208,26 +209,27 @@ func (g *giving) tagNames(fa facts.File) []string {
 	out := []string{}
 	for _, t := range fa.Confirmed() {
 		if g.s.tagShown(t.ID) {
-			out = append(out, t.Name)
+			out = append(out, cutGiven(t.Name, givenName))
 		}
 	}
 	slices.SortFunc(out, func(a, b string) int { return strings.Compare(strings.ToLower(a), strings.ToLower(b)) })
-	return out
+	return conv.First(out, givenTags)
 }
 
 // sourcesOf puts into out where the file came from: the origin, the
 // settled sources, and its sidecars read now.
 func (g *giving) sourcesOf(ctx context.Context, out *extensions.GivenFile, fa facts.File, path string) {
 	if o := fa.Origin; o != nil {
-		out.Origin = &extensions.Origin{Host: o.HostURL, Referrer: o.ReferrerURL}
+		out.Origin = givenOrigin(o.HostURL, o.ReferrerURL)
 	}
 	if b, err := json.Marshal(facts.ShapeSources(fa, "")); err == nil {
 		out.Sources = b
 	}
-	for _, sc := range g.pass.Sidecars(ctx, path) {
+	for _, sc := range conv.First(g.pass.Sidecars(ctx, path), givenSidecars) {
+		names := conv.Map(conv.First(sc.Names, givenNames), func(t c.RawTag) string { return cutGiven(t.Text, givenName) })
 		out.Sidecars = append(out.Sidecars, extensions.Sidecar{
-			Name: sc.Name, Site: sc.Site, PostURL: sc.PostURL, Artist: sc.Artist,
-			Names: conv.Map(sc.Names, func(t c.RawTag) string { return t.Text }),
+			Name: cutGiven(sc.Name, givenFileName), Site: cutGiven(sc.Site, givenSite),
+			PostURL: givenAddress(sc.PostURL, givenLink), Artist: cutGiven(sc.Artist, givenArtist), Names: names,
 		})
 	}
 }
