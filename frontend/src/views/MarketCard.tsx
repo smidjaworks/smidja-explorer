@@ -11,6 +11,7 @@ import { install, isInstalling, otherInstalling } from "../marketinstall";
 import { cardState, idOf, listingState, type CardState, type Listing } from "../marketstate";
 import { t } from "../i18n";
 import { ExtensionCard, isIconName, type ActionState, type ListingState } from "../ui";
+import { pictureOf } from "./ExtensionParts";
 import { aboutOf, asksOf, levelText, listedBy, listingAction, listingLabel, titleOf } from "./marketText";
 
 export interface ListingCardProps {
@@ -53,6 +54,7 @@ export function ListingCard({ l, named, layout = "card", size = "md" }: ListingC
       {...(named ? { source: listedBy(l) } : {})}
       summary={aboutOf(i)}
       {...(isIconName(i.icon) ? { icon: i.icon } : {})}
+      {...pictureOf(i)}
       level={level.level}
       levelLabel={level.label}
       levelDetail={level.detail}

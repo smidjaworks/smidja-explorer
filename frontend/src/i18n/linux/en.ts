@@ -193,6 +193,7 @@ export const linuxEn = defineOverrides({
     "A system library the models need is missing ({files}). Install it with your system's package manager, then check again.",
   "models.move.oldToBin":
     '"Allow deleting files" is on, so the old copies then go to the trash. Model work waits until it is done.',
+  "settings.video.renew.bin": "Then the old one's files ({size}) go to the trash.",
   "toast.modelsMovedBinned": "Moved the models to {path}. The old copies are in the trash.",
   "toast.filesClipped.copy": {
     one: "Copied {count} item: paste it here or in the file manager",

@@ -23,7 +23,7 @@ import {
 } from "./extensionText";
 import { BelowReview } from "./ExtensionBelow";
 import { RemoveFormats, ReviewFormats } from "./ExtensionFormats";
-import { Contacts, ExtensionTrust, iconOf, WhatItStarts } from "./ExtensionParts";
+import { Contacts, ExtensionTrust, iconOf, pictureOf, WhatItStarts } from "./ExtensionParts";
 import { MarketCameFrom, MarketChecks, sourceNameOf } from "./MarketReviewParts";
 
 /** The dialog open in the section, if any; one of an extension gone from the list closes. */
@@ -106,7 +106,7 @@ export interface ReviewHeadProps {
 function ReviewHead({ e }: ReviewHeadProps): JSX.Element {
   return (
     <div class="extensions__head">
-      <ExtensionIcon name={iconOf(e)} size={32} />
+      <ExtensionIcon name={iconOf(e)} {...pictureOf(e)} size={32} />
       <Heading level={2} title={x.nameOf(e)} meta={e.version} />
       <ExtensionTrust e={e} />
     </div>

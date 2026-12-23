@@ -84,6 +84,56 @@ describe("Settings, video support", () => {
     await vi.waitFor(() => expect(api.removeModel).toHaveBeenCalledWith("ffmpeg"));
   });
 
+  /** A newer ffmpeg beside the one in use, in a state. */
+  const newer = (over: Partial<VideoDownload> = {}): VideoDownload => ({
+    id: "ffmpeg-9",
+    name: "ffmpeg 9.0 for videos",
+    version: "9.0-20270131",
+    sizeBytes: 80 * 1024 * 1024,
+    diskBytes: 165 * 1024 * 1024,
+    licenceKey: "key-ffmpeg-9",
+    page: "https://github.com/FFmpeg-Builds/FFmpeg-Builds",
+    dir: "",
+    state: "",
+    detail: "",
+    done: 0,
+    total: 80 * 1024 * 1024,
+    update: null,
+    ...over,
+  });
+
+  it("offers a newer one beside the one in use, and downloads it once agreed", async () => {
+    const { api } = await opened("pack", { state: "ready", update: newer() });
+    expect(await screen.findByText("A newer ffmpeg can be downloaded")).toBeTruthy();
+    expect(screen.getByText("Using the downloaded ffmpeg")).toBeTruthy();
+    expect(await button("Remove…")).toBeTruthy();
+    fireEvent.click(await button("Update…"));
+    expect(
+      await screen.findByText(/ffmpeg 9\.0-20270131, about 80 MB.*The one you have is used until then/),
+    ).toBeTruthy();
+    expect(screen.getByText("J:\\Models\\ffmpeg\\8.1.3")).toBeTruthy();
+    expect(api.downloadModel).not.toHaveBeenCalled();
+    fireEvent.click(await button("Update"));
+    await vi.waitFor(() => expect(api.downloadModel).toHaveBeenCalledWith("ffmpeg-9", "key-ffmpeg-9"));
+    expect(api.removeModel).not.toHaveBeenCalled();
+  });
+
+  it("shows how far the update is, tries a stopped one again, and gives it up, the old one in use", async () => {
+    const { api, change } = await opened("pack", {
+      state: "ready",
+      update: newer({ state: "downloading", done: 20 * 1024 * 1024 }),
+    });
+    expect(await screen.findByText("20 MB of 80 MB")).toBeTruthy();
+    expect(screen.getByText("Using the downloaded ffmpeg")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove…" })).toBeNull();
+    change({ update: newer({ state: "paused", detail: "network" }) });
+    fireEvent.click(await button("Try again"));
+    await vi.waitFor(() => expect(api.resumeModel).toHaveBeenCalledWith("ffmpeg-9"));
+    fireEvent.click(await button("Cancel"));
+    await vi.waitFor(() => expect(api.cancelVideoPack).toHaveBeenCalledTimes(1));
+    expect(await button("Update…")).toBeTruthy();
+  });
+
   it("says why a download failed or stopped, and tries again", async () => {
     const { api, change } = await opened("none", { state: "failed", detail: "sha256:ffmpeg.zip" });
     expect(await screen.findByText("The download was damaged and has been thrown away")).toBeTruthy();

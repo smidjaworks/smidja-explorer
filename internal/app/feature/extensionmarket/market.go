@@ -120,6 +120,9 @@ type Market struct {
 	cut *cutDownload
 	// readmes are the READMEs read in this run, by their SHA-256.
 	readmes map[string]string
+	// icons are the pictures asked for in this run, by their SHA-256; one
+	// refused without its data.
+	icons map[string]extensions.IconPicture
 	// daily is the daily check of updates' timer, nil while none is set;
 	// closed after the job's stop.
 	daily  *time.Timer
@@ -171,6 +174,7 @@ func (m *Market) Use(client *reach.Client, builtin []market.Source) {
 	m.client, m.builtin = client, builtin
 	m.reads, m.checked, m.failed, m.pending = map[string]reach.Read{}, map[string]time.Time{}, map[string]string{}, map[string]*marketPending{}
 	m.downloads, m.readmes = map[string]context.CancelCauseFunc{}, map[string]string{}
+	m.icons = map[string]extensions.IconPicture{}
 }
 
 // marketOn says whether the owner switched reaching the marketplace on.

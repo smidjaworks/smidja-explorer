@@ -1,6 +1,7 @@
 package classify
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"iter"
@@ -9,6 +10,7 @@ import (
 	"slices"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 	"reflib/internal/merge"
 	"reflib/internal/vectors"
 )
@@ -165,10 +167,48 @@ func ScanFaces(ctx context.Context, views FaceViews, rules []c.ClassifierRule, r
 	return out, nil
 }
 
-// bestFace is the rule's hit on a picture's faces, those refused left
-// out: the one that scores best, the lower number of two that score the
-// same; ok is false under the floor.
+// FaceMatch is a picture a person's rule ranked by its best face: the
+// face's probability in Cosine's place, and its number.
+type FaceMatch struct {
+	Match
+	Face int
+}
+
+// RankFaces is RankRule for a rule on faces ("Find images for this tag" of
+// a person recognised by face): the n pictures whose best face scores
+// highest, best first, ties by file, the faces refused left out. A picture
+// without a face that counts is not among them; one under the floor is, as
+// RankRule's are. It writes nothing.
+func RankFaces(ctx context.Context, views FaceViews, r c.ClassifierRule, refused map[c.FaceRef]bool, n int) ([]FaceMatch, error) {
+	if n <= 0 {
+		return nil, nil
+	}
+	top := conv.NewTopN(n, func(a, b FaceMatch) int {
+		return cmp.Or(cmp.Compare(b.Cosine, a.Cosine), cmp.Compare(a.File, b.File))
+	})
+	seen := 0
+	for file, faces := range views {
+		if err := looked(ctx, &seen); err != nil {
+			return nil, err
+		}
+		if best := topFace(r, file, faces, refused); best.Face > 0 {
+			top.Push(FaceMatch{Match: Match{File: file, Cosine: best.P}, Face: best.Face})
+		}
+	}
+	return top.Sorted(), nil
+}
+
+// bestFace is the rule's hit on a picture's faces (topFace); ok is false
+// under the floor.
 func bestFace(r c.ClassifierRule, file c.FileID, faces []c.ViewVector, refused map[c.FaceRef]bool) (FaceHit, bool) {
+	best := topFace(r, file, faces, refused)
+	return best, best.P >= Floor(r.Kind)
+}
+
+// topFace is a picture's face that scores best under the rule, those
+// refused left out, the lower number of two that score the same; face 0
+// for a picture with none.
+func topFace(r c.ClassifierRule, file c.FileID, faces []c.ViewVector, refused map[c.FaceRef]bool) FaceHit {
 	best := FaceHit{Hit: Hit{Tag: r.Tag, Kind: r.Kind, P: -1}}
 	for _, f := range faces {
 		if f.View.Kind != c.ViewFace || !centresFit(r, f.Vec) || refused[c.FaceRef{File: file, Face: f.View.Index}] {
@@ -178,7 +218,7 @@ func bestFace(r c.ClassifierRule, file c.FileID, faces []c.ViewVector, refused m
 			best.P, best.Face = p, f.View.Index
 		}
 	}
-	return best, best.P >= Floor(r.Kind)
+	return best
 }
 
 // FaceScore is a face's probability under a rule on faces: that of the

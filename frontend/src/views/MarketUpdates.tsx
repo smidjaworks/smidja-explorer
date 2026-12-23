@@ -18,7 +18,7 @@ import * as mu from "../marketupdates";
 import * as ra from "../marketreviewall";
 import { openSettingsAt } from "../tabs";
 import { Button, Dialog, EmptyState, ExtensionCard, Heading, TabState, type ActionState } from "../ui";
-import { iconOf } from "./ExtensionParts";
+import { iconOf, pictureOf } from "./ExtensionParts";
 import { MarkdownText } from "./MarkdownText";
 import { SourceBanners } from "./MarketParts";
 import { changesText, levelWord } from "./marketText";
@@ -185,7 +185,7 @@ function UpdateRow({ u }: UpdateRowProps): JSX.Element {
       name={name}
       {...(e && e.publisher.name !== "" ? { publisher: e.publisher.name } : {})}
       version={u.installed}
-      {...(e ? { icon: iconOf(e) } : {})}
+      {...(e ? { icon: iconOf(e), ...pictureOf(e) } : {})}
       summary={changesText(u)}
       state={waits !== "" ? "below" : "update"}
       stateLabel={waits !== "" ? waits : t("extab.row.waiting", { version: u.version })}
@@ -215,6 +215,7 @@ function UpToDate({ list }: UpToDateProps): JSX.Element {
               {...(e.publisher.name !== "" ? { publisher: e.publisher.name } : {})}
               version={e.version}
               icon={iconOf(e)}
+              {...pictureOf(e)}
               onOpen={() => x.open(e.id)}
             />
           </div>

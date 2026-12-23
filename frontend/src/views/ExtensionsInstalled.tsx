@@ -22,7 +22,7 @@ import { openExtensions } from "../tabs";
 import { BREAK_NARROW, Banner, EmptyState, ExtensionCard, Heading, MenuButton, TabState, useNarrow } from "../ui";
 import type { MenuEntry, Point } from "../ui";
 import { takeFocus } from "../ui/focus";
-import { iconOf } from "./ExtensionParts";
+import { iconOf, pictureOf } from "./ExtensionParts";
 import { ExtensionsMore, ExtensionsStarters, startersShown } from "./ExtensionsMore";
 import { TrustLine } from "./ExtensionsTrust";
 import { installedSummary, rowLine, rowState } from "./installedText";
@@ -172,6 +172,7 @@ function InstalledRow({ e, narrow }: InstalledRowProps): JSX.Element {
       {...(e.publisher.name !== "" ? { publisher: e.publisher.name } : {})}
       version={e.version}
       icon={iconOf(e)}
+      {...pictureOf(e)}
       {...(narrow ? {} : { summary: rowLine(e, allOn) })}
       state={status.state}
       stateLabel={status.label}

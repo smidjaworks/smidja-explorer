@@ -43,7 +43,6 @@ Built ([0085](adr/0085-scoring-methods-and-tags-put-on-by-a-rule.md), boards 262
 Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 and 159; the Faces view, named People, and the groups of unnamed faces, [0070](adr/0070-the-faces-view-and-groups-of-unnamed-faces.md), boards 151, 163 and 212 to 214 (canvas page Tags and review: Not a face on many faces and the row Marked not a face, Yes and Not side by side with Y and R in the viewer, a person with Recognise by face off). Open:
 
 - The face pipeline, [0074](adr/0074-the-face-pipeline.md) ([plain account](faces.md)): built. YuNet looks through tiles and keeps a score from 0.7; turns, the shape check, the mirrored view and several centres are built and off. Open: a set of drawings and patterns for the shape check, and one of people in several looks for the centres, before either is turned on.
-- Images for a tag still ranks by the whole picture (`TagMatches` has no face rule).
 - The count beside a person tag is of the files of its Review groups that have a face's evidence, read through `ReviewService.Groups` with Found from set to the face model, not a count of its own.
 - This is… with a new name is up to three steps of undo (the tag, the switch, the answer).
 - The People page: the note of board 151's section 11 (shown once under the first group, with Got it); a toast of its own for two groups kept apart (it reads as a face taken out).
@@ -54,7 +53,6 @@ Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 an
 Built: [0082](adr/0082-video-thumbnails-playing-and-hover.md) (boards 253 to 256) and [0083](adr/0083-file-groups.md) (boards 257 and 258). Open:
 
 1. **Before a release**: check the age of the ffmpeg download's pin.
-2. An Update of the downloaded ffmpeg when a new version of the app pins a newer one; until then Remove and Download.
 
 ### Animated previews in the grid
 
@@ -83,7 +81,6 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 - A look in the built app at M4's image and chart blocks (`cmd/extfake -view`).
 - The marketplace's key, when the smidja marketplace is hosted.
 - The caller's key shown, with Copy, on the page of a tool added by address: today such a tool cannot learn it, so one that checks the key cannot be added at all.
-- An extension's own icon in Discover, which shows an icon of the app's.
 - A revoked key reaching a copy installed from a file once its source no longer lists the item.
 - A permission only a later app gives, shown as such in the review.
 - The containers a crash left, removed at the next docker start: tried once with real Docker.

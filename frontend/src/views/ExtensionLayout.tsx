@@ -10,6 +10,8 @@ import { ExtensionIcon, Heading, type IconName } from "../ui";
 export interface ExtensionLayoutProps {
   /** The icon of the system it names; left out, the extension icon. */
   icon?: IconName;
+  /** Its own picture, in the icon's place. */
+  src?: string;
   title: string;
   /** Beside the title: its publisher and version, or where it came from. */
   meta: string;
@@ -28,6 +30,7 @@ export interface ExtensionLayoutProps {
 /** An extension's head and its two columns (board 226). */
 export function ExtensionLayout({
   icon,
+  src,
   title,
   meta,
   marks,
@@ -39,7 +42,11 @@ export function ExtensionLayout({
   return (
     <>
       <div class="market__head">
-        <ExtensionIcon {...(icon !== undefined ? { name: icon } : {})} size={64} />
+        <ExtensionIcon
+          {...(icon !== undefined ? { name: icon } : {})}
+          {...(src !== undefined ? { src } : {})}
+          size={64}
+        />
         <div class="market__title">
           <Heading level={1} title={title} meta={meta} />
           {marks}
