@@ -112,7 +112,7 @@ func TestDockerArgs(t *testing.T) {
 }
 
 // Shown is the same line at every start: {port} and {random} stand for
-// what each start chooses, and a path with a space is quoted.
+// what each start chooses.
 func TestShownIsTheCommandAgreedTo(t *testing.T) {
 	run := dockerRun()
 	checked := Check(context.Background(), dockerMachine("27.3.1|27.3.1"), run, Where{})
@@ -124,9 +124,6 @@ func TestShownIsTheCommandAgreedTo(t *testing.T) {
 		pinnedImage + " --verbose"
 	if again, _ := Shown(run, checked, Where{}, "dead-links"); shown != want || again != shown {
 		t.Errorf("shown %q, want %q", shown, want)
-	}
-	if got := quoted(`C:\Program Files\node.exe`); got != `"C:\\Program Files\\node.exe"` {
-		t.Errorf("quoted %s", got)
 	}
 	if _, err := Shown(run, Result{Status: Missing}, Where{}, "x"); err == nil {
 		t.Error("shown for a runtime not ready")

@@ -176,7 +176,8 @@ When the manifest has `run`, the app starts the tool the first time it is needed
 - its runtime checked first ([§4.4](#44-runtimes-and-what-the-app-checks)), then started through `contracts.Platform`'s `StartInJob` as the runtime says (no window; output to `logs\extensions\<id>.log`), its life bound to the app's job, in the extension's folder;
 - with a free loopback port and the caller's key, given as `{port}` in `args` and as `SMIDJA_PORT`, `SMIDJA_KEY`; the address is then `http://127.0.0.1:<port>`;
 - ready when `GET /extension` answers with its manifest, within 15 seconds; an answer `unavailable` with `needs` is shown as the tool's missing dependencies and the extension stays off;
-- stopped after `idleAfterMinutes` without a call (default 10), and when the extension is switched off or the app quits;
+- stopped after `idleAfterMinutes` without a call (default 10), and when the extension is switched off or the app quits; a container left by an app that crashed is removed at the next run's first docker start;
+- never started while its source has revoked it, Check and Try again included;
 - in a Windows job object (through `contracts.Platform`): its memory capped at 1 GiB, at most 16 processes, all of them ended with it;
 - three exits within a minute switch the extension off, as three failed calls do ([§13](#13-failures)).
 
@@ -195,7 +196,7 @@ The command as it will run (the runtime's program with its path and version, the
 |---|---|---|---|
 | `exe` | `entry`: a path, or one per system `{"windows-amd64": "bin/lookup.exe", "linux-amd64": "bin/lookup"}` | An entry for this system exists in the folder | The program itself |
 | `node` | `entry`, `requires` (`>=18`) | `node --version` on `PATH` | `node <entry> <args>` |
-| `python` | `entry`, `requires` (`>=3.11`) | `py -3 --version`, else `python --version` | `<python> <entry> <args>` |
+| `python` | `entry`, `requires` (`>=3.11`) | `py -3 --version`, else `python --version` | `<python> <entry> <args>`, with `PYTHONDONTWRITEBYTECODE=1`, so no `__pycache__` changes the folder's hash |
 | `docker` | `image` pinned by digest (`…@sha256:…`; a tag is accepted and said), `port` inside it | `docker version`: the client found and its engine running | `docker run --rm --name smidja-ext-<id>-<random> -p 127.0.0.1:{port}:<port> -e SMIDJA_PORT=<port> -e SMIDJA_KEY <image> <args>`; stopped by `docker stop --time 5`, then `docker rm -f` |
 | `command` | `command`, `args` | The program exists | As written; the escape hatch, shown whole |
 
@@ -213,7 +214,7 @@ The app never runs `npm install` or `pip install`: that would be network, a chan
 
 The review before Agree and the extension's page show What it starts: the runtime found, its version and the command (a Settings › Extensions › Runtimes list, and a runtime's path set by hand, are not built). The review reads the folder as it is now, so a changed manifest's permissions and command are the ones shown, and Agree refuses anything that changed after they were. What the owner agrees to names it: "Runs server.mjs with Node 20.11 (C:\Program Files\nodejs\node.exe)".
 
-**Hashes** ([§4](#4-life-cycle)): for `exe`, the program and the manifest; for `node` and `python`, every file of the folder, as the entry imports the others; for `docker`, the image's digest. A change turns the extension off until the owner agrees again.
+**Hashes** ([§4](#4-life-cycle)): for `exe`, the program and the manifest; for `node` and `python`, every file of the folder, as the entry imports the others, so a tool never writes in its own folder; for `docker`, the image's digest; for `command`, its program and each file its arguments name (whole, or after `=`), those that lie in the extension's folder, while a program on `PATH` is not the extension's and what such a file loads is not looked at. A change turns the extension off until the owner agrees again. The command agreed to is compared too: an update or Go back, which only moves a package's program to another version's folder, is the same command.
 
 ### 4.5 The schema, and what it cannot check
 
@@ -540,7 +541,7 @@ The log, `logs/extensions.jsonl`: one line per call (time, extension, hook point
 
 `sent_log`: no change of schema; producer `extension`.
 
-The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `logs/extensions/<id>.log` (one file, started again past 2 MiB), an archive unpacked in `extensions/<id>/<version>/`, and the crash marker `extensions-calling.json`, named in `internal/datafiles` (so Settings › Storage, the uninstaller and the start's clean-ups know them).
+The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `logs/extensions/<id>.log` (one file, started again past 2 MiB), an archive unpacked in `extensions/<id>/<version>/`, the crash marker `extensions-calling.json`, and `extensions-containers.json`, docker's containers running for the tools, named in `internal/datafiles` (so Settings › Storage, the uninstaller and the start's clean-ups know them).
 
 ## 15. Code map
 

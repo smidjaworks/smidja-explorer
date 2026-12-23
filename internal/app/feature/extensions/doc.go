@@ -61,6 +61,9 @@
 //     three exits a minute switching it off, one only per crash.
 //   - dockerpull.go: a docker tool's image inspected, and pulled on a
 //     line of the Queue of its own, before its first start.
+//   - containers.go: the names of docker's containers running, kept in the
+//     data folder's extensions-containers.json, so those a crash left are
+//     removed at the next run's first docker start.
 //   - commands.go: Commands, the commands the owner may run now (the
 //     menus' feed), and the checks before a run.
 //   - commandrun.go: RunCommand and CancelCommand: the files given (Give,
@@ -147,13 +150,15 @@
 //     as the extension's evidence; Extra and SourceVersions, what the
 //     sources' pass reads of them.
 //   - consent.go: the command agreed to (runtime.Shown) kept with the
-//     program's hash, checked before a start and a switch on.
+//     program's hash, checked before a start and a switch on
+//     (runtime.Agreed: a version's other folder is the same command).
 //   - marker.go: the crash marker, extensions-calling.json, naming the
 //     hook calls under way, written by one writer in the background (tried
 //     again on a failure, empty at the quit) and read at the start (the
 //     notice crashed).
 //   - conformance.go: Test, the conformance checks against the tool, and
-//     Reach, the handshake now (Try again).
+//     Reach, the handshake now (Try again); neither for one its source
+//     revoked.
 //   - refusals.go: the UI's errors of the extensions.
 //   - events.go: the six events (step 3.3; their names are
 //     internal/extensions'): Change, Tell and Listening,

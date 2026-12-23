@@ -444,6 +444,7 @@ What is kept and what is made again is drawn in [data-folder.svg](diagrams/data-
   copies-folder.json         the folder the owner chose for the scheduled copies; the folder itself is the owner's
   sequence-rules.json        the sequence finder's table fitted on the owner's answers (ADR 0061 §2)
   extensions-calling.json    the extensions whose calls are under way: the crash marker (ADR 0072)
+  extensions-containers.json docker's containers running for the extensions' tools; the next run removes those a crash left (ADR 0072)
   <name>.db.failed-copy      a copy left in the new folder when a move of the data folder failed
   session.json               the running marker (the copy that runs) and what the start-up window decided about a damaged library.db
   thumbs.db                  thumbs.db.damaged-<UTC time> when one SQLite called damaged was set aside

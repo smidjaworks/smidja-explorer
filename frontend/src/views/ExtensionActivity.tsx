@@ -97,16 +97,23 @@ function CheckStatus({ checks }: CheckStatusProps): JSX.Element {
   );
 }
 
-/** Check: Test calls it as the app would, against made-up files only, and shows each check. */
+/** Check: Test calls it as the app would, against made-up files only, and shows each check; not for one its source revoked, whose tool is not started. */
 export function ExtensionCheck({ e }: ExtensionPartProps): JSX.Element {
   const checks = x.checks.value;
+  const revoked = e.off === "revoked";
   return (
     <div class="settings__part settings__part--ruled">
       <Heading
         level={2}
         title={t("ext.check")}
         end={
-          <Button size="sm" icon="check" busy={x.testing.value.has(e.id)} onClick={() => void x.test(e.id)}>
+          <Button
+            size="sm"
+            icon="check"
+            busy={x.testing.value.has(e.id)}
+            {...(revoked ? { disabled: true, reason: t("ext.trust.revoked.line") } : {})}
+            onClick={() => void x.test(e.id)}
+          >
             {t(checks === null ? "ext.check.run" : "ext.check.again")}
           </Button>
         }

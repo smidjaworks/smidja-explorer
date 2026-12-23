@@ -120,6 +120,13 @@ func versionFolders(dataDir, id string) []string {
 	return out
 }
 
+// versionFolder says whether name is one of versionDir's: a version, and
+// maybe a mark and a number after it.
+func versionFolder(name string) bool {
+	version, n, marked := strings.Cut(name, versionMark)
+	return pack.Semantic(version) && (!marked || n != "" && strings.Trim(n, "0123456789") == "")
+}
+
 // versionOfFolder is the version a version's folder holds, by its name.
 func versionOfFolder(name string) string {
 	v, _, _ := strings.Cut(filepath.Base(name), versionMark)
