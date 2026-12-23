@@ -94,7 +94,8 @@ Every press sends `action` ([design §9](../extensions.md#9-actions)) with `plac
 
 | Pressed | `values` |
 |---|---|
-| A button of `actions` | Every field of every `form` in the view whose `submit` is absent, by `<form>.<field>` (none when there is no such form) |
+| The view's `primary` button, in an `actions` block | Every field of every `form` in the view whose `submit` is absent, by `<form>.<field>` (none when there is no such form) |
+| Another button of `actions` | No form's field; the ticks only |
 | A form's submit | That form's fields by name |
 | A row's action in `list` or `table` | `{"item": <row id>}` |
 | A chip of `tags` | `{"tag": <name>}` |
@@ -361,7 +362,7 @@ Fields and one submit.
 |---|---|---|---|
 | `id` | id | required | |
 | `fields` | field[] | required | 30 |
-| `submit` | action item | none | Without it, the form's values go with every button of `actions` in the view |
+| `submit` | action item | none | Without it, the form's values go with the view's `primary` button in an `actions` block, and with no other |
 | `cancel` | action item | none | Beside the submit |
 
 **A field:**
@@ -393,7 +394,7 @@ Fields and one submit.
 | `folder` | string | — | `Picker` opening the app's folder chooser, limited to the extension's folders; the value is the path from its library folder's name down; the chooser is board 205's |
 | `file` | ref | — | `Picker` opening the app's file chooser of the library (never the system's dialog); the value is a ref; the chooser is board 205's |
 
-**Checks**: Go checks every value before the action is sent, also those the interface checked as they were typed (required, kinds, `min`, `max`, `step`, `maxLength`, `pattern`, an option's membership, a tag's and a folder's existence); a field that fails shows `Field`'s error ("Enter a number from 50 to 100") and nothing is sent. The tool may answer an action with `errors` ([§11](#11-changing-a-view)): `{"<field>": "<text>"}`, shown the same way.
+**Checks**: Go checks every value before the action is sent, also those the interface checked as they were typed (required, kinds, `min`, `max`, `step`, `maxLength`, `pattern`, an option's membership, a tag's and a folder's existence); a field that fails shows `Field`'s error ("Enter a number from 50 to 100") and nothing is sent. The tool may answer an action with `errors` ([§11](#11-changing-a-view)): `{"<form>.<field>": "<text>"}`, shown the same way.
 
 **Keys**: Enter in a single-line field sends the submit; Ctrl+Enter in a `textarea`.
 

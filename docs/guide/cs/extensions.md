@@ -6,7 +6,7 @@ lead: Rozšíření je malý program, který máte u sebe a který aplikace vol�
 version: 0.1.0
 minutes: 6
 screens: [boards 189, 190, 191, 201, 205, 206, 207, 225]
-translatedFrom: 1ebe7438691fd88e973507496abf0625f4d71e6299334b55ace89bd713d8bec3
+translatedFrom: 093fb785ff10b98f42c70dd9c07c6c7d074d5548f1839996cb43df135b358dff
 ---
 
 # Přidání rozšíření
@@ -33,6 +33,8 @@ Některé věci se nenabízejí nikdy, ať dovolíte cokoli: přesouvání, kop�
 2. Zapněte **Připojovat se k tržišti**.
 3. Otevřete rozšíření a přečtěte si, co dělá, o co žádá a kdo ho podepsal.
 4. Stiskněte **Instalovat**. Aplikace balíček stáhne, ověří a otevře jeho přehled; dokud tam nesouhlasíte, nic se nenainstaluje.
+
+Pokud stránka říká **Jeho ID už je obsazené**, máte už rozšíření jiného vydavatele se stejným ID. Nainstalované může být jen jedno, takže to první nejdřív odeberte.
 
 **Zdroje** v **Nastavení** › **Rozšíření** ukazují každý zdroj a jestli ho lze číst. Zdroj, kterému důvěřujete, přidáte takto: stiskněte **Přidat zdroj…**, zadejte jeho adresu a veřejný klíč vydavatele a stiskněte **Ověřit klíč**. Než stisknete **Přidat zdroj**, porovnejte klíč s tím, který vydavatel uvádí na vlastní stránce.
 
@@ -84,11 +86,11 @@ Většina rozšíření jsou programy, které aplikace spustí, až jsou poprvé
 Program | Nic se neinstaluje | Rozšíření si nese vlastní .exe. Nejsnazší ke sdílení.
 Node | Node.js tak nový, jak žádá | Aplikace najde node a ověří jeho verzi.
 Python | Python tak nový, jak žádá | Aplikace najde py nebo python a ověří jeho verzi.
-Docker | Spuštěný Docker Desktop | Rozšíření je kontejner, který aplikace spouští a zastavuje. Než rozšíření použijete, spusťte Docker Desktop.
+Docker | Spuštěný Docker Desktop | Rozšíření je kontejner, který aplikace spouští a zastavuje. Než rozšíření použijete, spusťte Docker Desktop. První spuštění trvá déle: Docker stahuje obraz rozšíření a fronta to ukazuje.
 Příkaz | Co příkaz potřebuje | Spustí se, jak je napsaný, a uvidíte ho celý.
 ```
 
-Když něco chybí, rozšíření zůstane vypnuté a jeho řádek řekne co, například **Nenalezeno: Node.js**, s odkazem, kde ho získat. Aplikace jen kontroluje: sama nikdy nic neinstaluje. Pokud se program nebo jeho soubory později změní, rozšíření se vypne, dokud se na ně znovu nepodíváte.
+Když něco chybí, rozšíření zůstane vypnuté a jeho řádek řekne co, například **Nenalezeno: Node.js**, s odkazem, kde ho získat. Aplikace jen kontroluje: sama nic z toho nikdy neinstaluje. Pokud se program nebo jeho soubory později změní, rozšíření se vypne, dokud se na ně znovu nepodíváte.
 
 ## Related
 

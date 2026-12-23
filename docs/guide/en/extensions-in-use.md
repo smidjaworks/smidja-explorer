@@ -40,7 +40,7 @@ An extension you installed from a source gets its updates from that source, and 
 
 To have the app look by itself, turn on **Look for extension updates once a day** in **Settings** › **Extensions**. To update one you added from a file, add the newer file the same way.
 
-If a source withdraws a version because something is wrong with it, the app switches that extension off and marks it **Revoked**, with the reason the source gives.
+If a source withdraws a version because something is wrong with it, the app switches that extension off and marks it **Revoked**, with the reason the source gives. It can't be switched on, started or checked then. What it found stays until you remove it.
 
 ## When an extension fails
 
@@ -56,7 +56,7 @@ Needs something: A program it runs on is missing; the line says which and where 
 
 If the app closed while it was waiting for an extension, a notice at the next start names that extension and asks whether to switch extensions off to be safe: press **Switch extensions off** or **Keep them on**.
 
-Each extension's page also has **Check**: it calls the extension as the app would, with made-up files only, and lists each check with whether it passed. Nothing it answers is written to your library.
+Each extension's page also has **Check**: it calls the extension as the app would, with made-up files only, and lists each check with whether it passed. If the app starts its program, it does so for the check. Nothing it answers is written to your library.
 
 ## See what was sent
 

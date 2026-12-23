@@ -1,6 +1,6 @@
 # Extensions, protocol version 1
 
-The design of extensions ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md), Accepted; how it was built and what is left: [extensions-implementation.md](extensions-implementation.md)): the owner's own tools on this machine, which the app calls at fixed moments (hook points) and whose interface it draws from the design system (blocks). The protocol, the names, the schema and the examples are shared by the smidja family and live in the `smidja-extensions` repository, which wins where the two differ: the core (`docs/core/`), the explorer profile (`docs/profiles/explorer.md`), the profile's schema (`schema/explorer-1.json`, the exact shape of every message), the examples (`examples/explorer/`) and the sample extension, Source lookup (`samples/explorer/source-lookup/`), which shows every part. The app keeps copies of the schema and the examples, with the commit they came from: [internal/extensions/schema](../../internal/extensions/schema/SOURCE) and [internal/extensions/testdata](../../internal/extensions/testdata), copied again by `wails3 task ext:sync`. In order of authority: the ADR (the decision), smidja-extensions (the shared design and the schema), and this document (the app's part: the meaning and the rules as the app builds them). The same, as a page in the site's design with every block drawn beside its JSON: [Extensions](https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv), the whole page (source `design/extensions-page/`).
+The design of extensions ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md), Accepted; how it was built and what is left: [extensions-implementation.md](extensions-implementation.md)): the owner's own tools on this machine, which the app calls at fixed moments (hook points) and whose interface it draws from the design system (blocks). The protocol, the names, the schema and the examples are shared by the smidja family and live in the `smidja-extensions` repository, which wins where the two differ: the core (`docs/core/`), the explorer profile (`docs/profiles/explorer.md`), the profile's schema (`schema/explorer-1.json`, the exact shape of every message), the examples (`examples/explorer/`) and the sample extension, Source lookup (`samples/explorer/source-lookup/`), which shows every part. The app keeps copies of the schema and the examples, with the commit they came from: [internal/extensions/schema](../../internal/extensions/schema/SOURCE) and [internal/extensions/testdata](../../internal/extensions/testdata), copied again by `wails3 task ext:sync`. In order of authority: the ADR (the decision), smidja-extensions (the shared design and the schema), and this document (the app's part: the meaning and the rules as the app builds them). The same, as a page in the site's design with every block drawn beside its JSON: [Extensions](https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv), the whole page (source `design/extensions-page/`). What of the shared design this app has not built is that repository's table "Not built yet in smidja explorer" (`docs/differences.md`).
 
 **Contents**
 
@@ -197,7 +197,7 @@ The command as it will run (the runtime's program with its path and version, the
 | `exe` | `entry`: a path, or one per system `{"windows-amd64": "bin/lookup.exe", "linux-amd64": "bin/lookup"}` | An entry for this system exists in the folder | The program itself |
 | `node` | `entry`, `requires` (`>=18`) | `node --version` on `PATH` | `node <entry> <args>` |
 | `python` | `entry`, `requires` (`>=3.11`) | `py -3 --version`, else `python --version` | `<python> <entry> <args>`, with `PYTHONDONTWRITEBYTECODE=1`, so no `__pycache__` changes the folder's hash |
-| `docker` | `image` pinned by digest (`…@sha256:…`; a tag is accepted and said), `port` inside it | `docker version`: the client found and its engine running | `docker run --rm --name smidja-ext-<id>-<random> -p 127.0.0.1:{port}:<port> -e SMIDJA_PORT=<port> -e SMIDJA_KEY <image> <args>`; stopped by `docker stop --time 5`, then `docker rm -f` |
+| `docker` | `image` pinned by digest (`…@sha256:…`; the schema refuses a tag alone), `port` inside it | `docker version`: the client found and its engine running | `docker run --rm --name smidja-ext-<id>-<random> -p 127.0.0.1:{port}:<port> -e SMIDJA_PORT=<port> -e SMIDJA_KEY <image> <args>`; stopped by `docker stop --time 5`, then `docker rm -f` |
 | `command` | `command`, `args` | The program exists | As written; the escape hatch, shown whole |
 
 **Recommended** for sharing: `exe`, nothing for the owner to install. **Not a runtime**: Go (`go run` compiles at every start and may download modules; a Go tool ships as an `exe`, and while developing one the folder form points `exe` at the owner's own build).
@@ -410,7 +410,7 @@ An action is sent as `POST /hooks/action` with `data`:
 |---|---|
 | `place`, `view` | Where it was used |
 | `action` | The button's, row action's, hotspot's or form's `id` |
-| `values` | What was pressed gives ([components §3](extensions/components.md#what-an-action-sends)): a form's fields by name, `{"item"}` for a row, `{"tag"}` for a chip, `{"colour"}` for a swatch, `{"spot"}` for a hotspot, `{"series", "x", "y"}` for a chart's point; ticked files and rows as `files` and `items` |
+| `values` | What was pressed gives ([components §3](extensions/components.md#what-an-action-sends)): a form's fields by name with its own submit, or as `<form>.<field>` with the view's `primary` button, `{"item"}` for a row, `{"tag"}` for a chip, `{"colour"}` for a swatch, `{"spot"}` for a hotspot, `{"series", "x", "y"}` for a chart's point; ticked files and rows as `files` and `items` |
 | `refs` | The place's files as refs (the viewer's file, a dialog's picked files) |
 | `point` | `{x, y}` in image pixels, for a click on a clickable image outside its hotspots |
 | `state` | The view's `state` |
@@ -455,7 +455,7 @@ The escape hatch for interactive visuals (a timer, drawing, a comparison, live z
 | Field | Meaning |
 |---|---|
 | `component` | The ID of one of the manifest's `components`: an HTML entry and its files in the extension's folder |
-| `html` | Or one document with its scripts and styles inline, at most 1 MiB, for an extension added by address. It names no component, so it calls no tool (`tool` is answered `invalid`) |
+| `html` | Or one document with its scripts and styles inline, at most 1 MiB, for an extension added by address. It names no component; its `tool` call goes to the extension's own tool, the request without `component` |
 | `height` | Starting height in CSS pixels, at most 2,000 |
 | `data` | Any JSON, handed to the component when it loads |
 
@@ -490,7 +490,7 @@ As built (stage 6): a reply's `error` is one code, `denied`, `not_found`, `limit
 - **In the sources**: the sources pass reads a file's results (`Reader.Extra`) and adds them to `Derive` as `Input.Extra`, model `<id>@<version>`. The extension's evidence is one row a file of producer `extension` (`c.ProducerExtension`), not one of `c.SourceProducers`, so `SaveSourceRead` never touches it; the reads' version folds in each extension's `id@version` (`sources.VersionWith`), so adding, updating or removing one has the library read again.
 - **Weight**: trust rank 3 in the merge ([0012](../adr/0012-evidence-and-merge-pipeline.md)); a claim's confidence is capped at 0.75, below a sidecar's 0.8, unless the owner raises the cap for that extension (at most 0.9; the row's `cap`, with no control for it yet). A site settles by `sites.Combine` with the other claims, as today.
 - **Sites**: a claim's `site` must be in the site list; otherwise the site is found from `postURL` (`sites.OnSite`); otherwise the claim keeps its post address and artist with no site, shown as a link.
-- **Versions**: a result of an older version still counts, marked "found by an older version" in the viewer with Ask again; the background line asks again only for files whose result is older when the owner chooses Ask again for all.
+- **Versions**: a result of an older version still counts, marked "found by an older version" in the viewer with Ask again; the background line asks again only for files whose result is older when the owner chooses Ask again for all (not built).
 - **Removed extension**: Keep what it found leaves its results (they are the owner's facts now); Remove what it found deletes them and reads the files' sources again.
 
 ## 12. Privacy and trust

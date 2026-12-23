@@ -32,7 +32,7 @@ The first release.
 - Export your tags, notes, descriptions, collections and pins to one file, and add them on another computer. See [Export and import](export.md).
 - Undo, the file log and deleting only to the recycle bin. See [Undo and redo](undo.md).
 - Scheduled copies of the library, kept in the data folder or on another drive. See [Copies of the library](library-copies.md).
-- Extensions: add your own tools and run their commands from the app's menus. See [Adding an extension](extensions.md).
+- Extensions: add your own tools and run their commands from the app's menus, or find some in **Discover**. See [Adding an extension](extensions.md).
 - See where a photo was taken, when its file says so. See [The viewer](viewer.md).
 - See Photoshop, Clip Studio Paint, Krita, PureRef and camera raw files without opening their programs. See [The viewer](viewer.md).
 - smidja, the command line, and Assistants (MCP). In English and Czech. See [Using smidja, the command line](command-line.md) and [Letting an assistant use your library](assistants.md).

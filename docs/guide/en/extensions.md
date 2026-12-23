@@ -33,6 +33,8 @@ Some things are never offered, whatever you allow: moving, copying, renaming or 
 3. Open an extension to read what it does, what it asks for and who signed it.
 4. Press **Install**. The app downloads the package, checks it and opens its review; nothing is installed before you agree there.
 
+If the page says **Its ID is in use**, you already have an extension of another publisher with the same ID. Only one of them can be installed, so remove that one first.
+
 **Sources**, in **Settings** › **Extensions**, shows each source and whether it can be read. To add one you trust, press **Add a source…**, enter its address and its publisher's public key, then press **Check the key**. Compare the key with the one on the publisher's own page before you press **Add the source**.
 
 > **Note**
@@ -83,11 +85,11 @@ Most extensions are programs the app starts when they're first needed. The revie
 A program | Nothing to install | The extension brings its own .exe. The simplest to share.
 Node | Node.js, as new as it asks | The app finds node and checks its version.
 Python | Python, as new as it asks | The app finds py or python and checks its version.
-Docker | Docker Desktop, running | The extension is a container the app starts and stops. Start Docker Desktop before you use the extension.
+Docker | Docker Desktop, running | The extension is a container the app starts and stops. Start Docker Desktop before you use the extension. The first start takes longer: Docker downloads the extension's image, and the Queue shows it.
 A command | Whatever the command needs | Started as written, and shown to you whole.
 ```
 
-If something is missing, the extension stays off and its line says what, such as **Node.js was not found**, with a link to where to get it. The app only checks: it never installs anything itself. If the program or its files change later, the extension is switched off until you look at it again.
+If something is missing, the extension stays off and its line says what, such as **Node.js was not found**, with a link to where to get it. The app only checks: it never installs any of these itself. If the program or its files change later, the extension is switched off until you look at it again.
 
 ## Related
 

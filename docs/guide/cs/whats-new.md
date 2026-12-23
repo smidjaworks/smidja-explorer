@@ -6,7 +6,7 @@ lead: Co přinesla každá verze aplikace, nejnovější nahoře. Stejné pozná
 version: 0.1.0
 minutes: 2
 screens: [board 120]
-translatedFrom: 8ce975450721f0d28b4cc971daa274b2b3bc5f17e62f8bb1b45fbc69bb823214
+translatedFrom: e430714ad5e371b29c66b67b566d170cd39a25caca4373fa887ae6dab0ae04a9
 ---
 
 # Co je nového
@@ -33,7 +33,7 @@ První vydání.
 - Export štítků, poznámek, popisů, kolekcí a připnutí do jednoho souboru a jejich přidání na jiném počítači. Viz [Export a import](export.md).
 - Vrácení zpět, protokol souborů a mazání jen do koše. Viz [Vrátit zpět a znovu](undo.md).
 - Plánované kopie knihovny v datové složce nebo na jiném disku. Viz [Kopie knihovny](library-copies.md).
-- Rozšíření: přidejte si vlastní nástroje a spouštějte jejich příkazy z nabídek aplikace. Viz [Přidání rozšíření](extensions.md).
+- Rozšíření: přidejte si vlastní nástroje a spouštějte jejich příkazy z nabídek aplikace, nebo nějaká najděte v části **Objevovat**. Viz [Přidání rozšíření](extensions.md).
 - Kde byla fotografie pořízena, pokud to její soubor uvádí. Viz [Prohlížeč](viewer.md).
 - Soubory Photoshopu, Clip Studio Paint, Krity, PureRefu a raw z fotoaparátu uvidíte bez otevírání jejich programů. Viz [Prohlížeč](viewer.md).
 - smidja, příkazový řádek, a Asistenti (MCP). V angličtině a češtině. Viz [Příkazový řádek smidja](command-line.md) a [Přístup asistenta ke knihovně](assistants.md).
