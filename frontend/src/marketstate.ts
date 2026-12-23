@@ -100,14 +100,18 @@ export function listingState(i: MarketItem): Standing {
   return i.update ? "update" : "installed";
 }
 
-/** A card's one Status (board 207, ExtensionCard): the first of revoked, below the least level, needs a newer app, update, installed. */
-export type CardState = Standing | "revoked" | "below" | "needs";
+/** A card's one Status (board 207, ExtensionCard): the first of revoked, its ID taken by another publisher's, below the least level, needs a newer app, update, installed. */
+export type CardState = Standing | "revoked" | "taken" | "below" | "needs";
 
-/** How a card stands: the version installed revoked; else what it would install below the least level or not fitting this app; else as listingState. */
+/** Whether another publisher's extension is installed with its ID: only one can be, so this one is not to install. */
+export const isTaken = (i: Pick<MarketItem, "takenBy">): boolean => i.takenBy !== "";
+
+/** How a card stands: the version installed revoked; its ID taken; else what it would install below the least level or not fitting this app; else as listingState. */
 export function cardState(i: MarketItem): CardState {
   const state = listingState(i);
   if (i.installedRevoked) return "revoked";
   if (state === "installed") return state;
+  if (isTaken(i)) return "taken";
   if (i.belowLevel) return "below";
   return i.fits ? state : "needs";
 }
@@ -168,7 +172,7 @@ export function shownListings(
     (l) =>
       matches(l, text, words) &&
       (q.from === "" || [l.item, ...l.also].some((i) => i.source === q.from)) &&
-      (!q.installable || l.item.fits),
+      (!q.installable || (l.item.fits && !isTaken(l.item))),
   );
   const byName = (a: Listing, b: Listing): number => compare(words(a).title, words(b).title);
   const sorts: Readonly<Record<BrowseSort, (a: Listing, b: Listing) => number>> = {

@@ -8442,6 +8442,8 @@ export const en = defineMessages({
   "ext.toast.updated": "{name} is updated to {version}",
   "ext.toast.wentBack": "{name} is back at {version}",
   "error.extension_signer": "It is signed by someone else than the installed one",
+  "error.extension_publisher":
+    "{before} is installed with the same ID, and this is another publisher's {name}. Remove that one first to install it",
   "error.extension_no_update": "No update of it waits",
   "error.extension_no_back": "No earlier version of it is kept",
   "error.extension_not_package": "It was not installed from a file, so a file does not update it",
@@ -8643,6 +8645,10 @@ export const en = defineMessages({
   "market.item.needsApp": "Needs smidja explorer {requires}",
   "market.item.needsApp.detail": "this version is older",
   "market.item.fromHint": "{version} · {level}",
+  "market.item.taken": "Its ID is in use",
+  "market.item.taken.detail": "{name} is installed with the same ID",
+  "market.item.taken.body":
+    "{other}, installed here, has the same ID and is not from this publisher. Only one of them can be installed: remove that one first to install {name}.",
   "market.item.elsewhere":
     "The {name} installed here came from a file or another source. It is updated only from there.",
   "market.item.takeOver":

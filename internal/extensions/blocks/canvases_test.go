@@ -1,6 +1,11 @@
 package blocks
 
-import "testing"
+import (
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+)
 
 // A tool never says where a frame loads from: a src in its block is
 // emptied by the check, whatever it names.
@@ -41,6 +46,60 @@ func TestCanvasesInsideGroups(t *testing.T) {
 	}
 	if len(ids) != 3 || ids[0] != "a" || ids[1] != "b" || ids[2] != "c" {
 		t.Fatalf("the canvases found: %v (%v)", ids, problems)
+	}
+}
+
+// inlined is a canvas of n bytes of inline html, written as a tool may:
+// its < as an escape.
+func inlined(t *testing.T, n int) string {
+	t.Helper()
+	html, err := json.Marshal("<p>" + strings.Repeat("x", n-3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return `{"type":"canvas","id":"c","html":` + string(html) + `}`
+}
+
+// An inline html has its own limit of 1 MiB and does not count in the
+// view's; past it the canvas alone is left out.
+func TestInlineHTMLIsCountedApart(t *testing.T) {
+	env := Env{Place: PlaceTab, InlineHTML: true}
+	v, problems, err := Check(view(inlined(t, maxCanvas), `{"type":"text","id":"t","text":"x"}`), env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len(Canvases(v.Blocks)); n != 1 || len(problems) != 0 {
+		t.Fatalf("%d canvases of 1 MiB kept, problems %v", n, problems)
+	}
+	if _, err := Patch(v, patch("t", `{"type":"text","text":"y"}`), env); err != nil {
+		t.Errorf("a patch beside it: %v", err)
+	}
+	v, problems, err = Check(view(inlined(t, maxCanvas+1), `{"type":"text","text":"x"}`), env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v.Blocks) != 1 || len(problems) != 1 {
+		t.Errorf("past 1 MiB: %d blocks, problems %v", len(v.Blocks), problems)
+	}
+}
+
+// Patches do not bring more inline html than a whole view may weigh, also
+// once the app took the html out of the blocks it keeps.
+func TestPatchedInlineHTMLStaysWithinAView(t *testing.T) {
+	env := Env{Place: PlaceTab, InlineHTML: true}
+	v, _, err := Check(view(`{"type":"text","id":"t","text":"x"}`, inlined(t, 1000)), env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	Canvases(v.Blocks)[0].HTML = "" // as the place that shows it does
+	html := MaxWireBytes - v.wire.all - 500
+	v.wire = v.wire.swapped(wireSize{}, wireSize{all: html, apart: html}) // as canvases patched in before
+	more := strings.Replace(inlined(t, 1000), `"id":"c"`, `"id":"t"`, 1)
+	if _, err := Patch(v, patch("t", more), env); !errors.Is(err, ErrRefused) {
+		t.Errorf("past a whole view's size: %v", err)
+	}
+	if _, err := Patch(v, patch("c", inlined(t, 1000)), env); err != nil {
+		t.Errorf("a canvas in place of one as large: %v", err)
 	}
 }
 

@@ -15,11 +15,18 @@ import (
 // Readme is the README the source lists for version of the item name ("" the
 // one offered); "" when it lists none.
 func (m *Market) Readme(ctx context.Context, source, name, version string) (string, error) {
-	_, it, err := m.listed(ctx, source, name)
+	s, it, err := m.listed(ctx, source, name)
 	if err != nil {
 		return "", err
 	}
-	v, ok := versionOf(it, version, m.b.Version)
+	in, err := m.installedNow(ctx)
+	if err != nil {
+		return "", err
+	}
+	v, ok := market.VersionOf(it, version)
+	if version == "" {
+		v, ok = in.shown(s, it, m.b.Version)
+	}
 	if !ok {
 		return "", errItemUnknown(source, name, version)
 	}
@@ -41,26 +48,6 @@ func (m *Market) Readme(ctx context.Context, source, name, version string) (stri
 	m.readmes[v.ReadmeSHA256] = text
 	m.mu.Unlock()
 	return text, nil
-}
-
-// versionOf is the version of it named, or for "" the one offered to an
-// app at appVersion (the newest when none fits).
-func versionOf(it market.Item, version, appVersion string) (market.Version, bool) {
-	if version == "" {
-		if v, ok := market.Offered(it, appVersion); ok {
-			return v, true
-		}
-		if len(it.Versions) > 0 {
-			return it.Versions[0], true
-		}
-		return market.Version{}, false
-	}
-	for _, v := range it.Versions {
-		if v.Version == version {
-			return v, true
-		}
-	}
-	return market.Version{}, false
 }
 
 // keptReadme is a README read in this run, by its SHA-256.

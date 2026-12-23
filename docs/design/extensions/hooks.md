@@ -334,9 +334,9 @@ Places, called as `view` is, with `{"tag": {"name", "kind", "count"}}` or `{"gro
 | Each hook point | A request built from the schema's example is answered in time with a reply valid against the schema |
 | A bad request | `data` missing its fields is answered `invalid`, not a crash |
 | An unknown hook point | Answered `unsupported` |
-| The key | A wrong `X-Smidja-Key` is refused, when the manifest says `checksKey` |
+| The key | A wrong `X-Smidja-Key` is refused, when the manifest says `checksKey`: 401, 403, or an error the right key does not get; the same error to both could not tell, and is skipped |
 | Retry | The same `call.id` twice gives the same answer, for background hook points |
-| Views | Every view returned draws whole, as the app draws it: no block left out, no label missing |
+| Views | Every view returned draws whole, as the app draws it: no block left out, no label missing; a canvas with inline `html` only for an address, never for a folder |
 | Events | A batch, a `reset` and a gap in `seq` are each answered 204 or `ok` |
 
 It never writes to a library: replies' writes are checked against the grant and reported, not made.

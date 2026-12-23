@@ -2,7 +2,6 @@ package extensionmarket
 
 import (
 	"context"
-	"slices"
 	"time"
 
 	"reflib/internal/api"
@@ -15,7 +14,8 @@ import (
 // runs, never at the start (the first waits a while), it reads the sources
 // the installed extensions came from as Updates does, every request in
 // Privacy › Sent, then tells the UI (api.EvMarketChecked) with how many of
-// the updates the last check had not found: one toast, nothing more.
+// the updates were not told before, in this run or an earlier one: one
+// toast, nothing more.
 
 // The settings of the daily check.
 const (
@@ -23,6 +23,9 @@ const (
 	keyMarketDaily = "extensionsMarketDaily"
 	// keyMarketDailyMs is when it last read the sources, in Unix ms.
 	keyMarketDailyMs = "extensionsMarketDailyMs"
+	// keyMarketTold is the version of each extension's update last told,
+	// by its ID (newUpdates).
+	keyMarketTold = "extensionsMarketTold"
 )
 
 // The times of the daily check: a day after the last, and never sooner
@@ -126,28 +129,32 @@ func (m *Market) dailyCheck(ctx context.Context) {
 		logger.Warn("the daily check of extension updates failed", "err", err)
 		return
 	}
-	n := m.newUpdates(u.Updates)
+	n := m.newUpdates(ctx, u.Updates)
 	logger.Info("the daily check of extension updates read the sources", "updates", len(u.Updates), "new", n)
 	m.b.Send(api.EvMarketChecked, api.MarketChecked{MarketUpdates: u, New: n})
 }
 
-// newUpdates counts the updates offered that the last check had not
-// found, and keeps them as found.
-func (m *Market) newUpdates(updates []api.MarketUpdate) int {
-	var found []string
-	for _, u := range updates {
-		if u.Waits == "" {
-			found = append(found, u.ID+"@"+u.Version)
-		}
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
+// newUpdates counts the updates offered that were not told before, and
+// keeps them as told. One told stays so when a later check does not find it
+// (its source was not reached), so it is not told again; a later version of
+// it is. What cannot be kept counts as none: never a toast every day.
+func (m *Market) newUpdates(ctx context.Context, updates []api.MarketUpdate) int {
 	n := 0
-	for _, f := range found {
-		if !slices.Contains(m.told, f) {
-			n++
+	_, err := changeMarket(ctx, m, keyMarketTold, func(told *map[string]string) (bool, error) {
+		if *told == nil {
+			*told = map[string]string{}
 		}
+		for _, u := range updates {
+			if u.Waits == "" && (*told)[u.ID] != u.Version {
+				(*told)[u.ID] = u.Version
+				n++
+			}
+		}
+		return n > 0, nil
+	})
+	if err != nil {
+		logger.Warn("keep the extension updates told", "err", err)
+		return 0
 	}
-	m.told = found
 	return n
 }

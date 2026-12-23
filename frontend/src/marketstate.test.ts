@@ -67,6 +67,11 @@ describe("marketstate", () => {
     expect(cardState(itemFixture({ fits: false }))).toBe("needs");
     expect(cardState(itemFixture({ installed: "0.2.0", from, belowLevel: true }))).toBe("installed");
     expect(cardState(itemFixture({ installed: "0.1.0", update: true, from }))).toBe("update");
+    // Another publisher's extension has its ID: never offered as if nothing stood there.
+    const taken = itemFixture({ takenBy: "kana.dead-links", belowLevel: true });
+    expect(cardState(taken)).toBe("taken");
+    const ask = { text: "", sort: "name" as const, from: "", installable: true };
+    expect(shownListings(listingsOf([taken, c]), ask, words, compare).map((l) => l.item.name)).toEqual(["kana.tags"]);
     const q = { text: "", sort: "name" as const, from: "", installable: false };
     expect(shownListings(all, q, words, compare).map((l) => l.item.name)).toEqual(["smidja.dead-links", "kana.tags"]);
     expect(shownListings(all, { ...q, sort: "publisher" }, words, compare)[0]?.item.name).toBe("kana.tags");

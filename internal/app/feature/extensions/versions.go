@@ -13,6 +13,7 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/market"
 	"reflib/internal/extensions/pack"
 
 	c "reflib/internal/contracts"
@@ -144,17 +145,37 @@ func (x *Extensions) ReviewListed(ctx context.Context, path, vouched, listed str
 	return rev, x.reviewLevel(ctx, &rev, verdictLevel(v, listed))
 }
 
-// updatable refuses a package that may not update e: e not a package, or
-// signed by another key than the one remembered (or vouched, a new key of
-// the same publisher a market source lists), or not signed when e was.
+// updatable refuses a package that may not update e: e not a package,
+// another publisher's than the one e names, or signed by another key than
+// the one remembered (or vouched, a new key of the same publisher a market
+// source lists), or not signed when e was. An e that names no publisher
+// takes one with the key it has, or its first; never by a vouched key,
+// which is vouched for a publisher.
 func updatable(e c.Extension, v pack.Verdict, vouched string) error {
 	if e.Form != c.ExtensionArchive {
 		return errNotPackage(e)
 	}
-	if e.Signer != "" && v.Key != e.Signer && (vouched == "" || v.Key != vouched) {
+	kept, err := agreedManifest(e)
+	if err != nil {
+		return err
+	}
+	was, now := publisherIDOf(kept), publisherIDOf(v.Manifest.Manifest)
+	if was != "" && now != was {
+		return apierr.ExtensionPublisher(e.ID, market.FullName(was, e.ID), market.FullName(now, e.ID))
+	}
+	anew := vouched != "" && v.Key == vouched && now == was
+	if e.Signer != "" && v.Key != e.Signer && !anew {
 		return apierr.ExtensionSigner(e.ID, e.Signer, v.Key)
 	}
 	return nil
+}
+
+// publisherIDOf is the ID of the publisher m names, "" for none.
+func publisherIDOf(m extensions.Manifest) string {
+	if m.Publisher == nil {
+		return ""
+	}
+	return m.Publisher.ID
 }
 
 // PendingUpdate is the review of the update of id waiting.

@@ -195,6 +195,9 @@ func capped(idx Index, most Level) error {
 	return nil
 }
 
+// open verifies the signature of body and reads it into into: its format
+// first, alone, so a document of a later format says the app needs updating
+// even when fields this one knows changed their type.
 func open(body, signature []byte, e Expect, into any) error {
 	var s pack.Signature
 	if err := json.Unmarshal(signature, &s); err != nil {
@@ -202,6 +205,15 @@ func open(body, signature []byte, e Expect, into any) error {
 	}
 	if err := verifyBy(s, body, e.Key); err != nil {
 		return refuse(RefusedSignature, "signature: %w", err)
+	}
+	var h struct {
+		Format int `json:"format"`
+	}
+	if err := json.Unmarshal(body, &h); err != nil {
+		return refuse(RefusedJSON, "%w", err)
+	}
+	if h.Format != Format {
+		return refuse(RefusedFormat, "format %d, want %d", h.Format, Format)
 	}
 	if err := json.Unmarshal(body, into); err != nil {
 		return refuse(RefusedJSON, "%w", err)
@@ -229,10 +241,10 @@ func fingerprintOf(pub ed25519.PublicKey) string {
 	return pack.Fingerprint(pub)
 }
 
+// check refuses a document of another product, expired, or older than the
+// last kept; open checked its format.
 func check(h Header, e Expect) error {
 	switch {
-	case h.Format != Format:
-		return refuse(RefusedFormat, "format %d, want %d", h.Format, Format)
 	case h.Product != e.Product:
 		return refuse(RefusedProduct, "for %q, want %q", h.Product, e.Product)
 	case !e.Now.Before(h.Expires):

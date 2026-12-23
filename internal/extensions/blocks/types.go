@@ -13,6 +13,8 @@ type Block interface {
 type Base struct {
 	Type string `json:"type"`
 	ID   string `json:"id,omitempty"`
+
+	wire wireSize // of the block as the tool sent it, with those inside it
 }
 
 func (b *Base) base() *Base { return b }

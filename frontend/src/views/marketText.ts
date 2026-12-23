@@ -69,6 +69,8 @@ export function listingLabel(i: MarketItem): string {
   switch (cardState(i)) {
     case "revoked":
       return t("market.card.revoked", { version: i.installed });
+    case "taken":
+      return t("market.item.taken");
     case "below":
       return t("market.card.belowLevel");
     case "needs":

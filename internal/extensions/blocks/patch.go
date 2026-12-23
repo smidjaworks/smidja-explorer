@@ -1,6 +1,7 @@
 package blocks
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -37,7 +38,11 @@ type Patched struct {
 // card is checked at that depth. An
 // error (ErrRefused) is a patch the app does not take, the view staying as
 // it was: an id the view lacks, a block left out by its check (or given
-// as more than one), a fourth notice, no id, or the view patched past MaxViewBytes.
+// as more than one), a fourth notice, no id, or the view patched past
+// MaxViewBytes. That is measured on what the tool sent, the view's bytes with
+// the patched blocks' in place of those they replace, as Check measures a
+// view: never on the app's own copy, which is larger (a text's Tree, the
+// known tags), so a patch no larger than what it replaces always fits.
 func Patch(v View, patches []PatchBlock, env Env) (Patched, error) {
 	out := Patched{View: v, Blocks: make([]Block, len(patches))}
 	var known []string
@@ -48,11 +53,12 @@ func Patch(v View, patches []PatchBlock, env Env) (Patched, error) {
 			return Patched{Problems: out.Problems}, err
 		}
 		out.Blocks[i] = b
-		out.View.Blocks = replaced(out.View.Blocks, p.ID, b)
+		blocks, was := replaced(out.View.Blocks, p.ID, b)
+		out.View.Blocks, out.View.wire = blocks, out.View.wire.swapped(was, b.base().wire)
 		known = union(known, checked.knownTags())
 	}
-	if n := wireSize(out.View); n > MaxViewBytes {
-		return Patched{Problems: out.Problems}, fmt.Errorf("%w: patched, %d bytes past its images, at most %d", ErrRefused, n, MaxViewBytes)
+	if err := out.View.wire.fits(); err != nil {
+		return Patched{Problems: out.Problems}, fmt.Errorf("patched: %w", err)
 	}
 	out.KnownTags = known
 	out.View.KnownTags = union(v.KnownTags, known)
@@ -137,41 +143,30 @@ func depthOf(bs []Block, id string, depth int) (int, bool) {
 	return 0, false
 }
 
-// wireSize is a view's JSON's size past its images' data.
-func wireSize(v View) int {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return MaxWireBytes + 1
-	}
-	return len(b) - imageText(v.Blocks)
-}
-
-// imageText is the length of the images' data in bs.
-func imageText(bs []Block) int {
-	n := 0
-	for _, img := range Of[*Image](bs) {
-		n += len(img.Data)
-	}
-	return n
-}
-
-// replaced is bs with the block of id, wherever it is, replaced by nb; a
-// group holding it is copied, so the view patched shares nothing changed
-// with the one before.
-func replaced(bs []Block, id string, nb Block) []Block {
+// replaced is bs with the block of id, wherever it is, replaced by nb, and
+// what the tool sent of the one before; a group holding it is copied, so
+// the view patched shares nothing changed with the one before.
+func replaced(bs []Block, id string, nb Block) ([]Block, wireSize) {
 	out := slices.Clone(bs)
 	for i, b := range out {
 		if IDOf(b) == id {
 			out[i] = nb
-		} else if inner := innerOf(b); inner != nil {
-			out[i] = withInner(b, replaced(inner, id, nb))
+			return out, b.base().wire
+		}
+		if _, ok := depthOf(innerOf(b), id, 0); ok {
+			inner, was := replaced(innerOf(b), id, nb)
+			group := withInner(b, inner)
+			group.base().wire = group.base().wire.swapped(was, nb.base().wire)
+			out[i] = group
+			return out, was
 		}
 	}
-	return out
+	return out, wireSize{}
 }
 
-// withID is a block's JSON with id added when it has none; JSON that is
-// not an object is left for the check to refuse.
+// withID is a block's JSON with id added when it has none, its other bytes
+// as they are (their size counts); JSON that is not an object is left for
+// the check to refuse.
 func withID(raw json.RawMessage, id string) json.RawMessage {
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(raw, &fields) != nil || fields == nil {
@@ -180,12 +175,12 @@ func withID(raw json.RawMessage, id string) json.RawMessage {
 	if _, ok := fields["id"]; ok {
 		return raw
 	}
-	fields["id"], _ = json.Marshal(id)
-	b, err := json.Marshal(fields)
-	if err != nil {
-		return raw
+	name, _ := json.Marshal(id)
+	head := `{"id":` + string(name)
+	if len(fields) > 0 {
+		head += ","
 	}
-	return b
+	return append([]byte(head), bytes.TrimLeft(raw, " \t\r\n")[1:]...)
 }
 
 // union is the names of a and b, sorted, once each.

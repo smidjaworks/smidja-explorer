@@ -19,7 +19,8 @@ import (
 // versions' flow (Go back keeps the one before).
 
 // Updates reads every source an installed extension came from, that
-// may be reached, and gives the updates each offers for its own.
+// may be reached, and gives the updates each offers for its own. An error
+// of one source's lists (readSources) comes with what the others gave.
 func (m *Market) Updates(ctx context.Context) (api.MarketUpdates, error) {
 	rows, err := m.store.Extensions(ctx)
 	if err != nil {
@@ -33,10 +34,7 @@ func (m *Market) Updates(ctx context.Context) (api.MarketUpdates, error) {
 			return api.MarketUpdates{}, err
 		}
 	}
-	read, err := m.readSources(ctx, sources)
-	if err != nil {
-		return api.MarketUpdates{}, err
-	}
+	read, failed := m.readSources(ctx, sources)
 	out := api.MarketUpdates{Updates: []api.MarketUpdate{}, Read: read}
 	least, err := m.minLevel(ctx)
 	if err != nil {
@@ -51,7 +49,7 @@ func (m *Market) Updates(ctx context.Context) (api.MarketUpdates, error) {
 			out.Updates = append(out.Updates, u)
 		}
 	}
-	return out, nil
+	return out, failed
 }
 
 // sourcesOf are the sources the extensions came from, each once.
@@ -78,7 +76,7 @@ func (m *Market) updateOf(s market.Source, e c.Extension, least market.Level) (a
 	if !ok {
 		return api.MarketUpdate{}, false
 	}
-	it.Versions = slices.DeleteFunc(slices.Clone(it.Versions), func(v market.Version) bool { return !mayUpdate(s, e, v) })
+	it = mayTake(s, it, e)
 	if v, ok := market.UpdateOf(it, e.Version, m.b.Version); ok {
 		u := updateView(e, it, v)
 		if market.Below(v.Level, least) {

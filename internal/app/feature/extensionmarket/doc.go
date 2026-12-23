@@ -25,6 +25,9 @@
 //     gave or lists, of everything for the smidja marketplace): a mark
 //     kept for each source, then the extension switched off; RevokedBy,
 //     the one question an add, an update, Go back and the switch ask.
+//   - offered.go: the version offered against what is installed, the one
+//     answer Browse, a page, Review and Updates go by, and an ID another
+//     publisher's extension stands under.
 //   - browse.go: Browse and Item, from the reads of this run: each
 //     version's level against the least, its release notes and checks,
 //     and the versions revoked.
@@ -44,8 +47,8 @@
 //     file or another source got from a source that lists it signed by
 //     the same key, after the owner confirms (board 208).
 //   - daily.go: the daily check of updates (off by default; only
-//     while the marketplace is on), told with what is new
-//     (api.EvMarketChecked).
+//     while the marketplace is on), told with what was not told before,
+//     kept across runs (api.EvMarketChecked).
 //   - service.go: ExtensionMarketService.
 package extensionmarket
 

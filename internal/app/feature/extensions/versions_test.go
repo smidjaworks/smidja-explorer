@@ -3,6 +3,7 @@ package extensions
 import (
 	"bytes"
 	"crypto/ed25519"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,6 +15,8 @@ import (
 	"reflib/internal/datafiles"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/pack"
+
+	c "reflib/internal/contracts"
 )
 
 var (
@@ -87,6 +90,46 @@ func TestAnUpdateKeepsThePreviousForGoBack(t *testing.T) {
 	must(t, r.x.Remove(tctx, "versions", true))
 	if _, err := os.Stat(filepath.Join(r.x.b.DataDir, datafiles.ExtensionDir("versions"))); !os.IsNotExist(err) {
 		t.Errorf("the folder stays: %v", err)
+	}
+}
+
+// updatable goes by the publisher the installed one names, then by the
+// key: a vouched key is of the same publisher only, and one that names none
+// takes an update by the key it has, or its first.
+func TestAnUpdateKeepsItsPublisher(t *testing.T) {
+	t.Parallel()
+	manifest := func(publisher string) extensions.Manifest {
+		m := extensions.Manifest{ID: "versions", Version: "0.1.0"}
+		if publisher != "" {
+			m.Publisher = &extensions.Publisher{ID: publisher, Name: publisher}
+		}
+		return m
+	}
+	const signer, publisher = api.ReasonExtensionSigner, api.ReasonExtensionPublisher
+	for _, tc := range []struct {
+		was, key, now, by, vouched, want string
+	}{
+		{was: "a", key: "k", now: "a", by: "k"},
+		{was: "a", key: "k", now: "b", by: "k", want: publisher},
+		{was: "a", key: "k", now: "b", by: "k2", vouched: "k2", want: publisher},
+		{was: "a", now: "b", by: "k", want: publisher},
+		{was: "a", key: "k", now: "", by: "k", want: publisher},
+		{was: "a", key: "k", now: "a", by: "k2", vouched: "k2"},
+		{was: "a", key: "k", now: "a", by: "k2", vouched: "k3", want: signer},
+		{was: "a", key: "k", now: "a", by: "", want: signer},
+		{was: "", key: "k", now: "a", by: "k"},
+		{was: "", now: "a", by: "k"},
+		{was: "", key: "k", now: "a", by: "k2", vouched: "k2", want: signer},
+		{was: "", key: "k", now: "", by: "k2", vouched: "k2"},
+	} {
+		raw, err := json.Marshal(manifest(tc.was))
+		must(t, err)
+		e := c.Extension{ID: "versions", Form: c.ExtensionArchive, Signer: tc.key, Manifest: raw}
+		v := pack.Verdict{Key: tc.by}
+		v.Manifest.Manifest = manifest(tc.now)
+		if err := updatable(e, v, tc.vouched); reason(err) != tc.want || (err != nil) != (tc.want != "") {
+			t.Errorf("%+v: %v", tc, err)
+		}
 	}
 }
 

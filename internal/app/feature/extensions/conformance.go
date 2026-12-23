@@ -28,7 +28,9 @@ func (x *Extensions) Test(ctx context.Context, id string) ([]conform.Result, err
 		x.touch(id)
 		x.calls.end(id)
 	}()
-	return conform.Check(ctx, address, conform.Options{Key: e.CallKey, AppVersion: x.b.Version, Timeouts: x.Timeouts}), nil
+	return conform.Check(ctx, address, conform.Options{
+		Key: e.CallKey, AppVersion: x.b.Version, Timeouts: x.Timeouts, InlineHTML: e.Form == c.ExtensionAddress,
+	}), nil
 }
 
 // Reach makes the handshake of the extension id now: Try again. The

@@ -103,9 +103,10 @@ func checkFolder(dir string) (*extensions.Manifest, []shape.Check, error) {
 
 // checkServed runs the conformance check against the tool at address and,
 // when it answers, holds its served manifest to the file's, or to itself
-// for a tool known only by its address, as the app does on add.
+// for a tool known only by its address, as the app does on add. Only such a
+// tool's canvases may carry their html, as in the app.
 func checkServed(ctx context.Context, address, key string, file *extensions.Manifest) []shape.Check {
-	results := conform.Check(ctx, address, conform.Options{Key: key, AppVersion: checkVersion, Timeouts: checkTimeouts})
+	results := conform.Check(ctx, address, conform.Options{Key: key, AppVersion: checkVersion, Timeouts: checkTimeouts, InlineHTML: file == nil})
 	rows := make([]shape.Check, 0, len(results)+1)
 	for _, r := range results {
 		rows = append(rows, shape.Check{

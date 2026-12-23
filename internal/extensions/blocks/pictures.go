@@ -26,7 +26,7 @@ func checkImage(c *checker, p string, raw json.RawMessage, _ int) Block {
 	if !ok {
 		return nil
 	}
-	c.imageText += len(b.Data)
+	c.apart += len(b.Data)
 	b.Alt = c.text(p+".alt", b.Alt, MaxText, false)
 	b.Caption = c.text(p+".caption", b.Caption, MaxText, false)
 	if b.Alt == "" {
@@ -210,12 +210,23 @@ func (c *checker) pointX(p string, pt *Point, xType string) bool {
 	return false
 }
 
+// htmlText is the length of a canvas's inline html as sent, its escapes
+// counted (a tool may write < as \u003c): what the view does not count.
+func htmlText(raw json.RawMessage) int {
+	var w struct {
+		HTML json.RawMessage `json:"html"`
+	}
+	_ = json.Unmarshal(raw, &w) // it was read already
+	return len(w.HTML)
+}
+
 func checkCanvas(c *checker, p string, raw json.RawMessage, _ int) Block {
 	b, ok := decode[Canvas](c, p, raw)
 	if !ok {
 		return nil
 	}
 	b.Src = "" // the app's: a tool never says where a frame loads from
+	c.apart += htmlText(raw)
 	if b.Height != 0 {
 		b.Height = clamp(c, p+".height", b.Height, minCanvasTop, maxCanvasTop)
 	}

@@ -165,8 +165,24 @@ func (m *Market) AddSource(ctx context.Context, name, base, key, fingerprint str
 }
 
 // RemoveSource removes a source the owner added; its extensions stay, and
-// its revocations go (dropRevoked).
+// its revocations go: what one of them kept off that was on before is
+// switched on again.
 func (m *Market) RemoveSource(ctx context.Context, id string) error {
+	dropped, err := m.unlist(ctx, id)
+	if err != nil {
+		return err
+	}
+	m.switchOnAgain(ctx, id, dropped)
+	m.reg.Changed()
+	return nil
+}
+
+// unlist takes the source id off the list with its read and its marks, and
+// gives the marks. No read's outcome is kept meanwhile: one under way
+// finds the source gone, or its marks go here.
+func (m *Market) unlist(ctx context.Context, id string) (map[string]revokedMark, error) {
+	m.applying.Lock()
+	defer m.applying.Unlock()
 	_, err := changeMarket(ctx, m, keyMarketSources, func(set *marketSettings) (bool, error) {
 		s, ok := sourceOf(m.sources(*set), id)
 		switch {
@@ -180,18 +196,14 @@ func (m *Market) RemoveSource(ctx context.Context, id string) error {
 		return true, nil
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	m.mu.Lock()
 	delete(m.reads, id) // before its marks go: what it revoked holds no more
 	delete(m.checked, id)
 	delete(m.failed, id)
 	m.mu.Unlock()
-	if err := m.dropRevoked(ctx, id); err != nil {
-		return err
-	}
-	m.reg.Changed()
-	return nil
+	return m.dropRevoked(ctx, id)
 }
 
 // reachable is the source id when it may be reached now: the marketplace
