@@ -6,7 +6,7 @@ lead: Vaše obrázky, štítky a odpovědi zůstávají ve vašem počítači. T
 version: 0.1.0
 minutes: 3
 screens: [boards 106, 206]
-translatedFrom: 1f661f3fafb991f3b794ed380fac97ba1a62181a6ba792479ba4190e44ff2665
+translatedFrom: c10ea52e06207a83f54002f06642617fb614153ab5e8289a4dbfbf81806a4b56
 ---
 
 # Soukromí
@@ -29,11 +29,12 @@ Modely | Když otevřete Modely (nejvýše jednou denně), stisknete Zkontrolova
 Podpora videa | Když v Nastavení, Náhledy stisknete Stáhnout… a potvrdíte to. | Stáhne z GitHubu ffmpeg, program, který čte videa. O vašich videích se nic neposílá.
 Obrázek z prohlížeče | Když webový prohlížeč přetáhne jen adresu obrázku. | Stáhne ten jeden obrázek z webu, na kterém je, stejně jako by to udělal prohlížeč.
 Rozšíření | Jen když je zapnuté Připojovat se k tržišti: když otevřete Objevovat nebo Aktualizace, kontrolujete nebo instalujete, nebo jednou denně, pokud jste to zapnuli. | Stáhne celý seznam každého zdroje a jeho podpis, README rozšíření, když otevřete jeho stránku, a jeho balíček, když ho instalujete. Co máte nainstalované, se neposílá.
+Rozšíření v Dockeru | Když se poprvé spustí a po aktualizaci, která přináší nový obraz. | Jeho obraz stáhne Docker, ne aplikace, z registru, který rozšíření uvádí, například ghcr.io. S obrazem jste souhlasili spolu s příkazem.
 ```
 
-Každý je prostý požadavek, bez cookie, bez identifikátoru a bez verze aplikace. Požadavky aktualizací a modelů říkají jen to, že přicházejí od smidja-explorer.
+Každý požadavek, který posílá aplikace, je prostý, bez cookie, bez identifikátoru a bez verze aplikace. Požadavky aktualizací a modelů říkají jen to, že přicházejí od smidja-explorer.
 
-Všechny požadavky uvidíte, když otevřete **Nastavení**, zvolíte **Soukromí** a podíváte se pod **Požadavky na internet**. Uvidíte, kdy který vznikl, na co se ptal, na jakou adresu šel a co se vrátilo.
+Všechny požadavky uvidíte, když otevřete **Nastavení**, zvolíte **Soukromí** a podíváte se pod **Požadavky na internet**. Uvidíte, kdy který vznikl, na co se ptal, na jakou adresu šel a co se vrátilo. To, co stahuje sám Docker, tam není.
 
 Většina prohlížečů předá přetažený obrázek sama. Pokud nechcete, aby aplikace obrázek kdy stahovala podle adresy, vypněte na stejném místě **Stáhnout obrázek, který webový prohlížeč přetáhne jen jako adresu**.
 

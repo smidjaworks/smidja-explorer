@@ -28,11 +28,12 @@ Models | When you open Models (at most once a day), press Check for new models, 
 Video support | When you press Download… in Settings, Thumbnails, and agree. | Fetches ffmpeg, the program that reads videos, from GitHub. Nothing about your videos is sent.
 A picture from a browser | When a web browser drags in only a picture's address. | Downloads that one picture from the site it's on, as the browser would.
 Extensions | Only with Reach the marketplace on: when you open Discover or Updates, check or install, or once a day if you've turned that on. | Fetches each source's whole list and its signature, an extension's README when you open its page, and its package when you install it. What you have installed isn't sent.
+An extension in Docker | When it's first started, and after an update that brings a new image. | Docker, not the app, downloads its image from the registry the extension names, such as ghcr.io. You agreed to the image with its command.
 ```
 
-Each one is a plain request, with no cookie, no ID and no app version. Update and model requests only say that they come from smidja-explorer.
+Each one the app makes is a plain request, with no cookie, no ID and no app version. Update and model requests only say that they come from smidja-explorer.
 
-To see every request, open **Settings**, choose **Privacy** and look under **Requests to the internet**. It shows when each was made, what it asked for, which address it went to and what came back.
+To see every request, open **Settings**, choose **Privacy** and look under **Requests to the internet**. It shows when each was made, what it asked for, which address it went to and what came back. Docker's own downloads aren't in it.
 
 Most browsers hand over a dragged picture themselves. If you never want the app to fetch one from its address, turn off **Fetch a picture a web browser drags in as its address only** in the same place.
 

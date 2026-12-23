@@ -6,7 +6,7 @@ lead: Spusťte příkaz rozšíření, s kontrolou mrtvých odkazů jako příkl
 version: 0.1.0
 minutes: 5
 screens: [boards 189, 191, 193, 195, 210, 226]
-translatedFrom: fa8427c41239dad254c1c79fc73ba80cca7db930a5d869b0c97aa8ac85d52b50
+translatedFrom: 509b657362c0ef0a93b0891db97c631ead3f05ca91d2b5108baa3f3d82db2473
 ---
 
 # Používání rozšíření
@@ -41,7 +41,7 @@ Rozšíření nainstalované ze zdroje dostává aktualizace z téhož zdroje a 
 
 Má-li aplikace hledat sama, zapněte **Hledat aktualizace rozšíření jednou denně** v **Nastavení** › **Rozšíření**. Rozšíření přidané ze souboru aktualizujete tak, že stejným způsobem přidáte novější soubor.
 
-Když zdroj některou verzi stáhne, protože s ní není něco v pořádku, aplikace rozšíření vypne a označí ho **Odvoláno**, s důvodem, který zdroj uvádí.
+Když zdroj některou verzi stáhne, protože s ní není něco v pořádku, aplikace rozšíření vypne a označí ho **Odvoláno**, s důvodem, který zdroj uvádí. Pak ho nejde zapnout, spustit ani zkontrolovat. Co našlo, zůstane, dokud ho neodeberete.
 
 ## Když rozšíření selže
 
@@ -57,7 +57,7 @@ Něco potřebuje: Chybí program, na kterém běží; řádek řekne který a kd
 
 Pokud se aplikace zavřela, zatímco čekala na rozšíření, upozornění při příštím spuštění to rozšíření jmenuje a zeptá se, jestli rozšíření pro jistotu vypnout: stiskněte **Vypnout rozšíření**, nebo **Nechat zapnutá**.
 
-Stránka každého rozšíření má také část **Kontrola**: zavolá rozšíření tak, jako by to udělala aplikace, jen s vymyšlenými soubory, a vypíše každou kontrolu s tím, jestli prošla. Nic z jeho odpovědí se do vaší knihovny nezapíše.
+Stránka každého rozšíření má také část **Kontrola**: zavolá rozšíření tak, jako by to udělala aplikace, jen s vymyšlenými soubory, a vypíše každou kontrolu s tím, jestli prošla. Pokud jeho program spouští aplikace, kvůli kontrole ho spustí. Nic z jeho odpovědí se do vaší knihovny nezapíše.
 
 ## Podívejte se, co bylo odesláno
 
