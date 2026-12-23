@@ -21,6 +21,8 @@ import (
 // program's hash (ProgramSHA256). Before each start, and when it is
 // switched on, the runtime is checked and both are compared with what
 // they are now: a change turns the extension off until Agree agrees again.
+// A package's program in another of its versions' folders is the same
+// command (runtime.Agreed): an update and Go back move it there.
 
 // toolRun is a manifest's run as the runtimes take it, with the manifest's
 // own and its idle time.
@@ -86,7 +88,7 @@ func (x *Extensions) shownOf(id string) string {
 // there, is refused; a change turns e off
 // until Agree agrees again.
 func (x *Extensions) consented(ctx context.Context, e c.Extension, run toolRun) (runtime.Result, error) {
-	res, shown, err := x.checkRun(ctx, e, run)
+	res, _, err := x.checkRun(ctx, e, run)
 	if err != nil {
 		return res, err
 	}
@@ -105,7 +107,7 @@ func (x *Extensions) consented(ctx context.Context, e c.Extension, run toolRun) 
 	if err != nil {
 		return res, apierr.ExtensionRefused(extensions.CodeFileMissing, e.Path, err.Error())
 	}
-	if shown == e.Command && sum == e.ProgramSHA256 {
+	if commandAgreed(e, run, res) && sum == e.ProgramSHA256 {
 		return res, nil
 	}
 	logger.Warn("an extension's command or program changed: off until agreed again", "extension", e.ID)
@@ -115,6 +117,26 @@ func (x *Extensions) consented(ctx context.Context, e c.Extension, run toolRun) 
 	x.with(e.ID, func(h *held) { h.changed = true })
 	x.changed(nil)
 	return res, errChanged(e.ID)
+}
+
+// commandAgreed says whether the command agreed to, as e's row keeps it, is
+// the one e's tool starts with by the check res.
+func commandAgreed(e c.Extension, run toolRun, res runtime.Result) bool {
+	var version func(name string) bool
+	if e.Form == c.ExtensionArchive {
+		version = versionFolder
+	}
+	return runtime.Agreed(e.Command, run.Run, res, where(e), e.ID, version)
+}
+
+// agreedShown is the command agreed to as the UI compares it with the one
+// now (held as h.command): the one now while the two are the same command,
+// however the row wrote it.
+func agreedShown(e c.Extension, run toolRun, h held) string {
+	if h.command != "" && h.run != nil && commandAgreed(e, run, *h.run) {
+		return h.command
+	}
+	return e.Command
 }
 
 // programsThere refuses e when a program its manifest needs
@@ -128,7 +150,7 @@ func (x *Extensions) programsThere(e c.Extension) error {
 	if m.Needs == nil {
 		return nil
 	}
-	missing := runtime.MissingPrograms(x.b.Plat, m.Needs.Programs, nil)
+	missing := runtime.MissingPrograms(x.b.Plat, m.Needs.Programs)
 	if len(missing) == 0 {
 		return nil
 	}
@@ -168,7 +190,7 @@ func (x *Extensions) switchOnRun(ctx context.Context, e c.Extension) error {
 func (x *Extensions) runView(e c.Extension, run toolRun, h held) api.ExtensionRun {
 	v := api.ExtensionRun{
 		Runtime: run.Runtime, Requires: run.Requires, Image: run.Image,
-		Command: h.command, Agreed: e.Command, Running: x.toolRunning(e.ID), IdleMinutes: run.idleMinutes,
+		Command: h.command, Agreed: agreedShown(e, run, h), Running: x.toolRunning(e.ID), IdleMinutes: run.idleMinutes,
 	}
 	if rt, ok := runtime.Lookup(run.Runtime); ok {
 		v.Download = rt.Download

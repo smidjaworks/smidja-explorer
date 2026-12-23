@@ -172,8 +172,12 @@ func newToolRig(t *testing.T, run *extensions.Run) (*toolRig, string) {
 	plat.Found = map[string]c.FoundProgram{
 		filepath.Join(dir, "extfake.exe"): {Path: filepath.Join(dir, "extfake.exe")},
 		"docker":                          {Path: `C:\docker\docker.exe`},
+		"py":                              {Path: `C:\python\py.exe`},
 	}
-	plat.Outputs = map[string]string{`C:\docker\docker.exe version --format {{.Client.Version}}|{{.Server.Version}}`: "27.3.1|27.3.1"}
+	plat.Outputs = map[string]string{
+		`C:\docker\docker.exe version --format {{.Client.Version}}|{{.Server.Version}}`: "27.3.1|27.3.1",
+		`C:\python\py.exe -3 --version`: "Python 3.12.1",
+	}
 	must(t, os.WriteFile(filepath.Join(dir, "extfake.exe"), []byte("v1"), 0o644))
 	must(t, os.MkdirAll(filepath.Join(dir, "dial"), 0o755))
 	must(t, os.WriteFile(filepath.Join(dir, "dial", "index.html"), []byte("<p>dial</p>"), 0o644))
@@ -274,6 +278,75 @@ func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 	agree(t, r.x, id, nil)
 	must(t, r.x.Switch(tctx, id, true))
 	must(t, r.action(id))
+}
+
+// The files a command names in the extension's folder are agreed to with
+// it: one changed turns the extension off, as does a row agreed to before
+// they were looked at, which asks for one more Agree.
+func TestAChangedFileOfACommandIsOffUntilAgreed(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, &extensions.Run{Runtime: "command", Command: "docker", Args: []string{"--app=dial/index.html", "{port}"}})
+	must(t, r.action(id))
+	must(t, os.WriteFile(filepath.Join(r.dir, "dial", "index.html"), []byte("<p>other</p>"), 0o644))
+	if err := r.x.Switch(tctx, id, true); reason(err) != api.ReasonExtensionChanged {
+		t.Fatalf("a changed file of the command went unnoticed: %v", err)
+	}
+	agree(t, r.x, id, nil)
+	must(t, r.x.Switch(tctx, id, true))
+
+	e, err := r.lib.Extension(tctx, id)
+	must(t, err)
+	if e.ProgramSHA256 == "" {
+		t.Error("no hash kept of the command's file")
+	}
+	e.ProgramSHA256 = ""
+	must(t, r.x.putAgreed(tctx, e))
+	if err := r.x.Switch(tctx, id, true); reason(err) != api.ReasonExtensionChanged {
+		t.Errorf("a row without the hash: %v", err)
+	}
+	agree(t, r.x, id, nil)
+	must(t, r.x.Switch(tctx, id, true))
+}
+
+// Python is started so it writes no __pycache__ into the folder hashed.
+func TestAPythonToolWritesNoBytecode(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, &extensions.Run{Runtime: "python", Entry: &extensions.Entry{Path: "extfake.exe"}})
+	must(t, r.action(id))
+	if env := r.plat.started()[0].Start.Env; !slices.Contains(env, "PYTHONDONTWRITEBYTECODE=1") {
+		t.Errorf("started without it: %d variables", len(env))
+	}
+}
+
+// Nothing starts the program of an extension its source revoked: no call,
+// not Check and not Try again.
+func TestARevokedToolIsNotStarted(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	r.x.Market.RevokedBy = func(context.Context, c.Extension) (api.MarketRevoked, bool, error) {
+		return api.MarketRevoked{Reason: "its key was stolen"}, true, nil
+	}
+	_, checked := r.x.Test(tctx, id)
+	for what, err := range map[string]error{"a call": r.action(id), "Check": checked, "Try again": r.x.Reach(tctx, id)} {
+		if reason(err) != api.ReasonMarketRevoked {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	if n := len(r.plat.started()); n != 0 {
+		t.Errorf("%d starts", n)
+	}
+}
+
+// A call that waited while all extensions were switched off starts nothing.
+func TestAWaitingCallStartsNothingOnceAllAreOff(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	before, err := r.lib.Extension(tctx, id)
+	must(t, err)
+	must(t, r.x.SwitchAll(tctx, false))
+	if _, err := r.x.tools.Launch(tctx, before); reason(err) != api.ReasonExtensionsOff || len(r.plat.started()) != 0 {
+		t.Errorf("%d starts, %v", len(r.plat.started()), err)
+	}
 }
 
 // A docker tool runs its image with the port on loopback and the key by

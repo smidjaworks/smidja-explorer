@@ -58,6 +58,8 @@ type Tools struct {
 	// holds are the extensions whose tool may not start for now (hold),
 	// each closed when it may again.
 	holds map[string]chan struct{}
+	// containers are the names of docker's containers, kept for the next run.
+	containers containers
 }
 
 // starting is a start under way.
@@ -87,7 +89,7 @@ func (x *Extensions) UseTools() *Tools {
 	t := &Tools{
 		x: x, Minute: time.Minute,
 		running: map[string]*tool{}, starting: map[string]*starting{}, ending: map[*tool]chan struct{}{},
-		holds: map[string]chan struct{}{},
+		holds: map[string]chan struct{}{}, containers: containers{dataDir: x.b.DataDir},
 	}
 	x.tools = t
 	return t
@@ -149,9 +151,16 @@ func (t *Tools) hold(id string) (release func()) {
 }
 
 // now is the row of e read again once its start is noted: the caller's may
-// be from before its version was swapped, it was switched off or removed.
-// A hold or a stop from here on ends the start.
+// be from before its version was swapped, it was switched off or removed,
+// or all were switched off. A hold or a stop from here on ends the start.
 func (t *Tools) now(ctx context.Context, e c.Extension) (c.Extension, error) {
+	all, err := t.x.AllOn(ctx)
+	if err != nil {
+		return e, storeError(err)
+	}
+	if !all {
+		return e, errAllOff()
+	}
 	cur, err := t.x.store.Extension(ctx, e.ID)
 	if err != nil {
 		return e, storeError(err)
@@ -215,6 +224,9 @@ func (t *Tools) start(ctx context.Context, e c.Extension, s *starting) (string, 
 	if err != nil {
 		return "", err
 	}
+	if run.Runtime == runtime.Docker {
+		t.removeLeft(ctx, checked.Program)
+	}
 	if err := t.pulled(ctx, e, run, checked); err != nil {
 		return "", err
 	}
@@ -241,15 +253,19 @@ func (t *Tools) start(ctx context.Context, e c.Extension, s *starting) (string, 
 	return r.address, nil
 }
 
-// checked is e as it is now, its run and its runtime, once its manifest
-// file is the one agreed to and its command may start. A start for an event
-// or a background line reads the folder as an action of its own.
+// checked is e as it is now, its run and its runtime, once no source revoked
+// it, its manifest file is the one agreed to and its command may start: the
+// one gate of every start. A start for an event or a background line reads
+// the folder as an action of its own.
 func (t *Tools) checked(ctx context.Context, e c.Extension) (c.Extension, toolRun, runtime.Result, error) {
 	if _, ok := c.ActorOf(ctx); !ok {
 		ctx = t.x.b.Browsing(ctx)
 	}
 	e, err := t.now(ctx, e)
 	if err != nil {
+		return e, toolRun{}, runtime.Result{}, err
+	}
+	if err := t.x.notRevoked(ctx, e); err != nil {
 		return e, toolRun{}, runtime.Result{}, err
 	}
 	run, ok := runOf(e)
@@ -285,14 +301,16 @@ func (t *Tools) begin(e c.Extension, run toolRun, checked runtime.Result) (*tool
 	if err != nil {
 		return nil, errStart(e.ID, whyStart, err)
 	}
+	t.containers.started(launch.Container)
 	out := t.output(e.ID)
 	writeLine(out, "%s started: %s", t.x.now().Format(time.RFC3339), t.x.shownOf(e.ID))
 	proc, err := t.x.b.Plat.StartInJob(c.JobStart{
 		Path: launch.Program, Args: launch.Args, Dir: launch.Dir, Out: out,
-		Env:         []string{runtime.PortVariable + "=" + strconv.Itoa(port), runtime.KeyVariable + "=" + e.CallKey},
+		Env:         append([]string{runtime.PortVariable + "=" + strconv.Itoa(port), runtime.KeyVariable + "=" + e.CallKey}, launch.Env...),
 		MemoryBytes: toolMemory, Processes: toolProcesses,
 	})
 	if err != nil {
+		t.containers.gone(launch.Container)
 		closeQuietly(out)
 		return nil, errStart(e.ID, whyStart, err)
 	}
@@ -573,14 +591,20 @@ func (t *Tools) end(r *tool) {
 }
 
 // stopContainer stops the container docker ran r in; nothing for another
-// runtime.
+// runtime. One docker did not say is gone stays named for the next run.
 func (t *Tools) stopContainer(r *tool) {
+	gone := false
 	for _, args := range r.launch.Stops {
 		ctx, cancel := context.WithTimeout(context.Background(), stopWithin)
 		if _, err := t.x.b.Plat.ProgramOutput(ctx, r.launch.Program, args...); err != nil {
 			logger.Debug("stop an extension's container", "extension", r.id, "args", args, "err", err)
+		} else {
+			gone = true
 		}
 		cancel()
+	}
+	if gone {
+		t.containers.gone(r.launch.Container)
 	}
 }
 

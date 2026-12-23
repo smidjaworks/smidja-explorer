@@ -115,7 +115,9 @@ func sum(data []byte) string {
 
 // programSum is the SHA-256 of what a tool runs: exe's program for this
 // system; for node and python every file of the folder, each path and hash
-// in order, hashed again; "" for the other runtimes and for none.
+// in order, hashed again; for command its program and the files its
+// arguments name, those in the folder (commandSum); "" for docker, whose
+// image the manifest names, and for none.
 func programSum(ctx context.Context, files c.Files, dir string, run *extensions.Run) (string, error) {
 	if run == nil {
 		return "", nil
@@ -133,8 +135,61 @@ func programSum(ctx context.Context, files c.Files, dir string, run *extensions.
 		return ff.hash(entry)
 	case runtime.Node, runtime.Python:
 		return folderSum(ctx, files, dir)
+	case runtime.Command:
+		return commandSum(ctx, files, dir, run)
 	}
 	return "", nil
+}
+
+// commandSum hashes the files of the folder a command runs: its program
+// when it is a path, and each argument that is a file's, whole or after its
+// "=" (--config=tool.json). "" when none lies in the folder: a program on
+// PATH is not the extension's.
+func commandSum(ctx context.Context, files c.Files, dir string, run *extensions.Run) (string, error) {
+	var named []string
+	if strings.ContainsAny(run.Command, `/\`) { // as the runtime finds it: a name alone is looked up on PATH
+		named = append(named, run.Command)
+	}
+	for _, arg := range run.Args {
+		named = append(named, arg)
+		if _, value, ok := strings.Cut(arg, "="); ok {
+			named = append(named, value)
+		}
+	}
+	var inside []string
+	for _, name := range named {
+		if rel, ok := fileInside(ctx, files, dir, name); ok && !slices.Contains(inside, rel) {
+			inside = append(inside, rel)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err // given up: a file not found says nothing
+	}
+	if len(inside) == 0 {
+		return "", nil
+	}
+	return listSum(folderFiles{ctx: ctx, files: files, dir: dir}, inside)
+}
+
+// fileInside is the path with / below dir of the file name says, a path
+// taken from dir; false when it is none, or outside.
+func fileInside(ctx context.Context, files c.Files, dir, name string) (string, bool) {
+	path := filepath.FromSlash(name)
+	if filepath.IsAbs(path) {
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			return "", false
+		}
+		path = rel
+	}
+	if !filepath.IsLocal(path) {
+		return "", false
+	}
+	e, err := files.Stat(ctx, filepath.Join(dir, path))
+	if err != nil || e.Dir || e.Link {
+		return "", false
+	}
+	return filepath.ToSlash(filepath.Clean(path)), true
 }
 
 // folderSum hashes every file below dir: each relative path with / and
@@ -152,18 +207,27 @@ func folderSum(ctx context.Context, files c.Files, dir string) (string, error) {
 		return "", err
 	}
 	slices.Sort(paths)
-	ff := folderFiles{ctx: ctx, files: files, dir: dir}
-	var lines strings.Builder
+	names := make([]string, 0, len(paths))
 	for _, p := range paths {
 		rel, err := filepath.Rel(dir, p)
 		if err != nil {
 			return "", err
 		}
-		h, err := ff.hash(filepath.ToSlash(rel))
+		names = append(names, filepath.ToSlash(rel))
+	}
+	return listSum(folderFiles{ctx: ctx, files: files, dir: dir}, names)
+}
+
+// listSum hashes the files names of the folder, each hash and path a line,
+// hashed again.
+func listSum(ff folderFiles, names []string) (string, error) {
+	var lines strings.Builder
+	for _, name := range names {
+		h, err := ff.hash(name)
 		if err != nil {
 			return "", err
 		}
-		lines.WriteString(h + "  " + filepath.ToSlash(rel) + "\n")
+		lines.WriteString(h + "  " + name + "\n")
 	}
 	return sum([]byte(lines.String())), nil
 }

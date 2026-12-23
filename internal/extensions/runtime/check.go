@@ -35,7 +35,6 @@ type Run struct {
 type Where struct {
 	Dir    string // the extension's folder
 	Target string // this system as manifests name it (program.Target): "windows-amd64"
-	Path   string // the runtime's program the owner set; "" looks on PATH
 }
 
 // Prober is what Check asks of the platform (contracts.Programs).
@@ -93,11 +92,11 @@ func Check(ctx context.Context, p Prober, run Run, w Where) Result {
 	case run.Runtime == Exe:
 		res.Status, res.Program = checkExe(p, run, w)
 	case run.Runtime == Docker:
-		res = checkDocker(ctx, p, rt, run, w, res)
+		res = checkDocker(ctx, p, rt, run, res)
 	case run.Runtime == Command:
 		res.Status, res.Program = checkCommand(p, run, w)
 	default:
-		res = checkVersioned(ctx, p, rt, run, w, res)
+		res = checkVersioned(ctx, p, rt, run, res)
 	}
 	return res
 }
@@ -140,22 +139,17 @@ func inDir(dir, path string) string {
 	return filepath.Join(dir, path)
 }
 
-// checkVersioned tries the runtime's programs, or the one the owner set,
-// until one is ready.
-func checkVersioned(ctx context.Context, p Prober, rt Runtime, run Run, w Where, res Result) Result {
+// checkVersioned tries the runtime's programs until one is ready.
+func checkVersioned(ctx context.Context, p Prober, rt Runtime, run Run, res Result) Result {
 	req, err := ParseRequires(strings.TrimSpace(rt.Floor + " " + run.Requires))
 	if err != nil {
 		res.Status = BadRequires
 		return res
 	}
-	programs := rt.Programs
-	if w.Path != "" {
-		programs = []Program{{}}
-	}
 	res.Status = Missing
 	first := true
-	for _, prog := range programs {
-		found, err := p.FindProgram(prog.Name, w.Path)
+	for _, prog := range rt.Programs {
+		found, err := p.FindProgram(prog.Name, "")
 		if err != nil {
 			continue
 		}
@@ -213,13 +207,13 @@ func within(req Requires, v Version) Status {
 
 // checkDocker checks the image and the port the manifest gives, then the
 // client and its engine.
-func checkDocker(ctx context.Context, p Prober, rt Runtime, run Run, w Where, res Result) Result {
+func checkDocker(ctx context.Context, p Prober, rt Runtime, run Run, res Result) Result {
 	pinned, ok := imageRef(run.Image)
 	if !ok || run.Port < 1 || run.Port > 65535 {
 		res.Status = BadRun
 		return res
 	}
-	res = checkVersioned(ctx, p, rt, run, w, res)
+	res = checkVersioned(ctx, p, rt, run, res)
 	res.Pinned = pinned
 	return res
 }
