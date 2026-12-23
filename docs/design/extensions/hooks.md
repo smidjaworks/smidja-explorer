@@ -160,9 +160,9 @@ The app sends **one file a call**, one after another (`concurrency` is not used 
 
 | Rule | Value |
 |---|---|
-| Which files | Images in scope with no settled site and no result from this extension, of any version; a file answered by an older version is asked again only when the owner chooses Ask again for all |
+| Which files | Images in scope with no settled site and no result from this extension, of any version; a file answered by an older version is asked again only when the owner chooses Ask again for all (not built) |
 | Order | Newest added first |
-| Rate | The manifest's `perMinute` (1 to 60; 6 when it names none), and `retryAfter` of `rate_limited` (at most an hour) |
+| Rate | The manifest's `perMinute` (1 to 600; 6 when it names none), and `retryAfter` of `rate_limited` (at most an hour) |
 | Daily budget | Optional per extension in its settings; past it, the line waits for midnight (not built) |
 | Held | By the pause and the governor's light hold, as the app's other background lines |
 | Queue | The extension's line, "<extension>: finding sources in the background", with Done of Total (Pause on the line itself: not built) |
@@ -185,7 +185,7 @@ The owner runs one of the extension's commands on files, a folder or the app.
 |---|---|
 | `command` | The command's `id` |
 | `scope` | `files`, `folder`, `app` |
-| `files` | `[GivenFile]` for `files` and, a batch a call, for `folder` (all granted but `preview`); none for `app` |
+| `files` | `[GivenFile]`: the picked files for `files`; for `folder` the batch's, always present, empty for a folder without files (all granted but `preview` in both); none for `app` |
 | `folder` | The folder for `folder` ([§3.2](#32-the-folder)) |
 | `batch` | For `folder`, `{"run", "index", "count"}`: a call takes at most the command's `max` files, and fewer when they would be past the request's limit; `count` then grows during the run, and the last call is the one whose `index` is its `count` |
 | `search` | The current tab's search line, when it has one, so a command can act on "what I see" |
@@ -302,7 +302,7 @@ A canvas component asks its own tool.
 
 **Reply `ok`**: any JSON, at most 8 MiB, handed to the component as the call's value; an `error` is handed as a rejected call with its code and message.
 
-**Timing**: 60 s; at most 8 calls of one component at once, the rest refused at once with `rate_limited`. Leaving the place cancels its calls.
+**Timing**: 60 s; at most 8 calls of one place's components at once, with the bridge's other calls, the rest refused at once with the bridge's code `limit`. Leaving the place cancels its calls.
 
 ## 11. Later hook points
 
