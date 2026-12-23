@@ -91,7 +91,13 @@ func (x *Extensions) mayWrite(ctx context.Context, w *replyWriter, files []c.Fil
 		logger.Error("read the files of a reply's writes", "extension", e.ID, "err", err)
 		return none
 	}
-	return may
+	out := make(map[c.FileID]bool, len(files))
+	for _, f := range files { // only those asked about, whatever else is answered
+		if may[f] {
+			out[f] = true
+		}
+	}
+	return out
 }
 
 // stillSendable says whether a retry may send file to the extension id
