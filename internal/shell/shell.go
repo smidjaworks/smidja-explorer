@@ -706,7 +706,7 @@ func (sh *shell) startTray() {
 }
 
 // useDataFolder gives the core the data folder, has undo write its step lines and the changes seen outside the app to the file log, and removes
-// the scratches an export left when the app ended in the middle of it, and a pasted image's file.
+// the scratch files left when the app ended before they were done with.
 func (sh *shell) useDataFolder(core *app.Core) {
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder

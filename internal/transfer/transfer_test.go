@@ -120,6 +120,8 @@ func (l *fakeLib) Finished(_ context.Context, _ int64, _ Request, done []Done) {
 	l.finished = append(l.finished, done...)
 }
 
+func (l *fakeLib) Ended(Request, bool) {}
+
 func (l *fakeLib) Tidied(_ context.Context, removed []string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

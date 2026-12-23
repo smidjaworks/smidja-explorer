@@ -27,7 +27,8 @@ import (
 // file of the app's own, then copied into the folder by the transfer, so
 // it has the transfer's clash question, its line in the Queue and its
 // step of undo, and the copy goes through the audited Files gateway (ADR
-// 0050); the scratch file is removed when the transfer ends.
+// 0050); the scratch file is removed when the transfer ends, unless it
+// failed: "Try these again" needs it.
 
 // WebPicture is what a browser's drag of a picture carries; any part may
 // be empty.
