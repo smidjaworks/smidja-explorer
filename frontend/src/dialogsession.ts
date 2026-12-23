@@ -7,23 +7,23 @@
 
 import { effect, signal, type ReadonlySignal, type Signal } from "@preact/signals";
 
-/** Every dialog made by dialogSignal. */
-const dialogs: ReadonlySignal<unknown>[] = [];
+/** Every dialog made by dialogSignal; a signal, so an effect asking whether one is open hears of one made later. */
+const dialogs = signal<readonly ReadonlySignal<unknown>[]>([]);
 
 /** A place for a dialog: null while it is closed. */
 export function dialogSignal<D extends object>(): Signal<D | null> {
   const at = signal<D | null>(null);
-  dialogs.push(at);
+  dialogs.value = [...dialogs.peek(), at];
   return at;
 }
 
 /** Whether one of the dialogs is open. */
-export const dialogOpen = (): boolean => dialogs.some((d) => d.value !== null);
+export const dialogOpen = (): boolean => dialogs.value.some((d) => d.value !== null);
 
 /** Asks, once something asked for was read, whether the dialogs are as they were at the call: one opened meanwhile stays, and what was read is let go. */
 export function unchanged(): () => boolean {
-  const then = dialogs.map((d) => d.value);
-  return () => dialogs.every((d, i) => d.value === then[i]);
+  const then = dialogs.value.map((d) => d.value);
+  return () => dialogs.value.every((d, i) => d.value === then[i]);
 }
 
 /** Resolves once no dialog is open: at once when none is. What was waited for is then shown without taking another's place. */

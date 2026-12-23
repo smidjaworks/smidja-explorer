@@ -94,6 +94,51 @@ describe("Add a source", () => {
   });
 });
 
+describe("an answer that comes late", () => {
+  it("of a check, changes no Add opened since", async () => {
+    const check = held<{ base: string; fingerprint: string }>();
+    vi.mocked(api.checkMarketSource).mockReturnValueOnce(check.promise);
+    ms.startAddSource();
+    ms.typeSource({ base: "https://one.example.org", key: "one" });
+    const checking = ms.checkSource();
+    ms.closeSourceDialog();
+    ms.startAddSource();
+    ms.typeSource({ base: "https://two.example.org" });
+    check.answer({ base: "https://one.example.org", fingerprint: "x" });
+    await checking;
+    expect(ms.sourceDialog.value).toMatchObject({ kind: "add", base: "https://two.example.org", busy: false });
+  });
+
+  it("of a rename, closes no dialog opened since", async () => {
+    const rename = held<undefined>();
+    vi.mocked(api.renameMarketSource).mockReturnValueOnce(rename.promise);
+    ms.startRenameSource("smidja", "Old");
+    ms.typeSourceName("New");
+    const renaming = ms.confirmRenameSource();
+    ms.closeSourceDialog();
+    ms.startRemoveSource("kana", "kana");
+    rename.answer(undefined);
+    await renaming;
+    expect(ms.sourceDialog.value).toEqual({ kind: "remove", id: "kana", name: "kana" });
+  });
+
+  it("of a trust refused, says nothing in the Add opened since", async () => {
+    let refuse: (err: unknown) => void = () => undefined;
+    vi.mocked(api.addMarketSource).mockReturnValueOnce(new Promise((_, r) => (refuse = r)));
+    ms.startAddSource();
+    ms.typeSource({ base: "https://market.example.org", key: "key" });
+    await ms.checkSource();
+    const trusting = ms.trustSource();
+    ms.closeSourceDialog();
+    ms.startAddSource();
+    ms.typeSource({ base: "https://market.example.org", key: "key" });
+    await ms.checkSource();
+    refuse(rejection("invalid", "source_exists"));
+    await trusting;
+    expect(ms.sourceDialog.value).toMatchObject({ kind: "trust", busy: false, error: null });
+  });
+});
+
 describe("Rename and Remove", () => {
   it("renames a source to the name typed, trimmed, and asks nothing for an empty name", async () => {
     await m.loadState();
