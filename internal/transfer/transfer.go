@@ -184,6 +184,10 @@ type Library interface {
 	// Finished is told what a transfer did, once it ended and Landed was
 	// told, in the order done: the step of undo it is. id is its State's.
 	Finished(ctx context.Context, id int64, r Request, done []Done)
+	// Ended is told last of every transfer, before its State says it ended:
+	// one cancelled while it waited too, which Finished is not told of.
+	// failed says something failed, so Retry may still need its sources.
+	Ended(r Request, failed bool)
 	// Arrived is told of each file as it lands, in the order done, a
 	// traveller (c.Travellers) that is no part of a group left out.
 	Arrived(ctx context.Context, r Request, d Done)

@@ -14,6 +14,8 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
+
+	c "reflib/internal/contracts"
 )
 
 // A picture dragged from a web browser onto a folder (board 136): saved
@@ -123,6 +125,55 @@ func TestANameTakenAsksTheTransfersQuestion(t *testing.T) {
 	w.wait(id, "done")
 	if got, _ := os.ReadFile(filepath.Join(w.dir, "cat (2).png")); !bytes.Equal(got, pngHead) {
 		t.Fatalf("kept both: %q", got)
+	}
+}
+
+// A picture that failed keeps its scratch file, so it can be tried again;
+// the file goes once that has worked.
+func TestAPictureThatFailedCanBeTriedAgain(t *testing.T) {
+	t.Parallel()
+	w := newWebRig(t)
+	putFiles(t, w.dir, map[string]string{"cat.png": "here before"})
+	id, err := w.core.DroppedWeb(tctx, WebPicture{Name: "cat.png", Data: pngHead}, w.at)
+	must(t, err)
+	tr := w.wait(id, "asking")
+	scratch, err := filepath.Glob(filepath.Join(w.core.DataDir, "reflib-web-*.scratch"))
+	if err != nil || len(scratch) != 1 {
+		t.Fatalf("the scratch file: %v, %v", scratch, err)
+	}
+	w.plat.FailCopy = map[string]error{filepath.Base(scratch[0]): c.ErrDiskFull}
+	must(t, w.ops.AnswerClash(id, tr.Clash.Seq, "keep_both", false))
+	if tr = w.wait(id, "done"); len(tr.Failed) != 1 || !w.scratchLeft(t) {
+		t.Fatalf("after the failure: %+v, scratch left %v", tr, w.scratchLeft(t))
+	}
+	w.plat.FailCopy = nil
+	again, err := w.ops.RetryTransfer(id)
+	must(t, err)
+	tr = w.wait(again, "asking")
+	must(t, w.ops.AnswerClash(again, tr.Clash.Seq, "keep_both", false))
+	w.wait(again, "done")
+	if got, _ := os.ReadFile(filepath.Join(w.dir, "cat (2).png")); !bytes.Equal(got, pngHead) || w.scratchLeft(t) {
+		t.Fatalf("tried again: %q, scratch left %v", got, w.scratchLeft(t))
+	}
+}
+
+// A picture whose transfer is cancelled, while it asks or before it started,
+// leaves no scratch file.
+func TestACancelledPictureLeavesNoScratchFile(t *testing.T) {
+	t.Parallel()
+	w := newWebRig(t)
+	putFiles(t, w.dir, map[string]string{"cat.png": "here before"})
+	asks, err := w.core.DroppedWeb(tctx, WebPicture{Name: "cat.png", Data: pngHead}, w.at)
+	must(t, err)
+	w.wait(asks, "asking")
+	waits, err := w.core.DroppedWeb(tctx, WebPicture{Name: "dog.png", Data: pngHead}, w.at)
+	must(t, err)
+	must(t, w.ops.CancelTransfer(waits))
+	must(t, w.ops.CancelTransfer(asks))
+	w.wait(asks, "cancelled")
+	w.wait(waits, "cancelled")
+	if w.scratchLeft(t) {
+		t.Fatal("a scratch file is left")
 	}
 }
 

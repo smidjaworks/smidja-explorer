@@ -296,9 +296,6 @@ func (f *follower) Landed(ctx context.Context, dest string, below []string) {
 // file cannot be undone: the file replaced is in the recycle bin.
 func (f *follower) Finished(ctx context.Context, id int64, r transfer.Request, done []transfer.Done) {
 	f.placed(id, f.k.nsfwPlace(ctx, r, done))
-	if r.Kind == transfer.KindWeb {
-		f.k.WebCopied(r)
-	}
 	var result *api.FolderImportResult
 	if r.Kind == transfer.KindImport {
 		result = f.k.ImportFinished(ctx, done)
@@ -330,6 +327,14 @@ func (f *follower) Finished(ctx context.Context, id int64, r transfer.Request, d
 	}
 	step := f.k.FileStep(ctx, info, changes)
 	f.k.ImportKeep(ctx, step, result)
+}
+
+// Ended removes the scratch file of a browser's picture, but not after a
+// failure: "Try these again" copies from it.
+func (f *follower) Ended(r transfer.Request, failed bool) {
+	if r.Kind == transfer.KindWeb && !failed {
+		f.k.WebEnded(r)
+	}
 }
 
 // stepAction is the action of a transfer's step of undo: a copy or a

@@ -80,13 +80,13 @@ func TestWriteReplaceStaysInTheDataFolder(t *testing.T) {
 	}
 }
 
-// The scratches an export left when the app ended in the middle of it go at
-// the start; nothing else does, a name of the owner's like the app's among
+// The scratches an export or a browser's picture left when the app ended in
+// the middle of it go at the start; nothing else does, a name of the owner's like the app's among
 // them (ADR 0033).
 func TestStaleScratchesGoAtTheStart(t *testing.T) {
 	t.Parallel()
 	data := t.TempDir()
-	for _, name := range []string{"reflib-export-123.scratch", "reflib-export-9.scratch", "library.db", "export.jsonl", "export-1.scratch", "reflib-export-mine.scratch"} {
+	for _, name := range []string{"reflib-export-123.scratch", "reflib-export-9.scratch", "library.db", "export.jsonl", "export-1.scratch", "reflib-export-mine.scratch", "reflib-web-7.scratch", "reflib-web-mine.scratch"} {
 		if err := os.WriteFile(filepath.Join(data, name), []byte("x"), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -100,7 +100,7 @@ func TestStaleScratchesGoAtTheStart(t *testing.T) {
 	for _, e := range entries {
 		left = append(left, e.Name())
 	}
-	if strings.Join(left, " ") != "export-1.scratch export.jsonl library.db reflib-export-mine.scratch" {
+	if strings.Join(left, " ") != "export-1.scratch export.jsonl library.db reflib-export-mine.scratch reflib-web-mine.scratch" {
 		t.Errorf("left: %v", left)
 	}
 }

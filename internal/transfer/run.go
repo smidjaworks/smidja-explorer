@@ -20,6 +20,7 @@ const finalListing = 5 * time.Second
 // waited ends there: nothing was planned, nothing landed.
 func (e *Engine) run(ctx context.Context, j *job) {
 	if j.stopped() {
+		e.lib.Ended(j.Request, false)
 		e.update(j, func(s *State) { s.Phase = Cancelled })
 		logger.Info("cancelled before it started", "op", j.Op, "dest", j.Dest)
 		return
@@ -42,6 +43,7 @@ func (e *Engine) run(ctx context.Context, j *job) {
 	}
 	e.landed(ctx, j)
 	e.lib.Finished(context.WithoutCancel(ctx), j.ID, j.Request, j.done)
+	e.lib.Ended(j.Request, len(j.Failed) > 0)
 	e.update(j, func(s *State) { s.Phase, s.Clash = end, nil })
 	logger.Info("ended", "op", j.Op, "done", j.Done, "skipped", j.Skipped, "failed", len(j.Failed), "dest", j.Dest, "end", end)
 }

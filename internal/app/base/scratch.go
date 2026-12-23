@@ -22,7 +22,9 @@ import (
 //   - A picture dragged from a web browser (board 136) is written to a
 //     file for the transfer to copy into the folder it was dropped on, and
 //     removed once the transfer has ended: the transfer's clash question
-//     and its step of undo then hold for it as for any copy.
+//     and its step of undo then hold for it as for any copy. After a
+//     failure it stays for "Try these again", until that has worked or the next
+//     start.
 //   - A package downloaded from a market source (ADR 0076) is written to
 //     a file for the package check and the review a file has, and removed
 //     once it is installed or forgotten.
@@ -185,11 +187,13 @@ func DropStandIns(dir string) {
 }
 
 // DropStaleScratch removes the scratch files an app that ended early left
-// in the data folder: an export's, a pasted image's, the stand-ins. Nothing
-// uses one yet when it is called, at the start.
+// in the data folder: an export's, a pasted image's, a browser's picture, a
+// market's package, the stand-ins. Nothing uses one yet when it is called,
+// at the start.
 func DropStaleScratch(dataDir string) {
 	dropStale(dataDir, ScratchPattern, "an export's scratch")
 	dropStale(dataDir, PastedPattern, "a pasted image's file")
+	dropStale(dataDir, datafiles.WebPattern, "a picture dragged from a browser")
 	dropStale(dataDir, datafiles.MarketPattern, "a package downloaded from a market source")
 	if dataDir != "" {
 		DropStandIns(filepath.Join(dataDir, StandInsFolder))
@@ -218,9 +222,9 @@ func dropStale(dataDir, pattern, what string) {
 	}
 }
 
-// WebCopied removes the scratch files of a transfer of a picture from a
-// browser once it has ended, copied or not.
-func (k *Base) WebCopied(r transfer.Request) {
+// WebEnded removes the scratch files of a transfer of a picture from a
+// browser once nothing needs them: it was copied, skipped or cancelled.
+func (k *Base) WebEnded(r transfer.Request) {
 	for _, p := range r.Sources {
 		if filepath.Dir(p) == filepath.Clean(k.ScratchDir()) && datafiles.ScratchFile(filepath.Base(p)) {
 			DropScratchFile(p)
