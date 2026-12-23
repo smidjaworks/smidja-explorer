@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 860" width="1400" height="860" role="img" aria-label="The app calls an extension&#x27;s tool over HTTP on this computer at fixed moments; every call passes the granted permissions and is logged, every reply is checked against the schema, and what comes back is drawn by the app or kept in library.db. An extension&#x27;s own component runs in a sandboxed frame and reaches the app only through the bridge.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 860" width="1400" height="860" role="img" aria-label="The app calls an extension&#x27;s tool over HTTP on this computer at fixed moments; every call passes the granted permissions and is logged, every reply is checked against the schema, and what comes back is drawn by the app or kept, in library.db or, a picture, in the previews folder. An extension&#x27;s own component runs in a sandboxed frame and reaches the app only through the bridge.">
 <title>smidja explorer: extensions: how the app calls a tool</title>
 <style>
 .bg{fill:#ffffff}
@@ -40,18 +40,22 @@ text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
 <rect class="bg" width="1400" height="860"/>
 <rect x="20" y="20" width="1360" height="560" rx="10" class="group"/>
 <text x="36" y="42" class="g">smidja-explorer.exe (app)</text>
-<rect x="50" y="70" width="240" height="80" rx="6" class="node inner"/>
-<text x="170" y="97" class="t" text-anchor="middle">Commands and views</text>
-<text x="170" y="115" class="s" text-anchor="middle">you pick a command, open a</text>
-<text x="170" y="133" class="s" text-anchor="middle">panel or a tab, press a button</text>
-<rect x="330" y="70" width="240" height="80" rx="6" class="node inner"/>
-<text x="450" y="97" class="t" text-anchor="middle">Finding sources</text>
-<text x="450" y="115" class="s" text-anchor="middle">Find source online,</text>
-<text x="450" y="133" class="s" text-anchor="middle">or its line in the Queue</text>
-<rect x="610" y="70" width="240" height="80" rx="6" class="node inner"/>
-<text x="730" y="97" class="t" text-anchor="middle">Changes</text>
-<text x="730" y="115" class="s" text-anchor="middle">files and tags changed,</text>
-<text x="730" y="133" class="s" text-anchor="middle">batched every 2 s</text>
+<rect x="50" y="70" width="220" height="80" rx="6" class="node inner"/>
+<text x="160" y="97" class="t" text-anchor="middle">Commands and views</text>
+<text x="160" y="115" class="s" text-anchor="middle">you pick a command, open a</text>
+<text x="160" y="133" class="s" text-anchor="middle">panel or a tab, press a button</text>
+<rect x="290" y="70" width="220" height="80" rx="6" class="node inner"/>
+<text x="400" y="97" class="t" text-anchor="middle">Finding sources</text>
+<text x="400" y="115" class="s" text-anchor="middle">Find source online,</text>
+<text x="400" y="133" class="s" text-anchor="middle">or its line in the Queue</text>
+<rect x="530" y="70" width="220" height="80" rx="6" class="node inner"/>
+<text x="640" y="97" class="t" text-anchor="middle">Changes</text>
+<text x="640" y="115" class="s" text-anchor="middle">files and tags changed,</text>
+<text x="640" y="133" class="s" text-anchor="middle">batched every 2 s</text>
+<rect x="770" y="70" width="220" height="80" rx="6" class="node inner"/>
+<text x="880" y="97" class="t" text-anchor="middle">Pictures of other formats</text>
+<text x="880" y="115" class="s" text-anchor="middle">files the app does not read,</text>
+<text x="880" y="133" class="s" text-anchor="middle">in the background</text>
 <rect x="1040" y="70" width="310" height="80" rx="6" class="ext"/>
 <text x="1195" y="97" class="t" text-anchor="middle">An extension’s own component</text>
 <text x="1195" y="115" class="s" text-anchor="middle">a sandboxed frame:</text>
@@ -64,12 +68,14 @@ text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
 <text x="310" y="457" class="t" text-anchor="middle">internal/extensions/call</text>
 <text x="310" y="475" class="s" text-anchor="middle">loopback addresses only, no proxy, no redirect;</text>
 <text x="310" y="493" class="s" text-anchor="middle">the reply checked against the schema before it is used</text>
-<path d="M170 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
-<text x="178" y="205" class="l">files.command, view, action</text>
-<path d="M450 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
-<text x="458" y="205" class="l">source.find</text>
-<path d="M730 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
-<text x="738" y="205" class="l">six events</text>
+<path d="M160 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="168" y="205" class="l">files.command, view, action</text>
+<path d="M400 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="408" y="205" class="l">source.find</text>
+<path d="M640 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="648" y="205" class="l">six events</text>
+<path d="M880 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
+<text x="872" y="205" class="l" text-anchor="end">file.preview</text>
 <path d="M1110 150 V250" class="edge" marker-end="url(#arr-extensions)"/>
 <text x="1102" y="205" class="l" text-anchor="end">the bridge: only what is granted</text>
 <path d="M1280 250 V150" class="edge dash" marker-end="url(#arr-extensions)"/>
@@ -88,10 +94,10 @@ text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
 <text x="668" y="540" class="l">start, stop</text>
 <path class="store" d="M900 706 A150 6 0 0 1 1200 706 V774 A150 6 0 0 1 900 774 Z"/>
 <path class="lip" d="M900 706 A150 6 0 0 0 1200 706"/>
-<text x="1050" y="740" class="s strong" text-anchor="middle">library.db</text>
-<text x="1050" y="758" class="s" text-anchor="middle">source claims, tags, the extensions</text>
+<text x="1050" y="740" class="s strong" text-anchor="middle">library.db, previews folder</text>
+<text x="1050" y="758" class="s" text-anchor="middle">source claims, tags, the extensions; pictures</text>
 <path d="M1050 330 V700" class="edge" marker-end="url(#arr-extensions)"/>
-<text x="1058" y="625" class="l">claims; tags, as a step of undo</text>
+<text x="1058" y="625" class="l">claims; tags, as a step of undo; pictures</text>
 <rect x="620" y="770" width="220" height="50" rx="25" class="ext"/>
 <text x="730" y="791" class="t" text-anchor="middle">The internet</text>
 <text x="730" y="809" class="s" text-anchor="middle">the tool’s own affair</text>

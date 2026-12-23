@@ -6,7 +6,7 @@ lead: Aplikace najde ve složkách knihovny soubory, které jsou kopiemi jeden d
 version: 0.1.0
 minutes: 5
 screens: [boards 12, 50, 51, 107]
-translatedFrom: a6f30db1528b1ae7ccca827990386215af29efc38f1ba74c15dbf07c72a416e6
+translatedFrom: 86e3640e67df55b9d80a9eddf4cb2255738e84c634e22a01e5df11f57926aca2
 ---
 
 # Úklid duplikátů

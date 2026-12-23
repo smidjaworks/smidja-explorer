@@ -2895,8 +2895,7 @@ export const en = defineMessages({
   "startup.damaged.openAnyway": "Open it anyway",
   "startup.damaged.showLog": "Open the log folder",
   "startup.damaged.choice.copy": "Use the copy",
-  "startup.damaged.choice.copyText":
-    "Saved before the update of {date}; it passed its check. Changes made since then are not in it",
+  "startup.damaged.choice.copyText": "Made {date}; it passed its check. Changes made since then are not in it",
   "startup.damaged.choice.import": "Add from an export",
   "startup.damaged.choice.importText": "A new library filled from your export of {date}",
   "startup.damaged.choice.fresh": "Start a new library",
@@ -2905,9 +2904,9 @@ export const en = defineMessages({
   "startup.damaged.choice.openText":
     "Not advised: some tags or notes may read wrong or be lost; background work stays paused",
   "startup.damaged.noCopy":
-    "There is no copy from before an update. Your last export can fill a new library; the damaged file is kept beside it.",
+    "There is no copy to go back to. Your last export can fill a new library; the damaged file is kept beside it.",
   "startup.damaged.noCopyNoExport":
-    "There is no copy from before an update, and no export. A new library starts empty; the damaged file stays in the data folder.",
+    "There is no copy to go back to, and no export. A new library starts empty; the damaged file stays in the data folder.",
   "startup.damaged.lastExport": "Last export: {date} · {path}",
   "startup.damaged.noOpen":
     "It cannot be opened as it is: this version would have to update it first, and a damaged file is never updated.",
@@ -5210,7 +5209,7 @@ export const en = defineMessages({
   "bg.mode.hint.auto": "Automatic: whenever the card is free.",
   "bg.mode.hint.scheduled": "Only at the hours below, when the card is free.",
   "bg.mode.hint.manual":
-    "Nothing runs on the card until Run now, or Resume the models in the Queue, which puts back the mode chosen before.",
+    "Nothing runs on the card until Run now, or Run models without waiting for me in the Queue, which puts back the mode chosen before.",
   "bg.hours.from": "From",
   "bg.hours.to": "To",
   "bg.hours.hint": "A full-screen program still holds the work inside these hours.",
@@ -6737,7 +6736,7 @@ export const en = defineMessages({
   "description.state.held": "Held",
   "description.state.held.body": "Descriptions go on once the hold ends.",
   "description.state.paused.body":
-    "The models wait until you say: Resume the models in the Queue, or choose when they work in Settings › Background work.",
+    "The models wait until you say: choose Run models without waiting for me in the Queue, or choose when they work in Settings › Background work.",
   "description.state.serverDown": "The model server is not running",
   "description.server.ended_twice": "it ended twice by itself",
   "description.server.no_program": "llama-server is not in the models folder",

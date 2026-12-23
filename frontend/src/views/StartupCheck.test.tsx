@@ -101,7 +101,7 @@ describe("the check of the library in the start-up window", () => {
   it("with no copy and no export, starts a new library first", async () => {
     await opened({ ...damaged, copyPath: "", copyMs: 0 });
     await screen.findByText("The library file is damaged");
-    expect(screen.getByText(/There is no copy from before an update, and no export\./)).toBeTruthy();
+    expect(screen.getByText(/There is no copy to go back to, and no export\./)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Use the copy/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Start a new library" }));
     await vi.waitFor(() => expect(calls.startFresh).toHaveBeenCalled());

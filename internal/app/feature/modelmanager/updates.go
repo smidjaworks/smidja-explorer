@@ -21,12 +21,11 @@ import (
 	"reflib/internal/smallfile"
 )
 
-// The catalogue's updates (ADR 0047 §16). For now they come from this
-// project's repository, a raw address of catalogue.json on its branch
-// "catalogue"; a separate repository or service is planned later. The
-// repository is not published yet, so the address is empty, and empty is
-// off: nothing is contacted. The address is models.CatalogueURL, kept in
-// internal/models so a build's -X keeps its path (ADR 0071 §1).
+// The catalogue's updates (ADR 0047 §16). A new catalogue comes with the
+// app's own update; one can also be fetched from an address, empty by
+// default and in releases, and empty is off: nothing is contacted. The
+// address is models.CatalogueURL, kept in internal/models so a build's
+// -X keeps its path (ADR 0071 §1).
 
 const (
 	// settingCatalogueURL is the owner's address, as a JSON string; empty

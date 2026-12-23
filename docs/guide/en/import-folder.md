@@ -30,9 +30,9 @@ Once the app has looked through the folder, the dialog lists every name under **
 
 ## What is copied and what is skipped
 
-First the app reads every file to find the ones your library already has. Nothing is copied at this point, so if you press **Stop**, nothing is left behind.
+First the app reads every file to find the ones the library folder you import into already has. Nothing is copied at this point, so if you press **Stop**, nothing is left behind.
 
-A file with the same content as one already in the library is skipped, because the first dialog is set to **Skip them**. Choose **Ask me** there if you want to see the list before anything is copied, and then pick **Skip them** or **Import them too**. Copies you import anyway show up in **Duplicates**.
+A file with the same content as one already in that library folder is skipped, because the first dialog is set to **Skip them**. Choose **Ask me** there if you want to see the list before anything is copied, and then pick **Skip them** or **Import them too**. Copies you import anyway show up in **Duplicates**. A copy in another library folder isn't looked for: the file is imported and shows up there too.
 
 The last dialog sums everything up: how many files were found, how many will be skipped and copied, the tags, and the free space. Press the button to start, for example **Import 120 files**. Each file gets its tags as it arrives, and the pill next to **Tools** shows the progress. You can keep working in the meantime.
 
@@ -41,7 +41,7 @@ The last dialog sums everything up: how many files were found, how many will be 
 
 ## Tag the files already in your library folder
 
-Sometimes every file of the folder is already in your library, for example after you sorted them by hand and only now want the folder names as tags. Then nothing needs copying, and the last dialog asks instead: **Tag the 212 files already in D:\Refs\Art?** It shows each tag with how many files would get it, and the first few files with the tags they would get. Press **Tag 212 files**. If subfolder names still wait for an answer, the button stays greyed and says why.
+Sometimes every file of the folder is already in that library folder, for example after you sorted them by hand and only now want the folder names as tags. Then nothing needs copying, and the last dialog asks instead: **Tag the 212 files already in D:\Refs\Art?** It shows each tag with how many files would get it, and the first few files with the tags they would get. Press **Tag 212 files**. If subfolder names still wait for an answer, the button stays greyed and says why.
 
 If the files already have every tag, the dialog says so and there is nothing to do. When some files are new and some already there, the import copies the new ones and, with **Also tag the 40 files already in D:\Refs\Art** ticked, tags the others in the same step.
 

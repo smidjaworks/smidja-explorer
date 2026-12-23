@@ -6,7 +6,7 @@ lead: Zobrazte složku jako mřížku, karty, seznam nebo podrobnosti, seřaďte
 version: 0.1.0
 minutes: 4
 screens: [boards 22, 26, 30, 58, 66, 115]
-translatedFrom: fe2bcb16b3b8065c825c3da4801aa7bff5acec3599b46c6e4d8ec28bec10701a
+translatedFrom: 56f2e5e97bbcd56429616d52ab2a2e3ce10b2545d5bee8661cb3df86d55f6fc4
 ---
 
 # Zobrazení, řazení a velikost dlaždic
@@ -18,7 +18,7 @@ Panel nástrojů nad soubory určuje, jak otevřená složka vypadá: jaké má 
 V části **Zobrazení** vyberte jedno ze čtyř:
 
 - **Mřížka**: jen obrázky, jako dlaždice.
-- **Karty**: větší dlaždice a vedle ní název, velikost a data.
+- **Karty**: větší dlaždice a pod obrázkem název, velikost a datum.
 - **Seznam**: jeden řádek na soubor.
 - **Podrobnosti**: tabulka se sloupcem pro každý údaj. Kliknutím na záhlaví sloupce podle něj seřadíte.
 

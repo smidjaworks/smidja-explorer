@@ -73,7 +73,7 @@ Lowering the run-now limit shortens a "Run now" and a run past the holds in forc
 - Pausing is immediate: no new job is handed out; jobs in flight finish (a GPU batch takes seconds).
 - Resuming waits for a quiet period, so a game's loading screen does not restart the work.
 - When heavy work is held, the app frees the graphics card at once: once the batch in flight ends, it unloads the models and restarts the worker without the runtime, which ends the CUDA context too; thumbnails pause for about a second. The models load again with the first heavy job after the hold ([0047](0047-phase-4-fast-models.md) §12).
-- The description server just stops getting requests; whether it can release memory is not verified.
+- A model server the app runs is stopped, which frees the card, and starts again with the next batch after the hold; a server the owner runs is left alone and only gets no requests ([0059](0059-model-contracts-and-search-by-meaning.md) §2).
 - The worker always runs at below-normal priority.
 
 ### The two holds' switches
@@ -92,7 +92,7 @@ Rejected: low priority alone (nothing for the GPU), manual start or a schedule a
 
 - The backlog takes longer in calendar time but is never noticed.
 - Loading and unloading models is routine, so it must be reliable and fast.
-- Not verified: that the shell's state reports borderless-window games (fallback: GPU use and the program list), and that NVIDIA's library works from Go without cgo with per-process use on consumer cards.
+- Not verified: that the shell's state reports borderless-window games (fallback: GPU use and the program list).
 
 ## Not decided
 

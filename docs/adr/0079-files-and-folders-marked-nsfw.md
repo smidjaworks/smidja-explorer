@@ -10,7 +10,7 @@ The owner asked for a category NSFW: files can be marked by hand, and one switch
 
 ### The mark
 
-- **A file's mark is a tag**, NSFW, of the kind meta, which comes with the app. `tags.builtin` names it, never its name. It is confirmed and taken off like any tag, so undo, the metadata files and the export need nothing new. It cannot be renamed, merged away, given another kind or deleted (`ErrBuiltin`); it can have other names. Only the confirmed tag counts: a suggested one hides nothing.
+- **A file's mark is a tag**, NSFW, of the kind meta, which comes with the app. `tags.builtin` names it, never its name. It is confirmed and taken off like any tag, so undo, the metadata files and the export need nothing new. It cannot be renamed, merged away, given another kind or deleted (`ErrBuiltinTag`); it can have other names. Only the confirmed tag counts: a suggested one hides nothing.
 - **A folder's mark is `dirs.nsfw`**, on the folder marked alone. What lies in and below it counts as NSFW by its path, worked out when asked and never copied to the files: a file moved in or out begins or ceases to count at once, and taking the mark off leaves nothing behind. A drive cannot be marked.
 - A library that already had a tag of that name keeps it as this one (migration 20261231000150); files with a same-named tag of another kind are marked too.
 

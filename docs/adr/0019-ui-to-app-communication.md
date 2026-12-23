@@ -29,7 +29,7 @@ Use all three, each for one job.
 
 ### 3. HTTP routes for bytes
 
-Each route is a service with an HTTP handler on a path, checked before UI files and the Vite dev server.
+The routes are one middleware of the asset server (`Core.Routes` in `internal/app/routes.go`), matched by path before the UI files and the Vite dev server.
 
 - `GET /thumb/<id>?v=<version>&s=<n or l>` reads `thumbs.db` ([0004](0004-thumbnail-cache-and-asset-handler.md)).
 - `GET /file/<id>` serves the original: an image the webview decodes (JPEG, PNG, WebP, GIF, BMP, AVIF, SVG, ICO), or a video, in pieces ([0082](0082-video-thumbnails-playing-and-hover.md)).

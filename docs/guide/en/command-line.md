@@ -36,7 +36,7 @@ smidja find "red cloak" --folder D:\Refs
 smidja find armor --sort modified
 ```
 
-The first command lists every file under Armor. The second finds files tagged knight but not sketch. If a search finds nothing because of something the library doesn't have, such as a tag, a site or a sequence, or a value it can't read, such as `kind:picture`, `smidja` says which on its error output. The third looks for a phrase in one folder, and the last puts the most recently changed files first. Each line of output is one full path, so you can pass it on to another program. `--tags` adds each file's tags, and `--long` adds its size and dates.
+The first command lists every file under Armor. The second finds files tagged knight but not sketch. If a search finds nothing because of something the library doesn't have, such as a tag, a site or a sequence, or a value it can't read, such as `kind:picture`, `smidja` says which on its error output. The third looks for a phrase in one folder, and the last puts the most recently changed files first. Each line of output is one full path, so you can pass it on to another program. `--tags` adds each file's tags, and `--long` adds its kind, its size and when it was last changed.
 
 ## Read a file, the tags and similar pictures
 
@@ -80,7 +80,7 @@ smidja collections Coats: The files of the collection Coats
 smidja collection add Coats <file>...: Puts the files in Coats
 ```
 
-Like `tag add`, these take a minus in place of the files and read them from standard input, and each change is one step of undo. `smidja` never makes a collection; make it in the app first. `smidja describe` needs a description model in use.
+Like `tag add`, these take a minus in place of the files and read them from standard input, and each answer or addition to a collection is one step of undo. `smidja` never makes a collection; make it in the app first. `smidja describe` needs a description model in use.
 
 ## Read the answer as JSON
 
@@ -99,7 +99,7 @@ Every command that asks the app something accepts `--json`. It then prints the a
 
 ## Switch extensions on and off
 
-Extensions are tools you added in the **Extensions** tab. `smidja` lists them and switches them, the same switches as there, even when the window is closed or won't start:
+Extensions are tools you added in the **Extensions** tab. `smidja` lists them and switches them, the same switches as there, even when the window is closed:
 
 ```props
 smidja extensions list: Each extension with its ID, whether it's on, whether its tool answers, its version, name and place

@@ -67,7 +67,7 @@ text{font-family:Geist,system-ui,"Segoe UI",sans-serif;fill:#eeeeee}
 <path d="M85 200 V140" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="93" y="176" class="l">stdio</text>
 <path d="M155 110 H200" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="177" y="102" class="l" text-anchor="middle">pipe</text>
+<text x="185" y="126" class="l" text-anchor="middle">pipe</text>
 <path d="M395 140 V230" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="387" y="168" class="l" text-anchor="end">reads, tags</text>
 

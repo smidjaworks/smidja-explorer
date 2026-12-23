@@ -20,7 +20,7 @@ Two models do the work. One finds faces in a photo, and the other compares each 
 2. Go to the last section, **Faces**.
 3. Download a model under each of its two headings.
 
-Nothing is matched until both models are in use.
+Nothing is matched until both models are in use. The image similarity model, under **Finding pictures**, has to be in use too.
 
 ## Switch it on for a person
 

@@ -8,7 +8,7 @@ A plain, step-by-step account of what happens to a photo when a person tag has *
 
 Two models do the hard work: a **detector**, which finds faces in a picture, and a **recogniser**, which turns one face into a list of numbers (a *vector*) that lies close to the vectors of the same person and far from everyone else's. Everything around them is ordinary Go code, the same for every model the catalogue offers. A model is only ever asked one small question at a time: "find the faces in this view" or "give me the vector of this face". Go decides where to look, what to keep, how to combine the answers and what they mean for a tag. So a better detector or recogniser can be dropped in, and the steps around it improve every model at once.
 
-Every step below is built. Some are **on** for YuNet and SFace, the models the app offers; others are **off**: they are there for a model that needs them, and stay off because they did not measure better (see the end).
+Every step below is built. Some are **on** for YuNet and SFace, the app's default models (AuraFace is a larger recogniser it also offers); others are **off**: they are there for a model that needs them, and stay off because they did not measure better (see the end).
 
 ## Part 1: finding the faces (detection)
 
@@ -29,10 +29,10 @@ Each view is just a *warp matrix*: a recipe for cutting, scaling and turning par
 
 1. **Score**: the detector is sure enough. *On, at 0.7 for YuNet* (it was 0.6).
 2. **Shape**: the five points look like a face, with eyes above the mouth, the nose between them and a sensible distance between the eyes. Meant for boxes on patterns and fabric. *Off:* on photos the score already drops what it would.
-3. **Size**: the face is at least 40 px tall and wide in the picture, so the recogniser has enough to read. *Always.*
-4. **Largest**: at most the twenty largest faces of a picture. *Always.*
 
-The owner's own marks still win: a face marked **Not a face** is dropped, and a face drawn by hand is added. Not a face is said in the viewer on one face, or on the People page on the faces ticked (key X); the owner's Yes for such a face is taken back with it, and the row **Marked not a face** of The others lists them all: each face's menu has **It is a face**, and so has its row under **In this photo** in the face's pane. The faces that pass are stored in `vectors.db`.
+The faces that pass are stored in `vectors.db`, at most 64 a picture. Of those, a face **counts** when it is at least 40 px tall and wide in the picture, so the recogniser has enough to read, and is among the twenty largest of the picture. Only a face that counts goes on to parts 2 and 3; one that doesn't is still shown in the viewer, as too small to be read.
+
+The owner's own marks still win: a face marked **Not a face** is dropped, and a face drawn by hand is added. Not a face is said in the viewer on one face, or on the People page on the faces ticked (key X); the owner's Yes for such a face is taken back with it, and the row **Marked not a face** of The others lists them all: each face's menu has **It is a face**, and so has its row under **In this photo** in the face's pane.
 
 ## Part 2: describing each face (embedding)
 

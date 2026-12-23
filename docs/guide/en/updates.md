@@ -34,7 +34,7 @@ After an update, the app says **Updated to 0.2.0**. Press **What's new** there t
 1. Press **Install**. The app downloads the installer in the background and checks it against the release's signed list.
 2. When it's ready, a second window asks you again. Press **Restart and install**.
 
-The app closes, installs the new version and starts again, which takes about a minute. Before the new version opens your library for the first time, it makes a copy of it. Background work picks up again after the restart.
+The app closes, installs the new version and starts again, which takes about a minute. If the new version has to bring your library up to date, it saves a copy of it first. Background work picks up again after the restart.
 
 If you'd rather not stop now, press **Not now**, or press **Install when the app quits** to install it the next time you quit. While an export, an import, a copy or move, the writing of metadata files or a copy of the library is running, **Restart and install** waits until it's done.
 

@@ -17,17 +17,17 @@ Your files are yours. Until you switch deleting on, the app can't remove any fil
 1. Open **Settings** and choose **Files**.
 2. Turn on **Allow deleting files**.
 
-While it's off, pressing <kbd>Del</kbd> doesn't touch your files. A toast tells you so, and its **Open Settings** button takes you straight to the switch.
+While it's off, pressing <kbd>Delete</kbd> doesn't touch your files. A toast tells you so, and its **Open Settings** button takes you straight to the switch.
 
 ## Move files to the recycle bin
 
 1. Pick the files in a folder. <kbd>Ctrl</kbd>+click adds one file, and <kbd>Shift</kbd>+click adds a run.
-2. Press <kbd>Del</kbd>, or right-click one of them and choose **Move to the recycle bin**.
+2. Press <kbd>Delete</kbd>, or right-click one of them and choose **Move to the recycle bin**.
 3. Read the question, then press **Move 3 files**, or **Cancel**.
 
 ![The question the app asks before a file goes to the recycle bin.](../img/en/delete-question.png)
 
-A toast confirms it with **Moved 3 files to the recycle bin**. If a file changed on disk while the question was open, the app leaves it where it is and the toast tells you. In a collection, <kbd>Del</kbd> only takes the file out of the collection; the file itself stays put.
+A toast confirms it with **Moved 3 files to the recycle bin**. If a file changed on disk while the question was open, the app leaves it where it is and the toast tells you. In a collection, <kbd>Delete</kbd> only takes the file out of the collection; the file itself stays put.
 
 ## Put files back
 

@@ -35,9 +35,9 @@ With Layout chosen, press <kbd>I</kbd> on a picture to see **Why it is here**: t
 ## From a picture outside the library
 
 1. Press **Search with an image**, the button just after the search field.
-2. Drop a picture on it from Explorer or a web browser, paste one, or press **Choose a file…**.
+2. Drop a picture on it from Explorer, paste one you copied, such as from a web browser, or press **Choose a file…**.
 
-You can also drop a picture straight onto the button or the search field. Or, with a picture on the clipboard such as a screenshot, press <kbd>Ctrl</kbd>+<kbd>V</kbd> in a folder. You can search with up to 20 pictures at once. The tab works the same as above, with the picture you searched with shown at the top.
+You can also drop a picture straight onto the button or the search field. Or, with a picture on the clipboard such as a screenshot, press <kbd>Ctrl</kbd>+<kbd>V</kbd> in a folder. You can search with up to 20 pictures at once. The tab works like the one above, with the picture you searched with shown at the top, but it goes by content only: it needs the image similarity model and a supported graphics card.
 
 A picture from outside the library can be a JPEG, PNG, WebP, GIF, AVIF or TIFF. Other formats, such as BMP, Photoshop, camera raw, Clip Studio Paint, PureRef or Krita, can't be searched with from outside. Save the picture in one of those formats first, or add its folder to the library: in the library, every picture with a thumbnail is searched with in the same way.
 

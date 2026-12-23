@@ -6,7 +6,7 @@ lead: Karta Lidé ukazuje každý obličej, který aplikace na vašich fotografi
 version: 0.1.0
 minutes: 4
 screens: [boards 163, 212, 213, 214]
-translatedFrom: d5983a0540cb2828365ff21cd55af322e865f23a18356748a16c005aa4fb210a
+translatedFrom: 945c503bbcb4f29d44c8f7060f7d783cf76476589bdb7e0f3c575ff9df57e659
 ---
 
 # Pojmenování lidí na vašich fotografiích
@@ -32,7 +32,7 @@ Karta funguje jako **Kontrola**: každý obličej má zaškrtávátko a vaše od
 2. Projděte **Navržené**. Obličeje, kterými si je aplikace jistá, jsou už zaškrtnuté. Ostatní zaškrtněte nebo odškrtněte klávesou <kbd>Mezerník</kbd> nebo kliknutím.
 3. Stiskněte **Potvrdit zaškrtnuté (2)**, nebo **Odmítnout zaškrtnuté (2)**.
 
-Pod **Navržené** jsou **Potvrzené**, vlastní obličeje osoby, ať jich nahoře čeká kolik chce. Zpočátku tam není zaškrtnuto nic. Když narazíte na obličej, který tou osobou není, zaškrtněte ho a stiskněte **Není to Mira Hoshi: zaškrtnuté (1)**, nebo **Je to někdo jiný…** a řekněte, kdo to je. **Vzít zpět vaši odpověď** najdete pod tlačítkem nabídky vedle. Každá odpověď je jeden krok zpět, ať se týká kolika obličejů chce.
+Pod **Navržené** jsou **Potvrzené**, vlastní obličeje osoby, ať jich nahoře čeká kolik chce. Zpočátku tam není zaškrtnuto nic. Když narazíte na obličej, který tou osobou není, zaškrtněte ho a stiskněte **Není to Mira Hoshi: zaškrtnuté (1)**. Pod tlačítkem nabídky vedle najdete **Je to někdo jiný…**, kde řeknete, kdo to je, a **Vzít zpět vaši odpověď**. Každá odpověď je jeden krok zpět, ať se týká kolika obličejů chce.
 
 Když má osoba pod **Čekají** napsáno **Vyp.**, má její štítek vypnuté **Rozpoznávat podle obličeje**, a tak se pro ni žádné obličeje nenavrhují. Obličeje, které jste potvrdili, jí zůstanou. Vyberte ji a v poznámce nahoře stiskněte **Zapnout**, návrhy pak začnou znovu. Dokud se její obličeje neporovnají, je u **Navržené** napsáno **Porovnávají se obličeje: Mira Hoshi**; první návrhy přijdou asi za minutu.
 

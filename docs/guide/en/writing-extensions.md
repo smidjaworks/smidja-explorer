@@ -212,7 +212,7 @@ smidja extension pack <folder> --key <key file>: The package, signed; --out says
 
 Others can find an extension in **Discover** when a source lists it. A source is a set of signed files on a web server, such as GitHub Pages; [smidja-explorer-extensions](https://github.com/smidjaworks/smidja-explorer-extensions) is one, and its docs describe the steps.
 
-For an update, raise the version and pack again. The ID, the publisher and the key stay the same, or the update is refused. What the owner granted stays granted. The review shows them what is new, and asks about each new permission and about a changed command.
+For an update, raise the version and pack again. The ID, the publisher and the key stay the same, or the update is refused. What the owner granted stays granted. The review shows them what is new and asks about each new permission. If the command changed, the extension stays off until they agree to the new one on its page.
 
 ## Related
 

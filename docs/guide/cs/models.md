@@ -6,7 +6,7 @@ lead: Modely, které hledají podobné obrázky, navrhují štítky, popisují o
 version: 0.1.0
 minutes: 5
 screens: [boards 45, 46, 84, 99]
-translatedFrom: 89ac2868d909a016267429456d4341cd0ec7ce526d4f919b6e93e2c4cf8a01e2
+translatedFrom: b831aa08dd7c4700591339de18c6cbfed3d8413c71899027c999be75e019b8a2
 ---
 
 # Modely a balíček GPU
@@ -40,7 +40,7 @@ Stahování probíhá jedno po druhém. U řádku vidíte, kolik je hotovo a kol
 Chcete-li pro roli použít jiný model, stáhněte ho, u jeho řádku stiskněte **Aktivovat** a pak **Přepnout**. Všechny obrázky se pro nový model na pozadí přečtou znovu a předchozí model pracuje, dokud to není hotové.
 
 > **Caution: přijetí licence si aplikace pamatuje**
-> Když licenci přijmete, uloží se spolu s tím, co je nainstalováno. Některé modely mají nekomerční licenci a jejich řádek to uvádí. Přečtěte si ji, než ji přijmete.
+> Když licenci přijmete, uloží se spolu s tím, co je nainstalováno. Přečtěte si ji, než ji přijmete.
 
 Na počítači bez připojení k internetu použijte u řádku modelu **Odkud soubory jsou**: uvádí každý soubor s repozitářem a commitem, odkud pochází, jeho velikost a SHA-256. **Kopírovat adresy** vám dá každý soubor s jeho velikostí a SHA-256. Vložte soubory do uvedené složky a stiskněte **Přijmout a stáhnout**; soubory, které už jsou na místě, se použijí tak, jak jsou.
 

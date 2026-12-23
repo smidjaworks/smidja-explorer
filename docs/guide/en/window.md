@@ -36,7 +36,8 @@ The sidebar lists the places you can go. You can put its sections in any order y
 - **Pinned**: folders and files you've pinned.
 - **Collections** and **Saved views**: pictures you've gathered and searches you've saved.
 - **To sort out**: things waiting for your answer, such as suggested tags or duplicates. Each row shows how many.
-- **In the pictures**: people found by their faces.
+- **In the pictures**: people found by their faces, and the descriptions of your pictures.
+- **Extensions**: opens the Extensions tab, with any tabs your extensions add listed under it.
 - **Library folders**: your library, plus **This PC** with all your drives.
 - **Tags in this view**, **Medium**, **Sites** and **Batches**: the tags and sources of the files you're looking at. Press one to show only those files.
 
@@ -59,7 +60,7 @@ Right-click the app's icon in the tray for its menu:
 - **Open smidja explorer** brings the window back. So does clicking the icon or starting the app again.
 - Below it, a line shows what the work is doing, such as **Up to date**. If any files failed, **Show what failed** opens the **Queue** at them.
 - **Pause background work** pauses the work, and **Resume background work** starts it again.
-- **Quit** quits the app. If a copy or move, an export, adding files from an export or writing metadata files is running, the app asks first and shows how far it has got: **Keep running** or **Quit**.
+- **Quit** quits the app. If a copy or move, an export, adding tags from an export or writing metadata files is running, the app asks first and shows how far it has got: **Keep running** or **Quit**.
 
 Hover over the icon to see the same status line. <kbd>Ctrl</kbd>+<kbd>Q</kbd> in the window quits, just like **Quit**. You choose what closing the window does, and whether the app starts with Windows, in **Settings** › **Window and tray**, with **When the window is closed** and **Start with Windows, in the tray**.
 

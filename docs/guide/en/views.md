@@ -17,7 +17,7 @@ The toolbar above the files sets how the open folder looks: the kind of view, th
 Under **View**, choose one of four:
 
 - **Grid**: just the pictures, as tiles.
-- **Cards**: a bigger tile with the name, size and dates next to it.
+- **Cards**: a bigger tile with the name, size and date under the picture.
 - **List**: one line per file.
 - **Details**: a table with a column for each fact. Click a column heading to sort by it.
 

@@ -163,7 +163,7 @@ The manifest asks; the owner grants all, some or none; Go checks the grant at ev
 | `ui.viewer`, `ui.tab`, `ui.command`, `ui.settings` | The places and commands | Ticked |
 | `events.files`, `events.tags` | The events | Ticked |
 
-**Scope**: every library folder, or those the owner picks; a file outside is never sent or named. The never-send rules of Settings › Privacy apply unless the owner turns them off for that extension.
+**Scope**: every library folder, or those the owner picks; a file outside is never sent or named. The never-send rules of Settings › Privacy apply unless the owner turns them off for that extension (that switch is not built yet, so they always apply).
 
 **Hosts**: `declaresHosts` lists the services the tool says it contacts, shown when it is added and on its page, marked "as the extension says": the app cannot see what a tool does.
 
@@ -536,7 +536,7 @@ The log, `logs/extensions.jsonl`: one line per call (time, extension, hook point
 
 | Table | Columns | Notes |
 |---|---|---|
-| `extensions` | `id` PK, `name`, `version`, `form` (`folder`, `archive`, `address`), `path`, `address`, `manifest` JSON, `manifest_sha256`, `program_sha256`, `command` (the one agreed to), `granted` JSON, `scope` JSON, `enabled`, `cap` REAL (0 the default), `call_key`, `signer` (the package's key fingerprint), `added_at`, `seen_at` | One row per registered extension; no area marked (no count reads it) |
+| `extensions` | `id` PK, `name`, `version`, `form` (`folder`, `archive`, `address`), `path`, `address`, `manifest` JSON, `manifest_sha256`, `program_sha256`, `command` (the one agreed to), `granted` JSON, `scope` JSON, `enabled`, `cap` REAL (0 the default), `call_key`, `signer` (the package's key fingerprint), `market_source`, `market_level`, `market_taken_over` (the market source its updates come from, the level that source gave the version, whether that source took over its updates; [ADR 0076](../adr/0076-the-marketplaces-sources.md)), `added_at`, `seen_at` | One row per registered extension; no area marked (no count reads it) |
 | `extension_results` | `file_id`, `extension_id`, `hook`, `version`, `payload` JSON, `at`; PK (`file_id`, `extension_id`, `hook`) | Deleted with the file's row, folded with it into another; outlives its extension's row. No area marked: a result changes a site only through the sources pass, whose `SaveSourceRead` marks `sites` |
 
 `sent_log`: no change of schema; producer `extension`.
@@ -670,7 +670,7 @@ Better built into the app than as extensions: reading AI images' embedded parame
 
 ## 20. Phases and sizes
 
-The stages and milestones are in [extensions-implementation.md](extensions-implementation.md), which notes what was built where it differs from this design, and what is left: stages 0 to 6 (the foundations, the feature, commands and events, blocks and places, pictures, the canvas), stage 10 (the marketplace) and `file.preview` of profile 2 are built; the kits, `uv` and the rest of profile 2 (stages 7 to 9) are not started.
+The stages and milestones are in [extensions-implementation.md](extensions-implementation.md), which notes what was built where it differs from this design, and what is left: stages 0 to 6 (the foundations, the feature, commands and events, blocks and places, pictures, the canvas), stage 10 (the marketplace) and `file.preview` (step 9.2, added to profile 1) are built; the kits, `uv` and profile 2 (stages 7 to 9) are not started.
 
 ## 21. Decisions left to the owner
 

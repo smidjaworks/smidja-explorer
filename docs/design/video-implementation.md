@@ -9,7 +9,7 @@ Diagram: [thumbnails, hover and playing](../diagrams/video.svg).
 - **`formats.Drawn()` means "an image the models may read"**: the taggers, the descriptions, the palettes and the hasher all list by it. So a video is *not* made `drawn`. The registry gets a second, separate answer, `Framed(name)`, true for the video extensions, which only the thumbnails ask. Videos then stay away from the models without a check in each of them.
 - **`SetProbe` writes the MD5 and the picture's hash.** The hasher may have hashed a video before its thumbnail is made, and `SetProbe` would blank that. A video gets its own store method.
 - **`Thumbs.Version` is what decides whether a job is made.** With no ffmpeg it stays empty for a video, so no job is made and none fails; when ffmpeg appears, the videos not yet read are queued by the query that exists (`Unprobed`).
-- **The model manager already downloads a runtime that is no GPU pack**, llama-server: pinned, resumed, checked file by file, listed in Privacy › Sent, from `github.com`. The video pack is a third of that kind, not a new downloader.
+- **The model manager already downloads a runtime that is no GPU pack**, llama-server: pinned, resumed, checked file by file, listed in Privacy › Requests to the internet, from `github.com`. The video pack is a third of that kind, not a new downloader.
 
 ## 1. `internal/video`
 
@@ -18,7 +18,7 @@ Its package doc says what it holds; what it does:
 - `Tool{FFmpeg, FFprobe, Version, Source}`; `Find(programs, packDir)`: the pack's folder first, then `PATH`. Both programs are needed. The Windows Store's stand-in is refused, and the version is read once with `-version`.
 - `Probe(ctx, path) (Info, error)`: `ffprobe -of json` for the length, the size, the rotation, the shape of a pixel and which stream is the picture. A cover (`attached_pic`) is no picture.
 - `Frame(ctx, path, info, to) error`: one JPEG at a tenth of the length, and at 0 when that gives nothing (a video of one frame).
-- `Moments(ctx, path, info, size, dir)` and its `Join(ctx, quality)`: the animated WebP of step 5; written here, so all of ffmpeg's arguments are in one place. The moments are read one run at a time into small raw files, then joined, so a smaller copy is joined again without reading the video again.
+- `Moments(ctx, path, info, side, base)` and `Join(ctx, moments, quality)`: the animated WebP of step 5; written here, so all of ffmpeg's arguments are in one place. The moments are read one run at a time into small raw files, then joined, so a smaller copy is joined again without reading the video again.
 - Each run through `Programs.StartInJob`: two threads, a memory cap, one process, `-nostdin`, `-protocol_whitelist file`, the name as `file:…`; stopped when `ctx` ends. The output goes to a file, as the job joins stdout and stderr. For `ffprobe`, `-v quiet` leaves only the JSON.
 - Errors as the worker's codes: `no_preview` (sound alone), `decode_failed` (damaged, or no video at all), `not_found`.
 
