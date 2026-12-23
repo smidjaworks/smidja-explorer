@@ -88,6 +88,7 @@ describe("a failure's words", () => {
   it("are the catalogue's key by the kind, none for one it lacks", () => {
     expect(failureKey("timed_out")).toBe("ext.failure.timed_out");
     expect(failureKey("extension_off")).toBe("ext.failure.extension_off");
+    expect(failureKey("request_too_large")).toBe("ext.failure.request_too_large");
     expect(failureKey("toString")).toBeUndefined();
   });
 

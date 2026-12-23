@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -57,7 +58,7 @@ func TestAPlacesRunKeepsItsViewWhenItsFileIsNoLongerGiven(t *testing.T) {
 	give := r.x.Give
 	var calls atomic.Int32
 	r.x.Give = func(ctx context.Context, scope []c.DirID, g extensions.Grant, ids []c.FileID) ([]extensions.GivenFile, error) {
-		if calls.Add(1) == 3 { // the press's is the first, source.find's the second, the view's the third
+		if calls.Add(1) == 4 { // the press's is the first, source.find's the second, its answer's the third, the view's the fourth
 			return []extensions.GivenFile{}, nil
 		}
 		return give(ctx, scope, g, ids)
@@ -77,6 +78,9 @@ func TestAPlaceGoesByTheExtensionsFoldersNow(t *testing.T) {
 	t.Parallel()
 	r := newFindRig(t, extensions.PermCommand, extensions.PermClaim, extensions.PermMD5, "ui.viewer")
 	shown := shownPart(t, r)
+	rows, err := r.lib.Files(tctx, r.files[:1])
+	must(t, err)
+	dir := rows[0].Dir
 	give := r.x.Give
 	var mu sync.Mutex
 	var scopes [][]c.DirID
@@ -86,13 +90,13 @@ func TestAPlaceGoesByTheExtensionsFoldersNow(t *testing.T) {
 		mu.Unlock()
 		return give(ctx, scope, g, ids)
 	}
-	must(t, r.lib.SetExtensionScope(tctx, r.id, json.RawMessage(`{"folders":[7]}`)))
+	must(t, r.lib.SetExtensionScope(tctx, r.id, json.RawMessage(`{"folders":[`+itoa(int(dir))+`]}`)))
 	act(r.fake, `{"run":"source.find"}`)
-	_, err := r.x.Act(tctx, api.ExtensionAct{Dialog: shown, View: "start", Action: "find"})
+	_, err = r.x.Act(tctx, api.ExtensionAct{Dialog: shown, View: "start", Action: "find"})
 	must(t, err)
 	mu.Lock()
-	if len(scopes) == 0 || len(scopes[0]) != 1 || scopes[0][0] != 7 {
-		t.Errorf("given with the folders %v, want the row's [7]", scopes)
+	if len(scopes) == 0 || !slices.Equal(scopes[0], []c.DirID{dir}) {
+		t.Errorf("given with the folders %v, want the row's [%d]", scopes, dir)
 	}
 	mu.Unlock()
 	must(t, r.x.SetScope(tctx, r.id, nil))

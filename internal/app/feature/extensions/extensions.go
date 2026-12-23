@@ -48,6 +48,7 @@ type stores interface {
 
 // tagWriter is the part of c.TagStore a reply's tags write through.
 type tagWriter interface {
+	TagsOf(ctx context.Context, files []c.FileID) (map[c.FileID][]c.TagID, error)
 	PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, error)
 	SetState(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID, s c.TagState) error
 	TakeOff(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID) error
@@ -69,6 +70,9 @@ type Extensions struct {
 	// Backoff replaces the waits before a background call's retries
 	// (call.Options.Backoff): tests.
 	Backoff []time.Duration
+	// Language is the app's language as shown (en, cs), which each call
+	// says: set by the assembly; nil is en.
+	Language func() string
 	// Give and FolderFiles build what a command is given (step 3.1): set
 	// by the assembly; nil gives no file.
 	Give        Give

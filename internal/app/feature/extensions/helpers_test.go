@@ -95,17 +95,17 @@ func refsIn(ctx context.Context, lib *memlib.Library, scope []c.DirID, refs []c.
 	return shown, inScope, err
 }
 
-// mayGive answers as the assembly's MayGive does, by what the rig's Give
-// holds back, or by the scope alone without one.
+// mayGive answers as the assembly's MayGive does: by the scope, less what
+// the rig's Give holds back when there is one.
 func mayGive(ctx context.Context, x *Extensions, lib *memlib.Library, scope []c.DirID, files []c.FileID) (map[c.FileID]bool, error) {
-	if x.Give == nil {
-		_, in, err := refsIn(ctx, lib, scope, files)
+	_, in, err := refsIn(ctx, lib, scope, files)
+	if x.Give == nil || err != nil {
 		return in, err
 	}
 	given, err := x.Give(ctx, scope, nil, files)
 	out := map[c.FileID]bool{}
 	for _, f := range given {
-		out[c.FileID(f.Ref)] = !f.Held
+		out[c.FileID(f.Ref)] = in[c.FileID(f.Ref)] && !f.Held
 	}
 	return out, err
 }

@@ -195,6 +195,10 @@ type Core struct {
 	// extensions put first in a canvas component's document (stage 6);
 	// set by the shell before UseExtensions, "" for none.
 	CanvasTokens string
+	// ShownLanguage is the language the window shows (en, cs), which each
+	// call of an extension says; set by the shell before UseExtensions, nil
+	// for English.
+	ShownLanguage func() string
 }
 
 // Stop cancels the core's own background work and waits for it: the

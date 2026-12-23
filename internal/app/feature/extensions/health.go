@@ -26,7 +26,9 @@ const (
 // dropped because its tool exited (the exit is counted), which is told
 // apart without holding the caller (settle). A background
 // call's retry asks for the client again: a tool started again listens
-// elsewhere. Refusals before the call are the UI's errors.
+// elsewhere. A request past the app's own limit is the app's: it is not in
+// the call log and counts for nothing. Every call says the app's language.
+// Refusals before the call are the UI's errors.
 func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Call[Req], files int) (Rep, error) {
 	var zero Rep
 	client, err := x.ready(ctx, id)
@@ -36,6 +38,7 @@ func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Cal
 	if in.ID == "" {
 		in.ID = call.NewID()
 	}
+	in.Language = x.language()
 	in.Resolve = func(ctx context.Context) (*call.Client, error) { return x.ready(ctx, id) }
 	r := x.toolOf(id)
 	x.calls.begin(id)
@@ -46,12 +49,25 @@ func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Cal
 	done()
 	x.touch(id)
 	x.calls.end(id)
+	if f := call.AsFailure(err); f != nil && f.Kind == call.KindRequestTooLarge {
+		logger.Info("a request too large was not sent", "extension", id, "hook", in.Hook, "files", files)
+		return rep, err
+	}
 	x.logCall(Call{
 		At: start, Extension: id, Hook: in.Hook, ID: in.ID, Files: files, Result: result(err),
 		Ms: x.now().Sub(start).Milliseconds(), Sent: sizes.Sent, Got: sizes.Got,
 	})
 	x.settle(ctx, id, r, err)
 	return rep, err
+}
+
+// language is the app's language as the tools are told it: en unless the
+// assembly says cs.
+func (x *Extensions) language() string {
+	if x.Language != nil && x.Language() == api.LanguageCzech {
+		return api.LanguageCzech
+	}
+	return api.LanguageEnglish
 }
 
 // exitNoticed is how long after a dropped call the tool's exit is looked

@@ -76,7 +76,7 @@ Every hook point that names files gives each as one object: the public `File` of
 | `preview` | `file.preview` | The same, at most 2,048 px, made by the worker on demand (slower: asked only by the hook points that say so) |
 | `fullPath`, `fileURL` | `file.path` | The path on disk and its `file:///` address |
 
-A file outside the extension's scope ([design §4.2](../extensions.md#42-permissions)) is never given or named; a file the never-send rules hold back is given as its `ref` and `kind` alone, with `"held": true`, so the tool can say why it has nothing. Both are asked again for each call of a run and for each reply's writes, with the permissions as they are then. What each call gave is recorded in Sent, per file, with the permissions used.
+A file outside the extension's scope ([design §4.2](../extensions.md#42-permissions)) is never given or named; a file the never-send rules hold back is given as its `ref` and `kind` alone, with `"held": true`, so the tool can say why it has nothing. Both are asked again for each call of a run, for each retry of a background call and for each reply's writes, with the permissions as they are then. A file given as held is given to be named only: a reply does not write to it. What each call gave is recorded in Sent, per file, with the permissions used.
 
 Which parts a hook point fills: `source.find` all granted; `files.command` all granted but `preview` (a command of 500 files would make 500 previews; `smidja` hands no picture out either); `view` and `action` all granted for the place's one file, facts alone for more; events none (refs only, [§7](#7-events)).
 
@@ -91,8 +91,9 @@ Replies of `files.command` and `action` may write tags; `action` may also keep c
 | Rule | Meaning |
 |---|---|
 | By name | `{"add": [{"refs": [int], "names": [string]}], "remove": [...]}`; at most 5,000 pairs a reply |
-| Names the library has | A name is matched as the library matches one (its other names too); a name the vocabulary lacks is made only under `add` when the manifest's `tags` declares it, else refused (`unknown_tag`; its closest names, as for MCP, [0028](../../adr/0028-command-line-and-mcp-server.md), are not given yet); the rest is written; the toast says what was refused |
-| Files the call named | A ref the call did not give (or out of scope) is refused; a tool cannot tag what it was not shown |
+| Names the library has | A name is matched as the library matches one (its other names too); a name the vocabulary lacks is made only under `add` when the manifest's `tags` declares it, else refused (`unknown_tag`, as is a tag the never-send rules name, declared or not, as for the assistants; its closest names, as for MCP, [0028](../../adr/0028-command-line-and-mcp-server.md), are not given yet); the rest is written; the toast says what was refused |
+| Files the call named | A ref the call did not give, gave only as `held`, or that may no longer be given (out of scope, held back since) is refused (`not_given`); a tool cannot tag what it was not shown |
+| What changes | Only the files the tag changes are written and counted; a reply that changes nothing makes no step. A write the library could not make is refused as `failed`, with its count |
 | Granted | `tags.add` for `add`, `tags.remove` for `remove`; else `denied`, naming the permission, and in the call log under the call's ID |
 | One step of undo | Named "<extension>: <command or action's label>"; counts marked (0051) |
 | Before the view | Writes are made before a `view` or `patch` of the same reply is drawn, so the view may show them |
@@ -112,7 +113,7 @@ A tool may answer any call with `error` ([design §5.2](../extensions.md#52-enve
 
 ## 4. The handshake: `GET /extension`
 
-**When**: on adding (the add dialog shows the answer); on every start of a tool the app starts, before any call; on Test; every 10 minutes while a place or a line of it is in use; after `unsupported`.
+**When**: on adding (the add dialog shows the answer); on every start of a tool the app starts, before any call; on Test; every 10 minutes while a place or a line of it is in use. An answer `unsupported` starts none.
 
 **Request**: `GET {base}/extension` with `X-Smidja-Key` and `X-Smidja-App: explorer; profile=1; version=<version>`.
 
@@ -182,14 +183,17 @@ The owner runs one of the extension's commands on files, a folder or the app.
 |---|---|
 | `command` | The command's `id` |
 | `scope` | `files`, `folder`, `app` |
-| `files` | `[GivenFile]` for `files` (all granted but `preview`); none for `folder` and `app` |
-| `folder` | The folder for `folder` ([§3.2](#32-the-folder)); its files are read by the tool through `smidja` |
+| `files` | `[GivenFile]` for `files` and, a batch a call, for `folder` (all granted but `preview`); none for `app` |
+| `folder` | The folder for `folder` ([§3.2](#32-the-folder)) |
+| `batch` | For `folder`, `{"run", "index", "count"}`: a call takes at most the command's `max` files, and fewer when they would be past the request's limit; `count` then grows during the run, and the last call is the one whose `index` is its `count` |
 | `search` | The current tab's search line, when it has one, so a command can act on "what I see" |
 | `values` | The answers to the command's `ask` form, when it has one (below) |
 
 **Asking first**: a command may declare `ask`, a `form` block ([components §8](components.md#form)); the app shows it in a dialog before calling, checks it in Go and sends its values (not switched on yet: such a command is shown disabled, "Needs a newer smidja explorer"). A command needing a live dialog answers with a `view` instead.
 
 **Reply `ok`**: any of `toast`, `tags` ([§3.3](#33-a-write-in-a-reply)), `open` (`{"search"}` or `{"file"}`), `view` (shown in a dialog, [design §7](../extensions.md#7-places)), `claims` (`[{ref, claims}]`, as `source.find`'s, with `sources.claim`).
+
+**Too large**: a selection is one call; one past the request's limit ([design §5.5](../extensions.md#55-limits-and-timeouts)) is not sent, and the owner is told to try fewer files.
 
 **The Queue**: a line "Source lookup: Check links" while it runs, its progress if the tool streams it ([§3.4](#34-the-calls-life)); Cancel closes the connection, and a reply that comes after is dropped; a write is never half made.
 

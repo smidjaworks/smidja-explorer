@@ -240,6 +240,7 @@ func (sh *shell) assemble(plat contracts.Platform) (*app.Core, error) {
 	sh.useAssistants(plat, core)
 	sh.useUpdates(plat, core)
 	core.CanvasTokens = frontend.Tokens // first in an extension's canvas component (ADR 0072, stage 6)
+	core.ShownLanguage = func() string { return datafolder.ShownLanguage(sh.lang.Language()) }
 	core.UseExtensions()
 	sh.core = core
 	return core, nil

@@ -51,8 +51,11 @@ type commandRun struct {
 	done    int // the calls answered
 	sent    int // the files given
 	last    extensions.FilesCommandReply
-	find    *finding   // a run of source.find (sourcefind.go); nil for files.command
-	gave    []c.FileID // every file the calls gave: a dialog's reply may write to them (dialogs.go)
+	find    *finding // a run of source.find (sourcefind.go); nil for files.command
+	// named is every file the calls gave, those given as held back too;
+	// gave those given whole, which a dialog's reply may write to
+	// (dialogs.go).
+	named, gave []c.FileID
 }
 
 // findRun is a run of source.find for reason (sourcefind.go): asked from
@@ -242,19 +245,38 @@ func (x *Extensions) runCommand(r *commandRun) {
 // callAll makes the calls one after another; an error or Cancel stops
 // the run, what earlier calls wrote staying.
 func (x *Extensions) callAll(r *commandRun) error {
-	for i, ids := range r.batches {
+	for r.done < len(r.batches) {
 		if err := r.ctx.Err(); err != nil {
 			return err
 		}
-		a, err := x.callBatch(r, i, ids)
+		i := r.done
+		a, err := x.callBatch(r, i, r.batches[i])
+		if f := call.AsFailure(err); f != nil && f.Kind == call.KindRequestTooLarge && r.smaller(i) {
+			r.line.Progress(r.done, len(r.batches))
+			continue
+		}
 		if err != nil {
 			return err
 		}
-		r.done = i + 1
+		r.done++
 		r.line.Progress(r.done, len(r.batches))
 		x.answer(r, i, a)
 	}
 	return nil
+}
+
+// smaller splits what a folder's run has left from batch i on into batches
+// of half batch i's files: its request was too large to send. The count
+// the later calls say grows with it. False when there is nothing to split:
+// a selection is one call by its nature, and so is one file.
+func (r *commandRun) smaller(i int) bool {
+	n := len(r.batches[i])
+	if r.folder == nil || n < 2 {
+		return false
+	}
+	rest := slices.Concat(r.batches[i:]...)
+	r.batches = slices.AppendSeq(r.batches[:i:i], slices.Chunk(rest, (n+1)/2))
+	return true
 }
 
 // answered is one call of a run answered: its ID, the files it gave and
@@ -275,10 +297,10 @@ func (x *Extensions) callBatch(r *commandRun, i int, ids []c.FileID) (answered, 
 	if err != nil {
 		return answered{}, err
 	}
-	r.sent += len(req.Files)
 	in := call.Call[extensions.FilesCommandRequest]{ID: call.NewID(), Hook: extensions.HookFilesCommand, Data: req, Progress: r.progress}
 	rep, err := Do[extensions.FilesCommandRequest, extensions.FilesCommandReply](r.ctx, x, r.ext.ID, in, len(req.Files))
 	if sent(err) {
+		r.sent += len(req.Files)
 		x.recordGiven(r.ctx, r.ext.ID, req.Files)
 	}
 	return answered{call: in.ID, given: req.Files, rep: rep}, err

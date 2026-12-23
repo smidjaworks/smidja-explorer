@@ -15,15 +15,16 @@ import (
 // for source.find and for a command's calls alike, when its request went
 // out.
 
-// sent says whether a call's request went out, so Sent records what it
-// gave: on any end but a request the app could not build, a connection
-// refused, or a refusal before the call (an *api.APIError).
+// sent says whether a call's request went out, on its last attempt or on
+// one before, so Sent records what it gave: not one the app could not
+// build or found too large, one whose connection was refused each time, or
+// one refused before the call (an *api.APIError).
 func sent(err error) bool {
 	if err == nil {
 		return true
 	}
 	f := call.AsFailure(err)
-	return f != nil && f.Kind != call.KindRequest && f.Kind != call.KindRefused
+	return f != nil && f.Went
 }
 
 // recordGiven notes in Sent what a call gave of each file: "given to"
