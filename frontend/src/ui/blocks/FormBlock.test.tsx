@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/preact";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
 import { drawBlocks, testHost, testTagInput, expectSystemLook, type LookCase } from "../../test/blockhost";
 import { useForms, type FormsAccess } from "./forms";
@@ -113,6 +113,22 @@ describe("form", () => {
     expect(screen.getByLabelText("Name")).toHaveProperty("value", "Kept");
     rerender(<ViewBlocks blocks={[patched]} host={host} viewCount={1} />);
     expect(screen.getByLabelText("Name")).toHaveProperty("value", "");
+  });
+
+  it("clears a file field's starting value: none sent, kept so across a patch, missing when required", async () => {
+    const file: FormField = { name: "like", kind: "file", label: "Like", value: 101 };
+    const form: FormBlock = { type: "form", id: "f", fields: [file], submit: { id: "save", label: "Save" } };
+    const host = testHost("dialog", { chooseFile: () => Promise.resolve(undefined) }); // Clear in the chooser
+    const { rerender } = render(<ViewBlocks blocks={[form]} host={host} />);
+    fireEvent.click(screen.getByRole("button", { name: "knight_01.jpg" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Choose a file" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(host.press).toHaveBeenLastCalledWith({ action: "save", values: {}, key: "save" });
+    rerender(<ViewBlocks blocks={[{ ...form, fields: [{ ...file, required: true }] }]} host={host} />);
+    expect(screen.getByRole("button", { name: "Choose a file" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(host.press).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Fill this in.")).toBeTruthy();
   });
 
   it("shows the reply's errors under their fields, a control's too, the group described by it", () => {

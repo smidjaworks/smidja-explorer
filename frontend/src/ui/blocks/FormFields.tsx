@@ -14,7 +14,7 @@ import { SegmentedControl } from "../SegmentedControl";
 import { Slider } from "../Slider";
 import { Switch } from "../Switch";
 import type { BlockEnv } from "./env";
-import type { FieldValue } from "./formvalues";
+import type { FieldValue, GivenValue } from "./formvalues";
 import { FileValueField, FolderValueField, TagValueField } from "./LibraryFields";
 import type { FormField } from "./types";
 
@@ -23,7 +23,7 @@ export interface FormFieldProps {
   form: string;
   field: FormField;
   value: FieldValue;
-  onChange: (value: FieldValue) => void;
+  onChange: (value: GivenValue) => void;
   /** The error line's words, when the field has one. */
   error: string | undefined;
   /** Enter in a single-line field, Ctrl+Enter in a textarea: the form's submit. */
@@ -185,7 +185,7 @@ function LibraryValueField({ form, field, value, onChange, error, env }: FormFie
       {...shared}
       form={form}
       value={typeof value === "number" ? value : undefined}
-      onChange={(v) => onChange(v)}
+      onChange={(v) => onChange(v ?? null)}
     />
   );
 }

@@ -9,7 +9,7 @@ import { takeFocus } from "../focus";
 import type { BlockEnv, BlockProps } from "./env";
 import { FormFieldView } from "./FormFields";
 import { errorWords } from "./formwords";
-import type { FieldValue } from "./formvalues";
+import type { FieldValue, GivenValue } from "./formvalues";
 import { ActionButton, usePresser } from "./parts/ActionButton";
 import type { FormBlock, FormField } from "./types";
 
@@ -60,7 +60,7 @@ export function FormBlockView({ block, env }: BlockProps<FormBlock>): JSX.Elemen
   };
   const draw = (field: FormField): JSX.Element => {
     const error = env.forms.error(block.id, field.name);
-    const change = (value: FieldValue): void => env.forms.change(block.id, field.name, value);
+    const change = (value: GivenValue): void => env.forms.change(block.id, field.name, value);
     return (
       <div key={field.name} data-field={field.name}>
         <FormFieldView
