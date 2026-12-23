@@ -15,7 +15,9 @@
 // what it got (Error.Got), and the next try goes on from there by a Range
 // request; a source that answers with the whole file again is read whole.
 // A version's README is fetched alone, for the item's page, and checked
-// against its index (market.CheckReadme).
+// against its index (market.CheckReadme); so is an item's own picture, for
+// its card, checked as an installed extension's is
+// (extensions.CheckIconPicture).
 //
 // Files: reach.go, Client and its requests; read.go, a source read whole.
 package reach
@@ -34,6 +36,7 @@ import (
 	"time"
 
 	"reflib/internal/applog"
+	"reflib/internal/extensions"
 	"reflib/internal/extensions/market"
 	"reflib/internal/extensions/pack"
 	"reflib/internal/models/fetch"
@@ -48,6 +51,7 @@ const (
 	WhatSignature = "market_signature"
 	WhatPackage   = "market_package"
 	WhatReadme    = "market_readme"
+	WhatIcon      = "market_icon"
 )
 
 // The caps of what a request reads: a document larger is refused.
@@ -273,4 +277,27 @@ func (c *Client) Readme(ctx context.Context, source, indexURL string, v market.V
 		return "", &Error{Code: FailedCheck, Err: fmt.Errorf("%s: %w", address, err)}
 	}
 	return string(body), nil
+}
+
+// Icon downloads the own picture of v, listed by the index at indexURL in
+// source, and checks it: at most extensions.MaxIconPicture, its SHA-256 the
+// index's, and a picture an extension may have (extensions.CheckIconPicture).
+func (c *Client) Icon(ctx context.Context, source, indexURL string, v market.Version) (extensions.IconPicture, error) {
+	address, err := market.Resolve(indexURL, v.IconURL)
+	if err != nil || !v.HasIcon() {
+		return extensions.IconPicture{}, &Error{Code: FailedStatus, Err: fmt.Errorf("the picture's address %q: %w", v.IconURL, err)}
+	}
+	body, err := c.get(ctx, source, WhatIcon, download{address: address, limit: extensions.MaxIconPicture})
+	if err != nil {
+		return extensions.IconPicture{}, err
+	}
+	sum := sha256.Sum256(body)
+	if hex.EncodeToString(sum[:]) != v.IconSHA256 {
+		return extensions.IconPicture{}, &Error{Code: FailedCheck, Err: fmt.Errorf("%s is not the picture the index lists", address)}
+	}
+	pic, why := extensions.CheckIconPicture(v.IconURL, body)
+	if why != "" {
+		return extensions.IconPicture{}, &Error{Code: FailedCheck, Err: fmt.Errorf("%s: %s", address, why)}
+	}
+	return pic, nil
 }

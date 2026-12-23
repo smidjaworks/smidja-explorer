@@ -28,7 +28,7 @@ Aktualizace | Když stisknete Zkontrolovat aktualizace, nebo jednou denně, poku
 Modely | Když otevřete Modely (nejvýše jednou denně), stisknete Zkontrolovat nové modely nebo stáhnete model po přijetí jeho licence. | Stáhne seznam modelů a pak soubory modelu, který jste zvolili. Verze sestavená bez adresy seznamu se na něj nikdy neptá.
 Podpora videa | Když v Nastavení, Náhledy stisknete Stáhnout… nebo Aktualizovat… a potvrdíte to. | Stáhne z GitHubu ffmpeg, program, který čte videa. O vašich videích se nic neposílá.
 Obrázek z prohlížeče | Když webový prohlížeč přetáhne jen adresu obrázku. | Stáhne ten jeden obrázek z webu, na kterém je, stejně jako by to udělal prohlížeč.
-Rozšíření | Jen když je zapnuté Připojovat se k tržišti: když otevřete Objevovat nebo Aktualizace, kontrolujete nebo instalujete, nebo jednou denně, pokud jste to zapnuli. | Stáhne celý seznam každého zdroje a jeho podpis, README rozšíření, když otevřete jeho stránku, a jeho balíček, když ho instalujete. Co máte nainstalované, se neposílá.
+Rozšíření | Jen když je zapnuté Připojovat se k tržišti: když otevřete Objevovat nebo Aktualizace, kontrolujete nebo instalujete, nebo jednou denně, pokud jste to zapnuli. | Stáhne celý seznam každého zdroje a jeho podpis, vlastní obrázek rozšíření, když se zobrazí, jeho README, když otevřete jeho stránku, a jeho balíček, když ho instalujete. Co máte nainstalované, se neposílá.
 Rozšíření v Dockeru | Když se poprvé spustí a po aktualizaci, která přináší nový obraz. | Jeho obraz stáhne Docker, ne aplikace, z registru, který rozšíření uvádí, například ghcr.io. S obrazem jste souhlasili spolu s příkazem.
 ```
 

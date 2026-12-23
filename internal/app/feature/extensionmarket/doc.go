@@ -33,6 +33,8 @@
 //     and the versions revoked.
 //   - readme.go: Readme, a version's README read apart, checked
 //     against the index and kept for the run.
+//   - icon.go: Icon, an item's own picture, asked for as it is drawn,
+//     checked and kept for the run.
 //   - install.go: Review (the package downloaded, checked against
 //     the index, written to a scratch file, then the registry's review of a file),
 //     Install (the registry's add or update, the source and level recorded) and

@@ -27,7 +27,7 @@ Updates | When you press Check for updates, or once a day if you've turned that 
 Models | When you open Models (at most once a day), press Check for new models, or download a model after accepting its licence. | Fetches the list of models, then the files of the model you chose. A version built without the list's address never asks for it.
 Video support | When you press Download… or Update… in Settings, Thumbnails, and agree. | Fetches ffmpeg, the program that reads videos, from GitHub. Nothing about your videos is sent.
 A picture from a browser | When a web browser drags in only a picture's address. | Downloads that one picture from the site it's on, as the browser would.
-Extensions | Only with Reach the marketplace on: when you open Discover or Updates, check or install, or once a day if you've turned that on. | Fetches each source's whole list and its signature, an extension's README when you open its page, and its package when you install it. What you have installed isn't sent.
+Extensions | Only with Reach the marketplace on: when you open Discover or Updates, check or install, or once a day if you've turned that on. | Fetches each source's whole list and its signature, an extension's own picture when it's shown, its README when you open its page, and its package when you install it. What you have installed isn't sent.
 An extension in Docker | When it's first started, and after an update that brings a new image. | Docker, not the app, downloads its image from the registry the extension names, such as ghcr.io. You agreed to the image with its command.
 ```
 

@@ -81,7 +81,6 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 - A look in the built app at M4's image and chart blocks (`cmd/extfake -view`).
 - The marketplace's key, when the smidja marketplace is hosted.
 - The caller's key shown, with Copy, on the page of a tool added by address: today such a tool cannot learn it, so one that checks the key cannot be added at all.
-- An extension's own icon in Discover, which shows an icon of the app's.
 - A revoked key reaching a copy installed from a file once its source no longer lists the item.
 - A permission only a later app gives, shown as such in the review.
 - The containers a crash left, removed at the next docker start: tried once with real Docker.

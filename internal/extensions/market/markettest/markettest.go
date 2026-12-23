@@ -123,6 +123,16 @@ func (s *Source) SetReadme(name, version, text string) {
 	s.mu.Unlock()
 }
 
+// SetIcon lists data as the own picture of the version of the item name,
+// ending as ext says (".svg"), served as the marketplace serves one.
+func (s *Source) SetIcon(name, version, ext string, data []byte) {
+	sum := sha256.Sum256(data)
+	hexSum := hex.EncodeToString(sum[:])
+	path := "/v1/icons/" + hexSum[:2] + "/" + hexSum + ext
+	s.Change(name, version, func(v *market.Version) { v.IconURL, v.IconSHA256 = path, hexSum })
+	s.ReplaceAt(path, data)
+}
+
 // Replace puts data in place of the package of v: a source that serves
 // other bytes than its index lists.
 func (s *Source) Replace(v market.Version, data []byte) {

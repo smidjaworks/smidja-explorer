@@ -79,6 +79,7 @@ export function extensionFixture(over: Partial<Extension> = {}): Extension {
     path: "J:\\ext\\dead-links",
     address: "",
     icon: "",
+    iconSrc: "",
     homepage: "",
     on: true,
     off: "",

@@ -1,7 +1,10 @@
 package market
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"strings"
 	"time"
 )
 
@@ -113,6 +116,13 @@ type Version struct {
 	ReadmeSize   int64   `json:"readmeSize,omitempty"`
 	Notes        string  `json:"notes,omitempty"`  // the version's release notes, Markdown, at most MaxNotes bytes
 	Checks       []Check `json:"checks,omitempty"` // what was checked before it was listed
+}
+
+// HasIcon says the version lists its own picture, with a SHA-256 in lower
+// case hex to check it by.
+func (v Version) HasIcon() bool {
+	sum, err := hex.DecodeString(v.IconSHA256)
+	return v.IconURL != "" && err == nil && len(sum) == sha256.Size && v.IconSHA256 == strings.ToLower(v.IconSHA256)
 }
 
 // MaxReadme is the most a README may weigh; MaxNotes the most one

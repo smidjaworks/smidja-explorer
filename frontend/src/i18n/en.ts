@@ -7517,6 +7517,7 @@ export const en = defineMessages({
   "privacy.requests.what.market_signature": "A marketplace source's signature",
   "privacy.requests.what.market_package": "An extension's package",
   "privacy.requests.what.market_readme": "An extension's README",
+  "privacy.requests.what.market_icon": "An extension's own icon",
   "privacy.requests.got.too_large": "Larger than allowed",
   "privacy.requests.got.web_fetch_failed": "Did not give the picture",
   "privacy.requests.got.web_no_picture": "Not a picture",

@@ -34,6 +34,7 @@ import { MarketChecks } from "./MarketReviewParts";
 import { MarketElsewhere, MarketTakeOverDialog } from "./MarketTakeOver";
 import { MarketVersions } from "./MarketVersions";
 import { ExtensionLayout } from "./ExtensionLayout";
+import { pictureOf } from "./ExtensionParts";
 import { aboutOf, levelText, levelWord, titleOf } from "./marketText";
 import { TabFailed } from "./ToolTab";
 
@@ -82,6 +83,7 @@ function ItemBody({ i }: ItemProps): JSX.Element {
   return (
     <ExtensionLayout
       {...(isIconName(i.icon) ? { icon: i.icon } : {})}
+      {...pictureOf(i)}
       title={titleOf(i)}
       meta={t("market.item.meta", { publisher: i.publisher.name, version: i.version })}
       marks={<ItemMarks i={i} />}
