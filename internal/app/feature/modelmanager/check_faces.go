@@ -67,7 +67,7 @@ func checkFaceModel(ctx context.Context, rt Runtime, e models.CatalogueEntry, ru
 	if err != nil {
 		return "", err
 	}
-	defer func() { _ = rt.UnloadModel(context.WithoutCancel(ctx), e.ID) }()
+	defer unloadChecked(ctx, rt, e.ID)
 	if e.Producer() == c.ProducerFaceDetector {
 		return checkDetector(ctx, models.NewWorkerFaceDetector(runner, rt), e.Check, fc)
 	}

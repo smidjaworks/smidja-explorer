@@ -654,9 +654,13 @@ func TestASiteOrSequenceSeenOnlyInHiddenFilesIsUnknown(t *testing.T) {
 		Steps: []c.SequenceStep{{File: r.ids["b.png"]}, {File: r.ids["c.png"]}, {File: r.ids["d.png"]}},
 	})
 	must(t, err)
-	for _, query := range []string{"site:artstation", "site:deviantart", "site:danbooru", `sequence:"knight"`} {
+	files, err := r.k.Lib.Files(tctx, []c.FileID{r.ids["c.png"]})
+	must(t, err)
+	_, err = r.k.Lib.CreateBatch(tctx, c.Batch{Dir: files[0].Dir, Label: "secret refs", StartedAt: time.Now()}, []c.FileID{files[0].ID})
+	must(t, err)
+	for _, query := range []string{"site:artstation", "site:deviantart", "site:danbooru", `sequence:"knight"`, `batch:"secret refs"`} {
 		out, code := r.call(t, "search", map[string]any{"query": query})
-		if code != "" || (out["unknownSites"] == nil && out["unknownSequences"] == nil) || out["total"] != 0.0 {
+		if code != "" || (out["unknownSites"] == nil && out["unknownSequences"] == nil && out["unknownBatches"] == nil) || out["total"] != 0.0 {
 			t.Errorf("search %s: %q %v; only hidden files have it, so it is unknown", query, code, out)
 		}
 	}
@@ -664,9 +668,9 @@ func TestASiteOrSequenceSeenOnlyInHiddenFilesIsUnknown(t *testing.T) {
 		t.Errorf("site:pixiv, which a.png has: %v", out)
 	}
 	cl := NewCommandLine(r.k)
-	for _, query := range []string{"site:deviantart", `sequence:"knight"`} {
+	for _, query := range []string{"site:deviantart", `sequence:"knight"`, `batch:"secret refs"`} {
 		hits := runCmd[mcp.SearchAnswer](t, cl, instance.Request{Command: instance.CmdFind, Query: query})
-		if len(hits.UnknownSites)+len(hits.UnknownSequences) != 0 {
+		if len(hits.UnknownSites)+len(hits.UnknownSequences)+len(hits.UnknownBatches) != 0 {
 			t.Errorf("the owner's %s: %+v; it is there", query, hits)
 		}
 	}

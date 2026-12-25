@@ -61,7 +61,7 @@ Usually the app opens straight into your folders. Sometimes a small window shows
 > **Note**
 > If the data folder is missing, the app waits for it rather than starting an empty library. Your tags and notes live in that folder.
 
-If the check finds the library's file damaged, the window tells you and offers ways forward: the newest copy of the library that passes its check, or a new library, filled from your last export if you have one. **Open it anyway** opens the damaged file as it is; that isn't advised, because some tags or notes may read wrong or be lost. Nothing is deleted; the damaged file stays in the data folder.
+If the check finds the library's file damaged, the window tells you and offers ways forward: the newest copy of the library that passes its check, or a new library, filled from your last export if you have one. **Open it anyway** opens the damaged file as it is; that isn't advised, because some tags or notes may read wrong or be lost. It isn't offered when the file is too damaged to open, or when this version would have to update it first. Nothing is deleted; the damaged file stays in the data folder.
 
 ## Related
 

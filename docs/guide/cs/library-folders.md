@@ -6,7 +6,7 @@ lead: Aplikace umí procházet jakoukoli složku, ale štítky a hledání mají
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 2, 19, 160]
-translatedFrom: 084c9b833be743418405bc39c12921f182ffe8c6be2b0ec2e0c608719db1f82b
+translatedFrom: 547579ed9185e7b9f32aafb42cf5c335b439de59887fd61d8e6f9619d60985c0
 ---
 
 # Složky knihovny a ostatní složky
@@ -42,7 +42,7 @@ Některé složky uvnitř složky knihovny do ní nepatří, třeba složka expo
 2. Zvolte **Vyloučit z knihovny…**.
 3. Přečtěte si dotaz a stiskněte **Vyloučit**.
 
-Složka se už neoznačuje štítky ani neprohledává, ale procházet ji jako náhledy můžete dál. **Nastavení** › **Složky** ukazuje všechny vyloučené složky pod **Vyloučeno z knihovny** a **Znovu zahrnout** složku vrátí. Tamtéž **Přidat název nebo vzor** vyloučí každou složku nebo soubor s tímto názvem kdekoli v knihovně, třeba `*.tmp`. Hvězdička zastupuje libovolný text.
+Složka se už neoznačuje štítky ani neprohledává, ale procházet ji jako náhledy můžete dál. **Nastavení** › **Složky** ukazuje všechny vyloučené složky pod **Vyloučeno z knihovny** a **Znovu zahrnout** složku vrátí. Vyloučená složka zůstane vyloučená, i když ji v aplikaci přejmenujete nebo přesunete, pokud se nesloučí se složkou, která už tam je. Tamtéž **Přidat název nebo vzor** vyloučí každou složku nebo soubor s tímto názvem kdekoli v knihovně, třeba `*.tmp`. Hvězdička zastupuje libovolný text.
 
 > **Tip**
 > Vyloučená je i složka, která obsahuje soubor s názvem `.ignore`. Chcete-li ji znovu zahrnout, tento soubor smažte.

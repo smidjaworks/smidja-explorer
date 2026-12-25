@@ -6,7 +6,7 @@ lead: Najděte soubory podle názvů, štítků a textu, který nesou, v otevře
 version: 0.1.0
 minutes: 4
 screens: [board 37]
-translatedFrom: e7da1f8f65f7091c0718c5956970328f1bccd522ed3c803d9088c1d6f055f484
+translatedFrom: d9ab0e77b92cffeb45f849789155a2ad1d07aeb9445c71ea4fc5061a92447605
 ---
 
 # Hledání podle slov a štítků
@@ -50,6 +50,8 @@ Z žádného známého webu: `site:-`
 Z dávky: `batch:"armor refs"`
 Jeden druh souboru: `kind:video`
 ```
+
+Minusem vynecháte slovo, frázi nebo štítek; `site:`, `batch:`, `kind:` a `like:` minus nepřijímají.
 
 `kind:` přijímá `image`, `video`, `media`, `document`, `text` a `other`. Hledání podle webu nebo dávky prochází vždy celou knihovnu, stejně jako weby a dávky v postranním panelu.
 

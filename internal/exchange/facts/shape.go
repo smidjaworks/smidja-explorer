@@ -47,8 +47,8 @@ func ShapeTag(t Tag) shape.FileTag {
 }
 
 // ShapeSequence is the picture's place in its sequence, naming the other
-// steps shown says to (an assistant never sees a file it may not); nil
-// shown names all; nil for no sequence.
+// steps shown says to, and counting only them (an assistant never learns of a
+// file it may not see); nil shown names all; nil for no sequence.
 func ShapeSequence(f File, shown func(c.FileID) bool) *shape.Sequence {
 	p := f.Sequence
 	if p == nil {
@@ -56,7 +56,14 @@ func ShapeSequence(f File, shown func(c.FileID) bool) *shape.Sequence {
 	}
 	out := &shape.Sequence{Name: p.Name, Step: p.Step, Of: p.Steps, Role: p.Role}
 	for i, name := range p.Names {
-		if i == p.Step-1 || (shown != nil && i < len(p.Files) && !shown(p.Files[i])) {
+		if i == p.Step-1 {
+			continue
+		}
+		if shown != nil && i < len(p.Files) && !shown(p.Files[i]) {
+			out.Of--
+			if i < p.Step-1 {
+				out.Step--
+			}
 			continue
 		}
 		out.Others = append(out.Others, name)

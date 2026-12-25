@@ -6,7 +6,7 @@ lead: Kde aplikace uchovává vaši knihovnu, jak přidat první složku knihovn
 version: 0.1.0
 minutes: 4
 screens: [boards 14, 16, 44, 177]
-translatedFrom: b6b43a1baf4abe1ef2fa2578b099eee8bb5efea4557396694677f211e851a656
+translatedFrom: ce7ff4d35089b76c0513fb0ea840f471074a66c3e72554b78f43ee4827dd15d8
 ---
 
 # První spuštění
@@ -62,7 +62,7 @@ Většinou se aplikace otevře rovnou do vašich složek. Někdy se nejdřív uk
 > **Note**
 > Když datová složka chybí, aplikace na ni počká a nezačne s prázdnou knihovnou. Vaše štítky a poznámky jsou právě v této složce.
 
-Pokud kontrola zjistí, že je soubor knihovny poškozený, okno to řekne a nabídne cesty dál: nejnovější kopii knihovny, která projde kontrolou, nebo novou knihovnu, naplněnou z posledního exportu, pokud nějaký máte. **Přesto otevřít** otevře poškozený soubor tak, jak je; nedoporučuje se to, protože některé štítky nebo poznámky se mohou načíst chybně nebo ztratit. Nic se nesmaže; poškozený soubor zůstane v datové složce.
+Pokud kontrola zjistí, že je soubor knihovny poškozený, okno to řekne a nabídne cesty dál: nejnovější kopii knihovny, která projde kontrolou, nebo novou knihovnu, naplněnou z posledního exportu, pokud nějaký máte. **Přesto otevřít** otevře poškozený soubor tak, jak je; nedoporučuje se to, protože některé štítky nebo poznámky se mohou načíst chybně nebo ztratit. Nenabízí se, když je soubor poškozený natolik, že ho nelze otevřít, nebo když by ho tato verze musela nejdřív aktualizovat. Nic se nesmaže; poškozený soubor zůstane v datové složce.
 
 ## Related
 

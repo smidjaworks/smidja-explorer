@@ -341,3 +341,22 @@ func realSupervisor(t *testing.T, dir string) *worker.Supervisor {
 	}
 	return s
 }
+
+// A check called off gives the card back; one the closing app ends leaves
+// the model to the worker, stopped next: an unload would wait for a load
+// under way.
+func TestACheckEndedByTheAppUnloadsNothing(t *testing.T) {
+	t.Parallel()
+	a := &answering{}
+	base, end := context.WithCancelCause(t.Context())
+	ctx, cancel := context.WithCancel(base)
+	cancel()
+	unloadChecked(ctx, a, "paused")
+	closing, stop := context.WithCancel(base)
+	defer stop()
+	end(errStopping)
+	unloadChecked(closing, a, "closing")
+	if !slices.Equal(a.unloaded, []string{"paused"}) {
+		t.Errorf("unloaded %q, want the one called off alone", a.unloaded)
+	}
+}

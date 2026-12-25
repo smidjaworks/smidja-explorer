@@ -93,7 +93,7 @@ function OpenBatches(): JSX.Element {
   return (
     <ToolTab name="batches" onKey={onKey}>
       <Problem />
-      <ListFailed title={t("batches.failed")} failed={bl.loadFailed.error} onRetry={() => void bl.load()} />
+      <ListFailed title={t("batches.failed")} failed={bl.loadFailed.error} onRetry={() => void bl.reload()} />
       <BatchesTop />
       <section class="panel batches__panel" aria-label={t("batches.list")}>
         <div class="batches__body">

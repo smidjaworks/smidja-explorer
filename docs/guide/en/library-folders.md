@@ -41,7 +41,7 @@ Some folders inside a library folder don't belong in it, such as a folder of exp
 2. Choose **Exclude from the library…**.
 3. Read the question and press **Exclude**.
 
-The folder is no longer tagged or searched, but you can still browse it as thumbnails. **Settings** › **Folders** lists every excluded folder under **Excluded from the library**, and **Include again** brings one back. There, **Add a name or pattern** leaves out every folder or file with that name anywhere in the library, such as `*.tmp`. A star stands for any text.
+The folder is no longer tagged or searched, but you can still browse it as thumbnails. **Settings** › **Folders** lists every excluded folder under **Excluded from the library**, and **Include again** brings one back. An excluded folder stays excluded when you rename or move it in the app, unless it's merged into a folder that's already there. There, **Add a name or pattern** leaves out every folder or file with that name anywhere in the library, such as `*.tmp`. A star stands for any text.
 
 > **Tip**
 > A folder containing a file named `.ignore` is left out too. Delete that file to include the folder again.

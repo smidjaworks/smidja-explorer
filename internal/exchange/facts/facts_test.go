@@ -53,8 +53,11 @@ func TestTheShapeTakesConfirmedTagsByName(t *testing.T) {
 
 func TestTheShapeNamesOnlyTheStepsShown(t *testing.T) {
 	s := ShapeSequence(knight, func(id c.FileID) bool { return id != 12 })
-	if s.Step != 2 || s.Of != 3 || s.Role != "lines" || !slices.Equal(s.Others, []string{"k1.png"}) {
+	if s.Step != 2 || s.Of != 2 || s.Role != "lines" || !slices.Equal(s.Others, []string{"k1.png"}) {
 		t.Errorf("sequence: %+v", s)
+	}
+	if s = ShapeSequence(knight, func(id c.FileID) bool { return id != 10 }); s.Step != 1 || s.Of != 2 {
+		t.Errorf("a step before it not shown: %+v; the steps shown alone count", s)
 	}
 	if ShapeSequence(File{}, nil) != nil {
 		t.Error("a file in no sequence has one")

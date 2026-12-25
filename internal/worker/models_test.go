@@ -490,6 +490,20 @@ func TestAWorkerWhoseModelsAreIdleRests(t *testing.T) {
 	}
 }
 
+// The runtime alone, its models unloaded, goes as they do.
+func TestAnIdleRuntimeWithoutModelsIsLetGo(t *testing.T) {
+	t.Parallel()
+	w := letsModelsGo(t, 50*time.Millisecond, 0)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
+	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack`}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool { return len(workertest.Log(t, w.dir)) == 2 && w.State().State == StateReady })
+	if st := w.State(); st.Restarts != 0 || st.Runtime != RuntimeOff {
+		t.Errorf("after the runtime was let go: %+v", st)
+	}
+}
+
 // Idle models free the card also while the worker has other work, but not
 // while one of them has a request.
 func TestIdleModelsAreLetGoOfAWorkerThatGoesOn(t *testing.T) {

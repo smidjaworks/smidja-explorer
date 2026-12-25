@@ -185,9 +185,10 @@ func (k *Comparison) finish(err error) {
 }
 
 // unload takes the candidate out of the worker's memory, unless a role
-// runs it.
+// runs it. Not as the app closes: the unload waits for a load under way, and
+// the worker, stopped next, takes its models with it.
 func (k *Comparison) unload(model string) {
-	if k.Unload == nil {
+	if k.Unload == nil || k.life.Ending() {
 		return
 	}
 	for _, role := range k.roles.Registry().Roles() {

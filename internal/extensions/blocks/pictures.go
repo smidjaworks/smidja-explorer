@@ -189,6 +189,10 @@ func (c *checker) series(p string, s *Series, xType string, budget *int) bool {
 		pp := at(p+".points", i)
 		pt.Action = c.optID(pp+".action", pt.Action)
 		pt.Ref = c.optRef(pp+".ref", pt.Ref)
+		if pt.Y == nil {
+			c.problem(pp+".y", "missing; the point left out")
+			return false
+		}
 		return c.pointX(pp+".x", pt, xType)
 	})
 	return true

@@ -304,7 +304,7 @@ type Axis struct {
 // Point is a point of a series; X a number or a category.
 type Point struct {
 	X      json.RawMessage `json:"x"`
-	Y      float64         `json:"y"`
+	Y      *float64        `json:"y"`
 	Action string          `json:"action,omitempty"`
 	Ref    *int64          `json:"ref,omitempty"`
 }

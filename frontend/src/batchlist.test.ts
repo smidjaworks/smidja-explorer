@@ -66,6 +66,16 @@ describe("the list read again", () => {
     expect(bl.chosen()?.id).toBe(511);
   });
 
+  it("is not read again by a filter picked that is on already", async () => {
+    const { api, bl } = await fresh(700);
+    await bl.load();
+    bl.want(500, 520);
+    await vi.waitFor(() => expect(bl.rows.value.has(500)).toBe(true));
+    await bl.setSite(bl.query.value.site);
+    expect(api.batchList).toHaveBeenCalledTimes(2);
+    expect(bl.rows.value.has(500)).toBe(true);
+  });
+
   it("asks again for a page that came on screen while it was read", async () => {
     const { api, bl } = await fresh(450);
     await bl.load();

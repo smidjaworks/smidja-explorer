@@ -34,7 +34,7 @@ Each copy is a card showing its picture, folder, size, how long it has been on t
 
 The moved copies stay in the group, marked **In the recycle bin**, until you choose another group.
 
-When **The same file** is shown, **Keep the suggested copy in all 12 exact groups…** does the same for every exact group at once, after a single question showing the totals. A toast then tells you how many copies moved and from how many groups. It also says how many stayed put, either because the recycle bin refused them or because they changed on disk. **Undo** in the toast brings them all back.
+When **The same file** is shown, **Keep the suggested copy in all 12 exact groups…** does the same for every exact group at once, after a single question showing the totals. A toast then tells you how many copies moved and from how many groups. It also says how many stayed put, because the recycle bin refused them, they changed on disk, or the copy to keep was missing or had changed. **Undo** in the toast brings them all back.
 
 ## Choose another copy, or answer one at a time
 
