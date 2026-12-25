@@ -55,22 +55,38 @@ type plan struct {
 type look struct {
 	ctx  context.Context
 	disk c.Files
+	// stopped says the transfer was cancelled: its plan is made no further.
+	// nil for a look that no cancel ends.
+	stopped func() bool
+}
+
+// over says the transfer was cancelled, or the engine is closing: what is
+// planned so far is not all, and none of it is done.
+func (lk look) over() bool {
+	return lk.ctx.Err() != nil || (lk.stopped != nil && lk.stopped())
 }
 
 // makePlan plans a request. partsOf names the parts of the groups some files
 // lead (Library.Parts); it is not asked for a transfer that undoes one,
-// whose sources are all it moves.
+// whose sources are all it moves. A plan cut short by a cancel (over) is not
+// to be used.
 func makePlan(lk look, r Request, partsOf func(files []string) map[string][]string) plan {
 	p := plan{look: lk, named: r.Kind == KindCopyUp || r.Kind == KindImport}
 	for _, d := range r.Dirs {
 		p.steps = append(p.steps, step{kind: stepMkdir, to: filepath.Clean(d)})
 	}
 	for i, src := range r.Sources {
+		if p.over() {
+			return p
+		}
 		p.add(r.Op, filepath.Clean(src), target(r, i))
 	}
 	var parts map[string][]string
 	if files := p.filesOf(); !r.Undoing && len(files) > 0 {
 		parts = partsOf(files)
+	}
+	if p.over() {
+		return p
 	}
 	p.attachFollowers(parts)
 	return p
@@ -220,7 +236,8 @@ func (p *plan) walk(op Op, src, to string) {
 
 // tree visits every entry below dir in the order of their names, each
 // folder before what it holds, a link not followed. A folder that cannot
-// be listed is told to unread, and the walk goes on beside it.
+// be listed is told to unread, and the walk goes on beside it. It ends at the
+// next entry once the transfer is over.
 func (lk look) tree(dir string, visit func(c.Entry), unread func(dir string, err error)) {
 	entries, err := lk.disk.List(lk.ctx, dir)
 	if err != nil {
@@ -229,6 +246,9 @@ func (lk look) tree(dir string, visit func(c.Entry), unread func(dir string, err
 	}
 	slices.SortFunc(entries, func(a, b c.Entry) int { return strings.Compare(a.Name, b.Name) })
 	for _, e := range entries {
+		if lk.over() {
+			return
+		}
 		visit(e)
 		if e.Dir && !e.Link {
 			lk.tree(e.Path, visit, unread)
