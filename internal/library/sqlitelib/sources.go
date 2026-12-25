@@ -15,7 +15,8 @@ import (
 
 // ---- origins ----
 
-// putOrigin writes a file's recorded origin over the one stored.
+// putOrigin writes a file's recorded origin, as a read found it, over the
+// one stored; one given to the file stays marked so.
 func putOrigin(ctx context.Context, tx bun.Tx, file c.FileID, o c.Origin) error {
 	row := originRow{FileID: int64(file), Zone: o.Zone, HostURL: o.HostURL, ReferrerURL: o.ReferrerURL}
 	_, err := tx.NewInsert().Model(&row).
@@ -76,32 +77,32 @@ func (l *Library) LinkSource(ctx context.Context, file c.FileID, source c.Source
 		if err := mustExist(ctx, tx, "sources", int64(source)); err != nil {
 			return err
 		}
-		return linkRow(ctx, tx, file, int64(source))
+		return linkRow(ctx, tx, file, int64(source), true)
 	})
 }
 
-// linkPost links a source of another library, or one a read found, to a
-// file: the post stored here with its addresses, as it is, or a new one.
-func linkPost(ctx context.Context, tx bun.Tx, file c.FileID, s c.Source) error {
+// storePost is the ID of a source of another library, or of one a read
+// found: the post stored here with its addresses, as it is, or a new one.
+func storePost(ctx context.Context, tx bun.Tx, s c.Source) (int64, error) {
 	s.ID = 0
 	row := newSourceRow(s)
 	id, err := storedPost(ctx, tx, row)
-	if err != nil {
-		return err
+	if err != nil || id != 0 {
+		return id, err
 	}
-	if id == 0 {
-		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
-			return err
-		}
-		id = row.ID
-	}
-	return linkRow(ctx, tx, file, id)
+	_, err = tx.NewInsert().Model(&row).Exec(ctx)
+	return row.ID, err
 }
 
-// linkRow links a stored source to a file, once.
-func linkRow(ctx context.Context, tx bun.Tx, file c.FileID, source int64) error {
-	link := fileSourceRow{FileID: int64(file), SourceID: source}
-	_, err := tx.NewInsert().Model(&link).On("CONFLICT (file_id, source_id) DO NOTHING").Exec(ctx)
+// linkRow links a stored source to a file, once. kept says the file was
+// given it, and no read linked it: a link given stays given.
+func linkRow(ctx context.Context, tx bun.Tx, file c.FileID, source int64, kept bool) error {
+	link := fileSourceRow{FileID: int64(file), SourceID: source, Kept: kept}
+	if _, err := tx.NewInsert().Model(&link).On("CONFLICT (file_id, source_id) DO NOTHING").Exec(ctx); err != nil || !kept {
+		return err
+	}
+	_, err := tx.NewUpdate().Model((*fileSourceRow)(nil)).Set("kept = 1").Where("file_id = ?", int64(file)).
+		Where("source_id = ?", source).Where("NOT kept").Exec(ctx)
 	return err
 }
 

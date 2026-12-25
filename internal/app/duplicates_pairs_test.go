@@ -93,7 +93,7 @@ func TestDuplicateCopiesSayWhereAndWhy(t *testing.T) {
 		t.Fatalf("%d cards for %d files", len(exact.Copies), len(exact.Files))
 	}
 	cp := copyOf(t, exact, d.id["copy.png"])
-	if cp.Place != filepath.Base(d.root) || cp.Note != "a note" || cp.Site != "pixiv" || cp.SiteName != "Pixiv" || len(cp.Pairs) != 3 {
+	if cp.Place != filepath.Base(d.root) || cp.Note != "a note" || cp.Site != "pixiv" || cp.SiteName != "Pixiv" || !cp.AllPairs || len(cp.Pairs) != 0 {
 		t.Errorf("the card of copy.png: %+v", cp)
 	}
 	if other := copyOf(t, exact, d.id["keep.png"]); other.Note != "" || other.Site != "" {
@@ -103,7 +103,7 @@ func TestDuplicateCopiesSayWhereAndWhy(t *testing.T) {
 	if chain.KeepReason != api.KeepLargest || chain.Keep != int64(d.id["chain-c.jpg"]) {
 		t.Errorf("the chain keeps %d for %q", chain.Keep, chain.KeepReason)
 	}
-	if got := copyOf(t, chain, d.id["chain-a.jpg"]).Pairs; !reflect.DeepEqual(got, []int64{int64(d.id["chain-b.jpg"])}) {
+	if got := copyOf(t, chain, d.id["chain-a.jpg"]).Pairs; !reflect.DeepEqual(got, d.ids("chain-b.jpg")) {
 		t.Errorf("chain-a pairs with %v, want chain-b only", got)
 	}
 }

@@ -15,6 +15,8 @@
 // What counts as marked NSFW, and how a read asks for it or leaves it out,
 // is nsfw.go (ADR 0079).
 //
+// What narrows a query is told in narrow.go alone (Query.NarrowedBy).
+//
 // How two file or folder names, or two paths, compare is files.go alone:
 // NameKey, PathKey, Within, SameName and SamePath, by the name rule: without
 // regard to case as Windows has it, with case as Linux has it. The rule is

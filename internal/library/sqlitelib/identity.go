@@ -204,6 +204,9 @@ func foldOwned(ctx context.Context, tx bun.Tx, from, into int64) error {
 	if err := foldFacesApart(ctx, tx, from, into); err != nil {
 		return err
 	}
+	if err := keepGiven(ctx, tx, from, into); err != nil {
+		return err
+	}
 	for _, t := range keptTables {
 		if err := dropClashes(ctx, tx, t.table, t.key, from, into); err != nil {
 			return err
@@ -218,6 +221,14 @@ func foldOwned(ctx context.Context, tx bun.Tx, from, into int64) error {
 		}
 	}
 	return nil
+}
+
+// keepGiven marks the links of into to the sources from was given, before
+// from's own links to them are dropped as clashes.
+func keepGiven(ctx context.Context, tx bun.Tx, from, into int64) error {
+	_, err := tx.NewUpdate().Model((*fileSourceRow)(nil)).Set("kept = 1").Where("file_id = ?", into).Where("NOT kept").
+		Where("source_id IN (SELECT g.source_id FROM file_sources AS g WHERE g.file_id = ? AND g.kept)", from).Exec(ctx)
+	return err
 }
 
 // foldTags moves the tags of from to into; where both have a tag, the

@@ -8,7 +8,32 @@ import (
 	c "reflib/internal/contracts"
 )
 
-func none(c.DuplicatePair) c.DuplicateAnswer { return "" }
+// offered is what a group offers: its files, and its links by pair, those
+// answered "keep all" apart.
+type offered struct {
+	Files      []c.FileID
+	Exact      bool
+	Open, Kept []c.DuplicatePair
+}
+
+func offeredOf(groups []Group) []offered {
+	var out []offered
+	for _, g := range groups {
+		o := offered{Files: g.Files, Exact: g.Exact}
+		for i, a := range g.Files {
+			for _, b := range g.Files[i+1:] {
+				switch {
+				case g.Open(a, b):
+					o.Open = append(o.Open, c.PairOf(a, b))
+				case g.Paired(a, b):
+					o.Kept = append(o.Kept, c.PairOf(a, b))
+				}
+			}
+		}
+		out = append(out, o)
+	}
+	return out
+}
 
 func TestGroupsJoinExactAndNearCopies(t *testing.T) {
 	files := []c.FileHash{
@@ -22,19 +47,36 @@ func TestGroupsJoinExactAndNearCopies(t *testing.T) {
 		{ID: 8, Size: 40, MD5: "m8"},
 		{ID: 9, Size: 40, MD5: "m9"},
 	}
-	want := []Group{
-		{Files: []c.FileID{1, 2}, Exact: true, Pairs: []c.DuplicatePair{{A: 1, B: 2}}},
-		{Files: []c.FileID{4, 5, 6}, Pairs: []c.DuplicatePair{{A: 4, B: 5}, {A: 4, B: 6}, {A: 5, B: 6}}},
+	want := []offered{
+		{Files: []c.FileID{1, 2}, Exact: true, Open: []c.DuplicatePair{{A: 1, B: 2}}},
+		{Files: []c.FileID{4, 5, 6}, Open: []c.DuplicatePair{{A: 4, B: 5}, {A: 4, B: 6}, {A: 5, B: 6}}},
 	}
-	if got := Groups(files, none); !reflect.DeepEqual(got, want) {
+	if got := offeredOf(Groups(files, nil)); !reflect.DeepEqual(got, want) {
 		t.Errorf("groups %+v, want %+v", got, want)
+	}
+}
+
+// Thousands of copies of one file are one group whose links are not
+// listed: 20,000 of them have 200 million.
+func TestManyCopiesOfOneFileAreOneGroup(t *testing.T) {
+	const n = 20000
+	files := make([]c.FileHash, n)
+	for i := range files {
+		files[i] = c.FileHash{ID: c.FileID(i + 1), Size: 10, MD5: "m", PHash: 0xFFFF_0000_FFFF_0000}
+	}
+	var got []Group
+	if spent := testing.AllocsPerRun(1, func() { got = Groups(files, nil) }); spent > n*10 {
+		t.Errorf("%.0f allocations for %d copies", spent, n)
+	}
+	if len(got) != 1 || len(got[0].Files) != n || !got[0].Exact || !got[0].Open(1, n) || len(got[0].OpenWith(7)) != n-1 {
+		t.Fatalf("%d groups", len(got))
 	}
 }
 
 // A plain picture hashes to 0; plain pictures are not near one another.
 func TestGroupsLeaveOutTheEmptyHash(t *testing.T) {
 	files := []c.FileHash{{ID: 1, Size: 1, MD5: "a"}, {ID: 2, Size: 2, MD5: "b"}}
-	if got := Groups(files, none); len(got) != 0 {
+	if got := Groups(files, nil); len(got) != 0 {
 		t.Errorf("groups %+v", got)
 	}
 }
@@ -46,28 +88,30 @@ func TestGroupsHeedAnsweredPairs(t *testing.T) {
 	files := []c.FileHash{
 		{ID: 1, Size: 10, MD5: "m1"}, {ID: 2, Size: 10, MD5: "m1"}, {ID: 3, Size: 10, MD5: "m1"},
 	}
-	answered := map[c.DuplicatePair]c.DuplicateAnswer{
+	answers := Answers{
 		{A: 1, B: 2}: c.AnswerKeepAll, {A: 1, B: 3}: c.AnswerKeepAll, {A: 2, B: 3}: c.AnswerKeepAll,
 	}
-	answers := func(p c.DuplicatePair) c.DuplicateAnswer { return answered[p] }
 	if got := Groups(files, answers); len(got) != 0 {
 		t.Errorf("all kept: %+v", got)
 	}
 	files = append(files, c.FileHash{ID: 4, Size: 10, MD5: "m1"})
-	all := []c.DuplicatePair{{A: 1, B: 2}, {A: 1, B: 3}, {A: 1, B: 4}, {A: 2, B: 3}, {A: 2, B: 4}, {A: 3, B: 4}}
-	want := []Group{{Files: []c.FileID{1, 2, 3, 4}, Exact: true, Pairs: all, Kept: []c.DuplicatePair{{A: 1, B: 2}, {A: 1, B: 3}, {A: 2, B: 3}}}}
+	want := []offered{{Files: []c.FileID{1, 2, 3, 4}, Exact: true, Open: []c.DuplicatePair{{A: 1, B: 4}, {A: 2, B: 4}, {A: 3, B: 4}}, Kept: []c.DuplicatePair{{A: 1, B: 2}, {A: 1, B: 3}, {A: 2, B: 3}}}}
 	got := Groups(files, answers)
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("with a new copy: %+v, want %+v", got, want)
+	if o := offeredOf(got); !reflect.DeepEqual(o, want) {
+		t.Fatalf("with a new copy: %+v, want %+v", o, want)
+	}
+	if with := got[0].OpenWith(4); !reflect.DeepEqual(with, []c.FileID{1, 2, 3}) || len(got[0].OpenWith(1)) != 1 {
+		t.Errorf("4 is open with %v", with)
 	}
 	if !got[0].Open(4, 1) || got[0].Open(2, 1) || got[0].KeptCopy(1) || got[0].KeptCopy(4) {
 		t.Errorf("open links of %+v", got[0])
 	}
-	answered[c.PairOf(1, 4)], answered[c.PairOf(2, 4)], answered[c.PairOf(3, 4)] = c.AnswerNotSame, c.AnswerNotSame, c.AnswerNotSame
-	answered[c.PairOf(2, 3)] = ""
-	want = []Group{{Files: []c.FileID{1, 2, 3}, Exact: true, Pairs: []c.DuplicatePair{{A: 1, B: 2}, {A: 1, B: 3}, {A: 2, B: 3}}, Kept: []c.DuplicatePair{{A: 1, B: 2}, {A: 1, B: 3}}}}
-	if got := Groups(files, answers); !reflect.DeepEqual(got, want) {
-		t.Errorf("4 not the same, 2 and 3 open: %+v, want %+v", got, want)
+	answers[c.PairOf(1, 4)], answers[c.PairOf(2, 4)], answers[c.PairOf(3, 4)] = c.AnswerNotSame, c.AnswerNotSame, c.AnswerNotSame
+	answers[c.PairOf(2, 3)] = ""
+	want = []offered{{Files: []c.FileID{1, 2, 3}, Exact: true, Open: []c.DuplicatePair{{A: 2, B: 3}}, Kept: []c.DuplicatePair{{A: 1, B: 2}, {A: 1, B: 3}}}}
+	got = Groups(files, answers)
+	if o := offeredOf(got); !reflect.DeepEqual(o, want) {
+		t.Errorf("4 not the same, 2 and 3 open: %+v, want %+v", o, want)
 	} else if !got[0].KeptCopy(1) || got[0].KeptCopy(2) {
 		t.Errorf("1 is kept beside both, 2 is open with 3")
 	}
@@ -103,13 +147,13 @@ func TestAChainIsOneGroupWithoutTheFarPair(t *testing.T) {
 		{ID: 2, Size: 10, MD5: "b", PHash: 0x0F0F_0F0F_0F0F_0F1F}, // 5 bits from 1
 		{ID: 3, Size: 10, MD5: "c", PHash: 0x0F0F_0F0F_0F0F_0FFF}, // 3 from 2, 8 from 1
 	}
-	got := Groups(files, none)
+	got := Groups(files, nil)
 	if len(got) != 1 || !reflect.DeepEqual(got[0].Files, []c.FileID{1, 2, 3}) {
 		t.Fatalf("groups %+v", got)
 	}
 	g := got[0]
 	if !g.Paired(1, 2) || !g.Paired(3, 2) || g.Paired(1, 3) || g.Paired(3, 1) {
-		t.Errorf("pairs %v", g.Pairs)
+		t.Errorf("links %+v", offeredOf(got))
 	}
 	if found, ok := GroupOf(got, 3); !ok || !found.Has(1) {
 		t.Errorf("the group of 3: %+v, %v", found, ok)

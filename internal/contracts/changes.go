@@ -74,7 +74,8 @@ const (
 
 // InViewAreas are the areas "Tags in this view" of the query is read from:
 // the tags confirmed and suggested and the Not sure items of its files,
-// and the sites or batches when it lists one.
+// the sites or batches when it lists one, and the sequences when it folds
+// them (a step confirmed or taken out shows or hides files).
 func InViewAreas(q Query) Area {
 	a := AreaFiles | AreaTags | AreaSuggestions | AreaReview
 	if q.Site != "" {
@@ -82,6 +83,9 @@ func InViewAreas(q Query) Area {
 	}
 	if q.Batch != 0 {
 		a |= AreaBatches
+	}
+	if q.FoldSequences {
+		a |= AreaSequences
 	}
 	return a
 }

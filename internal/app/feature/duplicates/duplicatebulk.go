@@ -118,24 +118,29 @@ func (k *Duplicates) KeepSuggestedInExact(q api.DuplicateQuery) (api.DuplicateBu
 }
 
 // removeInBulk moves the copies of every group of the plan in the step,
-// then records their paths once and says what changed.
+// then says what changed.
 func (k *Duplicates) removeInBulk(ctx context.Context, step c.StepID, plan []bulkGroup) api.DuplicateBulkResult {
 	var out api.DuplicateBulkResult
-	var changes []c.PathChange
 	var folded []c.FileID
+	inStep := false
 	at := time.Now()
-	for _, b := range plan {
-		rm := &removal{kept: b.kept, group: b.group.group, step: step, at: at}
-		moved := k.removeGroup(ctx, rm, b, &out)
-		if moved > 0 {
-			out.Groups++
+	k.whileOpen(func(life context.Context) {
+		for _, b := range plan {
+			rm := &removal{kept: b.kept, group: b.group.group, step: step, at: at, life: life}
+			if k.removeGroup(ctx, rm, b, &out) > 0 {
+				out.Groups++
+			}
+			k.keepPaths(ctx, rm)
+			inStep = inStep || rm.inStep
+			if rm.folded {
+				folded = append(folded, b.kept.ID)
+			}
 		}
-		changes = append(changes, rm.changes...)
-		if rm.folded {
-			folded = append(folded, b.kept.ID)
-		}
+	})
+	if inStep {
+		k.MarkStep(ctx, step)
 	}
-	k.bulkRemoved(ctx, step, changes, folded)
+	k.bulkRemoved(ctx, folded)
 	return out
 }
 
@@ -156,16 +161,9 @@ func (k *Duplicates) removeGroup(ctx context.Context, rm *removal, b bulkGroup, 
 	return moved
 }
 
-// bulkRemoved records the paths of the copies that went in the step, and
-// says what changed: the tags of the copies kept and the sources.
-func (k *Duplicates) bulkRemoved(ctx context.Context, step c.StepID, changes []c.PathChange, folded []c.FileID) {
-	if len(changes) > 0 {
-		if err := k.Lib.AddPaths(context.WithoutCancel(ctx), step, changes); err != nil {
-			logger.Error("undo step not kept", "step", StepKeepSuggested, "err", err)
-		} else {
-			k.MarkStep(ctx, step)
-		}
-	}
+// bulkRemoved says what changed: the tags of the copies kept and the
+// sources.
+func (k *Duplicates) bulkRemoved(ctx context.Context, folded []c.FileID) {
 	k.Undo.Send()
 	if len(folded) == 0 {
 		return
@@ -174,6 +172,7 @@ func (k *Duplicates) bulkRemoved(ctx context.Context, step c.StepID, changes []c
 		k.TagsChanged.Add(int64(id))
 	}
 	k.SourcesChanged.Reset()
+	k.SequencesChanged.Reset()
 	if k.Reread != nil {
 		k.Reread(ctx, folded)
 	}

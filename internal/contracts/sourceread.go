@@ -47,11 +47,13 @@ type SourceClaim struct {
 // SourceRead is what reading one file's sources found. Saving it replaces
 // the file's recorded origin, its evidence of SourceProducers and the
 // sources an earlier read linked (those never fetched, FetchedAt zero).
+// Sources and an origin the file was given, by ImportFiles, LinkSource or
+// MergeDuplicate, stay; a post stored without an author takes the read's.
 type SourceRead struct {
 	File       FileID
 	Version    string // the version of the reading and the site list it was made with
 	Origin     Origin
-	HasOrigin  bool    // Windows recorded an origin; without one a stored origin is removed
+	HasOrigin  bool    // Windows recorded an origin; without one the origin of an earlier read is removed
 	Site       string  // the site the file came from, a site ID; empty when not known
 	Confidence float64 // how sure the site is, 0 to 1
 	Sources    []Source

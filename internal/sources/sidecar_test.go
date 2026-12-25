@@ -83,6 +83,11 @@ func TestParseSidecar(t *testing.T) {
 			"tags:\n  - a\n  - 'b'\nuser:\n  name: Painter\n  id: 7\nnested:\n  deeper:\n    - ignored\n",
 			Sidecar{Artist: "Painter", Tags: tags("", "a", "b"), Names: []c.RawTag{artist("Painter"), accountOf("7", "Painter")}},
 		},
+		{
+			"yaml lists not indented", FormatYAML,
+			"tags:\n- sky\n- 'cloud'\nartist: Painter\n- of no key\n",
+			Sidecar{Artist: "Painter", Tags: tags("", "sky", "cloud"), Names: []c.RawTag{artist("Painter")}},
+		},
 		{"yaml without pairs", FormatYAML, "just words\n- a list item at the top\n", Sidecar{Tags: []c.RawTag{}}},
 		{"unknown format", "xml", "<a/>", Sidecar{}},
 	}

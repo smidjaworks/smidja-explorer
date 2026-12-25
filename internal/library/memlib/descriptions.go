@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"slices"
-	"strings"
 	"time"
 
 	"reflib/internal/search"
@@ -164,7 +163,7 @@ func (l *Library) Descriptions(_ context.Context, s c.DescriptionScan) (c.Descri
 // keptFile is a file the scan keeps, with what it is ordered by.
 type keptFile struct {
 	id   c.FileID
-	name string // folded, as SQLite's NOCASE
+	name string // its key (contracts.NameKey)
 	made time.Time
 	rank float64
 }
@@ -180,7 +179,7 @@ func (l *Library) describedScan(s c.DescriptionScan) []keptFile {
 			d = &described{models: map[string]bool{}}
 		}
 		if l.countedAs(id, s.Nsfw) && l.scanKeeps(l.files[id], d, s, dirs) {
-			out = append(out, keptFile{id: id, name: strings.ToLower(l.files[id].Name), made: d.made})
+			out = append(out, keptFile{id: id, name: c.NameKey(l.files[id].Name), made: d.made})
 		}
 	}
 	return out

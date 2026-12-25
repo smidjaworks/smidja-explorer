@@ -38,6 +38,9 @@ type DuplicateCopy struct {
 	// chain of near copies, A like B like C, A and C are no pair. A pair
 	// the owner keeps (Keep all, or Keep on a copy) is not one.
 	Pairs []int64 `json:"pairs"`
+	// AllPairs: it is a pair of every other file of the group, and Pairs is
+	// empty; thousands of copies of one file would each list all others.
+	AllPairs bool `json:"allPairs"`
 	// Kept: the owner keeps this copy beside the others (Keep on its card,
 	// board 51): every pair it has in the group is answered "keep all".
 	Kept bool `json:"kept"`
@@ -103,7 +106,8 @@ type DuplicateBulk struct {
 
 // DuplicateBulkResult is what KeepSuggestedInExact did: the groups a copy
 // went from, the copies in the recycle bin and their bytes, and the copies
-// that stayed (refused by the bin, changed on disk).
+// that stayed (refused by the bin, changed on disk, or the copy kept of
+// their group did).
 type DuplicateBulkResult struct {
 	Groups   int   `json:"groups"`
 	Recycled int   `json:"recycled"`
@@ -123,6 +127,7 @@ type RemoveDuplicatesResult struct {
 const (
 	ReasonNotDuplicate  = "not_duplicate"   // the file is not a copy of the one kept
 	ReasonChangedOnDisk = "changed_on_disk" // gone, changed or not a plain file since it was listed
+	ReasonKeptChanged   = "kept_changed"    // the copy to keep is gone from the disk or changed: no copy of it goes
 	ReasonFoldFailed    = "fold_failed"     // recycled, but its tags and note stayed on its hidden row
 	ReasonTooFewFiles   = "too_few_files"   // an answer needs two different files
 	ReasonNotInGroup    = "not_in_group"    // the copy is in no group now
@@ -179,7 +184,8 @@ type DuplicatesAPI interface {
 	// group as it is found now and a pair of it (DuplicateCopy.Pairs, or a
 	// pair the owner keeps), or it stays with ReasonNotDuplicate. A file
 	// the bin refuses stays as it is, with its row. The call fails as a
-	// whole only when deleting is off or the file kept is not on disk.
+	// whole only when deleting is off or the file kept is not on disk as
+	// it was listed (ReasonKeptChanged).
 	// When a copy's row was folded, tags.changed names the file kept and
 	// sources.changed is sent. The copies moved, with what was folded, are
 	// one step of undo: undone, they come back from the recycle bin with

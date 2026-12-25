@@ -110,7 +110,7 @@ func (k *Duplicates) groupsWithout(ctx context.Context, finder *dupeFinder, out 
 	}
 	finder.mu.Lock()
 	defer finder.mu.Unlock()
-	return finder.find.Groups(hashes, func(p c.DuplicatePair) c.DuplicateAnswer { return answered[p] }), nil
+	return finder.find.Groups(hashes, answered), nil
 }
 
 // dupeFinder is the groups kept between calls, one call at a time.
@@ -183,28 +183,13 @@ func (k *Duplicates) duplicateGroup(ctx context.Context, g dupes.Group, read *pa
 func (k *Duplicates) duplicateCopy(ctx context.Context, g dupes.Group, f c.File, read *pageRead) api.DuplicateCopy {
 	out := api.DuplicateCopy{
 		ID: int64(f.ID), Place: base.PlaceOf(k.PathOf(ctx, read.where, f.Dir), read.where.Roots), Note: f.Note,
-		Pairs: pairsOf(g, f.ID), Kept: g.KeptCopy(f.ID),
+		Pairs: conv.Plain(g.OpenWith(f.ID)), Kept: g.KeptCopy(f.ID),
+	}
+	if len(out.Pairs) == len(g.Files)-1 {
+		out.Pairs, out.AllPairs = []int64{}, true
 	}
 	if site, ok := read.sites[f.ID]; ok {
 		out.Site, out.SiteName = site.Site, base.SiteName(site.Site)
-	}
-	return out
-}
-
-// pairsOf are the files of the group a file is a pair of, the pair not
-// answered.
-func pairsOf(g dupes.Group, id c.FileID) []int64 {
-	out := []int64{}
-	for _, p := range g.Pairs {
-		if !g.Open(p.A, p.B) {
-			continue
-		}
-		switch id {
-		case p.A:
-			out = append(out, int64(p.B))
-		case p.B:
-			out = append(out, int64(p.A))
-		}
 	}
 	return out
 }
@@ -240,7 +225,7 @@ func (k *Duplicates) RemoveDuplicates(keep int64, remove []int64) (api.RemoveDup
 	if !k.DeleteAllowed(ctx) {
 		return api.RemoveDuplicatesResult{}, base.ErrDeleteOff()
 	}
-	kept, err := k.onDisk(ctx, c.FileID(keep))
+	kept, err := k.keepable(ctx, c.FileID(keep))
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, err
 	}
@@ -259,26 +244,49 @@ func (k *Duplicates) RemoveDuplicates(keep int64, remove []int64) (api.RemoveDup
 // their paths, and the rows their folds wrote.
 const StepRemove = "duplicates.remove"
 
-// removal is one call of RemoveDuplicates: the file kept and its group,
-// its step, and the copies that went.
+// removal is one call of RemoveDuplicates, or one group of the bulk one:
+// the file kept and its group, its step, and what became of the copies.
 type removal struct {
 	kept    c.File
 	group   dupes.Group
 	step    c.StepID
 	at      time.Time
-	changes []c.PathChange
+	life    context.Context // done once the app closes: no more copies go
+	changes []c.PathChange  // paths of copies that went, not in the step yet
+	inStep  bool            // the step has the paths of a copy
 	folded  bool
 }
 
-// removed records the paths of the copies that went in the step, and
-// says what changed.
+// whileOpen runs a removal as work the app's end waits for: life is done
+// once the app closes, and the removal ends between two copies.
+func (k *Duplicates) whileOpen(remove func(life context.Context)) {
+	if k.Life.Do(remove) {
+		return
+	}
+	closed, cancel := context.WithCancel(context.Background())
+	cancel()
+	remove(closed)
+}
+
+// keepPaths records the paths of the copies that went in the step: at once
+// after each copy, so a removal cut short can be undone. Paths not stored
+// are tried again with the next.
+func (k *Duplicates) keepPaths(ctx context.Context, rm *removal) {
+	if len(rm.changes) == 0 {
+		return
+	}
+	if err := k.Lib.AddPaths(context.WithoutCancel(ctx), rm.step, rm.changes); err != nil {
+		logger.Error("the paths of a removal not kept for undo", "step", rm.step, "err", err)
+		return
+	}
+	rm.changes, rm.inStep = nil, true
+}
+
+// removed says what changed once the copies went.
 func (k *Duplicates) removed(ctx context.Context, rm *removal) {
-	if len(rm.changes) > 0 {
-		if err := k.Lib.AddPaths(context.WithoutCancel(ctx), rm.step, rm.changes); err != nil {
-			logger.Error("undo step not kept", "step", StepRemove, "err", err)
-		} else {
-			k.MarkStep(ctx, rm.step)
-		}
+	k.keepPaths(ctx, rm)
+	if rm.inStep {
+		k.MarkStep(ctx, rm.step)
 	}
 	k.Undo.Send()
 	if rm.folded {
@@ -309,6 +317,25 @@ func (k *Duplicates) onDisk(ctx context.Context, id c.FileID) (c.File, error) {
 	return files[0], nil
 }
 
+// keepable is the row of a file to keep while its copies go: on disk now,
+// as the library holds it. Its row alone may be behind the disk.
+func (k *Duplicates) keepable(ctx context.Context, id c.FileID) (c.File, error) {
+	f, err := k.onDisk(ctx, id)
+	if err != nil {
+		return c.File{}, err
+	}
+	if !k.stillThere(ctx, f) {
+		return c.File{}, errKeptChanged()
+	}
+	return f, nil
+}
+
+// stillThere says whether a file is on disk with the size and the changed
+// time of its row, so the bytes its hashes were read from.
+func (k *Duplicates) stillThere(ctx context.Context, f c.File) bool {
+	return len(k.Unchanged(ctx, []c.File{f})) == 1
+}
+
 // removeCopy sends one copy to the recycle bin and, once it is there,
 // folds its row into the kept one's, in the removal's step. f is the zero
 // File when the ID asked for has no row. The switch is read again for
@@ -332,7 +359,8 @@ func (k *Duplicates) removeCopy(ctx context.Context, rm *removal, f c.File, aske
 }
 
 // removable is why a copy may not go, "" when it may: unknown, not a copy
-// of the one kept, or deleting turned off.
+// of the one kept, deleting turned off, the app closing, or the one kept
+// not on disk as it was, which would leave no good copy.
 func (k *Duplicates) removable(ctx context.Context, rm *removal, f c.File) string {
 	switch {
 	case f.ID == 0:
@@ -341,6 +369,10 @@ func (k *Duplicates) removable(ctx context.Context, rm *removal, f c.File) strin
 		return api.ReasonNotDuplicate
 	case !k.DeleteAllowed(ctx):
 		return api.ReasonDeleteOff
+	case rm.life.Err() != nil:
+		return api.ReasonDeleteFailed
+	case !k.stillThere(ctx, rm.kept):
+		return api.ReasonKeptChanged
 	}
 	return ""
 }
@@ -362,6 +394,7 @@ func (k *Duplicates) recycleCopy(ctx context.Context, rm *removal, f c.File) (re
 		Kind: c.PathFile, ID: int64(f.ID), Before: ready[0].Path, Size: f.Size, Modified: f.ModifiedAt, At: rm.at,
 	})
 	rm.changes = append(rm.changes, base.CompanionChanges(companions, rm.at)...)
+	k.keepPaths(ctx, rm)
 	return "", true
 }
 
@@ -379,12 +412,17 @@ func errTooFewFiles() error {
 	return apierr.New(api.APIInvalid, api.ReasonTooFewFiles, "An answer needs two different files", nil)
 }
 
+func errKeptChanged() error {
+	return apierr.New(api.APIInvalid, api.ReasonKeptChanged, "The copy to keep is not on disk, or changed since it was listed", nil)
+}
+
 // folded tells what changed once copies were folded into the file kept:
-// its tags and its sources. The sources job reads it again at once, so its
+// its tags, its sources and the sequence it may have taken over. The sources job reads it again at once, so its
 // site is current before the next pass.
 func (k *Duplicates) folded(ctx context.Context, kept c.FileID) {
 	k.TagsChanged.Add(int64(kept))
 	k.SourcesChanged.Reset()
+	k.SequencesChanged.Reset()
 	if k.Reread != nil {
 		k.Reread(ctx, []c.FileID{kept})
 	}

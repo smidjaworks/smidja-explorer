@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/tags/tagkey"
 )
 
 // QueryIDs filters and sorts in memory. Words are matched in the name, as
@@ -387,7 +388,7 @@ func (l *Library) inSequence(f c.FileID, t c.SequenceTerm) bool {
 		return false
 	}
 	row := l.sequences[st.Seq]
-	return !row.Maybe && (t.State == "" || row.State == t.State) && (t.Name == "" || strings.EqualFold(row.Name, t.Name))
+	return !row.Maybe && (t.State == "" || row.State == t.State) && (t.Name == "" || tagkey.Fold(row.Name) == tagkey.Fold(t.Name))
 }
 
 // laterStep says the file is a step of a confirmed sequence after another

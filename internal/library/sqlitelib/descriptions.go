@@ -164,7 +164,7 @@ func describedOrder(q *bun.SelectQuery, s c.DescriptionScan) *bun.SelectQuery {
 	case s.Order == c.OrderBest && has != "":
 		q = q.Join(captionRank, has).OrderExpr("cr.score")
 	case s.Order == c.OrderName:
-		q = q.OrderExpr("f.name COLLATE NOCASE")
+		q = q.OrderExpr("f.name_key")
 	case s.State == c.DescribedNow || s.State == c.DescribedEarlier:
 		q = q.OrderExpr(madeAt+" DESC", s.Model)
 	}

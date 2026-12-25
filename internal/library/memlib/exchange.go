@@ -301,12 +301,14 @@ func (l *Library) importSources(in c.ImportFile) {
 	}
 	if _, ok := l.origins[in.File]; !ok && in.Origin != nil {
 		l.origins[in.File] = *in.Origin
+		l.given.origins[in.File] = true
 	}
 	for _, s := range in.Sources {
 		id := l.storeSource(s)
 		if !slices.Contains(l.links[in.File], id) {
 			l.links[in.File] = append(l.links[in.File], id)
 		}
+		l.given.links[givenLink{in.File, id}] = true
 	}
 }
 

@@ -71,11 +71,11 @@ Když má každá kopie dobrý důvod zůstat, kde je, stiskněte **Ponechat vš
 
 ## Co se přesune do koše
 
-Kopie se přesouvají vždy jen do koše Windows, jedna po druhé. Nikdy se nemažou natrvalo. Než kopie odejde, její štítky, poznámka a zdroje přejdou na kopii, kterou ponecháváte. Pokud mají obě stejný štítek, platí silnější stav.
+Kopie se přesouvají vždy jen do koše Windows, jedna po druhé. Nikdy se nemažou natrvalo. Než kopie odejde, její štítky, poznámka a zdroje přejdou na kopii, kterou ponecháváte. Pokud mají obě stejný štítek, platí silnější stav. Přejde i její místo v sekvenci a vaše odpovědi o ní.
 
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> nebo **Vrátit zpět** v oznámení vrátí kopie tam, kde byly, i se štítky a poznámkami.
 - Když kopii obnovíte z koše sami, vrátí se bez nich, protože zůstanou na ponechané kopii.
-- Kopie, která se od vytvoření seznamu na disku změnila nebo kterou Windows nemohl přesunout, zůstane na svém místě. Po přesunu tabulka ukáže, co se stalo s každou kopií.
+- Kopie, která se od vytvoření seznamu na disku změnila nebo kterou Windows nemohl přesunout, zůstane na svém místě. Když kopie, kterou ponecháváte, na disku chybí nebo se změnila, nepřesune se nic. Po přesunu tabulka ukáže, co se stalo s každou kopií.
 
 Přesouvání souborů do koše je vypnuté, dokud ho nepovolíte. Dokud je vypnuté, upozorní na to pruh nahoře a **Otevřít Nastavení** vás přenese do **Nastavení** › **Soubory**, kde ho zapne **Povolit odstraňování souborů**. **Neodstraňovat**, **Ponechat vše** a **Není duplikát** fungují tak i tak.
 

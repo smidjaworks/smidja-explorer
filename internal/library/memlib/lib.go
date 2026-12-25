@@ -53,6 +53,7 @@ type Library struct {
 	origins map[c.FileID]c.Origin
 	sources map[c.SourceID]c.Source
 	links   map[c.FileID][]c.SourceID
+	given   givenSources
 	batches map[c.BatchID]c.Batch
 	inBatch map[c.FileID]c.BatchID
 	nextSrc c.SourceID
@@ -138,6 +139,7 @@ func New() *Library {
 		dirByPath:  map[string]c.DirID{},
 		files:      map[c.FileID]*c.File{},
 		fileByKey:  map[fileKey]c.FileID{},
+		given:      newGivenSources(),
 		origins:    map[c.FileID]c.Origin{},
 		sources:    map[c.SourceID]c.Source{},
 		links:      map[c.FileID][]c.SourceID{},
@@ -592,6 +594,7 @@ func (l *Library) dropFile(id c.FileID) {
 	delete(l.files, id)
 	delete(l.origins, id)
 	delete(l.links, id)
+	l.given.drop(id)
 	delete(l.inBatch, id)
 	delete(l.assigned, id)
 	delete(l.visible, id)
