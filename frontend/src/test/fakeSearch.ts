@@ -107,6 +107,7 @@ export function searchStateOf(listing: Listing, known: (name: string) => boolean
     unknownPeople: [],
     unknownSites: [],
     unknownSequences: [],
+    noMinus: [],
   };
 }
 

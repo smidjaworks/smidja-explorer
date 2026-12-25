@@ -144,6 +144,61 @@ export const momentIn = (locale: string, ms: number): string => moments(locale).
 /** A day written out with its year: "1 December 2026". */
 export const longDayIn = (locale: string, ms: number): string => longDays(locale).format(ms);
 
+/** The names of the twelve months in lower case, each as a date has it and alone. */
+const monthNames = cached((locale): readonly (readonly string[])[] =>
+  Array.from({ length: 12 }, (_, m) => {
+    const at = new Date(2026, m, 15).getTime();
+    const inDate = longDays(locale)
+      .formatToParts(at)
+      .find((p) => p.type === "month")?.value;
+    return [inDate ?? "", months(locale).format(at)].map((name) => name.toLocaleLowerCase(locale));
+  }),
+);
+
+/** The place of a month by a word for it, 0 for January: its name in a date ("listopadu") or alone ("listopad"), or a start of three letters or more that only one month has; -1 for none. */
+function monthOf(locale: string, word: string): number {
+  const names = monthNames(locale);
+  const want = word.toLocaleLowerCase(locale);
+  const exact = names.findIndex((forms) => forms.includes(want));
+  if (exact >= 0 || want.length < 3) return exact;
+  const starts = names.flatMap((forms, m) => (forms.some((name) => name.startsWith(want)) ? [m] : []));
+  return starts.length === 1 ? (starts[0] ?? -1) : -1;
+}
+
+/** Whether the language writes the month before the day in a date of numbers. */
+const monthFirst = cached((locale) => {
+  const parts = new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric", year: "numeric" }).formatToParts(0);
+  return parts.findIndex((p) => p.type === "month") < parts.findIndex((p) => p.type === "day");
+});
+
+/** The local midnight of a day of the calendar; null when there is none such, as 30 February. */
+function dayAt(year: number, month: number, day: number): number | null {
+  const at = new Date(year, month, day);
+  return at.getFullYear() === year && at.getMonth() === month && at.getDate() === day ? at.getTime() : null;
+}
+
+/**
+ * The local midnight of a day as it is typed, null when it is none: with the
+ * month's name, as `longDayIn` writes it, in any order; in numbers in the
+ * language's order, "5. 11. 2026" the 5th of November in Czech; or the year
+ * first, "2026-11-24". The year always has its four digits, so no number is
+ * ever guessed to be it.
+ */
+export function readDayIn(locale: string, text: string): number | null {
+  const parts = /^\s*([\p{L}\d]+)[\s.,/-]+([\p{L}\d]+)[\s.,/-]+([\p{L}\d]+)[\s.]*$/u.exec(text)?.slice(1) ?? [];
+  const words = parts.filter((p) => /^\p{L}+$/u.test(p));
+  const fours = parts.filter((p) => /^\d{4}$/.test(p));
+  const rest = parts.filter((p) => /^\d{1,2}$/.test(p)).map(Number);
+  const [year] = fours;
+  const [a, b] = rest;
+  if (parts.length !== 3 || fours.length !== 1 || year === undefined || a === undefined) return null;
+  const [word] = words;
+  if (word !== undefined) return dayAt(Number(year), monthOf(locale, word), a);
+  if (b === undefined) return null;
+  if (parts[0] === year || monthFirst(locale)) return dayAt(Number(year), a - 1, b);
+  return dayAt(Number(year), b - 1, a);
+}
+
 /** A day by the name of its weekday: "Saturday, 29 November". */
 export const weekdayIn = (locale: string, ms: number): string => weekdays(locale).format(ms);
 

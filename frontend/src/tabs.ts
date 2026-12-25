@@ -358,28 +358,28 @@ function viewAgain(t: Tab): void {
   lying.restore(file);
 }
 
-/** Shows a tab: a tool, or a folder with its state, or the folder a new tab opens. Resolves once a folder is open. */
-function show(t: Tab): Promise<void> {
+/** Shows a tab: a tool, or a folder with its state, or the folder a new tab opens. Resolves once a folder is open, to whether it is the one shown (state.ts). */
+function show(t: Tab): Promise<boolean> {
   set.open.value = t.kind === "settings";
   for (const kind of SCREEN_KINDS) if (kind !== t.kind) screens[kind]?.hidden?.();
   screenOf(t.kind)?.shown?.();
   if (t.kind === "history") void undo.load();
-  if (t.kind !== "folder") return Promise.resolve();
+  if (t.kind !== "folder") return Promise.resolve(true);
   if (t.state) {
     tabstate.load(t.state);
     viewAgain(t);
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
   tabstate.load(tabstate.blank());
   if (t.path) return s.openNearest(t.path);
   s.openStart();
-  return Promise.resolve();
+  return Promise.resolve(true);
 }
 
-/** Shows another tab. The viewer closes first: it belongs to the tab it was opened in. Resolves once it is shown. */
-export function activate(id: number): Promise<void> {
+/** Shows another tab. The viewer closes first: it belongs to the tab it was opened in. Resolves once it is shown, to whether it is the one shown then. */
+export function activate(id: number): Promise<boolean> {
   const next = tabs.value.find((t) => t.id === id);
-  if (!next || id === active.value) return Promise.resolve();
+  if (!next || id === active.value) return Promise.resolve(next !== undefined);
   const viewing = lying.kept();
   closeOver();
   stash(viewing);
@@ -388,8 +388,11 @@ export function activate(id: number): Promise<void> {
   return show(next);
 }
 
-/** Opens a folder in a new tab after the active one; resolves once the folder is open. */
-export function openFolder(path: string, name: string): Promise<void> {
+/**
+ * Opens a folder in a new tab after the active one. Resolves once the folder is open to true, or to false when it
+ * could not be shown or another tab was chosen while it was read: what is done next to the folder is then not done.
+ */
+export function openFolder(path: string, name: string): Promise<boolean> {
   const t = folderTab(path, name);
   insert(t);
   return activate(t.id);
@@ -452,25 +455,31 @@ export const openDuplicates = (): void => openTool("duplicates");
 /** Closes the duplicates' tab. */
 export const closeDuplicates = (): void => leaveTool("duplicates");
 
+/** Shows a tool pointed at something: the screen of a tab shown already reads again, any other as it comes on screen. */
+function openAimed(kind: ScreenKind & ToolKind): void {
+  if (activeTab()?.kind === kind) screens[kind]?.again?.();
+  else openTool(kind);
+}
+
 /** Shows the review screen in its own tab (design board 4). */
-export const openReview = (): void => openTool("review");
+export const openReview = (): void => openAimed("review");
 
 /** Shows the review screen on a tag's suggestions (board 38). */
 export function reviewTag(tag: number): void {
   screens.review?.aim({ tag }, 0);
-  openTool("review");
+  openReview();
 }
 
 /** Shows the review screen on one group, with a file under the cursor when it is given (board 39). */
 export function reviewGroup(kind: api.ReviewKind, key: string, file?: number): void {
   screens.review?.aim(file === undefined ? { kind, key } : { kind, key, file }, 0);
-  openTool("review");
+  openReview();
 }
 
 /** Shows the review screen's New names filtered to those that came with a site (board 38). */
 export function reviewSiteNames(): void {
   screens.review?.aim({ siteNames: true }, 0);
-  openTool("review");
+  openReview();
 }
 
 /** "Find images for this tag" (board 27): its tab, looking afresh for the tag. */
@@ -497,8 +506,7 @@ export function showStep(step: number): void {
 /** Shows the file log in its own tab (board 62), on today, or on one undo step's entries: from Settings › Files and a step of History. */
 export function openFileLog(step = 0): void {
   screens.filelog?.aim(step, 0);
-  if (fileLogShown()) screens.filelog?.again?.();
-  else openTool("filelog");
+  openAimed("filelog");
 }
 
 /** Closes the file log's tab. */
@@ -558,8 +566,7 @@ export const closeBatches = (): void => leaveTool("batches");
 /** Shows the Extensions tab (board 223), at a view when one is given, else at the one shown last: from Tools, the sidebar, Ctrl+Shift+X and every notice about extensions. */
 export function openExtensions(view?: ExtensionsView): void {
   screens.extensions?.aim(view, 0);
-  if (extensionsShown()) screens.extensions?.again?.();
-  else openTool("extensions");
+  openAimed("extensions");
 }
 
 /** Closes the Extensions tab. */
@@ -568,8 +575,7 @@ export const closeExtensions = (): void => leaveTool("extensions");
 /** Shows the Guide tab (board 138): one at most, at an article and its section when one is given, else at the one read last; from F1, Help and Learn more. */
 export function openGuide(place?: GuidePlace): void {
   screens.guide?.aim(place, 0);
-  if (guideShown()) screens.guide?.again?.();
-  else openTool("guide");
+  openAimed("guide");
 }
 
 /** Closes the Guide tab. */
@@ -577,11 +583,8 @@ export const closeGuide = (): void => leaveTool("guide");
 
 /** Opens a batch of the Batches tab: in a new tab, or in the folder tab the list was opened from, the last one when that is gone; with the cursor in its label's field to rename it. The Batches tab stays. */
 export async function openListedBatch(batch: api.Batch, how: "here" | "newTab" | "rename"): Promise<void> {
-  if (how === "newTab") await newTabHere();
-  else {
-    const from = tabs.value.find((t) => t.id === batchesFrom && t.kind === "folder");
-    await (from ? activate(from.id) : toFolderTab());
-  }
+  const from = tabs.value.find((t) => t.id === batchesFrom && t.kind === "folder");
+  if (!(await (how === "newTab" ? newTabHere() : from ? activate(from.id) : toFolderTab()))) return;
   if (how === "rename") sources.rename(batch);
   else sources.open(batch);
 }
@@ -654,8 +657,7 @@ export function openFace(asked: Asked, face: Omit<FaceLook, "boxes">): void {
 
 /** Opens a new tab in a folder and searches the whole library from it (board 79): a colour picked in the viewer, best match first. */
 export async function openSearchIn(dir: string, search: (f: Filter) => Filter): Promise<void> {
-  await openFolder(dir, baseName(dir));
-  filtering.changeFilter(search(filtering.filter.value));
+  if (await openFolder(dir, baseName(dir))) filtering.changeFilter(search(filtering.filter.value));
 }
 
 /** Opens the search with an image from outside the library in find similar's tab (board 72). */
@@ -668,32 +670,29 @@ export function openGroupView(rows: readonly api.FileRow[], view?: GroupView): v
   if (rows.length > 0) similarTab(view === undefined ? { how: "group", rows } : { how: "group", rows, view });
 }
 
-/** The active tab, made a folder tab first when a tool is shown: the last folder tab, else a new one at the home folder. */
-export async function toFolderTab(): Promise<void> {
-  if (activeTab()?.kind === "folder") return;
+/** The active tab, made a folder tab first when a tool is shown: the last folder tab, else a new one at the home folder. Whether it is the one shown. */
+export async function toFolderTab(): Promise<boolean> {
+  if (activeTab()?.kind === "folder") return true;
   const folder = [...tabs.value].reverse().find((t) => t.kind === "folder");
   if (folder) return activate(folder.id);
-  const home = homeFolder();
-  if (home) await openFolder(home.path, home.name);
+  return newTabHere();
 }
 
 /** Opens a collection in the tab (board 40): its files from every folder, over the folder the tab is in. */
 export async function showCollection(id: number): Promise<void> {
   closeOver();
-  await toFolderTab();
-  s.showCollection(id);
+  if (await toFolderTab()) s.showCollection(id);
 }
 
-/** Opens a new tab on the folder the active one is in, and waits until it is there. */
-export async function newTabHere(): Promise<void> {
+/** Opens a new tab on the folder the active one is in, and waits until it is there. Whether it is the one shown. */
+export async function newTabHere(): Promise<boolean> {
   const home = homeFolder();
-  if (home) await openFolder(home.path, home.name);
+  return home !== undefined && openFolder(home.path, home.name);
 }
 
 /** Opens a collection in a new tab, on the folder the active one is in. */
 export async function showCollectionInNewTab(id: number): Promise<void> {
-  await newTabHere();
-  s.showCollection(id);
+  if (await newTabHere()) s.showCollection(id);
 }
 
 /** Closes the review's tab. */
@@ -715,7 +714,7 @@ export function showTagged(tag: number): Promise<void> {
 export async function showTaggedWith(tags: readonly number[]): Promise<void> {
   const home = homeFolder();
   if (!home) return;
-  await openFolder(home.path, home.name);
+  if (!(await openFolder(home.path, home.name))) return;
   s.setExpanded(true);
   for (const tag of tags) if (!filtering.filter.value.tags.includes(tag)) filtering.toggleTagFilter(tag);
 }
@@ -724,8 +723,7 @@ export async function showTaggedWith(tags: readonly number[]): Promise<void> {
 export async function showBatch(batch: api.Batch): Promise<void> {
   const here = s.location.value?.dir;
   if (!here) return;
-  await openFolder(here.path, here.name);
-  sources.open(batch);
+  if (await openFolder(here.path, here.name)) sources.open(batch);
 }
 
 /** Closes the settings' tab, or only the screen when the settings were shown without one. */

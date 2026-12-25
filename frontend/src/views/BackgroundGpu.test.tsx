@@ -69,11 +69,8 @@ describe("Settings, the graphics card", () => {
     expect(await screen.findByText("Whole hours only, such as 01:00")).toBeTruthy();
     fireEvent.input(from, { target: { value: "22" } });
     fireEvent.submit(from);
-    await vi.waitFor(() =>
-      expect(api.saveSettings).toHaveBeenLastCalledWith(
-        expect.objectContaining({ backgroundMode: "scheduled", backgroundFrom: 22, backgroundTo: 7 }),
-      ),
-    );
+    await vi.waitFor(() => expect(api.saveSettings).toHaveBeenLastCalledWith({ backgroundFrom: 22 }));
+    expect(api.saveSettings).toHaveBeenCalledWith({ backgroundMode: "scheduled" });
   });
 
   it("runs now, then shows the time left and Stop", async () => {

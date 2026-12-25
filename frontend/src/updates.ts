@@ -119,15 +119,23 @@ export const openPage = (): Promise<boolean> => refusal.run(api.openReleasePage)
 export const pause = (): Promise<boolean> => refusal.run(api.pauseUpdate);
 export const resume = (): Promise<boolean> => refusal.run(api.resumeUpdate);
 export const stop = (): Promise<boolean> => refusal.run(api.stopUpdate);
+/** Restart and install is asked of Go: the button waits for the answer. */
+export const restarting = signal(false);
 /** Restart and install. */
 export async function restart(): Promise<void> {
+  if (restarting.value) return;
+  restarting.value = true;
   await refusal.run(api.installUpdate, () => void (dialog.value = null));
+  restarting.value = false;
 }
 /** Install when the app quits, or not. */
 export const atQuit = (on: boolean): Promise<boolean> => refusal.run(() => api.installUpdateAtQuit(on));
 
-/** Opens a dialog. */
-export const open = (which: UpdateDialog): void => void (dialog.value = which);
+/** Opens a dialog, an earlier refusal let go: the dialog shows only its own. */
+export function open(which: UpdateDialog): void {
+  refusal.dismiss();
+  dialog.value = which;
+}
 /** Closes the dialog: Later, Not now, Close. */
 export const close = (): void => void (dialog.value = null);
 
@@ -166,6 +174,8 @@ export function downloadFailedText(st: api.UpdateStatus): string {
   if (d.state !== "failed") return "";
   if (d.failed === "no_room") return t("updates.download.noRoom", { drive: d.drive, size: formatSize(d.need) });
   if (d.failed === "check_failed") return t("updates.download.checkFailed", { version: st.found?.version ?? "" });
+  if (d.failed === "file_error") return t("updates.download.fileError");
+  if (d.failed === "bad_reply") return t("updates.download.badReply");
   if (d.done > 0 && d.total > 0) {
     return t("updates.download.lostAt", { done: formatSize(d.done), total: formatSize(d.total) });
   }

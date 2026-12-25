@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -24,8 +25,8 @@ func NewPrivacyService(k *Core) *PrivacyService { return &PrivacyService{core: k
 // NeverSend is the rules, each with the files it covers, and how many
 // library files they keep from an assistant.
 func (s *PrivacyService) NeverSend() (api.NeverSend, error) {
-	ctx := context.Background()
 	k := s.core
+	ctx := k.Browse()
 	rules, err := k.neverSendRules(ctx)
 	if err != nil {
 		return api.NeverSend{}, err
@@ -60,7 +61,7 @@ func (s *PrivacyService) folders(ctx context.Context, scope *assistantScope, pat
 		if hidden[path] {
 			continue // the rule holds; its folder is not named
 		}
-		row := api.NeverSendFolder{Path: path, Shown: filepath.FromSlash(scope.shown(path))}
+		row := api.NeverSendFolder{Path: path, Shown: filepath.FromSlash(scope.shown(path)), Missing: s.core.Gone(ctx, path)}
 		if d, err := s.core.Lib.DirByPath(ctx, path); err == nil {
 			n, err := s.core.Lib.CountQuery(ctx, inLibrary(c.Query{Dirs: []c.DirID{d.ID}, Nsfw: s.core.Nsfw()}))
 			if err != nil {
@@ -74,7 +75,8 @@ func (s *PrivacyService) folders(ctx context.Context, scope *assistantScope, pat
 }
 
 // tags are the never-send tags with the files that carry them; a tag
-// merged away or deleted is left out.
+// merged away (the tag that stayed is listed, keepUnsent) or deleted is
+// left out.
 func (s *PrivacyService) tags(ctx context.Context, ids []c.TagID) ([]api.NeverSendTag, error) {
 	vocab, err := s.core.Vocabulary(ctx)
 	if err != nil {
@@ -128,6 +130,20 @@ func (k *Core) changeRules(ctx context.Context, change func(r *neverSend)) error
 	return k.Put(ctx, keyNeverSend, r)
 }
 
+// neverSendFollows has the never-send folders follow one the app renamed or
+// moved. Merged into a folder that was there, the rule holds for all of it:
+// too much is kept from an assistant rather than too little.
+func (k *Core) neverSendFollows(ctx context.Context, w browse.Went) error {
+	rules, err := k.neverSendRules(ctx)
+	if err != nil {
+		return err
+	}
+	if _, changed := w.Paths(rules.Folders); !changed {
+		return nil
+	}
+	return k.changeRules(ctx, func(r *neverSend) { r.Folders, _ = w.Paths(r.Folders) })
+}
+
 // AddNeverSendFolder adds a library folder, or a folder inside one.
 func (s *PrivacyService) AddNeverSendFolder(path string) error {
 	ctx := context.Background()
@@ -160,12 +176,15 @@ func (s *PrivacyService) AddNeverSendTag(tag int64) error {
 		return err
 	}
 	nsfw := t.Builtin == c.TagNsfw
-	return s.core.changeRules(ctx, func(r *neverSend) {
-		r.NsfwSent = r.NsfwSent && !nsfw
-		if !slices.Contains(r.Tags, c.TagID(tag)) {
-			r.Tags = append(r.Tags, c.TagID(tag))
-		}
-	})
+	return s.core.changeRules(ctx, func(r *neverSend) { r.addTag(c.TagID(tag), nsfw) })
+}
+
+// addTag puts a tag on the list, once; nsfw says it is the tag NSFW.
+func (r *neverSend) addTag(tag c.TagID, nsfw bool) {
+	r.NsfwSent = r.NsfwSent && !nsfw
+	if !slices.Contains(r.Tags, tag) {
+		r.Tags = append(r.Tags, tag)
+	}
 }
 
 // RemoveNeverSendTag takes a tag off the list.
@@ -192,7 +211,7 @@ func (s *PrivacyService) SentSummary() (api.SentSummary, error) {
 	}
 	given, err := s.sentHosts(ctx, c.ProducerExtension, since)
 	hosts := slices.Concat(sent, given)
-	return api.SentSummary{Days: api.SentDays, Hosts: hosts, Requests: s.core.Sent.Since(since)}, err
+	return api.SentSummary{Days: api.SentDays, Most: api.SentRequestsMost, Hosts: hosts, Requests: s.core.Sent.Since(since)}, err
 }
 
 // sentHosts is one producer's counts per host; an extension's host is its ID.

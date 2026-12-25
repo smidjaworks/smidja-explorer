@@ -21,7 +21,8 @@ import (
 // only with the dialog's tick and while deleting is allowed, read and
 // merged, sent to the recycle bin and the merged file written in its
 // place, brought back from the bin if that write fails. Its bytes are kept
-// with the step, so an undo writes them back in place.
+// with the step, so an undo writes them back in place; the file is then
+// theirs again.
 
 // writeXMPs writes the XMP files of one chunk, whose facts are read.
 func (r *metaRun) writeXMPs(ctx context.Context, pics []metaPicture) error {
@@ -61,7 +62,7 @@ func (r *metaRun) mergeOwn(ctx context.Context, t metaTarget, p xmp.Packet, rec 
 	old, err := readOwn(ctx, r.k.Files, t.path, rec.MD5)
 	var data []byte
 	if err == nil {
-		data, err = xmp.Merge(old, p)
+		data, err = xmp.MergeOwn(old, p)
 	}
 	if err == nil {
 		err = writeOwn(ctx, r.k.Files, t.path, rec.MD5, data)
@@ -74,7 +75,7 @@ func (r *metaRun) mergeOwn(ctx context.Context, t metaTarget, p xmp.Packet, rec 
 	case err != nil:
 		r.failed(t.path, metaReason(err), err)
 	default:
-		r.written(ctx, t, data, old)
+		r.written(ctx, t, data, &c.HeldFile{Data: old})
 		r.result.Again++
 	}
 }
@@ -96,7 +97,7 @@ func (r *metaRun) mergeInto(ctx context.Context, t metaTarget, p xmp.Packet) {
 		r.failed(t.path, metaReason(err), err)
 		return
 	}
-	r.written(ctx, t, data, old)
+	r.written(ctx, t, data, &c.HeldFile{Data: old, Theirs: true})
 	r.result.Written++
 }
 

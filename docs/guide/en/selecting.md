@@ -38,7 +38,7 @@ As soon as a file is selected, a bar appears at the bottom of the grid showing h
 
 ![The bar at the bottom, with one file of 18 selected.](../img/en/selection-bar.png)
 
-- **Copy to…**, **Move to…** and **Move to the recycle bin**, in a folder.
+- **Copy to…**, **Move to…** and **Move to the recycle bin**, in a folder or a collection. In a collection too, the last one is about the file itself; to only take files out of the collection, press <kbd>Delete</kbd> or right-click them.
 - **Tags** and, in a folder, **Compare** for two to four files.
 - **Find similar**, or **Find images like these** for several.
 - **Add to favourites** and **Add to a collection**.

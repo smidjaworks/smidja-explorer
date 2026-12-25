@@ -205,6 +205,7 @@ type originRow struct {
 	Zone        int    `bun:"zone"`
 	HostURL     string `bun:"host_url"`
 	ReferrerURL string `bun:"referrer_url"`
+	Kept        bool   `bun:"kept"` // given to the file, not read from it: a read that finds none leaves it
 }
 
 type sourceRow struct {
@@ -262,6 +263,7 @@ type fileSourceRow struct {
 
 	FileID   int64 `bun:"file_id"`
 	SourceID int64 `bun:"source_id"`
+	Kept     bool  `bun:"kept"` // given to the file, not linked by a read: a read leaves it
 }
 
 type batchRow struct {

@@ -50,6 +50,7 @@ type modelState struct {
 	crashes   map[string]int
 	disabled  map[string]bool
 	busy      int           // model requests with the worker
+	lastUse   time.Time     // when the last model request ended, or a loaded model was asked for
 	drained   chan struct{} // closed when busy returns to 0; nil unless waited for
 	retired   *Client       // a worker the app asked to restart: its exit is not counted
 	// check verifies the pack's files before each load_runtime; nil
@@ -131,9 +132,10 @@ func (m *modelState) holds(p c.LoadModelParams) (same, any bool) {
 	return false, false
 }
 
-// idle ends one model request.
-func (m *modelState) idle() {
+// idle ends one model request, at now.
+func (m *modelState) idle(now time.Time) {
 	m.busy--
+	m.lastUse = now
 	if m.busy == 0 && m.drained != nil {
 		close(m.drained)
 		m.drained = nil
@@ -223,19 +225,57 @@ func (s *Supervisor) lockCtrl(ctx context.Context) (func(), error) {
 	}
 }
 
+// tryCtrl takes the turn of control calls when no other has it.
+func (s *Supervisor) tryCtrl() (func(), bool) {
+	select {
+	case s.ctrl <- struct{}{}:
+		return func() { <-s.ctrl }, true
+	default:
+		return nil, false
+	}
+}
+
+// inTurn runs a load in the turn of control calls. A caller whose ctx ends
+// is let go at once, but the worker goes on with a load sent to it, so the
+// call goes on too: it keeps the turn until the answer came and what is
+// loaded was recorded. An unload that follows then waits for the load, and
+// finds the model.
+func inTurn[R any](ctx context.Context, s *Supervisor, call func() (R, error)) (R, error) {
+	type answer struct {
+		r   R
+		err error
+	}
+	var none R
+	unlock, err := s.lockCtrl(ctx)
+	if err != nil {
+		return none, err
+	}
+	done := make(chan answer, 1)
+	go func() {
+		r, err := call()
+		unlock()
+		done <- answer{r, err}
+	}()
+	select {
+	case a := <-done:
+		return a.r, a.err
+	case <-ctx.Done():
+		return none, ctx.Err()
+	}
+}
+
 // LoadRuntime loads the model runtime into the worker and keeps it, to
 // load into every worker started after this one.
 func (s *Supervisor) LoadRuntime(ctx context.Context, p c.LoadRuntimeParams) (c.LoadRuntimeResult, error) {
-	unlock, err := s.lockCtrl(ctx)
-	if err != nil {
-		return c.LoadRuntimeResult{}, err
-	}
-	defer unlock()
+	return inTurn(ctx, s, func() (c.LoadRuntimeResult, error) { return s.loadRuntime(ctx, p) })
+}
+
+func (s *Supervisor) loadRuntime(ctx context.Context, p c.LoadRuntimeParams) (c.LoadRuntimeResult, error) {
 	if err := s.checkPack(ctx, p); err != nil {
 		return c.LoadRuntimeResult{}, err
 	}
 	return onModels(ctx, s, "", func(cl *Client) (c.LoadRuntimeResult, error) {
-		r, err := cl.LoadRuntime(ctx, p)
+		r, err := cl.LoadRuntime(context.WithoutCancel(ctx), p) // bounded by its deadline (inTurn)
 		if err == nil {
 			s.mu.Lock()
 			s.models.pack, s.models.runtimeOn = &p, true
@@ -249,39 +289,48 @@ func (s *Supervisor) LoadRuntime(ctx context.Context, p c.LoadRuntimeParams) (c.
 // keeps it to replay after a restart. The runtime is loaded first when the
 // card was freed since. A disabled model is refused with ErrModelDisabled.
 func (s *Supervisor) LoadModel(ctx context.Context, p c.LoadModelParams) error {
-	unlock, err := s.lockCtrl(ctx)
-	if err != nil {
-		return err
-	}
-	defer unlock()
-	s.mu.Lock()
-	same, loaded := s.models.holds(p)
-	err = s.models.refuse(p.Model, time.Now())
-	s.mu.Unlock()
-	if err != nil || same {
-		return err
-	}
-	_, err = onModels(ctx, s, p.Model, func(cl *Client) (struct{}, error) {
-		return struct{}{}, s.load(ctx, cl, p, loaded)
-	})
+	_, err := inTurn(ctx, s, func() (struct{}, error) { return s.loadModel(ctx, p) })
 	return err
 }
 
+func (s *Supervisor) loadModel(ctx context.Context, p c.LoadModelParams) (none struct{}, err error) {
+	now := time.Now()
+	s.mu.Lock()
+	same, loaded := s.models.holds(p)
+	err = s.models.refuse(p.Model, now)
+	if same {
+		s.models.lastUse = now // its work follows: it is not let go as idle in between
+	}
+	s.mu.Unlock()
+	if err != nil || same {
+		return none, err
+	}
+	return onModels(ctx, s, p.Model, func(cl *Client) (struct{}, error) {
+		return none, s.load(ctx, cl, p, loaded)
+	})
+}
+
 // load sends the runtime when it is not loaded, then the model, unloading
-// an older load of it first.
+// an older load of it first. What was sent is waited for whatever becomes
+// of ctx, so what the worker holds is recorded (inTurn).
 func (s *Supervisor) load(ctx context.Context, cl *Client, p c.LoadModelParams, loaded bool) error {
 	if err := s.ensureRuntime(ctx, cl); err != nil {
 		return err
 	}
+	if err := ctx.Err(); err != nil {
+		s.reportModels() // the runtime may be loaded now
+		return err       // given up before the model was sent
+	}
+	sent := context.WithoutCancel(ctx) // each call is bounded by its deadline
 	if loaded {
-		if err := cl.UnloadModel(ctx, p.Model); err != nil {
+		if err := cl.UnloadModel(sent, p.Model); err != nil {
 			return err
 		}
 		s.mu.Lock()
 		s.models.forget(p.Model)
 		s.mu.Unlock()
 	}
-	if err := cl.LoadModel(ctx, p); err != nil {
+	if err := cl.LoadModel(sent, p); err != nil {
 		return err
 	}
 	s.mu.Lock()
@@ -308,7 +357,7 @@ func (s *Supervisor) ensureRuntime(ctx context.Context, cl *Client) error {
 	if err := s.checkPack(ctx, *pack); err != nil {
 		return err
 	}
-	if _, err := cl.LoadRuntime(ctx, *pack); err != nil {
+	if _, err := cl.LoadRuntime(context.WithoutCancel(ctx), *pack); err != nil {
 		return err
 	}
 	s.mu.Lock()
@@ -444,16 +493,24 @@ func (s *Supervisor) waitDrained() <-chan struct{} {
 // as one the app asked to restart.
 func (s *Supervisor) retire() {
 	s.mu.Lock()
+	cl := s.dropWorker()
+	s.mu.Unlock()
+	if cl != nil {
+		_ = cl.Close()
+	}
+}
+
+// dropWorker forgets the runtime and the models and stops handing out the
+// running worker, nil for none, which the caller closes: its exit is one
+// the app asked for. Called with mu held.
+func (s *Supervisor) dropWorker() *Client {
 	s.models.drop()
 	cl := s.client
 	if cl != nil {
 		s.client, s.models.retired = nil, cl
 		s.shutGates()
 	}
-	s.mu.Unlock()
-	if cl != nil {
-		_ = cl.Close()
-	}
+	return cl
 }
 
 // RetryModel lets a disabled model load again, with its count of exits

@@ -44,8 +44,9 @@ func Build(ctx context.Context, p *Points) (*State, error) {
 
 // Restore is the state of the faces and the lists stored for them. The
 // lists are trusted where they name faces still there with the vectors
-// they had; a face gone leaves the lists, and a face without a list gets
-// one, as Remove and Put do it.
+// they had: a face read again since has none, its list having gone with its
+// old vector. A face gone or without a list leaves the others' lists, and a
+// face without a list gets one, as Remove and Put do it.
 func Restore(p *Points, lists []c.FaceNeighbours) *State {
 	s := empty(p)
 	for _, n := range lists {
@@ -55,7 +56,7 @@ func Restore(p *Points, lists []c.FaceNeighbours) *State {
 			s.gone[n.Face] = true
 		}
 	}
-	s.refill(func(f c.FaceRef) bool { return !p.Has(f) })
+	s.refill(func(f c.FaceRef) bool { _, listed := s.lists[f]; return !listed })
 	for _, f := range p.Faces() {
 		if _, ok := s.lists[f]; !ok {
 			s.add(f)
@@ -70,6 +71,10 @@ func empty(p *Points) *State {
 
 // Has reports whether the face is among the state's.
 func (s *State) Has(face c.FaceRef) bool { return s.p.Has(face) }
+
+// Same reports whether the face is among the state's with this vector: one
+// read again since has another, and is Put again.
+func (s *State) Same(face c.FaceRef, vec []float32) bool { return s.p.Same(face, vec) }
 
 // Len is how many faces the state holds.
 func (s *State) Len() int { return s.p.Len() }

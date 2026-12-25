@@ -9,7 +9,6 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/classify"
-	"reflib/internal/conv"
 	"reflib/internal/tags/tagtext"
 	"reflib/internal/vectors"
 
@@ -41,6 +40,10 @@ const (
 
 // settingCaptionMatch keeps how far the matching has come.
 const settingCaptionMatch = "captionmatch.state"
+
+// settingCaptionWaiting is the lowest file whose description waits to be
+// matched.
+const settingCaptionWaiting = "captionmatch.waiting"
 
 // CaptionModel is the text model in its role: its embedder, its
 // calibration of a cosine (the catalogue's), and the instruction put
@@ -85,15 +88,16 @@ type CaptionMatch struct {
 	// clock is the time now, for the looks at the owner's answers.
 	clock func() time.Time
 
+	queued *scoreQueue
+
 	mu        sync.Mutex
-	queued    conv.Queue[c.FileID]
 	fitLooked time.Time // the last look at the owner's answers
 }
 
 // NewCaptionMatch is the matching over the library and textvectors.db.
 func NewCaptionMatch(lib captionMatchStores, texts c.VectorStore) *CaptionMatch {
 	k := &CaptionMatch{
-		lib: lib, texts: texts, clock: time.Now,
+		lib: lib, texts: texts, clock: time.Now, queued: newScoreQueue(lib, settingCaptionWaiting),
 		Model: func() (CaptionModel, bool) { return CaptionModel{}, false },
 		Texts: func(context.Context, []c.FileID) (map[c.FileID]string, error) { return nil, nil },
 	}
@@ -103,9 +107,7 @@ func NewCaptionMatch(lib captionMatchStores, texts c.VectorStore) *CaptionMatch 
 
 // Enqueue has the files matched soon: their descriptions were read again.
 func (k *CaptionMatch) Enqueue(files []c.FileID) {
-	k.mu.Lock()
-	k.queued.Push(files...)
-	k.mu.Unlock()
+	k.queued.Push(files)
 	k.Kick()
 }
 
@@ -165,14 +167,8 @@ func (k *CaptionMatch) pass(ctx context.Context) error {
 	if err := k.noteChanged(ctx, &st, tags); err != nil {
 		return err
 	}
-	for turn(ctx, k.Held) {
-		n, err := k.matchQueued(ctx, m, tags)
-		if err != nil || n == 0 {
-			if err != nil {
-				return err
-			}
-			break
-		}
+	if err := k.matchWaiting(ctx, m, tags, &st); err != nil {
+		return err
 	}
 	for st.redoing() && turn(ctx, k.Held) {
 		if err := k.redoStep(ctx, m, tags, &st); err != nil {
@@ -225,16 +221,35 @@ func (k *CaptionMatch) noteChanged(ctx context.Context, st *captionState, tags *
 	return writeSetting(ctx, k.lib, settingCaptionMatch, *st)
 }
 
+// matchWaiting matches the files queued while the work may run, after the
+// files the last run of the app left, if any, were put among those being
+// matched again.
+func (k *CaptionMatch) matchWaiting(ctx context.Context, m CaptionModel, tags *matchTags, st *captionState) error {
+	if err := k.queued.Resume(ctx, func(first c.FileID) error { return k.matchFrom(ctx, st, first) }); err != nil {
+		return err
+	}
+	for turn(ctx, k.Held) {
+		if n, err := k.matchQueued(ctx, m, tags); err != nil || n == 0 {
+			return err
+		}
+	}
+	return nil
+}
+
+// matchFrom has every tag matched again over the files from first on, which
+// the last run of the app left unmatched.
+func (k *CaptionMatch) matchFrom(ctx context.Context, st *captionState, first c.FileID) error {
+	if !st.redoing() || st.Cursor >= first {
+		st.Cursor = first - 1
+	}
+	st.All = true
+	return writeSetting(ctx, k.lib, settingCaptionMatch, *st)
+}
+
 // matchQueued matches up to a batch of the files queued against every tag,
 // and says how many it took.
 func (k *CaptionMatch) matchQueued(ctx context.Context, m CaptionModel, tags *matchTags) (int, error) {
-	k.mu.Lock()
-	files := k.queued.Take(captionMatchBatch)
-	k.mu.Unlock()
-	if len(files) == 0 {
-		return 0, nil
-	}
-	return len(files), k.matchFiles(ctx, m, tags, files, nil)
+	return k.queued.Next(ctx, captionMatchBatch, func(files []c.FileID) error { return k.matchFiles(ctx, m, tags, files, nil) })
 }
 
 // redoStep matches the next batch of files with a description vector

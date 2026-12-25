@@ -6,7 +6,7 @@ lead: Vyberte několik souborů myší nebo klávesnicí a pak s nimi naráz pra
 version: 0.1.0
 minutes: 3
 screens: [boards 109, 112, 113, 169]
-translatedFrom: d6481fd473d018495405eb09c523ac7ac66384f3b31535e7713b9134c19a7ce9
+translatedFrom: 9a22b52822debd2cf0dbd53a815dc6309ca36de3eca29fb3825060b1c277b9e1
 ---
 
 # Výběr více položek
@@ -39,7 +39,7 @@ Jakmile vyberete soubor, objeví se dole pod mřížkou lišta, která ukazuje, 
 
 ![Lišta dole s vybraným 1 souborem z 18.](../img/cs/selection-bar.png)
 
-- **Kopírovat do…**, **Přesunout do…** a **Přesunout do koše**, ve složce.
+- **Kopírovat do…**, **Přesunout do…** a **Přesunout do koše**, ve složce nebo v kolekci. I v kolekci jde do koše soubor samotný; když chcete soubory jen odebrat z kolekce, stiskněte <kbd>Delete</kbd> nebo na ně klikněte pravým tlačítkem.
 - **Štítky** a ve složce **Porovnat** pro dva až čtyři soubory.
 - **Najít podobné**, u více souborů **Najít obrázky podobné těmto**.
 - **Přidat do oblíbených** a **Přidat do kolekce**.

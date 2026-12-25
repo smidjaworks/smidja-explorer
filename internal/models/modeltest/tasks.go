@@ -101,6 +101,7 @@ func (f *FakeMatcher) Match(ctx context.Context, in []c.MatchInput) ([]c.MatchRe
 					out = append(out, tc.Tag)
 				}
 			}
+			next++ // the next input may be of the same image
 		}
 		return out
 	})

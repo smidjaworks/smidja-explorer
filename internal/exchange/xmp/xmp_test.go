@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -139,6 +140,100 @@ func TestWritingAgainTakesBackOnlyWhatTheAppAdded(t *testing.T) {
 	}
 }
 
+// noted is a text the app made as its list notes it, with its sum.
+var noted = regexp.MustCompile(`(dc:(?:description|source)) [0-9a-f]{32}`)
+
+// unsummed is a sidecar as an earlier version wrote it, the texts it made
+// noted by name alone.
+func unsummed(data []byte) []byte { return noted.ReplaceAll(data, []byte("$1")) }
+
+// A description or a source the app wrote and another program changed since
+// is theirs: writing the file again leaves it, with a description in the
+// app or without one, also in a file of an earlier version, which noted only
+// the property's name.
+func TestATextOfTheAppsChangedSinceIsTheirs(t *testing.T) {
+	written := New(Of(knight))
+	for name, start := range map[string][]byte{"now": written, "an earlier version": unsummed(written)} {
+		edited := bytes.Replace(start, []byte("A knight lit from behind at dusk."), []byte("Edited in digiKam."), 1)
+		edited = bytes.Replace(edited, []byte("<dc:source>https://www.pixiv.net/artworks/123"), []byte("<dc:source>https://example.com/mine"), 1)
+		without := knight
+		without.Description, without.Sources = nil, nil
+		for _, f := range []facts.File{knight, without} {
+			got, err := Merge(edited, Of(f))
+			if err != nil {
+				t.Fatal(err)
+			}
+			read := readBack(t, got)
+			if want := []string{"Edited in digiKam."}; !slices.Equal(read[nsDC+"description"], want) {
+				t.Errorf("%s: dc:description %q, want theirs %q", name, read[nsDC+"description"], want)
+			}
+			if want := []string{"https://example.com/mine"}; !slices.Equal(read[nsDC+"source"], want) {
+				t.Errorf("%s: dc:source %q, want theirs %q", name, read[nsDC+"source"], want)
+			}
+			if read[NS+"descriptionBy"] != nil {
+				t.Errorf("%s: their description is said to be the app's: %q", name, read[NS+"descriptionBy"])
+			}
+		}
+	}
+}
+
+// The app's own text, unchanged since, follows the library, also where
+// another program wrote the property as an attribute or changed the rest of
+// the file.
+func TestATextOfTheAppsNotChangedFollowsTheLibrary(t *testing.T) {
+	written := New(Of(knight))
+	asAttribute := bytes.Replace(written, []byte("   <dc:source>https://www.pixiv.net/artworks/123</dc:source>\n"), nil, 1)
+	asAttribute = bytes.Replace(asAttribute, []byte(`rdf:about=""`), []byte(`rdf:about="" dc:source="https://www.pixiv.net/artworks/123"`), 1)
+	now := knight
+	now.Description = &facts.Description{Text: "A knight at dawn.", By: facts.ByOwner}
+	now.Sources = nil
+	for name, start := range map[string][]byte{"as written": written, "an attribute": asAttribute} {
+		got, err := Merge(start, Of(now))
+		if err != nil {
+			t.Fatal(err)
+		}
+		read := readBack(t, got)
+		if want := []string{"A knight at dawn."}; !slices.Equal(read[nsDC+"description"], want) || read[nsDC+"source"] != nil {
+			t.Errorf("%s: dc:description %q, dc:source %q", name, read[nsDC+"description"], read[nsDC+"source"])
+		}
+	}
+}
+
+// A file of the app's own of an earlier version, unchanged since, still
+// follows the library, and one it wrote with a character XML does not allow
+// is written again readable.
+func TestAnOwnFileOfAnEarlierVersionIsWrittenAgain(t *testing.T) {
+	old := unsummed(New(Of(knight)))
+	old = bytes.Replace(old, []byte("Fold direction"), []byte("Fold\vdirection"), 1)
+	now := knight
+	now.Description = &facts.Description{Text: "A knight at dawn.", By: facts.ByOwner}
+	got, err := MergeOwn(old, Of(now))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := New(Of(now)); !bytes.Equal(got, want) {
+		t.Errorf("written again:\n%s\nwant\n%s", got, want)
+	}
+}
+
+// A character XML does not allow, as a note pasted from an office program
+// may hold, is a space in the file, which every reader then takes.
+func TestACharacterXMLDoesNotAllowIsASpace(t *testing.T) {
+	f := knight
+	f.Note, f.Description = "Fold\vhere\x00", &facts.Description{Text: "A\fknight.", By: facts.ByOwner}
+	once := New(Of(f))
+	read := readBack(t, once)
+	if want := []string{"Fold here"}; !slices.Equal(read[NS+"note"], want) {
+		t.Errorf("the note: %q, want %q", read[NS+"note"], want)
+	}
+	if want := []string{"A knight."}; !slices.Equal(read[nsDC+"description"], want) {
+		t.Errorf("the description: %q, want %q", read[nsDC+"description"], want)
+	}
+	if twice, err := Merge(once, Of(f)); err != nil || !bytes.Equal(once, twice) {
+		t.Errorf("written again: %v\n%s", err, twice)
+	}
+}
+
 func TestWhatIsNotXMPIsRefused(t *testing.T) {
 	for _, data := range []string{"", "not xml", "<a><b></a>", "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"/>", strings.Repeat(" ", maxPacket+1)} {
 		if _, err := Merge([]byte(data), Of(knight)); !errors.Is(err, ErrNotXMP) {
@@ -207,6 +302,24 @@ func FuzzMerge(f *testing.F) {
 		again, err := Merge(out, Of(knight))
 		if err != nil {
 			t.Fatalf("the merged bytes do not read: %v\n%s", err, out)
+		}
+		if !bytes.Equal(out, again) {
+			t.Fatalf("merged again differs:\n%s\n%s", out, again)
+		}
+	})
+}
+
+// FuzzPacket: whatever the texts of a picture, its sidecar reads again and
+// merges to the same bytes.
+func FuzzPacket(f *testing.F) {
+	f.Add("rim light", "A knight.", "https://example.com/1", "a note")
+	f.Add("a\vb", "\x00", " \f", "]]>&<\r\n\ufffe\xff")
+	f.Fuzz(func(t *testing.T, tag, description, source, note string) {
+		p := Packet{Subjects: []string{tag}, Description: description, Source: source, Own: []Field{{"note", note}}}
+		out := New(p)
+		again, err := Merge(out, p)
+		if err != nil {
+			t.Fatalf("the sidecar does not read: %v\n%s", err, out)
 		}
 		if !bytes.Equal(out, again) {
 			t.Fatalf("merged again differs:\n%s\n%s", out, again)

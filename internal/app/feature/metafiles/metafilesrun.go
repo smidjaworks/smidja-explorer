@@ -67,7 +67,7 @@ type metaRun struct {
 	done    int
 	changes []c.PathChange
 	records []c.WrittenFile
-	held    map[string][]byte // what the files written again held before, by path
+	held    map[string]c.HeldFile // what the files written again held before, by path
 	// steps are the pictures of the sequences' steps, read with the rest.
 	steps map[c.FileID]metaPicture
 	// mergeTheirs merges into another program's XMP files: ticked, and
@@ -88,7 +88,7 @@ func (k *Metafiles) newMetaRun(ctx context.Context, t Targets, choices api.Metad
 	}
 	return &metaRun{
 		k: k, choices: choices, look: newMetaLook(k), content: content,
-		result: api.MetadataResult{Failures: []api.MetadataFailure{}}, steps: map[c.FileID]metaPicture{}, held: map[string][]byte{},
+		result: api.MetadataResult{Failures: []api.MetadataFailure{}}, steps: map[c.FileID]metaPicture{}, held: map[string]c.HeldFile{},
 		turn:        func(ctx context.Context) bool { return ctx.Err() == nil },
 		mergeTheirs: choices.XMP && choices.MergeXMP && k.DeleteAllowed(ctx),
 	}, nil
@@ -298,14 +298,14 @@ func (r *metaRun) rewrite(ctx context.Context, t metaTarget, data []byte, rec c.
 	case err != nil:
 		r.failed(t.path, metaReason(err), err)
 	default:
-		r.written(ctx, t, data, old)
+		r.written(ctx, t, data, &c.HeldFile{Data: old})
 		r.result.Again++
 	}
 }
 
 // written notes a file written: its record, by what it describes, and its
-// change for the step.
-func (r *metaRun) written(ctx context.Context, t metaTarget, data, before []byte) {
+// change for the step; before is what the file held, nil for a new one.
+func (r *metaRun) written(ctx context.Context, t metaTarget, data []byte, before *c.HeldFile) {
 	e, err := r.k.Files.Stat(ctx, t.path)
 	if err != nil {
 		logger.Warn("file written but cannot be read", "path", t.path, "err", err)
@@ -319,7 +319,7 @@ func (r *metaRun) written(ctx context.Context, t metaTarget, data, before []byte
 	change := c.PathChange{Kind: c.PathFile, After: t.path, Size: e.Size, Modified: e.Changed, At: now}
 	if before != nil {
 		change.Before = t.path
-		r.held[t.path] = before
+		r.held[t.path] = *before
 	}
 	r.changes = append(r.changes, change)
 }

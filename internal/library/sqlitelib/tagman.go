@@ -2,6 +2,7 @@ package sqlitelib
 
 import (
 	"context"
+	"slices"
 
 	"github.com/uptrace/bun"
 
@@ -33,8 +34,9 @@ func (l *Library) DeleteTag(ctx context.Context, step c.StepID, tag c.TagID) (er
 }
 
 // DeleteEmptyTags deletes every tag that no file carries, confirmed or
-// suggested, but for one that comes with the app.
-func (l *Library) DeleteEmptyTags(ctx context.Context, step c.StepID) (_ []c.TagID, err error) {
+// suggested, but for one that comes with the app; of only alone unless it is
+// nil.
+func (l *Library) DeleteEmptyTags(ctx context.Context, step c.StepID, only []c.TagID) (_ []c.TagID, err error) {
 	defer l.changes.Told(c.AreaTags, &err)
 	var ids []int64
 	err = l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
@@ -43,6 +45,10 @@ func (l *Library) DeleteEmptyTags(ctx context.Context, step c.StepID) (_ []c.Tag
 		if err := tx.NewSelect().Model((*tagRow)(nil)).Column("t.id").
 			Where("t.id NOT IN (?)", used).Where("t.builtin = ''").Order("t.id").Scan(ctx, &ids); err != nil {
 			return err
+		}
+		if only != nil {
+			may := conv.Set(only)
+			ids = slices.DeleteFunc(ids, func(id int64) bool { return !may[c.TagID(id)] })
 		}
 		if len(ids) == 0 {
 			return nil

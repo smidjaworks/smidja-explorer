@@ -48,6 +48,7 @@ const RAN: ExtensionRan = {
   done: 1,
   calls: 1,
   files: 0,
+  failed: 0,
   failure: "",
   code: "",
   message: "",

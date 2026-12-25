@@ -112,7 +112,8 @@ export default defineConfig({
     // run on a loaded machine that alone can pass the default 5 seconds.
     testTimeout: 20_000,
     // Every mock forgets its calls before each test, so a mock shared at the top of a file
-    // counts only this test's calls; spies made with vi.spyOn are put back after each.
+    // counts only this test's calls; spies made with vi.spyOn are put back after each. An answer given
+    // to a mock stays: the fake API's reset (src/test/fakeApi.ts) puts its own back.
     clearMocks: true,
     restoreMocks: true,
     // style.css and the design system's components.css are read as text by tests (pagedrag.test.ts,

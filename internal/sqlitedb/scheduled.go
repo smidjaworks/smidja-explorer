@@ -41,7 +41,7 @@ func BackUpScheduled(ctx context.Context, db *bun.DB, path string, keep int) (st
 	if err := dbcopy.ChangePlaces(dir, func(p *dbcopy.Places) { p.Wrote = append(p.Wrote, name) }); err != nil {
 		return "", fmt.Errorf("record the copy: %w", err)
 	}
-	if err := writeCopy(ctx, db, name); err != nil {
+	if err := writeCopy(ctx, db, name, nil); err != nil {
 		return "", fmt.Errorf("copy the file: %w", err)
 	}
 	if err := pruneWritten(path, places.Folder, max(keep, 1)); err != nil {

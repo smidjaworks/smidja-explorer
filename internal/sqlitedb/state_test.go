@@ -36,7 +36,7 @@ func TestPutCopyBackSetsTheFailedFileAsideAndKeepsTheCopy(t *testing.T) {
 	write(t, older, "older")
 	write(t, newest, "before")
 
-	aside, err := sqlitedb.PutCopyBack(path)
+	aside, err := sqlitedb.PutCopyBack(path, newest)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func TestPutCopyBackChangesNothingWithoutACopy(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "library.db")
 	write(t, path, "half updated")
-	if _, err := sqlitedb.PutCopyBack(path); err == nil {
+	if _, err := sqlitedb.PutCopyBack(path, sqlitedb.BackupName(path, time.Now())); err == nil {
 		t.Fatal("no error without a copy")
 	}
 	if got := read(t, path); got != "half updated" {
@@ -96,11 +96,12 @@ func TestStateMakesNoTableOfMigrations(t *testing.T) {
 func TestTwoFailedUpdatesInARowKeepBothFailedFiles(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "library.db")
-	write(t, sqlitedb.BackupName(path, time.Date(2026, 11, 26, 7, 12, 0, 0, time.UTC)), "before")
+	backup := sqlitedb.BackupName(path, time.Date(2026, 11, 26, 7, 12, 0, 0, time.UTC))
+	write(t, backup, "before")
 	var asides []string
 	for _, half := range []string{"first try", "second try"} {
 		write(t, path, half)
-		aside, err := sqlitedb.PutCopyBack(path)
+		aside, err := sqlitedb.PutCopyBack(path, backup)
 		if err != nil {
 			t.Fatal(err)
 		}

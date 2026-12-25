@@ -438,31 +438,116 @@ const binFolder = 10
 // the time of a deletion to the second.
 const deletedSlack = 2 * time.Second
 
-// Restore finds the file in the bin by its original folder and name, the
-// newest deleted at after or later, and has the shell restore it with the
-// item's "undelete" verb, as Explorer's Restore does. The shell would ask
-// before replacing a file at the old path, so a taken name is refused
-// first.
-func (disk) Restore(_ context.Context, path string, after time.Time) error {
-	abs, err := filepath.Abs(plainPath(path))
+// Restore is RestoreAll of one file.
+func (d disk) Restore(ctx context.Context, path string, after time.Time) error {
+	return d.RestoreAll(ctx, []contracts.Binned{{Path: path, After: after}})[0]
+}
+
+// RestoreAll finds each file in the bin by its original folder and name, the
+// newest deleted at after or later, reading the bin once, and has the shell
+// restore it with the item's "undelete" verb, as Explorer's Restore does.
+// The shell would ask before replacing a file at the old path, so a taken
+// name is refused first.
+func (disk) RestoreAll(_ context.Context, items []contracts.Binned) []error {
+	errs := make([]error, len(items))
+	wants := map[string]*wanted{}
+	for i, it := range items {
+		w, err := wantedOf(it)
+		if err == nil && wants[w.key] != nil {
+			err = fmt.Errorf("restore %s: %w", w.path, contracts.ErrNameTaken) // named twice
+		}
+		if err != nil {
+			errs[i] = err
+			continue
+		}
+		w.at = i
+		wants[w.key] = w
+	}
+	if len(wants) == 0 {
+		return errs
+	}
+	err := onShellThread(func() error { return undelete(wants) })
+	for _, w := range wants {
+		errs[w.at] = w.result(err)
+	}
+	return errs
+}
+
+// wanted is a file to take out of the bin.
+type wanted struct {
+	at    int    // its place among the items asked for
+	path  string // where it goes back to, as the caller names it
+	key   string // where the bin says it was, by contracts.PathKey
+	after time.Time
+	// item is the newest item of the bin for it, deleted at deleted; nil
+	// for none.
+	item    *ole.IDispatch
+	deleted time.Time
+	err     error // why the shell did not put it back
+}
+
+// wantedOf is what to look for in the bin; a name taken at the path is
+// ErrNameTaken.
+func wantedOf(it contracts.Binned) (*wanted, error) {
+	abs, err := filepath.Abs(plainPath(it.Path))
+	if err != nil {
+		return nil, err
+	}
+	if _, err := os.Lstat(abs); err == nil {
+		return nil, fmt.Errorf("restore %s: %w", abs, contracts.ErrNameTaken)
+	}
+	return &wanted{path: abs, key: contracts.PathKey(realPlace(abs)), after: it.After.Add(-deletedSlack)}, nil
+}
+
+// realPlace is where a file that is gone from path really was, as Trash
+// told the shell (canRecycle): the nearest folder above it that is there,
+// every junction, link and mounted folder followed, and the rest of the path
+// below it. It is path itself when no folder says.
+func realPlace(path string) string {
+	rest := filepath.Base(path)
+	for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
+		if final, err := finalPath(dir); err == nil {
+			if plain, err := localFinal(final); err == nil {
+				return filepath.Join(plain, rest)
+			}
+			return path
+		}
+		if filepath.Dir(dir) == dir {
+			return path
+		}
+		rest = filepath.Join(filepath.Base(dir), rest)
+	}
+}
+
+// result is what became of the file, once the shell's work ended with err.
+func (w *wanted) result(err error) error {
+	if err == nil {
+		err = w.err
+	}
 	if err != nil {
 		return err
 	}
-	if _, err := os.Lstat(abs); err == nil {
-		return fmt.Errorf("restore %s: %w", abs, contracts.ErrNameTaken)
-	}
-	if err := onShellThread(func() error { return undelete(abs, after.Add(-deletedSlack)) }); err != nil {
-		return err
-	}
-	if _, err := os.Lstat(abs); err != nil {
-		return fmt.Errorf("restore %s: %w", abs, contracts.ErrNotRestored)
+	if _, err := os.Lstat(w.path); err != nil {
+		return fmt.Errorf("restore %s: %w", w.path, contracts.ErrNotRestored)
 	}
 	return nil
 }
 
-// undelete restores the newest item of the bin that was at path and was
-// deleted after the time given.
-func undelete(path string, after time.Time) error {
+// putBack has the shell restore the item found.
+func (w *wanted) putBack() error {
+	if w.item == nil {
+		return fmt.Errorf("restore %s: %w", w.path, contracts.ErrNotInBin)
+	}
+	if _, err := oleutil.CallMethod(w.item, "InvokeVerb", "undelete"); err != nil {
+		return fmt.Errorf("restore %s: %w: %w", w.path, contracts.ErrNotRestored, err)
+	}
+	return nil
+}
+
+// undelete restores, for each file wanted, the newest item of the bin that
+// was at its path and was deleted after its time. What kept one in the bin
+// is its err; an error is one that stopped them all.
+func undelete(wants map[string]*wanted) error {
 	unknown, err := oleutil.CreateObject("Shell.Application")
 	if err != nil {
 		return fmt.Errorf("restore: the shell: %w", err)
@@ -478,13 +563,16 @@ func undelete(path string, after time.Time) error {
 		return err
 	}
 	defer items.Release()
-	item, err := newestFrom(items, path, after)
-	if err != nil {
+	defer func() {
+		for _, w := range wants {
+			w.take(nil, time.Time{})
+		}
+	}()
+	if err := findNewest(items, wants); err != nil {
 		return err
 	}
-	defer item.Release()
-	if _, err := oleutil.CallMethod(item, "InvokeVerb", "undelete"); err != nil {
-		return fmt.Errorf("restore %s: %w: %w", path, contracts.ErrNotRestored, err)
+	for _, w := range wants {
+		w.err = w.putBack()
 	}
 	return nil
 }
@@ -507,55 +595,60 @@ func shellBinItems(shell *ole.IDispatch) (*ole.IDispatch, error) {
 	return items.ToIDispatch(), nil
 }
 
-// newestFrom is the newest item deleted from path after the time given.
-func newestFrom(items *ole.IDispatch, path string, after time.Time) (*ole.IDispatch, error) {
+// findNewest goes through the bin once and gives each file wanted the
+// newest item deleted from its path after its time.
+func findNewest(items *ole.IDispatch, wants map[string]*wanted) error {
 	count, err := oleutil.GetProperty(items, "Count")
 	if err != nil {
-		return nil, fmt.Errorf("restore: the recycle bin's items: %w", err)
+		return fmt.Errorf("restore: the recycle bin's items: %w", err)
 	}
-	var best *ole.IDispatch
-	var bestAt time.Time
 	for i := range int(count.Val) {
-		item, at, ok := itemFrom(items, i, path)
-		if !ok || at.Before(after) || (best != nil && !at.After(bestAt)) {
-			if item != nil {
-				item.Release()
-			}
+		v, err := oleutil.CallMethod(items, "Item", i)
+		if err != nil {
 			continue
 		}
-		if best != nil {
-			best.Release()
+		item := v.ToIDispatch()
+		if item == nil {
+			continue
 		}
-		best, bestAt = item, at
+		w := wants[originOf(item)]
+		if w == nil {
+			item.Release()
+			continue
+		}
+		at, ok := deletedAt(item)
+		if !ok || at.Before(w.after) || (w.item != nil && !at.After(w.deleted)) {
+			item.Release()
+			continue
+		}
+		w.take(item, at)
 	}
-	if best == nil {
-		return nil, fmt.Errorf("restore %s: %w", path, contracts.ErrNotInBin)
-	}
-	return best, nil
+	return nil
 }
 
-// itemFrom reads item i of the bin: ok when it was at path, with when it
-// was deleted. The bin's dates are in UTC.
-func itemFrom(items *ole.IDispatch, i int, path string) (*ole.IDispatch, time.Time, bool) {
-	v, err := oleutil.CallMethod(items, "Item", i)
-	if err != nil {
-		return nil, time.Time{}, false
+// take makes item the one found, letting go of the one before; nil lets go
+// of it alone.
+func (w *wanted) take(item *ole.IDispatch, at time.Time) {
+	if w.item != nil {
+		w.item.Release()
 	}
-	item := v.ToIDispatch()
-	if item == nil {
-		return nil, time.Time{}, false
-	}
-	from := property(item, "System.Recycle.DeletedFrom")
-	name := property(item, "System.FileName")
-	if !strings.EqualFold(filepath.Join(from, name), path) {
-		return item, time.Time{}, false
-	}
+	w.item, w.deleted = item, at
+}
+
+// originOf is where an item of the bin was, by contracts.PathKey.
+func originOf(item *ole.IDispatch) string {
+	return contracts.PathKey(filepath.Join(property(item, "System.Recycle.DeletedFrom"), property(item, "System.FileName")))
+}
+
+// deletedAt is when an item of the bin was deleted. The bin's dates are in
+// UTC.
+func deletedAt(item *ole.IDispatch) (time.Time, bool) {
 	when, err := oleutil.CallMethod(item, "ExtendedProperty", "System.Recycle.DateDeleted")
 	if err != nil {
-		return item, time.Time{}, false
+		return time.Time{}, false
 	}
 	at, ok := when.Value().(time.Time)
-	return item, at, ok
+	return at, ok
 }
 
 // property is a text property of a shell item; empty when it has none.

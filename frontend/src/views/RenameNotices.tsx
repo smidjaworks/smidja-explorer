@@ -31,13 +31,20 @@ export function EndingDialog(): JSX.Element | null {
   );
 }
 
-/** The rename the disk refused, with Try again, until the next rename. */
+/**
+ * The rename the disk refused, with Try again, until the next rename. One the
+ * disk made and the library could not record has nothing to try again.
+ */
 export function RenameBanner(): JSX.Element | null {
   const refused = rn.refused.value;
   if (!refused) return null;
+  const again =
+    refused.error.reason === "rename_unrecorded"
+      ? {}
+      : { action: t("rename.tryAgain"), onAction: () => void rn.tryAgain() };
   return (
     <div class="rename-banner">
-      <Banner tone="danger" action={t("rename.tryAgain")} onAction={() => void rn.tryAgain()}>
+      <Banner tone="danger" {...again}>
         {errorText(refused.error)}
       </Banner>
     </div>

@@ -124,6 +124,9 @@ const drawEntry = (entry: FileLogEntry): TableRow => ({
   ...toneOf(entry),
 });
 
+/** An entry's key. */
+const seqOf = (entry: FileLogEntry): number => entry.seq;
+
 /** The table of entries, a screen of rows at a time: a click or the keys choose one. */
 function EntryTable({ entries }: EntryTableProps): JSX.Element {
   return (
@@ -133,6 +136,7 @@ function EntryTable({ entries }: EntryTableProps): JSX.Element {
       columns={columns()}
       rows={entries}
       draw={drawEntry}
+      rowKey={seqOf}
       chosen={fv.chosen.value}
       onChoose={(entry) => (fv.chosen.value = entry.seq)}
     />

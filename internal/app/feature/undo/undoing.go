@@ -22,6 +22,10 @@ type Undoing struct {
 	// RenameAt renames the file or folder of a path's row, which must be at
 	// from, as the browse renames it; the assembly sets it.
 	RenameAt func(ctx context.Context, p c.PathChange, from, name string) error
+	// CarryAt has the folder at to take what the one at from has, whose
+	// files go there one by one; made says it was made for them. The
+	// assembly sets it (the browse's CarryBack).
+	CarryAt func(ctx context.Context, from, to string, made bool)
 	// fileLog is the file log's row in the settings (UseFileLog); nil in
 	// tests that do not need it.
 	fileLog *fileLog

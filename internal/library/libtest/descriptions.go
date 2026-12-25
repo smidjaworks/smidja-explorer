@@ -18,6 +18,7 @@ var descriptionTests = map[string]func(*testing.T, Store){
 	"DescriptionsAreCountedByState":        testDescriptionsAreCountedByState,
 	"DescriptionsAreFilteredAndPaged":      testDescriptionsAreFilteredAndPaged,
 	"DescriptionsAreSearchedByTheirWords":  testDescriptionsAreSearchedByTheirWords,
+	"DescriptionsAreOrderedByTheNamesKey":  testDescriptionsAreOrderedByTheNamesKey,
 	"AnOwnDescriptionIsSearchedInPlace":    testAnOwnDescriptionIsSearchedInPlace,
 	"CancelJobsDropsOnlyThePendingOnes":    testCancelJobsDropsOnlyThePendingOnes,
 	"CancelJobsBelowKeepsWhatWasAsked":     testCancelJobsBelowKeepsWhatWasAsked,
@@ -151,6 +152,19 @@ func testDescriptionsAreSearchedByTheirWords(t *testing.T, l Store) {
 	testkit.Same(t, "best match", listed(t, l, best), []c.FileID{f[0]})
 	byName := c.DescriptionScan{State: c.DescribedNow, Model: capNow, Order: c.OrderName}
 	testkit.Same(t, "by name", listed(t, l, byName), []c.FileID{f[0], f[2]})
+}
+
+// By name is the order the grid has: by the name's key, which folds letters
+// beyond ASCII where the system's names ignore case.
+func testDescriptionsAreOrderedByTheNamesKey(t *testing.T, l Store) {
+	names := []string{"šaty.png", "Špice.png", "SATY.png", "Šaty 2.png", "zebra.png"}
+	for i, n := range names {
+		file := scanOne(t, l, "/lib", n, int64(10+i), "")
+		testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{captionRow(file, capNow, "a dress", t0)}))
+	}
+	markLibrary(t, l, "/lib")
+	got := listed(t, l, c.DescriptionScan{State: c.DescribedNow, Model: capNow, Order: c.OrderName})
+	testkit.Same(t, "as the grid by name", got, query(t, l, c.Query{WholeLibrary: true, Order: []c.SortBy{{Key: c.SortName, Ascending: true}}}))
 }
 
 func testAnOwnDescriptionIsSearchedInPlace(t *testing.T, l Store) {

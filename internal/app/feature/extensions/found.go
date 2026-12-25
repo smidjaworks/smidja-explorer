@@ -15,7 +15,8 @@ import (
 // extensions.md §11): Ask again runs source.find for one file through
 // Find source online's path (findOne: the grant, the never-send rules,
 // the folders, Sent), and Forget what was found drops the extension's
-// results and evidence of the file. Either has the file's sources read
+// results and evidence of the file, and keeps that it was asked, so the
+// background line does not find the same again. Either has the file's sources read
 // again, so the claim changes or leaves Source. Neither is a step of
 // undo: what an extension found never was (Remove what it found has
 // none either).
@@ -52,13 +53,23 @@ func (x *Extensions) AskAgain(ctx context.Context, id string, file c.FileID) (in
 
 // ForgetFound drops what the extension id found for the file: its
 // results at every hook and its evidence, of every version; the file's
-// sources are then read again.
+// sources are then read again. One source.find answered keeps an answer
+// without a claim, so only Ask again and Find source online ask about it.
 func (x *Extensions) ForgetFound(ctx context.Context, id string, file c.FileID) error {
+	results, err := x.store.ExtensionResultsFor(ctx, []c.FileID{file})
+	if err != nil {
+		return storeError(err)
+	}
 	if _, err := x.store.DropExtensionResults(ctx, id, file); err != nil {
 		return storeError(err)
 	}
 	if err := x.dropEvidence(ctx, id, []c.FileID{file}); err != nil {
 		return storeError(err)
+	}
+	if version, ok := foundVersion(results[file], id); ok {
+		if err := x.keepNothingFound(ctx, id, version, file); err != nil {
+			return storeError(err)
+		}
 	}
 	if x.Reread != nil {
 		x.Reread(ctx, []c.FileID{file})

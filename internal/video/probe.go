@@ -3,6 +3,7 @@ package video
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"math"
 	"strconv"
 	"strings"
@@ -68,6 +69,9 @@ func (t *Tool) Probe(ctx context.Context, path string) (Info, error) {
 	out, err := t.run(ctx, t.FFprobe, args)
 	if ctx.Err() != nil {
 		return Info{}, ctx.Err()
+	}
+	if errors.Is(err, errNotStarted) {
+		return Info{}, err
 	}
 	info, readErr := infoOf(out)
 	if readErr != nil && err != nil && len(out) == 0 {

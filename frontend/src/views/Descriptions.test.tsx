@@ -54,8 +54,14 @@ const KNIGHT = "A knight in red armour on a hill, a torn banner behind him.";
 const SHIP = "A ship's mast with a torn banner in a storm.";
 
 /** The tab open over three described pictures, a description model in use unless `noModel`. */
-async function opened(setUp?: (fake: Awaited<ReturnType<typeof startedApp>>["fake"]) => void, noModel = false) {
-  const app = await startedApp(async () => {
+async function opened(
+  setUp?: (
+    fake: Awaited<ReturnType<typeof startedApp>>["fake"],
+    api: Awaited<ReturnType<typeof startedApp>>["api"],
+  ) => void,
+  noModel = false,
+) {
+  const app = await startedApp(async (api) => {
     const fake = (await import("../test/fakeApi")).controlsOf(await import("../api"));
     fake.libraryFolder(4);
     if (!noModel) {
@@ -71,7 +77,7 @@ async function opened(setUp?: (fake: Awaited<ReturnType<typeof startedApp>>["fak
     d.counts = { ...d.counts, images: 10, described: 3, none: 7, models: [{ model: "qwen", count: 3, current: true }] };
     d.descriptions.set(1, describedAs(KNIGHT));
     d.descriptions.set(2, describedAs(SHIP));
-    setUp?.(fake);
+    setUp?.(fake, vi.mocked(api));
   });
   await (await import("../models")).load();
   const tabs = await import("../tabs");
@@ -228,6 +234,28 @@ describe("Reading", () => {
     const card = await screen.findByRole("option", { name: "img2.png" });
     expect(card.getAttribute("aria-selected")).toBe("true");
     expect(dv.cursor.value).toBe(1);
+  });
+
+  it("gives the list back without the focus in the search, though Ctrl F was pressed before", async () => {
+    await opened();
+    await screen.findByRole("option", { name: "img1.png" });
+    press("f", { ctrlKey: true });
+    const search = (): HTMLElement => screen.getByRole("textbox", { name: "Search the descriptions" });
+    await vi.waitFor(() => expect(document.activeElement).toBe(search()));
+    press("Enter");
+    await screen.findByRole("region", { name: "Reading a description" });
+    press("Escape");
+    await screen.findByRole("option", { name: "img1.png" });
+    await act(() => new Promise((done) => setTimeout(done, 0))); // the effects of the list drawn again
+    expect(document.activeElement).not.toBe(search());
+  });
+
+  it("gives the list back with the focus in the search with Ctrl F", async () => {
+    await reading();
+    press("f", { ctrlKey: true });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Search the descriptions" })),
+    );
   });
 
   it("goes back to the view it was opened from, by its button or the mouse's", async () => {
@@ -421,9 +449,10 @@ describe("the groups at the left (board 241)", () => {
   });
 
   it("says the groups could not be loaded, and Try again reads them", async () => {
-    const api = await import("../api");
-    vi.mocked(api.descriptionGroups).mockRejectedValueOnce(new Error("the disk is full"));
-    await opened(banners);
+    await opened((fake, api) => {
+      banners(fake);
+      api.descriptionGroups.mockRejectedValueOnce(new Error("the disk is full"));
+    });
     const said = await screen.findByText(/The groups of descriptions could not be loaded/);
     const banner = said.closest<HTMLElement>(".ap-banner") ?? document.body;
     fireEvent.click(within(banner).getByRole("button", { name: "Try again" }));

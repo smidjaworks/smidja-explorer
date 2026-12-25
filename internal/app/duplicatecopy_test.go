@@ -34,14 +34,14 @@ func TestKeepOneCopyStaysInItsGroupUntilAllAreKept(t *testing.T) {
 	d := newDupLib(t)
 	must(t, d.lib.KeepCopy(int64(d.id["copy.png"])))
 	cp, ok := copyIn(t, d, "copy.png")
-	if !ok || !cp.Kept || len(cp.Pairs) != 0 {
+	if !ok || !cp.Kept || cp.AllPairs || len(cp.Pairs) != 0 {
 		t.Fatalf("kept: %+v, %v", cp, ok)
 	}
-	if keep, _ := copyIn(t, d, "keep.png"); keep.Kept || slices.Contains(keep.Pairs, int64(d.id["copy.png"])) {
+	if keep, _ := copyIn(t, d, "keep.png"); keep.Kept || keep.AllPairs || len(keep.Pairs) != 2 || slices.Contains(keep.Pairs, int64(d.id["copy.png"])) {
 		t.Errorf("the others are open, without the kept copy as a pair: %+v", keep)
 	}
 	must(t, d.lib.UnkeepCopy(int64(d.id["copy.png"])))
-	if cp, _ := copyIn(t, d, "copy.png"); cp.Kept || len(cp.Pairs) != 3 {
+	if cp, _ := copyIn(t, d, "copy.png"); cp.Kept || !cp.AllPairs {
 		t.Errorf("taken back: %+v", cp)
 	}
 	for _, name := range []string{"copy.png", "refused.png", "changed.png"} {
@@ -61,7 +61,7 @@ func TestNotADuplicateTakesACopyOutForGood(t *testing.T) {
 	if _, ok := copyIn(t, d, "chain-c.jpg"); ok {
 		t.Error("the copy is still offered")
 	}
-	if b, _ := copyIn(t, d, "chain-b.jpg"); !slices.Equal(b.Pairs, d.ids("chain-a.jpg")) {
+	if b, _ := copyIn(t, d, "chain-b.jpg"); !b.AllPairs {
 		t.Errorf("the rest of the chain: %+v", b)
 	}
 	if err := d.lib.NotADuplicate(int64(d.id["copy.png"])); reason(err) != api.ReasonExactCopy {
@@ -176,7 +176,7 @@ func TestNotDuplicatesOnSeveralCopies(t *testing.T) {
 		t.Error("the group is still offered")
 	}
 	mustTurn(t, newUndo(d.core).Undo, api.StepUndone)
-	if b, _ := copyIn(t, d, "chain-b.jpg"); len(b.Pairs) != 2 {
+	if b, _ := copyIn(t, d, "chain-b.jpg"); !b.AllPairs {
 		t.Errorf("after one undo: %+v", b)
 	}
 }

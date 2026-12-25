@@ -20,7 +20,7 @@ import (
 // The groups of the faces no one is named for (ADR 0070 §3, §5): the job
 // that keeps them. It holds each free face's nearest in memory
 // (facegroups.State), built from the stored lists at its first run and
-// kept exact as faces come and go: a minute after the recogniser last
+// kept exact as faces come, go and are read again: a minute after the recogniser last
 // read faces, new faces take their place and faces named, waiting or gone
 // leave. The groups are then made from the lists and replaced in the
 // store in one write.
@@ -269,7 +269,7 @@ func (g *FaceGroups) Regroup(ctx context.Context) error {
 
 // follow brings the state to the free faces of the census: from the
 // stored lists at the first run or for another recogniser, else by the
-// faces that came and went; what changed is written back.
+// faces that came, went and were read again; what changed is written back.
 func (g *FaceGroups) follow(ctx context.Context, cen *faceCensus) error {
 	free := cen.free()
 	if g.state == nil || g.model != cen.m.Recogniser {
@@ -279,8 +279,16 @@ func (g *FaceGroups) follow(ctx context.Context, cen *faceCensus) error {
 		}
 		g.state, g.model = st, cen.m.Recogniser
 	} else {
-		g.state.Remove(slices.DeleteFunc(g.state.Faces(), func(f c.FaceRef) bool { _, keep := free[f]; return keep })...)
 		var buf []float32
+		// The faces gone, and those read again since, whose number names
+		// another vector now: taken away in one go, and put again below.
+		g.state.Remove(slices.DeleteFunc(g.state.Faces(), func(f c.FaceRef) bool {
+			vec, keep := free[f]
+			if keep {
+				buf = widen(buf, vec)
+			}
+			return keep && g.state.Same(f, buf)
+		})...)
 		for _, ref := range slices.SortedFunc(maps.Keys(free), c.FaceRef.Compare) {
 			if !g.state.Has(ref) {
 				buf = widen(buf, free[ref])
@@ -380,8 +388,46 @@ func (g *FaceGroups) View(ctx context.Context, m FaceModels) (*facesMade, error)
 	return &facesMade{census: cen, groups: shown, hidden: hidden}, nil
 }
 
-// faceGroupsTurned makes the groups again after an undo or a redo changed
-// the owner's answers for faces, in the background.
+// peopleChanged has the groups made again, in the background, when a change
+// of the tags took a person from those the view lists, or brought one: a
+// tag deleted, merged or given another kind, or such a step undone.
+func (k *Core) peopleChanged(ctx context.Context) {
+	if k.FaceGroups == nil {
+		return
+	}
+	vocab, err := k.Vocabulary(ctx)
+	if err != nil {
+		logError("faces: the persons after a change of the tags", err)
+		return
+	}
+	if k.FaceGroups.listsOthers(vocab) {
+		k.faceGroupsTurned()
+	}
+}
+
+// listsOthers says whether the persons of the census held are not those of
+// the vocabulary: every person recognised by face, and of those with the
+// switch off none that is gone or no person any more.
+func (g *FaceGroups) listsOthers(vocab map[c.TagID]c.Tag) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.made == nil {
+		return false
+	}
+	on := []c.TagID{}
+	for id, t := range vocab {
+		if byFace(t) {
+			on = append(on, id)
+		}
+	}
+	slices.Sort(on)
+	return !slices.Equal(on, slices.Sorted(slices.Values(g.made.census.tags))) ||
+		slices.ContainsFunc(g.made.census.off, func(id c.TagID) bool { return vocab[id].Type != c.TagPerson })
+}
+
+// faceGroupsTurned makes the groups again in the background: after an undo
+// or a redo changed the owner's answers for faces, a change of the persons,
+// or answers written only in part.
 func (k *Core) faceGroupsTurned() {
 	if k.FaceGroups == nil {
 		return

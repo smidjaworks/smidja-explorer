@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/library/sqlitelib"
 	"reflib/internal/sqlitedb"
+	"reflib/internal/sqlitedb/dbtest"
 	"reflib/internal/testkit"
 )
 
@@ -50,10 +52,14 @@ func TestAFailedUpdatePutsTheCopyBackAndSaysWhy(t *testing.T) {
 	if err := os.WriteFile(lib, []byte("before"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(sqlitedb.BackupName(lib, time.Now()), []byte("before"), 0o644); err != nil {
+	earlier := sqlitedb.BackupName(lib, time.Now().Add(-time.Hour))
+	if err := os.WriteFile(earlier, []byte("weeks old"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	broken := func(context.Context) error {
+		if err := os.WriteFile(sqlitedb.BackupName(lib, time.Now()), []byte("before"), 0o644); err != nil {
+			return err
+		}
 		if err := os.WriteFile(lib, []byte("half"), 0o644); err != nil {
 			return err
 		}
@@ -78,6 +84,79 @@ func TestAFailedUpdatePutsTheCopyBackAndSaysWhy(t *testing.T) {
 	}
 }
 
+// An update that fails before it has made its copy (a full disk, a lock) has
+// changed nothing: the library stays, and the copy of an earlier update
+// never takes its place.
+func TestAFailedUpdateWithoutItsOwnCopyLeavesTheLibrary(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	lib := filepath.Join(dir, "library.db")
+	dbtest.Must(t, os.WriteFile(lib, []byte("current"), 0o644))
+	dbtest.Must(t, os.WriteFile(sqlitedb.BackupName(lib, time.Now().Add(-time.Hour)), []byte("weeks old"), 0o644))
+	full := func(context.Context) error { return errors.New("database or disk is full") }
+	s := NewUpdatingService(dir, []DatabaseUpdate{{Path: lib, Run: full, HasCopy: true}}, func() { t.Error("started again") }, func() {})
+	s.BeginUpdate()
+	p := waitFor(t, s, func(p api.UpdateProgress) bool { return p.Failed })
+	if p.Reason != api.UpdateUnchanged || p.Detail != "database or disk is full" {
+		t.Errorf("progress %+v", p)
+	}
+	if b, _ := os.ReadFile(lib); string(b) != "current" {
+		t.Errorf("library.db holds %q", b)
+	}
+	if got := filesIn(t, dir); len(got) != 2 {
+		t.Errorf("the folder holds %v", got)
+	}
+}
+
+// A library whose update fails after its copy was made opens again at the
+// next start, with what it held.
+func TestALibraryOpensAgainAfterAFailedUpdate(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	lib := libraryIn(t, dir, "0.0.9")
+	change := func(ctx context.Context) error {
+		db, err := sqlitedb.Connect(lib)
+		if err != nil {
+			return err
+		}
+		defer db.Close()
+		_, err = sqlitelib.Schema.Rollback(ctx, db, lib) // a change of the schema, copied first
+		return err
+	}
+	verify := func(context.Context) error { return errors.New("a row points at no row") }
+	s := NewUpdatingService(dir, []DatabaseUpdate{{Path: lib, Run: change, HasCopy: true, Verify: verify}}, func() {}, func() {})
+	s.BeginUpdate()
+	p := waitFor(t, s, func(p api.UpdateProgress) bool { return p.Failed })
+	if p.Reason != api.UpdateCopyBack {
+		t.Fatalf("progress %+v", p)
+	}
+	l, err := sqlitelib.Open(tctx, lib)
+	dbtest.Must(t, err)
+	defer l.Close()
+	if v, err := LastVersion(tctx, l); err != nil || v != "0.0.9" {
+		t.Errorf("the copy put back holds the version %q, %v", v, err)
+	}
+}
+
+// The window stays open while a database is updated, and may close before
+// and after.
+func TestTheWindowStaysWhileADatabaseIsUpdated(t *testing.T) {
+	t.Parallel()
+	running, goOn := make(chan struct{}), make(chan struct{})
+	run := func(context.Context) error { close(running); <-goOn; return errors.New("disk I/O error") }
+	s := NewUpdatingService(t.TempDir(), []DatabaseUpdate{{Path: "thumbs.db", Run: run}}, func() {}, func() {})
+	if KeepsWindow(s) {
+		t.Error("the window is held before the update")
+	}
+	s.BeginUpdate()
+	<-running
+	if !KeepsWindow(s) {
+		t.Error("the window can be closed during the update")
+	}
+	close(goOn)
+	testkit.WaitFor(t, testkit.Patience, "the window to be let go", func() (bool, bool) { return true, !KeepsWindow(s) })
+}
+
 // A failed update says, by its code, what became of the file: with no
 // copy saved first, it is as the update left it.
 func TestAFailedUpdateWithoutACopySaysSo(t *testing.T) {
@@ -95,7 +174,7 @@ func TestAFailedUpdateWithoutACopySaysSo(t *testing.T) {
 func TestADatabaseFromANewerAppIsNamedWithThisVersion(t *testing.T) {
 	t.Parallel()
 	quit := false
-	s := NewNewerService(DataFolder{}, `D:\Ref\library.db`, "library.db", "0.1.0", nil, func() {}, func() { quit = true })
+	s := NewNewerService(DataFolder{}, `D:\Ref\library.db`, "library.db", "0.1.0", newLibraryAt, nil, func() {}, func() { quit = true })
 	if p := s.Problem(); p.Kind != api.StartupNewer || p.Path != `D:\Ref\library.db` || p.Version != "0.1.0" {
 		t.Errorf("problem %+v", p)
 	}

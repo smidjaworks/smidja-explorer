@@ -6,7 +6,7 @@ lead: Modely, které hledají podobné obrázky, navrhují štítky, popisují o
 version: 0.1.0
 minutes: 5
 screens: [boards 45, 46, 84, 99]
-translatedFrom: b831aa08dd7c4700591339de18c6cbfed3d8413c71899027c999be75e019b8a2
+translatedFrom: 7e3fc4408b3fd5ae5f904e72ee66c658c215c495a30adafa714ed37937a782ef
 ---
 
 # Modely a balíček GPU
@@ -58,7 +58,7 @@ Modely jsou uložené vedle aplikace, dokud nezvolíte jinou složku. Mohou zabr
 2. Vyberte novou složku.
 3. Stiskněte **Přesunout**, pokud je na stejné jednotce, nebo **Zkopírovat a přesunout**, pokud je na jiné.
 
-Během přesunu můžete dál procházet, ale práce modelů počká, dokud nebude hotovo. Každý soubor se na novém místě ověří dřív, než ho aplikace použije.
+Během přesunu můžete dál procházet, ale práce modelů počká, dokud nebude hotovo. Každý soubor se na novém místě ověří dřív, než ho aplikace použije. Když se kopírování na jinou jednotku přeruší, vyberte stejnou složku znovu a bude pokračovat tam, kde skončilo.
 
 ## Použijte vlastní modelový server
 

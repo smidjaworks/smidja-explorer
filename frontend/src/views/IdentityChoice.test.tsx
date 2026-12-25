@@ -117,4 +117,29 @@ describe("a file that came back", () => {
     await vi.waitFor(() => expect(screen.queryByRole("region", { name: "Which missing file is this?" })).toBeNull());
     expect(screen.queryByRole("button", { name: "Choose" })).toBeNull();
   });
+
+  it("takes one answer at a time, off while it is stored", async () => {
+    const { api } = await shown();
+    let stored: () => void = () => undefined;
+    api.resolveIdentityChoice.mockImplementationOnce(() => new Promise((done) => (stored = done)));
+    fireEvent.click(await screen.findByRole("button", { name: "Choose" }));
+    const none = await screen.findByRole("button", { name: "None of these: keep it as a new file" });
+    fireEvent.click(none);
+    fireEvent.click(none);
+    await vi.waitFor(() => expect(none).toHaveProperty("disabled", true));
+    expect(screen.getByRole("button", { name: "It is the selected one" })).toHaveProperty("disabled", true);
+    expect(api.resolveIdentityChoice).toHaveBeenCalledTimes(1);
+    stored();
+    await vi.waitFor(() => expect(none).toHaveProperty("disabled", false));
+  });
+
+  it("takes no answer from the second click of a double click", async () => {
+    const { api } = await shown();
+    fireEvent.click(await screen.findByRole("button", { name: "Choose" }));
+    const none = await screen.findByRole("button", { name: "None of these: keep it as a new file" });
+    fireEvent.click(none, { detail: 2 });
+    expect(api.resolveIdentityChoice).not.toHaveBeenCalled();
+    fireEvent.click(none, { detail: 1 });
+    await vi.waitFor(() => expect(api.resolveIdentityChoice).toHaveBeenCalledTimes(1));
+  });
 });

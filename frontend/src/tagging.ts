@@ -72,16 +72,14 @@ export async function completeNow(text: string): Promise<api.TagCompletion | nul
   }
 }
 
-/** Gives a character just made the series its tagger proposed: the library's tag of that name, else a new series (board 4, Q2). */
-export async function withSeries(made: readonly api.Tag[], series: string): Promise<void> {
-  const character = made[0];
-  if (!character || series.trim() === "") return;
-  let parent = named(series, vocabulary.value);
-  if (!parent) {
-    parent = await api.addNewTag([], series);
-    await api.setTagKind(parent.id, "series");
+/** The series of these names, for a character about to be made: each the library's series of that name, whatever else has the name, or a new one (board 4, Q2). */
+export async function seriesIds(names: readonly string[]): Promise<number[]> {
+  const out: number[] = [];
+  for (const name of names) {
+    const there = vocabulary.value.find((t) => t.type === "series" && normal(t.name) === normal(name));
+    out.push(there ? there.id : (await api.addNewTag([], `series:${name}`)).id);
   }
-  await api.setTagSeries(character.id, [parent.id]);
+  return out;
 }
 
 /** Reads the vocabulary again; an older read that answers late is dropped. */

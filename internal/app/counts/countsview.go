@@ -21,10 +21,10 @@ type viewKey struct {
 }
 
 // heldView is the key of a view held, or false for a view counted at each
-// read: one with a search, a filter of tags, kinds or review, missing or
-// unread files, a collection or files alike.
+// read: one narrowed by more than its place (Query.NarrowedBy), such as a
+// search or a filter, a collection, and one with folders left out.
 func heldView(q c.Query) (viewKey, bool) {
-	if !plainView(q) || filtersTags(q) {
+	if q.NarrowedBy()&^c.ByPlace != 0 || q.Collection != 0 || len(q.NotUnder) > 0 {
 		return viewKey{}, false
 	}
 	q.Order = nil
@@ -33,19 +33,6 @@ func heldView(q c.Query) (viewKey, bool) {
 		return viewKey{}, false
 	}
 	return viewKey{query: string(b), areas: c.InViewAreas(q)}, true
-}
-
-// plainView says whether a query lists a place and no more: no search, no
-// filter but a site or a batch.
-func plainView(q c.Query) bool {
-	return !q.Missing && !q.Unprobed && q.Text == "" && len(q.Words) == 0 && !q.NeedsReview &&
-		len(q.Kinds) == 0 && len(q.Exts) == 0 && q.Collection == 0 && q.SimilarTo == 0 && len(q.Only) == 0
-}
-
-// filtersTags says whether a query filters by tags.
-func filtersTags(q c.Query) bool {
-	return len(q.AllTags)+len(q.AnyTags)+len(q.NoTags)+len(q.TagSets)+len(q.SuggestedTags)+len(q.TagStates)+
-		len(q.Media)+len(q.NoMedia)+len(q.MediaKinds)+len(q.NoMediaKinds)+len(q.People)+len(q.NoPeople)+len(q.FaceUnsure) > 0
 }
 
 // countView counts the tags of a held view.

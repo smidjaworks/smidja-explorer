@@ -10,19 +10,18 @@ import type * as api from "../api";
 import { t, textFor } from "../i18n";
 import * as server from "../modelserver";
 import { Heading, PropertyList, Status, type PropertyItem, type Tone } from "../ui";
+import { servedLook } from "./ModelServer";
 
-/** The server's state in one Status: the first model's on it. */
+/** The server's state in one Status: that of the model that speaks for it, in the words of Settings › Models. */
 function stateOf(st: api.ServerStatus): { tone: Tone; word: string } {
   if (st.kind === "own") return { tone: st.reason === "" ? "ok" : "danger", word: t("models.server.kind.own") };
-  const m = st.models[0];
-  if (m?.state === "failed") return { tone: "danger", word: t("models.server.failed") };
-  if (m?.state === "running") return { tone: "ok", word: t("models.server.running") };
-  return { tone: "idle", word: t("models.server.stopped") };
+  const m = server.speaking(st);
+  return m ? servedLook(m) : { tone: "idle", word: t("models.server.stopped") };
 }
 
 /** Who runs it, its address, its restarts and its last stop. */
 function factsOf(st: api.ServerStatus): PropertyItem[] {
-  const m = st.models[0];
+  const m = server.speaking(st);
   const address = st.kind === "own" ? st.address : (m?.address ?? "");
   const stop = m?.reason ? textFor(`description.server.${m.reason}`) : undefined;
   return [

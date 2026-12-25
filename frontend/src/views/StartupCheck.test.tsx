@@ -2,7 +2,7 @@
 // a mocked start-up service: checking, then the update, or the choices for
 // a damaged file with a copy and without one.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../api";
 import type { LibraryCheck } from "../api";
@@ -44,6 +44,7 @@ async function opened(now: LibraryCheck) {
   up.checking.value = null;
   up.updating.value = null;
   up.failed.value = null;
+  up.choosing.value = false;
   const { Startup } = await import("./Startup");
   render(<Startup />);
   return up;
@@ -88,14 +89,38 @@ describe("the check of the library in the start-up window", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(useCopy));
     fireEvent.click(useCopy);
     await vi.waitFor(() => expect(calls.useCopy).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("button", { name: "Start a new library" }));
-    await vi.waitFor(() => expect(calls.startFresh).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("button", { name: "Open it anyway" }));
-    await vi.waitFor(() => expect(calls.openAnyway).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "Open the log folder" }));
     await vi.waitFor(() => expect(calls.showLog).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "Quit" }));
     await vi.waitFor(() => expect(calls.quit).toHaveBeenCalled());
+  });
+
+  it("starts a new library or opens the file anyway when that is chosen", async () => {
+    await opened(damaged);
+    fireEvent.click(await screen.findByRole("button", { name: "Start a new library" }));
+    await vi.waitFor(() => expect(calls.startFresh).toHaveBeenCalled());
+    cleanup();
+    await opened(damaged);
+    fireEvent.click(await screen.findByRole("button", { name: "Open it anyway" }));
+    await vi.waitFor(() => expect(calls.openAnyway).toHaveBeenCalled());
+  });
+
+  it("takes one choice, and offers no other while it is carried out or once it worked", async () => {
+    calls.useCopy.mockClear();
+    calls.startFresh.mockClear();
+    let done: () => void = () => undefined;
+    calls.useCopy.mockImplementationOnce(() => new Promise<void>((resolve) => (done = resolve)));
+    const up = await opened(damaged);
+    const useCopy = await screen.findByRole("button", { name: /^Use the copy from/ });
+    fireEvent.click(useCopy);
+    await vi.waitFor(() => expect(useCopy.getAttribute("aria-busy")).toBe("true"));
+    fireEvent.click(useCopy);
+    fireEvent.click(screen.getByRole("button", { name: "Start a new library" }));
+    done();
+    await Promise.resolve();
+    expect(up.choosing.value).toBe(true);
+    expect(calls.useCopy).toHaveBeenCalledTimes(1);
+    expect(calls.startFresh).not.toHaveBeenCalled();
   });
 
   it("with no copy and no export, starts a new library first", async () => {
@@ -126,5 +151,8 @@ describe("the check of the library in the start-up window", () => {
     await opened(damaged);
     fireEvent.click(await screen.findByRole("button", { name: /^Use the copy from/ }));
     await screen.findByText(/^Something went wrong./); // a JS error has no reason: its code says it
+    calls.useCopy.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: /^Use the copy from/ })); // it can be pressed again
+    await vi.waitFor(() => expect(calls.useCopy).toHaveBeenCalledTimes(1));
   });
 });

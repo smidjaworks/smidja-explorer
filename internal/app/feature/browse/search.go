@@ -39,7 +39,7 @@ func (k *Browser) filterQuery(ctx context.Context, f api.Filter, faces faceSearc
 	state = api.SearchState{
 		UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}, UnknownColours: []string{},
 		UnknownSizes: []api.BadSize{}, People: []api.PersonSearch{}, UnknownPeople: []string{},
-		UnknownSites: []string{}, UnknownSequences: []string{},
+		UnknownSites: []string{}, UnknownSequences: []string{}, NoMinus: []string{},
 	}
 	state.Sentence.Ready, state.Sentence.Sources = k.MeaningReady(), []string{}
 	if f.Semantic {
@@ -61,7 +61,7 @@ func (k *Browser) filterQuery(ctx context.Context, f api.Filter, faces faceSearc
 		q.Nsfw = c.NsfwHide
 	}
 	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds) + len(state.UnknownColours) +
-		len(state.UnknownSizes) + len(state.UnknownPeople) + len(state.UnknownSites) + len(state.UnknownSequences)
+		len(state.UnknownSizes) + len(state.UnknownPeople) + len(state.UnknownSites) + len(state.UnknownSequences) + len(state.NoMinus)
 	return q, state, unknown == 0 && !hidden && !noKinds(q, f, p) && state.Sentence.Reason == "", nil
 }
 
@@ -75,6 +75,7 @@ func (k *Browser) applySearch(ctx context.Context, q *c.Query, p search.Parsed, 
 		state.UnknownSizes = append(state.UnknownSizes, api.BadSize{Code: bad.Code, Value: bad.Value})
 	}
 	state.UnknownColours = append(state.UnknownColours, p.BadColours...)
+	state.NoMinus = append(state.NoMinus, p.NoMinus...)
 	if len(p.Kinds) > 0 {
 		q.Kinds = kindsWithin(q.Kinds, p.Kinds)
 	}

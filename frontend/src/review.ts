@@ -27,6 +27,7 @@ import { formatChoices } from "./i18n";
 import { latest } from "./latest";
 import * as ticks from "./reviewTicks";
 import { toggled } from "./sets";
+import { tickRuns } from "./tickruns";
 import * as problem from "./problem";
 import { shownNameOf } from "./tagging";
 import { isKind, kindRank } from "./kinds";
@@ -87,8 +88,8 @@ export function unpickNames(): boolean {
 }
 /** The place of the file under the cursor among the group's files. */
 export const cursor = signal(0);
-/** The file whose tick was set last by its box, Ctrl and a click or Space, where a run starts (board 109); 0 before one. A run does not move it. */
-export const anchor = signal(0);
+/** Where a run starts: the file whose tick was set last by its box, Ctrl and a click or Space, else the one under the cursor (board 109). */
+const runs = tickRuns(ticked);
 /** Everything waiting on the file under the cursor; null while it is read. */
 export const fileReview = signal<api.FileReview | null>(null);
 /** The rows of the files drawn, for their pictures and names. */
@@ -358,7 +359,7 @@ function forgetGroup(): void {
   fileReview.value = null;
   cursor.value = 0;
   ticked.value = new Set();
-  anchor.value = 0;
+  runs.forget();
 }
 
 /** The kind to open on: the one shown while anything of it waits, else the first that has something. */
@@ -477,30 +478,21 @@ export function moveToFile(id: number): Promise<void> {
 
 /** Ticks a file of the group, or unticks it; the next run starts there. */
 export function toggleTick(file: number): void {
-  batch(() => {
-    ticked.value = toggled(ticked.value, file);
-    anchor.value = file;
-  });
+  runs.toggle(file);
 }
 
-/** Where a run starts: the place of the anchor, else of the file under the cursor. */
-function anchorPlace(ids: readonly number[]): number {
-  const at = ids.indexOf(anchor.value);
-  return at >= 0 ? at : cursor.value;
-}
+/** The files a run may cross, and the cursor among them. */
+const among = (): { items: readonly number[]; cursor: number } => ({ items: fileIds(), cursor: cursor.value });
 
 /** Shift and a click on the file at `to`: every file from the anchor to it takes the anchor's state, the rest keep theirs; the cursor goes there. */
 export function tickRun(to: number): Promise<void> {
-  const ids = fileIds();
-  ticked.value = ticks.run(ticked.value, ids, anchorPlace(ids), to);
+  runs.run(among(), to);
   return moveTo(to);
 }
 
 /** Shift and a movement key to `to`: the cursor goes there, and every file it passes takes the anchor's state. */
 export function tickPassing(to: number): Promise<void> {
-  const ids = fileIds();
-  const from = ids[anchorPlace(ids)];
-  if (from !== undefined) ticked.value = ticks.given(ticked.value, ids, cursor.value, to, ticked.value.has(from));
+  runs.pass(among(), to);
   return moveTo(to);
 }
 
@@ -723,8 +715,13 @@ function pointAt(on: ReviewOn): void {
   else openOn(on.kind, on.key, false, on.file);
 }
 
+/** The review is on screen already and was opened on something else ("Show them" of a toast): its groups are read. Opened on nothing, it stays as it is. */
+function readAimed(): void {
+  if (groups.value === null) void open();
+}
+
 // The review's tab (board 4): it reads when it comes on screen and lets go when another does.
-screen("review", { shown: () => void open(), hidden: hide, aim: pointAt, closed });
+screen("review", { shown: () => void open(), hidden: hide, again: readAimed, aim: pointAt, closed });
 
 /** Files are hidden this moment: the groups and the files of the one shown go until they are read again. */
 function forgetGroups(): void {

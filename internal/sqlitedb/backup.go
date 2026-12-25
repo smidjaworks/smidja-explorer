@@ -59,10 +59,22 @@ func paths(all []dbcopy.Copy, err error) ([]string, error) {
 }
 
 // NewestBackup is the copy of the file at path made last before a schema
-// change; empty when there is none. A failed update puts it back.
+// change; empty when there is none.
 func NewestBackup(path string) (string, error) {
 	all, err := dbcopy.List(path, dbcopy.Update)
 	return dbcopy.Newest(all).Path, err
+}
+
+// BackupSince is the copy of the file at path made before a schema change
+// since before, which was NewestBackup then: the copy of the update that
+// ran meanwhile. It is empty when that update made none; a copy of an
+// earlier one is never taken for it.
+func BackupSince(path, before string) (string, error) {
+	newest, err := NewestBackup(path)
+	if err != nil || newest == before {
+		return "", err
+	}
+	return newest, nil
 }
 
 // nextName is the name for a new copy of a kind: now, or a millisecond
@@ -95,18 +107,19 @@ func BackUpAs(ctx context.Context, db *bun.DB, path, kind string, keep int) (str
 	if err != nil {
 		return "", err
 	}
-	if err := writeCopy(ctx, db, name); err != nil {
+	if err := writeCopy(ctx, db, name, nil); err != nil {
 		return "", fmt.Errorf("copy the file: %w", err)
 	}
 	return name, pruneCopies(path, kind, max(keep, 1))
 }
 
-// backUp writes the copy made before a schema change and drops those older
-// than the last KeepBackups.
+// backUp writes the copy made before a schema change, without the lock of
+// the migrations, which is held meanwhile, and drops those older than the
+// last KeepBackups.
 func backUp(ctx context.Context, db *bun.DB, path string) error {
 	name, err := nextName(path, dbcopy.Update, time.Now())
 	if err == nil {
-		err = writeCopy(ctx, db, name)
+		err = writeCopy(ctx, db, name, unlockCopy)
 	}
 	if err != nil {
 		return fmt.Errorf("copy the file before changing its schema: %w", err)
@@ -117,13 +130,18 @@ func backUp(ctx context.Context, db *bun.DB, path string) error {
 // writeCopy writes a complete, consistent copy of the file, whatever is
 // still in its write-ahead log, as name, which no file has. The copy is
 // written to a temporary name and renamed only once it is whole, so a
-// failed copy never takes an earlier one's place.
-func writeCopy(ctx context.Context, db *bun.DB, name string) error {
+// failed copy never takes an earlier one's place. finish, when set, changes
+// the copy before that.
+func writeCopy(ctx context.Context, db *bun.DB, name string, finish func(ctx context.Context, path string) error) error {
 	tmp := name + tmpSuffix
 	if err := removeIfThere(tmp); err != nil { // left by a copy that was stopped
 		return err
 	}
-	if _, err := db.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
+	_, err := db.ExecContext(ctx, "VACUUM INTO ?", tmp)
+	if err == nil && finish != nil {
+		err = finish(ctx, tmp)
+	}
+	if err != nil {
 		_ = removeIfThere(tmp)
 		return err
 	}

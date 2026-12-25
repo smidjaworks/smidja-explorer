@@ -180,7 +180,8 @@ func (x *Extensions) Tell(ctx context.Context, changes []Change) {
 	}
 }
 
-// libraryRoots are the library folders, read once, at the first ask.
+// libraryRoots are the library folders, named apart as every path outside
+// the window names them, read once, at the first ask.
 func (x *Extensions) libraryRoots(ctx context.Context) func() []c.Dir {
 	return sync.OnceValue(func() []c.Dir {
 		dirs, err := x.store.LibraryDirs(ctx)
@@ -188,7 +189,7 @@ func (x *Extensions) libraryRoots(ctx context.Context) func() []c.Dir {
 			logger.Error("events: read the library folders", "err", err)
 			return nil // no folder known: a file is named by its name alone, and one of a scope not told
 		}
-		return dirs
+		return c.NamedApart(dirs)
 	})
 }
 

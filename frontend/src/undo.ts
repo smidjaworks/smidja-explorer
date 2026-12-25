@@ -119,10 +119,10 @@ function walked(): void {
 
 /**
  * Undoes the step when it is still the one Ctrl+Z undoes, for a toast
- * elsewhere (the import's, in Settings); whether it was. Those listening
- * hear of it as of any undo run from here.
+ * elsewhere (the import's, in Settings): what that did, null when it was
+ * not. Those listening hear of it as of any undo run from here.
  */
-export async function undoStep(step: number): Promise<boolean> {
+export async function undoStep(step: number): Promise<api.UndoResult | null> {
   try {
     return await api.undoStep(step);
   } finally {
@@ -130,12 +130,12 @@ export async function undoStep(step: number): Promise<boolean> {
   }
 }
 
-/** Undoes one step by its id, from a toast elsewhere, when it is still the newest done step; the toast says it as Ctrl+Z's does ("Undid: …", with Redo). */
+/** Undoes one step by its id, from a toast elsewhere, when it is still the newest done step; the toast says what that did as Ctrl+Z's does ("Undid: …", with Redo, or why not). */
 export async function undoOne(step: number): Promise<void> {
-  if (!(await undoStep(step))) return;
+  const did = await undoStep(step);
+  if (!did) return;
   await load();
-  const undone = history.value?.steps.find((s) => s.id === step);
-  if (undone) say({ kind: "undone", step: undone });
+  tell(did, true);
 }
 
 /** Runs an undo or a redo and says what it did; a failure shows as the window's problem. */

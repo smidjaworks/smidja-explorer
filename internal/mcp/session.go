@@ -67,10 +67,8 @@ func (ss *session) guard(ctx context.Context, t Tool, args any, run func(context
 		out, err = run(ctx)
 	}
 	named := namedIn(out)
-	if err == nil && len(named) > 0 {
-		if rerr := ss.lib.RecordSent(ctx, client, named, sends(t, args)); rerr != nil {
-			err = Fail(CodeInternal, "the sent list could not be written; nothing was sent")
-		}
+	if err == nil && ss.record(ctx, client, out, sends(t, args)) != nil {
+		err = Fail(CodeInternal, "the sent list could not be written; nothing was sent")
 	}
 	call.Files, call.Values = filesOf(out, named), valuesOf(out)
 	call.Result = "ok"
@@ -85,6 +83,21 @@ func (ss *session) guard(ctx context.Context, t Tool, args any, run func(context
 	call.Ms = ss.srv.Now().Sub(start).Milliseconds()
 	ss.srv.keep(call)
 	return err
+}
+
+// record notes in the sent list what an answer sends of each file it names:
+// what of the files it is about, and of a file's group and the steps of its
+// sequence only that they are there.
+func (ss *session) record(ctx context.Context, client string, out any, what []string) error {
+	if named := namedIn(out); len(named) > 0 {
+		if err := ss.lib.RecordSent(ctx, client, named, what); err != nil {
+			return err
+		}
+	}
+	if a, ok := out.(FileAnswer); ok && len(a.Named) > 0 {
+		return ss.lib.RecordSent(ctx, client, a.Named, []string{PartFacts})
+	}
+	return nil
 }
 
 // allowed is nil when access and the tool's switch let the tool run.
@@ -177,7 +190,7 @@ func sends(t Tool, args any) []string {
 	return append([]string{PartFacts}, parts...)
 }
 
-// namedIn are the files an answer names.
+// namedIn are the files an answer is about.
 func namedIn(out any) []int64 {
 	refs := func(files []FileRef) []int64 {
 		ids := make([]int64, len(files))

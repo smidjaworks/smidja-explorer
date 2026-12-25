@@ -8,6 +8,7 @@ import (
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"
 	"reflib/internal/search"
+	"reflib/internal/tags/tagkey"
 )
 
 // QueryIDs returns every matching ID in order: the grid holds the whole list
@@ -204,9 +205,9 @@ func bySuggestedTags(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 
 // inSequence tests a file for a step, not only offered, of a sequence
 // that is not a maybe, in the states given (?), of any name (? empty) or
-// of the name (?) in any case.
+// of the name (?), folded.
 const inSequence = `EXISTS (SELECT 1 FROM sequence_steps AS qs JOIN sequences AS q ON q.id = qs.sequence_id
-	WHERE qs.file_id = f.id AND NOT qs.offered AND NOT q.maybe AND q.state IN (?) AND (? = '' OR q.name = ? COLLATE NOCASE))`
+	WHERE qs.file_id = f.id AND NOT qs.offered AND NOT q.maybe AND q.state IN (?) AND (? = '' OR tag_fold(q.name) = ?))`
 
 // laterStep tests a file for a step of a confirmed sequence after another
 // of its steps on disk; neither offered. Its end is open, for a condition
@@ -235,7 +236,8 @@ func bySequences(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 		if term.Negated {
 			cond = "NOT " + cond
 		}
-		sel = sel.Where(cond, bun.List(states), term.Name, term.Name)
+		name := tagkey.Fold(term.Name)
+		sel = sel.Where(cond, bun.List(states), name, name)
 	}
 	return sel
 }

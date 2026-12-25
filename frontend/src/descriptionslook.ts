@@ -5,8 +5,8 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { inTurn } from "./inturn";
 import { live } from "./live";
-import * as problem from "./problem";
 
 export const views = ["lines", "cards"] as const;
 export type ListView = (typeof views)[number];
@@ -33,13 +33,13 @@ export function toTop(): void {
   tops.cards = 0;
 }
 
-let saves: Promise<void> = Promise.resolve(); // one after another, so the last view chosen is the one kept
+const saves = inTurn(); // the last view chosen is the one kept
 
 /** Lists in this view from now on, also after a restart. */
 export function setView(next: ListView): void {
   if (next === view.value) return;
   view.value = next;
-  saves = saves.then(() => api.saveDescriptionsView(next)).catch(problem.complain);
+  void saves(() => api.saveDescriptionsView(next));
 }
 
 /** Takes the view kept by the last run from the boot information; none kept, or one not offered, is the default. */

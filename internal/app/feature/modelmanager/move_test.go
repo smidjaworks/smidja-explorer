@@ -1,6 +1,7 @@
 package modelmanager
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -10,6 +11,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
+	"reflib/internal/app/setting"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
 )
@@ -112,6 +114,64 @@ func TestACopyThatFailsLeavesTheOldFolderInUse(t *testing.T) {
 	_, err := d.m.MoveFolder(context.Background(), filepath.Join(t.TempDir(), "other drive"))
 	if apptest.Reason(err) != api.ReasonModelsMoveFailed || d.m.rootPath(context.Background()) != before || !models.FileExists(d.file()) {
 		t.Fatalf("%v; folder %s", err, d.m.rootPath(context.Background()))
+	}
+}
+
+// A copy that stopped part way goes on when the same folder is chosen
+// again: what it copied right is kept, what it left cut short is written
+// over, and only then is the folder in use.
+func TestAMoveGoesOnWhereItsCopyStopped(t *testing.T) {
+	t.Parallel()
+	d := installedTest(t)
+	d.m.sameDrive = func(string, string) bool { return false }
+	ctx := context.Background()
+	to := filepath.Join(t.TempDir(), "other drive")
+	manifest := filepath.Join(filepath.Dir(d.file()), models.ManifestName)
+	model := filepath.Join(to, relTo(d.m.rootPath(ctx), d.file()))
+	d.plat.FailCopy = map[string]error{models.ManifestName: errors.New("the drive went away")}
+	if _, err := d.m.MoveFolder(ctx, to); apptest.Reason(err) != api.ReasonModelsMoveFailed || !models.FileExists(model) {
+		t.Fatalf("the copy did not stop after the model: %v", err)
+	}
+	if err := d.m.CheckMove(ctx, filepath.Join(filepath.Dir(to), "another")); err != nil {
+		t.Errorf("another folder: %v", err)
+	}
+	copied := len(d.plat.Copied)
+	cut := filepath.Join(filepath.Dir(model), models.ManifestName)
+	if err := os.WriteFile(cut, []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d.plat.FailCopy = nil
+	if err := d.m.CheckMove(ctx, to); err != nil {
+		t.Fatalf("the same folder again: %v", err)
+	}
+	if _, err := d.m.MoveFolder(ctx, to); err != nil {
+		t.Fatal(err)
+	}
+	if d.m.rootPath(ctx) != to || len(d.plat.Copied) != copied {
+		t.Errorf("folder %s, %d files copied again", d.m.rootPath(ctx), len(d.plat.Copied)-copied)
+	}
+	want, err := os.ReadFile(manifest)
+	if got, gerr := os.ReadFile(cut); err != nil || gerr != nil || !bytes.Equal(got, want) {
+		t.Errorf("the file cut short stayed: %v %v", err, gerr)
+	}
+	if last, _ := setting.Read[string](ctx, d.lib, settingMoveTarget); last != "" {
+		t.Errorf("the folder is still remembered: %s", last)
+	}
+}
+
+// A drive without the room refuses the copy before a byte is written, and
+// the folder stays free to be chosen again.
+func TestAMoveThatDoesNotFitCopiesNothing(t *testing.T) {
+	t.Parallel()
+	d := installedTest(t)
+	d.m.sameDrive = func(string, string) bool { return false }
+	d.plat.SetFreeBytes(int64(len(testBody)))
+	to := filepath.Join(t.TempDir(), "other drive")
+	if _, err := d.m.MoveFolder(context.Background(), to); apptest.Reason(err) != api.ReasonModelsMoveNoRoom {
+		t.Fatalf("%v", err)
+	}
+	if len(d.plat.Copied) != 0 || holdsModels(to) {
+		t.Errorf("copied %v", d.plat.Copied)
 	}
 }
 

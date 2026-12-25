@@ -116,6 +116,48 @@ func TestAnAnswerForAFaceIsOneStep(t *testing.T) {
 	}
 }
 
+// A face is one person's: a yes for another takes the first one's back, in
+// the same step, and leaves their tag on the picture.
+func TestAYesTakesTheFaceFromAnotherPerson(t *testing.T) {
+	t.Parallel()
+	core, _, root := newCore(t)
+	o := openRoot(t, core, root)
+	tags, file := NewTagService(core), o.rows[0].ID
+	var who [2]int64
+	for i, name := range []string{"Mira Hoshi", "Kei Arima"} {
+		made, err := tags.Create(string(c.TagPerson), name)
+		must(t, err)
+		must(t, tags.SetByFace(made.ID, true))
+		who[i] = made.ID
+	}
+	box, again := api.FaceBox{X: 0.1, Y: 0.2, W: 0.2, H: 0.3}, api.FaceBox{X: 0.11, Y: 0.21, W: 0.2, H: 0.3}
+	elsewhere := api.FaceBox{X: 0.6, Y: 0.6, W: 0.2, H: 0.3}
+	must(t, tags.SetFace(file, who[0], box, "yes"))
+	must(t, tags.SetFace(file, who[0], elsewhere, "yes"))
+	yes := func() map[int64]int {
+		got, err := tags.FacesOf(file)
+		must(t, err)
+		out := map[int64]int{}
+		for _, f := range got {
+			if f.Answer == "yes" {
+				out[f.Tag]++
+			}
+		}
+		return out
+	}
+	must(t, tags.SetFace(file, who[1], again, "yes"))
+	if got, want := yes(), map[int64]int{who[0]: 1, who[1]: 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the faces said yes, by person: %v, want %v", got, want)
+	}
+	if on, err := core.Lib.TagsOf(tctx, []c.FileID{c.FileID(file)}); err != nil || len(on[c.FileID(file)]) != 2 {
+		t.Errorf("the tags of the picture: %v, %v; the first person's stays", on, err)
+	}
+	mustTurn(t, newUndo(core).Undo, api.StepUndone)
+	if got, want := yes(), map[int64]int{who[0]: 2}; !reflect.DeepEqual(got, want) {
+		t.Errorf("undone: %v, want %v", got, want)
+	}
+}
+
 func TestAnAnswerForAFaceIsRefused(t *testing.T) {
 	t.Parallel()
 	core, _, root := newCore(t)

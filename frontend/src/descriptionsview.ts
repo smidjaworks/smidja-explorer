@@ -358,7 +358,7 @@ export const moveTo = (place: number): void => void (cursor.value = within(place
 /** Chooses a row by its place, the picks gone. */
 export function choose(place: number): void {
   moveTo(place);
-  picked.value = new Set();
+  pickOnly([]);
 }
 
 /** Ctrl and a click: the row picked beside the others, or let go. */
@@ -368,28 +368,39 @@ export function flip(place: number): void {
   const next = new Set(picked.value.size === 0 ? pickedFiles() : picked.value);
   if (next.has(row.file)) next.delete(row.file);
   else next.add(row.file);
-  picked.value = next;
+  pickOnly(next);
 }
 
-/** Shift and a click: the rows from the chosen one to that one; every row (Ctrl+A) picks every picture the query finds. */
+const everyRead = latest();
+
+/** Picks these files in place of the others; an order still being read for an earlier pick picks nothing. */
+function pickOnly(files: Iterable<number>): void {
+  everyRead.drop();
+  picked.value = new Set(files);
+}
+
+/** Shift and a click: the rows from the chosen one to that one; every row (Ctrl+A) picks every picture the query finds. Rows not read yet are picked by the list's order, which Go hands back. */
 export function pickPlaces(places: readonly number[]): void {
   const count = total.value ?? 0;
   if (count > 0 && places.length >= count) {
     void pickEvery();
     return;
   }
-  picked.value = new Set(places.flatMap((p) => rows.value.get(p)?.file ?? []));
+  const files = places.flatMap((p) => rows.value.get(p)?.file ?? []);
+  if (files.length === places.length) pickOnly(files);
+  else void pickOf((ids) => places.flatMap((p) => ids[p] ?? []));
 }
 
-const everyRead = latest();
-
 /** Ctrl+A: every picture the query finds, read before or not; Go hands back their IDs alone (board 113, D6). */
-export function pickEvery(): Promise<void> {
+export const pickEvery = (): Promise<void> => pickOf((ids) => ids);
+
+/** Picks what `of` takes of every file the query finds, in the list's order. */
+function pickOf(of: (ids: readonly number[]) => readonly number[]): Promise<void> {
   const q = query.value;
   return everyRead.read(
     () => api.descriptionFiles(toApi(q)),
     (ids) => {
-      if (q === query.value) picked.value = new Set(ids);
+      if (q === query.value) picked.value = new Set(of(ids));
     },
     problem.complain,
   );
@@ -398,7 +409,7 @@ export function pickEvery(): Promise<void> {
 /** Escape: nothing picked, the chosen row staying; false when nothing was. */
 export function unpick(): boolean {
   if (picked.value.size === 0) return false;
-  picked.value = new Set();
+  pickOnly([]);
   return true;
 }
 

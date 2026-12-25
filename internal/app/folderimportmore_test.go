@@ -109,8 +109,12 @@ func TestAListOfSkippedFilesThatFailsLeavesNothing(t *testing.T) {
 	dir := t.TempDir()
 	r.saves(filepath.Join(dir, "skipped.txt"))
 	r.core.Files = brokenWrites{r.plat}
-	if got, err := r.svc.SaveSkipped("Save", "skipped.txt"); got != "" || reason(err) != api.ReasonExportUnwritten {
+	got, err := r.svc.SaveSkipped("Save", "skipped.txt")
+	if got != "" || reason(err) != api.ReasonListUnwritten {
 		t.Errorf("saved: %q, %v", got, err)
+	}
+	if path, why := apptest.Value(err, api.ValuePath), apptest.Value(err, api.ValueDetail); path != filepath.Join(dir, "skipped.txt") || why != "disk gone" {
+		t.Errorf("said of the list: path %q, detail %q", path, why)
 	}
 	if left := fileNames(t, dir); left != "" {
 		t.Errorf("left behind: %s", left)
@@ -275,5 +279,43 @@ func TestATypedAnswerThatNamesNoTagIsRefused(t *testing.T) {
 	must(t, err)
 	if tr := r.wait(id, "done"); tr.Done != 3 {
 		t.Errorf("answered again: %+v", tr)
+	}
+}
+
+// A copy that failed, tried again after another import ran, gets the tags
+// of its own import, and the result shown stays the other's.
+func TestACopyTriedAgainKeepsItsImportsTags(t *testing.T) {
+	t.Parallel()
+	r := newImportRig(t)
+	r.plat.FailCopy = map[string]error{"3.png": c.ErrInUse}
+	run := func(from, tag string) api.Transfer {
+		t.Helper()
+		must(t, r.svc.Plan(api.FolderImportOptions{From: from, Into: filepath.Join(r.root, "sub"), Tags: []string{tag}}))
+		id, err := r.svc.Start(r.phase(t, api.FolderImportReady).Plan.ID, false, false, nil, "")
+		must(t, err)
+		tr := r.wait(id, "done")
+		r.phase(t, api.FolderImportDone)
+		return tr
+	}
+	first := run(r.from, "reference")
+	if len(first.Failed) != 1 {
+		t.Fatalf("the first import: %+v", first)
+	}
+	readMD5s(t, r.core) // the copies of the first import
+	other := filepath.Join(t.TempDir(), "other")
+	putFiles(t, other, map[string]string{"z.png": "zz"})
+	run(other, "sketch")
+
+	r.plat.FailCopy = nil
+	again, err := r.ops.RetryTransfer(first.ID)
+	must(t, err)
+	if tr := r.wait(again, "done"); tr.Done != 1 {
+		t.Fatalf("tried again: %+v", tr)
+	}
+	if got := r.tagNames(t, filepath.Join(r.root, "sub", "gallery", "mori", "3.png")); got != "general/reference" {
+		t.Errorf("the file tried again has the tags %q, want its own import's", got)
+	}
+	if now, _ := r.svc.State(); now.Result == nil || now.Result.From != other {
+		t.Errorf("the result shown is not the other import's: %+v", now.Result)
 	}
 }

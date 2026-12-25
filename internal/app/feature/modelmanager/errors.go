@@ -62,6 +62,12 @@ func errMoveFailed(file string, err error) error {
 		map[string]string{"file": file, api.ValueDetail: err.Error()})
 }
 
+func errMoveNoRoom(path string, need, free int64) error {
+	return fail(api.APIFileSystem, api.ReasonModelsMoveNoRoom,
+		"The models need "+strconv.FormatInt(need, 10)+" bytes and there are "+strconv.FormatInt(free, 10)+" free: "+path,
+		map[string]string{api.ValuePath: path, "need": strconv.FormatInt(need, 10), "free": strconv.FormatInt(free, 10)})
+}
+
 func errRole(id, role string) error {
 	return fail(api.APIInvalid, api.ReasonModelRole, id+" does not take the role "+role, map[string]string{"id": id, "role": role})
 }

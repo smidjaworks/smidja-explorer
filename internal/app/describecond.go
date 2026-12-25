@@ -136,5 +136,6 @@ func (d *Describe) rematch(ctx context.Context, role models.Role, cond string, f
 			dropped++
 		}
 	}
-	return len(due), dropped, d.ensure(ctx, role, cond, due, c.PriorityNew)
+	_, err = d.ensure(ctx, role, cond, due, c.PriorityNew)
+	return len(due), dropped, err
 }

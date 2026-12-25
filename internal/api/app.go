@@ -110,6 +110,7 @@ type UpdateProgress struct {
 const (
 	UpdateCopyBack    = "copy_back"     // the copy saved before the update is back in its place
 	UpdateCopyNotBack = "copy_not_back" // the copy could not be put back; the file is as the update left it
+	UpdateUnchanged   = "unchanged"     // the update failed before it had made its copy: the file was not changed
 	UpdateNoCopy      = "no_copy"       // no copy was saved before: the file is as the update left it
 )
 

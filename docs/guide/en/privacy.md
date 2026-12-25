@@ -33,7 +33,7 @@ An extension in Docker | When it's first started, and after an update that bring
 
 Each one the app makes is a plain request, with no cookie, no ID and no app version. Update and model requests only say that they come from smidja-explorer.
 
-To see the requests of the last 90 days, open **Settings**, choose **Privacy** and look under **Requests to the internet**. It shows when each was made, what it asked for, which address it went to and what came back. Docker's own downloads aren't in it.
+To see the requests of the last 90 days, open **Settings**, choose **Privacy** and look under **Requests to the internet**. It shows when each was made, what it asked for, which address it went to and what came back. If there are more than 2,000, only the newest 2,000 are kept. Docker's own downloads aren't in it.
 
 Most browsers hand over a dragged picture themselves. If you never want the app to fetch one from its address, turn off **Fetch a picture a web browser drags in as its address only** in the same place.
 
@@ -41,7 +41,7 @@ Most browsers hand over a dragged picture themselves. If you never want the app 
 
 The app itself sends nothing from your library. Two things you can add may: an assistant and an extension. When you turn on **Assistants (MCP)**, a program such as Claude Desktop can read whatever you allow. They stay off until you do.
 
-In **Privacy**, under **Never send**, you can list folders and tags that no assistant will ever see. Files you marked [NSFW](nsfw.md), and files in folders you marked, are on that list from the start. **Sent list** shows how many files went to each program. In the viewer's info panel, **Sent** shows what was sent from a picture, to whom and when.
+In **Privacy**, under **Never send**, you can list folders and tags that no assistant will ever see. Files you marked [NSFW](nsfw.md), and files in folders you marked, are on that list from the start. A folder on the list stays on it when you rename or move it in the app. If you rename it outside the app, the list says **Not found** beside it: add it again under its new name. **Sent list** shows how many files went to each program. In the viewer's info panel, **Sent** shows what was sent from a picture, to whom and when.
 
 An extension is a program of its own on this computer. The app gives it only what you allowed, but can't see what it then sends to the internet. See [Adding an extension](extensions.md).
 

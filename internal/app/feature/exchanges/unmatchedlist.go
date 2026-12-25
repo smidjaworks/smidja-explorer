@@ -60,5 +60,9 @@ func ListUnwritten(path string, err error) error {
 	if errors.Is(err, c.ErrNameTaken) {
 		return apierr.NameTaken(filepath.Base(path))
 	}
-	return apierr.WithDetail(api.APIFileSystem, api.ReasonExportUnwritten, "Could not write the list", err)
+	if refused, ok := apierr.AuditRefused(err); ok {
+		return refused
+	}
+	return apierr.New(api.APIFileSystem, api.ReasonListUnwritten, "Could not write the list: "+err.Error(),
+		map[string]string{api.ValuePath: path, api.ValueDetail: err.Error()})
 }

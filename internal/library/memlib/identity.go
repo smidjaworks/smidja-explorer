@@ -171,6 +171,9 @@ func (l *Library) foldEvidence(from, into c.FileID) {
 // and batch when it has none.
 func (l *Library) foldSources(from, into c.FileID) {
 	for _, s := range l.links[from] {
+		if l.given.links[givenLink{from, s}] {
+			l.given.links[givenLink{into, s}] = true
+		}
 		if !slices.Contains(l.links[into], s) {
 			l.links[into] = append(l.links[into], s)
 		}
@@ -178,6 +181,9 @@ func (l *Library) foldSources(from, into c.FileID) {
 	if o, ok := l.origins[from]; ok {
 		if _, has := l.origins[into]; !has {
 			l.origins[into] = o
+			if l.given.origins[from] {
+				l.given.origins[into] = true
+			}
 		}
 	}
 	if b, ok := l.inBatch[from]; ok {

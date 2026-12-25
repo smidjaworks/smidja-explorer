@@ -90,6 +90,10 @@ type follower struct {
 	mu      sync.Mutex
 	dirPath string              // the folder whose rows are cached
 	rows    map[string]c.FileID // its files, by lower-case name
+
+	// moving is what the transfer that runs has met; only the engine's
+	// goroutine uses it.
+	moving merging
 }
 
 // transferHides says which paths of a transfer are of something hidden now,
@@ -188,39 +192,34 @@ func (k *Browser) filesIn(ctx context.Context, d transfer.Done) []c.FileID {
 var _ transfer.Library = (*follower)(nil)
 
 func (f *follower) FileMoved(ctx context.Context, from, to string) error {
-	f.k.writtenFollow(ctx, from, to)
 	id, err := f.rowAt(ctx, from)
+	f.marksFile(ctx, id, from, to)
 	if err != nil || id == 0 {
-		return err
+		return errors.Join(err, f.k.fileFollows(ctx, from, to, nil))
 	}
-	dir, err := f.k.Lib.EnsureDir(ctx, filepath.Dir(to))
-	if err != nil {
-		return err
-	}
-	name := filepath.Base(to)
-	if err := f.k.Lib.MoveFile(ctx, id, dir.ID, name, formats.App().KindOf(name)); err != nil {
-		return err
-	}
-	f.k.pinsFollow(ctx)
-	return nil
+	return f.k.fileFollows(ctx, from, to, func() error {
+		dir, err := f.k.Lib.EnsureDir(ctx, filepath.Dir(to))
+		if err != nil {
+			return err
+		}
+		name := filepath.Base(to)
+		return f.k.Lib.MoveFile(ctx, id, dir.ID, name, formats.App().KindOf(name))
+	})
 }
 
 func (f *follower) DirMoved(ctx context.Context, from, to string) error {
-	d, err := f.k.Lib.EnsureDir(ctx, from)
-	if err != nil {
-		return err
-	}
-	up, err := f.k.Lib.EnsureDir(ctx, filepath.Dir(to))
-	if err != nil {
-		return err
-	}
 	f.forget()
-	if err := f.k.Lib.MoveDir(ctx, d.ID, up.ID, filepath.Base(to)); err != nil {
-		return err
-	}
-	f.k.writtenFollow(ctx, from, to)
-	f.k.pinsFollow(ctx)
-	return nil
+	return f.k.dirFollows(ctx, from, to, func() error {
+		d, err := f.k.Lib.EnsureDir(ctx, from)
+		if err != nil {
+			return err
+		}
+		up, err := f.k.Lib.EnsureDir(ctx, filepath.Dir(to))
+		if err != nil {
+			return err
+		}
+		return f.k.Lib.MoveDir(ctx, d.ID, up.ID, filepath.Base(to))
+	})
 }
 
 func (f *follower) Parts(ctx context.Context, files []string) map[string][]string {
@@ -259,14 +258,6 @@ func (f *follower) Replace(ctx context.Context, path string) error {
 	return f.k.replaced(ctx, id)
 }
 
-// writtenFollow moves the app's records of the metadata files it wrote at
-// from, a file or a folder, to to, so an undo finds them there.
-func (k *Browser) writtenFollow(ctx context.Context, from, to string) {
-	if err := k.Lib.RepathWritten(ctx, from, to); err != nil {
-		logger.Error("records of the metadata files did not follow", "from", from, "to", to, "err", err)
-	}
-}
-
 // replaced hides the row of a file another took the place of.
 func (k *Browser) replaced(ctx context.Context, id c.FileID) error {
 	if err := k.Lib.MarkDeleted(ctx, []c.FileID{id}, time.Now()); err != nil {
@@ -289,6 +280,7 @@ func (f *follower) Landed(ctx context.Context, dest string, below []string) {
 			logger.Error("list the folder after a transfer", "folder", dir, "err", err)
 		}
 	}
+	f.marksListed(ctx)
 }
 
 // Finished records what a transfer the owner started did as one step of
@@ -298,7 +290,7 @@ func (f *follower) Finished(ctx context.Context, id int64, r transfer.Request, d
 	f.placed(id, f.k.nsfwPlace(ctx, r, done))
 	var result *api.FolderImportResult
 	if r.Kind == transfer.KindImport {
-		result = f.k.ImportFinished(ctx, done)
+		result = f.k.ImportFinished(ctx, r.Of, done)
 	}
 	if r.Undoing || len(done) == 0 {
 		return
@@ -326,15 +318,36 @@ func (f *follower) Finished(ctx context.Context, id int64, r transfer.Request, d
 		changes = append(changes, p)
 	}
 	step := f.k.FileStep(ctx, info, changes)
-	f.k.ImportKeep(ctx, step, result)
+	f.k.ImportKeep(ctx, r.Of, step, result)
 }
 
-// Ended removes the scratch file of a browser's picture, but not after a
-// failure: "Try these again" copies from it.
-func (f *follower) Ended(r transfer.Request, failed bool) {
+// Ended has the step a transfer turned say what became of it, and removes
+// the scratch file of a browser's picture, but not after a failure: "Try
+// these again" copies from it.
+func (f *follower) Ended(r transfer.Request, done int, failed bool) {
+	f.moving = merging{}
+	f.k.stepTurned(context.Background(), r, done)
 	if r.Kind == transfer.KindWeb && !failed {
 		f.k.WebEnded(r)
 	}
+}
+
+// stepTurned puts the state of the step of undo a transfer turned right,
+// now that it ended: one that moved nothing, stopped or failed, leaves the
+// step as it was (ADR 0046 §3), and one that tried those again and moved
+// some turns it after all. A step dropped since is left at that.
+func (k *Browser) stepTurned(ctx context.Context, r transfer.Request, done int) {
+	if r.Step == 0 || (done > 0) != r.Again {
+		return
+	}
+	state := c.StepDone
+	if r.Back == (done > 0) {
+		state = c.StepUndone
+	}
+	if err := k.Lib.SetStepState(ctx, r.Step, state); err != nil && !errors.Is(err, c.ErrNoRow) {
+		logger.Error("the step of a move undone", "step", r.Step, "err", err)
+	}
+	k.Undo.Send()
 }
 
 // stepAction is the action of a transfer's step of undo: a copy or a
@@ -349,7 +362,7 @@ func stepAction(r transfer.Request) string {
 // Arrived hands each file an import copied to the import, which tags it.
 func (f *follower) Arrived(ctx context.Context, r transfer.Request, d transfer.Done) {
 	if r.Kind == transfer.KindImport {
-		f.k.ImportArrived(ctx, d)
+		f.k.ImportArrived(ctx, r.Of, d)
 	}
 }
 
@@ -370,6 +383,7 @@ func (f *follower) Tidied(ctx context.Context, removed []string) {
 	gone := map[string]bool{}
 	for _, d := range removed {
 		gone[c.PathKey(d)] = true
+		f.k.rulesFollow(ctx, Went{From: d, Merged: f.moving.merged[c.PathKey(d)]})
 	}
 	var ids []c.DirID
 	for _, d := range removed {

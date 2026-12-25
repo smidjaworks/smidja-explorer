@@ -6,7 +6,7 @@ lead: Vaše obrázky, štítky a odpovědi zůstávají ve vašem počítači. T
 version: 0.1.0
 minutes: 3
 screens: [boards 106, 206]
-translatedFrom: bcad8b3f1f0817d3b613648b9db4afedede23a00ef395b44cbe8d207fa4256bb
+translatedFrom: 2ede6d633bcaaa95778f53fe7762bfc15d3191c9793dfec177699350fa4d0aaf
 ---
 
 # Soukromí
@@ -34,7 +34,7 @@ Rozšíření v Dockeru | Když se poprvé spustí a po aktualizaci, která při
 
 Každý požadavek, který posílá aplikace, je prostý, bez cookie, bez identifikátoru a bez verze aplikace. Požadavky aktualizací a modelů říkají jen to, že přicházejí od smidja-explorer.
 
-Požadavky za posledních 90 dní uvidíte, když otevřete **Nastavení**, zvolíte **Soukromí** a podíváte se pod **Požadavky na internet**. Uvidíte, kdy který vznikl, na co se ptal, na jakou adresu šel a co se vrátilo. To, co stahuje sám Docker, tam není.
+Požadavky za posledních 90 dní uvidíte, když otevřete **Nastavení**, zvolíte **Soukromí** a podíváte se pod **Požadavky na internet**. Uvidíte, kdy který vznikl, na co se ptal, na jakou adresu šel a co se vrátilo. Je-li jich víc než 2 000, zůstává jen 2 000 nejnovějších. To, co stahuje sám Docker, tam není.
 
 Většina prohlížečů předá přetažený obrázek sama. Pokud nechcete, aby aplikace obrázek kdy stahovala podle adresy, vypněte na stejném místě **Stáhnout obrázek, který webový prohlížeč přetáhne jen jako adresu**.
 
@@ -42,7 +42,7 @@ Většina prohlížečů předá přetažený obrázek sama. Pokud nechcete, aby
 
 Aplikace sama z vaší knihovny nic neodesílá. Mohou to dělat dvě věci, které přidáte vy: asistent a rozšíření. Když zapnete **Asistenti (MCP)**, program jako Claude Desktop si může přečíst to, co dovolíte. Dokud je nezapnete, zůstávají vypnutí.
 
-V části **Soukromí** pod **Nikdy neodesílat** můžete uvést složky a štítky, které žádný asistent nikdy neuvidí. Soubory označené jako [NSFW](nsfw.md) a soubory v označených složkách jsou v tomto seznamu od začátku. **Seznam odeslaného** ukazuje, kolik souborů odešlo kterému programu. V panelu informací prohlížeče ukazuje **Odesláno**, co z obrázku bylo odesláno, komu a kdy.
+V části **Soukromí** pod **Nikdy neodesílat** můžete uvést složky a štítky, které žádný asistent nikdy neuvidí. Soubory označené jako [NSFW](nsfw.md) a soubory v označených složkách jsou v tomto seznamu od začátku. Složka v seznamu zůstane, i když ji v aplikaci přejmenujete nebo přesunete. Pokud ji přejmenujete mimo aplikaci, seznam u ní ukáže **Nenalezena**: přidejte ji znovu pod novým názvem. **Seznam odeslaného** ukazuje, kolik souborů odešlo kterému programu. V panelu informací prohlížeče ukazuje **Odesláno**, co z obrázku bylo odesláno, komu a kdy.
 
 Rozšíření je samostatný program v tomto počítači. Aplikace mu dá jen to, co jste povolili, ale nevidí, co pak samo posílá na internet. Viz [Přidání rozšíření](extensions.md).
 

@@ -111,6 +111,7 @@ import { fakeStorage } from "./fakeStorage";
 import { fakeCopies } from "./fakeCopies";
 import { fakeAssistants } from "./fakeAssistants";
 import { fakeExtensions } from "./fakeExtensions";
+import { fakeExtensionRuns } from "./fakeExtensionRuns";
 import { fakeMarket } from "./fakeMarket";
 import { fakeStartup } from "./fakeStartup";
 import { fakeWork, type WorkData } from "./fakeWork";
@@ -198,6 +199,8 @@ export interface Controls {
   extensions: ReturnType<typeof fakeExtensions>["set"];
   /** Sends extensions.dropped: one extension let go on the window (board 189, 3). */
   extensionDropped: ReturnType<typeof fakeExtensions>["dropped"];
+  /** The extensions' commands listed, and extensions.ran sent: a run ended. */
+  extensionRuns: ReturnType<typeof fakeExtensionRuns>["controls"];
   /** Sets the marketplace's switch and sources, and what a read of them lists (boards 206, 207). */
   market: ReturnType<typeof fakeMarket>["set"];
   /** What a check for updates finds (board 210). */
@@ -1193,9 +1196,11 @@ function fakeTagManager(store: TagStore, act: () => Promise<void>, otherNames: (
       known(tag);
       drop(tag);
     }),
-    deleteEmptyTags: vi.fn(async (): Promise<number> => {
+    deleteEmptyTags: vi.fn(async (tags: readonly number[]): Promise<number> => {
       await act();
-      const empty = [...vocabulary.keys()].filter((id) => uses(id) === 0 && !store.suggested.get(id));
+      const empty = [...vocabulary.keys()].filter(
+        (id) => tags.includes(id) && uses(id) === 0 && !store.suggested.get(id),
+      );
       empty.forEach(drop);
       return empty.length;
     }),
@@ -1304,30 +1309,30 @@ function fakeSettings({ act }: Refusals) {
     })),
     saveSettings: vi.fn(
       async (
-        next: Pick<Settings, "allowDelete"> &
-          Partial<
-            Pick<
-              Settings,
-              | "defaultOrder"
-              | "showHidden"
-              | "showAppFiles"
-              | "showNsfw"
-              | "thumbSize"
-              | "thumbQuality"
-              | "thumbCleanup"
-              | "dateGroups"
-              | "playAnimations"
-              | "playVideos"
-              | "closeAction"
-              | "tagDisplay"
-              | "sidebarTagsFill"
-              | BackgroundRuleKey
-            >
-          >,
+        next: Partial<
+          Pick<
+            Settings,
+            | "allowDelete"
+            | "defaultOrder"
+            | "showHidden"
+            | "showAppFiles"
+            | "showNsfw"
+            | "thumbSize"
+            | "thumbQuality"
+            | "thumbCleanup"
+            | "dateGroups"
+            | "playAnimations"
+            | "playVideos"
+            | "closeAction"
+            | "tagDisplay"
+            | "sidebarTagsFill"
+            | BackgroundRuleKey
+          >
+        >,
       ): Promise<void> => {
         await act();
         gpuRules = backgroundRulesOf(next, gpuRules);
-        allowDelete = next.allowDelete;
+        if (next.allowDelete !== undefined) allowDelete = next.allowDelete;
         if (next.thumbCleanup) thumbCleanup = next.thumbCleanup;
         if (next.thumbSize && next.thumbQuality)
           thumbs = { thumbSize: next.thumbSize, thumbQuality: next.thumbQuality };
@@ -1408,10 +1413,18 @@ function fakeSettings({ act }: Refusals) {
     itemOrders = {};
     changed.clear();
   };
+  let modeBefore: string | undefined;
+  /** The models' one pause (board 135): the mode "manual", and the one before it back. */
+  const pauseModels = (on: boolean): string => {
+    if (on) modeBefore = gpuRules.backgroundMode;
+    const backgroundMode = on ? "manual" : (modeBefore ?? "auto");
+    gpuRules = { ...gpuRules, backgroundMode };
+    return backgroundMode;
+  };
   const askAtBoot = (kinds: string[]): void => {
     atBoot = kinds;
   };
-  return { spies, changed, keptTabs: (record: string) => (tabs = record), askAtBoot, reset };
+  return { spies, changed, keptTabs: (record: string) => (tabs = record), askAtBoot, pauseModels, reset };
 }
 
 /** The clean-up of the thumbnails: a run asked for starts and ends at once, removing nothing. */
@@ -2227,13 +2240,15 @@ export async function fakeApi() {
   const fileWork = fakeFileWork();
   const modelParts = fakeModels(refused.act, rejection, events.heavy);
   const compareParts = fakeCompare(refused.act, rejection);
-  const queueParts = fakeQueue(rejection, events.patchBackground);
+  const queueParts = fakeQueue(rejection, events.patchBackground, settings.pauseModels);
   const storageParts = fakeStorage();
   const assistantParts = fakeAssistants();
   const extensionParts = fakeExtensions();
+  const runParts = fakeExtensionRuns();
   const marketParts = fakeMarket(extensionParts.install);
   const workParts = fakeWork();
   const startupParts = fakeStartup();
+  const updates = fakeUpdates();
   const parts = [
     startupParts,
     describing,
@@ -2241,6 +2256,7 @@ export async function fakeApi() {
     storageParts,
     assistantParts,
     extensionParts,
+    runParts,
     marketParts,
     workParts,
     queueParts,
@@ -2312,6 +2328,7 @@ export async function fakeApi() {
     ...storageParts.spies,
     ...assistantParts.spies,
     ...extensionParts.spies,
+    ...runParts.spies,
     ...marketParts.spies,
     ...workParts.spies,
     ...startupParts.spies,
@@ -2409,6 +2426,7 @@ export async function fakeApi() {
     assistantRefused: assistantParts.refusedAttempt,
     extensions: extensionParts.set,
     extensionDropped: extensionParts.dropped,
+    extensionRuns: runParts.controls,
     market: marketParts.set,
     marketUpdates: marketParts.updates,
     marketDownloaded: marketParts.downloaded,
@@ -2422,9 +2440,10 @@ export async function fakeApi() {
     serverChanged: describing.serverChanged,
     reset: () => {
       parts.forEach((part) => part.reset());
+      // Back to the fake's own answers: mockClear would leave one a test set answering in the tests after it.
       // Named as what is called of them: over the union of every call's own type the check of this one line takes seconds.
-      const all: { mockClear(): unknown }[] = Object.values(spies);
-      all.forEach((spy) => spy.mockClear());
+      const all: { mockReset(): unknown }[] = [...Object.values(spies), ...Object.values(updates)];
+      all.forEach((spy) => spy.mockReset());
     },
   };
   return {
@@ -2433,7 +2452,7 @@ export async function fakeApi() {
     ...describeConstants,
     ...descriptionsConstants,
     ...metadataConstants,
-    ...fakeUpdates(),
+    ...updates,
     toApiError,
     failInto,
     [CONTROLS]: controls,

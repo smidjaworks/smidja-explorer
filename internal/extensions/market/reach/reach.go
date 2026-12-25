@@ -10,7 +10,9 @@
 //
 // A package's download tells its bytes as they come (Progress) and stops
 // when its context is cancelled. A body of any request that brings nothing
-// for a minute ends it as unreachable (the models' downloads' stall watch).
+// for a minute ends it as unreachable (the models' downloads' stall watch);
+// every file but a package also has a limit of its whole time, as a server
+// that sends a byte now and then would hold the read for good.
 // A package whose source stopped answering keeps
 // what it got (Error.Got), and the next try goes on from there by a Range
 // request; a source that answers with the whole file again is read whole.
@@ -60,6 +62,10 @@ const (
 	maxIndex     = 32 << 20
 	maxSignature = 4 << 10
 )
+
+// documentWithin is the longest a request other than a package's may take,
+// all of it: the largest index within it is about 1 Mbit/s.
+const documentWithin = 5 * time.Minute
 
 // The codes of a request that failed (Error.Code), as Sent words them.
 const (
@@ -134,6 +140,11 @@ type download struct {
 
 // get reads the file of d, recorded as what of source.
 func (c *Client) get(ctx context.Context, source, what string, d download) ([]byte, error) {
+	if what != WhatPackage {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, documentWithin)
+		defer cancel()
+	}
 	r := Request{What: what, Source: source, Asked: d.address, Got: path.Base(d.address)}
 	body, answered, err := c.fetch(ctx, d)
 	r.Answered = answered
@@ -156,7 +167,7 @@ func (c *Client) fetch(ctx context.Context, d download) ([]byte, string, error) 
 	if err != nil {
 		return nil, "", &Error{Code: FailedUnreachable, Err: err}
 	}
-	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("User-Agent", fetch.UserAgent)
 	if len(d.have) > 0 {
 		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", len(d.have)))
 	}
@@ -228,9 +239,6 @@ func (c *counting) Read(p []byte) (int, error) {
 	}
 	return n, err
 }
-
-// userAgent names no one: no version, no ID (as fetch.UserAgent).
-const userAgent = "smidja-explorer"
 
 // Package downloads the package of v, listed by the index at indexURL in
 // source, and checks its size and SHA-256 against the index. The package

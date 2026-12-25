@@ -118,9 +118,10 @@ func storedTagDisplay(ctx context.Context, store c.SettingsStore) (map[string]ap
 }
 
 // putTagDisplay stores the setting the UI sends, if it sent one.
-func (k *Core) putTagDisplay(ctx context.Context, display map[string]api.TagShow) error {
-	if display == nil {
-		return nil
+func (k *Core) putTagDisplay(ctx context.Context, in map[string]api.TagShow) error {
+	display, err := tagDisplayIn(in)
+	if err != nil || display == nil {
+		return err
 	}
 	return k.Put(ctx, keyTagDisplay, display)
 }
@@ -138,17 +139,10 @@ func fillOf(fill string) string {
 	return api.FillTop
 }
 
-// tagDisplayOut adds which tags show where to the settings: the setting
-// per kind, the chosen tags and those left out still known, and what
-// follows the chosen ones.
-func (k *Core) tagDisplayOut(ctx context.Context, s *api.Settings) error {
+// sidebarTagsOut adds the tags chosen to come first in "Tags in this
+// view" and those left out of the most used, as far as they are still known.
+func (k *Core) sidebarTagsOut(ctx context.Context, s *api.Settings) error {
 	var err error
-	if s.TagDisplay, err = storedTagDisplay(ctx, k.Lib); err != nil {
-		return err
-	}
-	if s.SidebarTagsFill, err = readOffered(ctx, k.Lib, keySidebarFill, isFill, api.FillTop); err != nil {
-		return err
-	}
 	if s.SidebarTags, err = k.storedTagList(ctx, keySidebarTags); err != nil {
 		return err
 	}

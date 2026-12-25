@@ -221,6 +221,15 @@ func TestLookAgainImportsTheFilesThatArrivedSince(t *testing.T) {
 	if work.Note != "note 0" || work.Tags["general/coat"] != c.TagConfirmed {
 		t.Errorf("the file that arrived has %+v", work)
 	}
+
+	again := NewExchanges(r.core.Base) // the app started again on the same data folder
+	for when, k := range map[string]*Exchanges{"in this run": r.core, "after a restart": again} {
+		left, err := k.unmatched(0)
+		if err != nil || len(left) != 0 {
+			t.Errorf("%s: %d files still listed as not found, %v", when, len(left), err)
+		}
+		apptest.WantReason(t, when, k.lookAgain(), api.ReasonNoUnmatched)
+	}
 }
 
 // tagsByID is the library's tags by their ID.

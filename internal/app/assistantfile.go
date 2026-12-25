@@ -58,9 +58,10 @@ func (a *Assistant) factsFor(ctx context.Context, id c.FileID, parts []string) (
 // fill puts one part of a file into its answer.
 func (a *Assistant) fill(ctx context.Context, s *assistantScope, f facts.File, part string, out *mcp.FileAnswer) error {
 	var err error
+	var others []c.FileID
 	switch part {
 	case mcp.PartTags:
-		out.Tags = facts.ShapeTags(f, func(t facts.Tag) bool { return s.tagShown(t.ID) })
+		out.Tags = facts.ShapeTags(f, s.tagShown)
 	case mcp.PartSuggestions:
 		out.Suggestions, err = a.pendingOf(ctx, s, f.ID)
 	case mcp.PartDescription:
@@ -74,9 +75,14 @@ func (a *Assistant) fill(ctx context.Context, s *assistantScope, f facts.File, p
 	case mcp.PartNote:
 		out.Note = f.Note
 	case mcp.PartSequence:
-		out.Sequence, err = a.sequenceOf(ctx, s, f)
+		out.Sequence, others, err = a.sequenceOf(ctx, s, f)
 	case mcp.PartGroup:
-		out.Group, err = a.groupOf(ctx, s, f.ID)
+		out.Group, others, err = a.groupOf(ctx, s, f.ID)
+	}
+	for _, id := range others {
+		if id != f.ID && !slices.Contains(out.Named, int64(id)) {
+			out.Named = append(out.Named, int64(id))
+		}
 	}
 	return err
 }
@@ -105,17 +111,17 @@ func (a *Assistant) pendingOf(ctx context.Context, s *assistantScope, id c.FileI
 }
 
 // sequenceOf is a picture's place in its sequence, naming only the steps
-// the assistant may see.
-func (a *Assistant) sequenceOf(ctx context.Context, s *assistantScope, f facts.File) (*mcp.Sequence, error) {
+// the assistant may see, and the files of those steps.
+func (a *Assistant) sequenceOf(ctx context.Context, s *assistantScope, f facts.File) (*mcp.Sequence, []c.FileID, error) {
 	if f.Sequence == nil {
-		return nil, nil
+		return nil, nil, nil
 	}
 	seen, err := s.visible(ctx, f.Sequence.Files)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	shown := conv.Set(seen)
-	return facts.ShapeSequence(f, func(id c.FileID) bool { return shown[id] }), nil
+	return facts.ShapeSequence(f, func(id c.FileID) bool { return shown[id] }), seen, nil
 }
 
 // descriptionOf is a file's description, nil when it has none.

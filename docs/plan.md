@@ -27,6 +27,10 @@ The UX review's findings not yet built (its report was a scratch file; each item
 - Keyboard: the focus order and names of the tool screens' controls past the browser, the Queue and Models (the live check `a11y` saves what UI Automation sees of a screen; add a `tree` step per tool screen and read it).
 - The Queue: whether a held card should say only Held, with the reason said once in the summary, is the owner's to decide on board 61, which draws "Held: <reason>" on every held card (H10).
 
+### Moves to another drive
+
+- The mark of a library folder and the pins of a folder do not follow it when the app moves it to another drive; its never-send rule, its place in the list of folders left out, its mark NSFW, its order and its kind filter do.
+
 ### Tags and descriptions
 
 - The tags from descriptions are scored by the owner's answers from 50 (board 134, [0036](adr/0036-tags-with-a-description-matched-on-demand.md)); to see with the real text model whether a tenth more answers is the right moment to fit again, and whether the floor of 0.3 should follow the fit.

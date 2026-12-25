@@ -16,7 +16,7 @@
 // slow past REFLIB_SLOW_QUERY_MS or 250 ms (slowlog.go, ADR 0075).
 //
 // A schema: Schema and its migrations (migrate.go), what a file holds of it,
-// read without a change (state.go), and the page size and journal it asks
+// read without a change (state.go), the lock its changes take (lock.go), and the page size and journal it asks
 // for (layout.go). A file's health: the check at the opening (check.go), the
 // whole check (integrity.go), what an error says of the disk (fault.go), and
 // a damaged file set aside (aside.go). Its upkeep: the write-ahead log

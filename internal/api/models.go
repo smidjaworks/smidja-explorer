@@ -264,6 +264,7 @@ const (
 	ReasonModelsMoveSame     = "models_move_same"     // values: path
 	ReasonModelsMoveTaken    = "models_move_taken"    // values: path; it holds models or a pack already
 	ReasonModelsMoveFailed   = "models_move_failed"   // values: file, detail; the old folder stays in use
+	ReasonModelsMoveNoRoom   = "models_move_no_room"  // values: path, need, free (bytes); nothing was copied
 	ReasonModelRole          = "model_role"           // values: id, role; not a role this model takes
 	ReasonRoleNoRule         = "role_no_rule"         // values: role; a role no folder's rule can be set for
 )

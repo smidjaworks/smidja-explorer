@@ -61,8 +61,9 @@ type Files interface {
 	// MoveFile moves a file to a path that must be free, also to another
 	// drive: there the system copies it and then takes it from where it
 	// was, so the file is never in neither place. When the source could not
-	// be taken (held open, read-only) the move fails, ErrInUse or ErrDenied,
-	// and the file is in both places. Cancelled as CopyFile.
+	// be taken (held open, read-only) the move fails, ErrSourceStayed with
+	// ErrInUse or ErrDenied, and the file is whole in both places. Cancelled
+	// as CopyFile.
 	MoveFile(ctx context.Context, from, to string, progress func(done int64) bool) error
 	// RemoveEmptyDir removes a folder that holds nothing. A folder holding
 	// anything stays: ErrNotEmpty.
@@ -81,6 +82,10 @@ type Files interface {
 	// taken at path is ErrNameTaken and nothing moves; no such item is
 	// ErrNotInBin.
 	Restore(ctx context.Context, path string, after time.Time) error
+	// RestoreAll is Restore for many files, reading the bin once: an error
+	// for each item in its order, nil for one that is back. The file log has
+	// it as one change, as a Trash of them.
+	RestoreAll(ctx context.Context, items []Binned) []error
 	// CreateNew writes a new file at path: under a part name of its own,
 	// made only if free, and given path on Commit only if path is free.
 	CreateNew(ctx context.Context, path string) (NewFile, error)
@@ -107,6 +112,13 @@ type Files interface {
 	// types whose files carry one (programs, shortcuts, icons). ErrNoIcons
 	// on a system that has none to give.
 	Icon(ctx context.Context, name string, size int) ([]byte, error)
+}
+
+// Binned is a file to take back out of the recycle bin: where it was, and
+// the time it was deleted at or after.
+type Binned struct {
+	Path  string
+	After time.Time
 }
 
 // Entry is one file, folder or link as a listing reads it: what the scanner

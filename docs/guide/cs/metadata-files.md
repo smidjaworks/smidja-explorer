@@ -6,7 +6,7 @@ lead: Zapište štítky, zdroj, popis a sekvenci obrázku do malého souboru ved
 version: 0.1.0
 minutes: 3
 screens: [board 118]
-translatedFrom: fe4efe92dfb544de53aed7b2111c5d5fc6ab255ff95ba7add2bb5a5290b7ac93
+translatedFrom: 80fe5f1d22487ce1fa9ad201de4802575c3814f4acb0d85937b1753d1601b626
 ---
 
 # Soubory metadat vedle obrázků
@@ -34,7 +34,7 @@ Pokud už obrázek má soubor XMP od jiného programu, zaškrtněte **Doplnit do
 
 V části **Soubor s tímto názvem už existuje** nechá **Přeskočit** existující soubory být. **Zapsat znovu** nahradí soubor jen tehdy, když ho zapsala tato aplikace a nikdo ho od té doby nezměnil. Soubor od jiného programu nebo soubor, který jste upravili, se vždy přeskočí.
 
-Celý zápis je jediný krok pro vrácení zpět. Když ho vrátíte, nové soubory se přesunou do koše, takže i to vyžaduje povolené mazání. Soubor aplikace, který se zapsal znovu, dostane zpět svůj dřívější obsah. Každý zapsaný soubor je také v protokolu souborů: otevře ho **Zobrazit v protokolu souborů** v oznámení.
+Celý zápis je jediný krok pro vrácení zpět. Když ho vrátíte, nové soubory se přesunou do koše, takže i to vyžaduje povolené mazání. Soubor, který se zapsal znovu, i soubor XMP jiného programu, který se doplnil, dostane zpět svůj dřívější obsah. Každý zapsaný soubor je také v protokolu souborů: otevře ho **Zobrazit v protokolu souborů** v oznámení.
 
 > **Note**
 > Soubory zůstávají vedle obrázků. Kdo od vás složku dostane, dostane s ní i vaše štítky, zdroje a poznámky.

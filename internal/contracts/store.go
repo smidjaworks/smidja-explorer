@@ -439,12 +439,32 @@ type EvidenceDrop struct {
 	Model    string
 }
 
+// FileVersion is a file's content as a job read it: the size and the
+// modified time of its row before its bytes were read.
+type FileVersion struct {
+	File       FileID
+	Size       int64
+	ModifiedAt time.Time
+}
+
+// VersionOf is the version of a file's row.
+func VersionOf(f File) FileVersion {
+	return FileVersion{File: f.ID, Size: f.Size, ModifiedAt: f.ModifiedAt}
+}
+
 // EvidenceStore holds raw evidence.
 type EvidenceStore interface {
 	// PutEvidence replaces rows with the same identity (see Evidence), and
 	// marks their files for the merge, except for a marker row
 	// (EvidenceKind.Marker), which changes no tag (ADR 0047 §10).
 	PutEvidence(ctx context.Context, e []Evidence) error
+	// PutEvidenceIfSame is PutEvidence of rows made from the files' bytes:
+	// read says what each file was when they were read. A file that is no
+	// longer that (a scan saw its content change since, and dropped its
+	// evidence), or is not stored any more, gets none of its rows, and is
+	// returned, by ID; the rows of the others are written, all in one
+	// transaction. A row of a file read does not name is not checked.
+	PutEvidenceIfSame(ctx context.Context, e []Evidence, read []FileVersion) (changed []FileID, err error)
 	EvidenceFor(ctx context.Context, file FileID) ([]Evidence, error)
 	// DeleteEvidence removes one model's evidence of a file, every view and
 	// kind, and marks the file for the merge: a file that no longer matches
@@ -481,6 +501,15 @@ type EvidenceStore interface {
 	// producer and model, at most limit of them: a page of what a model
 	// that left its role still has stored (ADR 0065 §5).
 	EvidenceFiles(ctx context.Context, producer, model string, limit int) ([]FileID, error)
+
+	// StaleVectors lists the files whose content changed, or whose
+	// evidence DropDescribedByExtension dropped, and whose vectors and
+	// faces in vectors.db and textvectors.db are still of what they were,
+	// by ID, at most limit of them: listed by the transaction that dropped
+	// their evidence, since no transaction spans the files (ADR 0047 §17).
+	// VectorsDropped takes files off the list, their vectors deleted.
+	StaleVectors(ctx context.Context, limit int) ([]FileID, error)
+	VectorsDropped(ctx context.Context, files []FileID) error
 
 	// The embeddings' markers (evidence of producer embedder and kind
 	// embedding), which the repair of vectors.db compares with the vectors
@@ -567,8 +596,10 @@ type TagStore interface {
 	// those the ones nsfw takes.
 	Related(ctx context.Context, tag TagID, nsfw NsfwChoice) ([]TagCooccurrence, error)
 	// PutNameKinds stores a new name census of stated kinds, replacing the
-	// whole of it (ADR 0049 §11). A row with no files is left out.
-	PutNameKinds(ctx context.Context, kinds []NameKind) error
+	// whole of it (ADR 0049 §11), and marks the files the tags and keys of
+	// due touch for the merge, as MarkMergeDueFor does, in the same
+	// transaction. A row with no files is left out.
+	PutNameKinds(ctx context.Context, kinds []NameKind, due NamesDue) error
 	// DeleteAlias removes the alias with this text.
 	DeleteAlias(ctx context.Context, step StepID, text string) error
 	// MergeTags folds one tag into another in one transaction (ADR 0034).
@@ -585,8 +616,9 @@ type TagStore interface {
 	DeleteTag(ctx context.Context, step StepID, tag TagID) error
 	// DeleteEmptyTags deletes every tag that no file carries, confirmed or
 	// suggested, and returns their IDs, in order: a tag with suggestions
-	// alone is spared (ADR 0045 §9).
-	DeleteEmptyTags(ctx context.Context, step StepID) ([]TagID, error)
+	// alone is spared (ADR 0045 §9). only names the tags it may delete; nil
+	// for every one.
+	DeleteEmptyTags(ctx context.Context, step StepID, only []TagID) ([]TagID, error)
 	// SuggestedCounts says, for each tag, how many files have it suggested;
 	// only the library folders' files on disk count, as in ReviewCounts. A
 	// tag suggested on none is left out.
@@ -610,6 +642,10 @@ type TagStore interface {
 	// CountTagsIn does the same over the files a query matches; its order
 	// does not matter.
 	CountTagsIn(ctx context.Context, q Query) (map[TagID]int, error)
+	// CountFoundByFace says, for each of the tags, how many of the files a
+	// query matches have it only suggested, with the match by face among
+	// the producers; a tag on none is left out.
+	CountFoundByFace(ctx context.Context, q Query, tags []TagID) (map[TagID]int, error)
 	// CountTagUsesIn says, for each tag on the files a query matches, on
 	// how many it is confirmed and on how many only suggested or a Not
 	// sure item (board 53); a rejected tag counts on no file. A tag on none
@@ -734,6 +770,10 @@ type TagStore interface {
 // of its own that can be made again (ADR 0027). It is not part of Library.
 // vectors.Loaded is the form in memory find similar scans (ADR 0047 §5).
 type VectorStore interface {
+	// PutVector replaces a view's vector, and deletes the file's own
+	// neighbour list of the model: the list is of the vector before, and a
+	// file without one is placed again at the next Refresh of the
+	// look-alike groups (ADR 0047 §7).
 	PutVector(ctx context.Context, model string, file FileID, view ViewRef, vec []float32) error
 	// EachVector streams every vector of one model, for loading them into
 	// memory or for a background job that scores them all. Each vec is a

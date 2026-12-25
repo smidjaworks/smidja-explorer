@@ -248,7 +248,7 @@ export function listen(): void {
 export async function open(view: api.SavedView): Promise<void> {
   const dir = dirFor(view);
   if (view.away !== "" || dir === undefined) return;
-  await s.openDirWith(dir, { filter: filterOf(view), order: orderOf(view) });
+  if (!(await s.openDirWith(dir, { filter: filterOf(view), order: orderOf(view) }))) return;
   viewmode.setView(modeOf(view.query.view));
   const size = sizeOf(view.query.size);
   if (size !== undefined) tiles.setSize(size); // the one size of every grid, kept (board 66)

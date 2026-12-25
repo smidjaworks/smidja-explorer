@@ -73,7 +73,7 @@ Params:
 | Field         | Type               | Required        | Meaning                                                                                                                                              |
 |---------------|--------------------|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `protocol`    | integer            | Yes             | The protocol version the app speaks. This document is version 2                                                                                      |
-| `max_file_mb` | integer, 1 to 4096 | No, default 256 | Files larger than this are refused with `unsupported`. It bounds the worker's memory: the peak is about this size times the number of decode threads |
+| `max_file_mb` | integer, 1 to 4096 | No, default 256 | Files larger than this are refused with `unsupported`. It does not bound the pixels: a picture of more than 200 million is refused with `unsupported` where it is decoded whole (`embed`, `tag`, `detect`, a `cut`) |
 
 Result:
 

@@ -94,6 +94,12 @@ var quietFileWrites = []quietWrite{
 		testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{rawRow(q.file, c.ProducerTagger)}))
 		return l.DeleteEvidence(ctx, q.file, c.ProducerTagger, "")
 	}},
+	{"PutEvidenceIfSame", func(t *testing.T, l Store, q quiet) error {
+		read := c.VersionOf(fileOf(t, l, q.file))
+		_, err := l.PutEvidenceIfSame(ctx, []c.Evidence{rawRow(q.file, c.ProducerTagger)}, []c.FileVersion{read})
+		return err
+	}},
+	{"VectorsDropped", func(_ *testing.T, l Store, q quiet) error { return l.VectorsDropped(ctx, one(q.file)) }},
 	{"DeleteEvidenceOf", func(_ *testing.T, l Store, q quiet) error {
 		return l.DeleteEvidenceOf(ctx, []c.FileID{q.file, q.other}, c.ProducerSidecar, "")
 	}},
@@ -145,11 +151,11 @@ var quietTagWrites = []quietWrite{
 	}},
 	{"CheckAlias", func(_ *testing.T, l Store, _ quiet) error { return l.CheckAlias(ctx, 0, "quiet alias") }},
 	{"DeleteAlias", func(_ *testing.T, l Store, _ quiet) error { return l.DeleteAlias(ctx, 0, "quiet alias") }},
-	{"PutNameKinds", func(_ *testing.T, l Store, _ quiet) error {
-		return l.PutNameKinds(ctx, []c.NameKind{{Key: "neko", Kind: c.TagCharacter, Files: 3}})
+	{"PutNameKinds", func(_ *testing.T, l Store, q quiet) error {
+		return l.PutNameKinds(ctx, []c.NameKind{{Key: "neko", Kind: c.TagCharacter, Files: 3}}, c.NamesDue{Tags: []c.TagID{q.tag}, Keys: []string{"neko"}})
 	}},
-	{"ReplaceCensus", func(_ *testing.T, l Store, _ quiet) error {
-		return l.ReplaceCensus(ctx, map[string]int{"neko": 5})
+	{"ReplaceCensus", func(_ *testing.T, l Store, q quiet) error {
+		return l.ReplaceCensus(ctx, map[string]int{"neko": 5}, []c.FileID{q.file})
 	}},
 	{"PutConditionScores", func(_ *testing.T, l Store, q quiet) error {
 		return l.PutConditionScores(ctx, q.tag, siglip, map[c.FileID]float32{q.file: 0.5})

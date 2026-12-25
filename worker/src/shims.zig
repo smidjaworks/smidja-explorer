@@ -10,6 +10,10 @@ pub const decode_failed: c_int = 2;
 pub const internal: c_int = 3;
 pub const no_animation: c_int = 4;
 pub const too_large: c_int = 5;
+pub const too_many_pixels: c_int = 6;
+
+/// SHIM_WHOLE_PIXELS_MAX: the most pixels of a picture decoded whole.
+pub const whole_pixels_max = 200_000_000;
 
 pub const format_webp: c_int = 0;
 pub const format_jpeg: c_int = 1;

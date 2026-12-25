@@ -229,4 +229,28 @@ describe("changes", () => {
     await fresh.toggleLeftOut(1);
     expect(fresh.leftOut()).toEqual([]);
   });
+
+  it("keep each other when made close together: the second list has the first tag too", async () => {
+    const { api } = await startedApp();
+    const fresh = await import("./tagdisplay");
+    await Promise.all([fresh.togglePin(2), fresh.togglePin(1)]);
+    expect(api.saveSidebarTags).toHaveBeenLastCalledWith([2, 1]);
+    expect(fresh.pinned()).toEqual([2, 1]);
+    await Promise.all([fresh.toggleLeftOut(3), fresh.toggleLeftOut(4)]);
+    expect(api.saveSidebarTagsOut).toHaveBeenLastCalledWith([3, 4]);
+    expect(fresh.leftOut()).toEqual([3, 4]);
+    await Promise.all([fresh.setKind("artist", { sidebar: "off" }), fresh.setKind("artist", { tiles: "suggested" })]);
+    expect(fresh.display().artist).toEqual({ sidebar: "off", tiles: "suggested", viewer: "suggested" });
+  });
+
+  it("show the list as it was again when Go refuses it", async () => {
+    const { fake } = await startedApp();
+    const fresh = await import("./tagdisplay");
+    await fresh.togglePin(2);
+    fake.refuse("busy");
+    const refused = fresh.togglePin(1);
+    expect(fresh.pinned()).toEqual([2, 1]); // at once
+    await refused;
+    expect(fresh.pinned()).toEqual([2]);
+  });
 });

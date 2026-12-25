@@ -199,6 +199,37 @@ func TestTheCommandLineAnswersOnlyWhatCLIIsGiven(t *testing.T) {
 	}
 }
 
+// The command line lists as many files as -n asks for, above an assistant's
+// page of 100.
+func TestTheCommandLineHasNoMostOfAPage(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	names := []string{"a.png", "b.png"}
+	for i := range mcp.PageMax + 10 {
+		names = append(names, fmt.Sprintf("more-%03d.png", i))
+	}
+	r.scan(t, r.root, names...)
+	for _, name := range names {
+		must(t, r.k.Lib.SetPalette(tctx, r.ids[name], c.Palette{
+			Version: 1, Swatches: []c.Swatch{{Lab: c.Lab{L: 600, A: 200, B: 100}, Share: 1000}},
+		}))
+	}
+	cl := NewCommandLine(r.k)
+	want := mcp.PageMax + 5
+	hits := runCmd[mcp.SearchAnswer](t, cl, instance.Request{Command: instance.CmdFind, Limit: want})
+	if len(hits.Files) != want {
+		t.Errorf("find -n %d lists %d", want, len(hits.Files))
+	}
+	ask := instance.Request{Command: instance.CmdSimilar, Path: filepath.Join(r.root, "a.png"), By: "palette", Limit: want}
+	if s := runCmd[mcp.SimilarAnswer](t, cl, ask); len(s.Files) != want {
+		t.Errorf("similar -n %d lists %d", want, len(s.Files))
+	}
+	got, err := NewAssistant(r.k).Search(tctx, mcp.SearchArgs{Limit: want})
+	if err != nil || len(got.Files) != mcp.PageMax {
+		t.Errorf("an assistant's page: %d files, %v", len(got.Files), err)
+	}
+}
+
 // dirID is the folder of a path.
 func (r *assistantRig) dirID(t *testing.T, path string) c.DirID {
 	t.Helper()

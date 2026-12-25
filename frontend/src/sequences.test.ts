@@ -200,3 +200,28 @@ describe("what the rules learned", () => {
     expect(api.setSequenceLearning).toHaveBeenCalledWith(false);
   });
 });
+
+describe("the questions filled by a later answer", () => {
+  it("stay open when what an earlier one read fails late", async () => {
+    const { api } = await freshApi();
+    const seq = await import("./sequences");
+    const { problem } = await import("./problem");
+    let fail: (err: unknown) => void = () => undefined;
+    const never = (): Promise<never> => new Promise((_resolve, reject) => (fail = reject));
+    api.pickableFor.mockImplementationOnce(never);
+    seq.askPick(1, "knight");
+    seq.cancelPick();
+    seq.askPick(2, "castle");
+    fail(new Error("too late"));
+    await vi.waitFor(() => expect(seq.picking.value?.rows).not.toBeNull());
+    expect(seq.picking.value?.id).toBe(2);
+    api.sequencesInFolder.mockImplementationOnce(never);
+    seq.askAdd([101]);
+    seq.cancelAdd();
+    seq.askAdd([102]);
+    fail(new Error("too late"));
+    await vi.waitFor(() => expect(seq.adding.value?.list).not.toBeNull());
+    expect(seq.adding.value?.files).toEqual([102]);
+    expect(problem.value).toBeNull();
+  });
+});

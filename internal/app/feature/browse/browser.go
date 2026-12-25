@@ -40,6 +40,10 @@ type Browser struct {
 	// clip is what the app last put on the system's clipboard.
 	clip ownClip
 
+	// RulesFollow tells the lists of folders kept by their path of one the
+	// app renamed or moved: the never-send rules and the folders left out
+	// (the assembly's). nil tells none.
+	RulesFollow func(ctx context.Context, w Went)
 	// ForgetStored drops what is stored for files whose rows went: their
 	// thumbnails and vectors (the thumbnails').
 	ForgetStored func(ctx context.Context, files []c.FileID)
@@ -52,10 +56,11 @@ type Browser struct {
 	ImportsDrop func(ctx context.Context, sources []string, dest string) bool
 	// ImportArrived and ImportFinished tell the import from a folder of
 	// each file it copied and of its end; ImportKeep keeps its result with
-	// the step of undo (the import from a folder's).
-	ImportArrived  func(ctx context.Context, d transfer.Done)
-	ImportFinished func(ctx context.Context, done []transfer.Done) *api.FolderImportResult
-	ImportKeep     func(ctx context.Context, step c.StepID, r *api.FolderImportResult)
+	// the step of undo (the import from a folder's). of is the import the
+	// transfer copies for (transfer.Request.Of).
+	ImportArrived  func(ctx context.Context, of any, d transfer.Done)
+	ImportFinished func(ctx context.Context, of any, done []transfer.Done) *api.FolderImportResult
+	ImportKeep     func(ctx context.Context, of any, step c.StepID, r *api.FolderImportResult)
 	// LookCopyUp looks through a folder's subfolders, StopLookCopyUp stops
 	// the look, and CopyUp starts the copy of a plan (the import from a
 	// folder's, board 55).

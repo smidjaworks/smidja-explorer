@@ -18,6 +18,8 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+
+	"reflib/internal/models/fetch"
 )
 
 // The build's values (ADR 0058): both empty, the default, is off, and
@@ -41,7 +43,7 @@ const Version = "0.1.0"
 
 // UserAgent is what every request says it is: the app's name, no version
 // and nothing about the computer (board 120, D14). GitHub's API needs one.
-const UserAgent = "smidja-explorer"
+const UserAgent = fetch.UserAgent
 
 // errKey is a public key that is not 32 bytes in base64 or hex.
 var errKey = errors.New("the update key is not an Ed25519 public key")

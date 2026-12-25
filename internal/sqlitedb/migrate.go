@@ -129,10 +129,10 @@ func (s Schema) change(
 	if err := m.Init(ctx); err != nil {
 		return nil, err
 	}
-	if err := m.Lock(ctx); err != nil {
+	if err := lockMigrations(ctx, db, m); err != nil {
 		return nil, err
 	}
-	defer m.Unlock(ctx) //nolint:errcheck // nothing to do about a lock that would not release
+	defer unlockMigrations(ctx, m)
 
 	if err := s.adopt(ctx, db, path); err != nil {
 		return nil, err
@@ -154,6 +154,14 @@ func (s Schema) change(
 	}
 	group, err := step(m, ctx)
 	return migrationNames(group), err
+}
+
+// unlockMigrations releases the lock, also after ctx ended. One that would
+// not go is cleared by the next opening (lock.go).
+func unlockMigrations(ctx context.Context, m *migrate.Migrator) {
+	if err := m.Unlock(context.WithoutCancel(ctx)); err != nil {
+		logger.Warn("release the migration lock", "err", err)
+	}
 }
 
 // refuseNewer fails when the file holds a migration this build does not know.

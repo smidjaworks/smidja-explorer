@@ -16,11 +16,13 @@ import (
 // The handshake (smidja-extensions, core/protocol.md §4): on add, on Reach
 // (Try again), when switched on, at the start and every ten minutes while
 // an extension is on. The answer is compared with what the app holds:
-// another id or app is refused; a new version is kept; a hook point, place
-// or command gone is dropped at once (the served manifest is what the app
-// uses); a permission asked beyond what the owner agreed to is not granted
-// until Agree; a manifest file whose hash changed turns the extension off
-// until the owner agrees again.
+// another id or app is refused; a new version of a tool added by address is
+// kept, while a folder's or an archive's is its manifest file's, whatever
+// the tool says, as its updates and the revocations go by it; a hook point,
+// place or command gone is dropped at once (the served manifest is what the
+// app uses); a permission asked beyond what the owner agreed to is not
+// granted until Agree; a manifest file whose hash changed turns the
+// extension off until the owner agrees again.
 
 // lookAll makes the handshake of every extension that is on, while the
 // switch for all is: the job's run.
@@ -148,6 +150,9 @@ func (x *Extensions) compare(ctx context.Context, e c.Extension, hello call.Hell
 		return storeError(err)
 	}
 	served := hello.Manifest
+	if e.Form != c.ExtensionAddress {
+		served.Version = kept.Version
+	}
 	asksMore, refusal := servedFindings(e.Form, extensions.CheckServed(kept, served))
 	if refusal != nil {
 		reach := api.ExtensionFailing
@@ -167,7 +172,7 @@ func (x *Extensions) compare(ctx context.Context, e c.Extension, hello call.Hell
 	if err := x.store.SetExtensionSeen(ctx, e.ID, x.now()); err != nil {
 		return storeError(err)
 	}
-	err = x.keepServed(ctx, e, hello, len(asksMore) > 0)
+	err = x.keepServed(ctx, e, served, hello.Raw, len(asksMore) > 0)
 	x.changed(nil)
 	return err
 }
@@ -189,20 +194,20 @@ func servedFindings(form c.ExtensionForm, findings []extensions.Finding) (asksMo
 	return asksMore, refusal
 }
 
-// keepServed keeps what a matching handshake changed: a new version; and
-// for a tool added by address, the manifest as served (a hook point gone
-// stays gone), unless it asks for more than the owner agreed to, which
-// waits for Agree. Only those columns are written, so a switch or a scope
+// keepServed keeps what a matching handshake changed: a version other than
+// the row's; and for a tool added by address, the manifest as served, raw
+// (a hook point gone stays gone), unless it asks for more than the owner
+// agreed to, which waits for Agree. Only those columns are written, so a switch or a scope
 // changed meanwhile stays; a manifest the same as JSON is not changed.
-func (x *Extensions) keepServed(ctx context.Context, e c.Extension, hello call.Hello, asksMore bool) error {
+func (x *Extensions) keepServed(ctx context.Context, e c.Extension, served extensions.Manifest, raw []byte, asksMore bool) error {
 	var manifest json.RawMessage
-	if e.Form == c.ExtensionAddress && !asksMore && !extensions.SameJSON(hello.Raw, e.Manifest) {
-		manifest = json.RawMessage(hello.Raw)
+	if e.Form == c.ExtensionAddress && !asksMore && !extensions.SameJSON(raw, e.Manifest) {
+		manifest = json.RawMessage(raw)
 	}
-	if hello.Manifest.Version == e.Version && manifest == nil {
+	if served.Version == e.Version && manifest == nil {
 		return nil
 	}
-	return storeError(x.store.SetExtensionServed(ctx, e.ID, hello.Manifest.Version, manifest, english(hello.Manifest.Name)))
+	return storeError(x.store.SetExtensionServed(ctx, e.ID, served.Version, manifest, english(served.Name)))
 }
 
 // english is a text's English words.

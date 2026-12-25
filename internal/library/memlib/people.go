@@ -1,6 +1,7 @@
 package memlib
 
 import (
+	"context"
 	"slices"
 
 	c "reflib/internal/contracts"
@@ -35,6 +36,26 @@ func (l *Library) isPerson(f c.FileID, tags []c.TagID) bool {
 		}
 	}
 	return false
+}
+
+// CountFoundByFace counts, for each of the tags, the files a query matches
+// that have it only suggested, by the match by face.
+func (l *Library) CountFoundByFace(ctx context.Context, q c.Query, tags []c.TagID) (map[c.TagID]int, error) {
+	ids, err := l.matchingIDs(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := map[c.TagID]int{}
+	for _, f := range ids {
+		for _, t := range tags {
+			if a, ok := l.assigned[f][t]; ok && a.State == c.TagSuggested && byFace(a.Producers) {
+				out[t]++
+			}
+		}
+	}
+	return out, nil
 }
 
 // byFace says the match by face is among the producers.

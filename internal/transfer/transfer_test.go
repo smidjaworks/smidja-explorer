@@ -37,6 +37,30 @@ type fakeLib struct {
 	arrived  []Done
 	parts    map[string][]string // what Parts says, by the leads' keys
 	holdFor  int                 // how many times Held says the work waits
+	made     []dirMade
+	ended    []endedCall
+	// followErrs are ctx.Err() as each call that follows a change of the
+	// disk was made.
+	followErrs []error
+}
+
+// dirMade is what DirMade was told, and endedCall what Ended was.
+type dirMade struct {
+	from, to string
+	made     bool
+}
+
+type endedCall struct {
+	r      Request
+	done   int
+	failed bool
+}
+
+func (l *fakeLib) DirMade(ctx context.Context, from, to string, made bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.followErrs = append(l.followErrs, ctx.Err())
+	l.made = append(l.made, dirMade{from, to, made})
 }
 
 func (l *fakeLib) Parts(context.Context, []string) map[string][]string {
@@ -61,16 +85,18 @@ func (l *fakeLib) Held(Request) string {
 	return ""
 }
 
-func (l *fakeLib) FileMoved(_ context.Context, from, to string) error {
+func (l *fakeLib) FileMoved(ctx context.Context, from, to string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.followErrs = append(l.followErrs, ctx.Err())
 	l.moved = append(l.moved, [2]string{from, to})
 	return nil
 }
 
-func (l *fakeLib) DirMoved(_ context.Context, from, to string) error {
+func (l *fakeLib) DirMoved(ctx context.Context, from, to string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.followErrs = append(l.followErrs, ctx.Err())
 	l.dirs = append(l.dirs, [2]string{from, to})
 	return nil
 }
@@ -93,9 +119,10 @@ func (l *fakeLib) MayReplace(context.Context) bool {
 }
 
 // Replace takes the file away as the recycle bin would.
-func (l *fakeLib) Replace(_ context.Context, path string) error {
+func (l *fakeLib) Replace(ctx context.Context, path string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.followErrs = append(l.followErrs, ctx.Err())
 	if l.refuse[filepath.Base(path)] {
 		if l.refused != nil {
 			l.refused()
@@ -120,11 +147,16 @@ func (l *fakeLib) Finished(_ context.Context, _ int64, _ Request, done []Done) {
 	l.finished = append(l.finished, done...)
 }
 
-func (l *fakeLib) Ended(Request, bool) {}
-
-func (l *fakeLib) Tidied(_ context.Context, removed []string) {
+func (l *fakeLib) Ended(r Request, done int, failed bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.ended = append(l.ended, endedCall{r, done, failed})
+}
+
+func (l *fakeLib) Tidied(ctx context.Context, removed []string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.followErrs = append(l.followErrs, ctx.Err())
 	l.tidied = append(l.tidied, removed...)
 }
 
@@ -455,7 +487,7 @@ func TestFailuresAreListedAndTriedAgain(t *testing.T) {
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	held := r.put(filepath.Join(r.src, "held.png"), "h")
 	r.disk.FailCopy = map[string]error{"held.png": c.ErrInUse}
-	id := r.e.Start(Request{Op: Copy, Sources: []string{a, held}, Dest: r.dest})
+	id := r.e.Start(Request{Op: Copy, Sources: []string{a, held}, Dest: r.dest, Of: "the first"})
 	s := r.wait(id, ended)
 	if s.Done != 1 || len(s.Failed) != 1 || s.Failed[0] != (Failure{Path: held, To: filepath.Join(r.dest, "held.png"), Code: CodeInUse}) || s.FilesDone != 2 {
 		t.Fatalf("after the copy: %+v", s)
@@ -464,7 +496,7 @@ func TestFailuresAreListedAndTriedAgain(t *testing.T) {
 	again, err := r.e.Retry(id)
 	testkit.Must(t, err)
 	s = r.wait(again, ended)
-	if s.Done != 1 || len(s.Sources) != 1 || r.read(filepath.Join(r.dest, "held.png")) != "h" {
+	if s.Done != 1 || len(s.Sources) != 1 || s.Of != "the first" || r.read(filepath.Join(r.dest, "held.png")) != "h" {
 		t.Fatalf("after trying again: %+v", s)
 	}
 }

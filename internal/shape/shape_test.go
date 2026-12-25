@@ -63,6 +63,7 @@ var samples = map[string]any{
 		UnknownTags: []string{"dgo"}, UnknownBatches: []string{"last week"}, UnknownKinds: []string{"picture"},
 		UnknownColours: []string{"redd"}, UnknownSizes: []string{"big"},
 		UnknownSites: []string{"nosuchsite"}, UnknownSequences: []string{"knight"},
+		NoMinus: []string{"-site:pixiv"},
 	}},
 	"file":             detail,
 	"tags":             Tags{Total: 1, Offset: 0, Tags: []Tag{tagDetail.Tag}},

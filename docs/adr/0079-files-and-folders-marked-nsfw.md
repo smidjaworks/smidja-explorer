@@ -28,6 +28,14 @@ The owner asked for a category NSFW: files can be marked by hand, and one switch
 - **An assistant (MCP)** sees nothing that the window does not show. Besides, NSFW is on the never-send list from the start: marked files, and files in marked folders, are not sent even while the window shows them. The owner can take it off the list (`nsfwSent`).
 - **`smidja`, the exports, the copies of the library and the metadata files** are the owner's and hold everything. The export has a line `nsfwFolder` for each marked folder ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4), and an import marks the folders before it writes a file. The list of the files an import did not find leaves out those the export says are marked.
 
+### Moves in the app
+
+A folder renamed, or moved on one drive, keeps its row and so its mark, its order and its kind filter. One moved to another drive, or into a place that has a folder of its name, goes file by file (`internal/app/feature/browse/follow.go`):
+
+- A folder made at the destination takes the mark, the order and the kind filter of the one it stands for.
+- A folder that was there keeps its own. When the one merged into it was marked, or lay in a marked one that was moved, the files moved take the tag NSFW instead, so the files that were there stay as they were.
+- An undo puts the files back into their folder with its mark; the tag the files took stays on them.
+
 ### Moves outside the app
 
 The store knows a folder by its path, so a marked folder renamed or moved in Explorer comes back as a new one. Three rules carry the mark over, and each prefers hiding to showing:

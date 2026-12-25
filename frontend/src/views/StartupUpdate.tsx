@@ -34,10 +34,16 @@ export function Updating(): JSX.Element {
 /** The sentence of a failed update, by what became of the file. */
 function failedKey(
   now: UpdateProgress,
-): "startup.updateFailed.body" | "startup.updateFailed.bodyNotBack" | "startup.updateFailed.bodyNoCopy" {
+):
+  | "startup.updateFailed.body"
+  | "startup.updateFailed.bodyNotBack"
+  | "startup.updateFailed.bodyUnchanged"
+  | "startup.updateFailed.bodyNoCopy" {
   const notBack: UpdateFailure = "copy_not_back";
+  const unchanged: UpdateFailure = "unchanged";
   const noCopy: UpdateFailure = "no_copy";
   if (now.reason === notBack) return "startup.updateFailed.bodyNotBack";
+  if (now.reason === unchanged) return "startup.updateFailed.bodyUnchanged";
   if (now.reason === noCopy) return "startup.updateFailed.bodyNoCopy";
   return "startup.updateFailed.body";
 }
@@ -46,7 +52,7 @@ export interface UpdateFailedProps {
   now: UpdateProgress;
 }
 
-/** The update failed: the copy is back in place, and the reason and the log are named. */
+/** The update failed: what became of the file, the reason and the log are named. */
 function UpdateFailed({ now }: UpdateFailedProps): JSX.Element {
   return (
     <Dialog

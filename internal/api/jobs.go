@@ -219,12 +219,15 @@ const (
 // above. A listed program is ReasonProgram followed by its name as the
 // owner wrote it: "program:blender.exe".
 const (
-	ReasonGPUBusy   = "gpu_busy"   // other programs use the graphics card
-	ReasonSchedule  = "schedule"   // outside the set hours
-	ReasonManual    = "manual"     // "Only when I say", and the owner has not said
-	ReasonProgram   = "program:"   // a program of the list runs
-	ReasonGPUCheck  = "gpu_check"  // a short hold to read the whole card while the worker is idle
-	ReasonGPUMemory = "gpu_memory" // the card has too little memory free for a model
+	ReasonGPUBusy  = "gpu_busy"  // other programs use the graphics card
+	ReasonSchedule = "schedule"  // outside the set hours
+	ReasonManual   = "manual"    // "Only when I say", and the owner has not said
+	ReasonProgram  = "program:"  // a program of the list runs
+	ReasonGPUCheck = "gpu_check" // a short hold to read the whole card while the worker is idle
+	// ReasonGPUMemory: the card has too little memory free for a model. It
+	// holds a model's install check and a model server of the app, whose
+	// lines say it; HeavyReason never does.
+	ReasonGPUMemory = "gpu_memory"
 )
 
 // The owner's overrides of the background work (BackgroundState.Override).
@@ -283,6 +286,10 @@ type BackgroundState struct {
 	// PausedKinds are the kinds the owner paused one by one, sorted; never
 	// nil. The pause of all work is Reason ReasonUserPause.
 	PausedKinds []string `json:"pausedKinds"`
+	// Mode is when the models work, a Background constant: the pause of the
+	// models is the mode BackgroundManual, so Settings.BackgroundMode
+	// follows it. Left out while nothing governs the work.
+	Mode string `json:"mode,omitempty"`
 }
 
 // GPUReading is the last reading of the graphics card, for Settings ›

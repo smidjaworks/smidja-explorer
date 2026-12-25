@@ -1,6 +1,7 @@
 package userguide
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf16"
@@ -16,17 +17,21 @@ type Query struct {
 }
 
 // Span is a match in a text: from Start up to but not including End, in UTF-16 units as the UI counts them;
-// Word is the query's word it matched.
+// Words are the query's words it matched, in the query's order: "tags" matches both of "tag tags". The span is as
+// long as the longest.
 type Span struct {
 	Start, End int
-	Word       int
+	Words      []int
 }
 
-// ParseQuery reads what was typed: its words, runs of letters and digits, folded.
+// ParseQuery reads what was typed: its words, runs of letters and digits, folded, each once.
 func ParseQuery(typed string) Query {
 	var q Query
 	for _, w := range strings.FieldsFunc(typed, func(r rune) bool { return !isWordRune(r) }) {
-		q.words = append(q.words, foldAll(w))
+		folded := foldAll(w)
+		if !slices.ContainsFunc(q.words, func(have []rune) bool { return slices.Equal(have, folded) }) {
+			q.words = append(q.words, folded)
+		}
 	}
 	return q
 }
@@ -64,13 +69,13 @@ func (q Query) Phrases(text string) int {
 	runes := []rune(text)
 	n, next, end := 0, 0, 0
 	for _, s := range q.runeSpans(runes) {
-		if s.Word != next || (next > 0 && !onlySigns(runes[end:s.Start])) {
+		if next > 0 && (!slices.Contains(s.Words, next) || !onlySigns(runes[end:s.Start])) {
 			next = 0
-			if s.Word != 0 {
-				continue
-			}
 		}
-		next, end = s.Word+1, s.End
+		if !slices.Contains(s.Words, next) {
+			continue
+		}
+		next, end = next+1, s.Start+len(q.words[next])
 		if next == len(q.words) {
 			n, next = n+1, 0
 		}
@@ -102,24 +107,24 @@ func (q Query) runeSpans(runes []rune) []Span {
 		for end < len(runes) && isWordRune(runes[end]) {
 			end++
 		}
-		if n, w, ok := q.wordAt(runes[i:end]); ok {
-			out = append(out, Span{Start: i, End: i + len(w), Word: n})
+		if words, long := q.wordsAt(runes[i:end]); len(words) > 0 {
+			out = append(out, Span{Start: i, End: i + long, Words: words})
 		}
 		i = end
 	}
 	return out
 }
 
-// wordAt is the first query word a word of the text starts with: its index and the folded query word.
-func (q Query) wordAt(word []rune) (int, []rune, bool) {
+// wordsAt are the query words a word of the text starts with, by their indexes, and the length of the longest.
+func (q Query) wordsAt(word []rune) (words []int, long int) {
 	folded := foldRunes(word)
 	for n, w := range q.words {
 		if len(w) > len(folded) || (len(w) == 1 && len(folded) != 1) || string(folded[:len(w)]) != string(w) {
 			continue
 		}
-		return n, w, true
+		words, long = append(words, n), max(long, len(w))
 	}
-	return 0, nil, false
+	return words, long
 }
 
 // foldAll folds a word typed in the search.

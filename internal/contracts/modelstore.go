@@ -143,7 +143,8 @@ type DescribeScan struct {
 	Limit int
 	// Needs is a producer whose evidence a file must have to be due: the
 	// captioner's for the text embedder, which reads the descriptions
-	// (ADR 0059 §4); "" for none.
+	// (ADR 0059 §4); "" for none. The owner's own description
+	// (EvidenceOwnCaption) stands for the captioner's.
 	Needs string
 	// NewNames keeps only files with a new name waiting (a review item of
 	// kind unresolved): the leftover resolver's backlog.
@@ -179,6 +180,10 @@ type BacklogStore interface {
 	// identity choice open; with Needs, only those with evidence of that
 	// producer; with NewNames, only those with a new name waiting.
 	DescribeDue(ctx context.Context, s DescribeScan) ([]FileID, error)
+	// Unsettled are those of the files whose new-file claim has not settled
+	// (ADR 0043), by ID, each once: Ensure makes no describe job of them.
+	// A file not stored is left out.
+	Unsettled(ctx context.Context, files []FileID) ([]FileID, error)
 	// CountModelJobs says how many describe jobs of one producer and model
 	// are in each state.
 	CountModelJobs(ctx context.Context, producer, model string) (JobCounts, error)
@@ -338,8 +343,11 @@ func CensusGated(item ReviewItem) bool {
 // out a CensusGated item whose key is on fewer
 // than CensusMin files.
 type CensusStore interface {
-	// ReplaceCensus stores a new count, replacing the whole census.
-	ReplaceCensus(ctx context.Context, files map[string]int) error
+	// ReplaceCensus stores a new count, replacing the whole census, and
+	// marks the files of due for the merge in the same transaction: the
+	// marks are never without the counts they came of, nor the counts
+	// without them.
+	ReplaceCensus(ctx context.Context, files map[string]int, due []FileID) error
 	// CensusCounts reads the counts of the keys; a key not counted is left
 	// out.
 	CensusCounts(ctx context.Context, keys []string) (map[string]int, error)

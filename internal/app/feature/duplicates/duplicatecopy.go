@@ -29,7 +29,7 @@ func (k *Duplicates) KeepCopy(id int64) error {
 // group.
 func (k *Duplicates) UnkeepCopy(id int64) error {
 	return k.answerCopy(id, "duplicates.unkeep_copy", "", func(g dupes.Group, f c.FileID) []c.FileID {
-		return linked(g, f, func(a, b c.FileID) bool { return !g.Open(a, b) })
+		return linked(g, f, func(a, b c.FileID) bool { return g.Paired(a, b) && !g.Open(a, b) })
 	})
 }
 
@@ -148,18 +148,12 @@ func (k *Duplicates) answerCopy(
 	})
 }
 
-// linked are the files of the group a file is linked to by a pair that
-// keep says yes to.
+// linked are the files of the group whose pair with a file keep says yes
+// to: Group.Paired, or a part of it.
 func linked(g dupes.Group, id c.FileID, keep func(a, b c.FileID) bool) []c.FileID {
 	var out []c.FileID
-	for _, p := range g.Pairs {
-		other := p.A
-		if other == id {
-			other = p.B
-		} else if p.B != id {
-			continue
-		}
-		if keep(id, other) {
+	for _, other := range g.Files {
+		if other != id && keep(id, other) {
 			out = append(out, other)
 		}
 	}

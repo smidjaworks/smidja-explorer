@@ -20,7 +20,9 @@ import (
 // each file tagged as it lands, by hand (ADR 0034), so a stopped import
 // leaves its copies tagged.
 
-// folderRun is the copy of a plan, and the tags each file gets.
+// folderRun is the copy of a plan, and the tags each file gets. Its
+// transfer carries it (transfer.Request.Of), so a copy tried again later,
+// after other imports too, tags its files as this one does.
 type folderRun struct {
 	plan    *importPlan
 	forAll  []c.TagID
@@ -58,7 +60,7 @@ func (s *FolderImportService) Start(plan int64, importSame, tagSame bool, answer
 	}
 	run.label, run.tagSame = batchLabel, tagSame && !importSame
 	req := k.importRequest(ctx, p, importSame)
-	run.planned = len(req.Sources)
+	run.planned, req.Of = len(req.Sources), run
 	x.mu.Lock()
 	x.run, x.step = run, 0
 	x.mu.Unlock()
@@ -205,13 +207,11 @@ func (run *folderRun) tagsOf(rel string) []c.TagID {
 // Arrived is told of each file the import copied: the files of a folder
 // are tagged once the copy moves on from it, and at the end. Each copy is
 // kept in library.db with its tags until then, so a stop of the app
-// before leaves it to tag at the next start (tagLeftCopies).
-func (k *Importing) Arrived(ctx context.Context, d transfer.Done) {
-	x := &k.imports
-	x.mu.Lock()
-	run := x.run
-	x.mu.Unlock()
-	if run == nil {
+// before leaves it to tag at the next start (tagLeftCopies). of is the
+// import's run, as its transfer carries it.
+func (k *Importing) Arrived(ctx context.Context, of any, d transfer.Done) {
+	run, ok := of.(*folderRun)
+	if !ok {
 		return
 	}
 	run.mu.Lock()
@@ -325,13 +325,10 @@ func (k *Importing) putTags(ctx context.Context, step c.StepID, byTag map[c.TagI
 
 // Finished is told the copy ended: the last files are tagged, the result
 // shown, and the batches the copies make labelled once they are made (Q9).
-// It returns the result, for keep; nil when no import ran.
-func (k *Importing) Finished(ctx context.Context, done []transfer.Done) *api.FolderImportResult {
-	x := &k.imports
-	x.mu.Lock()
-	run := x.run
-	x.mu.Unlock()
-	if run == nil {
+// It returns the result, for keep; nil when of is no import's run.
+func (k *Importing) Finished(ctx context.Context, of any, done []transfer.Done) *api.FolderImportResult {
+	run, ok := of.(*folderRun)
+	if !ok {
 		return nil
 	}
 	run.mu.Lock()
@@ -343,11 +340,13 @@ func (k *Importing) Finished(ctx context.Context, done []transfer.Done) *api.Fol
 	if k.LabelLater != nil && run.label != "" {
 		k.LabelLater(ids, run.label)
 	}
-	x.set(true, func(f *api.FolderImport) {
-		if f.Phase == api.FolderImportCopying {
-			f.Phase, f.Result = api.FolderImportDone, &r
-		}
-	})
+	if x := &k.imports; x.shows(run) {
+		x.set(true, func(f *api.FolderImport) {
+			if f.Phase == api.FolderImportCopying {
+				f.Phase, f.Result = api.FolderImportDone, &r
+			}
+		})
+	}
 	return &r
 }
 

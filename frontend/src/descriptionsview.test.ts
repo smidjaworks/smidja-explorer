@@ -83,6 +83,19 @@ describe("descriptionsview", () => {
     await vi.waitFor(() => expect(dv.picked.value.size).toBe(450));
   });
 
+  it("picks a run over rows not read yet whole, unless another row is chosen first", async () => {
+    const { dv } = await listed(many(1000));
+    const run = Array.from({ length: 701 }, (_, i) => i);
+    dv.pickPlaces(run);
+    await vi.waitFor(() => expect(dv.picked.value.size).toBe(701));
+    expect(dv.picked.value.has(701)).toBe(true);
+    expect(dv.picked.value.has(702)).toBe(false);
+    dv.pickPlaces(run);
+    dv.choose(3);
+    await new Promise((done) => setTimeout(done, 0));
+    expect(dv.pickedFiles()).toEqual([4]);
+  });
+
   it("opens the picked pictures in a tab of their own, under the title given", async () => {
     const { api } = await freshApi();
     const dv = await import("./descriptionsview");

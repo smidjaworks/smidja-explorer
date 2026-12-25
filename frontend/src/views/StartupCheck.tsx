@@ -65,6 +65,7 @@ function Damaged({ check }: DamagedProps): JSX.Element {
     <Dialog
       title={t("startup.damaged.title")}
       confirm={copy ? t("startup.damaged.useCopy", { date: formatDate(check.copyMs) }) : freshLabel(choices, true)}
+      confirmBusy={up.choosing.value}
       cancel={t("startup.quit")}
       onConfirm={() => void (copy ? up.useCopy() : up.startFresh())}
       onCancel={() => void up.quit()}
@@ -151,17 +152,18 @@ export interface OtherChoicesProps {
   choices: DamagedChoices;
 }
 
-/** The choices that are not the primary one: a new library, open it anyway, the log. */
+/** The choices that are not the primary one: a new library, open it anyway, both greyed while a choice is carried out; the log. */
 function OtherChoices({ choices }: OtherChoicesProps): JSX.Element {
+  const disabled = up.choosing.value;
   return (
     <span class="startup__choices">
       {choices.first === "copy" ? (
-        <Button size="sm" onClick={() => void up.startFresh()}>
+        <Button size="sm" disabled={disabled} onClick={() => void up.startFresh()}>
           {freshLabel(choices, false)}
         </Button>
       ) : null}
       {choices.canOpen ? (
-        <Button size="sm" variant="plain" onClick={() => void up.openAnyway()}>
+        <Button size="sm" variant="plain" disabled={disabled} onClick={() => void up.openAnyway()}>
           {t("startup.damaged.openAnyway")}
         </Button>
       ) : null}

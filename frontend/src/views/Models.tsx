@@ -228,7 +228,7 @@ function FolderCard({ st }: BodyProps): JSX.Element {
 /** The model server's card (board 84): its state, what runs it, where it answers and its memory; the block below has the rest. */
 function ServerCard(): JSX.Element {
   const st = server.status.value;
-  const first = st?.kind === "app" ? (st.models.find((m) => m.state !== "stopped") ?? st.models[0]) : undefined;
+  const first = st?.kind === "app" ? server.speaking(st) : undefined;
   const look = first ? servedLook(first) : null;
   return (
     <Card title={t("models.card.server")} end={look ? <Status tone={look.tone}>{look.word}</Status> : undefined}>

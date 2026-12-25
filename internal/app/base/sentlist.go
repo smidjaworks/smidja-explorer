@@ -10,15 +10,13 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/setting"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
 
 // keySent is the setting the sent list is kept in.
 const keySent = "updates.sent"
-
-// keptSent is how many requests the sent list keeps at most.
-const keptSent = 200
 
 // SentList is Privacy › Sent's list of the requests the app made to the
 // internet for no file of the library (board 131): the updates' checks,
@@ -40,8 +38,8 @@ func NewSentList(store c.SettingsStore, now func() time.Time) *SentList {
 	return &SentList{store: store, now: now}
 }
 
-// Record adds a request to the list, the oldest past keptSent dropped:
-// what it was, the address asked, the address the answer came from ("" or
+// Record adds a request to the list, those older than api.SentDays and past
+// api.SentRequestsMost dropped: what it was, the address asked, the address the answer came from ("" or
 // the same when not redirected), and what it got.
 func (l *SentList) Record(what, asked, answered, got string) {
 	l.RecordFrom(what, "", asked, answered, got)
@@ -55,7 +53,8 @@ func (l *SentList) RecordFrom(what, source, asked, answered, got string) {
 	}
 	ctx := context.Background()
 	host := RequestHost(asked)
-	r := api.SentRequest{AtMs: l.now().UnixMilli(), What: what, Host: host, Got: got, Source: source}
+	now := l.now()
+	r := api.SentRequest{AtMs: now.UnixMilli(), What: what, Host: host, Got: got, Source: source}
 	if via := RequestHost(answered); answered != "" && !strings.EqualFold(via, host) {
 		r.Via = via
 	}
@@ -66,25 +65,26 @@ func (l *SentList) RecordFrom(what, source, asked, answered, got string) {
 		logger.Error("the sent list", "err", err)
 		return
 	}
-	list = append([]api.SentRequest{r}, list...)
-	if len(list) > keptSent {
-		list = list[:keptSent]
-	}
+	list = append([]api.SentRequest{r}, since(list, now.AddDate(0, 0, -api.SentDays))...)
+	list = conv.First(list, api.SentRequestsMost)
 	if err := setting.Write(ctx, l.store, keySent, list); err != nil {
 		logger.Error("the sent list", "err", err)
 	}
 }
 
 // Since is the requests since a time, newest first.
-func (l *SentList) Since(since time.Time) []api.SentRequest {
+func (l *SentList) Since(from time.Time) []api.SentRequest {
 	if l == nil || l.store == nil {
 		return []api.SentRequest{}
 	}
 	list, err := setting.Read[[]api.SentRequest](context.Background(), l.store, keySent)
 	LogError("the sent list", err)
-	return slices.DeleteFunc(append([]api.SentRequest{}, list...), func(r api.SentRequest) bool {
-		return r.AtMs < since.UnixMilli()
-	})
+	return since(append([]api.SentRequest{}, list...), from)
+}
+
+// since is list without the requests before from.
+func since(list []api.SentRequest, from time.Time) []api.SentRequest {
+	return slices.DeleteFunc(list, func(r api.SentRequest) bool { return r.AtMs < from.UnixMilli() })
 }
 
 // RequestHost is the host of an address, as the sent list names it.

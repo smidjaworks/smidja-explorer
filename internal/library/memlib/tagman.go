@@ -49,8 +49,8 @@ func (l *Library) dropTag(tag c.TagID) {
 	maps.DeleteFunc(l.tagFaces, func(k faceKey, _ c.FaceAnswer) bool { return k.tag == tag })
 }
 
-// DeleteEmptyTags deletes every tag that no file carries, confirmed or suggested.
-func (l *Library) deleteEmptyTags() ([]c.TagID, error) {
+// deleteEmptyTags deletes every tag that no file carries, confirmed or suggested; of `only` alone unless it is nil.
+func (l *Library) deleteEmptyTags(only []c.TagID) ([]c.TagID, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	used := map[c.TagID]bool{}
@@ -63,7 +63,7 @@ func (l *Library) deleteEmptyTags() ([]c.TagID, error) {
 	}
 	gone := []c.TagID{}
 	for id, t := range l.tags {
-		if !used[id] && t.Builtin == "" {
+		if !used[id] && t.Builtin == "" && (only == nil || slices.Contains(only, id)) {
 			gone = append(gone, id)
 		}
 	}

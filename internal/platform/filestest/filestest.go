@@ -1,7 +1,7 @@
 // Package filestest is the set of tests every contracts.Files must pass
-// (ADR 0050 §12). The real implementation runs it in t.TempDir() and the
-// in-memory fake runs it too, so a test written against the fake holds for
-// the disk.
+// (ADR 0050 §12). The real implementation runs it in t.TempDir() and both
+// fakes of platformtest run it too, the one on the disk and the one in
+// memory, so a test written against a fake holds for the system.
 package filestest
 
 import (
@@ -50,12 +50,14 @@ func Run(t *testing.T, open func(t *testing.T) Subject) {
 		"CopyNeverReplaces":                    testCopyNeverReplaces,
 		"CopyStoppedLeavesNothing":             testCopyStoppedLeavesNothing,
 		"MoveNeverReplaces":                    testMoveNeverReplaces,
+		"MoveStoppedMovesNothing":              testMoveStoppedMovesNothing,
 		"RemoveEmptyDirRefusesAFullFolder":     testRemoveEmptyDirRefusesAFullFolder,
 		"WalkVisitsEverythingBelow":            testWalkVisitsEverythingBelow,
 		"WalkSkipsAFolder":                     testWalkSkipsAFolder,
 		"WalkSeesLinksWithoutFollowing":        testWalkSeesLinksWithoutFollowing,
 		"TrashRefusesAFolderAndMovesNone":      testTrashRefusesAFolderAndMovesNone,
 		"TrashAndRestore":                      testTrashAndRestore,
+		"TrashRefusesALink":                    testTrashRefusesALink,
 		"OpenWithSystemNeedsTheFile":           testOpenWithSystemNeedsTheFile,
 	}
 	suite.Run(t, open, tests)
@@ -347,6 +349,23 @@ func testMoveNeverReplaces(t *testing.T, s Subject) {
 	want(t, "where it went", names(t, s, sub), []string{"a.txt"})
 }
 
+// A move on one drive may be a rename that asks nothing; one that asks
+// whether to go on and is told no moves nothing.
+func testMoveStoppedMovesNothing(t *testing.T, s Subject) {
+	a, b := filepath.Join(s.Dir, "a.txt"), filepath.Join(s.Dir, "b.txt")
+	put(t, s, a, "a")
+	asked := false
+	err := s.Files.MoveFile(ctx, a, b, func(int64) bool { asked = true; return false })
+	if !asked {
+		if err != nil || read(t, s, b) != "a" {
+			t.Errorf("a move that asked nothing: %v", err)
+		}
+		return
+	}
+	wantErr(t, "a stopped move", err, c.ErrCancelled)
+	want(t, "the folder after a stopped move", names(t, s, s.Dir), []string{"a.txt"})
+}
+
 func testRemoveEmptyDirRefusesAFullFolder(t *testing.T, s Subject) {
 	full, empty := filepath.Join(s.Dir, "full"), filepath.Join(s.Dir, "empty")
 	mkdir(t, s, full)
@@ -428,6 +447,17 @@ func testTrashRefusesAFolderAndMovesNone(t *testing.T, s Subject) {
 	want(t, "the folder after refused calls", names(t, s, s.Dir), []string{"a.txt", "sub"})
 }
 
+func testTrashRefusesALink(t *testing.T, s Subject) {
+	if s.Link == nil {
+		t.Skip("this subject makes no links")
+	}
+	link := filepath.Join(s.Dir, "link")
+	mkdir(t, s, filepath.Join(s.Dir, "sub"))
+	s.Link(t, link, filepath.Join(s.Dir, "sub"))
+	wantErr(t, "a link", s.Files.Trash(ctx, []string{link}), c.ErrNotAFile)
+	want(t, "the folder after a refused call", names(t, s, s.Dir), []string{"link", "sub"})
+}
+
 func testTrashAndRestore(t *testing.T, s Subject) {
 	if !s.Bin {
 		t.Skip("this subject leaves the recycle bin alone")
@@ -448,6 +478,16 @@ func testTrashAndRestore(t *testing.T, s Subject) {
 	if err := s.Files.Restore(ctx, a, start); err != nil || read(t, s, a) != "a" {
 		t.Errorf("restore: %v", err)
 	}
+	b := filepath.Join(s.Dir, "b.txt")
+	put(t, s, b, "b")
+	if err := s.Files.Trash(ctx, []string{a, b}); err != nil {
+		t.Fatal(err)
+	}
+	errs := s.Files.RestoreAll(ctx, []c.Binned{{Path: a, After: start}, {Path: filepath.Join(s.Dir, "never.txt"), After: start}, {Path: b, After: start}})
+	if len(errs) != 3 || errs[0] != nil || errs[2] != nil || read(t, s, a) != "a" || read(t, s, b) != "b" {
+		t.Fatalf("restore of many: %v", errs)
+	}
+	wantErr(t, "restore of many, one never there", errs[1], c.ErrNotInBin)
 }
 
 func testOpenWithSystemNeedsTheFile(t *testing.T, s Subject) {

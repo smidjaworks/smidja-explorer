@@ -309,24 +309,12 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	if err != nil {
 		return storeError(err)
 	}
-	prev := ""
-	if e.Form == c.ExtensionArchive {
-		prev = previousFolder(x.b.DataDir, id, e.Path)
-	}
-	if prev == "" {
-		return errNoBack(id)
-	}
-	r, err := readFolder(ctx, x.b.Files, prev)
-	if err == nil && r.checked.Refused() {
-		err = errFindings(r.checked.Findings)
-	}
+	r, prev, err := x.previous(ctx, e)
 	if err != nil {
 		return err
 	}
 	next := x.versionOf(r, prev)
-	older := e
-	older.Version, older.Manifest = next.Version, next.Manifest
-	if err := x.notRevoked(ctx, older); err != nil {
+	if err := x.notRevoked(ctx, asVersion(e, next)); err != nil {
 		return err
 	}
 	defer x.holdTool(e)()
@@ -336,6 +324,40 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	x.settled(id, e.Path, prev, r.checked.Findings)
 	logger.Info("an extension went back", "extension", id, "from", e.Version, "to", r.checked.Manifest.Version)
 	return nil
+}
+
+// previous reads the version of e kept for Go back, and gives its folder.
+func (x *Extensions) previous(ctx context.Context, e c.Extension) (read, string, error) {
+	prev := ""
+	if e.Form == c.ExtensionArchive {
+		prev = previousFolder(x.b.DataDir, e.ID, e.Path)
+	}
+	if prev == "" {
+		return read{}, "", errNoBack(e.ID)
+	}
+	r, err := readFolder(ctx, x.b.Files, prev)
+	if err == nil && r.checked.Refused() {
+		err = errFindings(r.checked.Findings)
+	}
+	return r, prev, err
+}
+
+// Previous is e as Go back would leave it, for what is asked of a version
+// not in use (whether a source revoked it); false when none can be gone
+// back to.
+func (x *Extensions) Previous(ctx context.Context, e c.Extension) (c.Extension, bool) {
+	r, prev, err := x.previous(ctx, e)
+	if err != nil {
+		return c.Extension{}, false
+	}
+	return asVersion(e, x.versionOf(r, prev)), true
+}
+
+// asVersion is e with v's version and manifest, its key and source as they
+// are.
+func asVersion(e c.Extension, v c.ExtensionVersion) c.Extension {
+	e.Version, e.Manifest = v.Version, v.Manifest
+	return e
 }
 
 // versionOf is the version read from dir as it goes in use: its

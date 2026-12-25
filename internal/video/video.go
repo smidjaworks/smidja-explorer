@@ -8,7 +8,9 @@
 // cap on its memory (contracts.Programs.StartInJob), stopped when the
 // caller's ctx ends. Its errors are the worker's codes
 // (contracts.WorkerError): no_preview for a file of sound alone,
-// decode_failed for a damaged one or one that is no video, not_found.
+// decode_failed for a damaged one or one that is no video, not_found. An
+// error without a code is not the file's: the program did not start, or the
+// disk was full.
 //
 // Files:
 //   - video.go: Tool, Find, and the run of a program.
@@ -52,6 +54,10 @@ const (
 	outputLimit = 1 << 20         // what is kept of a run's output
 	versionWait = 5 * time.Second // to say its version
 )
+
+// errNotStarted: the program could not be started, which says nothing of the
+// file it was to read.
+var errNotStarted = errors.New("the program could not be started")
 
 // ErrNoTool: no ffmpeg and ffprobe that run were found.
 var ErrNoTool = errors.New("no ffmpeg is found")
@@ -138,13 +144,21 @@ func input(path string, before ...string) []string {
 
 // encode runs ffmpeg with the arguments of a run, writing over a file there.
 // A run that writes nothing is an error, which ffmpeg alone would not say.
+// An error of the computer's, not the file's, has no code of the worker's:
+// the file is tried again later.
 func (t *Tool) encode(ctx context.Context, args ...string) error {
 	out, err := t.run(ctx, t.FFmpeg, append([]string{"-nostdin", "-hide_banner", "-v", "error", "-y", "-abort_on", "empty_output"}, args...))
-	if err == nil || ctx.Err() != nil {
+	switch {
+	case err == nil || ctx.Err() != nil || errors.Is(err, errNotStarted):
 		return err
+	case bytes.Contains(out, []byte(diskFull)):
+		return fmt.Errorf("ffmpeg: %s: %w", diskFull, err)
 	}
 	return fail(c.ErrDecodeFailed, "ffmpeg: "+firstLine(out))
 }
+
+// diskFull is how ffmpeg says that what it writes has no room.
+const diskFull = "No space left on device"
 
 // run runs a program to its end and gives its output. ctx's end stops it
 // and is the error.
@@ -157,7 +171,7 @@ func (t *Tool) run(ctx context.Context, program string, args []string) ([]byte, 
 		Path: program, Args: args, Out: &out, MemoryBytes: memoryCap, Processes: 1,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("start %s: %w", program, err)
+		return nil, fmt.Errorf("start %s: %w: %w", program, errNotStarted, err)
 	}
 	select {
 	case <-job.Done():

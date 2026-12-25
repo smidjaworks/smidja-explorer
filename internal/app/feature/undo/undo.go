@@ -68,6 +68,9 @@ func (s *UndoService) UndoTo(step int64) ([]api.UndoResult, error) {
 		if !st.Undoable() {
 			continue
 		}
+		if stopped, err := s.core.stillDone(ctx, st, out); err != nil || stopped {
+			return out, err
+		}
 		r, err := s.core.turn(ctx, st, true)
 		if err != nil {
 			return out, err
@@ -85,19 +88,61 @@ func (s *UndoService) walk(back bool) (api.UndoResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	ctx := s.core.Owner(c.ByUndo)
-	steps, err := s.core.Lib.Steps(ctx, c.UndoKeep)
+	st, ok, err := s.core.nextStep(ctx, back)
 	if err != nil {
-		return api.UndoResult{}, apierr.Store(err, apierr.NotBuilt())
+		return api.UndoResult{}, err
 	}
-	pick := toRedo
-	if back {
-		pick = toUndo
-	}
-	st, ok := pick(steps)
 	if !ok {
 		return api.UndoResult{Reason: api.UndoNothing, Left: []api.UndoLeft{}}, nil
 	}
 	return s.core.turn(ctx, st, back)
+}
+
+// nextStep is the step Undo (back) or Redo takes. One of files is picked
+// again once the transfers of the steps turned before it ended: one that
+// moved nothing puts its step back (ADR 0046 §3), which is then the next.
+func (k *Undoing) nextStep(ctx context.Context, back bool) (c.Step, bool, error) {
+	pick := toRedo
+	if back {
+		pick = toUndo
+	}
+	for waited := false; ; waited = true {
+		steps, err := k.Lib.Steps(ctx, c.UndoKeep)
+		if err != nil {
+			return c.Step{}, false, apierr.Store(err, apierr.NotBuilt())
+		}
+		st, ok := pick(steps)
+		if !ok || !st.Paths || waited || k.Transfers == nil {
+			return st, ok, nil
+		}
+		if err := k.Transfers.AwaitUndoing(ctx); err != nil {
+			return c.Step{}, false, err
+		}
+	}
+}
+
+// stillDone waits, before the files of next are turned, for the transfer
+// that undoes the step before it, the last of out. true when that one moved
+// nothing, so its step is done as it was and the older ones stay: out says
+// so.
+func (k *Undoing) stillDone(ctx context.Context, next c.Step, out []api.UndoResult) (bool, error) {
+	if len(out) == 0 || out[len(out)-1].Transfer == 0 || !next.Paths {
+		return false, nil
+	}
+	if err := k.Transfers.AwaitUndoing(ctx); err != nil {
+		return false, err
+	}
+	steps, err := k.Lib.Steps(ctx, c.UndoKeep)
+	if err != nil {
+		return false, apierr.Store(err, apierr.NotBuilt())
+	}
+	last := &out[len(out)-1]
+	at := slices.IndexFunc(steps, func(st c.Step) bool { return int64(st.ID) == last.Step.ID })
+	if at < 0 || steps[at].State != c.StepDone {
+		return false, nil
+	}
+	last.Step, last.State, last.Reason = k.StepOut(ctx, steps[at]), string(c.StepDone), api.UndoFilesLeft
+	return true, nil
 }
 
 // toUndo is the newest step Undo takes: steps that cannot be undone are

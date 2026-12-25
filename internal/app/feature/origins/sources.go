@@ -37,6 +37,11 @@ var sourceKinds = []c.MediaKind{c.KindImage, c.KindVideo}
 // settingGrouped holds the version the whole library was last grouped with.
 const settingGrouped = "sources.grouped"
 
+// settingOwed says that a pass read files and has not grouped them yet. A
+// pass that ended in between, by a failure or the app closed, leaves it on,
+// and the next groups the whole library: which files wait is not kept.
+const settingOwed = "sources.owed"
+
 // sourceStores are the stores the reader of sources reads and writes:
 // the files not read yet, what is read from them, and their batches.
 type sourceStores interface {
@@ -221,11 +226,18 @@ func (s *Sources) pass(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	owed, err := s.owe(ctx, len(todo) > 0)
+	if err != nil {
+		return err
+	}
 	s.Line.Begin(len(todo))
 	if err := s.read(ctx, todo); err != nil {
 		return err
 	}
-	regrouped, err := s.group(ctx, todo)
+	regrouped, err := s.group(ctx, todo, owed)
+	if err == nil && (owed || len(todo) > 0) {
+		err = setting.Write(ctx, s.lib, settingOwed, false)
+	}
 	if err == nil {
 		err = s.labelLater(ctx)
 	}
@@ -233,6 +245,16 @@ func (s *Sources) pass(ctx context.Context) error {
 		s.Changed.Call(struct{}{})
 	}
 	return err
+}
+
+// owe says whether an earlier pass left files read and not grouped, and
+// stores, before the first read, that this one may too.
+func (s *Sources) owe(ctx context.Context, reads bool) (bool, error) {
+	owed, err := setting.Read[bool](ctx, s.lib, settingOwed)
+	if err != nil || owed || !reads {
+		return owed, err
+	}
+	return false, setting.Write(ctx, s.lib, settingOwed, true)
 }
 
 // toLook is the files to look at: the whole library's, or those of the
@@ -282,13 +304,13 @@ func (s *Sources) read(ctx context.Context, todo []c.FileID) error {
 }
 
 // group groups the files just read into batches: the whole library when
-// many were read or it was never grouped with this version, otherwise the
-// time around them. It says whether it grouped the whole library.
-func (s *Sources) group(ctx context.Context, read []c.FileID) (bool, error) {
+// many were read, an earlier pass left some ungrouped (owed) or it was never
+// grouped with this version, otherwise the time around them. It says whether it grouped the whole library.
+func (s *Sources) group(ctx context.Context, read []c.FileID, owed bool) (bool, error) {
 	if !job.Turn(ctx, s.Held) {
 		return false, ctx.Err()
 	}
-	if len(read) > sourcesWholeAbove || !s.groupedWith(ctx, sources.Version()) {
+	if owed || len(read) > sourcesWholeAbove || !s.groupedWith(ctx, sources.Version()) {
 		if err := sources.Group(ctx, s.lib, time.Time{}, time.Time{}); err != nil {
 			return false, err
 		}

@@ -34,30 +34,26 @@ func finderFiles() []c.FileHash {
 	return out
 }
 
-type answerMap map[c.DuplicatePair]c.DuplicateAnswer
-
-func (m answerMap) of(p c.DuplicatePair) c.DuplicateAnswer { return m[p] }
-
 // One answer groups again only the part it touched: every other group is
 // as it was, and the whole equals the groups found from nothing.
 func TestFinderRegroupsOnlyTheGroupAnswered(t *testing.T) {
 	files := finderFiles()
-	answers := answerMap{}
+	answers := Answers{}
 	var f Finder
-	before := f.Groups(files, answers.of)
-	if !reflect.DeepEqual(before, Groups(files, answers.of)) {
+	before := f.Groups(files, answers)
+	if !reflect.DeepEqual(before, Groups(files, answers)) {
 		t.Fatal("the first call differs from Groups")
 	}
 	if len(before) < 10 {
 		t.Fatalf("only %d groups", len(before))
 	}
 	touched := before[3]
-	answers[touched.Pairs[0]] = c.AnswerNotSame
-	after := f.Groups(files, answers.of)
+	answers[c.PairOf(touched.Files[0], touched.Files[1])] = c.AnswerNotSame
+	after := f.Groups(files, answers)
 	if f.regrouped != 1 {
 		t.Errorf("%d parts grouped again, want 1", f.regrouped)
 	}
-	if want := Groups(files, answers.of); !reflect.DeepEqual(after, want) {
+	if want := Groups(files, answers); !reflect.DeepEqual(after, want) {
 		t.Errorf("after the answer %+v, want %+v", after, want)
 	}
 	for _, g := range before {
@@ -74,21 +70,21 @@ func TestFinderRegroupsOnlyTheGroupAnswered(t *testing.T) {
 // Answers, their removal and a changed hash all give what Groups gives.
 func TestFinderEqualsGroupsThroughChanges(t *testing.T) {
 	files := finderFiles()
-	answers := answerMap{}
+	answers := Answers{}
 	var f Finder
 	check := func(step string) {
 		t.Helper()
-		if got, want := f.Groups(files, answers.of), Groups(files, answers.of); !reflect.DeepEqual(got, want) {
+		if got, want := f.Groups(files, answers), Groups(files, answers); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: %+v, want %+v", step, got, want)
 		}
 	}
 	check("start")
-	groups := Groups(files, answers.of)
-	for _, p := range groups[0].Pairs {
+	groups := Groups(files, answers)
+	for _, p := range offeredOf(groups[:1])[0].Open {
 		answers[p] = c.AnswerKeepAll
 	}
 	check("all kept")
-	answers[groups[1].Pairs[0]] = c.AnswerNotSame
+	answers[c.PairOf(groups[1].Files[0], groups[1].Files[1])] = c.AnswerNotSame
 	check("not the same")
 	clear(answers)
 	check("answers gone")

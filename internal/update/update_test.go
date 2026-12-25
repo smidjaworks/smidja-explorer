@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"reflib/internal/testkit"
@@ -274,4 +275,50 @@ func TestOnlyTheInstallerNamedForTheTagsVersionIsTaken(t *testing.T) {
 	if err != nil || r.Installer.Name != "smidja-explorer-1.1.0-amd64-installer.exe" {
 		t.Fatalf("release = %+v, %v", r, err)
 	}
+}
+
+// silentServer sends its headers and then nothing more, on the clock of a
+// bubble (testing/synctest).
+type silentServer struct{}
+
+func (silentServer) RoundTrip(r *http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusOK, Body: silentBody{r.Context().Done()}, Request: r}, nil
+}
+
+type silentBody struct{ done <-chan struct{} }
+
+func (b silentBody) Read([]byte) (int, error) {
+	<-b.done
+	return 0, errors.New("the request was let go")
+}
+
+func (silentBody) Close() error { return nil }
+
+// A server that stays up and sends no body ends the check as one out of
+// reach, so the next check is not held behind it.
+func TestAServerThatSendsNoBodyEndsTheCheck(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		g := &GitHub{Client: &http.Client{Transport: silentServer{}}, Address: "https://releases.test/latest"}
+		start := time.Now()
+		_, answered, err := g.Latest(context.Background())
+		if !errors.Is(err, ErrUnreachable) || answered != g.Address {
+			t.Fatalf("answered by %q: %v", answered, err)
+		}
+		if took := time.Since(start); took != readWithin {
+			t.Errorf("the check took %v", took)
+		}
+	})
+}
+
+// A read the caller cancels is its cancel, not a server out of reach.
+func TestACancelledReadIsNotAServerOutOfReach(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		time.AfterFunc(time.Second, cancel)
+		g := &GitHub{Client: &http.Client{Transport: silentServer{}}}
+		_, _, err := g.Get(ctx, "https://releases.test/SHA256SUMS", 99)
+		if !errors.Is(err, context.Canceled) || errors.Is(err, ErrUnreachable) {
+			t.Fatalf("err = %v", err)
+		}
+	})
 }

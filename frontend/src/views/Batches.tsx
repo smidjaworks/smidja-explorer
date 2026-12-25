@@ -9,11 +9,12 @@
 // (board 57).
 
 import type { JSX } from "preact";
+import { useMemo } from "preact/hooks";
 import type { Batch, BatchSort } from "../api";
 import * as bl from "../batchlist";
 import { handle, run, type CommandId } from "../commands";
 import { hintPartsOf } from "../commandtext";
-import { formatMonthYear, formatNumber, formatShortDateTime, t } from "../i18n";
+import { formatMonthYear, formatNumber, formatShortDateTime, language, t } from "../i18n";
 import { commandFor } from "../keymap";
 import * as src from "../sources";
 import { lookInBatch } from "../looks";
@@ -139,10 +140,13 @@ const cellsOf = (b: Batch): TableRow["cells"] => [
 ];
 
 /** One batch as a row, empty until its page is read. */
-function drawBatch(place: number, batch: Batch | undefined, group: TableGroup | undefined): TableRow {
+function drawBatch(place: number, batch: Batch | undefined): TableRow {
   const cells = batch ? [...cellsOf(batch), { text: <BatchPictures batch={batch} /> }] : ["", "", "", "", ""];
-  return { key: place, cells, ...(group ? { group } : {}) };
+  return { key: place, cells };
 }
+
+/** A row's key: its place. */
+const itself = (place: number): number => place;
 
 /** A right click or the menu key on a row: it is chosen and its menu opens. */
 function rowMenu(place: number, at: { x: number; y: number }): void {
@@ -160,8 +164,12 @@ function openAt(place: number): void {
 /** The table of batches, a screen of rows at a time; a new query starts it again at the top. */
 function BatchTable(): JSX.Element {
   const total = bl.summary.value?.total ?? 0;
-  const places = Array.from({ length: total }, (_, i) => i);
-  const groups = groupsOf(bl.runs.value);
+  const places = useMemo(() => Array.from({ length: total }, (_, i) => i), [total]);
+  const runs = bl.runs.value;
+  const groupOf = useMemo(() => {
+    const groups = groupsOf(runs);
+    return (place: number) => groups[place];
+  }, [runs, language.value]); // the headings are in the language on screen
   const rows = bl.rows.value;
   return (
     <Table
@@ -170,7 +178,9 @@ function BatchTable(): JSX.Element {
       virtual
       columns={columns()}
       rows={places}
-      draw={(place) => drawBatch(place, rows.get(place), groups[place])}
+      draw={(place) => drawBatch(place, rows.get(place))}
+      rowKey={itself}
+      groupOf={groupOf}
       sort={sortOf()}
       onSort={(k) => {
         if (k !== "pictures") void bl.sortBy(k);

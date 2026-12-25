@@ -52,6 +52,11 @@ type Options struct {
 	// ProgressEvery is the least time between two progress lines passed on;
 	// zero is 250 ms, below zero every line is passed on.
 	ProgressEvery time.Duration
+	// Strict holds a view, and a patch's blocks, whole to the schema: for
+	// the conformance check, which tells an author what is wrong. Without
+	// it only their frame is, and the caller checks the rest with
+	// internal/extensions/blocks (ADR 0072).
+	Strict bool
 }
 
 // Client calls one extension. It is safe for use by several goroutines.
@@ -64,6 +69,7 @@ type Client struct {
 	backoff  []time.Duration
 	wait     func(ctx context.Context, d time.Duration) error
 	every    time.Duration
+	strict   bool
 }
 
 // New is a client of the extension at o.Address, which must be http:// on
@@ -88,6 +94,7 @@ func New(o Options) (*Client, error) {
 	c := &Client{
 		base: base, key: o.Key, version: o.AppVersion, hc: hc,
 		timeouts: maps.Clone(o.Timeouts), backoff: o.Backoff, wait: o.Wait, every: o.ProgressEvery,
+		strict: o.Strict,
 	}
 	if c.backoff == nil {
 		c.backoff = defaultBackoff

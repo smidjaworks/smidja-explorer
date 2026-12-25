@@ -106,7 +106,7 @@ Replies of `files.command` and `action` may write tags; `action` may also keep c
 1. The app checks the extension is on, reachable and granted for the hook point, and the files in scope.
 2. It builds the request, records what it gives in Sent, and writes the call's start to the log.
 3. It sends; the timer runs ([design §5.5](../extensions.md#55-limits-and-timeouts)).
-4. It checks the reply against the schema and the limits, then the writes against the grant, then makes the writes, then draws.
+4. It checks the reply against the schema and the limits (of a view and a patch the frame alone; their blocks one by one, [components §13](components.md#13-limits)), then the writes against the grant, then makes the writes, then draws.
 5. It writes the call's end to the log: code, milliseconds, bytes each way.
 
 A tool may answer any call with `error` ([design §5.2](../extensions.md#52-envelope)); `not_found` and `unavailable` are answers, not failures.
@@ -126,7 +126,7 @@ A tool may answer any call with `error` ([design §5.2](../extensions.md#52-enve
 | Change | The app |
 |---|---|
 | `id` differs | Refuses: "This address now answers as another extension" |
-| `version` differs | Keeps it; older results are marked ([design §11](../extensions.md#11-results-and-the-pipeline)) |
+| `version` differs | From an address, keeps it; a folder's or an archive's version stays its manifest file's; older results are marked ([design §11](../extensions.md#11-results-and-the-pipeline)) |
 | Asks for a permission not granted | Runs with the old grant; the extension's page shows it as asking for more, with the review to agree |
 | A hook point, place or command gone | Dropped at once; open places show Not reachable |
 | The manifest file's hash differs (a folder or archive) | Off until the owner agrees again ([design §12.1](../extensions.md#121-trusted-as-a-plugin-of-an-ide-is)) |
@@ -154,7 +154,7 @@ The app sends **one file a call**, one after another (`concurrency` is not used 
 
 **The app**: needs `sources.claim` granted (without it Find source online is refused, `extension_denied`); keeps one row of `extension_results` (file, extension, hook, version, claims, when); marks the file due for a read of its sources; the sources pass adds the claims as producer `extension` with the confidence capped ([design §11](../extensions.md#11-results-and-the-pipeline)).
 
-**Undo**: none; a result is evidence. Forget what was found (on the Sources part) deletes the row and reads the sources again.
+**Undo**: none; a result is evidence. Forget what was found (on the Sources part) replaces the row by an answer without a claim, so the background line does not find the same again, and reads the sources again.
 
 **The background line**:
 
@@ -167,7 +167,7 @@ The app sends **one file a call**, one after another (`concurrency` is not used 
 | Held | By the pause and the governor's light hold, as the app's other background lines |
 | Queue | The extension's line, "<extension>: finding sources in the background", with Done of Total (Pause on the line itself: not built) |
 
-**Timing**: 60 s a file. **Failures**: `not_found` is `[]`; `unavailable` holds the background line for `retryAfter` or 10 minutes; others count.
+**Timing**: 60 s a file. **Failures**: `not_found` is `[]`; `unavailable` holds the background line for `retryAfter` or 10 minutes; others count. In a run the owner started, a failure of one file (a timeout, a reply off the schema, `internal`) passes over that file, and the end says how many; a tool not reachable, `unavailable`, `rate_limited` or one switched off by its failures ends the run.
 
 ```json
 { "file": { "ref": 42, "path": "Refs/cats/a.png", "name": "a.png", "folder": "Refs/cats", "kind": "image", "size": 123456, "added": "2026-12-01T09:30:00Z", "modified": "2026-11-30T18:05:00Z", "width": 1920, "height": 1080, "tags": ["cat"], "md5": "9e107d9d372bb6826bd81d3542a419d6" }, "reason": "asked" }

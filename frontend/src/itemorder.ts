@@ -8,7 +8,6 @@
 
 import * as api from "./api";
 import { arranged, movedAmongShown } from "./arranged";
-import * as problem from "./problem";
 import * as boot from "./boot";
 
 /** How a list's rows are ordered. */
@@ -124,12 +123,8 @@ function withOrder(list: List, next: api.ItemOrder): Record<string, api.ItemOrde
 }
 
 /** Shows a list's new order at once, then saves it; a refusal shows as the window's problem. */
-async function keep(list: List, next: api.ItemOrder): Promise<void> {
-  const held = boot.info.value;
-  if (!held) return;
-  boot.info.value = { ...held, settings: { ...held.settings, itemOrders: withOrder(list, next) } };
-  await problem.attempt(() => api.saveItemOrder(list, next));
-}
+const keep = (list: List, next: api.ItemOrder): Promise<void> =>
+  boot.keep({ itemOrders: withOrder(list, next) }, () => api.saveItemOrder(list, next));
 
 /**
  * A row moved to position `to` among the rows drawn, by a drag or the

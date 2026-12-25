@@ -120,7 +120,8 @@ func (p *plan) attachParts(planned map[string]int, dirs map[string]map[string]c.
 	}
 }
 
-// countFollowers adds the groups' parts to what the plan counts.
+// countFollowers adds the groups' parts to the files the plan counts, and
+// the bytes of all that go with a file: a source file may be the largest.
 func (p *plan) countFollowers() {
 	for _, st := range p.steps {
 		n, bytes := st.followersCounted()
@@ -130,13 +131,13 @@ func (p *plan) countFollowers() {
 }
 
 // followersCounted is how many of the files that go with a step's are
-// counted, and their bytes.
+// counted, and the bytes of them all.
 func (st step) followersCounted() (n int, bytes int64) {
 	for _, f := range st.followers {
 		if f.counted {
 			n++
-			bytes += f.size
 		}
+		bytes += f.size
 	}
 	return n, bytes
 }
@@ -183,7 +184,8 @@ func (p *plan) dropSteps(gone map[int]bool) {
 }
 
 // carry takes the files that go with one that landed at to after it, and
-// notes each as done; one that cannot go stays, listed as failed.
+// notes each as done; one that cannot go stays, listed as failed, and one
+// the transfer was stopped at stays as the files after it do.
 func (e *Engine) carry(ctx context.Context, j *job, st step, to string) {
 	for _, f := range st.followers {
 		dest := filepath.Join(filepath.Dir(to), c.PartName(filepath.Base(st.from), filepath.Base(to), filepath.Base(f.from)))
@@ -192,7 +194,10 @@ func (e *Engine) carry(ctx context.Context, j *job, st step, to string) {
 			dest, err = e.look(ctx).freeName(dest)
 		}
 		if err == nil {
-			err = e.carryOne(ctx, j, f.from, dest)
+			err = e.carryOne(ctx, j, f, dest)
+		}
+		if errors.Is(err, c.ErrCancelled) {
+			continue
 		}
 		e.carried(j, f, dest, err)
 		if err != nil {
@@ -216,11 +221,11 @@ func (e *Engine) carried(j *job, f follower, dest string, err error) {
 		if err != nil {
 			s.Failed = append(s.Failed, Failure{Path: f.from, To: dest, Code: codeOf(err)})
 		}
+		s.BytesDone += f.size
 		if !f.counted {
 			return
 		}
 		s.FilesDone++
-		s.BytesDone += f.size
 		if err == nil {
 			s.Done++
 		}
@@ -259,15 +264,39 @@ func (e *Engine) staysBehind(j *job, st step) {
 	})
 }
 
-// carryOne moves or copies one such file to a free name; a name taken is
-// never replaced (ErrNameTaken).
-func (e *Engine) carryOne(ctx context.Context, j *job, from, to string) error {
-	if j.Op == Copy {
-		return e.disk.CopyFile(ctx, from, to, nil)
+// carryOne moves or copies one such file to a free name, as land does its
+// lead: by one rename on one drive, else under a part name first, with the
+// transfer's progress. A name taken is never replaced (ErrNameTaken).
+// Once the transfer is stopped it is ErrCancelled, but for a file one
+// rename takes and the app's own metadata file, which is small: they still
+// go where their lead went.
+func (e *Engine) carryOne(ctx context.Context, j *job, f follower, to string) error {
+	if j.Op == Move {
+		if err := e.disk.Rename(ctx, f.from, to); !errors.Is(err, c.ErrOtherDrive) {
+			return err
+		}
 	}
-	err := e.disk.Rename(ctx, from, to)
-	if errors.Is(err, c.ErrOtherDrive) {
-		return e.disk.MoveFile(ctx, from, to, nil)
+	small := c.IsAppMetaFile(f.from)
+	if j.stopped() && !small {
+		return c.ErrCancelled
 	}
-	return err
+	if e.look(ctx).exists(to) {
+		return c.ErrNameTaken
+	}
+	var base int64
+	e.update(j, func(s *State) { base = s.BytesDone })
+	progress := func(done int64) bool {
+		e.update(j, func(s *State) { s.BytesDone = base + done })
+		return small || !j.stopped()
+	}
+	part, stayed, err := e.writePart(ctx, j, f.from, to, progress)
+	progress(0) // carried counts it
+	if err != nil {
+		return err
+	}
+	if err := e.disk.Rename(ctx, part, to); err != nil {
+		e.takeBack(ctx, j, step{from: f.from, to: to, stayed: stayed != nil}, part)
+		return err
+	}
+	return stayed
 }

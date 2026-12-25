@@ -148,6 +148,55 @@ func TestARunEndsWithItsContext(t *testing.T) {
 	}
 }
 
+// ending is a fake whose programs write out and end with err at once.
+type ending struct {
+	*platformtest.Fake
+	out string
+	err error
+}
+
+func (e ending) StartInJob(start c.JobStart) (c.JobProcess, error) {
+	job, err := e.Fake.StartInJob(start)
+	if err != nil {
+		return nil, err
+	}
+	_, _ = start.Out.Write([]byte(e.out))
+	job.(*platformtest.FakeJob).Exit(e.err)
+	return job, nil
+}
+
+// What went wrong on the computer is not the video's fault: only a program
+// that ran and could not read the file makes it a damaged one.
+func TestOnlyWhatFFmpegCouldNotReadIsTheFilesFault(t *testing.T) {
+	t.Parallel()
+	exit := errors.New("exit status 1")
+	for name, v := range map[string]struct {
+		out         string
+		start       error
+		probe, make string
+	}{
+		"does not start": {start: errors.New("out of handles")},
+		"the disk full":  {out: "av_interleaved_write_frame(): No space left on device\n", probe: c.ErrDecodeFailed},
+		"a damaged file": {out: "moov atom not found\n", probe: c.ErrDecodeFailed, make: c.ErrDecodeFailed},
+		"nothing said":   {probe: c.ErrDecodeFailed, make: c.ErrDecodeFailed},
+	} {
+		f := ending{Fake: onPath(), out: v.out, err: exit}
+		tool, err := Find(context.Background(), f, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.Err = v.start
+		_, err = tool.Probe(context.Background(), "a.mp4")
+		if err == nil || code(err) != v.probe || v.start != nil && !errors.Is(err, v.start) {
+			t.Errorf("%s: probe: %v, want the code %q", name, err, v.probe)
+		}
+		err = tool.Frame(context.Background(), "a.mp4", Info{Width: 64, Height: 48, DurationMs: 1000}, "a.jpg")
+		if err == nil || code(err) != v.make || v.start != nil && !errors.Is(err, v.start) {
+			t.Errorf("%s: frame: %v, want the code %q", name, err, v.make)
+		}
+	}
+}
+
 func TestReleaseLeavesOutWhatABuildAdds(t *testing.T) {
 	t.Parallel()
 	for version, want := range map[string]string{

@@ -38,7 +38,7 @@ func (k *Duplicates) KeepOnlyCopies(mark int64, keep []int64) (api.RemoveDuplica
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, err
 	}
-	kept, err := k.onDisk(ctx, c.FileID(mark))
+	kept, err := k.keepable(ctx, c.FileID(mark))
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, err
 	}
@@ -92,9 +92,13 @@ func (k *Duplicates) removeAll(ctx context.Context, rm *removal, remove []int64)
 	}
 	byID := conv.Keyed(files, func(f c.File) c.FileID { return f.ID })
 	out := api.RemoveDuplicatesResult{Files: make([]api.DuplicateRemoval, 0, len(remove))}
-	for _, id := range remove {
-		out.Files = append(out.Files, k.removeCopy(ctx, rm, byID[c.FileID(id)], id))
-	}
+	k.whileOpen(func(life context.Context) {
+		rm.life = life
+		for _, id := range remove {
+			out.Files = append(out.Files, k.removeCopy(ctx, rm, byID[c.FileID(id)], id))
+		}
+		k.keepPaths(ctx, rm)
+	})
 	k.removed(ctx, rm)
 	return out, nil
 }

@@ -106,6 +106,29 @@ func TestOnlyWhenISayInSettingsIsTheModelsPause(t *testing.T) {
 	}
 }
 
+// A change of another setting leaves the models paused, or resumed: the
+// window's copy of the mode may be from before the pause.
+func TestAChangeOfASettingLeavesTheModelsPause(t *testing.T) {
+	t.Parallel()
+	core := startedOn(t, memlib.New())
+	set, jobs := NewSettingsService(core), NewJobService(core)
+	must(t, core.PutBackgroundRules(tctx, BackgroundRules{Mode: ModeScheduled, Hours: [2]int{1, 7}}))
+	must(t, jobs.Pause(api.JobDescribe))
+	if got := core.Background().Mode; got != api.BackgroundManual {
+		t.Errorf("paused, the background state says %q", got)
+	}
+	must(t, set.Change(map[string]any{"theme": "graphite"}))
+	must(t, set.Change(map[string]any{"backgroundPrograms": []string{"obs64"}})) // of the same part
+	if got, _ := set.get(); got.BackgroundMode != api.BackgroundManual {
+		t.Fatalf("after two changes the mode is %q, want the pause", got.BackgroundMode)
+	}
+	must(t, jobs.Resume(api.JobDescribe))
+	must(t, set.Change(map[string]any{"theme": "paper"}))
+	if got, _ := set.get(); got.BackgroundMode != api.BackgroundScheduled || core.Background().Mode != api.BackgroundScheduled {
+		t.Errorf("resumed, the mode is %q, want set hours back", got.BackgroundMode)
+	}
+}
+
 func TestAModelsPauseKeptByAnEarlierVersionBecomesTheMode(t *testing.T) {
 	t.Parallel()
 	lib := memlib.New()

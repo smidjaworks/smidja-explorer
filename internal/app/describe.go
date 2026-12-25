@@ -132,9 +132,12 @@ type Describe struct {
 	checked  checkRun          // the matcher's checks since they last ran out
 	checkNow api.JobNow        // what asked for the checks under way, for their line
 	walked   time.Time         // when the library's walk of the checks last reached the end
-	pace     pace              // seconds per input of the server tasks, as seen
-	cancel   context.CancelFunc
-	sugRevs  sequence
+	// passed is when a model's filler last read on to the end through pages
+	// that gave no job (walkPages).
+	passed  map[string]time.Time
+	pace    pace // seconds per input of the server tasks, as seen
+	cancel  context.CancelFunc
+	sugRevs sequence
 }
 
 // NewDescribe runs the models of roles over lib's files, storing
@@ -143,7 +146,7 @@ func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Regi
 	d := &Describe{
 		lib: lib, vectors: vectors, files: files, appRun: run, roles: roles, extract: imageExtractor{files: files},
 		exts: formats.App().Drawn, sent: throttle{Every: progressEvery},
-		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{},
+		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{}, passed: map[string]time.Time{},
 	}
 	d.jobLoop = newLoop(api.JobDescribe, d.loop)
 	return d
@@ -237,13 +240,17 @@ func (d *Describe) endTurn() {
 	}
 }
 
-// loop is the scheduler's own, not passes or polls: a turn takes the next
+// loop is the scheduler's own, not passes or polls: the vectors of changed
+// content go first, also while the work is held; a turn takes the next
 // jobs of every model in a role and runs them by model, a hold ends it
 // between two batches with its own wait, and a turn that found none
 // drains (the hook, the switches, the asks) before it waits for a kick or
 // describePoll.
 func (d *Describe) loop(ctx context.Context) {
 	for ctx.Err() == nil {
+		if err := d.dropStaleVectors(ctx); err != nil && ctx.Err() == nil {
+			describeLog.Error("the vectors of changed pictures", "err", err)
+		}
 		if err := d.recheckConditions(ctx, d.running()); err != nil && ctx.Err() == nil {
 			describeLog.Error("the conditions that changed", "err", err)
 		}
@@ -310,7 +317,8 @@ func (d *Describe) turn(ctx context.Context, running []models.Role) (int, error)
 			return len(jobs), nil
 		}
 		if err := d.batch(ctx, b); err != nil {
-			d.release(ctx, batches[i+1:])
+			// batch settled its own jobs; one it left running goes back too
+			d.release(ctx, batches[i:])
 			return len(jobs), err
 		}
 	}

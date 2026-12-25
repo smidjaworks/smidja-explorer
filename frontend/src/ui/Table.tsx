@@ -1,5 +1,5 @@
 import type { JSX, RefObject } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useControlled } from "./controlled";
 import { cx } from "./cx";
 import type { DropProps } from "./drop";
@@ -10,7 +10,7 @@ import { asksMenu } from "./keys";
 import { centreOf, pointOf, type Point } from "./place";
 import { nextSort, stepTo, tableTracks, type SortDir, type TableSort } from "./tableSort";
 import type { LayoutRun } from "./tableWindow";
-import { rowHeightNow, useTableWindow, type TableWindow } from "./useTableWindow";
+import { rowHeightNow, useKeysKept, useTableWindow, type TableWindow } from "./useTableWindow";
 import { takeFocus } from "./focus";
 
 /** One column of a Table. */
@@ -71,6 +71,14 @@ export interface TableProps<T, K extends string> {
   rows: readonly T[];
   /** How each row is drawn. */
   draw: (row: T) => TableRow;
+  /**
+   * The key of a row, as `draw` gives it, known without drawing it. With it a `virtual` table draws only the rows
+   * that show, and goes through the list again only for new `rows`, `rowKey` or `groupOf`, so neither may read a
+   * signal; without it every row is drawn on every scroll.
+   */
+  rowKey?: (row: T) => string | number;
+  /** With `rowKey`: the group of a row, as `draw` gives it; leave out for a table without groups. */
+  groupOf?: (row: T) => TableGroup | undefined;
   /** The column the rows are in the order of: its header in the strong weight with an arrow, and aria-sort. */
   sort?: TableSort<K>;
   /** A press on a sortable header, with the way it asks for. */
@@ -165,7 +173,9 @@ export function tableCells<K extends string>(cells: TableRow["cells"], columns: 
  * moves the focus away.
  */
 export interface Rows {
-  drawn: TableRow[];
+  count: number;
+  /** The row at a place, as drawn. */
+  view: (place: number) => TableRow | undefined;
   at: number;
   cur: number;
   /** Without extend: choose the row alone, the focus with it. With: pick or unpick it beside the others, the focus on it. */
@@ -195,19 +205,60 @@ interface RowHandlers<T> {
 const between = <T,>(rows: readonly T[], a: number, b: number): readonly T[] =>
   rows.slice(Math.min(a, b), Math.max(a, b) + 1);
 
+/** What is known of a row without its cells. */
+interface Keyed {
+  readonly key: string | number;
+  readonly group?: TableGroup | undefined;
+}
+
+/** The list gone through once: each row's key, the place of each key and the runs of the groups. */
+interface ListIndex {
+  keys: readonly (string | number)[];
+  places: ReadonlyMap<string | number, number>;
+  runs: readonly TableRun[];
+}
+
+/** The index of these rows; of two with one key, the first has it. */
+function indexOf(rows: readonly Keyed[]): ListIndex {
+  const places = new Map<string | number, number>();
+  rows.forEach(({ key }, place) => {
+    if (!places.has(key)) places.set(key, place);
+  });
+  return { keys: rows.map((r) => r.key), places, runs: tableRuns(rows) };
+}
+
+/** What says which rows a table has, and how one is drawn. */
+type ListProps<T> = Pick<TableProps<T, string>, "rows" | "draw" | "rowKey" | "groupOf">;
+
+/** The list's index, kept while the list is the same where `rowKey` tells the keys, and what draws a row; without `rowKey` every row is drawn for its key. */
+function useList<T>({ rows, draw, rowKey, groupOf }: ListProps<T>): ListIndex & Pick<Rows, "view"> {
+  const known = useMemo(
+    () => (rowKey ? indexOf(rows.map((row) => ({ key: rowKey(row), group: groupOf?.(row) }))) : undefined),
+    [rows, rowKey, groupOf],
+  );
+  if (known) {
+    const view = (place: number): TableRow | undefined => {
+      const row = rows[place];
+      return row === undefined ? undefined : draw(row);
+    };
+    return { ...known, view };
+  }
+  const drawn = rows.map(draw);
+  return { ...indexOf(drawn), view: (place) => drawn[place] };
+}
+
 /** The row chosen (the parent's when it says, else the table's own) and the row the focus was moved to. */
 function useRows<T>(
   rows: readonly T[],
-  draw: (row: T) => TableRow,
+  { keys, places, view }: Omit<ReturnType<typeof useList>, "runs">,
   chosen: string | number | undefined,
   on: RowHandlers<T>,
 ): Rows {
   const [current, setChosen] = useControlled<string | number | undefined>(chosen, undefined);
   const [held, setHeld] = useState<string | number | null>(null);
-  const drawn = rows.map(draw);
-  const at = drawn.findIndex((r) => r.key === current);
-  const heldAt = held === null ? -1 : drawn.findIndex((r) => r.key === held);
-  const keyAt = (place: number): string | number | null => drawn[place]?.key ?? null;
+  const at = current === undefined ? -1 : (places.get(current) ?? -1);
+  const heldAt = held === null ? -1 : (places.get(held) ?? -1);
+  const keyAt = (place: number): string | number | null => keys[place] ?? null;
   const choose = (place: number, extend: boolean, how: ChooseHow): void => {
     const row = rows[place];
     if (row === undefined) return;
@@ -226,7 +277,8 @@ function useRows<T>(
   };
   const onMenu = on.onContextMenu;
   return {
-    drawn,
+    count: rows.length,
+    view,
     at,
     cur: heldAt >= 0 ? heldAt : at,
     choose,
@@ -302,9 +354,9 @@ function rowCommand(e: KeyboardEvent, on: number, r: Rows, opens: boolean): bool
   return e.key === "Escape" && !e.ctrlKey && !e.shiftKey && r.clear();
 }
 
-/** Up, Down, Page Up, Page Down, Home and End: the choice and the focus; with Ctrl the focus only; with Shift a range. */
-function rowMove(e: KeyboardEvent, r: Rows, b: Boxes): boolean {
-  const to = stepTo(e.key, r.cur, r.drawn.length, b.win.page ?? pageRows(b.table.current));
+/** Up, Down, Page Up, Page Down, Home and End from the row at `from`: the choice and the focus; with Ctrl the focus only; with Shift a range. */
+function rowMove(e: KeyboardEvent, from: number, r: Rows, b: Boxes): boolean {
+  const to = stepTo(e.key, from, r.count, b.win.page ?? pageRows(b.table.current));
   if (to === undefined) return false;
   if (e.ctrlKey) r.focus(to);
   else if (!(e.shiftKey && r.range(to))) r.choose(to, false, "key");
@@ -312,12 +364,20 @@ function rowMove(e: KeyboardEvent, r: Rows, b: Boxes): boolean {
   return true;
 }
 
-/** The keys of the rows, as Windows Explorer has them; the keys of a control in a cell stay its own. */
+/** The row the keys move from, pressed on the row at `on`: the one with the focus; in a virtual table scrolled away from it, the row Tab reached. */
+function moveFrom(on: number, r: Rows, win: TableWindow): number {
+  const away = win.on && (r.cur < win.range.first || r.cur >= win.range.last);
+  return away && on > 0 ? on : r.cur;
+}
+
+/** The keys of the rows, as Windows Explorer has them; the keys of a control in a cell stay its own. On the box itself, which has the focus while its row is scrolled away, they are that row's. */
 function rowKeys(r: Rows, b: Boxes, opens: boolean): (e: KeyboardEvent) => void {
   return (e: KeyboardEvent): void => {
-    const on = rowPlace(e);
+    const box = e.target === b.table.current;
+    const on = box ? r.cur : rowPlace(e);
     if (on === undefined || e.altKey || e.metaKey) return;
-    if (rowCommand(e, on, r, opens) || rowMove(e, r, b)) e.preventDefault();
+    const from = box ? r.cur : moveFrom(on, r, b.win);
+    if ((on >= 0 && rowCommand(e, on, r, opens)) || rowMove(e, from, r, b)) e.preventDefault();
   };
 }
 
@@ -357,7 +417,7 @@ function rowProps<K extends string>(view: TableRow, place: number, x: RowContext
     const chosen = place === x.r.at || view.selected === true;
     props.selected = chosen;
     props["aria-selected"] = chosen;
-    props.tabIndex = tabStop(place, x.r.cur);
+    props.tabIndex = place === tabStop(x.r.cur, x.win.range) ? 0 : -1;
     props.onClick = rowClick(x.r, place);
   }
   if (x.opens) props.onDblClick = () => x.r.open(place);
@@ -366,39 +426,40 @@ function rowProps<K extends string>(view: TableRow, place: number, x: RowContext
   return props;
 }
 
-/** The one row in the tab order: the one with the focus, else the first. */
-const tabStop = (place: number, cur: number): number => ((cur < 0 ? place === 0 : place === cur) ? 0 : -1);
+/** The place of the one row in the tab order: the one with the focus, else the first; the nearest row drawn when a virtual table is scrolled away from it. */
+const tabStop = (cur: number, { first, last }: TableWindow["range"]): number =>
+  Math.max(first, Math.min(Math.max(cur, 0), last - 1));
 
 /** A run of rows under one group, with the place of its first row among all the rows. */
 export interface TableRun {
   group: TableGroup | undefined;
   start: number;
-  rows: TableRow[];
+  length: number;
 }
 
 /** The runs as the window lays them out: where each starts, how long it is, whether it has a heading. */
 export const layoutRuns = (runs: readonly TableRun[]): LayoutRun[] =>
-  runs.map((run) => ({ start: run.start, length: run.rows.length, heading: run.group !== undefined }));
+  runs.map((run) => ({ start: run.start, length: run.length, heading: run.group !== undefined }));
 
 /** The part of each run the window draws; runs outside it go. */
 function windowRuns(runs: readonly TableRun[], win: TableWindow): TableRun[] {
   if (!win.on) return [...runs];
   const { first, last } = win.range;
   return runs
-    .filter((run) => run.start < last && run.start + run.rows.length > first)
+    .filter((run) => run.start < last && run.start + run.length > first)
     .map((run) => {
       const from = Math.max(first, run.start);
-      return { ...run, start: from, rows: run.rows.slice(from - run.start, last - run.start) };
+      return { ...run, start: from, length: Math.min(last, run.start + run.length) - from };
     });
 }
 
 /** The rows in runs: a new run where the group changes. */
-export function tableRuns(drawn: readonly TableRow[]): TableRun[] {
+export function tableRuns(rows: readonly Pick<Keyed, "group">[]): TableRun[] {
   const out: TableRun[] = [];
-  drawn.forEach((row, place) => {
+  rows.forEach(({ group }, place) => {
     const last = out[out.length - 1];
-    if (last && last.group?.key === row.group?.key) last.rows.push(row);
-    else out.push({ group: row.group, start: place, rows: [row] });
+    if (last && last.group?.key === group?.key) last.length++;
+    else out.push({ group, start: place, length: 1 });
   });
   return out;
 }
@@ -410,10 +471,14 @@ export interface TableRowsProps<K extends string> {
 
 /** The rows drawn; with groups, each run under its heading (in a virtual table the heading of the run cut at the top too). */
 function TableRows<K extends string>({ x, runs }: TableRowsProps<K>): JSX.Element {
-  const line = (view: TableRow, place: number): JSX.Element => <ListRow key={view.key} {...rowProps(view, place, x)} />;
+  const lines = ({ start, length }: TableRun): (JSX.Element | null)[] =>
+    Array.from({ length }, (_, i) => {
+      const view = x.r.view(start + i);
+      return view ? <ListRow key={view.key} {...rowProps(view, start + i, x)} /> : null;
+    });
   const shown = windowRuns(runs, x.win);
   if (!runs.some((run) => run.group !== undefined)) {
-    return <>{shown.flatMap((run) => run.rows.map((view, i) => line(view, run.start + i)))}</>;
+    return <>{shown.flatMap(lines)}</>;
   }
   return (
     <>
@@ -433,7 +498,7 @@ function TableRows<K extends string>({ x, runs }: TableRowsProps<K>): JSX.Elemen
               {...(run.group.note !== undefined ? { note: run.group.note } : {})}
             />
           ) : null}
-          {run.rows.map((view, i) => line(view, run.start + i))}
+          {lines(run)}
         </div>
       ))}
     </>
@@ -517,14 +582,13 @@ function TableEmptyState({ empty, onAction }: TableEmptyStateProps): JSX.Element
  * or open it is a grid; without, a plain table.
  */
 export function Table<T, K extends string>(props: TableProps<T, K>): JSX.Element {
-  const { columns, rows, draw, chosen, onChoose, onPick, onClear, onOpen, onContextMenu, virtual = false } = props;
+  const { columns, rows, chosen, onChoose, onPick, onClear, onOpen, onContextMenu, virtual = false } = props;
   const table = useRef<HTMLDivElement>(null);
-  const r = useRows(rows, draw, chosen, { onChoose, onPick, onClear, onOpen, onContextMenu });
-  const runs = tableRuns(r.drawn);
-  const on = virtual && r.drawn.length > 0;
+  const { runs, ...list } = useList(props);
+  const r = useRows(rows, list, chosen, { onChoose, onPick, onClear, onOpen, onContextMenu });
   const win = useTableWindow({
-    on,
-    runs: layoutRuns(runs),
+    on: virtual && rows.length > 0,
+    runs: useMemo(() => layoutRuns(runs), [runs]),
     rowHeight: props.rowHeight ?? rowHeightNow(props.lines),
     maxHeight: props.maxHeight,
     box: table,
@@ -572,16 +636,19 @@ function TableBox<T, K extends string>({ props, boxes, x, runs }: TableBoxProps<
   const { r, win } = x;
   const grouped = runs.some((run) => run.group !== undefined);
   const scrolls = maxHeight !== undefined;
+  const kept = useKeysKept(win.on && x.grid, boxes.table, r.cur);
   return (
     <div
       ref={boxes.table}
       class={tableClass(sticky, scrolls, props.virtual === true)}
       role={x.grid ? "grid" : "table"}
       aria-label={ariaLabel}
-      aria-busy={r.drawn.length === 0 && props.loading !== undefined ? true : undefined}
-      aria-rowcount={props.virtual ? r.drawn.length + 1 : undefined}
+      aria-busy={r.count === 0 && props.loading !== undefined ? true : undefined}
+      aria-rowcount={props.virtual ? r.count + 1 : undefined}
       style={scrolls ? { maxHeight: `${maxHeight}px` } : undefined}
       onScroll={win.onScroll}
+      onKeyDown={x.grid || r.menu ? rowKeys(r, boxes, x.opens) : undefined}
+      {...kept}
     >
       <TableHead columns={columns} sort={sort} onSort={onSort} {...(props.virtual ? { rowIndex: 1 } : {})} />
       <div
@@ -589,9 +656,8 @@ function TableBox<T, K extends string>({ props, boxes, x, runs }: TableBoxProps<
         class={cx("ap-table__body", win.on && "ap-table__body--virtual")}
         role={grouped ? undefined : "rowgroup"}
         style={win.room}
-        onKeyDown={x.grid || r.menu ? rowKeys(r, boxes, x.opens) : undefined}
       >
-        {r.drawn.length === 0 ? <TableNoRows loading={props.loading} empty={empty} onAction={onEmptyAction} /> : null}
+        {r.count === 0 ? <TableNoRows loading={props.loading} empty={empty} onAction={onEmptyAction} /> : null}
         <TableRows x={x} runs={runs} />
       </div>
     </div>

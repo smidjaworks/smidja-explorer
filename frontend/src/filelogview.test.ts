@@ -182,15 +182,7 @@ describe("reading", () => {
   });
 });
 
-describe("the popover's days and the path field", () => {
-  it("reads a day written as a date or as words, and nothing else", async () => {
-    const { fv } = await fresh(0);
-    expect(fv.parseDay("2026-11-24")).toBe(new Date(2026, 10, 24).getTime());
-    expect(fv.parseDay("24 November 2026")).toBe(new Date(2026, 10, 24).getTime());
-    expect(fv.parseDay("2026-02-30")).toBeNull();
-    expect(fv.parseDay("someday")).toBeNull();
-  });
-
+describe("the path field", () => {
   it("reads again a moment after the last key", async () => {
     vi.useFakeTimers();
     const { api, fv } = await fresh(3);

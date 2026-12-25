@@ -8,6 +8,7 @@ import (
 
 	"reflib/internal/app/base"
 	"reflib/internal/datafiles"
+	"reflib/internal/library/memlib"
 )
 
 // A file of the rest never opens one that is there: an import in the same
@@ -40,7 +41,7 @@ func TestTheRestOfAnImportNeverTruncatesAFileOfItsName(t *testing.T) {
 func TestTheLastRestIsTheNewestOfItsSecond(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	k := &Exchanges{Base: &base.Base{DataDir: dir}}
+	k := &Exchanges{Base: &base.Base{DataDir: dir, Lib: memlib.New()}}
 	at := time.Date(2026, 12, 4, 10, 15, 0, 0, time.UTC)
 	for i, when := range []time.Time{at, at, at.Add(time.Second)} {
 		f, err := createRest(dir, when)

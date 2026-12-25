@@ -30,18 +30,7 @@ func newImportRig(t *testing.T) *importRig {
 	r, wait := newTransferRig(t)
 	must(t, NewSettingsService(r.core).AddLibraryDir(r.root))
 	r.core.Scans.Wait()
-	files, err := r.core.Lib.Unhashed(tctx, nil, 0, c.HashCursor{}, -1)
-	must(t, err)
-	for _, f := range files {
-		path, err := r.core.FilePath(tctx, int64(f.ID))
-		must(t, err)
-		body, err := os.ReadFile(path)
-		must(t, err)
-		sum := md5.Sum(body)
-		if _, err := r.core.Lib.SetMD5(tctx, f, hex.EncodeToString(sum[:])); err != nil {
-			t.Fatal(err)
-		}
-	}
+	readMD5s(t, r.core)
 	from := filepath.Join(t.TempDir(), "gallery")
 	putFiles(t, from, map[string]string{
 		"ixy/1.png": "png-bytes",                                        // a.png of the library has it
@@ -49,6 +38,24 @@ func newImportRig(t *testing.T) *importRig {
 		"top.png": "top",
 	})
 	return &importRig{transferRig: r, svc: folderimport.NewFolderImportService(r.core.Importing), from: from, wait: wait}
+}
+
+// readMD5s stores the MD5 of every file without one; unlike hashAll it can
+// be called again in one app.
+func readMD5s(t *testing.T, core *Core) {
+	t.Helper()
+	files, err := core.Lib.Unhashed(tctx, nil, 0, c.HashCursor{}, -1)
+	must(t, err)
+	for _, f := range files {
+		path, err := core.FilePath(tctx, int64(f.ID))
+		must(t, err)
+		body, err := os.ReadFile(path)
+		must(t, err)
+		sum := md5.Sum(body)
+		if _, err := core.Lib.SetMD5(tctx, f, hex.EncodeToString(sum[:])); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 // phase waits until the import is in phase.

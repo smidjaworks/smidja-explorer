@@ -43,7 +43,7 @@ export function BatchesTop(): JSX.Element {
 
 /** The find, with a chip for each filter on; a chip's cross takes its filter off. */
 function FindField(): JSX.Element {
-  const box = useFocusOn(bl.findFocus.value);
+  const box = useFocusOn(bl.findFocus);
   const q = bl.query.value;
   return (
     <div class="batches__find" ref={box}>

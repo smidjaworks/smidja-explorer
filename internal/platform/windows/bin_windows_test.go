@@ -107,3 +107,36 @@ func TestADriveMadeWithSubstHasNoBin(t *testing.T) {
 		t.Errorf("the file went: %v", err)
 	}
 }
+
+// A file deleted through a junction is looked for in the bin where it really
+// was, as Trash gave it to the shell, also when its own folder is gone since.
+func TestAFileIsLookedForWhereItReallyWas(t *testing.T) {
+	target, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	junction(t, link, target)
+	file := filepath.Join(link, "a.png")
+	putFile(t, file, []byte("a"))
+	where, err := canRecycle(file)
+	if errors.Is(err, contracts.ErrNoRecycleBin) {
+		t.Skipf("this drive has no bin: %v", err)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	if got := realPlace(file); !strings.EqualFold(got, where) {
+		t.Errorf("looked for at %s, the bin has it from %s", got, where)
+	}
+	if got, want := realPlace(filepath.Join(link, "gone", "b.png")), filepath.Join(filepath.Dir(where), "gone", "b.png"); !strings.EqualFold(got, want) {
+		t.Errorf("below a folder that is gone: %s, want %s", got, want)
+	}
+	w, err := wantedOf(contracts.Binned{Path: file})
+	if err != nil || w.path != file || w.key != contracts.PathKey(where) {
+		t.Errorf("wanted %+v, %v", w, err)
+	}
+}

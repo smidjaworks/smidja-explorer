@@ -2,8 +2,11 @@ package audit
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"time"
+
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -149,14 +152,28 @@ func (w *audited) Restore(ctx context.Context, path string, after time.Time) err
 	})
 }
 
+// RestoreAll is one change with every path, as Trash is. A change that may
+// not be recorded puts nothing back: each item has its error.
+func (w *audited) RestoreAll(ctx context.Context, items []c.Binned) (errs []error) {
+	paths := conv.Map(items, func(it c.Binned) string { return it.Path })
+	err := w.change(ctx, "restore", at{paths: paths}, true, func() (int64, error) {
+		errs = w.inner.RestoreAll(ctx, items)
+		return 0, errors.Join(errs...)
+	})
+	if errs == nil {
+		errs = conv.Map(items, func(c.Binned) error { return err })
+	}
+	return errs
+}
+
 func (w *audited) OpenWithSystem(ctx context.Context, path string) error {
-	return w.change(ctx, "open-with", at{path: path}, false, func() (int64, error) {
+	return w.change(ctx, "open-with", at{path: path, handedOff: true}, false, func() (int64, error) {
 		return 0, w.inner.OpenWithSystem(ctx, path)
 	})
 }
 
 func (w *audited) Reveal(ctx context.Context, path string) error {
-	return w.change(ctx, "reveal", at{path: path}, false, func() (int64, error) {
+	return w.change(ctx, "reveal", at{path: path, handedOff: true}, false, func() (int64, error) {
 		return 0, w.inner.Reveal(ctx, path)
 	})
 }

@@ -19,6 +19,7 @@ func TestOfNamesTheAppsFiles(t *testing.T) {
 		"library.db.before-restore-20261201T100000.000Z.bak":     BeforeRestore,
 		"library.db.before-restore-20261201T100000.000Z.bak-wal": BeforeRestore,
 		"library.db.restoring":                                   Restoring,
+		"library.db.restoring.tmp-wal":                           Restoring,
 		"thumbs.db.damaged-20261201T100000Z-wal":                 SetAside,
 		"library.db.failed-update-20261201T100000Z":              SetAside,
 		"library.db-wal.failed-copy":                             SetAside,

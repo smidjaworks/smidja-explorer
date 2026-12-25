@@ -51,6 +51,7 @@ export const en = defineMessages({
   "search.unknown.kind": 'No kind of file is named "{name}".',
   "search.unknown.site": 'No file comes from the site "{name}".',
   "search.unknown.sequence": 'No sequence is named "{name}".',
+  "search.unknown.minus": '"{name}" does not work: a site, a batch, a kind or a sentence takes no minus.',
   "search.scope.label": "Where to search",
   "search.scope.folder": "This folder",
   "search.scope.below": "With subfolders",
@@ -844,6 +845,7 @@ export const en = defineMessages({
   "dupes.result.other": "Not moved",
   // The result of a copy, by the reason code Go sends
   "dupes.result.changed_on_disk": "Not moved: it changed on disk since the list was made",
+  "dupes.result.kept_changed": "Not moved: the copy to keep is gone from the disk or changed",
   "dupes.result.not_duplicate": "Not moved: it is not a copy of the one kept",
   "dupes.result.fold_failed": "In the recycle bin, but its tags and note stayed with it",
   "dupes.result.no_recycle_bin": "Not moved: its drive has no recycle bin",
@@ -2861,6 +2863,8 @@ export const en = defineMessages({
     "{file} could not be updated, so the copy saved before the update was put back. The app does not start. What went wrong:",
   "startup.updateFailed.bodyNotBack":
     "{file} could not be updated, and the copy saved before the update could not be put back. The app does not start. What went wrong:",
+  "startup.updateFailed.bodyUnchanged":
+    "{file} could not be updated. The update stopped before it changed anything, so the file is as it was. The app does not start. What went wrong:",
   "startup.updateFailed.bodyNoCopy": "{file} could not be updated. The app does not start. What went wrong:",
   "startup.updateFailed.log": "The log is in this folder:",
   "startup.unreachable.title": "The data folder cannot be reached",
@@ -2918,8 +2922,7 @@ export const en = defineMessages({
   "startup.damaged.noCopyNoExport":
     "There is no copy to go back to, and no export. A new library starts empty; the damaged file stays in the data folder.",
   "startup.damaged.lastExport": "Last export: {date} · {path}",
-  "startup.damaged.noOpen":
-    "It cannot be opened as it is: this version would have to update it first, and a damaged file is never updated.",
+  "startup.damaged.noOpen": "It cannot be opened as it is, and a damaged file is never updated.",
   "settings.library.title": "Library folders",
   "settings.showHidden": "Show hidden and system files",
   "settings.showNsfw": "Show NSFW files",
@@ -3938,6 +3941,7 @@ export const en = defineMessages({
   "error.item_order": "The settings do not keep this order of rows.",
   "error.not_colour": 'Not a colour: "{value}". A colour is a hex code, as #1f8f86.',
   "error.reveal_failed": "Could not show it in Explorer: {detail}",
+  "error.new_library_failed": "A new library could not be made in this folder: {detail}",
   "error.library_not_replaced": "That could not be done. The log in the data folder says why.",
   "error.tray_text": "The tray icon's menu could not be written.",
   "error.language": 'There is no language "{language}" to choose.',
@@ -4011,6 +4015,7 @@ export const en = defineMessages({
   "error.in_use": '"{name}" is open in another program, so it was not renamed.',
   "error.rename_denied": 'Windows did not allow renaming "{name}".',
   "error.rename_failed": '"{name}" was not renamed: {detail}',
+  "error.rename_unrecorded": '"{name}" was renamed, but the library could not record it.',
   "error.drive_name": "A drive is not renamed here",
   "error.transfer_unknown": "This copy or move is no longer known",
   "error.not_asking": "That question was answered already",
@@ -4666,6 +4671,8 @@ export const en = defineMessages({
   "undo.step.tag.split": 'Made "{alias}" a tag of its own, apart from "{tag}"',
   "undo.step.tag.keepAlias": 'Kept "{alias}" as another name of "{tag}"',
   "undo.step.tag.kindMerge": 'Changed the kind of "{tag}" and merged it into "{into}"',
+  "undo.step.tag.kindMerge.neverSent":
+    'Changed the kind of "{tag}" and merged it into "{into}", which is never sent now either',
   "undo.step.review.recheck": { one: 'Took "{tag}" off {count} file', other: 'Took "{tag}" off {count} files' },
   "undo.step.tag.alias": 'Added a name to "{tag}"',
   "undo.step.tag.unalias": 'Took a name off "{tag}"',
@@ -4673,9 +4680,17 @@ export const en = defineMessages({
     one: 'Merged "{tag}" into "{into}": {count} file',
     other: 'Merged "{tag}" into "{into}": {count} files',
   },
+  "undo.step.tag.merge.neverSent": {
+    one: 'Merged "{tag}" into "{into}": {count} file. "{into}" is never sent now either.',
+    other: 'Merged "{tag}" into "{into}": {count} files. "{into}" is never sent now either.',
+  },
   "undo.step.tag.mergeMany": {
     one: 'Merged {tags} tags into "{into}": {count} file',
     other: 'Merged {tags} tags into "{into}": {count} files',
+  },
+  "undo.step.tag.mergeMany.neverSent": {
+    one: 'Merged {tags} tags into "{into}": {count} file. "{into}" is never sent now either.',
+    other: 'Merged {tags} tags into "{into}": {count} files. "{into}" is never sent now either.',
   },
   "undo.step.tag.delete": 'Deleted the tag "{tag}"',
   "undo.step.tag.notSame": 'Marked "{tag}" and "{other}" as not the same',
@@ -4971,6 +4986,11 @@ export const en = defineMessages({
     one: "{count} pin in a folder left out",
     other: "{count} pins in folders left out",
   },
+  "exchange.result.collectionsLeft": "Collections left out",
+  "exchange.result.collectionsLeftValue": {
+    one: "{count}: its name is taken here by a collection of other files",
+    other: "{count}: their names are taken here by collections of other files",
+  },
   "exchange.result.done": "Done",
   "exchange.result.showNotFound": "Show the files not found",
   "exchange.imported": { one: "Added tags and notes to {count} file", other: "Added tags and notes to {count} files" },
@@ -5006,6 +5026,7 @@ export const en = defineMessages({
   "error.export_in_library": "Choose a folder outside the library; the export is not written next to your pictures.",
   "error.export_unread": "Could not read {path}: {detail}",
   "error.export_unwritten": "Could not write the export to {path}: {detail}",
+  "error.list_unwritten": "Could not write the list to {path}: {detail}",
   "error.exchange_busy":
     "An export, an import or a writing of metadata files is running. Wait for it to end, or stop it.",
   "error.metadata_nothing": "Nothing to write: tick a file and something to go in it, for at least one picture.",
@@ -5977,11 +5998,13 @@ export const en = defineMessages({
   "error.models_move_same": "The models are in {path} already.",
   "error.models_move_taken": "{path} holds models already. Choose an empty folder.",
   "error.models_move_failed":
-    "{file} could not be copied. The app still uses the old folder; nothing was removed from it.",
+    "{file} could not be copied. The app still uses the old folder; nothing was removed from it. Choose the same folder again to go on where it stopped.",
+  "error.models_move_no_room": "Not enough room in {path} for the models. The app still uses the old folder.",
   "error.model_role": "This model does not take that role.",
   "error.role_no_rule": "A folder cannot have a rule for that kind of model.",
   "error.not_in_group": "That copy is in no group of duplicates now. Look again.",
   "error.exact_copy": "A copy of the same file is always a duplicate.",
+  "error.kept_changed": "The copy to keep is gone from the disk or changed since it was listed, so nothing was moved.",
   "error.every_copy": "One copy of the group stays, with the tags. Leave one out.",
   // ---- find similar (board 25) and the look-alike groups (board 11) ----
   "action.findSimilar": "Find similar",
@@ -6433,6 +6456,10 @@ export const en = defineMessages({
   "ext.ran.notGiven": {
     one: "{count} file it was not given was left alone",
     other: "{count} files it was not given were left alone",
+  },
+  "ext.ran.missed": {
+    one: "{count} file got no answer",
+    other: "{count} files got no answer",
   },
   "ext.ran.failedWrites": {
     one: "{count} change could not be saved",
@@ -7121,6 +7148,7 @@ export const en = defineMessages({
   // Settings › Privacy, board 106
   "privacy.lead":
     "Nothing about your library leaves this computer unless you switch it on. Assistants (MCP) and extensions are yours to switch on.",
+  "privacy.failed": "The never-send lists and what was sent could not be read.",
   "privacy.never": "Never send",
   "privacy.never.lead":
     "Files under these folders, or carrying these tags, are not there for an assistant: never listed, counted, found or described. The tags themselves are never named.",
@@ -7131,6 +7159,7 @@ export const en = defineMessages({
   "privacy.folders.col.folder": "Folder",
   "privacy.folders.col.files": "Files",
   "privacy.folders.remove": "Remove from the list",
+  "privacy.folders.missing": "Not found",
   "privacy.folders.none": "No folder is kept from assistants",
   "privacy.nsfw":
     "NSFW is in this list from the start, so marked files, and files in marked folders, are not sent even while they are shown. Take it out if you want them sent.",
@@ -7408,6 +7437,8 @@ export const en = defineMessages({
   "updates.failed.unreachable": "GitHub could not be reached. Check the connection, or try again later.",
   "updates.download.noRoom": "There is not enough room on {drive} for the download: {size} are needed.",
   "updates.download.checkFailed": "The download of {version} did not pass its check, so it was not installed.",
+  "updates.download.fileError": "The download stopped: the file could not be written to the drive.",
+  "updates.download.badReply": "The download stopped: the server's answer was not the file. Try again later.",
   "updates.download.lost": "The download stopped: the connection was lost.",
   "updates.download.lostAt": "The connection was lost at {done} of {total}.",
   "updates.agree":
@@ -7488,7 +7519,7 @@ export const en = defineMessages({
   "lines.name.update": "Download of version {version}",
   "privacy.requests": "Requests to the internet",
   "privacy.requests.lead":
-    "Every request the app made in the last {days} days for no file of yours: update checks and downloads, the list of models and their files, the marketplace's sources and packages, and pictures a web browser dragged in as their address only. Each names only the app; none carries a file, path, tag or number of yours.",
+    "Every request the app made in the last {days} days for no file of yours, the newest {most} at most: update checks and downloads, the list of models and their files, the marketplace's sources and packages, and pictures a web browser dragged in as their address only. Each names only the app; none carries a file, path, tag or number of yours.",
   "privacy.requests.none": "No request in the last {days} days.",
   "privacy.requests.col.when": "When",
   "privacy.requests.col.what": "What",

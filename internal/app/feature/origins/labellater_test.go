@@ -66,6 +66,7 @@ func TestAnImportsBatchesAreLabelledOnceTheyAreMade(t *testing.T) {
 
 // No words and no files ask for nothing.
 func TestAnEmptyLabelIsNotKept(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	_, src, ids := labelRig(t)
 	src.LabelLater([]c.FileID{ids["t1.jpg"]}, "")
@@ -91,6 +92,7 @@ func (b *busyLabels) LabelBatch(ctx context.Context, step c.StepID, id c.BatchID
 // A label that could not be given waits for the next pass, and so do those
 // behind it.
 func TestALabelOutlivesAFailedPass(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	k, src, ids := labelRig(t)
 	lib := &busyLabels{sourceStores: src.lib, busy: true}

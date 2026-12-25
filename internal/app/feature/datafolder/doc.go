@@ -4,7 +4,7 @@
 //
 // How the folder is found and moved (datafolder.go, movedata.go); the
 // start-up window and StartupService (startup.go, startcheck.go,
-// startrestore.go, dbupdate.go, webview.go); the session record (session.go,
+// startrestore.go, startchoice.go, dbupdate.go, webview.go); the session record (session.go,
 // lastversion.go); the copies of library.db and their restore (copies.go,
 // copiesapi.go, copiesfolder.go, board 122); the health of library.db (integrity.go, board
 // 44); the logs, among them the rotated call logs, CallLog, the MCP's and

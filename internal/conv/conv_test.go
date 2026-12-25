@@ -98,6 +98,22 @@ func TestAQueueKeepsItsOrder(t *testing.T) {
 	}
 }
 
+// What was taken and put back comes again first, in its order.
+func TestAQueueTakesItemsBack(t *testing.T) {
+	var q Queue[int]
+	q.Push(1, 2, 3, 4)
+	taken := q.Take(2)
+	q.Push(5)
+	q.PutBack(taken...)
+	if got := q.Take(q.Len()); !slices.Equal(got, []int{1, 2, 3, 4, 5}) {
+		t.Errorf("after two were put back: %v", got)
+	}
+	q.PutBack(6)
+	if got := q.Take(9); !slices.Equal(got, []int{6}) {
+		t.Errorf("put back into an empty queue: %v", got)
+	}
+}
+
 // What is left after most was taken is in an array of its own; before,
 // it stays where it was.
 func TestAQueueLetsItsArrayGo(t *testing.T) {

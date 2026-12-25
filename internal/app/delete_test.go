@@ -85,8 +85,13 @@ func TestDeleteMovesFilesToTheBinAndHidesThem(t *testing.T) {
 		t.Errorf("deleting again: %+v, %v, bin %v", res, err, plat.Trashed)
 	}
 
-	// The fake left the file on disk, which is what a restore looks like:
-	// the next listing shows it again, note and all.
+	// Restored from the recycle bin, the next listing shows them again, note
+	// and all.
+	for _, path := range want {
+		if err := plat.Restore(ctx, path, time.Time{}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if _, err := o.nav.Open(ctx, root); err != nil {
 		t.Fatal(err)
 	}

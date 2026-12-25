@@ -77,6 +77,15 @@ describe("a tag's picture in its menu", () => {
   });
 });
 
+describe("the fake's answers", () => {
+  it("are its own again in the next test: no picture left from the one before", async () => {
+    const { api } = await started(given());
+    expect((await api.tags()).find((tag) => tag.id === 1)?.picture?.file).toBe(101);
+    const { tagging } = await started();
+    expect(tagging.tagById(1)?.picture?.file).toBeUndefined();
+  });
+});
+
 describe("the question which tag", () => {
   it("lists the file's own tags, finds any other, and opens the square on the answer", async () => {
     const { api, edit } = await started(given());

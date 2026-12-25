@@ -28,7 +28,6 @@ import * as parts from "./panelparts";
 import * as player from "./player";
 import * as groups from "./filegroups";
 import * as subtitles from "./subtitles";
-import * as sel from "./selection";
 import * as seq from "./sequences";
 import * as s from "./state";
 import * as problem from "./problem";
@@ -38,6 +37,7 @@ import * as sugg from "./suggestions";
 import { findSimilarOf } from "./findsimilar";
 import { likePaletteOf } from "./palettelike";
 import * as tabs from "./tabs";
+import * as undo from "./undo";
 import * as tagging from "./tagging";
 import * as tagpicture from "./tagpictureedit";
 import * as tf from "./transform";
@@ -107,7 +107,7 @@ export interface ViewerList {
 const browserList: ViewerList = {
   ids: () => s.ids.value,
   mode: "full",
-  closed: (_id, index) => (s.selection.value = sel.only(s.dirs().length + index)),
+  closed: s.selectFile,
 };
 
 /** The position of the file shown, in the list walked; null while the viewer is closed. */
@@ -150,6 +150,8 @@ export const STRIP_SIDE = 8;
 
 let saving: ReturnType<typeof setTimeout> | undefined;
 let unsaved = false;
+let savesUnderWay = 0; // the notes sent and not answered
+let noteEdits = 0; // goes up with each change typed in a note and each save answered
 /** The file in the stage. When the list changes, the position follows it. */
 let shown: number | undefined;
 
@@ -187,11 +189,24 @@ function needRows(wanted: readonly number[]): void {
 const details = latest();
 
 /**
+ * Takes the note read: the first of the file, or one changed elsewhere (undone). What was typed since the read began
+ * (`edits`), is unsaved or on its way wins: the read may hold the text before it.
+ */
+function takeNote(id: number, text: string, edits: number): void {
+  if (note.value?.file === id) {
+    if (unsaved || savesUnderWay > 0 || edits !== noteEdits || note.value.text === text) return;
+    noteSaved.value = null; // what was saved here is not what is stored
+  }
+  note.value = { file: id, text };
+}
+
+/**
  * Reads the note and the tags of the file now shown. What the user has
  * typed in the note meanwhile wins, and only the newest read is taken: a
  * read on an event and one after a tag can answer out of order.
  */
 function readDetail(id: number): void {
+  const edits = noteEdits;
   const take = (d: api.FileDetail): void => {
     if (file() !== id) return;
     fileTags.value = { file: id, tags: d.tags ?? [] };
@@ -200,7 +215,7 @@ function readDetail(id: number): void {
     standIn.value = { file: id, shown: d.standIn };
     sentTo.value = { file: id, lines: d.sent ?? [] };
     describing.take(id, d.description);
-    if (note.value?.file !== id) note.value = { file: id, text: d.note };
+    takeNote(id, d.note, edits);
   };
   const fail = (err: unknown): void => {
     if (file() === id) problem.complain(err);
@@ -212,6 +227,12 @@ function readDetail(id: number): void {
 // A description of the file shown was written: its detail is read again (board 83).
 describing.onWritten((id) => {
   if (file() === id) readDetail(id);
+});
+
+// An undo or a redo may have changed the note of the file shown, which no other event says.
+undo.onWalked(() => {
+  const id = file();
+  if (id !== undefined) readDetail(id);
 });
 
 // An answer to a suggestion in the panel changes the file's tags: they are read again.
@@ -312,8 +333,7 @@ function filmList(name: string): ViewerList {
     name,
     closed: (id) => {
       seq.film.value = null;
-      const at = s.ids.value.indexOf(id);
-      if (at >= 0) s.selection.value = sel.only(s.dirs().length + at);
+      s.selectFile(id);
     },
   };
 }
@@ -460,6 +480,7 @@ export function setNote(text: string): void {
   note.value = { file: id, text };
   noteSaved.value = null;
   unsaved = true;
+  noteEdits++;
   clearTimeout(saving);
   saving = setTimeout(saveNote, NOTE_MS);
 }
@@ -492,12 +513,16 @@ export function saveNote(): void {
   const now = note.value;
   if (!unsaved || !now) return;
   unsaved = false;
-  api
-    .setNote(now.file, now.text)
-    .then(() => {
-      if (!unsaved && note.value === now) noteSaved.value = now.file;
-    })
-    .catch(problem.complain);
+  savesUnderWay++;
+  void problem
+    .attempt(() => api.setNote(now.file, now.text))
+    .then((saved) => {
+      savesUnderWay--;
+      noteEdits++;
+      if (note.value !== now) return;
+      if (saved) noteSaved.value = now.file;
+      else unsaved = true; // still only here: saved with the next change, or on the way out
+    });
 }
 
 // ---- keys and commands ----
@@ -729,8 +754,7 @@ export async function untag(tagId: number): Promise<void> {
 export async function showFile(id: number): Promise<void> {
   const dir = await folderPathOf(id);
   if (dir === "") return;
-  await tabs.openFolder(dir, baseName(dir));
-  openInItsFolder(id);
+  if (await tabs.openFolder(dir, baseName(dir))) openInItsFolder(id);
 }
 
 // The viewer belongs to the tab it was opened in: it closes before another

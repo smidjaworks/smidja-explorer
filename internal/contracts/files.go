@@ -1,8 +1,10 @@
 package contracts
 
 import (
+	"cmp"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -279,7 +281,8 @@ func LibraryRoot(roots []Dir, path string) (Dir, bool) {
 // LibraryPath is a full path as everything outside the window names it
 // (smidja --json, the MCP tools, the extensions): from its library folder
 // down, under the folder's name, with forward slashes ("Refs/cats/a.png").
-// A path in no library folder is its last name alone.
+// A path in no library folder is its last name alone. The roots come from
+// NamedApart, so a path names one file.
 func LibraryPath(roots []Dir, path string) string {
 	root, ok := LibraryRoot(roots, path)
 	if !ok {
@@ -290,6 +293,34 @@ func LibraryPath(roots []Dir, path string) string {
 		return root.Name
 	}
 	return root.Name + "/" + strings.Join(rel, "/")
+}
+
+// NamedApart are the library folders with names that tell them apart, as
+// LibraryPath and what reads such a path back name them: of two folders
+// D:\Refs and E:\Refs the one the library knew first (by ID) is "Refs", the
+// next "Refs (2)", whatever order they come in; a name another library
+// folder has of its own is passed over. It is asked with every library
+// folder, before any is left out, so a folder is named alike everywhere.
+func NamedApart(roots []Dir) []Dir {
+	out := slices.Clone(roots)
+	taken, given := map[string]bool{}, map[string]bool{}
+	order := make([]int, len(roots))
+	for i, r := range roots {
+		order[i], taken[NameKey(r.Name)] = i, true
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(roots[a].ID, roots[b].ID) })
+	for _, i := range order {
+		name := roots[i].Name
+		if !given[NameKey(name)] {
+			given[NameKey(name)] = true
+			continue
+		}
+		for n := 2; taken[NameKey(out[i].Name)]; n++ {
+			out[i].Name = name + " (" + strconv.Itoa(n) + ")"
+		}
+		taken[NameKey(out[i].Name)] = true
+	}
+	return out
 }
 
 // elementsBelow is the names of path below root, which path is Within:

@@ -33,7 +33,7 @@ If a picture already has an XMP file from another program, tick **Add to XMP fil
 
 Under **A file of that name already there**, **Skip it** leaves existing files alone. **Write it again** replaces a file only if this app wrote it and nobody has changed it since. A file from another program, or one you've edited, is always skipped.
 
-The whole write is a single undo step. Undoing it moves the new files to the recycle bin, so that also needs deleting allowed. A file of the app's that was written again gets its previous contents back. Every file written is also in the file log: **Show in the file log** in the notification opens it.
+The whole write is a single undo step. Undoing it moves the new files to the recycle bin, so that also needs deleting allowed. A file that was written again, or an XMP file from another program that was added to, gets its previous contents back. Every file written is also in the file log: **Show in the file log** in the notification opens it.
 
 > **Note**
 > The files stay next to the pictures. Anyone you give the folder to gets your tags, sources and notes along with it.

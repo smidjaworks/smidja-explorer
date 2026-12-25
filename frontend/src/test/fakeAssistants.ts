@@ -73,7 +73,11 @@ export function fakeAssistants() {
     }),
     neverSend: vi.fn(async (): Promise<NeverSend> => rules),
     addNeverSendFolder: vi.fn(async (path: string): Promise<void> => {
-      rules = { ...rules, folders: [...rules.folders, { path, shown: path, files: 1 }], files: rules.files + 1 };
+      rules = {
+        ...rules,
+        folders: [...rules.folders, { path, shown: path, files: 1, missing: false }],
+        files: rules.files + 1,
+      };
     }),
     removeNeverSendFolder: vi.fn(async (path: string): Promise<void> => {
       rules = { ...rules, folders: rules.folders.filter((f) => f.path !== path) };
@@ -84,7 +88,7 @@ export function fakeAssistants() {
     removeNeverSendTag: vi.fn(async (tag: number): Promise<void> => {
       rules = { ...rules, tags: rules.tags.filter((t) => t.tag !== tag) };
     }),
-    sentSummary: vi.fn(async (): Promise<SentSummary> => ({ days: 90, hosts: [], requests: [] })),
+    sentSummary: vi.fn(async (): Promise<SentSummary> => ({ days: 90, most: 2000, hosts: [], requests: [] })),
   };
   return {
     spies,

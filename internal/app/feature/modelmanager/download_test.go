@@ -155,7 +155,7 @@ func TestPauseKeepsThePartAndResumeGoesOn(t *testing.T) {
 	d.srv.hold = make(chan struct{})
 	d.download(t)
 	part := d.file() + ".part"
-	waitFor(t, d.m, func() bool { return partSize(d.file()) == int64(len(testBody)/2) })
+	waitFor(t, d.m, func() bool { return fetch.PartSize(d.file()) == int64(len(testBody)/2) })
 	if err := d.m.Pause(context.Background(), d.e.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +181,7 @@ func TestTheAppsEndKeepsADownloadToGoOn(t *testing.T) {
 	d := downloadTest(t)
 	d.srv.hold = make(chan struct{})
 	d.download(t)
-	waitFor(t, d.m, func() bool { return partSize(d.file()) > 0 })
+	waitFor(t, d.m, func() bool { return fetch.PartSize(d.file()) > 0 })
 	d.m.Stop()
 	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelDownloading {
 		t.Fatalf("after the app's end: %s", row.State)
@@ -241,7 +241,7 @@ func TestADriveThatFillsMidDownloadPausesItWithThePartKept(t *testing.T) {
 	d.srv.hold = make(chan struct{})
 	d.download(t)
 	half := int64(len(testBody) / 2)
-	waitFor(t, d.m, func() bool { return partSize(d.file()) == half })
+	waitFor(t, d.m, func() bool { return fetch.PartSize(d.file()) == half })
 	d.plat.SetFreeBytes(1) // the drive filled meanwhile
 	close(d.srv.hold)      // and the rest never reaches the part
 	settle(t, d.m)
@@ -269,8 +269,8 @@ func TestADriveThatFillsMidDownloadPausesItWithThePartKept(t *testing.T) {
 func (d dl) pausedFull(t *testing.T, when string, bytes int64) {
 	t.Helper()
 	row := rowOf(t, d.lib, d.e.ID)
-	if row.State != c.ModelPaused || row.StateDetail != models.DetailDiskFull || partSize(d.file()) != bytes {
-		t.Fatalf("%s: %s %q, part of %d bytes", when, row.State, row.StateDetail, partSize(d.file()))
+	if row.State != c.ModelPaused || row.StateDetail != models.DetailDiskFull || fetch.PartSize(d.file()) != bytes {
+		t.Fatalf("%s: %s %q, part of %d bytes", when, row.State, row.StateDetail, fetch.PartSize(d.file()))
 	}
 }
 
@@ -392,12 +392,12 @@ func TestAStalledDownloadStopsAndResumesFromItsPart(t *testing.T) {
 	d.m.stallTimer = stall.start
 	d.srv.hold = make(chan struct{}) // half the file, then nothing
 	d.download(t)
-	waitFor(t, d.m, func() bool { return partSize(d.file()) == int64(len(testBody)/2) })
+	waitFor(t, d.m, func() bool { return fetch.PartSize(d.file()) == int64(len(testBody)/2) })
 	stall.fire()
 	settle(t, d.m)
 	row := rowOf(t, d.lib, d.e.ID)
-	if row.State != c.ModelPaused || row.StateDetail != models.DetailNetwork || partSize(d.file()) != int64(len(testBody)/2) {
-		t.Fatalf("stalled: %s %q, part of %d", row.State, row.StateDetail, partSize(d.file()))
+	if row.State != c.ModelPaused || row.StateDetail != models.DetailNetwork || fetch.PartSize(d.file()) != int64(len(testBody)/2) {
+		t.Fatalf("stalled: %s %q, part of %d", row.State, row.StateDetail, fetch.PartSize(d.file()))
 	}
 	close(d.srv.hold)
 	if err := d.m.Resume(context.Background(), d.e.ID); err != nil {

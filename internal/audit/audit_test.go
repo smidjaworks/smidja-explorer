@@ -309,16 +309,17 @@ func TestAnUnwritableLogRefusesEveryChange(t *testing.T) {
 	unwritable(t, r)
 	before := len(r.fake.Calls())
 	for name, err := range map[string]error{
-		"mkdir":   r.files.MakeDir(ctx, r.at("x")),
-		"rename":  r.files.Rename(ctx, r.at("a.png"), r.at("b.png")),
-		"copy":    r.files.CopyFile(ctx, r.at("a.png"), r.at("c.png"), nil),
-		"move":    r.files.MoveFile(ctx, r.at("a.png"), r.at("c.png"), nil),
-		"trash":   r.files.Trash(ctx, []string{r.at("a.png")}),
-		"restore": r.files.Restore(ctx, r.at("a.png"), time.Time{}),
-		"rmdir":   r.files.RemoveEmptyDir(ctx, r.at("x")),
-		"open":    r.files.OpenWithSystem(ctx, r.at("a.png")),
-		"reveal":  r.files.Reveal(ctx, r.at("a.png")),
-		"commit":  n.Commit(),
+		"mkdir":           r.files.MakeDir(ctx, r.at("x")),
+		"rename":          r.files.Rename(ctx, r.at("a.png"), r.at("b.png")),
+		"copy":            r.files.CopyFile(ctx, r.at("a.png"), r.at("c.png"), nil),
+		"move":            r.files.MoveFile(ctx, r.at("a.png"), r.at("c.png"), nil),
+		"trash":           r.files.Trash(ctx, []string{r.at("a.png")}),
+		"restore":         r.files.Restore(ctx, r.at("a.png"), time.Time{}),
+		"restore of many": r.files.RestoreAll(ctx, []c.Binned{{Path: r.at("a.png")}})[0],
+		"rmdir":           r.files.RemoveEmptyDir(ctx, r.at("x")),
+		"open":            r.files.OpenWithSystem(ctx, r.at("a.png")),
+		"reveal":          r.files.Reveal(ctx, r.at("a.png")),
+		"commit":          n.Commit(),
 	} {
 		if !errors.Is(err, c.ErrAuditUnwritten) {
 			t.Errorf("%s: %v", name, err)
@@ -501,7 +502,7 @@ func TestSeqCarriesOverARestart(t *testing.T) {
 var opOf = map[string]string{
 	"List": "list", "Stat": "stat", "Walk": "walk", "Open": "open", "ReadOrigin": "origin", "Watch": "watch",
 	"HandOver": "hand-over", "MakeDir": "mkdir", "Rename": "rename", "CopyFile": "copy", "MoveFile": "move",
-	"RemoveEmptyDir": "rmdir", "Trash": "trash", "Restore": "restore", "CreateNew": "create", "ReplaceOwn": "replace",
+	"RemoveEmptyDir": "rmdir", "Trash": "trash", "Restore": "restore", "RestoreAll": "restore", "CreateNew": "create", "ReplaceOwn": "replace",
 	"OpenWithSystem": "open-with", "Reveal": "reveal", "Icon": "icon",
 }
 
@@ -626,5 +627,23 @@ func TestInfoSaysThePathTheSizeAndTheOlderFiles(t *testing.T) {
 	got := r.log.Info()
 	if !got.Exists || got.Size == 0 || got.Older != 2 || got.Dir != r.dir {
 		t.Errorf("info: %+v", got)
+	}
+}
+
+// Taking many files out of the bin is one change with every path, as the
+// trip there is; each file still has its own answer.
+func TestRestoreAllIsOneChange(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.put(t, "a.png", "a")
+	r.put(t, "b.png", "b")
+	testkit.Must(t, r.files.Trash(ctx, []string{r.at("a.png"), r.at("b.png")}))
+	errs := r.files.RestoreAll(ctx, []c.Binned{{Path: r.at("a.png")}, {Path: r.at("never.png")}, {Path: r.at("b.png")}})
+	if len(errs) != 3 || errs[0] != nil || !errors.Is(errs[1], c.ErrNotInBin) || errs[2] != nil {
+		t.Errorf("the answers: %v", errs)
+	}
+	got := ofOp(lines(t, r.dir), "restore")
+	if len(got) != 2 || got[0].Phase != "begin" || len(got[0].Paths) != 3 || got[1].Err == "" {
+		t.Errorf("the lines: %+v", got)
 	}
 }

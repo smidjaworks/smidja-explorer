@@ -5,8 +5,11 @@ import {
   layoutGrid,
   locate,
   moveIndex,
+  placeOf,
   rowsInView,
+  scaleOf,
   scrollToShow,
+  TALLEST,
   type GridLayout,
   type RowWindow,
   type SectionMeasure,
@@ -383,6 +386,27 @@ describe("date groups as sections", () => {
     expect(layout.count).toBe(BIG);
     expect(layout.height).toBe(60 * 36 + (BIG / 5) * 100);
     expect(locate(layout, BIG - 1)).toEqual({ section: 59, row: 499, col: 4 });
+  });
+});
+
+describe("a layout taller than the browser can lay out", () => {
+  it("scrolls px for px while it fits", () => {
+    expect(scaleOf(TALLEST, HEIGHT, 1)).toEqual({ height: TALLEST, by: 1 });
+    expect(scaleOf(3_000_000, HEIGHT, 1.5)).toEqual({ height: 3_000_000, by: 1 });
+  });
+
+  it("scrolls over a box as tall as the device allows, the two ends the same", () => {
+    const scale = scaleOf(150_000_000, HEIGHT, 1.5);
+    expect(scale.height).toBe(20_000_000);
+    expect((scale.height - HEIGHT) * scale.by).toBeCloseTo(150_000_000 - HEIGHT, 3);
+  });
+
+  it("places the rows drawn, never past the box", () => {
+    const box = one(2_000_000).sections[0]; // 40,000,000 px
+    if (!box) throw new Error("no section");
+    const drawn = { first: 399_990, last: 400_000 };
+    expect(placeOf(box, drawn, 0, false)).toEqual({ top: 0, rows: 39_999_000, height: 40_000_000 });
+    expect(placeOf(box, drawn, -10_000_000, true)).toEqual({ top: 29_999_000, rows: 0, height: 1000 });
   });
 });
 

@@ -346,3 +346,21 @@ func TestTopdirTrashOfAnotherUser(t *testing.T) {
 		t.Errorf("the file moved")
 	}
 }
+
+// Many files are put back with each trash read once, each with its own
+// answer.
+func TestRestoreAllAnswersForEach(t *testing.T) {
+	r := newRig(t)
+	a := file(t, filepath.Join(r.home, "a.txt"), "a")
+	x := file(t, filepath.Join(r.vol, "x.jpg"), "x")
+	if err := r.trash(ctx, []string{a, x}); err != nil {
+		t.Fatal(err)
+	}
+	errs := r.restoreAll(ctx, []contracts.Binned{{Path: a}, {Path: filepath.Join(r.home, "never.txt")}, {Path: x}, {Path: a}})
+	if len(errs) != 4 || errs[0] != nil || !errors.Is(errs[1], contracts.ErrNotInBin) || errs[2] != nil || errs[3] == nil {
+		t.Fatalf("the answers: %v", errs)
+	}
+	if text(t, a) != "a" || text(t, x) != "x" {
+		t.Error("the files are not back")
+	}
+}

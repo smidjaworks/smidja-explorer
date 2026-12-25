@@ -6,7 +6,7 @@ lead: Pomocí smidja vypíšete, najdete a označíte štítky obrázky ve své 
 version: 0.1.0
 minutes: 4
 screens: []
-translatedFrom: d53964ee8bbf089cb4540f4607a980d7b9ffd2a1a290e1c9ed6c3790d5742096
+translatedFrom: 2265cab10b50108dd8208697d0a98e089a0bbf1de74d3a51d97932bf4d705a09
 ---
 
 # Příkazový řádek smidja
@@ -28,7 +28,7 @@ Uvidíte všechny příkazy, každý s jednořádkovým popisem.
 
 `smidja ls` vypíše složku knihovny tak, jak ji ukazuje prohlížení bez filtru: nejdřív podsložky, pak soubory v pořadí složky. Přidejte `-r` a vypíše i obsah podsložek.
 
-`smidja find` přijímá hledání ve stejné syntaxi jako vyhledávací pole: slova, `"celou frázi"`, `arm*`, `tag:knight`, `site:`, `batch:`, `kind:` a minus, kterým něco vynecháte. `--folder` omezí hledání na jednu složku a `--collection` na jednu kolekci. `-n` nastaví, kolik souborů vypíše, a `--offset`, kolik jich nejdřív přeskočí, takže je můžete procházet po stránkách.
+`smidja find` přijímá hledání ve stejné syntaxi jako vyhledávací pole: slova, `"celou frázi"`, `arm*`, `tag:knight`, `site:`, `batch:` a `kind:`. Minusem vynecháte slovo, frázi nebo štítek; `site:`, `batch:` a `kind:` minus nepřijímají. `--folder` omezí hledání na jednu složku a `--collection` na jednu kolekci. `-n` nastaví, kolik souborů vypíše, a `--offset`, kolik jich nejdřív přeskočí, takže je můžete procházet po stránkách.
 
 ```
 smidja ls D:\Refs\Armor -r
@@ -37,7 +37,7 @@ smidja find "red cloak" --folder D:\Refs
 smidja find armor --sort modified
 ```
 
-První příkaz vypíše všechny soubory ve složce Armor a pod ní. Druhý najde soubory se štítkem knight, ale bez štítku sketch. Když hledání nic nenajde kvůli něčemu, co knihovna nemá, třeba štítku, webu nebo sekvenci, nebo kvůli hodnotě, kterou nepřečte, třeba `kind:picture`, `smidja` to napíše do chybového výstupu. Třetí hledá frázi v jedné složce a poslední dá naposledy změněné soubory dopředu. Každý řádek výstupu je jedna úplná cesta, takže ji můžete předat jinému programu. `--tags` přidá štítky každého souboru a `--long` jeho druh, velikost a čas poslední změny.
+První příkaz vypíše všechny soubory ve složce Armor a pod ní. Druhý najde soubory se štítkem knight, ale bez štítku sketch. Když hledání nic nenajde kvůli něčemu, co knihovna nemá, třeba štítku, webu nebo sekvenci, nebo kvůli výrazu, který nepřečte, třeba `kind:picture` nebo `-site:pixiv`, `smidja` to napíše do chybového výstupu. Třetí hledá frázi v jedné složce a poslední dá naposledy změněné soubory dopředu. Frázi dejte do uvozovek, stejně jako název s mezerou, například `tag:"rim light"`. Každý řádek výstupu je jedna úplná cesta, takže ji můžete předat jinému programu. `--tags` přidá štítky každého souboru a `--long` jeho druh, velikost a čas poslední změny.
 
 ## Přečtěte soubor, štítky a podobné obrázky
 
@@ -62,7 +62,7 @@ smidja tag add knight,sketch <soubor>...: Přidá oba štítky; oddělte je čá
 smidja tag rm knight <soubor>...: Odebere štítek ze souborů; samotný štítek zůstane
 ```
 
-Štítek už musí v knihovně existovat, protože `smidja` nikdy nevytváří nové. Když místo souborů napíšete minus, `smidja` je načte ze standardního vstupu, jeden na řádek. Tak označíte štítkem všechno, co vrátí `smidja find`, najednou:
+Štítek už musí v knihovně existovat, protože `smidja` nikdy nevytváří nové. Když místo souborů napíšete minus, `smidja` je načte ze standardního vstupu, jeden na řádek, a složky, které vypisuje `smidja ls`, přeskočí. Tak označíte štítkem všechno, co vrátí `smidja find`, najednou:
 
 ```
 smidja find armor --folder D:\Refs\Armor | smidja tag add knight -
@@ -87,7 +87,7 @@ Stejně jako `tag add` berou místo souborů minus a načtou je ze standardního
 
 `--json` přijímá každý příkaz, který se na něco ptá aplikace. Vypíše pak celou odpověď aplikace v jednom stálém formátu, aby ji skripty mohly číst.
 
-`smidja` končí návratovým kódem, který skript může zkontrolovat:
+`smidja` končí návratovým kódem, který skript může zkontrolovat, stejným s `--json` i bez něj:
 
 ```props
 0: Hotovo

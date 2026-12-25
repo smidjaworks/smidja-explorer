@@ -8,7 +8,7 @@ import { useEffect, useState } from "preact/hooks";
 import { addDays } from "../days";
 import * as fl from "../filelog";
 import * as fv from "../filelogview";
-import { formatLongDay, formatSize, t } from "../i18n";
+import { formatLongDay, formatSize, readDay, t } from "../i18n";
 import { Button, COLUMN_MD, Field, MenuButton, Popover, type MenuEntry } from "../ui";
 import { dayName, daysText } from "./fileLogText";
 
@@ -85,8 +85,8 @@ function ChooseDays({ days, onClose }: ChooseDaysProps): JSX.Element {
   const [to, setTo] = useState<string>(formatLongDay(days.preset === "all" ? now : days.last));
   const [tried, setTried] = useState<boolean>(false);
   useEffect(() => void fl.load(), []); // how much the log keeps, for the hint
-  const a = fv.parseDay(from);
-  const b = fv.parseDay(to);
+  const a = readDay(from);
+  const b = readDay(to);
   const bad = t("filelog.choose.bad", { example: formatLongDay(now) });
   const show = (): void => {
     setTried(true);

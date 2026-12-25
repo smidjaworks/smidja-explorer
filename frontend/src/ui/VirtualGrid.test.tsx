@@ -110,6 +110,59 @@ describe("VirtualGrid", () => {
     expect(cells.at(-1)).toBe(`item ${BIG + 1}`);
   });
 
+  describe("a list taller than the browser can lay out", () => {
+    /** One item to a row of 1000px: 150,000,000 px, five times the tallest box. */
+    const tall = (more: Partial<VirtualGridProps<number>> = {}): VirtualGridProps<number> =>
+      props(0, { sections: [section(BIG, { cellWidth: 1000, rowHeight: 1000 })], ...more });
+    const spacer = (): HTMLElement => {
+      const el = screen.getByRole("list").firstElementChild;
+      if (!(el instanceof HTMLElement)) throw new Error("no spacer");
+      return el;
+    };
+    /** Where the section drawn lies in the box that scrolls. */
+    const placed = (): number => parseFloat(spacer().querySelector<HTMLElement>(".ap-vgrid__section")?.style.top ?? "");
+
+    it("scrolls over a shorter box, whose foot is the last item", () => {
+      render(<VirtualGrid {...tall()} />);
+      expect(spacer().style.height).toBe("30000000px");
+      scrollTo(30_000_000 - 600);
+      expect(drawn().at(-1)).toBe(`item ${BIG - 1}`);
+      expect(placed()).toBeLessThan(30_000_000);
+    });
+
+    it("draws the rows a part of the way down, where the box is scrolled, and reports the list's own place", () => {
+      const onScroll = vi.fn<(top: number) => void>();
+      render(<VirtualGrid {...tall({ onScroll })} />);
+      scrollTo(15_000_000);
+      expect(drawn()).toContain("item 75001");
+      expect(drawn().length).toBeLessThan(8);
+      expect(Math.abs(placed() - 15_000_000)).toBeLessThan(4000);
+      expect(onScroll.mock.lastCall?.[0]).toBeCloseTo(75_001_200, -1);
+    });
+
+    it("brings the cursor's item on screen, the last one too", () => {
+      const view = render(<VirtualGrid {...tall({ cursor: 0 })} />);
+      view.rerender(<VirtualGrid {...tall({ cursor: BIG - 1 })} />);
+      expect(drawn().at(-1)).toBe(`item ${BIG - 1}`);
+      view.rerender(<VirtualGrid {...tall({ cursor: 100_000 })} />);
+      expect(drawn()).toContain("item 100000");
+    });
+  });
+
+  it("draws the end of a new list too short for the place it starts at", () => {
+    const view = render(<VirtualGrid {...props(BIG)} listKey="a" />);
+    const list = screen.getByRole("list");
+    // The browser holds the scroll within the list, 100 items being 2000px tall in a box of 600.
+    let at = 0;
+    Object.defineProperty(list, "scrollTop", {
+      configurable: true,
+      get: () => at,
+      set: (to: number) => (at = Math.min(to, 1400)),
+    });
+    view.rerender(<VirtualGrid {...props(100)} listKey="b" initialTop={9000} />);
+    expect(drawn().at(-1)).toBe("item 99");
+  });
+
   it("draws nothing for an empty list", () => {
     const onRange = vi.fn<OnRange>();
     render(<VirtualGrid {...props(0)} onRange={onRange} />);

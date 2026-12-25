@@ -79,6 +79,10 @@ export function follow(): () => void {
 export const anyUp = (): boolean =>
   (status.value?.models ?? []).some((m) => m.state === "running" || m.state === "starting");
 
+/** The model that speaks for the server where one line says how it is: one that failed, else one that is up, else the first; undefined with none. */
+export const speaking = (st: api.ServerStatus): api.ServedModelState | undefined =>
+  st.models.find((m) => m.state === "failed") ?? st.models.find((m) => m.state !== "stopped") ?? st.models[0];
+
 /** The memory the app's servers hold on the card now, in MB; 0 when none runs or it is not known. */
 export const memoryMB = (): number =>
   (status.value?.models ?? []).reduce((sum, m) => sum + (m.state === "running" && m.memoryMb > 0 ? m.memoryMb : 0), 0);

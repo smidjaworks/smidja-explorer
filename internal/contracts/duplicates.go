@@ -80,12 +80,16 @@ type DuplicateStore interface {
 	// MergeDuplicate folds what is stored for removed into kept, as
 	// AttachFile does, the row kept winning a clash: tags (the stronger
 	// state), the note (kept's first), sources, origin, batch,
-	// collections, evidence, pins, review items and the sent log. The
-	// removed row stays, with nothing of the owner's left on it, and loses
-	// its jobs and its read of sources; kept is to be read again, and
-	// leaves an unlabelled batch of a folder other than its own. With a
-	// step, the rows undo tracks (tags, note, batch, collections) are its
-	// rows. ErrNoRow when either is unknown or they are the same.
+	// collections, evidence, pins, review items and the sent log; also the
+	// answers about it and other files (duplicates, look-alikes, not in one
+	// sequence) and its step of a sequence, unless kept is a confirmed step
+	// already. The sources and the origin are kept's for good: its next read
+	// leaves them (SourceRead). The removed row stays, without any of these,
+	// and loses its jobs and its read of sources; kept is to be read again,
+	// and leaves an unlabelled batch of a folder other than its own. With a
+	// step, the rows undo tracks (tags, note, batch, collections, answers,
+	// the step of a sequence) are its rows. ErrNoRow when either is unknown
+	// or they are the same.
 	MergeDuplicate(ctx context.Context, step StepID, removed, kept FileID) error
 	// PurgeDeleted removes the rows marked deleted before the cutoff, with
 	// everything stored for them, as RemoveMissing does, and returns them.

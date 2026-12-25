@@ -24,6 +24,16 @@
   position: relative;
 }
 
+/* Shorter than the layout: the rows drawn under the screen near the end may pass its foot, which must not make it taller. */
+.ap-vgrid__spacer--scaled {
+  overflow: clip;
+}
+
+/* A virtual table's own box holds the focus while its row is scrolled away; as the grid's, it is never ringed. */
+.ap-table--virtual {
+  outline: 0;
+}
+
 /* With ring, the item under the cursor shows where the keys are while the grid has the focus: the ring
    drawn inside its cell, where the edge of the grid cannot cut it off; on an item with a box of its own
    (a tile's picture, a folder's tile, a card) on that box, in place of its selected border, so an item

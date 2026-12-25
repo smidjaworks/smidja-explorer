@@ -27,6 +27,9 @@ func init() {
 // inSettings are the types a settings page draws.
 var inSettings = []string{"heading", kindText, "fields", "form", "actions", kindNotice, kindStatus, "snippet", kindSection}
 
+// maxTypeName is the most characters shown of a block type not known here.
+const maxTypeName = 40
+
 // isGroup reports the types that hold blocks.
 func isGroup(t string) bool { return t == kindSection || t == "card" }
 
@@ -67,22 +70,38 @@ func (c *checker) block(path string, raw json.RawMessage, depth int) []Block {
 }
 
 // checked is the block of the type t as its own check leaves it, or the
-// app's notice in place of one not drawn here; nil for one left out.
+// app's notice in place of one not drawn here, with the block's id, so a
+// patch finds it; nil for one left out.
 func (c *checker) checked(path, t string, raw json.RawMessage, depth int) Block {
 	check, ok := kinds[t]
 	if !ok {
 		c.problem(path+".type", "%q needs a newer app; drawn as a notice", t)
-		return appNotice(CodeNewer, t)
+		return c.inPlace(path, CodeNewer, t, raw)
 	}
 	if c.env.Place == PlaceSettings && !slices.Contains(inSettings, t) {
 		c.problem(path, "a settings page does not draw %q; drawn as a notice", t)
-		return appNotice(CodePlace, t)
+		return c.inPlace(path, CodePlace, t, raw)
 	}
 	b := check(c, path, raw, depth)
 	if b == nil || !c.blockID(path, b.base()) {
 		return nil
 	}
 	return b
+}
+
+// inPlace is the app's notice in place of raw, a block not drawn here; nil
+// when the view has its id already.
+func (c *checker) inPlace(path, code, t string, raw json.RawMessage) Block {
+	var head struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(raw, &head) // an id of another type is none
+	n := appNotice(code, c.text(path+".type", t, maxTypeName, false))
+	n.ID = head.ID
+	if !c.blockID(path, &n.Base) {
+		return nil
+	}
+	return n
 }
 
 // flatten gives the blocks of a group inside a group.

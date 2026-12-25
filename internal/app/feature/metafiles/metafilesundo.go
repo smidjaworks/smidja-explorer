@@ -20,8 +20,9 @@ import (
 
 // Undoing a writing of metadata files (ADR 0061 §5.4): the new files go to
 // the recycle bin, which needs deleting to be allowed (ADR 0033), as the
-// copies of a copy do; a file of the app's own written again gets back
-// what it held, written in place over the app's own file once more. Doing
+// copies of a copy do; a file written again gets back what it held,
+// written in place over the app's own file once more, and is another
+// program's again when it was before the writing merged into it. Doing
 // it again writes the files again from the library as it is then, with
 // what the step says went in them.
 
@@ -64,9 +65,9 @@ func (k *Metafiles) unwriteMeta(ctx context.Context, step c.StepID, paths []c.Pa
 
 // asWritten says whether the file at path is as the app last wrote it, by
 // the MD5 its record keeps: a file another program changed since is left,
-// even one of the same size changed within the same second. A file an
-// undo wrote back is the app's too, so the time the step recorded is not
-// asked for.
+// even one of the same size changed within the same second. A file of the
+// app's own an undo wrote back is the app's too, so the time the step
+// recorded is not asked for.
 func (k *Metafiles) asWritten(ctx context.Context, path string, recs map[string]c.WrittenFile) string {
 	rec, ok := recs[c.PathKey(path)]
 	e, err := k.Files.Stat(ctx, path)
@@ -94,9 +95,12 @@ func (k *Metafiles) fileMD5(ctx context.Context, path string) (string, error) {
 }
 
 // putBackOwn writes back what each file written again held, as its step
-// keeps it by path, while it is as the writing left it.
-func (k *Metafiles) putBackOwn(ctx context.Context, r *api.UndoResult, again []c.PathChange, recs map[string]c.WrittenFile, held map[string][]byte) error {
+// keeps it by path, while it is as the writing left it. One that was
+// another program's is forgotten: it is no file of the app's own to write
+// over in place, nor for an older step to undo.
+func (k *Metafiles) putBackOwn(ctx context.Context, r *api.UndoResult, again []c.PathChange, recs map[string]c.WrittenFile, held map[string]c.HeldFile) error {
 	var back []c.WrittenFile
+	var theirs []string
 	for _, p := range again {
 		rec := recs[c.PathKey(p.After)]
 		before, kept := held[p.After]
@@ -105,16 +109,21 @@ func (k *Metafiles) putBackOwn(ctx context.Context, r *api.UndoResult, again []c
 			why = api.UndoFileChanged
 		}
 		if why == "" {
-			why = ownError(writeOwn(ctx, k.Files, p.After, rec.MD5, before))
+			why = ownError(writeOwn(ctx, k.Files, p.After, rec.MD5, before.Data))
 		}
 		if why != "" {
 			base.Leave(r, p.After, why)
 			continue
 		}
-		back = append(back, k.rewritten(ctx, rec, p.After, before))
+		if before.Theirs {
+			theirs = append(theirs, p.After)
+		} else {
+			back = append(back, k.rewritten(ctx, rec, p.After, before.Data))
+		}
 		r.Done++
 	}
-	return apierr.Store(k.Lib.RecordWritten(ctx, back), apierr.StepUnknown())
+	err := errors.Join(k.Lib.RecordWritten(ctx, back), k.Lib.ForgetWritten(ctx, theirs))
+	return apierr.Store(err, apierr.StepUnknown())
 }
 
 // ownError is why a file of the app's own was not written again; empty
@@ -145,14 +154,15 @@ func (k *Metafiles) rewritten(ctx context.Context, was c.WrittenFile, path strin
 // binMade sends the new files to the bin, those still as written, and
 // forgets them.
 func (k *Metafiles) binMade(ctx context.Context, r *api.UndoResult, made []c.PathChange, recs map[string]c.WrittenFile) error {
-	var going []base.Doomed
+	var still []string
 	for _, p := range made {
 		if why := k.asWritten(ctx, p.After, recs); why != "" {
 			base.Leave(r, p.After, why)
 			continue
 		}
-		going = append(going, k.DoomedAt(ctx, p.After))
+		still = append(still, p.After)
 	}
+	going := k.DoomedAll(ctx, still)
 	moved, err := k.Recycle(ctx, going)
 	r.Done += len(moved)
 	var gone []string
@@ -172,8 +182,17 @@ func (k *Metafiles) binMade(ctx context.Context, r *api.UndoResult, made []c.Pat
 
 // rewriteMeta writes the step's files again: each sidecar from its
 // picture, each sequence's file from its sequence, as the library has
-// them now. A file whose picture or sequence is gone is left.
+// them now. A file whose picture or sequence is gone is left. A step that
+// merged into another program's file sends it to the recycle bin again, so
+// it needs deleting to be allowed, as the writing did.
 func (k *Metafiles) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathChange) (api.UndoResult, error) {
+	held, err := k.Lib.HeldBefore(ctx, st.ID)
+	if err != nil {
+		return api.UndoResult{}, apierr.Store(err, apierr.StepUnknown())
+	}
+	if anyTheirs(held) && !k.DeleteAllowed(ctx) {
+		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
+	}
 	t, seqFiles, left, err := k.metaTargetsOf(ctx, paths)
 	if err != nil {
 		return api.UndoResult{}, apierr.Store(err, apierr.StepUnknown())
@@ -203,6 +222,16 @@ func (k *Metafiles) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathCh
 		base.Leave(&r, f.Path, api.UndoFileFailed)
 	}
 	return r, nil
+}
+
+// anyTheirs says whether a step wrote into another program's file.
+func anyTheirs(held map[string]c.HeldFile) bool {
+	for _, h := range held {
+		if h.Theirs {
+			return true
+		}
+	}
+	return false
 }
 
 // metaTargetsOf finds what the step's files were written for: the

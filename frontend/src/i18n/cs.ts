@@ -51,6 +51,7 @@ export const cs = defineLanguage({
   "search.unknown.kind": "Žádný druh souboru se nejmenuje „{name}“.",
   "search.unknown.site": "Žádný soubor nepochází z webu „{name}“.",
   "search.unknown.sequence": "Žádná sekvence se nejmenuje „{name}“.",
+  "search.unknown.minus": "„{name}“ nefunguje: web, dávka, druh ani věta minus nepřijímají.",
   "search.scope.label": "Kde hledat",
   "search.scope.folder": "Tato složka",
   "search.scope.below": "S podsložkami",
@@ -991,6 +992,7 @@ export const cs = defineLanguage({
   "dupes.result.moved": "V koši",
   "dupes.result.other": "Nepřesunuto",
   "dupes.result.changed_on_disk": "Nepřesunuto: od vytvoření seznamu se na disku změnila",
+  "dupes.result.kept_changed": "Nepřesunuto: ponechávaná kopie na disku chybí nebo se změnila",
   "dupes.result.not_duplicate": "Nepřesunuto: není kopií ponechaného souboru",
   "dupes.result.fold_failed": "V koši, ale štítky a poznámka zůstaly u ní",
   "dupes.result.no_recycle_bin": "Nepřesunuto: její jednotka nemá koš",
@@ -3421,6 +3423,8 @@ export const cs = defineLanguage({
     "Soubor {file} se nepodařilo aktualizovat, proto byla vrácena kopie uložená před aktualizací. Aplikace se nespustí. Co se pokazilo:",
   "startup.updateFailed.bodyNotBack":
     "Soubor {file} se nepodařilo aktualizovat a kopii uloženou před aktualizací se nepodařilo vrátit. Aplikace se nespustí. Co se pokazilo:",
+  "startup.updateFailed.bodyUnchanged":
+    "Soubor {file} se nepodařilo aktualizovat. Aktualizace skončila dřív, než cokoli změnila, takže soubor zůstal, jak byl. Aplikace se nespustí. Co se pokazilo:",
   "startup.updateFailed.bodyNoCopy": "Soubor {file} se nepodařilo aktualizovat. Aplikace se nespustí. Co se pokazilo:",
   "startup.updateFailed.log": "Protokol je v této složce:",
   "startup.unreachable.title": "Datová složka není dostupná",
@@ -3478,8 +3482,7 @@ export const cs = defineLanguage({
   "startup.damaged.noCopyNoExport":
     "Není tu žádná kopie, ke které by se šlo vrátit, ani export. Nová knihovna začne prázdná; poškozený soubor zůstane v datové složce.",
   "startup.damaged.lastExport": "Poslední export: {date} · {path}",
-  "startup.damaged.noOpen":
-    "Takto jej nelze otevřít: tato verze by jej musela nejprve aktualizovat a poškozený soubor se nikdy neaktualizuje.",
+  "startup.damaged.noOpen": "Takto jej nelze otevřít a poškozený soubor se nikdy neaktualizuje.",
   "settings.library.title": "Složky knihovny",
   "settings.showHidden": "Zobrazit skryté a systémové soubory",
   "settings.showNsfw": "Zobrazit soubory NSFW",
@@ -4854,6 +4857,7 @@ export const cs = defineLanguage({
   "error.item_order": "Nastavení toto pořadí řádků neuchovává.",
   "error.not_colour": "Není barva: „{value}“. Barva je hexadecimální kód, například #1f8f86.",
   "error.reveal_failed": "Nelze zobrazit v Průzkumníkovi: {detail}",
+  "error.new_library_failed": "V této složce se nepodařilo založit novou knihovnu: {detail}",
   "error.library_not_replaced": "To nelze provést. Důvod najdete v protokolu v datové složce.",
   "error.tray_text": "Nabídku ikony v oznamovací oblasti nelze zapsat.",
   "error.language": "Jazyk „{language}“ nelze zvolit.",
@@ -4929,6 +4933,7 @@ export const cs = defineLanguage({
   "error.in_use": "Položka „{name}“ je otevřená v jiném programu, proto nebyla přejmenována.",
   "error.rename_denied": "Windows nepovolil přejmenovat položku „{name}“.",
   "error.rename_failed": "Položka „{name}“ nebyla přejmenována: {detail}",
+  "error.rename_unrecorded": "Položka „{name}“ byla přejmenována, ale knihovna to nedokázala zaznamenat.",
   "error.drive_name": "Jednotky se zde nepřejmenovávají",
   "error.transfer_unknown": "Toto kopírování nebo přesun už není známý",
   "error.not_asking": "Na tuto otázku už bylo odpovězeno",
@@ -5745,6 +5750,8 @@ export const cs = defineLanguage({
   "undo.step.tag.split": "Z „{alias}“ vytvořen samostatný štítek, oddělený od „{tag}“",
   "undo.step.tag.keepAlias": "„{alias}“ ponecháno jako jiný název štítku „{tag}“",
   "undo.step.tag.kindMerge": "Změněn druh štítku „{tag}“ a štítek sloučen do „{into}“",
+  "undo.step.tag.kindMerge.neverSent":
+    "Změněn druh štítku „{tag}“ a štítek sloučen do „{into}“, který se teď také nikdy neodešle",
   "undo.step.review.recheck": {
     one: "Odebrán štítek „{tag}“ z {count} souboru",
     few: "Odebrán štítek „{tag}“ ze {count} souborů",
@@ -5759,11 +5766,23 @@ export const cs = defineLanguage({
     many: "Štítek „{tag}“ sloučen do „{into}“: {count} souboru",
     other: "Štítek „{tag}“ sloučen do „{into}“: {count} souborů",
   },
+  "undo.step.tag.merge.neverSent": {
+    one: "Štítek „{tag}“ sloučen do „{into}“: {count} soubor. „{into}“ se teď také nikdy neodešle.",
+    few: "Štítek „{tag}“ sloučen do „{into}“: {count} soubory. „{into}“ se teď také nikdy neodešle.",
+    many: "Štítek „{tag}“ sloučen do „{into}“: {count} souboru. „{into}“ se teď také nikdy neodešle.",
+    other: "Štítek „{tag}“ sloučen do „{into}“: {count} souborů. „{into}“ se teď také nikdy neodešle.",
+  },
   "undo.step.tag.mergeMany": {
     one: "Štítky ({tags}) sloučeny do „{into}“: {count} soubor",
     few: "Štítky ({tags}) sloučeny do „{into}“: {count} soubory",
     many: "Štítky ({tags}) sloučeny do „{into}“: {count} souboru",
     other: "Štítky ({tags}) sloučeny do „{into}“: {count} souborů",
+  },
+  "undo.step.tag.mergeMany.neverSent": {
+    one: "Štítky ({tags}) sloučeny do „{into}“: {count} soubor. „{into}“ se teď také nikdy neodešle.",
+    few: "Štítky ({tags}) sloučeny do „{into}“: {count} soubory. „{into}“ se teď také nikdy neodešle.",
+    many: "Štítky ({tags}) sloučeny do „{into}“: {count} souboru. „{into}“ se teď také nikdy neodešle.",
+    other: "Štítky ({tags}) sloučeny do „{into}“: {count} souborů. „{into}“ se teď také nikdy neodešle.",
   },
   "undo.step.tag.delete": "Odstraněn štítek „{tag}“",
   "undo.step.tag.notSame": "„{tag}“ a „{other}“ označeny jako různé",
@@ -6239,6 +6258,13 @@ export const cs = defineLanguage({
     many: "{count} připnutí ve vynechaných složkách",
     other: "{count} připnutí ve vynechaných složkách",
   },
+  "exchange.result.collectionsLeft": "Vynechané kolekce",
+  "exchange.result.collectionsLeftValue": {
+    one: "{count}: její název tu už má kolekce s jinými soubory",
+    few: "{count}: jejich názvy tu už mají kolekce s jinými soubory",
+    many: "{count}: jejich názvy tu už mají kolekce s jinými soubory",
+    other: "{count}: jejich názvy tu už mají kolekce s jinými soubory",
+  },
   "exchange.result.done": "Hotovo",
   "exchange.result.showNotFound": "Zobrazit nenalezené soubory",
   "exchange.imported": {
@@ -6284,6 +6310,7 @@ export const cs = defineLanguage({
   "error.export_in_library": "Zvolte složku mimo knihovnu; export se nezapisuje vedle vašich obrázků.",
   "error.export_unread": "Soubor {path} nelze přečíst: {detail}",
   "error.export_unwritten": "Export nelze zapsat do umístění {path}: {detail}",
+  "error.list_unwritten": "Seznam nelze zapsat do umístění {path}: {detail}",
   "error.exchange_busy": "Probíhá export, import nebo zápis souborů metadat. Počkejte, až skončí, nebo ho zastavte.",
   "error.metadata_nothing":
     "Není co zapsat: zaškrtněte soubor a to, co do něj má přijít, a vyberte aspoň jeden obrázek.",
@@ -7390,11 +7417,14 @@ export const cs = defineLanguage({
   "error.models_move_same": "Modely už jsou ve složce {path}.",
   "error.models_move_taken": "Složka {path} už obsahuje modely. Vyberte prázdnou složku.",
   "error.models_move_failed":
-    "Soubor {file} nešlo zkopírovat. Aplikace dál používá starou složku; nic z ní nebylo odstraněno.",
+    "Soubor {file} nešlo zkopírovat. Aplikace dál používá starou složku; nic z ní nebylo odstraněno. Když vyberete stejnou složku znovu, bude se pokračovat tam, kde to skončilo.",
+  "error.models_move_no_room": "Ve složce {path} není pro modely dost místa. Aplikace dál používá starou složku.",
   "error.model_role": "Tento model tuto roli nepřebírá.",
   "error.role_no_rule": "Pro tento druh modelu nelze složce nastavit pravidlo.",
   "error.not_in_group": "Tato kopie teď není v žádné skupině duplikátů. Podívejte se znovu.",
   "error.exact_copy": "Kopie stejného souboru je vždy duplikát.",
+  "error.kept_changed":
+    "Ponechávaná kopie na disku chybí nebo se od vytvoření seznamu změnila, takže se nic nepřesunulo.",
   "error.every_copy": "Jedna kopie ze skupiny zůstane, se štítky. Jednu vynechejte.",
   "action.findSimilar": "Najít podobné",
   "action.findLikeThese": "Najít obrázky podobné těmto",
@@ -7954,6 +7984,12 @@ export const cs = defineLanguage({
     few: "{count} soubory, které nedostalo, zůstaly beze změny",
     many: "{count} souboru, které nedostalo, zůstalo beze změny",
     other: "{count} souborů, které nedostalo, zůstalo beze změny",
+  },
+  "ext.ran.missed": {
+    one: "{count} soubor zůstal bez odpovědi",
+    few: "{count} soubory zůstaly bez odpovědi",
+    many: "{count} souboru zůstalo bez odpovědi",
+    other: "{count} souborů zůstalo bez odpovědi",
   },
   "ext.ran.failedWrites": {
     one: "{count} změnu se nepodařilo uložit",
@@ -8908,6 +8944,7 @@ export const cs = defineLanguage({
   "assistants.part.refs": "jen odkaz",
   "privacy.lead":
     "Nic o vaší knihovně neopustí tento počítač, dokud to nezapnete. Zapnout můžete asistenty (MCP) a rozšíření.",
+  "privacy.failed": "Seznamy toho, co se nikdy neodesílá, a přehled odeslaného nelze načíst.",
   "privacy.never": "Nikdy neodesílat",
   "privacy.never.lead":
     "Soubory v těchto složkách nebo s těmito štítky asistent nevidí: nikdy se nevypíší, nezapočítají, nenajdou ani nepopíšou. Samotné štítky nejsou nikdy uvedeny.",
@@ -8918,6 +8955,7 @@ export const cs = defineLanguage({
   "privacy.folders.col.folder": "Složka",
   "privacy.folders.col.files": "Soubory",
   "privacy.folders.remove": "Odebrat ze seznamu",
+  "privacy.folders.missing": "Nenalezena",
   "privacy.folders.none": "Před asistenty není skrytá žádná složka",
   "privacy.nsfw":
     "NSFW je v tomto seznamu od začátku, takže označené soubory a soubory v označených složkách se neposílají, ani když se zobrazují. Pokud je posílat chcete, odeberte ho.",
@@ -9273,6 +9311,8 @@ export const cs = defineLanguage({
   "updates.failed.unreachable": "GitHub není dostupný. Zkontrolujte připojení nebo to zkuste později.",
   "updates.download.noRoom": "Na disku {drive} není pro stažení dost místa: je potřeba {size}.",
   "updates.download.checkFailed": "Stažená verze {version} neprošla kontrolou, a proto nebyla nainstalována.",
+  "updates.download.fileError": "Stahování se zastavilo: soubor nešlo zapsat na disk.",
+  "updates.download.badReply": "Stahování se zastavilo: server neposlal správný soubor. Zkuste to později.",
   "updates.download.lost": "Stahování se zastavilo: spojení bylo ztraceno.",
   "updates.download.lostAt": "Spojení se přerušilo u {done} z {total}.",
   "updates.agree":
@@ -9354,7 +9394,7 @@ export const cs = defineLanguage({
   "lines.name.update": "Stažení verze {version}",
   "privacy.requests": "Požadavky na internet",
   "privacy.requests.lead":
-    "Všechny požadavky aplikace za posledních {days} dní, které se netýkaly žádného vašeho souboru: kontroly a stahování aktualizací, seznam modelů a jejich soubory, zdroje a balíčky tržiště a obrázky, které webový prohlížeč přetáhl jen jako adresu. Každý nese jen název aplikace; žádný váš soubor, cestu, štítek ani číslo.",
+    "Všechny požadavky aplikace za posledních {days} dní, které se netýkaly žádného vašeho souboru, nejvýše {most} nejnovějších: kontroly a stahování aktualizací, seznam modelů a jejich soubory, zdroje a balíčky tržiště a obrázky, které webový prohlížeč přetáhl jen jako adresu. Každý nese jen název aplikace; žádný váš soubor, cestu, štítek ani číslo.",
   "privacy.requests.none": "Za posledních {days} dní žádný požadavek.",
   "privacy.requests.col.when": "Kdy",
   "privacy.requests.col.what": "Co",

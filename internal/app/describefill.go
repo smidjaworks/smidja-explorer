@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"slices"
+	"time"
 
 	"reflib/internal/conv"
 	"reflib/internal/models"
@@ -15,6 +16,43 @@ import (
 // no evidence of it and whose new-file claim has settled. A conditional
 // role's files are asked once per read whether they match: a file that
 // does not is passed over, one not decided yet waits for a later read.
+// Such files stay due and fill whole pages, so a filler reads on through
+// pages that gave no job (walkPages) instead of one a turn.
+
+// fillPages is how many pages without a job a filler reads on through in
+// one turn before the loop looks at its other work again.
+const fillPages = 20
+
+// walkPages has read take the next page until one gave a job, the end came
+// or the work is held; with pages left after most of them, more than one,
+// the loop goes on at once.
+func (d *Describe) walkPages(ctx context.Context, most int, read func() (made int, end bool, err error)) error {
+	for range most {
+		made, end, err := read()
+		if err != nil || end || made > 0 {
+			return err
+		}
+		if ctx.Err() != nil || !d.mayRun() {
+			return ctx.Err()
+		}
+	}
+	if most > 1 {
+		d.jobLoop.Kick()
+	}
+	return nil
+}
+
+// pagesOf is how many pages a model's filler may read on through now: one
+// once it read on to the end within libraryAgain, since what is left due
+// then does not match and need not be walked again at every look.
+func (d *Describe) pagesOf(model string) int {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if at, ok := d.passed[model]; ok && time.Since(at) < libraryAgain {
+		return 1
+	}
+	return fillPages
+}
 
 // fill tops up each running model's jobs.
 func (d *Describe) fill(ctx context.Context, running []models.Role) error {
@@ -47,6 +85,7 @@ func conditionModel(running []models.Role) string {
 // fillOne tops up one model's jobs from its cursor; a read that comes
 // back short has reached the end, and the cursor starts again from the
 // first file at the next kick.
+// A page is one read of the filler (fillPage).
 func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) error {
 	info := role.Info()
 	if d.isCaught(info.ID) || (role.Embedder != nil && d.vectorsOf(info) == nil) || !d.backlogOf(role) {
@@ -56,16 +95,32 @@ func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) e
 	if err != nil || counts.Pending >= describeKeep {
 		return err
 	}
+	most := d.pagesOf(info.ID)
+	return d.walkPages(ctx, most, func() (int, bool, error) {
+		made, end, err := d.fillPage(ctx, role, cond)
+		if err == nil && end && most > 1 {
+			d.mu.Lock()
+			d.passed[info.ID] = time.Now()
+			d.mu.Unlock()
+		}
+		return made, end, err
+	})
+}
+
+// fillPage makes the jobs of the next page of files due after the model's
+// cursor: how many, and whether the page was the last.
+func (d *Describe) fillPage(ctx context.Context, role models.Role, cond string) (made int, end bool, err error) {
+	info := role.Info()
 	after, err := d.cursor(ctx, info.ID)
 	if err != nil {
-		return err
+		return 0, false, err
 	}
 	files, err := d.lib.DescribeDue(ctx, c.DescribeScan{
 		Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, Exts: d.exts(),
 		After: after, Limit: describeRead, Needs: needs(role),
 	})
 	if err != nil {
-		return err
+		return 0, false, err
 	}
 	next := c.FileID(0)
 	if len(files) == describeRead {
@@ -73,22 +128,22 @@ func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) e
 	} else {
 		d.setCaught(info.ID)
 	}
-	if err := d.ensure(ctx, role, cond, files, c.PriorityBacklog); err != nil {
-		return err
+	if made, err = d.ensure(ctx, role, cond, files, c.PriorityBacklog); err != nil {
+		return 0, false, err
 	}
-	return d.setCursor(ctx, info.ID, next)
+	return made, next == 0, d.setCursor(ctx, info.ID, next)
 }
 
-// ensure makes the jobs of the files for a role: of those the worker
-// decodes that match its condition when it has one.
-func (d *Describe) ensure(ctx context.Context, role models.Role, cond string, files []c.FileID, priority c.Priority) error {
+// ensure makes the jobs of the files for a role, and says how many: of
+// those the worker decodes that match its condition when it has one.
+func (d *Describe) ensure(ctx context.Context, role models.Role, cond string, files []c.FileID, priority c.Priority) (int, error) {
 	files, err := d.decodable(ctx, files)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	files, err = d.matching(ctx, role, cond, files)
 	if err != nil || len(files) == 0 {
-		return err
+		return 0, err
 	}
 	info := role.Info()
 	jobs := conv.Map(files, func(f c.FileID) c.Job {
@@ -96,10 +151,10 @@ func (d *Describe) ensure(ctx context.Context, role models.Role, cond string, fi
 	})
 
 	if err := d.lib.Ensure(ctx, jobs, false); err != nil {
-		return err
+		return 0, err
 	}
 	d.jobLoop.Kick()
-	return nil
+	return len(jobs), nil
 }
 
 // decodable are the files of an extension the worker decodes: libvips
@@ -153,8 +208,12 @@ func roleCondition(w *models.When, model string) c.RoleCondition {
 
 // EnsureFiles gives files whose new-file claim just settled their jobs at
 // once, at PriorityNew, outside the cursors: each model in a role that
-// reads them and has no evidence of them yet (ADR 0047 §17).
+// reads them and has no evidence of them yet (ADR 0047 §17), and the asks
+// that hold them.
 func (d *Describe) EnsureFiles(ctx context.Context, files []c.FileID) error {
+	if err := d.claimedInAsks(ctx, files); err != nil {
+		return err
+	}
 	running := d.running()
 	if len(running) == 0 || len(files) == 0 {
 		return nil
@@ -178,7 +237,7 @@ func (d *Describe) EnsureFiles(ctx context.Context, files []c.FileID) error {
 				due = append(due, f)
 			}
 		}
-		if err := d.ensure(ctx, role, cond, due, c.PriorityNew); err != nil {
+		if _, err := d.ensure(ctx, role, cond, due, c.PriorityNew); err != nil {
 			return err
 		}
 	}
@@ -224,7 +283,8 @@ func (d *Describe) setCursor(ctx context.Context, model string, id c.FileID) err
 }
 
 // needs is the producer whose evidence a file must have before the role
-// reads it: the text model reads the descriptions.
+// reads it: the text model reads the descriptions, the owner's too
+// (DescribeScan.Needs).
 func needs(role models.Role) string {
 	switch {
 	case role.ReadsDescriptions():

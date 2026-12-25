@@ -33,7 +33,6 @@ export async function showMissing(e: api.FileLogEntry): Promise<void> {
   const dir = folderOf(pathOf(e));
   if (dir === "") return;
   await problem.attempt(async () => {
-    await tabs.openFolder(dir, lastPart(dir));
-    missing.show();
+    if (await tabs.openFolder(dir, lastPart(dir))) missing.show();
   });
 }

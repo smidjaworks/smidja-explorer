@@ -179,3 +179,28 @@ func TestPrompts(t *testing.T) {
 		t.Errorf("plain text: %q", got)
 	}
 }
+
+// A graph never goes in whole: its negative prompt would be found.
+func TestAGraphThatIsNotStrictJSONKeepsItsNegativePartOut(t *testing.T) {
+	graph := `{"3":{"inputs":{"positive":["6",0],"negative":["7",0],"cfg":-Infinity},"is_changed":[NaN]},
+		"6":{"inputs":{"text":"a \"NaN\" knight"}},"7":{"inputs":{"text":"blurry"}}}`
+	if got := graphPrompt(graph); got != `a "NaN" knight` {
+		t.Errorf("with NaN: %q", got)
+	}
+	if got := graphPrompt(graph[:len(graph)-10]); got != "" {
+		t.Errorf("cut short: %q", got)
+	}
+	if got := graphPrompt("{golden} knight"); got != "" {
+		t.Errorf("a brace first and no graph: %q", got)
+	}
+}
+
+func TestTheSDXLEncodersTextsAreThePrompt(t *testing.T) {
+	graph := `{"3":{"inputs":{"negative":["7",0]}},
+		"6":{"inputs":{"text_g":"golden knight","text_l":"rim light"}},
+		"7":{"inputs":{"text_g":"blurry","text_l":"blurry"}},
+		"8":{"inputs":{"text_g":"dusk","text_l":"dusk"}}}`
+	if got := graphPrompt(graph); got != "golden knight\nrim light\ndusk" {
+		t.Errorf("prompt %q", got)
+	}
+}

@@ -1,5 +1,11 @@
 // The settings: what is stored of them, and the screen that changes them.
 // They arrive with the boot information; a change is stored at once.
+//
+// How a setting is changed: with updateSettings, which sends Go only what
+// changed, or, for one with a call of its own, with boot.keep, which shows it
+// first. Both run one after another. A change that is built from the value
+// before it (a list with one more) is built when its turn comes, or from the
+// value shown, which has every change before it.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -79,18 +85,21 @@ export function allowDelete(): boolean {
   return boot.info.value?.settings?.allowDelete ?? false;
 }
 
+/** A change of the settings: its fields, or a function that builds them from the settings as they are when its turn comes. */
+export type Change = Partial<api.Settings> | (() => Partial<api.Settings>);
+
 let saves: Promise<unknown> = Promise.resolve(); // the saves under way, one after another
 
 /**
- * Stores a change of the settings, and then does `after`. The Go side
- * writes every field at once, so saves run one after another and each puts
- * its change into the settings as they are when it is sent: one change never
- * undoes another. The settings show the change once the Go side has it.
- * Says whether it was stored; a failure shows as the problem.
+ * Stores a change of the settings, and then does `after`. Go is sent only
+ * what changed, so a setting changed elsewhere since the settings were read
+ * (the models' pause) stays, and saves run one after another, so the last
+ * change is the one kept. The settings show the change once the Go side has
+ * it. Says whether it was stored; a failure shows as the problem.
  */
-export function updateSettings(patch: Partial<api.Settings>, after?: () => unknown): Promise<boolean> {
+export function updateSettings(change: Change, after?: () => unknown): Promise<boolean> {
   const run = saves.then(async () => {
-    const stored = await store(patch);
+    const stored = await store(typeof change === "function" ? change() : change);
     if (stored && after) await after();
     return stored;
   });
@@ -99,11 +108,10 @@ export function updateSettings(patch: Partial<api.Settings>, after?: () => unkno
 }
 
 async function store(patch: Partial<api.Settings>): Promise<boolean> {
-  const held = boot.info.value;
-  if (!held) return false;
-  if (!(await problem.attempt(() => api.saveSettings({ ...held.settings, ...patch })))) return false;
-  const now = boot.info.value ?? held;
-  boot.info.value = { ...now, settings: { ...now.settings, ...patch } };
+  if (!boot.info.value) return false;
+  if (Object.keys(patch).length === 0) return true; // nothing left to change
+  if (!(await problem.attempt(() => api.saveSettings(patch)))) return false;
+  boot.show(patch);
   return true;
 }
 
@@ -237,10 +245,12 @@ export function pauses(): Pauses {
   return { fullScreen: stored?.pauseFullScreen ?? true, battery: stored?.pauseOnBattery ?? true };
 }
 
-/** Stores one switch with the other as it is; the governor follows them at its next look. */
+/** Stores the switches changed, the others left as they are; the governor follows them at its next look. */
 export async function setPauses(change: Partial<Pauses>): Promise<void> {
-  const next = { ...pauses(), ...change };
-  await updateSettings({ pauseFullScreen: next.fullScreen, pauseOnBattery: next.battery });
+  await updateSettings({
+    ...(change.fullScreen === undefined ? {} : { pauseFullScreen: change.fullScreen }),
+    ...(change.battery === undefined ? {} : { pauseOnBattery: change.battery }),
+  });
 }
 
 /** What closing the window does (board 33): keep running in the tray, the default, or quit. */
@@ -263,6 +273,5 @@ export function startWithWindows(): boolean {
 /** Has the app start with Windows or not. Windows keeps it, not the settings: it has a call of its own. */
 export async function setStartWithWindows(on: boolean): Promise<void> {
   if (!(await problem.attempt(() => api.setStartWithWindows(on)))) return;
-  const now = boot.info.value;
-  if (now) boot.info.value = { ...now, settings: { ...now.settings, startWithWindows: on } };
+  boot.show({ startWithWindows: on });
 }

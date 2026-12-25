@@ -59,6 +59,9 @@ type Tag struct {
 	State  c.TagState
 	By     string
 	Series []string
+	// SeriesIDs are the tags Series names, in its order, for a view that
+	// may not name every tag.
+	SeriesIDs []c.TagID
 }
 
 // Who wrote a description (Description.By).

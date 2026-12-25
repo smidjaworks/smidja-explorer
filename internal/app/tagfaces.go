@@ -71,8 +71,9 @@ func faceError(err error, t c.Tag) error {
 }
 
 // SetFace stores the owner's answer for a face of a file, as one step:
-// yes also confirms the tag on the file, as Review's Confirm does, and
-// takes the face out of the faces hidden (ADR 0070 §4).
+// yes also confirms the tag on the file, as Review's Confirm does, takes
+// back another person's yes for the face, and takes the face out of the
+// faces hidden (ADR 0070 §4).
 func (s *TagService) SetFace(file, tag int64, box api.FaceBox, answer string) error {
 	ctx := context.Background()
 	face := c.TagFace{File: c.FileID(file), Tag: c.TagID(tag), Box: c.FaceBox(box), Answer: c.FaceAnswer(answer)}
@@ -83,30 +84,38 @@ func (s *TagService) SetFace(file, tag int64, box api.FaceBox, answer string) er
 	if err != nil {
 		return err
 	}
-	yes := face.Answer == c.FaceYes
 	info := s.core.tagStep(ctx, "face."+answer, 1, tagArg{api.ValueTag, t.ID})
-	err = s.core.InStep(ctx, info, func(step c.StepID) error {
-		if yes {
-			confirm := []c.TagDecision{{Tag: t.ID, State: c.TagConfirmed}}
-			if err := faceError(s.core.Lib.SettleTags(ctx, step, []c.FileID{face.File}, confirm), t); err != nil {
-				return err
-			}
-			if err := s.core.unhide(ctx, step, []c.FaceSpot{{File: face.File, Box: face.Box}}); err != nil {
-				return err
-			}
-		}
-		return faceError(s.core.Lib.SetTagFace(ctx, step, face), t)
-	})
+	return s.core.answerStep(ctx, info, t, []c.FaceSpot{{File: face.File, Box: face.Box}}, face.Answer)
+}
+
+// answerStep writes the answers for the faces and the person as one step
+// and tells what they changed; after a failure half way the groups are read
+// again from what was written, in the background.
+func (k *Core) answerStep(ctx context.Context, info c.StepInfo, t c.Tag, spots []c.FaceSpot, said c.FaceAnswer) error {
+	var others []c.TagID
+	err := k.InStepPartly(ctx, info, func(step c.StepID) error {
+		return k.answerFaces(ctx, step, t, spots, said, &others)
+	}, func() { k.facesPartly(ctx, spots, append(others, t.ID)...) })
 	if err != nil {
 		return err
 	}
-	s.core.faceSaid(ctx, t.ID, []c.FaceSpot{{File: face.File, Box: face.Box}}, yes)
-	if !yes {
-		return nil
+	k.facesAnswered(ctx, t.ID, spots, said == c.FaceYes)
+	for _, other := range conv.Distinct(others) {
+		k.faceChanged(ctx, other)
 	}
-	s.core.TagsChanged.Add(file)
-	s.core.MergeDue()
 	return nil
+}
+
+// facesPartly tells what a step of answers for faces that failed half way
+// may have changed: the files' tags, the persons' fits, and the groups,
+// made again in the background from what was written.
+func (k *Core) facesPartly(ctx context.Context, spots []c.FaceSpot, tags ...c.TagID) {
+	k.TagsChanged.Add(conv.Plain(filesOf(spots))...)
+	k.MergeDue()
+	for _, tag := range conv.Distinct(tags) {
+		k.faceChanged(ctx, tag)
+	}
+	k.faceGroupsTurned()
 }
 
 // faceSaid tells what a Yes or a No for faces changed: the faces are put

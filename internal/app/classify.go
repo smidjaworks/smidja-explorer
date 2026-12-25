@@ -51,6 +51,8 @@ const classifyPoll = 30 * time.Second
 const (
 	settingClassifyFitted = "classify.fitted"
 	settingClassifyCursor = "classify.cursor"
+	// settingClassifyWaiting is the lowest file waiting to be scored.
+	settingClassifyWaiting = "classify.waiting"
 )
 
 // errNoEmbedder is a call that needs an embedding model when none holds
@@ -111,9 +113,10 @@ type Classifier struct {
 	jobParts
 	jobLoop
 
-	mu     sync.Mutex
-	queued conv.Queue[c.FileID]
-	held   heldRules
+	queued *scoreQueue
+
+	mu   sync.Mutex
+	held heldRules
 }
 
 // heldRules are one model's rules as read after the library's write
@@ -130,7 +133,7 @@ type heldRules struct {
 // UseClassifier has it held by the governor's heavy class too.
 func NewClassifier(lib classifierStores, vecs c.VectorStore, loader *vectors.Loader) *Classifier {
 	k := &Classifier{
-		lib: lib, vecs: vecs, loader: loader, clock: time.Now,
+		lib: lib, vecs: vecs, loader: loader, clock: time.Now, queued: newScoreQueue(lib, settingClassifyWaiting),
 		Model:   func() (ClassifierModel, bool) { return ClassifierModel{}, false },
 		Watched: []c.RoleCondition{{TagType: c.TagMedium, TagName: "photo"}},
 	}
@@ -141,9 +144,7 @@ func NewClassifier(lib classifierStores, vecs c.VectorStore, loader *vectors.Loa
 // Enqueue has files scored against every rule soon: files whose vectors
 // were written again, or "Suggest tags" putting them first (ADR 0047 §8).
 func (k *Classifier) Enqueue(files []c.FileID) {
-	k.mu.Lock()
-	k.queued.Push(files...)
-	k.mu.Unlock()
+	k.queued.Push(files)
 	k.Kick()
 }
 
@@ -621,51 +622,66 @@ func (k *Classifier) putConditions(ctx context.Context, model string, watched ma
 // queued first, then those with a vector past the cursor. It returns how
 // many files it took.
 func (k *Classifier) scoreNew(ctx context.Context, m ClassifierModel) (int, error) {
-	model := m.Embedder.Info().ID
-	files, cursor, err := k.nextFiles(ctx, model)
-	if err != nil || len(files) == 0 {
-		return 0, err
-	}
+	return scoreNext(ctx, k.lib, k.vecs, scoring{
+		queued: k.queued, cursor: settingClassifyCursor, model: m.Embedder.Info().ID, score: k.scoreFiles,
+	})
+}
+
+// scoreFiles scores the files against every rule of the model.
+func (k *Classifier) scoreFiles(ctx context.Context, model string, files []c.FileID) error {
 	k.Line.Start(0)
 	defer k.Line.Add(len(files))
 	vecs, err := k.vecs.GetVectors(ctx, model, files)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	tags, err := k.tagIndex(ctx)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	rules, err := k.rules(ctx, model, tags)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	res, err := classify.Scan(ctx, classify.Given(vecs), classify.NewSet(rules, mediumOf(tags)), k.watchedTags(tags))
 	if err != nil {
-		return 0, err
+		return err
 	}
 	if err := k.writeHits(ctx, model, slices.Sorted(maps.Keys(vecs)), res.Hits, nil); err != nil {
-		return 0, err
+		return err
 	}
-	if err := k.putConditions(ctx, model, res.Watched); err != nil {
-		return 0, err
-	}
-	if cursor != nil {
-		err = writeSetting(ctx, k.lib, settingClassifyCursor, *cursor)
-	}
-	return len(files), err
+	return k.putConditions(ctx, model, res.Watched)
 }
 
-// nextFiles are the queued files, or else the next files with a vector
-// past the cursor, with the cursor after them.
-func (k *Classifier) nextFiles(ctx context.Context, model string) ([]c.FileID, *classifyCursor, error) {
-	k.mu.Lock()
-	files := k.queued.Take(classifyNewBatch)
-	k.mu.Unlock()
-	if len(files) > 0 {
-		return files, nil, nil
+// scoring is what scoreNext scores with: the files told, the setting of the
+// cursor behind them, the model of the vectors, and the work on a batch.
+type scoring struct {
+	queued *scoreQueue
+	cursor string
+	model  string
+	score  func(ctx context.Context, model string, files []c.FileID) error
+}
+
+// scoreNext scores up to classifyNewBatch files: those queued first, then
+// those with a vector past the cursor, which moves once they are scored. It
+// returns how many it took.
+func scoreNext(ctx context.Context, lib c.SettingsStore, vecs c.VectorStore, s scoring) (int, error) {
+	err := s.queued.Resume(ctx, func(first c.FileID) error { return scoreFrom(ctx, lib, s.cursor, first) })
+	if err != nil {
+		return 0, err
 	}
-	return filesPast(ctx, k.lib, k.vecs, settingClassifyCursor, model)
+	n, err := s.queued.Next(ctx, classifyNewBatch, func(files []c.FileID) error { return s.score(ctx, s.model, files) })
+	if err != nil || n > 0 {
+		return n, err
+	}
+	files, cursor, err := filesPast(ctx, lib, vecs, s.cursor, s.model)
+	if err != nil || len(files) == 0 {
+		return 0, err
+	}
+	if err := s.score(ctx, s.model, files); err != nil {
+		return 0, err
+	}
+	return len(files), writeSetting(ctx, lib, s.cursor, *cursor)
 }
 
 // filesPast are the next files with a vector of the model past the cursor

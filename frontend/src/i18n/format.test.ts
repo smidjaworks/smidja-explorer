@@ -18,6 +18,7 @@ import {
   monthYearIn,
   numberIn,
   percentIn,
+  readDayIn,
   shortDateTimeIn,
   sizeIn,
   spanIn,
@@ -125,6 +126,45 @@ describe("the file log's times", () => {
   it("writes a day with its year, or by its weekday", () => {
     expect(longDayIn("en-GB", at)).toBe("1 December 2026");
     expect(weekdayIn("en-GB", new Date(2026, 10, 28).getTime())).toBe("Saturday 28 November");
+  });
+
+  it.each(["en", "en-GB", "cs"])("reads every day back as it writes it, in %s", (locale) => {
+    for (let month = 0; month < 12; month++)
+      for (const day of [1, 5, 12, 24, 28]) {
+        const ms = new Date(2026, month, day).getTime();
+        expect(readDayIn(locale, longDayIn(locale, ms))).toBe(ms);
+      }
+  });
+
+  it("reads a day typed in the language's order, by a month's name or the year first, and nothing else", () => {
+    const fifth = new Date(2026, 10, 5).getTime();
+    for (const text of [
+      "5. 11. 2026",
+      "5.11.2026",
+      "5. listopadu 2026",
+      "5 LISTOPAD 2026",
+      "5. lis 2026",
+      " 2026-11-05 ",
+    ])
+      expect(readDayIn("cs", text)).toBe(fifth);
+    expect(readDayIn("cs", "24. 11. 2026")).toBe(new Date(2026, 10, 24).getTime());
+    for (const text of ["11/5/2026", "5 November 2026", "Nov 5, 2026", "2026-11-05"])
+      expect(readDayIn("en", text)).toBe(fifth);
+    expect(readDayIn("en-GB", "5/11/2026")).toBe(fifth);
+    expect(readDayIn("cs", "15. červen 2026")).toBe(new Date(2026, 5, 15).getTime());
+    expect(readDayIn("cs", "15. červenec 2026")).toBe(new Date(2026, 6, 15).getTime());
+    const none = [
+      "",
+      "2026-02-30",
+      "30. 2. 2026",
+      "0. 11. 2026",
+      "5. 11.",
+      "5. 11. 26",
+      "5. čer 2026",
+      "5 May 2026",
+      "zítra",
+    ];
+    for (const text of none) expect(readDayIn("cs", text)).toBeNull();
   });
 
   it("writes a range of days with the year once", () => {

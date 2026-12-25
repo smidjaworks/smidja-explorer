@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -68,7 +67,7 @@ func (k *Core) neverSendRules(ctx context.Context) (neverSend, error) {
 // assistantScope is what an assistant sees, worked out for one call.
 type assistantScope struct {
 	k      *Core
-	roots  []c.Dir   // the library folders
+	roots  []c.Dir   // the library folders, named apart (c.NamedApart)
 	never  []c.DirID // the never-send folders the library has
 	tags   map[c.TagID]bool
 	base   c.Query // every file the assistant may see
@@ -103,16 +102,17 @@ func (a *Assistant) scope(ctx context.Context) (*assistantScope, error) {
 func (s *assistantScope) keepTo(scope []c.DirID) {
 	dirs, _ := extensionDirs(s, scope)
 	s.roots = slices.DeleteFunc(slices.Clone(s.roots), func(d c.Dir) bool { return !slices.Contains(dirs, d.ID) })
+	s.nameRoots()
+	s.base = s.limited(c.Query{})
+}
+
+// nameRoots has the scope's library folders found by the names its answers
+// give them.
+func (s *assistantScope) nameRoots() {
 	s.byName = map[string]c.Dir{}
 	for _, r := range s.roots {
-		if s.noNsfw && r.NsfwBy != 0 {
-			continue
-		}
-		if _, taken := s.byName[c.NameKey(r.Name)]; !taken {
-			s.byName[c.NameKey(r.Name)] = r
-		}
+		s.byName[c.NameKey(r.Name)] = r
 	}
-	s.base = s.limited(c.Query{})
 }
 
 // withoutNsfw leaves everything that counts as NSFW out of the scope: the
@@ -124,7 +124,7 @@ func (s *assistantScope) withoutNsfw(ctx context.Context) error {
 	}
 	s.noNsfw, s.tags[tag] = true, true
 	s.roots = slices.DeleteFunc(s.roots, func(d c.Dir) bool { return d.NsfwBy != 0 })
-	maps.DeleteFunc(s.byName, func(_ string, d c.Dir) bool { return d.NsfwBy != 0 })
+	s.nameRoots()
 	s.base = s.limited(c.Query{})
 	return nil
 }
@@ -143,19 +143,15 @@ func (k *Core) scope(ctx context.Context, owner bool) (*assistantScope, error) {
 		}
 	}
 	s := &assistantScope{
-		k: k, roots: roots, tags: conv.Set(rules.Tags), byName: map[string]c.Dir{},
+		k: k, roots: c.NamedApart(roots), tags: conv.Set(rules.Tags),
 		owner: owner, dirs: map[c.DirID]string{},
 	}
+	s.nameRoots()
 	for _, path := range rules.Folders {
 		if d, err := k.Lib.DirByPath(ctx, path); err == nil {
 			s.never = append(s.never, d.ID)
 		} else if !errors.Is(err, c.ErrNoRow) {
 			return nil, err
-		}
-	}
-	for _, r := range roots {
-		if _, taken := s.byName[c.NameKey(r.Name)]; !taken {
-			s.byName[c.NameKey(r.Name)] = r
 		}
 	}
 	nsfw, err := k.Lib.NsfwTag(ctx)

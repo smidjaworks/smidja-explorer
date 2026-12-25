@@ -67,30 +67,34 @@ function outOfRange(l: BackgroundLimits): keyof BackgroundLimits | null {
   return keys.find((k) => l[k] < MIN[k] || l[k] > MAX[k]) ?? null;
 }
 
-/** The calls of board 61, each a spy. */
-export function fakeQueue(reject: Reject, patch: Patch) {
+/** The calls of board 61, each a spy. `pauseModels` keeps the models' pause as the mode in the settings, as Go does, and gives the mode then in force. */
+export function fakeQueue(reject: Reject, patch: Patch, pauseModels: (on: boolean) => string) {
   const data: LimitsData = { values: { ...DEFAULTS } };
   let kinds: string[] = [];
   const check = (kind: string): void => {
     if (kind !== "" && !PAUSABLE_KINDS.includes(kind)) throw reject("invalid", "kind_not_pausable", { kind });
   };
+  /** The kinds paused from now on, as background.state says them; the models' ("describe") with the mode it changed. */
+  const pausing = (next: string[]): Partial<BackgroundState> => {
+    const [was, is] = [kinds, next].map((l) => l.includes("describe"));
+    kinds = next;
+    return is === was ? { pausedKinds: kinds } : { pausedKinds: kinds, mode: pauseModels(is === true) };
+  };
   const spies = {
     pauseKind: vi.fn(async (kind: string): Promise<void> => {
       check(kind);
-      kinds = [...new Set([...kinds, kind])].sort();
-      patch({ pausedKinds: kinds });
+      patch(pausing([...new Set([...kinds, kind])].sort()));
     }),
     resumeKind: vi.fn(async (kind: string): Promise<void> => {
       check(kind);
-      kinds = kinds.filter((k) => k !== kind);
-      patch({ pausedKinds: kinds });
+      patch(pausing(kinds.filter((k) => k !== kind)));
     }),
     /** Ends the kind's pause, nothing more; with overrideHolds all work runs past the holds until the limit. */
     resumeNow: vi.fn(async (kind: string, overrideHolds: boolean): Promise<void> => {
       check(kind);
-      kinds = kind === "" ? [] : kinds.filter((k) => k !== kind);
+      const now = pausing(kind === "" ? [] : kinds.filter((k) => k !== kind));
       const untilMs = Date.now() + data.values.runNowMinutes * MINUTE;
-      patch(overrideHolds ? { pausedKinds: kinds, overrideHolds, untilMs } : { pausedKinds: kinds });
+      patch(overrideHolds ? { ...now, overrideHolds, untilMs } : now);
     }),
     /** "Run now" with all work past the holds until the limit. */
     runNowPastHolds: vi.fn(async (): Promise<void> => {

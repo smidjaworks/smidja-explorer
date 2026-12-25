@@ -71,6 +71,9 @@ type shell struct {
 	// sessions is the record of the run in the data folder: the running
 	// marker and what the start-up window decided (ADR 0046).
 	sessions *datafolder.Sessions
+	// skippedChecks says the start left the data folder unchecked, for the
+	// copy marked as running (checkAfterAll).
+	skippedChecks bool
 	// lang is the language the owner chose, also read by the start-up
 	// window (ADR 0030).
 	lang *datafolder.LanguageService
@@ -605,6 +608,10 @@ func (sh *shell) emitFrom(core *app.Core) {
 // exits; the next request starts it again (ADR 0040).
 const workerIdleAfter = 5 * time.Minute
 
+// modelsIdleAfter is how long the worker keeps its models loaded with no
+// work for them; the next work loads them again (ADR 0047 §13).
+const modelsIdleAfter = 5 * time.Minute
+
 // newHost makes the worker host, which starts the worker below normal
 // priority and without a console window, and lets it exit when idle.
 func (sh *shell) newHost(plat contracts.Processes) *app.WorkerHost {
@@ -612,7 +619,7 @@ func (sh *shell) newHost(plat contracts.Processes) *app.WorkerHost {
 	host.Lower = plat.LowerPriority
 	host.Prepare = windowless(plat)
 	host.Bind = plat.BindLifetime
-	host.IdleAfter = workerIdleAfter
+	host.IdleAfter, host.ModelsIdleAfter = workerIdleAfter, modelsIdleAfter
 	return host
 }
 

@@ -66,6 +66,7 @@ func (l *Library) DropDescribedByExtension(_ context.Context, exts []string) (in
 	files := make([]c.FileID, 0, len(dropped))
 	for f := range dropped {
 		files = append(files, f)
+		l.staleVectors[f] = true
 	}
 	slices.Sort(files)
 	l.markDue(false, files...)

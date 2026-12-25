@@ -5,11 +5,11 @@
 // grouped by month; sorted by anything else the list is flat. The sort and
 // the filters are kept with the tab between runs, the find is not.
 
-import { computed, signal } from "@preact/signals";
+import { batch, computed, signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
 import { menuState } from "./menus";
-import { firstPageAnd, pageAsks, picturesOf, placed, readPictures } from "./placedrows";
+import { firstPageAnd, pageAsks, pagesOf, picturesOf, placed, readPictures } from "./placedrows";
 import * as problem from "./problem";
 import { batchesShown, screen } from "./tabs";
 import { live } from "./live";
@@ -73,37 +73,61 @@ export function sortedBy(q: api.BatchListQuery, sort: api.BatchSort): api.BatchL
 
 let generation = 0; // a new query or a change starts a new one; older answers are dropped
 const pages = pageAsks(PAGE);
+let onScreen: readonly [first: number, last: number] = [0, 0]; // the rows drawn last
 
 /** The small pictures of these batches, by file. */
 const filesOf = (list: readonly api.Batch[]): number[] => list.flatMap((b) => b.pictures ?? []);
 
-/** The place for the chosen row after a new list: where the batch chosen before is, else the first. */
-function chosenAfter(id: number | undefined, first: readonly api.Batch[]): number {
-  const at = id === undefined ? -1 : first.findIndex((b) => b.id === id);
-  return Math.max(0, at);
-}
+/** The place of a batch among the rows read; undefined when it is not among them. */
+const placeIn = (list: ReadonlyMap<number, api.Batch>, id: number | undefined): number | undefined =>
+  [...list].find(([, b]) => b.id === id)?.[0];
 
 /** Why the last read of the list failed, drawn in place of it with Try again (board 75); null once one works. */
 export const loadFailed = failure();
 
-/** Reads the list again: what it counts and its first page; the chosen batch stays chosen when it is still near the top. */
-export async function load(): Promise<void> {
+/**
+ * Reads what the list counts and these pages of it, and shows them in place of the rows held. `lost` is the
+ * chosen row's place when the batch chosen is not among them. The pages asked for count as read only with the
+ * answer: one scrolled to meanwhile is asked for again.
+ */
+async function readList(asked: readonly number[], lost: () => number): Promise<void> {
   const mine = ++generation;
-  pages.reset([0]);
   const q = query.value;
-  const chosen = rows.value.get(cursor.value)?.id;
+  const chosenId = chosen()?.id;
   try {
-    const [sum, first] = await Promise.all([api.batchSummary(q), api.batchList(q, 0, PAGE)]);
+    const [sum, ...lists] = await Promise.all([
+      api.batchSummary(q),
+      ...asked.map((page) => api.batchList(q, page * PAGE, PAGE)),
+    ]);
     if (mine !== generation) return;
+    let next: ReadonlyMap<number, api.Batch> = new Map();
+    lists.forEach((list, i) => (next = placed(next, (asked[i] ?? 0) * PAGE, list)));
+    const files = filesOf([...next.values()]);
     loadFailed.dismiss();
-    summary.value = sum;
-    pictures.value = picturesOf(pictures.value, filesOf([...rows.value.values(), ...first]));
-    rows.value = placed(new Map(), 0, first);
-    cursor.value = chosenAfter(chosen, first);
-    void readPictures(pictures, filesOf(first));
+    pages.reset(asked);
+    batch(() => {
+      summary.value = sum;
+      pictures.value = picturesOf(pictures.value, files);
+      rows.value = next;
+      choose(placeIn(next, chosenId) ?? lost());
+    });
+    void readPictures(pictures, files);
+    want(...onScreen);
   } catch (err) {
     if (mine === generation) loadFailed.fail(err);
   }
+}
+
+/** Reads the list from its top: what it counts and its first page; the chosen batch stays chosen when it is still near the top. */
+export function load(): Promise<void> {
+  onScreen = [0, 0];
+  return readList([0], () => 0);
+}
+
+/** Reads the list again where it stands: the first page, the chosen row's and those on screen. The chosen batch stays chosen, or its place when the batch went. */
+export function reload(): Promise<void> {
+  const asked = new Set([0, ...pagesOf(cursor.value, cursor.value + 1, PAGE), ...pagesOf(...onScreen, PAGE)]);
+  return readList([...asked], () => cursor.value);
 }
 
 /** Reads a page of rows. */
@@ -126,6 +150,7 @@ async function readPage(page: number): Promise<void> {
  * that went. Opened again, the tab shows the first page at once and reads it afresh as before.
  */
 export function closed(): void {
+  onScreen = [0, 0];
   const kept = firstPageAnd(rows.value, PAGE, cursor.value);
   if (kept === rows.value) return;
   pages.reset([0]);
@@ -135,7 +160,9 @@ export function closed(): void {
 
 /** The rows from `first` up to `last` are on screen: their pages are read when they were not. */
 export function want(first: number, last: number): void {
-  for (const page of pages.want(first, last)) void readPage(page);
+  onScreen = [first, last];
+  const total = summary.value?.total ?? last;
+  for (const page of pages.want(first, Math.min(last, total))) void readPage(page);
 }
 
 /** Lists with another query. */
@@ -200,7 +227,7 @@ screen("batches", { shown: () => void load(), kept, restore, closed });
 
 // Kept up to date with Go (live.ts).
 const loadShown = (): void => {
-  if (batchesShown()) void load();
+  if (batchesShown()) void reload();
 };
 
 live("batchlist", {

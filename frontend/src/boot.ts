@@ -8,7 +8,8 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { setPathRule } from "./folderpath";
 import { setSystem } from "./i18n";
-import { attempt, complain } from "./problem";
+import { inTurn } from "./inturn";
+import { complain } from "./problem";
 import { applyTheme, asTheme } from "./theme";
 
 /** What Boot answered; null until it has. */
@@ -27,12 +28,22 @@ export function roots(): readonly api.DirNode[] {
 /** The start folder: the first standard folder (pictures), or the first drive. */
 export const startDir = (): api.DirNode | undefined => roots()[0];
 
-/** Shows settings as changed at once, then keeps them with `save`; a failure to keep them shows as the window's problem. Nothing before the settings have been read. */
-export async function keep(changed: Partial<api.Settings>, save: () => Promise<unknown>): Promise<void> {
+/** Shows settings as changed; Go has them already, or is about to. Nothing before the settings have been read. */
+export function show(changed: Partial<api.Settings>): void {
   const held = info.value;
-  if (!held) return;
-  info.value = { ...held, settings: { ...held.settings, ...changed } };
-  await attempt(save);
+  if (held) info.value = { ...held, settings: { ...held.settings, ...changed } };
+}
+
+const saves = inTurn();
+
+/**
+ * Shows settings as changed at once, then keeps them with `save`, one save after another, so the last change made is
+ * the one kept; a failure to keep them shows as the window's problem. Nothing before the settings have been read.
+ */
+export async function keep(changed: Partial<api.Settings>, save: () => Promise<unknown>): Promise<void> {
+  if (!info.value) return;
+  show(changed);
+  await saves(save);
 }
 
 /** The worker's state follows what is newer than what is held. */

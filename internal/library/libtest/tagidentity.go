@@ -21,6 +21,7 @@ var tagIdentityTests = map[string]func(*testing.T, Store){
 	"SeriesFollowTheKindsAndTheMerge":   testSeriesFollowTheKindsAndTheMerge,
 	"RelatedCountsConfirmedLibraryTags": testRelatedCountsConfirmedLibraryTags,
 	"NameKindsAreReplacedWhole":         testNameKindsAreReplacedWhole,
+	"NameKindsMarkTheFilesTheyChange":   testNameKindsMarkTheFilesTheyChange,
 	"ANewNameKeepsItsKindSource":        testANewNameKeepsItsKindSource,
 	"CheckAgainOutlivesTheMerge":        testCheckAgainOutlivesTheMerge,
 	"SourceAuthorsAreListedOnce":        testSourceAuthorsAreListedOnce,
@@ -180,7 +181,7 @@ func testNameKindsAreReplacedWhole(t *testing.T, l Store) {
 		{Key: "xyz", Kind: c.TagGeneral, Files: 2},
 		{Key: "old", Kind: c.TagGeneral, Files: 5},
 		{Key: "none", Kind: c.TagArtist},
-	}))
+	}, c.NamesDue{}))
 	got, err := l.NameKinds(ctx, []string{"xyz", "none", "other"})
 	testkit.Must(t, err)
 	want := map[string][]c.NameKind{"xyz": {
@@ -191,11 +192,32 @@ func testNameKindsAreReplacedWhole(t *testing.T, l Store) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("name kinds %+v, want %+v", got, want)
 	}
-	testkit.Must(t, l.PutNameKinds(ctx, []c.NameKind{{Key: "new", Kind: c.TagPerson, Files: 3}}))
+	testkit.Must(t, l.PutNameKinds(ctx, []c.NameKind{{Key: "new", Kind: c.TagPerson, Files: 3}}, c.NamesDue{}))
 	got, err = l.NameKinds(ctx, []string{"xyz", "old", "new"})
 	testkit.Must(t, err)
 	if want := map[string][]c.NameKind{"new": {{Key: "new", Kind: c.TagPerson, Files: 3}}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("after a new census %+v, want %+v", got, want)
+	}
+}
+
+// The files of the names whose guessed kind a census changed are marked
+// for the merge with it.
+func testNameKindsMarkTheFilesTheyChange(t *testing.T, l Store) {
+	ids := libFiles(t, l, 3)
+	item := func(key string) c.MergeResult {
+		return c.MergeResult{Review: []c.ReviewItem{{Kind: c.ReviewUnresolved, Type: c.TagGeneral, Key: key, Score: 0.8, Proposed: &c.Tag{Type: c.TagGeneral, Name: key}}}}
+	}
+	mergeAll(t, l)
+	testkit.Must(t, saveMerge(l, ids[0], item("lena")))
+	testkit.Must(t, saveMerge(l, ids[1], item("other")))
+	mira := makeTags(t, l, "Mira")[0]
+	testkit.Must(t, saveMerge(l, ids[2], c.MergeResult{Assignments: []c.TagAssignment{suggestion(mira, 0.9)}}))
+	kinds := []c.NameKind{{Key: "lena", Kind: c.TagPerson, Files: 3}}
+	testkit.Must(t, l.PutNameKinds(ctx, kinds, c.NamesDue{Tags: []c.TagID{mira}, Keys: []string{"lena"}}))
+	for i, want := range []bool{true, false, true} {
+		if due, err := l.IsMergeDue(ctx, ids[i]); err != nil || due != want {
+			t.Errorf("file %d due for the merge: %v, %v; want %v", i, due, err, want)
+		}
 	}
 }
 

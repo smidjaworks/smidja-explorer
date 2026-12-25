@@ -13,6 +13,7 @@ import * as models from "./models";
 import { say } from "./notice";
 import * as resume from "./resumenow";
 import * as problem from "./problem";
+import { question } from "./question";
 
 /** The role of the description model. */
 export const CAPTIONER = "captioner:image";
@@ -29,27 +30,22 @@ export interface Asking {
   plan: api.DescribePlan | null;
 }
 
+const asked = question<Asking>();
 /** The question before an ask; null while none is open. */
-export const asking = signal<Asking | null>(null);
+export const asking = asked.asking;
 
 /** The boxes of the dialog: what each changes in the scope. */
 export type AskOption = "again" | "below" | "follow" | "suggested";
 
-/** Reads what the open question's ask would do; an answer for another scope than the one open now is dropped. */
-async function plan(scope: api.DescribeScope): Promise<void> {
-  try {
-    const got = await api.describePlan(scope);
-    if (asking.value?.scope === scope) asking.value = { scope, plan: got };
-  } catch (err: unknown) {
-    asking.value = null;
-    problem.complain(err);
-  }
-}
-
-/** Opens the question for a scope. */
+/** Opens the question for a scope and reads what its ask would do; what comes for a question no longer open is dropped. */
 function ask(scope: api.DescribeScope): void {
-  asking.value = { scope, plan: null };
-  void plan(scope);
+  const open = asked.ask({ scope, plan: null });
+  api.describePlan(scope).then(
+    (plan) => open.fill({ plan }),
+    (err: unknown) => {
+      if (open.close()) problem.complain(err);
+    },
+  );
 }
 
 /** "Describe now" on picked pictures: up to AT_ONCE at once, more ask first. Says whether it asked first. */
@@ -78,14 +74,11 @@ export function setOption(option: AskOption, on: boolean): void {
 }
 
 /** No: nothing is asked. */
-export function cancel(): void {
-  asking.value = null;
-}
+export const cancel = asked.cancel;
 
 /** Yes: the ask goes, and the toast says what it does. */
 export async function confirm(): Promise<void> {
-  const now = asking.value;
-  asking.value = null;
+  const now = asked.take();
   if (now) await send(now.scope, now.plan);
 }
 

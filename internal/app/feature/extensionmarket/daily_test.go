@@ -47,6 +47,7 @@ func marketOver(lib *memlib.Library, events *apptest.Events, at market.Source) *
 	m := New(b, lib, Registry{
 		MinLevel:     func(context.Context) (string, error) { return api.ExtensionLevelAny, nil },
 		HoldInstalls: func() func() { return func() {} },
+		Previous:     func(context.Context, c.Extension) (c.Extension, bool) { return c.Extension{}, false },
 		Changed:      func() {},
 		Rev:          func() api.Rev { return api.Rev{} },
 	})

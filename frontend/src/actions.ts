@@ -223,16 +223,12 @@ export function makeSequence(): void {
   void sequences.make(selectedFiles());
 }
 
-/** Asks whether the selected files may go to the recycle bin; with only folders selected, a toast says folders stay. */
+/** Delete: a collection's files go out of it, any others to the recycle bin, asked first. */
 export function askDelete(): void {
-  const { files, dirs } = picked();
-  if (files.length === 0 && dirs.length > 0) {
-    say({ kind: "hint", hint: "foldersKept" });
-    return;
-  }
   const from = filtering.filter.value.collection;
-  if (from !== 0) void coll.removeFrom(from, files);
-  else del.ask(files);
+  const { files } = picked();
+  if (from !== 0 && files.length > 0) void coll.removeFrom(from, files);
+  else askRecycle();
 }
 
 // ---- favourites and collections (board 41) ----
@@ -255,9 +251,11 @@ export function newCollection(): void {
   coll.askNew(selectedFiles());
 }
 
-/** "Move to the recycle bin" on a file in a collection: the question of board 8, with the switch of ADR 0033. */
+/** "Move to the recycle bin", in a collection too: the question of board 8, with the switch of ADR 0033; with only folders selected, a toast says folders stay. */
 export function askRecycle(): void {
-  del.ask(selectedFiles());
+  const { files, dirs } = picked();
+  if (files.length === 0 && dirs.length > 0) say({ kind: "hint", hint: "foldersKept" });
+  else del.ask(files);
 }
 
 /** "Show in its folder": a new tab on the file's folder, with the file selected. */
@@ -271,9 +269,7 @@ export async function showFileInFolder(id: number): Promise<void> {
   await problem.attempt(async () => {
     const dir = folderPath((await api.detail(id)).path);
     if (dir === "") return;
-    await tabs.openFolder(dir, baseName(dir));
-    const at = s.ids.value.indexOf(id);
-    if (at >= 0) s.selection.value = sel.only(at);
+    if (await tabs.openFolder(dir, baseName(dir))) s.selectFile(id);
   });
 }
 
@@ -333,10 +329,7 @@ export function rename(): void {
 
 /** Where an entry renamed in the open folder now is in its list, or -1. */
 function indexOf(from: rn.Target): number {
-  const folders = s.dirs();
-  if (from.kind === "dir") return folders.findIndex((d) => d.id === from.id);
-  const at = s.ids.value.indexOf(from.id);
-  return at < 0 ? -1 : folders.length + at;
+  return from.kind === "dir" ? s.dirs().findIndex((d) => d.id === from.id) : s.placeOfFile(from.id);
 }
 
 /** Tab in the name field: the entry after the one just renamed is renamed next. */

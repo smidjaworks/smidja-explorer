@@ -145,6 +145,10 @@ func (disk) Trash(context.Context, []string) error             { return ErrNotIm
 func (disk) Restore(context.Context, string, time.Time) error  { return ErrNotImplemented }
 func (disk) Reveal(context.Context, string) error              { return ErrNotImplemented }
 
+func (d disk) RestoreAll(ctx context.Context, items []contracts.Binned) []error {
+	return anyos.RestoreEach(ctx, d, items)
+}
+
 // OpenURL opens nothing here yet; an address that is no web address is
 // refused first, as everywhere.
 func (machine) OpenURL(address string) error {

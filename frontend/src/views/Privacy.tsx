@@ -17,12 +17,14 @@ import { RefusedBanner } from "./RefusedBanner";
 import { TagField } from "./TagField";
 import { shownTagName } from "../shipped";
 import { SectionGuide } from "./LearnMore";
+import { TabFailed } from "./ToolTab";
 
 /** The section: read when it opens, with the extensions' names for the sent list. */
 export function PrivacySection(): JSX.Element {
   useEffect(() => void Promise.all([as.loadPrivacy(), x.load()]), []);
   const rules = as.rules.value;
   const sent = as.sent.value;
+  const failed = as.privacyFailed.value;
   return (
     <section class="settings__section">
       <Heading level={1} title={t("settings.section.privacy")}>
@@ -30,6 +32,7 @@ export function PrivacySection(): JSX.Element {
       </Heading>
       <SectionGuide section="privacy" />
       <RefusedBanner title={t("assistants.refusedChange")} error={as.refused.value} onDismiss={as.dismiss} />
+      {failed ? <TabFailed title={t("privacy.failed")} error={failed} onRetry={() => void as.loadPrivacy()} /> : null}
       {rules !== null ? <Never rules={rules} /> : null}
       {sent !== null ? <Sent sent={sent} /> : null}
     </section>
@@ -85,7 +88,11 @@ const folderColumns = (): readonly TableColumn<FolderColumn>[] => [
   { key: "files", label: t("privacy.folders.col.files"), width: "10ch", align: "end", mono: true },
 ];
 
-const folderRow = (f: NeverSendFolder): TableRow => ({ key: f.path, cells: [f.shown, formatNumber(f.files)] });
+/** One folder's row; one renamed or moved outside the app is not found, and its rule keeps nothing. */
+const folderRow = (f: NeverSendFolder): TableRow => ({
+  key: f.path,
+  cells: [f.shown, f.missing ? t("privacy.folders.missing") : formatNumber(f.files)],
+});
 
 export interface FoldersProps {
   folders: readonly NeverSendFolder[];
@@ -152,7 +159,7 @@ function Sent({ sent }: SentProps): JSX.Element {
           { label: t("privacy.sent.kept"), value: t("privacy.sent.kept.value") },
         ]}
       />
-      <Requests requests={sent.requests} days={sent.days} />
+      <Requests requests={sent.requests} days={sent.days} most={sent.most} />
       <SettingRow
         title={t("privacy.fetch.switch")}
         hint={t("privacy.fetch.hint")}
@@ -166,6 +173,8 @@ function Sent({ sent }: SentProps): JSX.Element {
 export interface RequestsProps {
   requests: readonly SentRequest[];
   days: number;
+  /** How many the list keeps at most. */
+  most: number;
 }
 
 type RequestColumn = "when" | "what" | "host" | "got";
@@ -200,12 +209,12 @@ const requestRow = (r: SentRequest, i: number): TableRow => ({
 });
 
 /** Every request to the internet in the last days (board 131): update checks and downloads, the models' list and files, pictures a browser dragged in as their address (board 136), newest first. */
-function Requests({ requests, days }: RequestsProps): JSX.Element {
+function Requests({ requests, days, most }: RequestsProps): JSX.Element {
   const rows = requests.map((r, i) => ({ r, i }));
   return (
     <>
       <Heading level={3} flush title={t("privacy.requests")} count={formatNumber(requests.length)}>
-        {t("privacy.requests.lead", { days })}
+        {t("privacy.requests.lead", { days, most: formatNumber(most) })}
       </Heading>
       <Table
         aria-label={t("privacy.requests")}

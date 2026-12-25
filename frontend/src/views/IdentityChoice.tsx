@@ -10,7 +10,7 @@ import type { IdentityChoice, MissingFile } from "../api";
 import { formatDate, formatSize, t } from "../i18n";
 import * as identity from "../identity";
 import { Banner, Button, Table, type TableColumn, type TableRow } from "../ui";
-import { takeFocus } from "../ui/focus";
+import { focusLost, takeFocus } from "../ui/focus";
 
 type Column = "name" | "folder" | "since";
 
@@ -41,24 +41,19 @@ const drawCandidate = (file: MissingFile): TableRow => ({
   cells: [file.name, file.dirPath, file.missingMs > 0 ? formatDate(file.missingMs) : ""],
 });
 
-/** Whether the focus has fallen to the page: the Choose button or the last candidate went. */
-function focusLost(): boolean {
-  const now = document.activeElement;
-  return now === null || now === document.body;
-}
-
 /** Whether the question may take the focus: it is lost, or already in the question around el. */
 function focusIsAround(el: HTMLElement): boolean {
   return focusLost() || el.closest(".identity")?.contains(document.activeElement) === true;
 }
 
-/** The missing files it could be: one row chosen, a click or Up and Down choose another; the chosen row takes the focus when the question opens. */
+/** The missing files it could be: one row chosen, a click or Up and Down choose another; the chosen row takes the focus when the question opens, and from the answers while they are off. */
 function Candidates({ choice, picked }: CandidatesProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
+  const settling = identity.settling.value;
   useEffect(() => {
     const el = box.current;
     if (el && focusIsAround(el)) takeFocus(el.querySelector<HTMLElement>('[aria-selected="true"]'));
-  }, [picked, choice.file.id]);
+  }, [picked, choice.file.id, settling]);
   return (
     <div ref={box} class="identity__candidates">
       <Table
@@ -73,9 +68,15 @@ function Candidates({ choice, picked }: CandidatesProps): JSX.Element {
   );
 }
 
+/** The second click of a double click is no answer: the next question may be under the pointer by then. */
+function firstClickOnly(event: MouseEvent): void {
+  if (event.detail > 1) event.stopPropagation();
+}
+
 /** The file that came back, the missing files it could be, and the two answers. */
 function Question({ choice }: QuestionProps): JSX.Element {
   const picked = identity.picked.value;
+  const settling = identity.settling.value;
   const path = joinPath(choice.file.dirPath, choice.file.name);
   return (
     <section class="identity" aria-label={t("identity.question")}>
@@ -85,9 +86,11 @@ function Question({ choice }: QuestionProps): JSX.Element {
       </div>
       <span>{t("identity.question")}</span>
       <Candidates choice={choice} picked={picked} />
-      <div class="identity__actions">
-        <Button onClick={() => void identity.chooseNone()}>{t("identity.none")}</Button>
-        <Button variant="primary" disabled={picked === 0} onClick={() => void identity.chooseSelected()}>
+      <div class="identity__actions" onClickCapture={firstClickOnly}>
+        <Button disabled={settling} onClick={() => void identity.chooseNone()}>
+          {t("identity.none")}
+        </Button>
+        <Button variant="primary" disabled={settling || picked === 0} onClick={() => void identity.chooseSelected()}>
           {t("identity.chosen")}
         </Button>
       </div>

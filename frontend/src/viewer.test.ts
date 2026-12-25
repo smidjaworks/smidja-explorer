@@ -4,6 +4,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
+import { flush } from "./test/flush";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -236,6 +237,27 @@ describe("the note", () => {
     await vi.waitFor(() => expect(v.noteSaved.value).toBe(260));
     v.setNote("kept, more");
     expect(v.noteSaved.value).toBeNull();
+  });
+
+  it("shows the note an undo brought back, but not over one being typed", async () => {
+    const { api, v } = await started();
+    const undo = await import("./undo");
+    v.open(260);
+    await vi.waitFor(() => expect(v.noteRead(260)).toBe(true));
+    v.setNote("after");
+    v.saveNote();
+    await vi.waitFor(() => expect(v.noteSaved.value).toBe(260));
+    await api.setNote(260, "before"); // what the undo writes in Go
+    await undo.undoStep(9);
+    await vi.waitFor(() => expect(v.note.value).toEqual({ file: 260, text: "before" }));
+    expect(v.noteSaved.value).toBeNull();
+
+    v.setNote("typed");
+    const reads = api.detail.mock.calls.length;
+    await undo.undoStep(9);
+    expect(api.detail.mock.calls.length).toBe(reads + 1);
+    await flush();
+    expect(v.note.value?.text).toBe("typed");
   });
 
   it("reports a note that could not be saved", async () => {

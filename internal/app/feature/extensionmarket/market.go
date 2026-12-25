@@ -76,6 +76,9 @@ type Registry struct {
 	// HoldInstalls keeps every add, update and removal waiting until the
 	// func it gives is called.
 	HoldInstalls func() (release func())
+	// Previous is e as Go back would leave it; false when no version is
+	// kept for it.
+	Previous func(ctx context.Context, e c.Extension) (c.Extension, bool)
 	// MinLevel is the least level to install, and AtLeast refuses a
 	// version of id below it.
 	MinLevel func(ctx context.Context) (string, error)

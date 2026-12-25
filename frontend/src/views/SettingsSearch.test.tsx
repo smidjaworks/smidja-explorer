@@ -6,8 +6,12 @@
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { openSettingsAt, startedApp } from "../test/app";
+import { actFlush } from "../test/flush";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+/** Rows that do something now and set nothing. */
+const NOT_SETTINGS: readonly string[] = ["Run now"];
 
 /** The settings open, the search empty. */
 async function opened() {
@@ -25,6 +29,41 @@ describe("the settings' search", () => {
     const hits = sf.find("copies");
     expect(hits.map((h) => [h.label, h.note])).toContainEqual(["Copies of the library", "Backup and transfer"]);
     expect(sf.find("   ")).toEqual([]);
+  });
+
+  it("finds every row the sections draw, and the parts named by a heading alone", async () => {
+    const { set, sf } = await opened();
+    const found = (label: string, section: string): boolean =>
+      sf.find(label).some((h) => h.label === label && h.row.section === section);
+    const drawn: string[] = [];
+    const missed: string[] = [];
+    for (const section of set.sections) {
+      set.goTo(section);
+      await actFlush();
+      for (const row of document.querySelectorAll(".settings__content .ap-setrow__title")) {
+        const label = row.textContent ?? "";
+        drawn.push(label);
+        if (!found(label, section) && !NOT_SETTINGS.includes(label)) missed.push(`${section}: ${label}`);
+      }
+    }
+    expect(missed).toEqual([]);
+    expect(drawn).toEqual(
+      expect.arrayContaining(["When to work on the graphics card", "Reach the marketplace", "Copies kept"]),
+    );
+    const headings = {
+      "Hidden notes": "folders",
+      "Shown first": "tags",
+      "Inside the sections": "sidebar",
+      Sequences: "background",
+      Limits: "background",
+      "Quiet period, seconds": "background",
+      "What can be won back": "storage",
+      "Sent list": "privacy",
+      "Requests to the internet": "privacy",
+      "Install only extensions that are at least": "extensions",
+    };
+    for (const [label, section] of Object.entries(headings))
+      expect([label, found(label, section)]).toEqual([label, true]);
   });
 
   it("lists the hits in place of the sections, and a hit opens its section with the row marked", async () => {

@@ -27,7 +27,7 @@ You'll see every command with a one-line description.
 
 `smidja ls` lists a library folder the way the browser shows it without a filter: subfolders first, then files in the folder's order. Add `-r` to include the subfolders' contents.
 
-`smidja find` takes a search in the same syntax as the search bar: words, `"a phrase"`, `arm*`, `tag:knight`, `site:`, `batch:`, `kind:`, and a minus to leave something out. `--folder` limits the search to one folder and `--collection` to one collection. `-n` sets how many files it lists and `--offset` how many it skips first, for a page at a time.
+`smidja find` takes a search in the same syntax as the search bar: words, `"a phrase"`, `arm*`, `tag:knight`, `site:`, `batch:` and `kind:`. A minus leaves out a word, a phrase or a tag; `site:`, `batch:` and `kind:` take none. `--folder` limits the search to one folder and `--collection` to one collection. `-n` sets how many files it lists and `--offset` how many it skips first, for a page at a time.
 
 ```
 smidja ls D:\Refs\Armor -r
@@ -36,7 +36,7 @@ smidja find "red cloak" --folder D:\Refs
 smidja find armor --sort modified
 ```
 
-The first command lists every file under Armor. The second finds files tagged knight but not sketch. If a search finds nothing because of something the library doesn't have, such as a tag, a site or a sequence, or a value it can't read, such as `kind:picture`, `smidja` says which on its error output. The third looks for a phrase in one folder, and the last puts the most recently changed files first. Each line of output is one full path, so you can pass it on to another program. `--tags` adds each file's tags, and `--long` adds its kind, its size and when it was last changed.
+The first command lists every file under Armor. The second finds files tagged knight but not sketch. If a search finds nothing because of something the library doesn't have, such as a tag, a site or a sequence, or a term it can't read, such as `kind:picture` or `-site:pixiv`, `smidja` says which on its error output. The third looks for a phrase in one folder, and the last puts the most recently changed files first. Put quotes around a phrase, and around a name with a space, as in `tag:"rim light"`. Each line of output is one full path, so you can pass it on to another program. `--tags` adds each file's tags, and `--long` adds its kind, its size and when it was last changed.
 
 ## Read a file, the tags and similar pictures
 
@@ -61,7 +61,7 @@ smidja tag add knight,sketch <file>...: Adds both tags; put commas between them
 smidja tag rm knight <file>...: Takes it off the files; the tag itself stays
 ```
 
-The tag must already exist in the library, because `smidja` never creates new ones. Put a minus in place of the files and `smidja` reads them from standard input, one per line. That way you can tag everything `smidja find` returns in one go:
+The tag must already exist in the library, because `smidja` never creates new ones. Put a minus in place of the files and `smidja` reads them from standard input, one per line, passing over the folders `smidja ls` lists. That way you can tag everything `smidja find` returns in one go:
 
 ```
 smidja find armor --folder D:\Refs\Armor | smidja tag add knight -
@@ -86,7 +86,7 @@ Like `tag add`, these take a minus in place of the files and read them from stan
 
 Every command that asks the app something accepts `--json`. It then prints the app's full answer in one stable format, for scripts to read.
 
-`smidja` ends with an exit code that a script can check:
+`smidja` ends with an exit code that a script can check, the same with `--json` and without:
 
 ```props
 0: Done

@@ -35,8 +35,9 @@ func TestAskAgainFindsTheSourceOfOneFile(t *testing.T) {
 	}
 }
 
-// Forget what was found drops the extension's result and evidence of the
-// file alone, and has its sources read again.
+// Forget what was found drops the extension's claims and evidence of the
+// file alone, and has its sources read again; the file stays answered, so
+// the background line does not find the same again.
 func TestForgetFoundDropsOneFilesResult(t *testing.T) {
 	t.Parallel()
 	r := newFindRig(t, extensions.PermCommand, extensions.PermClaim)
@@ -50,8 +51,11 @@ func TestForgetFoundDropsOneFilesResult(t *testing.T) {
 	must(t, r.x.ForgetFound(tctx, r.id, a))
 	results, err := r.lib.ExtensionResultsFor(tctx, []c.FileID{a, b})
 	must(t, err)
-	if len(results[a]) != 0 || len(results[b]) != 1 {
-		t.Errorf("results after Forget %+v", results)
+	if _, answered := foundVersion(results[a], r.id); !answered || len(results[a]) != 1 || len(extraOf(results[a][0]).Claims) != 0 {
+		t.Errorf("the file's results after Forget %+v, want one with no claim", results[a])
+	}
+	if len(results[b]) != 1 || len(extraOf(results[b][0]).Claims) != 1 {
+		t.Errorf("the other file's results after Forget %+v", results[b])
 	}
 	ev, err := r.lib.EvidenceOf(tctx, c.ProducerExtension, []c.FileID{a, b})
 	must(t, err)

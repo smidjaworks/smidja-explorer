@@ -55,14 +55,6 @@ func updateFilePath(dataDir, name string) string {
 	return filepath.Join(dataDir, updateDirName, filepath.Base(name))
 }
 
-// partSize is how many bytes a download of path has in its part.
-func partSize(path string) int64 {
-	if info, err := os.Stat(fetch.PartName(path)); err == nil {
-		return info.Size()
-	}
-	return 0
-}
-
 // dropUpdatePart throws away a download of path, whole or in part.
 func dropUpdatePart(path string) {
 	for _, p := range []string{path, fetch.PartName(path)} {

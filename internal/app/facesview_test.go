@@ -155,6 +155,48 @@ func TestNamingAGroupMakesAPersonAndTheGroupLeaves(t *testing.T) {
 	}
 }
 
+// A face whose vector was read again leaves the group it was in and joins
+// the one it is like now, though its number is the same.
+func TestAFaceReadAgainChangesItsGroup(t *testing.T) {
+	t.Parallel()
+	v := newFaceView(t)
+	v.r.facesOf(t, 2, v.ring[0][0]) // like the other group's now
+	must(t, v.r.core.FaceGroups.Refresh(tctx))
+	got := v.overview(t)
+	if !slices.ContainsFunc(got.Groups, func(g api.FaceGroupRow) bool { return g.Faces == 4 }) {
+		t.Errorf("no group took the face read again: %+v", got.Groups)
+	}
+}
+
+// A person deleted, or merged into another, leaves the list at once, and
+// their faces come back in the background; an undo brings them back.
+func TestAPersonDeletedOrMergedLeavesTheView(t *testing.T) {
+	t.Parallel()
+	v := newFaceView(t)
+	tags, undo := NewTagService(v.r.core), newUndo(v.r.core)
+	bea, err := v.svc.Name(refsOf(v.ring[0]), 0, "Bea")
+	must(t, err)
+	named := func() map[string]int {
+		out := map[string]int{}
+		for _, p := range v.overview(t).People {
+			out[p.Name] = p.Faces
+		}
+		return out
+	}
+	must(t, tags.Delete(bea))
+	if got := named(); len(got) != 1 || got["anna"] == 0 {
+		t.Errorf("right after the delete: %v", got)
+	}
+	eventually(t, "the faces of a deleted person among the groups again", func() bool { return len(v.overview(t).Groups) == 2 })
+	mustTurn(t, undo.Undo, api.StepUndone)
+	eventually(t, "the person back after the undo", func() bool { return named()["Bea"] == 3 })
+	must(t, tags.Merge(bea, int64(v.anna)))
+	if _, ok := named()["Bea"]; ok {
+		t.Errorf("right after the merge: %v", named())
+	}
+	eventually(t, "the merged person's faces under the one that stays", func() bool { return named()["anna"] == 6 })
+}
+
 func TestNotTheSamePersonTakesAFaceOutOfItsGroup(t *testing.T) {
 	t.Parallel()
 	v := newFaceView(t)

@@ -17,6 +17,7 @@ func TestInViewAreasAreWhatTheQuerysTagsAreReadFrom(t *testing.T) {
 		{"a site", c.Query{Site: "pixiv"}, base | c.AreaSites},
 		{"a batch", c.Query{Batch: 4}, base | c.AreaBatches},
 		{"a site and a batch", c.Query{Site: "pixiv", Batch: 4}, base | c.AreaSites | c.AreaBatches},
+		{"a folder with its sequences folded", c.Query{Dirs: []c.DirID{1}, FoldSequences: true}, base | c.AreaSequences},
 	}
 	for _, tc := range cases {
 		if got := c.InViewAreas(tc.q); got != tc.want {

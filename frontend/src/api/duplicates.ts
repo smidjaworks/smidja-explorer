@@ -16,9 +16,9 @@ const keepReasons: readonly KeepReason[] = ["largest", "tags_or_note", "oldest"]
 const keepReasonOf = (code: string): KeepReason => keepReasons.find((r) => r === code) ?? "oldest";
 
 /** One file of a group: its row, its folder inside its library folder, its note, its site and the files it is a pair of. */
-export interface DuplicateCopy extends Omit<DuplicateCopyDTO, "pairs"> {
+export interface DuplicateCopy extends Omit<DuplicateCopyDTO, "pairs" | "allPairs"> {
   row: FileRow;
-  /** The other files of the group it is a pair of; only these go when it is the copy kept. */
+  /** The files of the group it is a pair of; only these go when it is the copy kept. With every other one, all of the group's. */
   pairs: readonly number[];
 }
 /** Files offered as copies of one picture: the same file (exact), or the same picture (near). */
@@ -43,9 +43,10 @@ export interface DuplicateRemoval {
 function duplicateGroup(g: DuplicateGroupDTO): DuplicateGroup {
   const rows = new Map((g.files ?? []).map((r) => [r.id, r]));
   const copies: DuplicateCopy[] = [];
-  for (const c of g.copies ?? []) {
+  const all = (g.files ?? []).map((r) => r.id); // one list for them all: a group may have thousands of copies
+  for (const { allPairs, pairs, ...c } of g.copies ?? []) {
     const row = rows.get(c.id);
-    if (row) copies.push({ ...c, row, pairs: c.pairs ?? [] });
+    if (row) copies.push({ ...c, row, pairs: allPairs ? all : (pairs ?? []) });
   }
   return { exact: g.exact, keep: g.keep, keepReason: keepReasonOf(g.keepReason), copies };
 }

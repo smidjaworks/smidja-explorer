@@ -95,6 +95,11 @@ func TestSearchRanksAndMarks(t *testing.T) {
 	if len(cs) == 0 || cs[0].ID != "guide.deleting" {
 		t.Errorf("kos in Czech: %v, want Mazání a koš first", cs)
 	}
+	for _, typed := range []string{"tag tags", "undo undo", "view viewer"} {
+		if hits, _ := built.Search("en", typed); len(hits) == 0 {
+			t.Errorf("%s: nothing, want the articles that hold both words", typed)
+		}
+	}
 	if none, _ := built.Search("en", "gallery-dl"); len(none) != 0 {
 		t.Errorf("gallery-dl: %v, want nothing", none)
 	}

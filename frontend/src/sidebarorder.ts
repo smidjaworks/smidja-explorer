@@ -9,7 +9,6 @@ import * as api from "./api";
 import * as rows from "./itemorder";
 import { arranged, canMove, hiddenOf, movedAmongShown, movedBy, shownAgain } from "./arranged";
 import type * as folds from "./folds";
-import * as problem from "./problem";
 import * as boot from "./boot";
 
 /** The sections in the default order. */
@@ -47,13 +46,10 @@ export const shown = (): Section[] => order().filter((k) => !hidden().includes(k
 
 /** Puts the order and the hidden sections into the settings shown at once, then keeps each that changed. */
 async function keep(next: { order?: readonly Section[]; hidden?: readonly Section[] }): Promise<void> {
-  const held = boot.info.value;
-  if (!held) return;
   const patch: Partial<api.Settings> = {};
   if (next.order) patch.sidebarOrder = [...next.order];
   if (next.hidden) patch.sidebarHidden = [...next.hidden];
-  boot.info.value = { ...held, settings: { ...held.settings, ...patch } };
-  await problem.attempt(async () => {
+  await boot.keep(patch, async () => {
     if (next.order) await api.saveSidebarOrder(next.order);
     if (next.hidden) await api.saveSidebarHidden(next.hidden);
   });
@@ -86,8 +82,5 @@ export const show = (key: Section): Promise<void> => keep(shownAgain(order(), hi
 export async function reset(): Promise<void> {
   await keep({ order: [], hidden: [] });
   await rows.resetSidebar();
-  const held = boot.info.value;
-  if (!held || (held.settings.folded ?? []).length === 0) return;
-  boot.info.value = { ...held, settings: { ...held.settings, folded: [] } };
-  await problem.attempt(() => api.saveFolded([]));
+  if ((boot.info.value?.settings.folded ?? []).length > 0) await boot.keep({ folded: [] }, () => api.saveFolded([]));
 }

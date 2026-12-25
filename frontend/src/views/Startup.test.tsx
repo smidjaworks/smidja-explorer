@@ -26,6 +26,7 @@ async function opened() {
   up.problem.value = null;
   up.asking.value = null;
   up.stillAway.value = false;
+  up.choosing.value = false;
   const { Startup } = await import("./Startup");
   render(<Startup />);
   await screen.findByText("E:\\RefLibrary");
@@ -71,6 +72,28 @@ describe("the start-up window", () => {
     await screen.findByText("Start a new library in this folder?");
     fireEvent.click(screen.getByRole("button", { name: "Start a new library" }));
     await vi.waitFor(() => expect(calls.startNew).toHaveBeenCalledWith("D:\\NewData"));
+  });
+
+  it("says in the question why the new library could not be made, and lets it go with Back", async () => {
+    calls.choose.mockResolvedValueOnce({ path: "D:\\NewData", hasLibrary: false });
+    calls.startNew.mockRejectedValueOnce(
+      Object.assign(new Error("refused"), {
+        cause: {
+          code: "file_system",
+          reason: "new_library_failed",
+          message: "Could not make a new library in the folder",
+          values: { detail: "access is denied" },
+        },
+      }),
+    );
+    await opened();
+    fireEvent.click(screen.getByRole("button", { name: "Choose another data folder" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Start a new library" }));
+    await screen.findByText("A new library could not be made in this folder: access is denied");
+    expect(screen.getByText("Start a new library in this folder?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await screen.findByText("The data folder cannot be reached");
+    expect(screen.queryByText(/could not be made/)).toBeNull();
   });
 
   it("moves the data folder once, and shows how far it is", async () => {
@@ -128,6 +151,18 @@ describe("the start-up window", () => {
     expect(screen.getByText("C:\\Data\\logs")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Quit" }));
     await vi.waitFor(() => expect(calls.quit).toHaveBeenCalled());
+  });
+
+  it("says when an update stopped before it changed the file", async () => {
+    calls.problem.mockResolvedValueOnce({ kind: "updating", path: "C:\\Data", to: "", version: "" });
+    calls.updateProgress.mockResolvedValue(
+      updateProgressOf({ failed: true, detail: "disk full", reason: "unchanged" }),
+    );
+    const up = await import("../startup");
+    up.updating.value = null;
+    const { Startup } = await import("./Startup");
+    render(<Startup />);
+    await screen.findByText(/before it changed anything, so the file is as it was/, undefined, { timeout: 2000 });
   });
 
   it("says by its code when the copy saved before a failed update could not be put back", async () => {

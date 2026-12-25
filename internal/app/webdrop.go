@@ -3,9 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
-	"io"
-	"net/http"
 	"path/filepath"
 	"strings"
 	"time"
@@ -13,6 +10,9 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/datafiles"
+
+	// fetch is the name of a func of this package's tests.
+	netfetch "reflib/internal/models/fetch"
 	"reflib/internal/transfer"
 
 	c "reflib/internal/contracts"
@@ -105,25 +105,25 @@ func (k *Core) webBytes(ctx context.Context, p WebPicture) ([]byte, string, erro
 		return nil, "", refuseWeb(api.ReasonWebTooLarge, nil)
 	}
 	addresses := append([]string{p.URL}, htmlAddresses(p.HTML)...)
-	var fetch []string
+	var toFetch []string
 	for _, a := range addresses {
 		if b := fromDataAddress(a); pictureType(b) != "" {
 			return b, "", nil
 		}
 		if nameOfAddress(a) != "" || strings.HasPrefix(a, "http") {
-			fetch = append(fetch, a)
+			toFetch = append(toFetch, a)
 		}
 	}
-	if len(fetch) == 0 {
+	if len(toFetch) == 0 {
 		return nil, "", refuseWeb(api.ReasonWebNoPicture, nil)
 	}
-	return k.fetchFirst(ctx, fetch)
+	return k.fetchFirst(ctx, toFetch)
 }
 
 // fetchFirst fetches the addresses in turn, while the setting allows it,
 // up to the first that gives a picture.
 func (k *Core) fetchFirst(ctx context.Context, addresses []string) ([]byte, string, error) {
-	on, err := readSettingOr(ctx, k.Lib, keyFetchDropped, true)
+	on, err := fetchDropped.read(ctx, k.Lib)
 	if err != nil || !on || k.WebClient == nil {
 		return nil, "", refuseWeb(api.ReasonWebFetchOff, nil)
 	}
@@ -166,39 +166,16 @@ const (
 // answered ("" when none did), and what the sent list says it got (the
 // picture's type, or a failure's code).
 func (k *Core) download(ctx context.Context, address string) (b []byte, answered, got string, err error) {
-	ctx, cancel := context.WithTimeout(ctx, webFetchWait)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
-	if err != nil {
-		return nil, "", webGotFailed, err
-	}
-	req.Header.Set("Accept", "image/*")
-	resp, err := k.WebClient.Do(req)
-	if err != nil {
-		return nil, "", webGotFailed, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	answered = resp.Request.URL.String()
-	if resp.StatusCode != http.StatusOK {
-		return nil, answered, webGotFailed, fmt.Errorf("status %d", resp.StatusCode)
-	}
-	b, got, err = readPicture(resp.Body)
-	return b, answered, got, err
-}
-
-// readPicture reads a picture of at most MaxWebPicture bytes from an
-// answer's body: its bytes and its type, or a failure's code.
-func readPicture(body io.Reader) ([]byte, string, error) {
-	b, err := io.ReadAll(io.LimitReader(body, MaxWebPicture+1))
+	read, err := netfetch.ReadSmall(ctx, k.WebClient, netfetch.Small{Address: address, Limit: MaxWebPicture, Within: webFetchWait, Accept: "image/*"})
 	switch {
+	case errors.Is(err, netfetch.ErrTooLong):
+		return nil, read.Answered, webGotTooLarge, refuseWeb(api.ReasonWebTooLarge, nil)
 	case err != nil:
-		return nil, webGotFailed, err
-	case len(b) > MaxWebPicture:
-		return nil, webGotTooLarge, refuseWeb(api.ReasonWebTooLarge, nil)
-	case pictureType(b) == "":
-		return nil, webGotNotPicture, refuseWeb(api.ReasonWebNoPicture, nil)
+		return nil, read.Answered, webGotFailed, err
+	case pictureType(read.Body) == "":
+		return nil, read.Answered, webGotNotPicture, refuseWeb(api.ReasonWebNoPicture, nil)
 	}
-	return b, strings.TrimPrefix(pictureType(b), "."), nil
+	return read.Body, read.Answered, strings.TrimPrefix(pictureType(read.Body), "."), nil
 }
 
 // actorOf is the actor ctx names, empty when it names none.

@@ -76,7 +76,7 @@ var writeAreas = map[string]c.Area{
 	"DropSteps": 0, "Ensure": 0, "EnsureDir": 0, "EnsureDirs": 0, "Fail": 0,
 	"MarkAllMergeDue": 0, "MarkClassifierDue": 0, "MarkMergeDue": 0, "MarkMergeDueFor": 0,
 	"MoveCollection": 0, "MovePin": 0, "MoveView": 0, "NewStep": 0, "PromotePending": 0, "PutAlias": 0,
-	"PutConditionScores": 0, "PutEvidence": 0, "PutModel": 0, "PutNameKinds": 0,
+	"PutConditionScores": 0, "PutEvidence": 0, "PutEvidenceIfSame": 0, "VectorsDropped": 0, "PutModel": 0, "PutNameKinds": 0,
 	"Postpone": 0, "PutSetting": 0, "PutSource": 0, "PutTag": 0, "RecordSent": 0, "RecordSents": 0, "PruneSent": 0, "Release": 0, "RemoveFromCollection": 0,
 	"RemovePin": 0, "RenameCollection": 0, "ReorderCollection": 0, "ReplaceCensus": 0,
 	"RequeueAfterCrash": 0, "ResetRunning": 0, "ResetSearch": 0, "Retry": 0,
@@ -103,8 +103,8 @@ var reads = []string{
 	"Aliases", "Assignments", "AutoOpen", "AutoRules", "AutoRuns", "Batch", "BatchBriefs", "BatchItems", "BatchList", "BatchOf", "BatchPage", "BatchPictures",
 	"Batches", "CensusCounts", "Characters", "ChildDirs", "ClassifierDue", "ClassifierRules",
 	"CollectionFiles", "Collections", "CollectionsOf", "ConditionScores", "CountAnswered", "CountJobs",
-	"CountMarkers", "CountMediaIn", "CountMergeDue", "CountModelJobs", "CountTagUsesIn", "CountTags", "CountTagsIn", "CountUnhashed",
-	"DescribeDue", "Dir", "DirByPath", "DuplicateAnswers", "DuplicateHashes", "EvidenceAfter", "EvidenceFor", "EvidenceOf",
+	"CountMarkers", "CountMediaIn", "CountMergeDue", "CountModelJobs", "CountFoundByFace", "CountTagUsesIn", "CountTags", "CountTagsIn", "CountUnhashed",
+	"DescribeDue", "Unsettled", "StaleVectors", "Dir", "DirByPath", "DuplicateAnswers", "DuplicateHashes", "EvidenceAfter", "EvidenceFor", "EvidenceOf",
 	"ExcludedDirs", "ExistingFiles", "ExportFiles", "ExtSpace", "ExportIDs", "FailedJobs", "FailedOf", "JobsFor", "FileCounts",
 	"AnsweredBy", "FileNames", "ScanState", "Files", "FilesAnswered", "FilesAt", "FilesByContent", "FilesMatching",
 	"FilesWithEvidence", "CountFilesWithEvidenceIn", "HasChildren", "ImportResult", "ImportTaggings", "HashCounts", "IdentityChoices", "IgnoredNames", "IsMergeDue",
@@ -509,7 +509,7 @@ var vocabularyWrites = []markedWrite{
 		id := s.file(t, l)
 		testkit.Must(t, l.SetState(ctx, 0, one(id), tag, c.TagRejected))
 		s.start()
-		_, err := l.DeleteEmptyTags(ctx, 0)
+		_, err := l.DeleteEmptyTags(ctx, 0, nil)
 		return err
 	}},
 }

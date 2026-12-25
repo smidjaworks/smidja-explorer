@@ -182,13 +182,14 @@ func (l *Library) ClassifierRules(_ context.Context, model string) ([]c.Classifi
 
 // ---- the census ----
 
-func (l *Library) ReplaceCensus(_ context.Context, files map[string]int) error {
+func (l *Library) ReplaceCensus(_ context.Context, files map[string]int, due []c.FileID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.census = maps.Clone(files)
 	if l.census == nil {
 		l.census = map[string]int{}
 	}
+	l.markDue(false, due...)
 	return nil
 }
 

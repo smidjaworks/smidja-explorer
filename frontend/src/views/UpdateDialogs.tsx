@@ -7,10 +7,10 @@
 
 import type { JSX } from "preact";
 import type { UpdateRelease, UpdateStatus } from "../api";
-import { formatDate, formatSize, t, textFor } from "../i18n";
+import { errorText, formatDate, formatSize, t, textFor } from "../i18n";
 import { parseNotes } from "../releasenotes";
 import { MarkdownText } from "./MarkdownText";
-import { Banner, Button, Dialog, Facts, Heading } from "../ui";
+import { Banner, Button, Dialog, Facts, Heading, InlineError } from "../ui";
 import * as up from "../updates";
 
 /** The width of the found dialog (board 120, 2). */
@@ -86,11 +86,13 @@ function FoundDialog({ st, found }: FoundDialogProps): JSX.Element {
 /** Ready: the second agreement, greyed while work runs that the update waits for. */
 function ReadyDialog({ st, found }: FoundDialogProps): JSX.Element {
   const hold = up.holding.value;
+  const refused = up.refused.value;
   return (
     <Dialog
       title={t("updates.ready.title", { version: found.version })}
       confirm={t("updates.restart")}
       confirmDisabled={hold !== null}
+      confirmBusy={up.restarting.value}
       cancel={t("updates.notNow")}
       onConfirm={() => void up.restart()}
       onCancel={up.close}
@@ -102,6 +104,7 @@ function ReadyDialog({ st, found }: FoundDialogProps): JSX.Element {
             {t("updates.hold.body")}
           </Banner>
         ) : null}
+        <InlineError>{refused ? errorText(refused) : null}</InlineError>
         <span class="updates__choices">
           <Button size="sm" variant="plain" pressed={st.atQuit} onClick={() => void up.atQuit(!st.atQuit)}>
             {t("updates.atQuit")}

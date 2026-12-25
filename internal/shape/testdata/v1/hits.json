@@ -42,6 +42,9 @@
     ],
     "unknownSequences": [
       "knight"
+    ],
+    "noMinus": [
+      "-site:pixiv"
     ]
   }
 }

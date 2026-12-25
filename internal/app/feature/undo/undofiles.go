@@ -24,13 +24,13 @@ import (
 // transfer engine with its progress.
 
 // fileTurn undoes (back) or does again one kind of file step.
-type fileTurn func(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error)
+type fileTurn func(k *Undoing, ctx context.Context, st c.Step, paths []c.PathChange, back bool) (api.UndoResult, error)
 
 // fileTurns are the undo's own file steps by action.
 var fileTurns = map[string]fileTurn{
 	"file.rename":    turnRenames,
 	"file.newFolder": turnNewFolders,
-	"file.delete":    (*Undoing).TurnDeletes,
+	"file.delete":    turnDeletes,
 	"file.move":      turnMove,
 	"file.copy":      turnCopy,
 	"file.copyup":    turnCopy,
@@ -90,16 +90,23 @@ func (k *Undoing) turnFiles(ctx context.Context, st c.Step, back bool) (api.Undo
 		return k.turnRowsToo(ctx, st, back, r)
 	}
 	if r.Reason == "" {
-		st.State = c.StepDone
-		if back {
-			st.State = c.StepUndone
-		}
-		if err := k.Lib.SetStepState(ctx, st.ID, st.State); err != nil {
-			return r, apierr.Store(err, apierr.StepUnknown())
+		st.State = turnedState(back)
+		if r.Transfer == 0 { // transferBack set it before the transfer, which may have ended
+			if err := k.Lib.SetStepState(ctx, st.ID, st.State); err != nil {
+				return r, apierr.Store(err, apierr.StepUnknown())
+			}
 		}
 	}
 	r.Step, r.State = k.StepOut(ctx, st), string(st.State)
 	return r, nil
+}
+
+// turnedState is the state of a step undone (back) or done again.
+func turnedState(back bool) c.StepState {
+	if back {
+		return c.StepUndone
+	}
+	return c.StepDone
 }
 
 // turnStep undoes or does again a file step by its action: by the turns
@@ -112,7 +119,7 @@ func (k *Undoing) turnStep(ctx context.Context, st c.Step, paths []c.PathChange,
 	if !ok {
 		return api.UndoResult{}, apierr.StepUnknown()
 	}
-	return turn(k, ctx, paths, back)
+	return turn(k, ctx, st, paths, back)
 }
 
 // ends is where a path is now and where it goes.
@@ -155,7 +162,7 @@ func (k *Undoing) asLeft(ctx context.Context, p c.PathChange, path string, sameT
 }
 
 // turnRenames gives renamed files and folders their other name.
-func turnRenames(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
+func turnRenames(k *Undoing, ctx context.Context, _ c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	var r api.UndoResult
 	for _, p := range paths {
 		from, to := ends(p, back)
@@ -175,7 +182,7 @@ func turnRenames(k *Undoing, ctx context.Context, paths []c.PathChange, back boo
 
 // turnNewFolders removes new folders while they are empty, or makes them
 // again.
-func turnNewFolders(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
+func turnNewFolders(k *Undoing, ctx context.Context, _ c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	var r api.UndoResult
 	for _, p := range paths {
 		why := k.newFolder(ctx, p.After, back)
@@ -243,6 +250,11 @@ func (k *Undoing) relist(ctx context.Context, dir string) {
 	}
 }
 
+// turnDeletes is TurnDeletes of a step's files.
+func turnDeletes(k *Undoing, ctx context.Context, _ c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
+	return k.TurnDeletes(ctx, paths, back)
+}
+
 // TurnDeletes takes files back out of the recycle bin, or sends them there
 // again while deleting is allowed.
 func (k *Undoing) TurnDeletes(ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
@@ -251,8 +263,9 @@ func (k *Undoing) TurnDeletes(ctx context.Context, paths []c.PathChange, back bo
 	}
 	var r api.UndoResult
 	dirs := map[string]string{}
-	for _, p := range paths {
-		if why := restoreError(k.Files.Restore(ctx, p.Before, p.At)); why != "" {
+	errs := k.Files.RestoreAll(ctx, conv.Map(paths, func(p c.PathChange) c.Binned { return c.Binned{Path: p.Before, After: p.At} }))
+	for i, p := range paths {
+		if why := restoreError(errs[i]); why != "" {
 			base.Leave(&r, p.Before, why)
 			continue
 		}
@@ -307,21 +320,21 @@ func (k *Undoing) deleteAgain(ctx context.Context, paths []c.PathChange) (api.Un
 
 // turnMove moves files and folders back where they were, or there again,
 // through the transfer engine.
-func turnMove(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
-	return k.transferBack(ctx, transfer.Move, paths, back, true)
+func turnMove(k *Undoing, ctx context.Context, st c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
+	return k.transferBack(ctx, st, transfer.Move, paths, back)
 }
 
 // turnCopy sends the copies to the recycle bin, which needs deleting to be
 // allowed (ADR 0033), or copies again.
-func turnCopy(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
+func turnCopy(k *Undoing, ctx context.Context, st c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	if !back {
-		return k.transferBack(ctx, transfer.Copy, paths, false, false)
+		return k.transferBack(ctx, st, transfer.Copy, paths, false)
 	}
 	if !k.DeleteAllowed(ctx) {
 		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
 	}
 	var r api.UndoResult
-	var doomed []base.Doomed
+	var doomed []string
 	for _, p := range paths {
 		if p.Kind == c.PathDir {
 			continue
@@ -330,9 +343,9 @@ func turnCopy(k *Undoing, ctx context.Context, paths []c.PathChange, back bool) 
 			base.Leave(&r, p.After, why)
 			continue
 		}
-		doomed = append(doomed, k.DoomedAt(ctx, p.After))
+		doomed = append(doomed, p.After)
 	}
-	moved, err := k.RecycleJust(ctx, doomed) // the step names each file the copy wrote, its travellers too
+	moved, err := k.RecycleJust(ctx, k.DoomedAll(ctx, doomed)) // the step names each file the copy wrote, its travellers too
 	r.Done = len(moved)
 	if err != nil {
 		return r, base.TrashError(err)
@@ -354,10 +367,13 @@ func (k *Undoing) removeMade(ctx context.Context, paths []c.PathChange) {
 	}
 }
 
-// transferBack starts the transfer that turns a move or a copy: the files
-// and folders that may go, each to its own path. The folders the step made
-// are made first going forward; going back they are left, empty.
-func (k *Undoing) transferBack(ctx context.Context, op transfer.Op, paths []c.PathChange, back, sameTime bool) (api.UndoResult, error) {
+// transferBack starts the transfer that turns a step's move or copy: the
+// files and folders that may go, each to its own path; a move only those
+// with the changed time the step recorded. The folders the step made are
+// made first going forward; going back they are left, empty. The step is
+// turned as the transfer starts, and put back when it ends with nothing done
+// (the browse's Ended): but for one of rows too, whose rows set its state.
+func (k *Undoing) transferBack(ctx context.Context, st c.Step, op transfer.Op, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	if k.Transfers == nil {
 		return api.UndoResult{}, apierr.NotBuilt()
 	}
@@ -365,26 +381,86 @@ func (k *Undoing) transferBack(ctx context.Context, op transfer.Op, paths []c.Pa
 	actor, _ := c.ActorOf(ctx)
 	actor.Job = api.JobTransfer
 	req := transfer.Request{Op: op, Undoing: true, Actor: actor}
+	going := make([]c.PathChange, 0, len(paths))
 	for _, p := range paths {
 		from, to := ends(p, back)
 		if p.Before == "" {
-			if !back {
+			if !back && op == transfer.Copy {
 				base.LogError("undo: making "+to, makeDirs(ctx, k.Files, to))
 			}
 			continue
 		}
-		if why := k.movable(ctx, p, from, to, sameTime); why != "" {
+		if why := k.movable(ctx, p, from, to, op == transfer.Move); why != "" {
 			base.Leave(&r, from, why)
 			continue
 		}
-		base.LogError("undo: making "+filepath.Dir(to), makeDirs(ctx, k.Files, filepath.Dir(to)))
+		going = append(going, p)
 		req.Sources, req.To = append(req.Sources, from), append(req.To, to)
+	}
+	if op == transfer.Move {
+		k.carryDirs(ctx, paths, going, back)
+	}
+	for _, to := range req.To {
+		base.LogError("undo: making "+filepath.Dir(to), makeDirs(ctx, k.Files, filepath.Dir(to)))
 	}
 	if len(req.Sources) == 0 {
 		return r, nil
+	}
+	if !rowsToo[st.Action] {
+		req.Step, req.Back = st.ID, back
+		if err := k.Lib.SetStepState(ctx, st.ID, turnedState(back)); err != nil {
+			return r, apierr.Store(err, apierr.StepUnknown())
+		}
 	}
 	req.Dest = filepath.Dir(req.To[0])
 	r.Transfer = k.Transfers.Start(req)
 	r.Done = len(req.Sources)
 	return r, nil
+}
+
+// carryDirs makes the folders the files of a move go to and has each take
+// what the one it stands for has (CarryAt): a move file by file made or
+// merged those of its step, and its files lie in them as they lay where they
+// were. Going forward the step's empty folders are made too.
+func (k *Undoing) carryDirs(ctx context.Context, paths, going []c.PathChange, back bool) {
+	pairs := dirPairs{step: map[string]bool{}, told: map[string]bool{}}
+	for _, p := range paths {
+		if p.Before == "" {
+			pairs.step[c.PathKey(p.After)] = true
+		}
+	}
+	for _, p := range going {
+		pairs.above(p, func(before, after string) {
+			from, to := ends(c.PathChange{Before: before, After: after}, back)
+			there := k.Exists(ctx, to)
+			base.LogError("undo: making "+to, makeDirs(ctx, k.Files, to))
+			if k.CarryAt != nil {
+				k.CarryAt(ctx, from, to, !there)
+			}
+		})
+	}
+	for _, p := range paths {
+		if p.Before == "" && !back {
+			base.LogError("undo: making "+p.After, makeDirs(ctx, k.Files, p.After))
+		}
+	}
+}
+
+// dirPairs finds which folder of a move stands for which: step are those
+// the step made or merged with, by their keys, and told the pairs given.
+type dirPairs struct {
+	step, told map[string]bool
+}
+
+// above gives each folder of the step that p's file lies in, with the one it
+// stands for, the topmost first and each pair once.
+func (d dirPairs) above(p c.PathChange, tell func(before, after string)) {
+	before, after := filepath.Dir(p.Before), filepath.Dir(p.After)
+	pair := c.PathKey(before) + "|" + c.PathKey(after)
+	if !d.step[c.PathKey(after)] || d.told[pair] {
+		return
+	}
+	d.told[pair] = true
+	d.above(c.PathChange{Before: before, After: after}, tell)
+	tell(before, after)
 }

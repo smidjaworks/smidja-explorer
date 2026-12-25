@@ -188,9 +188,9 @@ function FileButtons({ files, rows, onFindSimilar, onMakeSequence, onCompare }: 
   );
 }
 
-/** Copy to…, Move to… and Move to the recycle bin of what the browse grid has picked (board 169), the bin greyed with its reason while deleting is off. */
+/** Copy to…, Move to… and Move to the recycle bin of what the browse grid has picked (board 169), the bin greyed with its reason while deleting is off. In a collection it is the bin too: taking files out of it is the menu's and Delete's. */
 function MoveButtons(): JSX.Element {
-  const binOn = enabled("browser", "delete");
+  const binOn = enabled("browser", "recycle");
   return (
     <>
       <Button size="sm" onClick={() => void transferTo("copy", act.selectedItems())}>
@@ -203,8 +203,8 @@ function MoveButtons(): JSX.Element {
         size="sm"
         variant={binOn ? "danger" : "quiet"}
         icon="trash"
-        {...(binOn ? {} : { reason: t("dupes.copy.binOff") })}
-        onClick={() => run("browser", "delete")}
+        {...(binOn ? {} : { disabled: true, reason: t("dupes.copy.binOff") })}
+        onClick={() => run("browser", "recycle")}
       >
         {t("action.recycle")}
       </Button>
