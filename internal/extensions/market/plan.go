@@ -153,6 +153,7 @@ func (r Revoked) Of(name string, v Version) (reason string, key, ok bool) {
 // switch off: its version revoked, or the key that signed it.
 type Revocation struct {
 	ID      string
+	Name    string // the item whose version is revoked; "" when its key is
 	Version string // the version revoked; "" when its key is
 	Key     string // the key revoked; "" when the version is
 	Reason  string // the source's words, shown as they are
@@ -181,7 +182,7 @@ func Revocations(installed []Installed, idx Index, keysEverywhere bool) []Revoca
 func revocationOf(e Installed, revoked Revoked, keys bool) (Revocation, bool) {
 	for _, v := range revoked.Versions {
 		if v.Name == e.Name && v.Version == e.Version {
-			return Revocation{ID: e.ID, Version: v.Version, Reason: v.Reason, At: v.At}, true
+			return Revocation{ID: e.ID, Name: v.Name, Version: v.Version, Reason: v.Reason, At: v.At}, true
 		}
 	}
 	for _, k := range revoked.Keys {

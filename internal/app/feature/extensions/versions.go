@@ -277,6 +277,7 @@ func (x *Extensions) updatedVersion(ctx context.Context, id string, r read, dir,
 		return c.ExtensionVersion{}, err
 	}
 	next := x.versionOf(r, dir)
+	next.Signer = cur.Signer
 	next.Granted = grantJSON(extensions.NewGrant(r.checked.Manifest.Permissions, grantAfter(cur, ticked)))
 	if cur.Signer == "" || (vouched != "" && key == vouched) {
 		next.Signer = key
@@ -301,8 +302,9 @@ func grantAfter(e c.Extension, ticked []string) []string {
 // granted stays as it is (a permission the older one asks and lacks stays
 // not granted until the owner grants it). A version whose files are not
 // those agreed to while it was in use goes back off, until the owner agrees
-// again (Agree), as when those of the version in use change. A version a
-// source revoked is refused. One install at a time (installing).
+// again (Agree), as when those of the version in use change. The key held is
+// the version's own from then on. A version a source revoked, by its number
+// or its key, is refused. One install at a time (installing).
 func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	x.installing.Lock()
 	defer x.installing.Unlock()
@@ -314,7 +316,7 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	next, agreed := asAgreed(x.versionOf(r, prev), e.Previous)
+	next, agreed := asAgreed(x.keptVersion(e, r, prev), e.Previous)
 	if err := x.notRevoked(ctx, asVersion(e, next)); err != nil {
 		return err
 	}
@@ -365,13 +367,23 @@ func (x *Extensions) Previous(ctx context.Context, e c.Extension) (c.Extension, 
 	if err != nil {
 		return c.Extension{}, false
 	}
-	return asVersion(e, x.versionOf(r, prev)), true
+	return asVersion(e, x.keptVersion(e, r, prev)), true
 }
 
-// asVersion is e with v's version and manifest, its key and source as they
-// are.
+// keptVersion is the version of e kept for Go back, read from dir, with the
+// key that signed it: that of the version in use when none is remembered.
+func (x *Extensions) keptVersion(e c.Extension, r read, dir string) c.ExtensionVersion {
+	v := x.versionOf(r, dir)
+	v.Signer = e.Previous.Signer
+	if e.Previous.Path == "" {
+		v.Signer = e.Signer
+	}
+	return v
+}
+
+// asVersion is e with v's version, manifest and key, its source as it is.
 func asVersion(e c.Extension, v c.ExtensionVersion) c.Extension {
-	e.Version, e.Manifest = v.Version, v.Manifest
+	e.Version, e.Manifest, e.Signer = v.Version, v.Manifest, v.Signer
 	return e
 }
 

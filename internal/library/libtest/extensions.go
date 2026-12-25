@@ -41,7 +41,7 @@ func anExtension(id string) c.Extension {
 		Command: "node server.mjs --port {port}", Granted: json.RawMessage(`["file.facts","file.md5"]`),
 		Scope: json.RawMessage(`{"all":true}`), On: true, CallKey: "key-1", Signer: "ed25519:abcd",
 		Source:   "smidja-explorer-extensions",
-		Previous: c.ExtensionPrevious{Path: `C:\data\before`, ManifestSHA256: "a0", ProgramSHA256: "b0"},
+		Previous: c.ExtensionPrevious{Path: `C:\data\before`, ManifestSHA256: "a0", ProgramSHA256: "b0", Signer: "ed25519:0b0b"},
 		Added:    t0, Seen: t0.Add(time.Minute),
 	}
 }
@@ -324,14 +324,18 @@ func testAgreedAndVersionWriteOnlyTheirColumns(t *testing.T, l Store) {
 	want.On, want.Name, want.Version, want.Address, want.Manifest = false, read.Name, read.Version, read.Address, read.Manifest
 	want.ManifestSHA256, want.ProgramSHA256, want.Granted, want.Command = read.ManifestSHA256, read.ProgramSHA256, json.RawMessage(`["file.md5"]`), "node x.mjs"
 	sameExtension(t, "after the agreement", extensionOf(t, l, e.ID), want)
-	testkit.Must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v2`, Level: "reviewed"}))
-	want.Previous = c.ExtensionPrevious{Path: e.Path, ManifestSHA256: "cc33", ProgramSHA256: "dd44"} // as agreed to
+	testkit.Must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v2`, Level: "reviewed", Signer: e.Signer}))
+	want.Previous = c.ExtensionPrevious{Path: e.Path, ManifestSHA256: "cc33", ProgramSHA256: "dd44", Signer: e.Signer} // as agreed to
 	want.Path, want.Level = `C:\v2`, "reviewed"
-	sameExtension(t, "a version keeping the grant and the signer", extensionOf(t, l, e.ID), want)
+	sameExtension(t, "a version keeping the grant", extensionOf(t, l, e.ID), want)
 	testkit.Must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v3`, Granted: json.RawMessage(`[]`), Signer: "ed25519:ffff"}))
 	want.Previous.Path = `C:\v2`
 	want.Path, want.Granted, want.Signer, want.Level = `C:\v3`, json.RawMessage(`[]`), "ed25519:ffff", ""
 	sameExtension(t, "a version with a grant and a signer", extensionOf(t, l, e.ID), want)
+	testkit.Must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v2`}))
+	want.Previous.Path, want.Previous.Signer = `C:\v3`, "ed25519:ffff"
+	want.Path, want.Signer = `C:\v2`, ""
+	sameExtension(t, "an unsigned version", extensionOf(t, l, e.ID), want)
 	if err := l.SetExtensionAgreed(ctx, "nobody", c.ExtensionAgreed{ExtensionRead: read}); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown extension agreed: %v, want ErrNoRow", err)
 	}

@@ -76,13 +76,14 @@ type Extension struct {
 }
 
 // ExtensionPrevious is what is remembered of a version no longer in use: its
-// folder, and the hashes the owner had agreed to, by which Go back tells
-// files changed since. Zero for none, and for a version replaced before this
+// folder, the hashes the owner had agreed to, by which Go back tells files
+// changed since, and the key that signed it ("" unsigned). Zero for none, and for a version replaced before this
 // was remembered.
 type ExtensionPrevious struct {
 	Path           string
 	ManifestSHA256 string
 	ProgramSHA256  string
+	Signer         string
 }
 
 // ExtensionRead is what a manifest read sets on an extension's row.
@@ -102,8 +103,8 @@ type ExtensionAgreed struct {
 }
 
 // ExtensionVersion is a version swapped in: the manifest read from Path;
-// Granted nil and Signer "" keep the row's. Level is the version's own,
-// "" for none.
+// Granted nil keeps the row's. Signer is the key the row holds from now on,
+// "" for none, and Level the version's own, "" for none.
 type ExtensionVersion struct {
 	ExtensionRead
 	Path    string
@@ -176,9 +177,9 @@ type ExtensionStore interface {
 	// no such extension, ErrBadExtension for JSON that is not.
 	SetExtensionAgreed(ctx context.Context, id string, a ExtensionAgreed) error
 	// SetExtensionVersion writes a version swapped in, and only that: the
-	// manifest read, the folder and the level, the grant when not nil and
-	// the signer when not "". The version it takes the place of becomes the
-	// row's Previous, its folder and hashes as they were. ErrNoRow and ErrBadExtension as SetExtensionAgreed.
+	// manifest read, the folder, the level and the signer, and the grant
+	// when not nil. The version it takes the place of becomes the row's
+	// Previous, its folder, hashes and signer as they were. ErrNoRow and ErrBadExtension as SetExtensionAgreed.
 	SetExtensionVersion(ctx context.Context, id string, v ExtensionVersion) error
 	// Extension is the extension of the ID; ErrNoRow when there is none.
 	Extension(ctx context.Context, id string) (Extension, error)

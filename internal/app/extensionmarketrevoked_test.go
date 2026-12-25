@@ -160,6 +160,62 @@ func TestARevokedPackageIsNotAdded(t *testing.T) {
 	}
 }
 
+// A version of one publisher's extension revoked leaves another's with the
+// same ID and version, added once the first is removed.
+func TestARevocationLeavesAnotherPublishersExtension(t *testing.T) {
+	t.Parallel()
+	r, src := revokedRig(t)
+	src.RevokeVersion(markettest.Item, "0.1.0", "Bad")
+	src.SetSerial(101)
+	_, err := r.m.Refresh(tctx, "own")
+	must(t, err)
+	must(t, r.x.Remove(tctx, "versions", true))
+	path := filepath.Join(t.TempDir(), "other.smidja-extension")
+	must(t, os.WriteFile(path, markettest.OtherPackage(t, "0.1.0", markettest.KeyB), 0o644))
+	_, err = r.x.AddPackage(tctx, path)
+	must(t, err)
+	if v := r.view(t); v.Revoked != "" {
+		t.Errorf("the other's is revoked: %q", v.Revoked)
+	}
+	must(t, r.x.Remove(tctx, "versions", true))
+	if _, err := r.x.AddPackage(tctx, fileOf(t, "0.1.0", markettest.KeyA)); reason(err) != api.ReasonMarketRevoked {
+		t.Errorf("the one revoked, added again: %v", err)
+	}
+}
+
+// Go back is judged by the key of the version it brings back: refused when
+// that key is revoked, also after a restart, and let through, holding that
+// key again, when the later one is.
+func TestGoBackIsJudgedByTheVersionsOwnKey(t *testing.T) {
+	t.Parallel()
+	keyA, keyB := markettest.Fingerprint(markettest.KeyA), markettest.Fingerprint(markettest.KeyB)
+	for _, revoked := range []string{keyA, keyB} {
+		src, at := servedSource(t, "own", market.KindMarketplace)
+		src.Add(markettest.Item, "0.1.0", market.LevelSigned, keyA, markettest.Package(t, "0.1.0", markettest.KeyA))
+		r := newMarketRig(t, marketNow.Add(time.Minute), at)
+		r.installFrom(t, "own", "")
+		src.Add(markettest.Item, "0.2.0", market.LevelSigned, keyB, markettest.Package(t, "0.2.0", markettest.KeyB))
+		src.SetSerial(101)
+		r.installFrom(t, "own", "")
+		src.RevokeKey(revoked, "Stolen")
+		src.SetSerial(102)
+		_, err := r.m.Refresh(tctx, "own")
+		must(t, err)
+		r.restarted()
+		err = r.x.GoBack(tctx, "versions")
+		v := r.view(t)
+		if revoked == keyA {
+			if reason(err) != api.ReasonMarketRevoked || v.Version != "0.2.0" || v.Revoked != "" {
+				t.Errorf("Go back to the revoked key: %v, in use %s, revoked %q", err, v.Version, v.Revoked)
+			}
+			continue
+		}
+		if err != nil || v.Version != "0.1.0" || v.Signer != keyA || v.Revoked != "" {
+			t.Errorf("Go back from the revoked key: %v, in use %s of %s, revoked %q", err, v.Version, v.Signer, v.Revoked)
+		}
+	}
+}
+
 // Two sources that revoke one extension each keep their own mark: one
 // removed leaves the other's.
 func TestTwoSourcesMarksAreKeptApart(t *testing.T) {

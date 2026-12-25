@@ -28,7 +28,12 @@ import (
 
 // revokedMark is what a source revoked of an extension.
 type revokedMark struct {
-	Source  string `json:"source"`
+	Source string `json:"source"`
+	// Name is the item whose version is revoked, by its publisher's ID and
+	// its own: another publisher's extension may have the same ID. "" when
+	// the key is, and in a mark of an earlier version of the app, which
+	// holds for any.
+	Name    string `json:"name,omitempty"`
 	Version string `json:"version,omitempty"` // the version revoked; "" when its key is
 	Key     string `json:"key,omitempty"`     // the key revoked
 	Reason  string `json:"reason"`
@@ -42,8 +47,11 @@ type revokedMark struct {
 // holds says whether the mark still holds for e: its version or its key
 // the one revoked.
 func (m revokedMark) holds(e market.Installed) bool {
-	return (m.Version != "" && m.Version == e.Version) || (m.Key != "" && m.Key == e.Signer)
+	return (m.Version != "" && m.Version == e.Version && m.of(e.Name)) || (m.Key != "" && m.Key == e.Signer)
 }
+
+// of says whether the mark is of the item name, or does not say of which.
+func (m revokedMark) of(name string) bool { return m.Name == "" || m.Name == name }
 
 // view is the mark of the extension id as the UI and the registry read it.
 func (m revokedMark) view(id string) api.MarketRevoked {
@@ -81,19 +89,21 @@ func (ms revokedMarks) holding(e market.Installed) (revokedMark, bool) {
 	return ms[e.ID][i], true
 }
 
-// index is where the mark of the same source, version and key is kept of
-// the extension id; below 0 for none.
+// index is where the mark of the same source, item, version and key is kept
+// of the extension id; below 0 for none.
 func (ms revokedMarks) index(id string, mark revokedMark) int {
 	return slices.IndexFunc(ms[id], func(m revokedMark) bool {
-		return m.Source == mark.Source && m.Version == mark.Version && m.Key == mark.Key
+		return m.Source == mark.Source && m.Version == mark.Version && m.Key == mark.Key && m.of(mark.Name)
 	})
 }
 
 // keep keeps mark of the extension id, of a version not in use, unless it
 // is kept already; it says whether the marks changed.
 func (ms revokedMarks) keep(id string, mark revokedMark) bool {
-	if ms.index(id, mark) >= 0 {
-		return false
+	if i := ms.index(id, mark); i >= 0 {
+		unnamed := ms[id][i].Name != mark.Name
+		ms[id][i].Name = mark.Name
+		return unnamed
 	}
 	ms[id] = append(ms[id], mark)
 	return true
@@ -175,7 +185,7 @@ func revocationsOf(s market.Source, idx market.Index, rows []c.Extension) []mark
 
 // markOf is r, of the source s, as it is kept.
 func markOf(s market.Source, r market.Revocation) revokedMark {
-	return revokedMark{Source: s.ID, Version: r.Version, Key: r.Key, Reason: r.Reason, AtMs: base.Ms(r.At)}
+	return revokedMark{Source: s.ID, Name: r.Name, Version: r.Version, Key: r.Key, Reason: r.Reason, AtMs: base.Ms(r.At)}
 }
 
 // applyRevoked keeps a mark of each extension the index of s revokes, and
