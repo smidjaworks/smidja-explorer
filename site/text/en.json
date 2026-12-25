@@ -252,7 +252,7 @@
   },
   "footer": {
     "about": "A file explorer and reference library for artists, running on your own Windows PC.",
-    "note": "The app's code is MIT-licensed. The pictures on this site are public-domain works from The Cleveland Museum of Art's Open Access collection (CC0). The app itself sends nothing from your library; an assistant or extension you turn on gets only what you allow.",
+    "note": "The app's code is MIT-licensed. The pictures on this site are public-domain works from The Cleveland Museum of Art's Open Access collection (CC0). By default, nothing from your library leaves your PC; an assistant or extension you turn on gets only what you allow.",
     "product": "Product",
     "guide": "Guide",
     "project": "About",

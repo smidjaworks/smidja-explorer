@@ -127,7 +127,7 @@ Decided, no date.
 | Feature | What it does | Status | Without an NVIDIA card |
 | --- | --- | --- | --- |
 | [Updates](guide/en/updates.md) | Checked when you ask, or once a day if you choose | In 0.1.0 | Works |
-| [The app sends nothing from your library](guide/en/privacy.md) | Its requests to the internet are listed for you; assistants and extensions get only what you allow | In 0.1.0 | Works |
+| [By default, nothing from your library leaves your PC](guide/en/privacy.md) | Only an assistant or extension you turn on can read it, and only what you allow; the app's own requests to the internet are listed for you | In 0.1.0 | Works |
 | [The guide inside the app](guide/en/window.md) | F1 opens the article for the screen you're on | In 0.1.0 | Works |
 | A signed installer | No SmartScreen warning when you install | Planned | — |
 | Linux | Later; Windows comes first | Planned | — |
