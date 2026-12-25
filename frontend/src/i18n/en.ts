@@ -5999,7 +5999,7 @@ export const en = defineMessages({
   "error.models_move_taken": "{path} holds models already. Choose an empty folder.",
   "error.models_move_failed":
     "{file} could not be copied. The app still uses the old folder; nothing was removed from it. Choose the same folder again to go on where it stopped.",
-  "error.models_move_no_room": "Not enough room in {path} for the models. The app still uses the old folder.",
+  "error.models_move_no_room": "{path} has {free} free; the models need {need}. The app still uses the old folder.",
   "error.model_role": "This model does not take that role.",
   "error.role_no_rule": "A folder cannot have a rule for that kind of model.",
   "error.not_in_group": "That copy is in no group of duplicates now. Look again.",

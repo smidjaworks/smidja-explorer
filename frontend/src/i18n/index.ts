@@ -113,10 +113,22 @@ export function errorText(err: CodedError): string {
   return byReason ?? textFor(`error.${err.code}`, values) ?? err.message;
 }
 
-/** Go sends every value as text; a count comes back a number, so its sentence takes its plural form and digit grouping. */
+/** The values that are a size in bytes: the room a copy needs and what the drive has free. */
+const SIZES = ["need", "free"];
+
+/**
+ * Go sends every value as text; a count comes back a number, so its sentence
+ * takes its plural form and digit grouping, and a size is written as one.
+ */
 function counted(values: Values | undefined): Values | undefined {
-  const count = values?.["count"];
-  return typeof count === "string" && /^\d+$/.test(count) ? { ...values, count: Number(count) } : values;
+  if (!values) return values;
+  const out: Record<string, Values[string]> = { ...values };
+  for (const [key, value] of Object.entries(values)) {
+    if (typeof value !== "string" || !/^\d+$/.test(value)) continue;
+    if (key === "count") out[key] = Number(value);
+    if (SIZES.includes(key)) out[key] = formatSize(Number(value));
+  }
+  return out;
 }
 
 // Dates, numbers and sizes for the active language. Times are Unix milliseconds.

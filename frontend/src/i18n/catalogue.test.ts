@@ -57,6 +57,13 @@ describe("the active language", () => {
     expect(errorText(err)).toBe("This folder does not exist: C:\\x");
   });
 
+  it("writes the room needed and free as sizes", () => {
+    const values = { path: "J:", need: "6120328397", free: "3435973837" };
+    expect(errorText({ code: "file_system", reason: "models_move_no_room", message: "", values })).toBe(
+      "J: has 3.2 GB free; the models need 5.7 GB. The app still uses the old folder.",
+    );
+  });
+
   it("a reason whose values are missing falls back to the code", () => {
     expect(errorText({ code: "not_found", reason: "folder_missing", message: "as sent" })).toBe(en["error.not_found"]);
   });
