@@ -27,7 +27,7 @@ describe("the list view's Tags column", () => {
 
 describe("a folder's row", () => {
   const cells = async (modifiedMs: number): Promise<(string | null)[]> => {
-    const [folder] = (await api.openDir(1)).dirs;
+    const [folder] = (await api.openDir(1)).dirs ?? [];
     if (!folder) throw new Error("no subfolder");
     render(<DetailsRow item={{ ...folder, modifiedMs }} selected={false} editing={false} />);
     return screen.getAllByRole("gridcell").map((x) => x.textContent);
