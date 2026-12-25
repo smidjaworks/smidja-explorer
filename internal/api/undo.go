@@ -33,6 +33,7 @@ const (
 	UndoFileTaken    = "name_taken"   // something else has the name it goes back to
 	UndoFileNotInBin = "not_in_bin"   // the bin was emptied, or the file restored by hand
 	UndoFileFailed   = "failed"       // the system refused
+	UndoKeptChanged  = "kept_changed" // a duplicate whose kept copy is gone, changed or not known: it does not go again
 )
 
 // Step is one step as the history lists it. Action is a code

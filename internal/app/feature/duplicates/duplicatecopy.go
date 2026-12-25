@@ -36,11 +36,10 @@ func (k *Duplicates) UnkeepCopy(id int64) error {
 // NotADuplicate answers "not the same" for every pair the copy has in its
 // group, so it leaves the group and a later search does not bring it
 // back. Identical bytes are a duplicate by definition: refused for a group
-// of the same file.
+// of the same file and for a copy with no other pair, and a copy with both
+// stays with the ones it is the same as.
 func (k *Duplicates) NotADuplicate(id int64) error {
-	return k.answerCopy(id, "duplicates.not_duplicate", c.AnswerNotSame, func(g dupes.Group, f c.FileID) []c.FileID {
-		return linked(g, f, g.Paired)
-	})
+	return k.answerCopy(id, "duplicates.not_duplicate", c.AnswerNotSame, notSame)
 }
 
 // KeepCopies is KeepCopy on several copies of one group (board 107): one
@@ -55,9 +54,7 @@ func (k *Duplicates) KeepCopies(ids []int64) error {
 // 107): one step of undo for them all. Refused for a group of the same
 // file, and for every copy of a group: one stays with the tags.
 func (k *Duplicates) NotDuplicates(ids []int64) error {
-	return k.answerCopies(ids, stepNotDuplicates, c.AnswerNotSame, func(g dupes.Group, f c.FileID) []c.FileID {
-		return linked(g, f, g.Paired)
-	})
+	return k.answerCopies(ids, stepNotDuplicates, c.AnswerNotSame, notSame)
 }
 
 // The actions of the steps of the answers on several copies.
@@ -140,12 +137,21 @@ func (k *Duplicates) answerCopy(
 		return errExactCopy()
 	}
 	others := pairs(g, f.ID)
-	if len(others) == 0 {
+	switch {
+	case len(others) == 0 && answer == c.AnswerNotSame:
+		return errExactCopy() // its only pairs are the same file
+	case len(others) == 0:
 		return nil
 	}
 	return k.InStep(ctx, base.StepOf(action, 1, append(base.FilesArg(f.ID), "name", f.Name)...), func(step c.StepID) error {
 		return apierr.Store(k.Lib.AnswerCopy(ctx, step, f.ID, others, answer), apierr.FileUnknown())
 	})
+}
+
+// notSame are the files a copy can be answered "not the same" with: its
+// pairs in the group but those of the same bytes.
+func notSame(g dupes.Group, id c.FileID) []c.FileID {
+	return linked(g, id, func(a, b c.FileID) bool { return g.Paired(a, b) && !g.Same(a, b) })
 }
 
 // linked are the files of the group whose pair with a file keep says yes

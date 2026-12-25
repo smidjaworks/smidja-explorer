@@ -358,16 +358,15 @@ func (l *Library) dropShort(ids ...c.SequenceID) {
 			}
 		}
 		if n < 2 {
-			delete(l.sequences, id)
-			maps.DeleteFunc(l.seqSteps, func(_ c.FileID, st memSeqStep) bool { return st.Seq == id })
+			l.dropSequence(id)
 		}
 	}
 }
 
-// touch records when a sequence last changed.
+// touch records when a sequence last changed, always later than before.
 func (l *Library) touch(id c.SequenceID) {
 	row := l.sequences[id]
-	row.ChangedAt = nanos(l.Clock())
+	row.ChangedAt = max(row.ChangedAt+1, nanos(l.Clock()))
 	l.sequences[id] = row
 }
 
@@ -509,13 +508,36 @@ func (l *Library) SaveFoundSequences(_ context.Context, drop []c.SequenceID, add
 			}
 			maps.DeleteFunc(l.seqSteps, func(_ c.FileID, st memSeqStep) bool { return st.Seq == id && (suggested || st.Offered) })
 		}
-		l.dropShort(slices.Collect(maps.Keys(l.sequences))...) // a sequence left with one step frees its file first
+		l.dropAllShort() // a sequence left with one step frees its file first
 		for _, s := range add {
 			l.saveFound(s)
 		}
-		l.dropShort(slices.Collect(maps.Keys(l.sequences))...)
+		l.dropAllShort()
 		return nil
 	})
+}
+
+// dropAllShort deletes every sequence with fewer than two steps, and every
+// suggested one with fewer than two of files not deleted. mu is held.
+func (l *Library) dropAllShort() {
+	live := map[c.SequenceID]int{}
+	for id, st := range l.seqSteps {
+		if f := l.files[id]; f != nil && f.DeletedAt.IsZero() {
+			live[st.Seq]++
+		}
+	}
+	for id, row := range l.sequences {
+		if row.State == c.SequenceSuggested && live[id] < 2 {
+			l.dropSequence(id)
+		}
+	}
+	l.dropShort(slices.Collect(maps.Keys(l.sequences))...)
+}
+
+// dropSequence deletes a sequence with its steps. mu is held.
+func (l *Library) dropSequence(id c.SequenceID) {
+	delete(l.sequences, id)
+	maps.DeleteFunc(l.seqSteps, func(_ c.FileID, st memSeqStep) bool { return st.Seq == id })
 }
 
 // saveFound writes one sequence found, as sqlitelib's saveFound. mu is held.

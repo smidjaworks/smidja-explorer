@@ -58,6 +58,13 @@ func (g Group) OpenWith(id c.FileID) []c.FileID {
 	return out
 }
 
+// Same says whether two files of the group are the same bytes.
+func (g Group) Same(a, b c.FileID) bool {
+	i, okA := slices.BinarySearch(g.Files, a)
+	j, okB := slices.BinarySearch(g.Files, b)
+	return okA && okB && exact(g.hashes[i], g.hashes[j])
+}
+
 // KeptCopy says whether every link of a file is kept: the owner keeps it
 // beside the others (board 51).
 func (g Group) KeptCopy(id c.FileID) bool {
@@ -90,7 +97,7 @@ func (g Group) Has(id c.FileID) bool {
 type link int
 
 const (
-	noLink   link = iota // not alike, or answered "not the same"
+	noLink   link = iota // not alike, or answered "not the same" while the bytes differ
 	openLink             // alike, not answered
 	keptLink             // alike, answered "keep all"
 )
@@ -98,7 +105,9 @@ const (
 // link is what the files at two places of the group are to each other.
 func (g Group) link(i, j int) link { return linkOf(g.hashes[i], g.hashes[j], g.answers) }
 
-// linkOf is what two files are to each other, heeding the answers.
+// linkOf is what two files are to each other, heeding the answers: "not
+// the same" is none for the same bytes, a duplicate by definition (ADR
+// 0043), "keep all" is.
 func linkOf(a, b c.FileHash, answers Answers) link {
 	if !alike(a, b) {
 		return noLink
@@ -108,12 +117,18 @@ func linkOf(a, b c.FileHash, answers Answers) link {
 	}
 	switch answers[c.PairOf(a.ID, b.ID)] {
 	case c.AnswerNotSame:
+		if exact(a, b) {
+			return openLink // given while they only looked alike: the bytes are the same now
+		}
 		return noLink
 	case c.AnswerKeepAll:
 		return keptLink
 	}
 	return openLink
 }
+
+// Alike says whether two files are copies now, by their hashes alone.
+func Alike(a, b c.FileHash) bool { return alike(a, b) }
 
 // alike says whether two files are copies: exact ones, or near ones by
 // their perceptual hashes.
@@ -126,7 +141,8 @@ func exact(a, b c.FileHash) bool { return a.MD5 != "" && a.MD5 == b.MD5 && a.Siz
 
 // Groups finds the groups among the files. Two files are a pair when they
 // have the same size and MD5, or perceptual hashes other than 0 within
-// NearDistance bits. A pair answered "not the same" is no link, a pair
+// NearDistance bits. A pair answered "not the same" is no link unless
+// its bytes are the same, a pair
 // answered "keep all" a kept one; a group with no link left open is not
 // offered. The groups come exact ones first, then by their first file.
 // Groups finds every group from nothing; Finder keeps them between calls.

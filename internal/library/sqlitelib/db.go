@@ -53,6 +53,8 @@ type Library struct {
 	mu      sync.Mutex
 	visible map[c.FileID]int // file -> position in the last SetVisible call; never stored
 
+	seqIDs sequenceIDs // the IDs given to sequences
+
 	changes changes.Teller // tells each write's areas (ADR 0051)
 }
 

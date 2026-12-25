@@ -228,24 +228,27 @@ func (l *Library) foldAnswers(ctx context.Context, tx bun.Tx, removed, into int6
 	return l.foldStep(ctx, tx, removed, into)
 }
 
-// foldStep gives into the step the removed copy was of a sequence, with
-// its position and role, when into is a step of none, or only a suggested
-// or offered one while the copy's was confirmed. A sequence left with one
-// step goes.
+// foldStep gives into the confirmed step the removed copy was of a
+// sequence, with its position and role, unless into is a confirmed step
+// already. A suggested or offered step of the copy is the finder's and
+// stays with its row, for the finder to find again without it; one of into
+// gives way. A sequence left with one step goes.
 func (l *Library) foldStep(ctx context.Context, tx bun.Tx, removed, into int64) error {
 	var steps []struct {
 		FileID     int64 `bun:"file_id"`
 		SequenceID int64 `bun:"sequence_id"`
+		Suggested  bool  `bun:"suggested"`
 		Sure       bool  `bun:"sure"`
 	}
 	err := tx.NewSelect().Model((*sequenceStepRow)(nil)).Column("ss.file_id", "ss.sequence_id").
+		ColumnExpr("q.state = ? AS suggested", string(c.SequenceSuggested)).
 		ColumnExpr("(q.state = ? AND NOT ss.offered) AS sure", string(c.SequenceConfirmed)).
 		Join("JOIN sequences AS q ON q.id = ss.sequence_id").
 		Where("ss.file_id IN (?, ?)", removed, into).OrderExpr("ss.file_id = ?", into).Scan(ctx, &steps)
-	if err != nil || len(steps) == 0 || steps[0].FileID != removed {
+	if err != nil || len(steps) == 0 || steps[0].FileID != removed || !steps[0].Sure {
 		return err
 	}
-	moves := len(steps) == 1 || steps[0].Sure && !steps[1].Sure
+	moves := len(steps) == 1 || !steps[1].Sure
 	drop := removed
 	if moves {
 		drop = into
@@ -258,11 +261,15 @@ func (l *Library) foldStep(ctx context.Context, tx bun.Tx, removed, into int64) 
 			return err
 		}
 	}
-	if err := touchSequence(ctx, tx, steps[0].SequenceID, nanos(l.clock())); err != nil {
-		return err
-	}
 	ids := []int64{}
-	for _, s := range steps {
+	for i, s := range steps {
+		// A suggested sequence into leaves is touched too, so the undo's log
+		// says it was one (undofound.go).
+		if i == 0 || s.Suggested {
+			if err := touchSequence(ctx, tx, s.SequenceID, nanos(l.clock())); err != nil {
+				return err
+			}
+		}
 		ids = append(ids, s.SequenceID)
 	}
 	return dropShort(ctx, tx, ids)
