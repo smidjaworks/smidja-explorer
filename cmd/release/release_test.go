@@ -167,3 +167,19 @@ func TestTheSitesFilesAreSetAsWritten(t *testing.T) {
 		t.Errorf("%q, want %q", got, want)
 	}
 }
+
+func TestAReleaseIsNotPackedFromATreeTheBuildChanged(t *testing.T) {
+	root := t.TempDir()
+	if _, err := git(root, "init"); err != nil {
+		t.Fatal(err)
+	}
+	if err := packCommand(root, nil); err == nil || strings.Contains(err.Error(), "uncommitted changes") {
+		t.Fatalf("packing a clean tree without a version: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "licences.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := packCommand(root, nil); err == nil || !strings.Contains(err.Error(), "uncommitted changes") {
+		t.Errorf("packing a tree the build changed: %v", err)
+	}
+}
