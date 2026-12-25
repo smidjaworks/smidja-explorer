@@ -45,7 +45,10 @@ func (k *Core) useUndo() {
 		Rows: map[string]undo.RowsTurn{
 			stepRoleRule: func(ctx context.Context, st c.Step, _ bool) { k.roleRuleTurned(ctx, st) },
 			stepSplit:    k.splitTurned,
-			stepMerge:    k.mergeTurned, stepKindMerge: k.mergeTurned, stepMergeMany: k.mergeTurned,
+		},
+		Again: map[string]undo.RowsAgain{
+			stepSplit: k.splitAgain,
+			stepMerge: k.mergeAgain, stepKindMerge: k.mergeAgain, stepMergeMany: k.mergeAgain,
 		},
 		Tables: []undo.TablesTurn{
 			{Tables: append(slices.Clone(vocabularyTables), tableFileTags), Turned: k.tagsTurned},
@@ -61,9 +64,11 @@ func (k *Core) useUndo() {
 	}
 }
 
-// splitTurned has a split of a tag done again checked again.
+// splitTurned has a split of a tag done again checked again, and the tag it
+// made again never sent when the old one is not.
 func (k *Core) splitTurned(ctx context.Context, st c.Step, back bool) {
 	if !back {
+		logError("redo: the never-send rules of a split", k.splitAgain(ctx, st))
 		logError("redo: Check again of a split", k.splitRedone(ctx, st))
 	}
 }

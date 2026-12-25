@@ -269,13 +269,26 @@ func (k *Core) followRoles(roles *ModelRoles, d *Describe, census *Census) {
 	}
 }
 
-// claimSettled gives files whose new-file claim settled their describe
-// jobs at once (ADR 0047 §17).
-func (k *Core) claimSettled(ctx context.Context, files ...c.FileID) {
+// claiming has the asks wait while a new file's claim settles
+// (Describe.Claiming).
+func (k *Core) claiming() func() {
+	if k.Describe == nil {
+		return func() {}
+	}
+	return k.Describe.Claiming()
+}
+
+// claimSettled gives a file whose new-file claim settled its describe jobs
+// at once (ADR 0047 §17): found is the row it had until then, now the one
+// it has, another when it took back that of a missing file.
+func (k *Core) claimSettled(ctx context.Context, found, now c.FileID) {
 	if k.Describe == nil {
 		return
 	}
-	if err := k.Describe.EnsureFiles(ctx, files); err != nil {
+	if found != now {
+		k.Describe.movedInAsks(ctx, found, now)
+	}
+	if err := k.Describe.EnsureFiles(ctx, []c.FileID{now}); err != nil {
 		describeLog.Error("the jobs of files just claimed", "err", err)
 	}
 }

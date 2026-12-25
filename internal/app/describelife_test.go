@@ -23,9 +23,11 @@ import (
 
 // cutLib is the library of the scheduler: Files fails while down is set,
 // and before is called once, just before an answer is written.
+// StaleVectors fails while stale is set.
 type cutLib struct {
 	*memlib.Library
 	down   bool
+	stale  bool
 	before func()
 }
 
@@ -36,6 +38,13 @@ func (l *cutLib) Files(ctx context.Context, ids []c.FileID) ([]c.File, error) {
 		return nil, errStoreDown
 	}
 	return l.Library.Files(ctx, ids)
+}
+
+func (l *cutLib) StaleVectors(ctx context.Context, n int) ([]c.FileID, error) {
+	if l.stale {
+		return nil, errStoreDown
+	}
+	return l.Library.StaleVectors(ctx, n)
 }
 
 func (l *cutLib) PutEvidenceIfSame(ctx context.Context, rows []c.Evidence, read []c.FileVersion) ([]c.FileID, error) {
@@ -137,6 +146,27 @@ func TestVectorsThatCannotBeWrittenLeaveNoJobRunning(t *testing.T) {
 		t.Fatalf("the turn ended with %v", err)
 	}
 	r.allTriedLater(t, 4)
+}
+
+// The vectors of changed pictures that cannot be dropped hold the models
+// that write vectors, not the taggers.
+func TestStaleVectorsThatStayHoldOnlyTheEmbedder(t *testing.T) {
+	t.Parallel()
+	r := newModelRig(t, 2)
+	lib := r.cut()
+	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
+	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
+	lib.stale = true
+	if err := r.oneTurn(t, func() {}); !errors.Is(err, errStoreDown) {
+		t.Fatalf("the embedder's turn ended with %v", err)
+	}
+	must(t, r.oneTurn(t, func() {})) // the embedder's jobs wait to be tried again
+	for _, f := range r.files {
+		if len(r.evidenceOf(t, f, pixaiID)) != 1 || len(r.evidenceOf(t, f, siglipID)) != 0 {
+			t.Errorf("file %d: want it tagged and not embedded", f)
+		}
+	}
+	r.allTriedLater(t, 2)
 }
 
 // Two tags' checks of one picture in one batch: both answers are kept.

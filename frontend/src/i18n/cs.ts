@@ -5748,6 +5748,8 @@ export const cs = defineLanguage({
   "undo.step.tag.kind": "Změněn druh štítku „{tag}“",
   "undo.step.tag.series": "Změněna série štítku „{tag}“",
   "undo.step.tag.split": "Z „{alias}“ vytvořen samostatný štítek, oddělený od „{tag}“",
+  "undo.step.tag.split.neverSent":
+    "Vytvořen samostatný štítek „{name}“, oddělený od „{tag}“. „{name}“ se teď také nikdy neodešle.",
   "undo.step.tag.keepAlias": "„{alias}“ ponecháno jako jiný název štítku „{tag}“",
   "undo.step.tag.kindMerge": "Změněn druh štítku „{tag}“ a štítek sloučen do „{into}“",
   "undo.step.tag.kindMerge.neverSent":

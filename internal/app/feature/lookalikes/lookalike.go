@@ -2,6 +2,7 @@ package lookalikes
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"time"
 
@@ -396,7 +397,7 @@ func (l *Lookalikes) buildLists(ctx context.Context, model string, p *lookalike.
 	if err := l.vectors().PutCells(ctx, model, b.Centres); err != nil {
 		return nil, err
 	}
-	if err := l.putLists(ctx, model, b.Lists); err != nil {
+	if err := l.putLists(ctx, model, p, b.Lists); err != nil {
 		return nil, err
 	}
 	return b.Lists, setting.Write(ctx, l.base.Lib, l.space.KeyBuilt, lookalikeBuilt{Model: model, Files: p.Len()})
@@ -417,7 +418,7 @@ func (l *Lookalikes) update(ctx context.Context, model string, p *lookalike.Poin
 			st.Add(p, f)
 		}
 	}
-	return st.Lists(), l.putLists(ctx, model, st.Changed())
+	return st.Lists(), l.putLists(ctx, model, p, st.Changed())
 }
 
 // state is the stored lists of the files among the points.
@@ -435,12 +436,33 @@ func (l *Lookalikes) state(ctx context.Context, model string, centres [][]float3
 	return st, nil
 }
 
-// putLists writes lists a chunk at a time.
-func (l *Lookalikes) putLists(ctx context.Context, model string, lists []c.Neighbours) error {
+// putLists writes lists made of the points p a chunk at a time.
+func (l *Lookalikes) putLists(ctx context.Context, model string, p *lookalike.Points, lists []c.Neighbours) error {
 	for start := 0; start < len(lists); start += neighbourChunk {
-		if err := l.vectors().PutNeighbours(ctx, model, lists[start:min(start+neighbourChunk, len(lists))]); err != nil {
+		part, err := l.current(ctx, model, p, lists[start:min(start+neighbourChunk, len(lists))])
+		if err != nil {
+			return err
+		}
+		if err := l.vectors().PutNeighbours(ctx, model, part); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// current are the lists but those of files embedded again since p was
+// read: their list is of the vector before. Such a file stays without one
+// (PutVector took it), so the next Refresh places it, and takes it out of
+// the lists that name it.
+func (l *Lookalikes) current(ctx context.Context, model string, p *lookalike.Points, lists []c.Neighbours) ([]c.Neighbours, error) {
+	heldAll, ok := l.held()
+	if !ok {
+		return lists, nil
+	}
+	held, err := heldAll.Get(ctx, model)
+	if err != nil {
+		return nil, err
+	}
+	now := lookalike.PointsOf(held, nil)
+	return slices.DeleteFunc(slices.Clone(lists), func(n c.Neighbours) bool { return p.Differs(now, n.File) }), nil
 }

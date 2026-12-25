@@ -20,6 +20,7 @@ import (
 // listed with its candidates under the missing files (board 36); its
 // folder is named too, so that list reads its choices again.
 func (k *Origins) matchNew(ctx context.Context, id c.FileID) {
+	defer k.claiming()()
 	got, err := index.Identity{Store: k.Lib}.Match(ctx, id)
 	if err != nil {
 		logger.Error("identity of a file", "file", id, "err", err)
@@ -31,7 +32,7 @@ func (k *Origins) matchNew(ctx context.Context, id c.FileID) {
 		k.reclaimed(got.Dir)
 	}
 	if len(got.Choices) == 0 {
-		k.claimSettled(ctx, cmp.Or(got.Kept, id))
+		k.claimSettled(ctx, id, cmp.Or(got.Kept, id))
 	}
 	if (got.Kept != 0 || len(got.Choices) > 0) && k.Scans != nil {
 		k.Scans.Changed([]c.DirID{got.Dir}, false)
@@ -100,6 +101,7 @@ func (k *Origins) ResolveIdentityChoice(ctx context.Context, file, chosen int64)
 	if err != nil || len(files) == 0 {
 		return apierr.Store(cmp.Or(err, c.ErrNoRow), errChoiceUnknown())
 	}
+	defer k.claiming()()
 	err = k.Lib.ResolveIdentityChoice(ctx, c.FileID(file), c.FileID(chosen))
 	if errors.Is(err, c.ErrNotMissing) {
 		return apierr.New(api.APINotFound, api.ReasonNotMissing, "That file is no longer missing", nil)
@@ -111,7 +113,7 @@ func (k *Origins) ResolveIdentityChoice(ctx context.Context, file, chosen int64)
 		k.movedHere(ctx, c.FileID(chosen))
 		k.reclaimed(files[0].Dir)
 	}
-	k.claimSettled(ctx, cmp.Or(c.FileID(chosen), c.FileID(file)))
+	k.claimSettled(ctx, c.FileID(file), cmp.Or(c.FileID(chosen), c.FileID(file)))
 	if k.Scans != nil {
 		k.Scans.Changed([]c.DirID{files[0].Dir}, false)
 	}
@@ -125,10 +127,18 @@ func (k *Origins) reclaimed(dir c.DirID) {
 	}
 }
 
-// claimSettled has the describe jobs of the files given (ClaimSettled).
-func (k *Origins) claimSettled(ctx context.Context, files ...c.FileID) {
+// claiming says a claim is about to settle (Claiming).
+func (k *Origins) claiming() func() {
+	if k.Claiming == nil {
+		return func() {}
+	}
+	return k.Claiming()
+}
+
+// claimSettled has the describe jobs of the file given (ClaimSettled).
+func (k *Origins) claimSettled(ctx context.Context, found, now c.FileID) {
 	if k.ClaimSettled != nil {
-		k.ClaimSettled(ctx, files...)
+		k.ClaimSettled(ctx, found, now)
 	}
 }
 

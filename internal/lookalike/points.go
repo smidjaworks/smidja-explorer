@@ -80,6 +80,14 @@ func (p *Points) Files() []c.FileID { return slices.Clone(p.files) }
 // Has reports whether the file is among them.
 func (p *Points) Has(file c.FileID) bool { _, ok := p.at[file]; return ok }
 
+// Differs reports whether both have the file with another vector: it was
+// embedded again between the two.
+func (p *Points) Differs(now *Points, file c.FileID) bool {
+	a, was := p.at[file]
+	b, is := now.at[file]
+	return was && is && !slices.Equal(p.vecs[a], now.vecs[b])
+}
+
 // wide is point k's vector as float32 numbers, in a new slice.
 func (p *Points) wide(k int) []float32 { return vectors.WidenAll(p.vecs[k]) }
 

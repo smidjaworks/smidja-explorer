@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"testing"
 
 	"reflib/internal/api"
@@ -24,6 +25,17 @@ func (r *identityRig) firstHidden(t *testing.T) bool {
 	seen, err := scope.visible(tctx, r.files[:1])
 	must(t, err)
 	return len(seen) == 0
+}
+
+// redoLib calls a func before it does a step again.
+type redoLib struct {
+	c.Library
+	redoing func()
+}
+
+func (l *redoLib) RedoStep(ctx context.Context, step c.StepID) (c.UndoResult, error) {
+	l.redoing()
+	return l.Library.RedoStep(ctx, step)
 }
 
 // However a never-sent tag is merged away, its files stay kept back: the
@@ -67,9 +79,14 @@ func TestAMergeOfANeverSentTagKeepsItsFilesBack(t *testing.T) {
 				t.Error("after the undo a rule is gone")
 			}
 			must(t, privacy.RemoveNeverSendTag(int64(work)))
+			before := false
+			r.core.Lib = &redoLib{Library: r.core.Lib, redoing: func() { before = r.neverSent(t, work) }}
 			mustTurn(t, undo.Redo, api.StepDone)
 			if !r.neverSent(t, work) || !r.firstHidden(t) {
 				t.Error("after the redo the files are sent")
+			}
+			if !before {
+				t.Error("the rule came only after the redo")
 			}
 		})
 	}
@@ -84,5 +101,58 @@ func TestAMergeOfOtherTagsPutsNothingOnTheList(t *testing.T) {
 	must(t, err)
 	if r.neverSent(t, b) || hist.Steps[0].Args[argState] != "" {
 		t.Errorf("put on the list by a merge of a tag not on it: %+v", hist.Steps[0])
+	}
+}
+
+// An other name of a never-sent tag made a tag of its own is never sent
+// either, whether the tag is new or was there; the step says so, and so it
+// is after an undo and a redo.
+func TestASplitOffANeverSentTagIsNeverSentEither(t *testing.T) {
+	t.Parallel()
+	for name, there := range map[string]bool{"a new tag": false, "a tag that was there": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := newIdentityRig(t, 1)
+			privacy, undo := NewPrivacyService(r.core), newUndo(r.core)
+			secret := r.tag(t, c.TagGeneral, "secret")
+			must(t, r.lib.PutAlias(tctx, 0, c.Alias{Text: "mystery", Tag: secret}))
+			if there {
+				r.tag(t, c.TagArtist, "Mystery")
+			}
+			must(t, privacy.AddNeverSendTag(int64(secret)))
+			got, err := r.tags.SplitAlias(int64(secret), "mystery", string(c.TagArtist), "Mystery")
+			must(t, err)
+			made := c.TagID(got.ID)
+			if !r.neverSent(t, made) {
+				t.Error("the tag split off is sent")
+			}
+			hist, err := undo.History(1)
+			must(t, err)
+			if top := hist.Steps[0]; top.Action != stepSplit || top.Args[argState] != stateNeverSent {
+				t.Errorf("the step does not say it: %+v", top)
+			}
+			mustTurn(t, undo.Undo, api.StepUndone)
+			must(t, privacy.RemoveNeverSendTag(int64(made)))
+			before := false
+			r.core.Lib = &redoLib{Library: r.core.Lib, redoing: func() { before = r.neverSent(t, made) }}
+			mustTurn(t, undo.Redo, api.StepDone)
+			if !r.neverSent(t, made) || before != there {
+				t.Errorf("after the redo never sent: %v, before it: %v", r.neverSent(t, made), before)
+			}
+		})
+	}
+}
+
+func TestASplitOffAnotherTagPutsNothingOnTheList(t *testing.T) {
+	t.Parallel()
+	r := newIdentityRig(t, 1)
+	open := r.tag(t, c.TagGeneral, "open")
+	must(t, r.lib.PutAlias(tctx, 0, c.Alias{Text: "other", Tag: open}))
+	got, err := r.tags.SplitAlias(int64(open), "other", string(c.TagArtist), "other")
+	must(t, err)
+	hist, err := newUndo(r.core).History(1)
+	must(t, err)
+	if r.neverSent(t, c.TagID(got.ID)) || hist.Steps[0].Args[argState] != "" {
+		t.Errorf("put on the list by a split of a tag not on it: %+v", hist.Steps[0])
 	}
 }
