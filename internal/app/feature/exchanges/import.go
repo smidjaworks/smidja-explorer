@@ -132,15 +132,18 @@ func alreadyInLibrary(err error) bool {
 // the files below them read, telling show how far, as an import does
 // before it matches files (board 43). turn waits while the work is held
 // and is false once ctx ends. It stops waiting after importStall with no
-// file read once the folders are listed.
+// file read once the folders are listed; the time the work was held does
+// not count, as nothing could be read in it.
 func (k *Exchanges) WaitHashed(ctx context.Context, dirs []c.DirID, listed func() bool,
 	turn func(context.Context) bool, show func(c.HashCount),
 ) error {
 	last, since := -1, time.Now()
 	for {
+		asked := time.Now()
 		if !turn(ctx) {
 			return ctx.Err()
 		}
+		since = since.Add(time.Since(asked))
 		n, err := k.Lib.HashCounts(ctx, dirs, k.HashLimit)
 		if err != nil {
 			return err

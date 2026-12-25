@@ -31,11 +31,13 @@ func (k *Core) useBrowser() {
 	b.ImportsDrop = func(ctx context.Context, sources []string, dest string) bool {
 		return k.Importing.ImportsDrop(ctx, sources, dest)
 	}
-	b.ImportArrived = func(ctx context.Context, d transfer.Done) { k.Importing.Arrived(ctx, d) }
-	b.ImportFinished = func(ctx context.Context, done []transfer.Done) *api.FolderImportResult {
-		return k.Importing.Finished(ctx, done)
+	b.ImportArrived = func(ctx context.Context, of any, d transfer.Done) { k.Importing.Arrived(ctx, of, d) }
+	b.ImportFinished = func(ctx context.Context, of any, done []transfer.Done) *api.FolderImportResult {
+		return k.Importing.Finished(ctx, of, done)
 	}
-	b.ImportKeep = func(ctx context.Context, step c.StepID, r *api.FolderImportResult) { k.Importing.Keep(ctx, step, r) }
+	b.ImportKeep = func(ctx context.Context, of any, step c.StepID, r *api.FolderImportResult) {
+		k.Importing.Keep(ctx, of, step, r)
+	}
 	b.LookCopyUp = func(ctx context.Context, folder int64) (api.CopyUpPlan, error) {
 		return k.Importing.CopyUpPlan(ctx, folder)
 	}

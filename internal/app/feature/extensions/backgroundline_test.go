@@ -104,6 +104,22 @@ func kept(t *testing.T, r *findRig) map[c.FileID]string {
 	return out
 }
 
+// A file whose finds were forgotten is not asked about in the background
+// again.
+func TestTheBackgroundLinePassesAForgottenFile(t *testing.T) {
+	t.Parallel()
+	r := newBackgroundRig(t, &atomic.Bool{})
+	must(t, r.x.SetBackground(tctx, r.id, true))
+	apptest.EventuallyWithin(t, slow, "the answers kept", func() bool { return len(kept(t, r)) == 2 })
+	idles := r.watch.idleOnce(t)
+	must(t, r.x.ForgetFound(tctx, r.id, r.files[0]))
+	r.x.WakeFinders()
+	apptest.EventuallyWithin(t, slow, "the line looked again", func() bool { n, _, _ := r.watch.now(); return n > idles })
+	if n := len(findRequests(r)); n != 2 {
+		t.Errorf("asked again: %d requests", n)
+	}
+}
+
 // The line is off by default; switched on it asks about the files not
 // held back, once each, with the reason background, keeps the answers,
 // records Sent and reads the sources again; looking again asks nothing

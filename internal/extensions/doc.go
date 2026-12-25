@@ -14,6 +14,8 @@
 //   - schema.go: the schema embedded and compiled, Validate, Encode, and the
 //     generic Decode and DecodeReply that validate, then unmarshal; Problem;
 //     SameJSON.
+//   - viewframe.go: DecodeReplyFrame, a reply whose view and patch are held
+//     to the schema by their frame alone, their blocks left to blocks/.
 //   - pattern.go: the schema's patterns compiled, with the leading negative
 //     lookaheads Go's regexp lacks.
 //   - versions.go: Protocol, Profile, the app's ID, its Languages, and

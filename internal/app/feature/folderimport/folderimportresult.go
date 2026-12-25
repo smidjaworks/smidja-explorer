@@ -14,25 +14,31 @@ import (
 // import made, as long as that step is in the history (ADR 0052), so the
 // history can show it again after the import screen moved on.
 
-// Keep stores r with step, the import's step of undo; nothing when there
-// is no step or no result. The files skipped as already there are tagged
-// in that step first when Start was asked to (board 219, D2).
-func (k *Importing) Keep(ctx context.Context, step c.StepID, r *api.FolderImportResult) {
-	if step == 0 || r == nil {
+// Keep stores r with step, the step of undo of the import of; nothing when
+// there is no step or no result. The files skipped as already there are
+// tagged in that step first when Start was asked to (board 219, D2).
+func (k *Importing) Keep(ctx context.Context, of any, step c.StepID, r *api.FolderImportResult) {
+	run, ok := of.(*folderRun)
+	if !ok || step == 0 || r == nil {
 		return
 	}
 	x := &k.imports
-	x.mu.Lock()
-	x.step = step
-	x.mu.Unlock()
+	shown := x.shows(run)
+	if shown {
+		x.mu.Lock()
+		x.step = step
+		x.mu.Unlock()
+	}
 	kept := *r
-	if k.sameTaggedInStep(ctx, step) {
+	if k.sameTaggedInStep(ctx, run, step) {
 		kept.TaggedSkipped = true
-		x.set(true, func(f *api.FolderImport) {
-			if f.Result != nil {
-				f.Result.TaggedSkipped = true
-			}
-		})
+		if shown {
+			x.set(true, func(f *api.FolderImport) {
+				if f.Result != nil {
+					f.Result.TaggedSkipped = true
+				}
+			})
+		}
 	}
 	k.putImportResult(ctx, step, kept)
 }

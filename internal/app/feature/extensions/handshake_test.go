@@ -39,3 +39,27 @@ func TestAHandshakeComparesWithTheVersionNow(t *testing.T) {
 		t.Errorf("compared with the version before: %v", err)
 	}
 }
+
+// A folder's version is its manifest file's: a tool that says another does
+// not change it, and a row another version was written in is put right by
+// the next handshake.
+func TestAFoldersVersionIsItsManifests(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun()) // the tool serves the manifest's 1.0.0
+	m := manifest()
+	m.Version, m.Run = "0.9.0", exeRun()
+	writeJSON(t, filepath.Join(r.dir, "extension.json"), m)
+	agree(t, r.x, id, nil)
+	check := func(when string) {
+		t.Helper()
+		must(t, r.x.handshake(tctx, id))
+		e, err := r.lib.Extension(tctx, id)
+		must(t, err)
+		if v := r.x.View(tctx, e); e.Version != "0.9.0" || v.Version != "0.9.0" {
+			t.Errorf("%s: the row %q, shown %q, want the file's 0.9.0", when, e.Version, v.Version)
+		}
+	}
+	check("after a handshake")
+	must(t, r.lib.SetExtensionServed(tctx, id, "1.0.0", nil, ""))
+	check("a row with the tool's version")
+}

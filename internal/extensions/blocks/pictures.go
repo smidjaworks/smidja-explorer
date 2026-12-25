@@ -26,6 +26,7 @@ func checkImage(c *checker, p string, raw json.RawMessage, _ int) Block {
 	if !ok {
 		return nil
 	}
+	b.Src = "" // the app's: a tool never says where a picture loads from
 	c.apart += len(b.Data)
 	b.Alt = c.text(p+".alt", b.Alt, MaxText, false)
 	b.Caption = c.text(p+".caption", b.Caption, MaxText, false)
@@ -45,6 +46,7 @@ func checkImage(c *checker, p string, raw json.RawMessage, _ int) Block {
 		if !c.hotspot(at(p+".hotspots", i), h, b.Width, b.Height) {
 			return false
 		}
+		h.Spot = nil // the app's alone
 		if i != kept {
 			h.Spot = &i
 		}

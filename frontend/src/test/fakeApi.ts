@@ -111,6 +111,7 @@ import { fakeStorage } from "./fakeStorage";
 import { fakeCopies } from "./fakeCopies";
 import { fakeAssistants } from "./fakeAssistants";
 import { fakeExtensions } from "./fakeExtensions";
+import { fakeExtensionRuns } from "./fakeExtensionRuns";
 import { fakeMarket } from "./fakeMarket";
 import { fakeStartup } from "./fakeStartup";
 import { fakeWork, type WorkData } from "./fakeWork";
@@ -198,6 +199,8 @@ export interface Controls {
   extensions: ReturnType<typeof fakeExtensions>["set"];
   /** Sends extensions.dropped: one extension let go on the window (board 189, 3). */
   extensionDropped: ReturnType<typeof fakeExtensions>["dropped"];
+  /** The extensions' commands listed, and extensions.ran sent: a run ended. */
+  extensionRuns: ReturnType<typeof fakeExtensionRuns>["controls"];
   /** Sets the marketplace's switch and sources, and what a read of them lists (boards 206, 207). */
   market: ReturnType<typeof fakeMarket>["set"];
   /** What a check for updates finds (board 210). */
@@ -2231,6 +2234,7 @@ export async function fakeApi() {
   const storageParts = fakeStorage();
   const assistantParts = fakeAssistants();
   const extensionParts = fakeExtensions();
+  const runParts = fakeExtensionRuns();
   const marketParts = fakeMarket(extensionParts.install);
   const workParts = fakeWork();
   const startupParts = fakeStartup();
@@ -2241,6 +2245,7 @@ export async function fakeApi() {
     storageParts,
     assistantParts,
     extensionParts,
+    runParts,
     marketParts,
     workParts,
     queueParts,
@@ -2312,6 +2317,7 @@ export async function fakeApi() {
     ...storageParts.spies,
     ...assistantParts.spies,
     ...extensionParts.spies,
+    ...runParts.spies,
     ...marketParts.spies,
     ...workParts.spies,
     ...startupParts.spies,
@@ -2409,6 +2415,7 @@ export async function fakeApi() {
     assistantRefused: assistantParts.refusedAttempt,
     extensions: extensionParts.set,
     extensionDropped: extensionParts.dropped,
+    extensionRuns: runParts.controls,
     market: marketParts.set,
     marketUpdates: marketParts.updates,
     marketDownloaded: marketParts.downloaded,

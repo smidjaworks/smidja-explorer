@@ -93,9 +93,12 @@ type ExtensionRan struct {
 	Done      int    `json:"done"`
 	Calls     int    `json:"calls"`
 	Files     int    `json:"files"`
-	Failure   string `json:"failure"`
-	Code      string `json:"code"`
-	Message   string `json:"message"`
+	// Failed is how many files of Find source online were passed over, the
+	// call about each failed.
+	Failed  int    `json:"failed"`
+	Failure string `json:"failure"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
 	// Toast is the tool's words from its last call, "" for none.
 	Toast string `json:"toast"`
 	// OpenSearch or OpenFile is what the last call asked to open; "" and 0

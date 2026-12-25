@@ -115,6 +115,12 @@ func Decode[T any](def string, b []byte) (T, []Problem) {
 // DecodeReply reads a reply: the envelope against $defs/reply, then its ok
 // against $defs/<def>, its problems' paths under ok.
 func DecodeReply[T any](def string, b []byte) (Reply[T], []Problem) {
+	return decodeReply[T](def, b, func(_ string, ok json.RawMessage) json.RawMessage { return ok })
+}
+
+// decodeReply reads a reply whose ok is held to $defs/<def> as held gives
+// it, and unmarshalled as it came.
+func decodeReply[T any](def string, b []byte, held func(def string, ok json.RawMessage) json.RawMessage) (Reply[T], []Problem) {
 	raw, ps := Decode[Reply[json.RawMessage]]("reply", b)
 	if len(ps) > 0 {
 		return Reply[T]{}, ps
@@ -123,7 +129,13 @@ func DecodeReply[T any](def string, b []byte) (Reply[T], []Problem) {
 	if raw.OK == nil {
 		return out, nil
 	}
-	ok, ps := Decode[T](def, *raw.OK)
+	ps = Validate(def, held(def, *raw.OK))
+	var ok T
+	if len(ps) == 0 {
+		if err := json.Unmarshal(*raw.OK, &ok); err != nil {
+			ps = []Problem{{Message: err.Error()}}
+		}
+	}
 	if len(ps) > 0 {
 		for i := range ps {
 			ps[i].Path = joinPath("ok", ps[i].Path)

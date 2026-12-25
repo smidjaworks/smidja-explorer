@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { MetadataResult, Step } from "./api";
+import { ranFixture } from "./test/fakeExtensionRuns";
 import { BULK_STEP_FILES, failureSentence, isBulkStep, isFailure, offersOf, say, sentenceOf } from "./noticetext";
 
 const step = (over: Partial<Step> = {}): Step => ({
@@ -265,6 +266,7 @@ describe("a run's failure", () => {
       done: 0,
       calls: 1,
       files: 1,
+      failed: 0,
       failure,
       code,
       message: "",
@@ -293,6 +295,27 @@ describe("a run's failure", () => {
       said: say("ext.failure.other"),
       inside: true,
     });
+  });
+});
+
+describe("a run that passed over files", () => {
+  it("says after what it found how many files got no answer", () => {
+    const written = { added: 0, removed: 0, files: 0, made: [], claims: 2, step: 0 };
+    const told = (failed: number): ReturnType<typeof sentenceOf> =>
+      sentenceOf({
+        kind: "extensionRan",
+        extension: "Lookup",
+        command: "Find",
+        ran: ranFixture({ calls: 3, files: 3, failed, written }),
+      });
+    const found = say("ext.ran.found", { extension: "Lookup", count: 2 });
+    expect(told(0)).toEqual(found);
+    expect(told(1)).toEqual(
+      say("ext.ran.withRefused", {
+        said: { write: "sentence", said: found, inside: false },
+        refused: { write: "sentence", said: say("ext.ran.missed", { count: 1 }), inside: false },
+      }),
+    );
   });
 });
 

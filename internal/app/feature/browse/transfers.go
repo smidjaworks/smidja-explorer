@@ -298,7 +298,7 @@ func (f *follower) Finished(ctx context.Context, id int64, r transfer.Request, d
 	f.placed(id, f.k.nsfwPlace(ctx, r, done))
 	var result *api.FolderImportResult
 	if r.Kind == transfer.KindImport {
-		result = f.k.ImportFinished(ctx, done)
+		result = f.k.ImportFinished(ctx, r.Of, done)
 	}
 	if r.Undoing || len(done) == 0 {
 		return
@@ -326,7 +326,7 @@ func (f *follower) Finished(ctx context.Context, id int64, r transfer.Request, d
 		changes = append(changes, p)
 	}
 	step := f.k.FileStep(ctx, info, changes)
-	f.k.ImportKeep(ctx, step, result)
+	f.k.ImportKeep(ctx, r.Of, step, result)
 }
 
 // Ended removes the scratch file of a browser's picture, but not after a
@@ -349,7 +349,7 @@ func stepAction(r transfer.Request) string {
 // Arrived hands each file an import copied to the import, which tags it.
 func (f *follower) Arrived(ctx context.Context, r transfer.Request, d transfer.Done) {
 	if r.Kind == transfer.KindImport {
-		f.k.ImportArrived(ctx, d)
+		f.k.ImportArrived(ctx, r.Of, d)
 	}
 }
 

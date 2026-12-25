@@ -13,6 +13,7 @@ import (
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/job"
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/call"
 	"reflib/internal/extensions/exttest"
 
 	c "reflib/internal/contracts"
@@ -110,6 +111,60 @@ func TestFindSourceKeepsTheClaims(t *testing.T) {
 	}
 	if lines := r.log.Latest(); len(lines) == 0 || lines[0].Hook != extensions.HookSourceFind || lines[0].Files != 1 {
 		t.Errorf("call log %+v", lines)
+	}
+}
+
+// failsFor has the fake answer s about the files of bad, and its default
+// about the others: the script is set as each file is given.
+func (r *findRig) failsFor(s exttest.Script, bad ...c.FileID) {
+	give := r.x.Give
+	r.x.Give = func(ctx context.Context, scope []c.DirID, g extensions.Grant, ids []c.FileID) ([]extensions.GivenFile, error) {
+		now := exttest.Script{}
+		if slices.ContainsFunc(ids, func(id c.FileID) bool { return slices.Contains(bad, id) }) {
+			now = s
+		}
+		r.fake.Script(extensions.HookSourceFind, now)
+		return give(ctx, scope, g, ids)
+	}
+}
+
+// A file the tool fails at is passed over and counted, the ones after it
+// still asked about; failing at every file, or saying it is unavailable, the
+// run failed.
+func TestAFailureOfOneFileDoesNotEndTheRun(t *testing.T) {
+	t.Parallel()
+	junk := exttest.Script{Reply: []byte(`{"protocol":1,"ok":{"claims":"none"}}`)}
+	away := exttest.Script{Reply: []byte(`{"protocol":1,"error":{"code":"unavailable","message":"The site is down."}}`)}
+	for name, tc := range map[string]struct {
+		script exttest.Script
+		both   bool
+		want   api.ExtensionRan
+		asked  int
+	}{
+		"one file":    {junk, false, api.ExtensionRan{State: api.ExtensionRunDone, Done: 2, Failed: 1, Written: api.ExtensionWritten{Claims: 1}}, 2},
+		"every file":  {junk, true, api.ExtensionRan{State: api.ExtensionRunFailed, Done: 2, Failed: 2, Failure: string(call.KindInvalid)}, 2},
+		"unavailable": {away, false, api.ExtensionRan{State: api.ExtensionRunFailed, Failure: string(call.KindError)}, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := newFindRig(t, extensions.PermCommand, extensions.PermClaim)
+			first, second := r.files[0], r.files[2]
+			bad := []c.FileID{first}
+			if tc.both {
+				bad = append(bad, second)
+			}
+			r.failsFor(tc.script, bad...)
+			run, err := r.x.RunCommand(tctx, api.ExtensionCommandRun{Extension: r.id, Command: "find", Files: []int64{int64(first), int64(second)}})
+			must(t, err)
+			ran := r.ranOf(t, run)
+			if ran.State != tc.want.State || ran.Done != tc.want.Done || ran.Failed != tc.want.Failed ||
+				ran.Failure != tc.want.Failure || ran.Written.Claims != tc.want.Written.Claims {
+				t.Errorf("ran %+v, want %+v", ran, tc.want)
+			}
+			if n := len(findRequests(r)); n != tc.asked {
+				t.Errorf("%d files asked about, want %d", n, tc.asked)
+			}
+		})
 	}
 }
 

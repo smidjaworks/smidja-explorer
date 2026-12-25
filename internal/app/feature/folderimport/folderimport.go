@@ -82,8 +82,16 @@ type folderImports struct {
 
 	mu   sync.Mutex  // of plan, run and step
 	plan *importPlan // the plan made last
-	run  *folderRun  // the copy started last: its tags, kept for a retry
+	run  *folderRun  // the copy started last: the one shown
 	step c.StepID    // the step of undo the copy started last made; 0 before
+}
+
+// shows says whether run is the copy started last: a retry of an import
+// before it goes on by its own tags, and changes nothing of what is shown.
+func (x *folderImports) shows(run *folderRun) bool {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	return x.run == run
 }
 
 // FolderImportService is api.FolderImportAPI.

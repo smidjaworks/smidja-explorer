@@ -23,7 +23,8 @@ import (
 // update, Go back) or it is removed, or the source the owner added is
 // removed: its marks go with it, and an extension it switched off that
 // was on is switched on again (review 2026-12-11). The marks are kept in
-// the settings, by extension.
+// the settings, by extension. The version kept for Go back gets a mark too,
+// as a restart forgets the lists read, but switches nothing off.
 
 // revokedMark is what a source revoked of an extension.
 type revokedMark struct {
@@ -49,8 +50,9 @@ func (m revokedMark) view(id string) api.MarketRevoked {
 	return api.MarketRevoked{ID: id, Source: m.Source, Version: m.Version, Key: m.Key, Reason: m.Reason, AtMs: m.AtMs}
 }
 
-// revokedMarks are the marks kept, by extension: one for each source that
-// revoked it.
+// revokedMarks are the marks kept, by extension: one for each version or
+// key of it a source revoked, so the mark of a later version never frees an
+// earlier one.
 type revokedMarks map[string]markList
 
 // markList is an extension's marks. An earlier version of the app kept
@@ -79,7 +81,25 @@ func (ms revokedMarks) holding(e market.Installed) (revokedMark, bool) {
 	return ms[e.ID][i], true
 }
 
-// put keeps mark of the extension e, on or not, in place of its source's
+// index is where the mark of the same source, version and key is kept of
+// the extension id; below 0 for none.
+func (ms revokedMarks) index(id string, mark revokedMark) int {
+	return slices.IndexFunc(ms[id], func(m revokedMark) bool {
+		return m.Source == mark.Source && m.Version == mark.Version && m.Key == mark.Key
+	})
+}
+
+// keep keeps mark of the extension id, of a version not in use, unless it
+// is kept already; it says whether the marks changed.
+func (ms revokedMarks) keep(id string, mark revokedMark) bool {
+	if ms.index(id, mark) >= 0 {
+		return false
+	}
+	ms[id] = append(ms[id], mark)
+	return true
+}
+
+// put keeps mark of the extension e, on or not, in place of the same one
 // before: WasOn as the marks that hold say, else on. It says whether the
 // marks changed.
 func (ms revokedMarks) put(e market.Installed, mark revokedMark, on bool) bool {
@@ -87,7 +107,7 @@ func (ms revokedMarks) put(e market.Installed, mark revokedMark, on bool) bool {
 	if held, ok := ms.holding(e); ok {
 		mark.WasOn = on || held.WasOn
 	}
-	i := slices.IndexFunc(ms[e.ID], func(m revokedMark) bool { return m.Source == mark.Source })
+	i := ms.index(e.ID, mark)
 	switch {
 	case i < 0:
 		ms[e.ID] = append(ms[e.ID], mark)
@@ -158,10 +178,11 @@ func markOf(s market.Source, r market.Revocation) revokedMark {
 	return revokedMark{Source: s.ID, Version: r.Version, Key: r.Key, Reason: r.Reason, AtMs: base.Ms(r.At)}
 }
 
-// applyRevoked keeps a mark of each extension the index of s revokes, then
-// switches each off, and gives those newly revoked or found on. The marks
-// are written first: one whose switch-off fails is known as revoked, and
-// switched off at the next read. No install runs meanwhile.
+// applyRevoked keeps a mark of each extension the index of s revokes, and
+// of each version kept for Go back it does, then switches each of the first
+// off, and gives those newly revoked or found on. The marks are written
+// first: one whose switch-off fails is known as revoked, and switched off
+// at the next read. No install runs meanwhile.
 func (m *Market) applyRevoked(ctx context.Context, s market.Source, idx market.Index) ([]api.MarketRevoked, error) {
 	defer m.reg.HoldInstalls()()
 	out := []api.MarketRevoked{}
@@ -170,7 +191,8 @@ func (m *Market) applyRevoked(ctx context.Context, s market.Source, idx market.I
 		return out, storeError(err)
 	}
 	revoked := revocationsOf(s, idx, rows)
-	if len(revoked) == 0 {
+	previous := revocationsOf(s, idx, m.previousOf(ctx, rows))
+	if len(revoked) == 0 && len(previous) == 0 {
 		return out, nil
 	}
 	_, err = changeMarket(ctx, m, keyMarketRevoked, func(marks *revokedMarks) (bool, error) {
@@ -187,12 +209,28 @@ func (m *Market) applyRevoked(ctx context.Context, s market.Source, idx market.I
 				out = append(out, mark.view(r.ID))
 			}
 		}
+		for _, r := range previous {
+			kept := marks.keep(r.ID, markOf(s, r))
+			changed = changed || kept
+		}
 		return changed, nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	return out, m.switchOffRevoked(ctx, out)
+}
+
+// previousOf are rows as Go back would leave them, those with a version
+// kept for it.
+func (m *Market) previousOf(ctx context.Context, rows []c.Extension) []c.Extension {
+	var out []c.Extension
+	for _, e := range rows {
+		if prev, ok := m.reg.Previous(ctx, e); ok {
+			out = append(out, prev)
+		}
+	}
+	return out
 }
 
 // switchOffRevoked switches each of revoked off; one that fails leaves the
@@ -210,13 +248,13 @@ func (m *Market) switchOffRevoked(ctx context.Context, revoked []api.MarketRevok
 }
 
 // dropRevoked drops the marks of the source and gives them, by extension.
-func (m *Market) dropRevoked(ctx context.Context, source string) (map[string]revokedMark, error) {
-	dropped := map[string]revokedMark{}
+func (m *Market) dropRevoked(ctx context.Context, source string) (revokedMarks, error) {
+	dropped := revokedMarks{}
 	_, err := changeMarket(ctx, m, keyMarketRevoked, func(marks *revokedMarks) (bool, error) {
 		for id, list := range *marks {
 			left := slices.DeleteFunc(slices.Clone(list), func(m revokedMark) bool {
 				if m.Source == source {
-					dropped[id] = m
+					dropped[id] = append(dropped[id], m)
 				}
 				return m.Source == source
 			})
@@ -233,11 +271,14 @@ func (m *Market) dropRevoked(ctx context.Context, source string) (map[string]rev
 // switchOnAgain switches on each extension a dropped mark of the source
 // kept off that was on before: the mark held for the version in use, and no
 // other source revokes it.
-func (m *Market) switchOnAgain(ctx context.Context, source string, dropped map[string]revokedMark) {
-	for id, mark := range dropped {
+func (m *Market) switchOnAgain(ctx context.Context, source string, dropped revokedMarks) {
+	for id := range dropped {
 		e, err := m.store.Extension(ctx, id)
-		if err != nil || !mark.WasOn || !mark.holds(installedAs(e, "")) {
-			continue // removed, off before, or another version is in use: the owner's to switch
+		if err != nil {
+			continue // removed
+		}
+		if mark, ok := dropped.holding(installedAs(e, "")); !ok || !mark.WasOn {
+			continue // off before, or another version is in use: the owner's to switch
 		}
 		if err := m.reg.Switch(ctx, id, true); err != nil {
 			logger.Warn("an extension its removed source revoked stays off", "extension", id, "source", source, "err", err)

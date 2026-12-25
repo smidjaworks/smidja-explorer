@@ -27,7 +27,7 @@ The detailed design of every component an extension's view is made of: what it i
 - **Text is the tool's, shown as written**, in the request's `language`: never markup, never interpreted, except the Markdown subset of `text`. The app's own words (the frame, the states, Copy, Try again) come from its i18n.
 - **Every value is checked in Go** before anything is drawn: types, limits, references to files and tags, icon names. What fails is left out and logged ([§13](#13-limits)); the rest is drawn.
 - **Reachable by the keyboard** in the order of the blocks; every picture has words (`alt`, `label`).
-- **Newer tools never break older apps**: a block type the app does not know is drawn as a `notice` "This extension needs a newer smidja explorer", and logged. The schema lists the types of its protocol version and refuses others, so an author's typo is caught in the editor; the app checks each block it knows against the schema and treats an unknown `type` as newer, not as an error.
+- **Newer tools never break older apps**: a block type the app does not know is drawn as a `notice` "This extension needs a newer smidja explorer", and logged. The schema lists the types of its protocol version and refuses others, so an author's typo is caught in the editor; the app holds only a view's frame (`id`, `state`, that `blocks` is a list, no field it does not know) to the schema and checks each block on its own ([§13](#13-limits)), so an unknown `type` is newer, not an error, and a value past its limit costs that value or its block, never the view. `smidja extension check` holds the whole view to the schema.
 
 ## 2. The view and the frame
 

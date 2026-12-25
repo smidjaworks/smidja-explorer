@@ -16,7 +16,7 @@ import (
 func newExtensionMarket(b *base.Base, lib c.Library, x *extensions.Extensions) *extensionmarket.Market {
 	m := extensionmarket.New(b, lib, extensionmarket.Registry{
 		Review: x.ReviewListed, Add: x.AddListed, Update: x.UpdateListed, ForgetUpdate: x.ForgetListed,
-		Switch: x.Switch, HoldInstalls: x.HoldInstalls,
+		Switch: x.Switch, HoldInstalls: x.HoldInstalls, Previous: x.Previous,
 		MinLevel: x.MinLevel, AtLeast: x.AtLeast,
 		View: x.View, Changed: x.Changed, Rev: x.Rev,
 	})

@@ -161,8 +161,8 @@ describe("undo and redo", () => {
     const heard = vi.fn<() => void>();
     const stop = u.onWalked(heard);
     fake.exchange.undoable = 9;
-    expect(await u.undoStep(9)).toBe(true);
-    expect(await u.undoStep(4)).toBe(false);
+    expect(await u.undoStep(9)).toMatchObject({ step: { id: 9 }, reason: "" });
+    expect(await u.undoStep(4)).toBeNull();
     expect(api.undoStep).toHaveBeenCalledTimes(2);
     expect(heard).toHaveBeenCalledTimes(2);
     stop();
@@ -179,6 +179,18 @@ describe("undo and redo", () => {
     fake.exchange.undoable = id;
     await u.undoOne(id);
     expect(notice.notice.value).toMatchObject({ kind: "undone", step: { id, action: "import" } });
+  });
+
+  it("says why a step was not undone from a toast elsewhere, or what it left", async () => {
+    const { u, fake, notice } = await started();
+    fake.exchange.undoable = 9;
+    fake.exchange.undone = { state: "done", reason: "changed", done: 0 };
+    await u.undoOne(9);
+    expect(notice.notice.value).toMatchObject({ kind: "refused", step: { id: 9 }, reason: "changed" });
+    const left = [{ path: "C:\\a.jpg", reason: "file_changed" }];
+    fake.exchange.undone = { done: 2, left };
+    await u.undoOne(9);
+    expect(notice.notice.value).toMatchObject({ kind: "partly", step: { id: 9 }, done: 2, left });
   });
 });
 

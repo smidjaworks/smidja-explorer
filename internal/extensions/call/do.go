@@ -132,7 +132,7 @@ func attemptOnce[Req, Rep any](ctx context.Context, c *Client, s hookSpec, in Ca
 	if err != nil || b == nil {
 		return zero, sizes, err
 	}
-	out, err := decodeReply[Rep](s.reply, b)
+	out, err := decodeReply[Rep](s.reply, b, c.strict)
 	if err == nil && s.check != nil {
 		if ps := s.check(b); len(ps) > 0 {
 			return zero, sizes, &Failure{Kind: KindInvalid, Problems: ps}
@@ -189,15 +189,19 @@ func (c *Client) post(ctx context.Context, s hookSpec, hook, id string, body []b
 }
 
 // decodeReply checks a reply against the schema, its ok against def ("" is
-// any object): the ok, or the tool's error as a Failure.
-func decodeReply[T any](def string, b []byte) (T, error) {
+// any object): the ok, or the tool's error as a Failure. Of a view and a
+// patch's blocks only the frame is checked, unless strict.
+func decodeReply[T any](def string, b []byte, strict bool) (T, error) {
 	var zero T
 	var rep extensions.Reply[T]
 	var ps []extensions.Problem
-	if def == "" {
+	switch {
+	case def == "":
 		rep, ps = extensions.Decode[extensions.Reply[T]]("reply", b)
-	} else {
+	case strict:
 		rep, ps = extensions.DecodeReply[T](def, b)
+	default:
+		rep, ps = extensions.DecodeReplyFrame[T](def, b)
 	}
 	switch {
 	case len(ps) > 0:
@@ -219,7 +223,7 @@ func Raw(ctx context.Context, c *Client, hook, id string, body []byte) (json.Raw
 	if err != nil || b == nil {
 		return nil, err
 	}
-	return decodeReply[json.RawMessage]("", b)
+	return decodeReply[json.RawMessage]("", b, c.strict)
 }
 
 // Envelope is the request of a hook call from this client.

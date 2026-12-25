@@ -100,7 +100,7 @@ func readManifest(b []byte) (Hello, error) {
 		return Hello{}, &Failure{Kind: KindNotJSON}
 	}
 	if top.Error != nil {
-		_, err := decodeReply[json.RawMessage]("", b)
+		_, err := decodeReply[json.RawMessage]("", b, true)
 		return Hello{}, err
 	}
 	if top.App != nil && *top.App != extensions.AppID {

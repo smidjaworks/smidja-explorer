@@ -75,8 +75,15 @@ func ask[K comparable](f func([]K) map[K]bool, keys []K) map[K]bool {
 	return f(keys)
 }
 
+// maxProblems is the most problems kept of a view: a reply full of junk
+// would otherwise weigh many times itself in them.
+const maxProblems = 1000
+
 // problem notes one thing left out or mended.
 func (c *checker) problem(path, format string, args ...any) {
+	if len(c.problems) >= maxProblems {
+		return
+	}
 	c.problems = append(c.problems, extensions.Problem{Path: path, Message: fmt.Sprintf(format, args...)})
 }
 
@@ -233,8 +240,12 @@ func cut[T any](c *checker, path string, xs []T, maxLen int) []T {
 	return xs[:maxLen]
 }
 
-// keep filters xs in place by ok, given each element's first index.
+// keep filters xs in place by ok, given each element's first index. It is
+// never nil: a list the tool left out reaches the interface as an empty one.
 func keep[T any](xs []T, ok func(i int, x *T) bool) []T {
+	if xs == nil {
+		return []T{}
+	}
 	out := xs[:0]
 	for i := range xs {
 		if ok(i, &xs[i]) {

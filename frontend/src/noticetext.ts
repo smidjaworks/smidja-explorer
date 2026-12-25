@@ -391,7 +391,10 @@ function extensionRanSentence(told: ExtensionRanTold): Sentence {
   if (ran.state === "cancelled") return say("ext.ran.cancelled", { command });
   if (ran.state === "failed")
     return say("ext.ran.failed", { command, why: inside(failureSentence(ran.failure, ran.code, ran.message)) });
-  return repliedSentence(ran, extension, command);
+  const said = repliedSentence(ran, extension, command);
+  if (ran.failed === 0) return said;
+  const missed = say("ext.ran.missed", { count: ran.failed });
+  return say("ext.ran.withRefused", { said: within(said), refused: within(missed) });
 }
 
 /** A step of more files than this keeps its toast TOAST_LONG_MS and says Ctrl+Z (board 172). */

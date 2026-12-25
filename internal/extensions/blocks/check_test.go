@@ -200,3 +200,51 @@ func TestACheckedViewMarshalsAsTheSchemaHasIt(t *testing.T) {
 		t.Errorf("got %s", b)
 	}
 }
+
+// What the schema would have refused for the whole reply is mended or left
+// out here, and no required list reaches the interface as null.
+func TestAListLeftOutIsAnEmptyOne(t *testing.T) {
+	v, _ := checked(t, view(`{"type":"list"}`, `{"type":"table","columns":[{"id":"c","label":"C"}]}`,
+		`{"type":"chart","kind":"line","series":[{"name":"s"}]}`), testEnv(PlaceTab))
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"id":"v","blocks":[{"type":"list","items":[]},{"type":"table","columns":[{"id":"c","label":"C"}],"rows":[]},` +
+		`{"type":"chart","kind":"line","series":[{"name":"s","points":[]}]}]}`
+	if string(b) != want {
+		t.Errorf("got  %s\nwant %s", b, want)
+	}
+}
+
+// What only the app sets is dropped from what a tool sends.
+func TestWhatIsTheAppsAloneIsDropped(t *testing.T) {
+	svg := `"PHN2Zz48L3N2Zz4="` // <svg></svg>
+	v, _ := checked(t, view(`{"type":"image","mime":"image/svg+xml","width":10,"height":10,"alt":"A","src":"https://example.org/a.png","data":`+svg+
+		`,"hotspots":[{"shape":"rect","coords":[0,0,5,5],"label":"L","spot":7}]}`), testEnv(PlaceTab))
+	if img := v.Blocks[0].(*Image); img.Src != "" || img.Hotspots[0].Spot != nil {
+		t.Errorf("kept src %q, spot %v", img.Src, img.Hotspots[0].Spot)
+	}
+}
+
+// The notice in place of a block not known keeps its id, so a patch of it
+// is taken; an id the view has already still leaves it out.
+func TestAnUnknownBlockKeepsItsID(t *testing.T) {
+	v, ps := checked(t, view(`{"type":"globe","id":"g"}`, `{"type":"globe","id":"g"}`), testEnv(PlaceTab))
+	wantProblem(t, ps, "blocks[1].id")
+	if len(v.Blocks) != 1 || IDOf(v.Blocks[0]) != "g" {
+		t.Fatalf("got %d blocks, the first %q", len(v.Blocks), IDOf(v.Blocks[0]))
+	}
+	for _, block := range []string{`{"type":"globe","spin":true}`, `{"type":"text","text":"x"}`} {
+		if _, err := Patch(v, patch("g", block), testEnv(PlaceTab)); err != nil {
+			t.Errorf("patched with %s: %v", block, err)
+		}
+	}
+}
+
+func TestTheProblemsKeptAreBounded(t *testing.T) {
+	_, ps := checked(t, view(many(maxProblems*2, func(int) string { return `1` })), testEnv(PlaceTab))
+	if len(ps) != maxProblems {
+		t.Errorf("%d problems kept, want %d", len(ps), maxProblems)
+	}
+}
