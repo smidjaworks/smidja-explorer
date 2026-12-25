@@ -2248,6 +2248,7 @@ export async function fakeApi() {
   const marketParts = fakeMarket(extensionParts.install);
   const workParts = fakeWork();
   const startupParts = fakeStartup();
+  const updates = fakeUpdates();
   const parts = [
     startupParts,
     describing,
@@ -2439,9 +2440,10 @@ export async function fakeApi() {
     serverChanged: describing.serverChanged,
     reset: () => {
       parts.forEach((part) => part.reset());
+      // Back to the fake's own answers: mockClear would leave one a test set answering in the tests after it.
       // Named as what is called of them: over the union of every call's own type the check of this one line takes seconds.
-      const all: { mockClear(): unknown }[] = Object.values(spies);
-      all.forEach((spy) => spy.mockClear());
+      const all: { mockReset(): unknown }[] = [...Object.values(spies), ...Object.values(updates)];
+      all.forEach((spy) => spy.mockReset());
     },
   };
   return {
@@ -2450,7 +2452,7 @@ export async function fakeApi() {
     ...describeConstants,
     ...descriptionsConstants,
     ...metadataConstants,
-    ...fakeUpdates(),
+    ...updates,
     toApiError,
     failInto,
     [CONTROLS]: controls,

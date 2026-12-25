@@ -173,6 +173,7 @@ function ProcessedTable({ rows, reading }: ProcessedTableProps): JSX.Element {
         columns={columns()}
         rows={rows}
         draw={drawRow}
+        rowKey={keyOf}
         sort={sort}
         onSort={(key, dir) => {
           if (key === "took" || key === "ended") work.sortBy(key, dir);

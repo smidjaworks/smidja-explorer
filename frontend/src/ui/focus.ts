@@ -52,11 +52,14 @@ export function closeQuietly(dialog: HTMLDialogElement): void {
   dialog.close();
 }
 
-/** Whether the focus has nowhere to be but the page, or is still inside `el`. */
-function lostWith(el: HTMLElement): boolean {
+/** Whether the focus has nowhere to be but the page. */
+export function focusLost(): boolean {
   const now = document.activeElement;
-  return now === null || now === document.body || el.contains(now);
+  return now === null || now === document.body || !now.isConnected;
 }
+
+/** Whether the focus has nowhere to be but the page, or is still inside `el`. */
+const lostWith = (el: HTMLElement): boolean => focusLost() || el.contains(document.activeElement);
 
 /**
  * Moves the focus into the element the returned ref is put on when it
@@ -118,9 +121,8 @@ export function returnPoint(): HTMLElement | null {
   return steady;
 }
 
-/** After a modal closed: the focus back to `to` when the browser left it nowhere, as it does when the modal's opener, a menu's item, is gone. */
-export function giveBack(to: HTMLElement | null): void {
-  const now = document.activeElement;
-  const lost = now === null || now === document.body || !now.isConnected;
+/** After `modal` closed: the focus back to `to` when the browser left it nowhere, or on a control of the closed modal, as it does when the modal's opener, a menu's item, is gone. */
+export function giveBack(to: HTMLElement | null, modal: HTMLElement | null): void {
+  const lost = modal ? lostWith(modal) : focusLost();
   if (lost && to?.isConnected) takeFocus(to);
 }

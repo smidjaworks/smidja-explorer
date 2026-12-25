@@ -68,6 +68,9 @@ function columnsOf(block: TableBlock, icons: boolean): TableColumn<string>[] {
   return cols;
 }
 
+/** A row's key. */
+const idOf = (row: TableRowSpec): string => row.id;
+
 /** Rows with columns, sortable, a chosen row; Enter and Delete press the actions that ask for them. */
 export function TableBlockView({ block, env }: BlockProps<TableBlock>): JSX.Element {
   const [asked, setSort] = useState<TableSort<string>>(() => startSort(block));
@@ -87,6 +90,7 @@ export function TableBlockView({ block, env }: BlockProps<TableBlock>): JSX.Elem
         aria-label={env.heading ?? formatList(block.columns.map((c) => c.label))}
         columns={columnsOf(block, drawn.icons)}
         rows={rows}
+        rowKey={idOf}
         draw={(row) => drawRow(drawn, row, many && env.pickedItems.includes(row.id))}
         sort={sort}
         onSort={(key, dir) => setSort({ key, dir })}

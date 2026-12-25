@@ -26,7 +26,7 @@ const MEDIUM = 900;
 handle("guideKey", { open: () => openGuide(guideHere()) });
 
 handle("guide", {
-  find: () => g.findFocus.value++,
+  find: g.find,
   back: () => g.step("back"),
   forward: () => g.step("forward"),
   previous: () => g.stepArticle(-1),

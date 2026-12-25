@@ -9,12 +9,22 @@
 // reason, never chosen, and a warn banner says so.
 
 import type { JSX } from "preact";
-import { useRef } from "preact/hooks";
+import { useMemo, useRef } from "preact/hooks";
 import type { MissingFile } from "../api";
 import { formatDate, formatList, formatNumber, formatSize, t } from "../i18n";
 import * as missing from "../missing";
 import { IdentityChoices } from "./IdentityChoice";
-import { Banner, Button, Dialog, SelectionBar, Status, Table, type TableColumn, type TableRow } from "../ui";
+import {
+  Banner,
+  Button,
+  Dialog,
+  SelectionBar,
+  Status,
+  Table,
+  type TableColumn,
+  type TableGroup,
+  type TableRow,
+} from "../ui";
 import { takeFocus } from "../ui/focus";
 
 type Column = "tick" | "name" | "where" | "seen" | "size";
@@ -35,19 +45,13 @@ function groupNote(file: MissingFile): string {
   return t("missing.group.gone");
 }
 
-/** One missing file as a row under its folder: the tick while chosen, muted while its folder is away. */
-function drawFile(file: MissingFile, chosen: ReadonlySet<number>, counts: ReadonlyMap<string, number>): TableRow {
+/** One missing file as a row: the tick while chosen, muted while its folder is away. */
+function drawFile(file: MissingFile, chosen: ReadonlySet<number>): TableRow {
   const on = chosen.has(file.id);
   return {
     key: file.id,
     selected: on,
     muted: missing.isAway(file),
-    group: {
-      key: file.dirPath,
-      title: file.dirPath,
-      count: formatNumber(counts.get(file.dirPath) ?? 0),
-      note: groupNote(file),
-    },
     cells: [
       on ? "✓" : "",
       file.name,
@@ -62,24 +66,36 @@ export interface MissingTableProps {
   files: readonly MissingFile[];
 }
 
-/** How many files each folder holds in the list. */
-function folderCounts(files: readonly MissingFile[]): Map<string, number> {
-  const out = new Map<string, number>();
-  for (const f of files) out.set(f.dirPath, (out.get(f.dirPath) ?? 0) + 1);
+/** The heading of each folder's files, with how many the list holds. */
+function folderGroups(files: readonly MissingFile[]): Map<string, TableGroup> {
+  const counts = new Map<string, number>();
+  for (const f of files) counts.set(f.dirPath, (counts.get(f.dirPath) ?? 0) + 1);
+  const out = new Map<string, TableGroup>();
+  for (const f of files) {
+    if (out.has(f.dirPath)) continue;
+    const count = formatNumber(counts.get(f.dirPath) ?? 0);
+    out.set(f.dirPath, { key: f.dirPath, title: f.dirPath, count, note: groupNote(f) });
+  }
   return out;
 }
+
+/** A row's key. */
+const idOf = (file: MissingFile): number => file.id;
 
 /** The table of missing files by folder, drawn a screen at a time: a click chooses one, Ctrl and a click adds or lets it go. */
 function MissingTable({ files }: MissingTableProps): JSX.Element {
   const chosen = missing.chosen.value;
-  const counts = folderCounts(files);
+  const rows = useMemo(() => missing.byFolder(files), [files]);
+  const groups = folderGroups(rows);
   return (
     <Table
       aria-label={t("missing.label")}
       virtual
       columns={columns()}
-      rows={missing.byFolder(files)}
-      draw={(f) => drawFile(f, chosen, counts)}
+      rows={rows}
+      draw={(f) => drawFile(f, chosen)}
+      rowKey={idOf}
+      groupOf={(f) => groups.get(f.dirPath)}
       onChoose={(f, extend) => (extend ? missing.flip(f.id) : missing.only(f.id))}
       onPick={(picked) => missing.pick(picked.map((f) => f.id))}
       onClear={missing.unchoose}

@@ -99,6 +99,48 @@ export function layoutGrid(measures: readonly SectionMeasure[], width: number): 
 }
 
 /**
+ * The tallest box the grid asks the browser for, in device pixels. Chromium counts lengths in 64ths of a device
+ * pixel in 32 bits, so a box ends at 33,554,432; what lies past that cannot be scrolled to.
+ */
+export const TALLEST = 30_000_000;
+
+/** How the box that scrolls stands for the layout: as tall, or, for a layout taller than the browser can lay out, shorter. */
+export interface GridScale {
+  /** The height the box scrolls over, in CSS px. */
+  height: number;
+  /** How far the layout moves for each px the box is scrolled; 1 while the box is as tall as the layout. */
+  by: number;
+}
+
+/** The scale of a layout this high in a box `viewHeight` high on a screen of this device pixel ratio: both ends of the one are the ends of the other. */
+export function scaleOf(layoutHeight: number, viewHeight: number, ratio: number): GridScale {
+  const most = Math.floor(TALLEST / ratio);
+  if (layoutHeight <= most) return { height: layoutHeight, by: 1 };
+  return { height: most, by: (layoutHeight - viewHeight) / (most - viewHeight) };
+}
+
+/** Where a section's box and its rows are drawn, from the top of the box that scrolls. */
+export interface SectionPlace {
+  top: number;
+  /** How far under the heading the first row drawn is. */
+  rows: number;
+  /** The section's height, for a heading that sticks within it. */
+  height: number;
+}
+
+/**
+ * Where a section is drawn. Unscaled, it is where the layout has it, its rows moved down to the first one drawn.
+ * Scaled, `shift` is how far the box's scroll position is from the layout's (at most 0), and only the part with rows
+ * drawn is there, so that no length passes what the browser can lay out: the heading then lies right over the first
+ * row drawn, which is above the screen unless it is the section's first.
+ */
+export function placeOf(box: SectionBox, { first, last }: RowWindow, shift: number, scaled: boolean): SectionPlace {
+  const down = first * box.rowHeight;
+  if (!scaled) return { top: box.top, rows: down, height: box.height };
+  return { top: box.top + down + shift, rows: 0, height: box.bodyTop - box.top + (last - first) * box.rowHeight };
+}
+
+/**
  * The CSS columns of a section's rows, `cols` of them as the layout found room
  * for. Fixed cells are `cellWidth` less the column gap (`gap` px, or `space-2`) wide, never
  * wider than the box: the rows centre them and leave the space over around

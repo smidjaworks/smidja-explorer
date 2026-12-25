@@ -5,6 +5,7 @@ import { takeFocus, useTakeFocus } from "./focus";
 import { FaceCutout } from "./FaceCutout";
 import { Icon } from "./Icon";
 import { keepKeys, moveFocus, wrapping } from "./keys";
+import { placeInside } from "./place";
 import type { RelationPicture } from "./RelationList";
 import { Swatch } from "./Swatch";
 
@@ -60,7 +61,7 @@ export interface MenuProps<V extends string | number> {
 }
 
 export interface MenuListProps<V extends string | number> extends MenuProps<V> {
-  /** A submenu: Left closes it too, it keeps every key, and it opens to the left when the right has no room. */
+  /** A submenu: Left closes it too, it keeps every key, and it opens to the left when the right has no room, higher when its foot has none. */
   onBack?: () => void;
 }
 
@@ -127,14 +128,24 @@ function reopen(now: Opened | null, at: number, focus: boolean): Opened | null {
   return { at, focus, turn: (now?.turn ?? 0) + 1 };
 }
 
-/** Whether a submenu runs out of the window on the right, and so opens to the left. */
-function useFlip(menu: RefObject<HTMLElement | null>, sub: boolean): boolean {
-  const [flipped, setFlipped] = useState<boolean>(false);
+/** Where a submenu goes beside its item: to the left when the right has no room, and moved by `up` px (0 or less) until its foot is in the window. */
+interface SubmenuPlace {
+  flipped: boolean;
+  up: number;
+}
+
+/** Measures a submenu as it appears and places it so that all of it is in the window. */
+function useSubmenuPlace(menu: RefObject<HTMLElement | null>, sub: boolean): SubmenuPlace {
+  const [place, setPlace] = useState<SubmenuPlace>({ flipped: false, up: 0 });
   useLayoutEffect(() => {
     const el = menu.current;
-    if (sub && el && el.getBoundingClientRect().right > window.innerWidth) setFlipped(true);
+    if (!sub || !el) return;
+    const box = el.getBoundingClientRect();
+    const room = { width: window.innerWidth, height: window.innerHeight };
+    const up = Math.min(0, placeInside({ x: box.left, y: box.top }, box, room).y - box.top);
+    setPlace({ flipped: box.right > room.width, up });
   }, []);
-  return flipped;
+  return place;
 }
 
 /** One command or choice of a menu. */
@@ -254,7 +265,7 @@ function MenuList<V extends string | number>({
   "aria-label": ariaLabel,
 }: MenuListProps<V>): JSX.Element {
   const menu = useTakeFocus<HTMLDivElement>(autoFocus, (el) => el.querySelector<HTMLElement>('[tabindex="0"]'));
-  const flipped = useFlip(menu, onBack !== undefined);
+  const { flipped, up } = useSubmenuPlace(menu, onBack !== undefined);
   const [open, setOpen] = useState<Opened | null>(null);
   const start = startAt(items);
   const select = (value: V): void => onSelect?.(value);
@@ -280,6 +291,7 @@ function MenuList<V extends string | number>({
     <div
       ref={menu}
       class={cx("ap-menu", onBack && "ap-menu--sub", flipped && "is-flipped")}
+      style={up < 0 ? { marginTop: `${up}px` } : undefined}
       role="menu"
       aria-label={ariaLabel}
       onKeyDown={(e) => onKey(e, onClose, onBack)}

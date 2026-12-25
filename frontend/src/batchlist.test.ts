@@ -54,6 +54,33 @@ describe("the runs of the list", () => {
   });
 });
 
+describe("the list read again", () => {
+  it("in place keeps the rows on screen far down, and the batch chosen", async () => {
+    const { bl } = await fresh(700);
+    await bl.load();
+    bl.want(500, 520);
+    await vi.waitFor(() => expect(bl.rows.value.has(500)).toBe(true));
+    bl.choose(510);
+    await bl.reload();
+    expect([0, 500, 519].map((place) => bl.rows.value.get(place)?.id)).toEqual([1, 501, 520]);
+    expect(bl.chosen()?.id).toBe(511);
+  });
+
+  it("asks again for a page that came on screen while it was read", async () => {
+    const { api, bl } = await fresh(450);
+    await bl.load();
+    const sum = await api.batchSummary(bl.query.value);
+    let answer: () => void = () => undefined;
+    api.batchSummary.mockImplementationOnce(() => new Promise((done) => (answer = () => done(sum))));
+    const read = bl.load();
+    bl.want(200, 220);
+    await vi.waitFor(() => expect(bl.rows.value.has(210)).toBe(true));
+    answer();
+    await read;
+    await vi.waitFor(() => expect(bl.rows.value.has(210)).toBe(true));
+  });
+});
+
 describe("a page whose read failed", () => {
   it("is asked again when it next comes on screen, not while it stays there", async () => {
     const { api, bl } = await fresh(450);

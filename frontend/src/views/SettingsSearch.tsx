@@ -17,7 +17,7 @@ const MARKED_MS = 2000;
 
 /** The field that finds a setting by what it says. */
 export function SettingsSearchField(): JSX.Element {
-  const box = useFocusOn(sf.focus.value);
+  const box = useFocusOn(sf.focus);
   return (
     <div class="settings__search" ref={box}>
       <Field

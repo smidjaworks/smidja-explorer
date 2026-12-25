@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type * as api from "../api";
+import { run } from "../commands";
 import { hintOf } from "../commandtext";
 import * as g from "../guide";
 import { t } from "../i18n";
@@ -25,7 +26,7 @@ export function GuideRail(): JSX.Element {
 
 /** The guide's search: Ctrl+F; Escape empties it and gives the contents back. */
 function GuideSearch(): JSX.Element {
-  const box = useFocusOn(g.findFocus.value);
+  const box = useFocusOn(g.findFocus);
   return (
     <div ref={box}>
       <Field
@@ -127,7 +128,6 @@ function Found({ hits }: FoundProps): JSX.Element {
 /** Under the medium breakpoint: the contents as a menu of chapters and articles over the article, and the search's icon. */
 export function GuidePicker(): JSX.Element {
   const [menu, setMenu] = useState(false);
-  const [searching, setSearching] = useState(false);
   const a = g.article.value;
   return (
     <div class="panel guide__picker">
@@ -145,11 +145,11 @@ export function GuidePicker(): JSX.Element {
           iconOnly
           aria-label={t("guide.search")}
           title={t("guide.search")}
-          onClick={() => setSearching(!searching)}
+          onClick={() => (g.searching.value ? (g.searching.value = false) : run("guide", "find"))}
         />
       </div>
       {menu ? <ContentsMenu close={() => setMenu(false)} /> : null}
-      {searching || g.hits.value !== null ? <GuideRail /> : null}
+      {g.searching.value || g.hits.value !== null ? <GuideRail /> : null}
     </div>
   );
 }

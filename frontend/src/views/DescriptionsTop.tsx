@@ -56,7 +56,7 @@ function countLine(): string {
 
 /** The one main search: the descriptions' words, or a sentence. */
 function SearchField(): JSX.Element {
-  const box = useFocusOn(dv.findFocus.value);
+  const box = useFocusOn(dv.findFocus);
   const meaning = dv.query.value.by === "meaning";
   return (
     <div class="descriptions__find" ref={box}>

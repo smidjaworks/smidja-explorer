@@ -1,7 +1,7 @@
 // The sites and batches of the library (board 36) over a fake API: the
 // latest 8 with the total (board 52), the names, and where they apply.
 
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
 import type { Location } from "./api";
 import { batchOf } from "./test/fakeSources";
@@ -71,7 +71,6 @@ describe("the sites", () => {
     await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(8, expect.objectContaining({ site: "pixiv" })));
     const real = api.openDir.getMockImplementation();
     if (!real) throw new Error("no fake");
-    onTestFinished(() => void api.openDir.mockImplementation(real));
     const excluded = async (id: number): Promise<Location> => {
       const loc = await real(id);
       return { ...loc, dir: { ...loc.dir, excluded: true } };

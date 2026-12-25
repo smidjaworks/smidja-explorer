@@ -1,16 +1,32 @@
 // The find field of a tool tab, focused when the tab asks (Ctrl+K), and
 // the tab's list, focused when it is drawn and nothing else has the keys.
 
+import type { ReadonlySignal } from "@preact/signals";
 import type { RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { takeFocus } from "../ui/focus";
 
-/** Focuses the input inside the element the returned ref is on whenever `focus` goes up (Batches, Descriptions). */
-export function useFocusOn(focus: number): RefObject<HTMLDivElement | null> {
+/** The last request of each count that a field took. */
+const taken = new WeakMap<ReadonlySignal<number>, number>();
+
+/** Whether the count went up since a field last took the focus for it: a request is taken once, not by every field drawn after it. */
+function take(asked: ReadonlySignal<number>): boolean {
+  const now = asked.value;
+  if (now === (taken.get(asked) ?? 0)) return false;
+  taken.set(asked, now);
+  return true;
+}
+
+/**
+ * Focuses the input inside the element the returned ref is on when `asked`
+ * goes up (Batches, Descriptions), or as it is drawn when it went up just
+ * before, as when Reading gives way to the list (Ctrl+F).
+ */
+export function useFocusOn(asked: ReadonlySignal<number>): RefObject<HTMLDivElement | null> {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (focus > 0) takeFocus(box.current?.querySelector("input"));
-  }, [focus]);
+    if (take(asked)) takeFocus(box.current?.querySelector("input"));
+  }, [asked.value]);
   return box;
 }
 

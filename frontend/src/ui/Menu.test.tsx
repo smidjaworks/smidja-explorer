@@ -223,6 +223,16 @@ describe("Menu", () => {
       rect.mockRestore();
     });
 
+    it("moves up until its foot is in the window", () => {
+      const rect = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockReturnValue(new DOMRect(0, window.innerHeight - 50, 240, 120));
+      render(<Menu items={NESTED} />);
+      fireEvent.mouseEnter(parent());
+      expect(submenu()?.style.marginTop).toBe("-78px"); // 70 px past the foot, and the margin of 8
+      rect.mockRestore();
+    });
+
     it("opens to the right when it fits", () => {
       render(<Menu items={NESTED} />);
       fireEvent.mouseEnter(parent());

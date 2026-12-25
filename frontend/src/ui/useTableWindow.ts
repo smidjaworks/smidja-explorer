@@ -3,7 +3,7 @@
 // brings a row the keys moved to into view before it takes the focus.
 
 import type { CSSProperties, RefObject } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useLatest } from "./latest";
 import {
   rowRange,
@@ -14,7 +14,7 @@ import {
   type RowRange,
   type TableLayout,
 } from "./tableWindow";
-import { takeFocus } from "./focus";
+import { focusLost, takeFocus } from "./focus";
 import { ROW, ROW_TALL } from "./gridTokens";
 import { watchSize } from "./watchSize";
 
@@ -48,6 +48,7 @@ export interface TableWindow {
 /** What the window is worked out from. */
 export interface WindowInput {
   on: boolean;
+  /** The same array while the list is the same: the layout is worked out once for it. */
   runs: readonly LayoutRun[];
   rowHeight: number;
   maxHeight: number | undefined;
@@ -91,6 +92,46 @@ function useFocusLater(box: RefObject<HTMLDivElement | null>): RefObject<number>
   return want;
 }
 
+/** What the table's box takes to keep the keys: it can hold the focus, never as a stop of Tab. */
+export interface KeysKept {
+  tabIndex?: number;
+  onFocusIn?: (event: FocusEvent) => void;
+  onFocusOut?: () => void;
+}
+
+/**
+ * Keeps the keys in a virtual table while it scrolls: when the row with the
+ * focus leaves the page, the box takes the focus, and gives it to the row at
+ * `cur` once that is drawn again. The focus moved elsewhere is let go.
+ */
+export function useKeysKept(on: boolean, box: RefObject<HTMLDivElement | null>, cur: number): KeysKept {
+  const had = useRef<Element | null>(null); // what in the table has the focus
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!on || !el) return;
+    if (had.current && !had.current.isConnected) {
+      had.current = null;
+      if (focusLost()) takeFocus(el, { preventScroll: true });
+    }
+    if (document.activeElement !== el) return;
+    takeFocus(el.querySelector<HTMLElement>(`.ap-table__body [data-row="${cur}"]`), { preventScroll: true });
+  });
+  if (!on) return {};
+  return {
+    tabIndex: -1,
+    onFocusIn: (event) => {
+      had.current = event.target instanceof Element ? event.target : null;
+    },
+    // The focus also goes out of a row as it is taken off the page, which is not the owner leaving: told apart once that is done.
+    onFocusOut: () => {
+      const left = had.current;
+      queueMicrotask(() => {
+        if (had.current === left && left?.isConnected && document.activeElement !== left) had.current = null;
+      });
+    },
+  };
+}
+
 /** The rows drawn are told to the screen when they change. */
 function useTellRange(on: boolean, range: RowRange, onRange: WindowInput["onRange"]): void {
   // The screen's handler is often new on every draw; only a new range is told.
@@ -110,7 +151,7 @@ export function useTableWindow({ on, runs, rowHeight, maxHeight, box, onRange }:
   const height = useBoxHeight(on, box, maxHeight ?? FIRST_HEIGHT);
   const headingHeight = useHeadingHeight(on, box);
   const want = useFocusLater(box);
-  const layout = tableLayout(runs, rowHeight, headingHeight);
+  const layout = useMemo(() => tableLayout(runs, rowHeight, headingHeight), [runs, rowHeight, headingHeight]);
   const count = layout.rowTop.length;
   const range = on ? rowRange(layout, rowHeight, top, height) : { first: 0, last: count };
   useTellRange(on, range, onRange);
