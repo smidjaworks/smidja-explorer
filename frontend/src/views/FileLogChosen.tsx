@@ -43,7 +43,7 @@ function Chosen({ entry: e }: ChosenProps): JSX.Element {
       <Heading title={whatText(e)} meta={formatClock(e.startMs)}>
         {sentenceOf(e)}
       </Heading>
-      <PropertyList items={fieldsOf(e)} />
+      <PropertyList items={fieldsOf(e)} moreLabel={t("metadata.showAll")} />
       <div class="filelog__links">
         {e.step !== 0 ? (
           <Button size="sm" icon="arrow-right" onClick={() => showStep(e.step)}>

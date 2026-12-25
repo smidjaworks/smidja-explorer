@@ -64,11 +64,31 @@ function card(name: string): HTMLElement {
   return found;
 }
 
+/** Every clamped value holds more lines than it shows. */
+function longValues(): void {
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(120);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains("is-clamped") ? 60 : 120;
+  });
+}
+
 /** The kinds the groups are listed under, in order: the headings of the table of groups. */
 const kinds = (): (string | null)[] =>
   within(screen.getByRole("grid", { name: "Groups of copies" }))
     .getAllByRole("rowgroup")
     .map((g) => g.getAttribute("aria-label"));
+
+describe("a long note", () => {
+  it("is shown whole from its button, before the copy goes to the recycle bin", async () => {
+    longValues();
+    await started([exact()]);
+    await open();
+    const more = await within(card("hands copy.png")).findByRole("button", { name: "Show all" });
+    fireEvent.click(more);
+    expect(within(card("hands copy.png")).queryByRole("button", { name: "Show all" })).toBeNull();
+    vi.restoreAllMocks();
+  });
+});
 
 describe("Find similar on a copy (board 71)", () => {
   it("is on each copy's tile and starts its menu, the group kept as it was", async () => {

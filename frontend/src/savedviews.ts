@@ -8,7 +8,6 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import { errorText } from "./i18n";
 import * as flt from "./filter";
 import { latest } from "./latest";
 import * as ord from "./order";
@@ -24,6 +23,7 @@ import * as filtering from "./filtering";
 import * as tagging from "./tagging";
 import * as tiles from "./tilesize";
 import { live } from "./live";
+import { naming } from "./naming";
 
 /** The saved views in the owner's order. */
 export const list = signal<readonly api.SavedView[]>([]);
@@ -32,13 +32,15 @@ export const counts = signal<ReadonlyMap<number, number>>(new Map());
 /** The view whose name is a field in the sidebar; 0 for none. */
 export const renaming = signal(0);
 
+const saver = naming<Saving>();
+
 /** The question "Save this search as a view": the name typed, and why Go refused it; null while not asked. */
 export interface Saving {
   name: string;
   /** Why the name was refused, as the field says it; "" while none. */
   refused: string;
 }
-export const saving = signal<Saving | null>(null);
+export const saving = saver.asking;
 
 /** The open menu of a view in the sidebar. */
 export const { menu, open: openMenu, close: closeMenu } = menuState<{ id: number }>();
@@ -258,13 +260,14 @@ export async function open(view: api.SavedView): Promise<void> {
 
 /** Ctrl+S or "Save as a view": asks the name, with what is kept shown under it. */
 export function askSave(): void {
-  if (canSave()) saving.value = { name: "", refused: "" };
+  if (canSave()) saver.ask({ name: "", refused: "" });
 }
 
 /** The name typed in the question. */
-export function typeName(name: string): void {
-  if (saving.value) saving.value = { name, refused: "" };
-}
+export const typeName = saver.typeName;
+
+/** Closes the question: nothing is saved. */
+export const cancelSave = saver.cancel;
 
 /** The input of a view of the search on screen, named. */
 function inputNow(name: string): api.ViewInput {
@@ -274,17 +277,9 @@ function inputNow(name: string): api.ViewInput {
 
 /** Saves the view asked for; the tab is it from now on. A name another view has is said under the field. */
 export async function save(): Promise<void> {
-  const asked = saving.value;
-  if (!asked) return;
-  try {
-    const made = await api.saveView(inputNow(asked.name.trim()));
-    saving.value = null;
-    filtering.filter.value = { ...filtering.filter.value, savedView: made.id };
-  } catch (err) {
-    saving.value = { ...asked, refused: errorText(api.toApiError(err)) };
-  } finally {
-    void load();
-  }
+  const made = await saver.answer((asked) => api.saveView(inputNow(asked.name.trim())));
+  if (made) filtering.filter.value = { ...filtering.filter.value, savedView: made.id };
+  void load();
 }
 
 /** Runs a call that changes the views; a refusal shows as the window's problem. */

@@ -139,7 +139,7 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
           {...(gone ? {} : { onDblClick: () => lookInDuplicates(copy.id), ...tileAction(copy.row) })}
         />
         <CopyStatus group={group} copy={copy} kept={kept} />
-        <PropertyList items={facts(copy)} />
+        <PropertyList items={facts(copy)} moreLabel={t("metadata.showAll")} />
       </Card>
     </div>
   );
@@ -404,7 +404,7 @@ function Gets({ group }: GetsProps): JSX.Element | null {
   return (
     <div class="dupes__gets">
       <Heading level={4} title={t("dupes.gets", { name: kept.row.name, count: going.length })} />
-      <PropertyList items={items} />
+      <PropertyList items={items} moreLabel={t("metadata.showAll")} />
     </div>
   );
 }
