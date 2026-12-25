@@ -346,8 +346,8 @@ func (g *Governor) pastAt(now time.Time, in inForce) string {
 	return ""
 }
 
-// Fill adds the heavy work's hold and the owner's override to a state of
-// the background work (board 6).
+// Fill adds the heavy work's hold and mode and the owner's override to a
+// state of the background work (board 6).
 func (g *Governor) Fill(st *api.BackgroundState) {
 	now := g.Clock()
 	g.state.Lock()
@@ -357,7 +357,8 @@ func (g *Governor) Fill(st *api.BackgroundState) {
 	} else if st.Heavy == api.BackgroundPaused {
 		st.HeavyReason = st.Reason
 	}
-	if g.Rules().Mode == ModeManual && !slices.Contains(st.PausedKinds, api.JobDescribe) {
+	st.Mode = g.Rules().Mode
+	if st.Mode == ModeManual && !slices.Contains(st.PausedKinds, api.JobDescribe) {
 		st.PausedKinds = slices.Sorted(slices.Values(append(slices.Clone(st.PausedKinds), api.JobDescribe)))
 	}
 	in := g.overrideAt(now)

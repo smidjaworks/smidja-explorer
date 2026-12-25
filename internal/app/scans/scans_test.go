@@ -1,11 +1,15 @@
 package scans
 
 import (
+	"context"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/index"
+	"reflib/internal/library/memlib"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
@@ -50,5 +54,32 @@ func TestQueuedFoldersTakeTheScansSequence(t *testing.T) {
 	}
 	if st := s.Status(`C:\b`); st.Rev.Rev != 3 || st.State != api.ScanScanning {
 		t.Errorf("Status = %+v", st)
+	}
+}
+
+// A folder asked for while it is being walked is walked once more after
+// it: what the scans leave out may have changed behind the walk.
+func TestAFolderAskedForDuringItsWalkIsWalkedOnceMore(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	put(t, filepath.Join(root, "a.png"), "1")
+	plat := platformtest.NewFake()
+	s := NewScans(&index.Scanner{Files: plat, Store: memlib.New()}, plat, c.NewRun(time.Now()))
+	defer s.Stop()
+	walks := 0 // told on the one goroutine that walks, read after Wait
+	s.OnFound(func(context.Context, string, []c.DirID) { walks++ })
+	asked := false
+	s.Hides = func(path string) bool { // asked at each step of a walk, under no lock
+		if !asked && s.Status(path).State == api.ScanScanning {
+			asked = true
+			s.Queue(path)
+			s.Queue(path) // twice is still once more
+		}
+		return false
+	}
+	s.Queue(root)
+	s.Wait()
+	if !asked || walks != 2 {
+		t.Errorf("asked during the walk: %v; walked %d times, want 2", asked, walks)
 	}
 }

@@ -283,6 +283,10 @@ type BackgroundState struct {
 	// PausedKinds are the kinds the owner paused one by one, sorted; never
 	// nil. The pause of all work is Reason ReasonUserPause.
 	PausedKinds []string `json:"pausedKinds"`
+	// Mode is when the models work, a Background constant: the pause of the
+	// models is the mode BackgroundManual, so Settings.BackgroundMode
+	// follows it. Left out while nothing governs the work.
+	Mode string `json:"mode,omitempty"`
 }
 
 // GPUReading is the last reading of the graphics card, for Settings ›

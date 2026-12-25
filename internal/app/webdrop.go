@@ -123,7 +123,7 @@ func (k *Core) webBytes(ctx context.Context, p WebPicture) ([]byte, string, erro
 // fetchFirst fetches the addresses in turn, while the setting allows it,
 // up to the first that gives a picture.
 func (k *Core) fetchFirst(ctx context.Context, addresses []string) ([]byte, string, error) {
-	on, err := readSettingOr(ctx, k.Lib, keyFetchDropped, true)
+	on, err := fetchDropped.read(ctx, k.Lib)
 	if err != nil || !on || k.WebClient == nil {
 		return nil, "", refuseWeb(api.ReasonWebFetchOff, nil)
 	}

@@ -10,9 +10,7 @@ import (
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/palettes"
 	"reflib/internal/app/feature/thumbwork"
-	"reflib/internal/app/feature/undo"
 	"reflib/internal/conv"
-	"reflib/internal/subtitles"
 
 	c "reflib/internal/contracts"
 )
@@ -66,9 +64,12 @@ func themeOf(v string) string {
 // settings is what the UI gets: the defaults, with what is stored over them.
 func (k *Core) settings(ctx context.Context) (api.Settings, error) {
 	s := api.Settings{LibraryDirs: []string{}, ExcludedDirs: []string{}, ExcludePatterns: []string{}, Theme: "system"}
-	for _, read := range []func(context.Context, *api.Settings) error{
-		k.switchesOut, k.lookOut, k.scanRulesOut, k.backgroundOut, k.foldsOut, k.ClosingOut,
-	} {
+	for _, p := range settingsParts() {
+		if err := p.out(ctx, k, &s); err != nil {
+			return s, err
+		}
+	}
+	for _, read := range []func(context.Context, *api.Settings) error{k.excludedOut, k.foldsOut} {
 		if err := read(ctx, &s); err != nil {
 			return s, err
 		}
@@ -89,92 +90,23 @@ func runSteps(steps ...settingsStep) error {
 	return nil
 }
 
-// switchesOut adds the switches: deleting, the tabs, the reads in the file
-// log, hidden files, the date groups and the suggested sequences' badges.
-func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
-	return runSteps(
-		func() (err error) { s.AllowDelete, err = readSetting[bool](ctx, k.Lib, keyAllowDelete); return err },
-		func() (err error) { s.Tabs, err = readSetting[string](ctx, k.Lib, keyTabs); return err },
-		func() error {
-			level, err := undo.FileLogReads(ctx, k.Lib)
-			s.FileLog = string(level)
-			return err
-		},
-		func() (err error) { s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); return err },
-		func() (err error) { s.ShowAppFiles, err = readSetting[bool](ctx, k.Lib, keyShowAppFiles); return err },
-		func() (err error) { s.ShowNsfw, err = readSettingOr(ctx, k.Lib, keyShowNsfw, true); return err },
-		func() (err error) { s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); return err },
-		func() (err error) { s.PlayAnimations, err = readSettingOr(ctx, k.Lib, keyPlayAnims, true); return err },
-		func() (err error) { s.PlayVideos, err = readSettingOr(ctx, k.Lib, keyPlayVideos, true); return err },
-		func() (err error) {
-			s.VideoVolume, err = readSettingOr(ctx, k.Lib, keyVideoVolume, fullVolume)
-			s.VideoVolume = volumeOf(s.VideoVolume)
-			return err
-		},
-		func() (err error) {
-			s.SubtitleLanguage, err = readSetting[string](ctx, k.Lib, keySubtitleLang)
-			return err
-		},
-		func() (err error) { s.SubtitlesOff, err = readSetting[bool](ctx, k.Lib, keySubtitlesOff); return err },
-		func() (err error) {
-			s.SuggestedSequences, err = readSetting[bool](ctx, k.Lib, keySuggestedSeq)
-			return err
-		},
-		func() (err error) { s.FetchDropped, err = readSettingOr(ctx, k.Lib, keyFetchDropped, true); return err },
-		func() (err error) { s.FoldSequences, err = readSetting[bool](ctx, k.Lib, keyFoldSeq); return err },
-		func() error { return k.groupingOut(ctx, s) },
-	)
-}
-
-// lookOut adds the theme and the default order.
-func (k *Core) lookOut(ctx context.Context, s *api.Settings) error {
-	var err error
-	if s.Theme, err = readOffered(ctx, k.Lib, keyTheme, isTheme, themes[0]); err != nil {
-		return err
-	}
-	order, err := readOffered(ctx, k.Lib, keyDefaultOrder, isOrder, browse.OrderOut(c.DefaultOrder))
-	if err != nil {
-		return err
-	}
-	s.DefaultOrder = browse.OrderOut(browse.OrderIn(order))
-	return nil
-}
-
-// scanRulesOut adds what the scans leave out, the thumbnails' settings and how
-// often they are cleaned up.
-func (k *Core) scanRulesOut(ctx context.Context, s *api.Settings) error {
+// excludedOut adds what the scans leave out.
+func (k *Core) excludedOut(ctx context.Context, s *api.Settings) error {
 	r, err := k.Rules(ctx)
 	if err != nil {
 		return err
 	}
 	s.ExcludedDirs, s.ExcludePatterns = k.shownPaths(ctx, r.Dirs), r.Patterns
-	k.ThumbSettingsOut(s)
-	s.ThumbCleanup, err = thumbwork.StoredCleanupEvery(ctx, k.Lib)
-	return err
-}
-
-// backgroundOut adds the pauses of the background work and the heavy
-// work's rules.
-func (k *Core) backgroundOut(ctx context.Context, s *api.Settings) error {
-	pauses, err := storedPauses(ctx, k.Lib)
-	if err != nil {
-		return err
-	}
-	pausesOut(s, pauses)
-	rules, err := storedBackgroundRules(ctx, k.Lib)
-	if err != nil {
-		return err
-	}
-	rulesOut(s, rules)
 	return nil
 }
 
-// foldsOut adds what the owner folded: the parts of the viewer's panel, the
+// foldsOut adds the settings with a save of their own: the tabs; what the owner folded: the parts of the viewer's panel, the
 // headings of the sidebar and how each list is shown; then the size of the
 // tiles, the colours last searched by, which tags show where and the
 // order of the rows of each list.
 func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 	return runSteps(
+		func() (err error) { s.Tabs, err = readSetting[string](ctx, k.Lib, keyTabs); return err },
 		func() (err error) { s.Panel, err = storedPanel(ctx, k.Lib); return err },
 		func() (err error) { s.Folded, err = storedNames(ctx, k.Lib, keyFolded); return err },
 		func() (err error) { s.SidebarOrder, err = storedNames(ctx, k.Lib, keySidebarOrder); return err },
@@ -196,7 +128,7 @@ func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 			return err
 		},
 		func() (err error) { s.RecentColours, err = palettes.StoredRecentColours(ctx, k.Lib); return err },
-		func() error { return k.tagDisplayOut(ctx, s) },
+		func() error { return k.sidebarTagsOut(ctx, s) },
 		func() (err error) { s.ItemOrders, err = storedItemOrders(ctx, k); return err },
 	)
 }
@@ -249,56 +181,6 @@ var _ api.SettingsAPI = (*SettingsService)(nil)
 
 func NewSettingsService(core *Core) *SettingsService { return &SettingsService{core: core} }
 
-// Set stores the settings that are built so far: the thumbnail size and
-// quality, how often the thumbnails are cleaned up, the switch for
-// deleting, the default order, the theme, the switch for hidden files, the
-// switches that pause the background work and the heavy work's mode, hours
-// and programs, the level of reads in the file log, the switch for the
-// date groups, the switch for playing animations on the tiles,
-// what closing the window does, where the tags of each kind show (ADR
-// 0054) and what follows the chosen tags in "Tags in this view" (board 89). Starting with Windows has a call of its own.
-// The folder lists have calls of their own. A thumbnail size, quality or
-// clean-up interval the settings do not offer refuses the whole call before
-// anything is stored.
-func (s *SettingsService) Set(next api.Settings) error {
-	ctx := context.Background()
-	every, err := thumbwork.CleanupEveryIn(next.ThumbCleanup)
-	if err != nil {
-		return err
-	}
-	display, err := tagDisplayIn(next.TagDisplay)
-	if err != nil {
-		return err
-	}
-	k := s.core
-	return runSteps(
-		func() error { return k.PutThumbSettings(ctx, next) },
-		func() error { return k.PutCleanupEvery(ctx, every) },
-		func() error { return k.putShowHidden(ctx, next.ShowHidden) },
-		func() error { return k.putShowAppFiles(ctx, next.ShowAppFiles) },
-		func() error { return k.putShowNsfw(ctx, next.ShowNsfw) },
-		func() error { return k.putPauses(ctx, next) },
-		func() error { return k.PutBackgroundRules(ctx, rulesIn(next)) },
-		func() error { return k.Put(ctx, keyAllowDelete, next.AllowDelete) },
-		func() error { return k.PutFileLog(ctx, next.FileLog) },
-		func() error { return k.Put(ctx, keyTheme, themeOf(next.Theme)) },
-		func() error { return k.Put(ctx, keyDateGroups, next.DateGroups) },
-		func() error { return k.Put(ctx, keyPlayAnims, next.PlayAnimations) },
-		func() error { return k.Put(ctx, keyPlayVideos, next.PlayVideos) },
-		func() error { return k.Put(ctx, keyVideoVolume, volumeOf(next.VideoVolume)) },
-		func() error { return k.Put(ctx, keySubtitleLang, subtitles.LanguageOf(next.SubtitleLanguage)) },
-		func() error { return k.Put(ctx, keySubtitlesOff, next.SubtitlesOff) },
-		func() error { return k.Put(ctx, keySuggestedSeq, next.SuggestedSequences) },
-		func() error { return k.Put(ctx, keyFetchDropped, next.FetchDropped) },
-		func() error { return k.putFoldSequences(ctx, next.FoldSequences) },
-		func() error { return k.putGrouping(ctx, next) },
-		func() error { return k.PutCloseAction(ctx, next.CloseAction) },
-		func() error { return k.putTagDisplay(ctx, display) },
-		func() error { return k.Put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)) },
-		func() error { return k.Put(ctx, keyDefaultOrder, browse.OrderOut(browse.OrderIn(next.DefaultOrder))) },
-	)
-}
-
 // loadShowHidden hands the stored switch for hidden files to the scanner.
 func (k *Core) loadShowHidden(ctx context.Context) error {
 	on, err := readSetting[bool](ctx, k.Lib, keyShowHidden)
@@ -312,9 +194,14 @@ func (k *Core) loadShowHidden(ctx context.Context) error {
 // first. The shell calls it before the window asks for anything; a switch
 // that cannot be read hides them.
 func (k *Core) LoadShowNsfw(ctx context.Context) error {
-	on, err := readSettingOr(ctx, k.Lib, keyShowNsfw, true)
+	on, err := storedShowNsfw(ctx, k.Lib)
 	k.ShowNsfw(on && err == nil)
 	return err
+}
+
+// storedShowNsfw is the stored switch for files marked NSFW, on at first.
+func storedShowNsfw(ctx context.Context, store c.SettingsStore) (bool, error) {
+	return readSettingOr(ctx, store, keyShowNsfw, true)
 }
 
 // putShowNsfw stores the switch for files marked NSFW. When it changes,

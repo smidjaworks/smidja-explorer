@@ -2,8 +2,11 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"path/filepath"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"reflib/internal/api"
@@ -377,4 +380,62 @@ func TestStoredSidebarSwitchReadsAsAChoice(t *testing.T) {
 // get reads the settings as AppService.Boot hands them to the UI.
 func (s *SettingsService) get() (api.Settings, error) {
 	return s.core.settings(context.Background())
+}
+
+// Set changes every setting to what next holds: what a test that read the
+// settings and changed some of them stores.
+func (s *SettingsService) Set(next api.Settings) error {
+	text, err := json.Marshal(next)
+	if err != nil {
+		return err
+	}
+	var change map[string]any
+	if err := json.Unmarshal(text, &change); err != nil {
+		return err
+	}
+	return s.Change(change)
+}
+
+// A change stores what it carries and nothing else: what the app or another
+// change stored since the window read the settings stays.
+func TestAChangeLeavesTheOtherSettings(t *testing.T) {
+	t.Parallel()
+	core := newBareCore(t)
+	set := NewSettingsService(core)
+	must(t, set.Change(map[string]any{"backgroundFrom": 22, "backgroundPrograms": []string{"obs64"}, "groupSubtitles": false}))
+	must(t, set.Change(map[string]any{"theme": "graphite", "backgroundTo": 6, "groupRaws": true}))
+	got, err := set.get()
+	must(t, err)
+	if got.Theme != "graphite" || got.BackgroundFrom != 22 || got.BackgroundTo != 6 ||
+		!slices.Equal(got.BackgroundPrograms, []string{"obs64"}) || got.GroupSubtitles || !got.GroupRaws || !got.PlayVideos {
+		t.Errorf("after two changes: %+v", got)
+	}
+	if err := set.Change(map[string]any{"theme": 3, "dateGroups": false}); err == nil {
+		t.Error("a theme that is a number was taken")
+	}
+	if got, _ = set.get(); !got.DateGroups {
+		t.Error("a refused change stored a part of it")
+	}
+}
+
+// Every field of the settings is stored by Change or has a call of its own:
+// one that is shown and never saved is in neither.
+func TestEverySettingShownIsSaved(t *testing.T) {
+	t.Parallel()
+	saved := strings.Fields(`tabs panel folded sidebarOrder sidebarHidden notInLibraryHidden lists sidebarTags sidebarTagsOut
+		tileSize gridSpacing descriptionsView recentColours itemOrders
+		libraryDirs excludedDirs excludePatterns startWithWindows
+		dataDir remoteOn`) // the last two are read only
+	for _, p := range settingsParts() {
+		saved = append(saved, p.fields...)
+	}
+	shown := []string{}
+	for f := range reflect.TypeFor[api.Settings]().Fields() {
+		shown = append(shown, f.Tag.Get("json"))
+	}
+	slices.Sort(saved)
+	slices.Sort(shown)
+	if !slices.Equal(saved, shown) {
+		t.Errorf("saved %v\nshown %v", saved, shown)
+	}
 }
