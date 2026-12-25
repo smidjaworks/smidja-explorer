@@ -747,6 +747,7 @@ export const cs = defineLanguage({
     "Byly přesunuty, přejmenovány nebo odstraněny mimo aplikaci. Co o nich knihovna ví, zůstává zachováno, dokud je zde neodeberete.",
   "missing.none": "Žádný soubor nechybí. Každý soubor, který knihovna zná, je tam, kde byl.",
   "missing.loading": "Načítání chybějících souborů",
+  "missing.failed": "Chybějící soubory se nepodařilo načíst",
   "missing.col.name": "Název",
   "missing.col.where": "Původní umístění",
   "missing.col.seen": "Naposledy viděn",

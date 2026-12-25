@@ -77,8 +77,25 @@ describe("Lightbox", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     const dialog = screen.getByRole("dialog");
     fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    fireEvent.mouseDown(dialog);
     fireEvent.click(dialog);
     fireEvent.click(picture());
     expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it("stays open when a drag of the picture is let go outside it, and the next press works", () => {
+    const onClose = vi.fn<() => void>();
+    const { container } = draw({ onClose });
+    const el = stage(container);
+    fireEvent.click(el);
+    fireEvent.mouseDown(el, { button: 0, clientX: 100, clientY: 100 });
+    fireEvent.mouseMove(el, { clientX: 40, clientY: 100 });
+    fireEvent.mouseLeave(el);
+    fireEvent.click(screen.getByRole("dialog")); // where the browser sends the click of such a drag
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(el, { key: "f" });
+    fireEvent.mouseDown(el, { button: 0 });
+    fireEvent.click(el);
+    expect(el.classList.contains("is-actual")).toBe(true);
   });
 });

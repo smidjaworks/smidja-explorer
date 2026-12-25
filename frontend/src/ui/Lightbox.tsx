@@ -67,9 +67,9 @@ function usePanning(stage: RefObject<HTMLDivElement | null>, actual: boolean, tu
   const [panning, setPanning] = useState(false);
   const onMouseDown = (e: MouseEvent): void => {
     const el = stage.current;
+    moved.current = false; // also of a drag let go elsewhere, whose click never came here
     if (!actual || e.button !== 0 || !el) return;
     drag.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moved: false };
-    moved.current = false;
   };
   const onMouseMove = (e: MouseEvent): void => {
     const d = drag.current;
@@ -134,15 +134,31 @@ function LightboxHead({ title, actual, onActual, labels, onClose }: LightboxHead
   );
 }
 
-/** Escape (the dialog's cancel event, kept from closing it by itself) and a press on the ground around the box (the dialog element itself, its ::backdrop). */
-function closers(onClose: () => void): { escape: (e: Event) => void; outside: (e: MouseEvent) => void } {
+/** What puts the lightbox away beside its Close. */
+interface Closers {
+  escape: (e: Event) => void;
+  press: (e: MouseEvent) => void;
+  outside: (e: MouseEvent) => void;
+}
+
+/**
+ * Escape (the dialog's cancel event, kept from closing it by itself) and a
+ * press on the ground around the box (the dialog element itself, its
+ * ::backdrop). The press must start there too: a drag of the picture let go
+ * on the ground is a click on the dialog as well.
+ */
+function useClosers(onClose: () => void): Closers {
+  const onGround = useRef(false);
   return {
+    press: (e) => {
+      onGround.current = e.target === e.currentTarget;
+    },
     escape: (e) => {
       e.preventDefault();
       onClose();
     },
     outside: (e) => {
-      if (e.target === e.currentTarget) onClose();
+      if (onGround.current && e.target === e.currentTarget) onClose();
     },
   };
 }
@@ -170,13 +186,14 @@ export function Lightbox({
   useLayoutEffect(() => {
     takeFocus(stage.current);
   }, []);
-  const { escape, outside } = closers(onClose);
+  const { escape, press, outside } = useClosers(onClose);
   return (
     <dialog
       ref={dialog}
       class="ap-lightbox"
       aria-label={title ?? alt}
       onCancel={escape}
+      onMouseDown={press}
       onClick={outside}
       onKeyDown={(e) => lightboxKey(e, setFull, full)}
     >

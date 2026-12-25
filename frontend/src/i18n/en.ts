@@ -670,6 +670,7 @@ export const en = defineMessages({
     "They were moved, renamed or deleted outside the app. What the library knows about them is kept until you remove them here.",
   "missing.none": "No file is missing. Every file the library knows is where it was.",
   "missing.loading": "Reading the missing files",
+  "missing.failed": "The missing files could not be read",
   "missing.col.name": "Name",
   "missing.col.where": "Where it was",
   "missing.col.seen": "Last seen",
