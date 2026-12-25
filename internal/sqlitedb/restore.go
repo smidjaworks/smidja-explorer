@@ -205,11 +205,17 @@ func moveSet(from, to string) error {
 // FinishRestore finishes a restore cut short between moving the file and
 // putting the copy in its place: with no file at path and a whole copy on
 // its way, any log left at path goes aside and the copy takes the place.
-// It says whether it did.
+// It says whether it did. With the file in its place, a copy a killed
+// restore left on its way goes, so it never takes the place of a file lost
+// long after; not while a restore waits, which writes its own first and
+// may be under way in another process.
 func FinishRestore(path string) (bool, error) {
 	restoring := path + restoringSuffix
 	if Exists(path) {
-		return false, nil
+		if p, err := dbcopy.ReadPending(filepath.Dir(path)); err != nil || p.Waiting() {
+			return false, err
+		}
+		return false, removeSet(restoring)
 	}
 	if _, err := os.Stat(restoring); errors.Is(err, fs.ErrNotExist) {
 		return false, nil
