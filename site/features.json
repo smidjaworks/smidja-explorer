@@ -588,8 +588,8 @@
           "status": "now",
           "card": "works",
           "article": "privacy",
-          "en": { "name": "The app sends nothing from your library", "what": "Its requests to the internet are listed for you; assistants and extensions get only what you allow" },
-          "cs": { "name": "Aplikace z vaší knihovny nic neposílá", "what": "Její požadavky na internet máte zapsané; asistenti a rozšíření dostanou jen to, co povolíte" }
+          "en": { "name": "By default, nothing from your library leaves your PC", "what": "Only an assistant or extension you turn on can read it, and only what you allow; the app's own requests to the internet are listed for you" },
+          "cs": { "name": "Ve výchozím stavu z vaší knihovny nic neopouští počítač", "what": "Číst ji může jen asistent nebo rozšíření, které zapnete, a jen to, co povolíte; vlastní požadavky aplikace na internet máte zapsané" }
         },
         {
           "status": "now",

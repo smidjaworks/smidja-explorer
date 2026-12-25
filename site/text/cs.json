@@ -257,7 +257,7 @@
   },
   "footer": {
     "about": "Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.",
-    "note": "Kód aplikace je pod licencí MIT. Obrázky na tomto webu jsou volná díla ze sbírky Open Access Clevelandského muzea umění (CC0). Aplikace sama z vaší knihovny nic neposílá; asistent nebo rozšíření, které zapnete, dostane jen to, co povolíte.",
+    "note": "Kód aplikace je pod licencí MIT. Obrázky na tomto webu jsou volná díla ze sbírky Open Access Clevelandského muzea umění (CC0). Ve výchozím stavu z vaší knihovny nic neopouští počítač; asistent nebo rozšíření, které zapnete, dostane jen to, co povolíte.",
     "product": "Aplikace",
     "guide": "Příručka",
     "project": "O projektu",
