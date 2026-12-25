@@ -550,3 +550,36 @@ func TestSplitAliasRefusesAnOtherName(t *testing.T) {
 		t.Errorf("onto a tag that is there: %+v, %v", made, err)
 	}
 }
+
+// One text, one tag (ADR 0049 §3), in Review too: no tag is made under a
+// tag's other name, but for a name the sources state as another kind than
+// that tag's, which the merge offers as a new name (§8).
+func TestReviewMakesNoTagUnderAnOtherName(t *testing.T) {
+	t.Parallel()
+	r := newIdentityRig(t, 1)
+	shenhe, artist := r.tag(t, c.TagCharacter, "Shenhe"), r.tag(t, c.TagArtist, "abc art")
+	for text, tag := range map[string]c.TagID{"shen": shenhe, "xyz": shenhe, "abc": artist} {
+		must(t, r.lib.PutAlias(tctx, 0, c.Alias{Text: text, Tag: tag}))
+	}
+	r.sidecar(t, r.files[0], "artist:xyz")
+	r.mergeAll(t)
+	before := r.count(t)
+	for _, tc := range []struct {
+		name, kind string
+		owner      c.TagID
+	}{{"Shen", "character", shenhe}, {"Shen", "artist", shenhe}, {"xyz", "series", shenhe}, {"abc", "artist", artist}} {
+		_, err := r.review.CreateTags([]api.NewTag{{Key: "k", Name: tc.name, Kind: tc.kind}})
+		if refusal(err) != api.ReasonTagNameIsAlias || apptest.Value(err, "tag") != itoa(tc.owner) {
+			t.Errorf("Create the %s %s: %v", tc.kind, tc.name, err)
+		}
+		if _, err := r.review.MapToNewTag("k", tc.kind, tc.name); refusal(err) != api.ReasonTagNameIsAlias {
+			t.Errorf("another name for the new %s %s: %v", tc.kind, tc.name, err)
+		}
+	}
+	if got := r.count(t); got != before {
+		t.Errorf("%d tags made by refused answers", got-before)
+	}
+	if _, err := r.review.CreateTags([]api.NewTag{{Key: "xyz", Name: "xyz", Kind: "artist", KeepKey: true}}); err != nil {
+		t.Errorf("a name the sources state as an artist: %v", err)
+	}
+}
