@@ -430,6 +430,17 @@ func (l *Library) SetDirHidden(_ context.Context, id c.DirID, hidden bool) (err 
 	return edit(l, l.dirs, id, func(d *dir) { d.Hidden = hidden })
 }
 
+func (l *Library) SetDirsModified(_ context.Context, times map[c.DirID]time.Time) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for id, at := range times {
+		if d := l.dirs[id]; d != nil {
+			d.ModifiedAt = at
+		}
+	}
+	return nil
+}
+
 func (l *Library) ExcludedDirs(context.Context) ([]c.Dir, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

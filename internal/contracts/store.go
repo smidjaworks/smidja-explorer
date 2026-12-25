@@ -372,6 +372,9 @@ type FileStore interface {
 	// takes the mark off. A query without ShowHidden then leaves out what
 	// is below it when Recursive; nothing stored for it is removed.
 	SetDirHidden(ctx context.Context, id DirID, hidden bool) error
+	// SetDirsModified stores the modified times a listing saw of folders, in
+	// one transaction. A folder it does not know is passed over.
+	SetDirsModified(ctx context.Context, times map[DirID]time.Time) error
 	// ExcludedDirs lists the folders with an exclusion mark that are not
 	// missing, by path.
 	ExcludedDirs(ctx context.Context) ([]Dir, error)

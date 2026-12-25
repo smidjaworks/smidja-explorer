@@ -3,7 +3,8 @@
 // is taken, and a list of what failed. It never replaces a file by itself:
 // Replace is the owner's answer; the arriving file is written whole beside
 // the one there, which the library side then sends to the recycle bin
-// before the new one takes its name (ADR 0033).
+// before the new one takes its name (ADR 0033). Folders of one name that go
+// to one place become one there, taken file by file.
 package transfer
 
 import (
@@ -115,11 +116,14 @@ const (
 type Taken struct{ From, To string }
 
 // Done is one file or folder a transfer copied or moved, and where to; a
-// folder it made has no From. Replaced says it took the place of a file,
-// which went to the recycle bin.
+// folder it made has no From. There says such a folder was there already, or
+// came before the transfer could make it: files went into it, and it is not
+// the transfer's to take away again. Replaced says a file took the place of
+// another, which went to the recycle bin.
 type Done struct {
 	From, To string
 	Dir      bool
+	There    bool
 	Replaced bool
 }
 
