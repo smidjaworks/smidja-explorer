@@ -142,6 +142,8 @@ type SentHost struct {
 type SentSummary struct {
 	Days  int        `json:"days"`
 	Hosts []SentHost `json:"hosts"`
+	// Most is how many requests are kept at most (SentRequestsMost).
+	Most int `json:"most"`
 	// Requests are the update checks and downloads of the last Days days,
 	// newest first (board 120, D14): they send nothing of the library.
 	Requests []SentRequest `json:"requests"`
@@ -162,6 +164,10 @@ type SentLine struct {
 
 // SentDays is how long the sent list keeps a row (ADR 0028).
 const SentDays = 90
+
+// SentRequestsMost is how many requests to the internet the list of them
+// keeps at most, the newest, within SentDays.
+const SentRequestsMost = 2000
 
 // PrivacyAPI is Settings › Privacy's never-send rules and the sent list,
 // board 106.

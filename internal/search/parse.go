@@ -40,9 +40,11 @@ import (
 //	                    confirmed, suggested, or the sequence's name,
 //	                    sequence:"knight"
 //
-// A minus counts before a word, a phrase and a tag. A key the syntax does
-// not know ("http:") is part of a word. A word without a letter or digit
-// is left out: the index has nothing to find for it.
+// A minus counts before a word, a phrase, a tag, a medium, a colour, a size
+// and a sequence; site:, batch:, kind: and like: take none, and one with a
+// minus is named back (Parsed.NoMinus). A key the syntax does not know
+// ("http:") is part of a word. A word without a letter or digit is left
+// out: the index has nothing to find for it.
 
 // TagTerm is a tag the search names.
 type TagTerm struct {
@@ -67,13 +69,14 @@ type Parsed struct {
 	Sizes      []c.SizeTerm // the size terms, in the order typed
 	BadSizes   []BadSize    // size values that cannot be read
 	Sequences  []c.SequenceTerm
+	NoMinus    []string // the terms with a minus whose key takes none, as typed
 }
 
 // Empty says the text asks for nothing.
 func (p Parsed) Empty() bool {
 	return len(p.Words) == 0 && len(p.Tags) == 0 && len(p.Media) == 0 && p.Site == "" && p.Batch == "" &&
 		len(p.Kinds) == 0 && len(p.BadKind) == 0 && p.Like == "" && len(p.Colours) == 0 && len(p.BadColours) == 0 &&
-		len(p.Sizes) == 0 && len(p.BadSizes) == 0 && len(p.Sequences) == 0
+		len(p.Sizes) == 0 && len(p.BadSizes) == 0 && len(p.Sequences) == 0 && len(p.NoMinus) == 0
 }
 
 // kindValues are the values of kind:, as the kind picker shows them.
@@ -92,7 +95,11 @@ var kindValues = map[string][]c.MediaKind{
 func Parse(text string) Parsed {
 	var p Parsed
 	for _, t := range lex(strings.Map(controlAsSpace, text)) {
-		p.add(t)
+		if t.negated && noMinus[t.key] {
+			p.addNoMinus(t)
+		} else {
+			p.add(t)
+		}
 	}
 	return p
 }
@@ -114,6 +121,37 @@ type term struct {
 	prefix  bool
 }
 
+// typed is a term with a minus as it was typed.
+func (t term) typed() string {
+	value := strings.TrimSpace(t.value)
+	if t.quoted {
+		value = `"` + value + `"`
+	}
+	return "-" + t.key + ":" + value
+}
+
+// The keys that name no tag and no size.
+const (
+	keySite     = "site"
+	keyBatch    = "batch"
+	keyKind     = "kind"
+	keyLike     = "like"
+	keyColor    = "color"
+	keyColour   = "colour"
+	keySequence = "sequence"
+)
+
+// noMinus are the keys that have no negative form (ADR 0045).
+var noMinus = map[string]bool{keySite: true, keyBatch: true, keyKind: true, keyLike: true}
+
+// addNoMinus names back a term with a minus whose key takes none; one
+// without a value says nothing, as without the minus.
+func (p *Parsed) addNoMinus(t term) {
+	if strings.TrimSpace(t.value) != "" {
+		p.NoMinus = append(p.NoMinus, t.typed())
+	}
+}
+
 // add puts one term where it belongs.
 func (p *Parsed) add(t term) {
 	if t.key == "medium" {
@@ -133,19 +171,19 @@ func (p *Parsed) add(t term) {
 		return
 	}
 	switch t.key {
-	case "site":
+	case keySite:
 		p.Site = strings.ToLower(strings.TrimSpace(t.value))
-	case "batch":
+	case keyBatch:
 		p.Batch = strings.TrimSpace(t.value)
-	case "kind":
+	case keyKind:
 		p.addKind(strings.ToLower(strings.TrimSpace(t.value)))
-	case "like":
+	case keyLike:
 		if like := strings.TrimSpace(t.value); like != "" {
 			p.Like = like
 		}
-	case "color", "colour":
+	case keyColor, keyColour:
 		p.addColours(t)
-	case "sequence":
+	case keySequence:
 		p.addSequence(t)
 	default:
 		p.addWord(t)
@@ -262,9 +300,53 @@ func readTerm(rs []rune, i int) (term, int) {
 	return t, next
 }
 
+// Quoted is one argument of a command line as the search line takes it. A
+// shell hands on "red cloak" and tag:"rim light" without their quotes, so
+// an argument with a space gets them back, around it or the value after its
+// key. One that holds a quote or several terms (a second key, a later word
+// with a minus, a word before the last with a star) is a search line of its
+// own and stays as it is.
+func Quoted(arg string) string {
+	arg = strings.TrimSpace(arg)
+	words := strings.Fields(arg)
+	if len(words) < 2 || strings.Contains(arg, `"`) || slices.ContainsFunc(words[1:], startsTerm) ||
+		slices.ContainsFunc(words[:len(words)-1], func(w string) bool { return strings.HasSuffix(w, "*") }) {
+		return arg
+	}
+	rs, start := []rune(arg), 0
+	if rs[0] == '-' {
+		start = 1
+	}
+	if key, after, ok := readKey(rs, start); ok {
+		if oneWordKeys[key] || isSizeKey(key) { // "kind:video armor": the term, then a word
+			return arg
+		}
+		start = after
+	}
+	if unicode.IsSpace(rs[start]) { // "tag: knight", "- knight": no value, then a word
+		return arg
+	}
+	value, star := string(rs[start:]), ""
+	if cut, ok := strings.CutSuffix(value, "*"); ok {
+		value, star = cut, "*"
+	}
+	return string(rs[:start]) + `"` + value + `"` + star
+}
+
+// oneWordKeys are the keys, with the sizes', whose values hold no space.
+var oneWordKeys = map[string]bool{keySite: true, keyKind: true, keyColor: true, keyColour: true}
+
+// startsTerm says whether a word can only be the start of a term: it has a
+// minus or a key.
+func startsTerm(word string) bool {
+	rs := []rune(word)
+	_, _, keyed := readKey(rs, 0)
+	return keyed || (rs[0] == '-' && len(rs) > 1)
+}
+
 // plainKeys are the keys that name no tag.
 var plainKeys = map[string]bool{
-	"site": true, "batch": true, "kind": true, "like": true, "color": true, "colour": true, "sequence": true,
+	keySite: true, keyBatch: true, keyKind: true, keyLike: true, keyColor: true, keyColour: true, keySequence: true,
 }
 
 // readKey reads "key:" at rs[i] when key is one the syntax knows.

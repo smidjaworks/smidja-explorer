@@ -51,6 +51,7 @@ export const en = defineMessages({
   "search.unknown.kind": 'No kind of file is named "{name}".',
   "search.unknown.site": 'No file comes from the site "{name}".',
   "search.unknown.sequence": 'No sequence is named "{name}".',
+  "search.unknown.minus": '"{name}" does not work: a site, a batch, a kind or a sentence takes no minus.',
   "search.scope.label": "Where to search",
   "search.scope.folder": "This folder",
   "search.scope.below": "With subfolders",
@@ -7514,7 +7515,7 @@ export const en = defineMessages({
   "lines.name.update": "Download of version {version}",
   "privacy.requests": "Requests to the internet",
   "privacy.requests.lead":
-    "Every request the app made in the last {days} days for no file of yours: update checks and downloads, the list of models and their files, the marketplace's sources and packages, and pictures a web browser dragged in as their address only. Each names only the app; none carries a file, path, tag or number of yours.",
+    "Every request the app made in the last {days} days for no file of yours, the newest {most} at most: update checks and downloads, the list of models and their files, the marketplace's sources and packages, and pictures a web browser dragged in as their address only. Each names only the app; none carries a file, path, tag or number of yours.",
   "privacy.requests.none": "No request in the last {days} days.",
   "privacy.requests.col.when": "When",
   "privacy.requests.col.what": "What",

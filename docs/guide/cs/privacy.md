@@ -6,7 +6,7 @@ lead: Vaše obrázky, štítky a odpovědi zůstávají ve vašem počítači. T
 version: 0.1.0
 minutes: 3
 screens: [boards 106, 206]
-translatedFrom: bcad8b3f1f0817d3b613648b9db4afedede23a00ef395b44cbe8d207fa4256bb
+translatedFrom: e52f62716d8a1a0c8f6a58b20ee859a190183f7f20929aa3ade569745e7b96ed
 ---
 
 # Soukromí
@@ -34,7 +34,7 @@ Rozšíření v Dockeru | Když se poprvé spustí a po aktualizaci, která při
 
 Každý požadavek, který posílá aplikace, je prostý, bez cookie, bez identifikátoru a bez verze aplikace. Požadavky aktualizací a modelů říkají jen to, že přicházejí od smidja-explorer.
 
-Požadavky za posledních 90 dní uvidíte, když otevřete **Nastavení**, zvolíte **Soukromí** a podíváte se pod **Požadavky na internet**. Uvidíte, kdy který vznikl, na co se ptal, na jakou adresu šel a co se vrátilo. To, co stahuje sám Docker, tam není.
+Požadavky za posledních 90 dní uvidíte, když otevřete **Nastavení**, zvolíte **Soukromí** a podíváte se pod **Požadavky na internet**. Uvidíte, kdy který vznikl, na co se ptal, na jakou adresu šel a co se vrátilo. Je-li jich víc než 2 000, zůstává jen 2 000 nejnovějších. To, co stahuje sám Docker, tam není.
 
 Většina prohlížečů předá přetažený obrázek sama. Pokud nechcete, aby aplikace obrázek kdy stahovala podle adresy, vypněte na stejném místě **Stáhnout obrázek, který webový prohlížeč přetáhne jen jako adresu**.
 

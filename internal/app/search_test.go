@@ -135,6 +135,11 @@ func TestSearchTextBecomesTheQuery(t *testing.T) {
 	if !slices.Equal(state.UnknownKinds, []string{"sculpture"}) {
 		t.Errorf("unknown kinds %+v", state.UnknownKinds)
 	}
+	got, state = r.find(t, in("-kind:image -site:pixiv golden", ""))
+	sameIDs(t, "a minus where none goes finds nothing", got, nil)
+	if !slices.Equal(state.NoMinus, []string{"-kind:image", "-site:pixiv"}) || len(state.UnknownSites) != 0 {
+		t.Errorf("terms that take no minus %+v", state)
+	}
 	got, state = r.find(t, in("batch:nowhere", ""))
 	sameIDs(t, "an unknown batch finds nothing", got, nil)
 	if !slices.Equal(state.UnknownBatches, []string{"nowhere"}) {

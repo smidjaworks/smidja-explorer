@@ -211,7 +211,7 @@ func (s *PrivacyService) SentSummary() (api.SentSummary, error) {
 	}
 	given, err := s.sentHosts(ctx, c.ProducerExtension, since)
 	hosts := slices.Concat(sent, given)
-	return api.SentSummary{Days: api.SentDays, Hosts: hosts, Requests: s.core.Sent.Since(since)}, err
+	return api.SentSummary{Days: api.SentDays, Most: api.SentRequestsMost, Hosts: hosts, Requests: s.core.Sent.Since(since)}, err
 }
 
 // sentHosts is one producer's counts per host; an extension's host is its ID.

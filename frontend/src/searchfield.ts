@@ -173,6 +173,8 @@ export function unknownText(search: api.SearchState): string | undefined {
   if (kind !== undefined) return t("search.unknown.kind", { name: kind });
   const colour = search.unknownColours[0];
   if (colour !== undefined) return t("search.unknown.colour", { name: colour });
+  const minus = search.noMinus[0];
+  if (minus !== undefined) return t("search.unknown.minus", { name: minus });
   return sourceText(search) ?? badSizeText(search.unknownSizes[0]);
 }
 

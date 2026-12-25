@@ -23,6 +23,7 @@ const searched: SearchState = {
   unknownPeople: [],
   unknownSites: [],
   unknownSequences: [],
+  noMinus: [],
 };
 
 describe("where a search looks", () => {

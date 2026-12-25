@@ -140,15 +140,15 @@ func (a *Assistant) AddToCollection(ctx context.Context, args mcp.CollectionArgs
 }
 
 // groupOf is the file group a file is in, naming only the files the
-// assistant may see; nil for none.
-func (a *Assistant) groupOf(ctx context.Context, s *assistantScope, id c.FileID) (*shape.Group, error) {
+// assistant may see, and those files; nil for none.
+func (a *Assistant) groupOf(ctx context.Context, s *assistantScope, id c.FileID) (*shape.Group, []c.FileID, error) {
 	groups, err := a.k.Lib.FileGroups(ctx, []c.FileID{id})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	g, ok := groups[id]
 	if !ok {
-		return nil, nil
+		return nil, nil, nil
 	}
 	roles := map[c.FileID]c.GroupPart{}
 	ids := []c.FileID{g.Lead}
@@ -157,11 +157,11 @@ func (a *Assistant) groupOf(ctx context.Context, s *assistantScope, id c.FileID)
 	}
 	seen, err := s.visible(ctx, ids)
 	if err != nil || len(seen) < 2 {
-		return nil, err
+		return nil, nil, err
 	}
 	refs, err := s.refs(ctx, seen)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	out := &shape.Group{Files: []shape.GroupFile{}}
 	for _, r := range refs {
@@ -173,5 +173,5 @@ func (a *Assistant) groupOf(ctx context.Context, s *assistantScope, id c.FileID)
 		}
 		out.Files = append(out.Files, gf)
 	}
-	return out, nil
+	return out, conv.Map(refs, func(r mcp.FileRef) c.FileID { return c.FileID(r.Ref) }), nil
 }

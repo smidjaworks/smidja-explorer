@@ -63,6 +63,8 @@ export interface SearchState {
   unknownSites: string[];
   /** Names after sequence: that no sequence has, as typed. */
   unknownSequences: string[];
+  /** Terms with a minus whose key takes none, as typed: -site:pixiv. */
+  noMinus: string[];
 }
 /** No sentence asked for, and none can be. */
 const noSentence: Sentence = {
@@ -92,6 +94,7 @@ export const notSearched: SearchState = {
   unknownPeople: [],
   unknownSites: [],
   unknownSequences: [],
+  noMinus: [],
 };
 /** Where a row matched the words: the field, as a code; a short excerpt, with text cut before or after it; the words in it by UTF-16 offsets. */
 export interface RowMatch extends Omit<RowMatchDTO, "marks"> {

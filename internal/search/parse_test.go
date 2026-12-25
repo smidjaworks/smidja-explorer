@@ -71,7 +71,11 @@ func TestParse(t *testing.T) {
 		{`like:"a knight at dusk`, Parsed{Like: "a knight at dusk"}},
 		{"like:dusk", Parsed{Like: "dusk"}},
 		{`like:"first" like:"second"`, Parsed{Like: "second"}},
-		{`-like:"a knight"`, Parsed{Like: "a knight"}},
+		{`-like:"a knight"`, Parsed{NoMinus: []string{`-like:"a knight"`}}},
+		{"-site:Pixiv -KIND:video -batch:refs golden", Parsed{
+			Words: []c.SearchWord{word("golden")}, NoMinus: []string{"-site:Pixiv", "-kind:video", "-batch:refs"},
+		}},
+		{"-site: -kind:", Parsed{}},
 		{`like:"" like:`, Parsed{}},
 		{`like:"a knight" tag:knight golden -sketch site:pixiv`, Parsed{
 			Words: []c.SearchWord{word("golden"), {Text: "sketch", Negated: true}},
@@ -89,6 +93,36 @@ func TestParse(t *testing.T) {
 	for _, tc := range cases {
 		if got := Parse(tc.in); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("Parse(%q) = %+v, want %+v", tc.in, got, tc.want)
+		}
+	}
+}
+
+// An argument a shell took the quotes from is a phrase or a name again; one
+// of several terms stays as typed.
+func TestQuotedGivesAnArgumentItsQuotesBack(t *testing.T) {
+	for arg, want := range map[string]string{
+		"armor":                  "armor",
+		"red cloak":              `"red cloak"`,
+		"golden armor*":          `"golden armor"*`,
+		"-rough sketch":          `-"rough sketch"`,
+		"tag:rim light":          `tag:"rim light"`,
+		"-tag:rim light":         `-tag:"rim light"`,
+		"batch:armor refs":       `batch:"armor refs"`,
+		"like:a knight at dusk":  `like:"a knight at dusk"`,
+		"re:zero art":            `"re:zero art"`,
+		"cat -sketch":            "cat -sketch",
+		"tag:knight kind:image":  "tag:knight kind:image",
+		"arm* knight":            "arm* knight",
+		"kind:video armor":       "kind:video armor",
+		"width:>=1920 armor":     "width:>=1920 armor",
+		`tag:"rim light" golden`: `tag:"rim light" golden`,
+		"tag: knight":            "tag: knight",
+		"- knight":               "- knight",
+		"":                       "",
+		" ":                      "",
+	} {
+		if got := Quoted(arg); got != want {
+			t.Errorf("Quoted(%q) = %q, want %q", arg, got, want)
 		}
 	}
 }
@@ -117,6 +151,9 @@ func TestMatchQuotesEachTerm(t *testing.T) {
 }
 
 func TestEmpty(t *testing.T) {
+	if Parse("-site:pixiv").Empty() {
+		t.Error("a minus where none goes is not nothing: the search finds nothing")
+	}
 	if !Parse("  ").Empty() || Parse("kind:x").Empty() || Parse("a").Empty() || Parse(`like:"a"`).Empty() {
 		t.Error("Empty is wrong")
 	}

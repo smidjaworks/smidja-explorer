@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"reflib/internal/instance"
+	"reflib/internal/search"
 	"reflib/internal/shape"
 )
 
@@ -147,16 +148,23 @@ func runFind(c *call) int {
 	}
 	offset, _ := strconv.Atoi(c.value("--offset"))
 	req := instance.Request{
-		Command: instance.CmdFind, Query: strings.Join(c.words, " "), Sort: c.value("--sort"),
+		Command: instance.CmdFind, Query: searchLine(c.words), Sort: c.value("--sort"),
 		Collection: c.value("--collection"), Limit: limit, Offset: offset,
 	}
 	if c.has("--folder") {
 		req.Path = full(c.value("--folder"))
 	}
-	return do(c, req, func(c *call, h shape.Hits) {
-		c.files(h.Files)
-		c.unknown(h.Unknown)
-	})
+	return do(c, req, func(c *call, h shape.Hits) { c.files(h.Files) })
+}
+
+// searchLine is the words of find as one search line, each word a phrase or
+// a name with a space again (search.Quoted).
+func searchLine(words []string) string {
+	quoted := make([]string, len(words))
+	for i, w := range words {
+		quoted[i] = search.Quoted(w)
+	}
+	return strings.Join(quoted, " ")
 }
 
 // unknown says which terms of the search line made it find nothing: what
@@ -175,6 +183,7 @@ func (c *call) unknown(u shape.Unknown) {
 	say("not a size:", u.UnknownSizes, exitUsage)
 	say("no file comes from the site", u.UnknownSites, exitNotFound)
 	say("the library has no sequence", u.UnknownSequences, exitNotFound)
+	say("no minus can stand before a site, a batch, a kind or a sentence:", u.NoMinus, exitUsage)
 }
 
 func runInfo(c *call) int {
@@ -274,7 +283,8 @@ func runCollectionAdd(c *call) int {
 }
 
 // filesNamed are the files of a write, full or by ref; "-" reads one a
-// line from standard input, as smidja ls and smidja find print them.
+// line from standard input, as smidja ls and smidja find print them, the
+// folders smidja ls lists passed over.
 func (c *call) filesNamed(words []string) ([]string, error) {
 	var out []string
 	for _, w := range words {
@@ -289,7 +299,8 @@ func (c *call) filesNamed(words []string) ([]string, error) {
 		lines := bufio.NewScanner(c.in)
 		lines.Buffer(make([]byte, 64<<10), 1<<20)
 		for lines.Scan() {
-			if line := strings.TrimSpace(strings.SplitN(lines.Text(), "\t", 2)[0]); line != "" {
+			line := strings.TrimSpace(strings.SplitN(lines.Text(), "\t", 2)[0])
+			if line != "" && !os.IsPathSeparator(line[len(line)-1]) {
 				file, err := fileArg(line)
 				if err != nil {
 					return nil, err

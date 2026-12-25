@@ -183,6 +183,55 @@ func TestFindWithAValueThatCannotBeReadIsWrongUse(t *testing.T) {
 	}
 }
 
+// With --json a search that names what the library lacks, or what cannot be
+// read, ends with the code it has without.
+func TestFindWithJSONGivesTheSameExitCode(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		unknown shape.Unknown
+		code    int
+	}{
+		"dogs":        {shape.Unknown{UnknownTags: []string{"dogs"}}, exitNotFound},
+		"picture":     {shape.Unknown{UnknownKinds: []string{"picture"}}, exitUsage},
+		"-site:pixiv": {shape.Unknown{NoMinus: []string{"-site:pixiv"}}, exitUsage},
+	} {
+		reply := shape.Reply{Shape: shape.Version, Data: shape.Hits{Files: []shape.File{}, Unknown: tc.unknown}}
+		for _, args := range [][]string{{"find", "x"}, {"find", "x", "--json"}} {
+			code, out, errs, _ := cliRun(t, reply, "", args...)
+			if code != tc.code || !strings.Contains(errs, name) || (out != "") != (len(args) == 3) {
+				t.Errorf("%s, %v: exit %d, out %q, errs %q; want exit %d", name, args, code, out, errs, tc.code)
+			}
+		}
+	}
+}
+
+// A phrase and a name with a space, which a shell hands on without their
+// quotes, are searched as one.
+func TestFindKeepsAPhraseTogether(t *testing.T) {
+	t.Parallel()
+	_, _, _, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{}}, "", "find", "red cloak", "-tag:rim light", "armor")
+	if want := `"red cloak" -tag:"rim light" armor`; req.Query != want {
+		t.Errorf("searched %q, want %q", req.Query, want)
+	}
+}
+
+// What smidja ls prints can be piped into a write: its folders, which end
+// in a separator, are no files of it.
+func TestAWritePassesOverTheFoldersLsPrints(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	folder, file := filepath.Join(root, "sub"), filepath.Join(root, "a.png")
+	listing := shape.Listing{Folders: []shape.Folder{{Name: "sub", FullPath: folder}}, Files: []shape.File{{Name: "a.png", FullPath: file}}}
+	_, printed, _, _ := cliRun(t, shape.Reply{Shape: shape.Version, Data: listing}, "", "ls", root)
+	if !strings.Contains(printed, folder) {
+		t.Fatalf("ls printed %q", printed)
+	}
+	code, _, errs, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 1, Tags: []string{"cat"}, Changed: 1}}, printed, "tag", "add", "cat", "-")
+	if code != exitOK || len(req.Files) != 1 || req.Files[0] != file {
+		t.Errorf("exit %d: %s, files %q; want %s alone", code, errs, req.Files, file)
+	}
+}
+
 // smidja's commands are exactly those capabilities.json gives smidja, and smidja help
 // lists each with its line from the file.
 func TestTheCommandsAreThoseTheCapabilitiesGiveCLI(t *testing.T) {

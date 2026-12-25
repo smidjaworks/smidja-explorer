@@ -13,13 +13,29 @@ import (
 // the same shape (internal/exchange).
 
 // ShapeTags are the confirmed tags as the shape gives them, keeping those
-// shown says to (an assistant never sees a never-send tag); nil shown
-// keeps all.
-func ShapeTags(f File, shown func(Tag) bool) []shape.FileTag {
+// shown says to, among a character's series too (an assistant never sees a
+// never-send tag's name); nil shown keeps all.
+func ShapeTags(f File, shown func(c.TagID) bool) []shape.FileTag {
 	var out []shape.FileTag
 	for _, t := range f.Confirmed() {
-		if shown == nil || shown(t) {
-			out = append(out, ShapeTag(t))
+		if shown != nil {
+			if !shown(t.ID) {
+				continue
+			}
+			t.Series = t.seriesShown(shown)
+		}
+		out = append(out, ShapeTag(t))
+	}
+	return out
+}
+
+// seriesShown are the names of the series shown says to name; one whose
+// tag is not known is not named.
+func (t Tag) seriesShown(shown func(c.TagID) bool) []string {
+	var out []string
+	for i, name := range t.Series {
+		if i < len(t.SeriesIDs) && shown(t.SeriesIDs[i]) {
+			out = append(out, name)
 		}
 	}
 	return out

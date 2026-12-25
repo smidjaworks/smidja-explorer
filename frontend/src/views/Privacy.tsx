@@ -156,7 +156,7 @@ function Sent({ sent }: SentProps): JSX.Element {
           { label: t("privacy.sent.kept"), value: t("privacy.sent.kept.value") },
         ]}
       />
-      <Requests requests={sent.requests} days={sent.days} />
+      <Requests requests={sent.requests} days={sent.days} most={sent.most} />
       <SettingRow
         title={t("privacy.fetch.switch")}
         hint={t("privacy.fetch.hint")}
@@ -170,6 +170,8 @@ function Sent({ sent }: SentProps): JSX.Element {
 export interface RequestsProps {
   requests: readonly SentRequest[];
   days: number;
+  /** How many the list keeps at most. */
+  most: number;
 }
 
 type RequestColumn = "when" | "what" | "host" | "got";
@@ -204,12 +206,12 @@ const requestRow = (r: SentRequest, i: number): TableRow => ({
 });
 
 /** Every request to the internet in the last days (board 131): update checks and downloads, the models' list and files, pictures a browser dragged in as their address (board 136), newest first. */
-function Requests({ requests, days }: RequestsProps): JSX.Element {
+function Requests({ requests, days, most }: RequestsProps): JSX.Element {
   const rows = requests.map((r, i) => ({ r, i }));
   return (
     <>
       <Heading level={3} flush title={t("privacy.requests")} count={formatNumber(requests.length)}>
-        {t("privacy.requests.lead", { days })}
+        {t("privacy.requests.lead", { days, most: formatNumber(most) })}
       </Heading>
       <Table
         aria-label={t("privacy.requests")}

@@ -2,6 +2,7 @@ package contracts_test
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 
 	c "reflib/internal/contracts"
@@ -84,6 +85,36 @@ func TestLibraryPathIsFromTheLibraryFolderDown(t *testing.T) {
 			}
 		}
 	})
+}
+
+// Two library folders of one name are told apart by the one the library
+// knew first, whatever their order; a name a folder has of its own is not
+// given to another, and folders told apart already stay as they are.
+func TestLibraryFoldersOfOneNameAreToldApart(t *testing.T) {
+	defer c.SetNamesFoldCase(true)()
+	p := filepath.FromSlash
+	roots := []c.Dir{
+		{ID: 9, Path: p("/a/Refs"), Name: "Refs"},
+		{ID: 2, Path: p("/b/refs"), Name: "refs"},
+		{ID: 5, Path: p("/c/Refs (2)"), Name: "Refs (2)"},
+		{ID: 7, Path: p("/d/Refs"), Name: "Refs"},
+	}
+	want := []string{"Refs (4)", "refs", "Refs (2)", "Refs (3)"}
+	apart := c.NamedApart(roots)
+	for i, d := range apart {
+		if d.Name != want[i] || d.Path != roots[i].Path {
+			t.Errorf("%s is %q, want %q", roots[i].Path, d.Name, want[i])
+		}
+	}
+	if roots[0].Name != "Refs" {
+		t.Errorf("the folders given are changed: %+v", roots[0])
+	}
+	if got := c.LibraryPath(apart, p("/d/Refs/cats/a.png")); got != "Refs (3)/cats/a.png" {
+		t.Errorf("a path of the third: %q", got)
+	}
+	if again := c.NamedApart(apart); !slices.EqualFunc(again, apart, func(a, b c.Dir) bool { return a.Name == b.Name }) {
+		t.Errorf("told apart again: %+v", again)
+	}
 }
 
 // eachRule runs fn under each name rule in turn and restores the one there

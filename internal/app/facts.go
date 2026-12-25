@@ -114,9 +114,10 @@ func namedTags(vocab map[c.TagID]c.Tag, tags []facts.Tag, producers map[c.TagID]
 			continue
 		}
 		t.Name, t.Kind, t.Series = v.Name, string(v.Type), nil
+		t.SeriesIDs = nil
 		for _, id := range v.Series {
 			if s, ok := vocab[id]; ok {
-				t.Series = append(t.Series, s.Name)
+				t.Series, t.SeriesIDs = append(t.Series, s.Name), append(t.SeriesIDs, id)
 			}
 		}
 		if t.State == c.TagConfirmed {

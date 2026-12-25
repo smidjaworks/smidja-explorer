@@ -10,7 +10,7 @@ import (
 var knight = File{
 	Tags: []Tag{
 		{ID: 3, Name: "sketch", Kind: "meta", State: c.TagConfirmed, By: ByAccepted},
-		{ID: 1, Name: "Shen He", Kind: "character", State: c.TagConfirmed, By: ByHand, Series: []string{"Genshin Impact"}},
+		{ID: 1, Name: "Shen He", Kind: "character", State: c.TagConfirmed, By: ByHand, Series: []string{"Genshin Impact", "Teyvat"}, SeriesIDs: []c.TagID{7, 8}},
 		{ID: 2, Name: "dog", Kind: "general", State: c.TagRejected},
 	},
 	Sequence: &Place{
@@ -39,8 +39,15 @@ func TestTheShapeTakesConfirmedTagsByName(t *testing.T) {
 	if len(got) != 2 || got[0].Name != "Shen He" || got[0].Series[0] != "Genshin Impact" || got[1].By != ByAccepted {
 		t.Errorf("tags: %+v", got)
 	}
-	if got := ShapeTags(knight, func(t Tag) bool { return t.ID != 1 }); len(got) != 1 || got[0].Name != "sketch" {
+	if got := ShapeTags(knight, func(id c.TagID) bool { return id != 1 }); len(got) != 1 || got[0].Name != "sketch" {
 		t.Errorf("a tag not shown: %+v", got)
+	}
+	got = ShapeTags(knight, func(id c.TagID) bool { return id != 7 })
+	if len(got) != 2 || !slices.Equal(got[0].Series, []string{"Teyvat"}) {
+		t.Errorf("a series not shown: %+v", got)
+	}
+	if all := ShapeTags(knight, nil); len(all[0].Series) != 2 {
+		t.Errorf("the facts themselves keep the series: %+v", all)
 	}
 }
 

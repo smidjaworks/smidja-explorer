@@ -24,6 +24,7 @@ const state = (over: Partial<SearchState> = {}): SearchState => ({
   unknownPeople: [],
   unknownSites: [],
   unknownSequences: [],
+  noMinus: [],
   ...over,
 });
 
@@ -115,6 +116,9 @@ describe("what the search says", () => {
       'No file comes from the site "nowhere".',
     );
     expect(searchfield.unknownText(state({ unknownSequences: ["knight"] }))).toBe('No sequence is named "knight".');
+    expect(searchfield.unknownText(state({ noMinus: ["-site:pixiv"] }))).toBe(
+      '"-site:pixiv" does not work: a site, a batch, a kind or a sentence takes no minus.',
+    );
     expect(searchfield.unknownText(state({ unknownPeople: ["sunset"], unknownTags: ["x"] }))).toBe(
       'No person is named "sunset".',
     );
