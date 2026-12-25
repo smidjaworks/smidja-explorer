@@ -1,7 +1,9 @@
 package app
 
 import (
+	"context"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -25,9 +27,9 @@ type govTest struct {
 	g        *Governor
 	plat     *platformtest.Fake
 	now      time.Time
-	freed    int      // the times the card was freed
-	told     []string // what the listeners heard: "heavy:gpu_busy"
-	lightNow string   // what the backlog's hold was told last
+	freed    atomic.Int32 // the times the card was freed, beside the looks
+	told     []string     // what the listeners heard: "heavy:gpu_busy"
+	lightNow string       // what the backlog's hold was told last
 }
 
 func newGovTest(t *testing.T) *govTest {
@@ -40,13 +42,23 @@ func newGovTest(t *testing.T) *govTest {
 	own.Clock = gt.clock
 	gt.g = NewGovernor(plat, own.PIDs, func(reason string) { gt.lightNow = reason })
 	gt.g.Clock = gt.clock
-	gt.g.FreeCard = func() { gt.freed++ }
+	gt.g.FreeCard = func(context.Context) { gt.freed.Add(1) }
+	t.Cleanup(gt.g.Stop)
 	gt.g.OnChange(func(class c.WorkClass, a c.Allowance, reason string) {
 		if class == c.WorkHeavy {
 			gt.told = append(gt.told, "heavy:"+reason)
 		}
 	})
 	return gt
+}
+
+// wantFreed waits until the card was freed n times.
+func (gt *govTest) wantFreed(n int32) {
+	gt.t.Helper()
+	eventually(gt.t, "the card is freed", func() bool { return gt.freed.Load() >= n })
+	if got := gt.freed.Load(); got != n {
+		gt.t.Errorf("the card was freed %d times, want %d", got, n)
+	}
 }
 
 func (gt *govTest) clock() time.Time { return gt.now }
@@ -87,8 +99,9 @@ func TestOtherProgramsUseOfTheCardHoldsOnlyHeavyWorkAndFreesTheCard(t *testing.T
 	gt.want("one busy moment", "", "")
 	gt.wait(gpuWindow)
 	gt.want("busy over the window", "", reasonGPU)
-	if gt.freed != 1 || gt.lightNow != "" {
-		t.Errorf("the card freed %d times, the thumbnails held for %q; want once, not held", gt.freed, gt.lightNow)
+	gt.wantFreed(1)
+	if gt.lightNow != "" {
+		t.Errorf("the thumbnails held for %q; want not held", gt.lightNow)
 	}
 	gt.use(gamePID, 4, 0)
 	gt.wait(governorQuiet - governorEvery)
@@ -159,8 +172,9 @@ func TestPauseForAnHourHoldsEverything(t *testing.T) {
 	gt := newGovTest(t)
 	gt.g.PauseFor(time.Hour)
 	gt.want("paused", api.ReasonUserPause, api.ReasonUserPause)
-	if gt.lightNow != api.ReasonUserPause || gt.freed != 1 {
-		t.Errorf("the backlog held for %q, the card freed %d times", gt.lightNow, gt.freed)
+	gt.wantFreed(1)
+	if gt.lightNow != api.ReasonUserPause {
+		t.Errorf("the backlog held for %q", gt.lightNow)
 	}
 	gt.wait(time.Hour - governorEvery)
 	gt.want("within the hour", api.ReasonUserPause, api.ReasonUserPause)
@@ -234,15 +248,11 @@ func TestACardReadAsAWholeIsReadWhileTheWorkerIdles(t *testing.T) {
 	gt.want("the worker's own use is not the others'", "", "")
 	gt.wait(governorEvery)
 	gt.want("the check", "", reasonGPUCheck)
-	if gt.freed != 0 {
-		t.Errorf("the card was freed %d times for the check", gt.freed)
-	}
+	gt.wantFreed(0)
 	busy = false // the batch in flight ended
 	gt.wait(gpuCheckFor)
 	gt.want("others use the card", "", reasonGPU)
-	if gt.freed != 1 {
-		t.Errorf("the card was freed %d times, want once", gt.freed)
-	}
+	gt.wantFreed(1)
 }
 
 func TestACardThatCannotBeReadHoldsNothing(t *testing.T) {

@@ -17,7 +17,7 @@ const (
 	gpuHoldEncPct = 10               // their mean encoder use that holds it
 	gpuQuietPct   = 5                // under this for the quiet limit, it resumes
 	GPUCheckEvery = 2 * time.Minute  // a card read only as a whole is read idle this often
-	GPUCheckFor   = 10 * time.Second // for this long
+	GPUCheckFor   = 10 * time.Second // for this long, over which its use is averaged whatever the window's limit
 )
 
 // gpuSample is one reading of others' use.
@@ -50,6 +50,9 @@ func (w *gpuWatch) step(u c.GPUUsage, err error, busy bool, now time.Time, l lim
 		if checking, wait := w.whole(busy, now); wait {
 			return w.held, checking
 		}
+		// Each check is judged by itself: a longer window would never be
+		// full of the few readings of one.
+		l.GPUWindowSeconds = int(GPUCheckFor / time.Second)
 	}
 	w.add(gpuSample{now, pct, enc}, l.window())
 	w.decide(pct, enc, now, l)

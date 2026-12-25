@@ -2,6 +2,8 @@ package thumbwork
 
 import (
 	"context"
+	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -11,6 +13,7 @@ import (
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/thumbs"
+	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
 )
@@ -67,7 +70,8 @@ func TestOnlyTheLastAnimationsAreKept(t *testing.T) {
 
 // fakeHeaders stands in for the worker's header method: a file with
 // "animated" in its name is a GIF of six frames that play for 700 ms,
-// "broken" cannot be read, and any other has one frame.
+// "broken" cannot be read, "hangs" is one the worker is killed for,
+// "crashes" one it ends at, and any other has one frame.
 type fakeHeaders struct {
 	mu    sync.Mutex
 	paths []string
@@ -84,6 +88,10 @@ func (h *fakeHeaders) Header(_ context.Context, p c.HeaderParams) (c.HeaderResul
 		return c.HeaderResult{}, h.err
 	case strings.Contains(name, "broken"):
 		return c.HeaderResult{}, &c.WorkerError{Code: c.ErrDecodeFailed, Message: "cut short"}
+	case strings.Contains(name, "hangs"):
+		return c.HeaderResult{}, worker.ErrHung
+	case strings.Contains(name, "crashes"):
+		return c.HeaderResult{}, worker.ErrStopped
 	case strings.Contains(name, "animated"):
 		return c.HeaderResult{Width: 4, Height: 3, SourceFormat: "gif", Frames: 6, DurationMs: 700}, nil
 	}
@@ -168,12 +176,12 @@ func TestTheSweepSetsTheLengthOfTheAnimationsReadBefore(t *testing.T) {
 	}
 }
 
-// A sweep the worker's end stopped goes on after the last page it kept,
-// at the next start.
+// A sweep the worker's end stopped goes on at the file it stopped at, at the
+// next start.
 func TestAStoppedSweepGoesOnWhereItWas(t *testing.T) {
 	t.Parallel()
 	lib, ids := animLib(t, "animated-1.gif", "animated-2.gif")
-	gone := &fakeHeaders{err: context.DeadlineExceeded}
+	gone := &fakeHeaders{err: worker.ErrStopped}
 	if err := NewAnimationSweep(lib, gone, platformtest.NewFake(), aRun(), nil).Run(tctx); err == nil {
 		t.Fatal("a sweep without a worker ended well")
 	}
@@ -199,5 +207,86 @@ func TestAHeldSweepWaits(t *testing.T) {
 	err := NewAnimationSweep(lib, headers, platformtest.NewFake(), aRun(), func() bool { return true }).Run(ctx)
 	if err == nil || len(headers.asked()) != 0 {
 		t.Errorf("a held sweep read %v and ended with %v", headers.asked(), err)
+	}
+}
+
+// sweepOnce is one start's sweep of lib; it returns the files it asked for.
+func sweepOnce(t *testing.T, lib *memlib.Library) (asked []string, err error) {
+	t.Helper()
+	headers := &fakeHeaders{}
+	err = NewAnimationSweep(lib, headers, platformtest.NewFake(), aRun(), nil).Run(tctx)
+	return headers.asked(), err
+}
+
+// A file the worker hangs on is passed over in the same run; one it ends at
+// stops the run, which keeps how far it came, and is passed over when it
+// stops the next one too.
+func TestAFileThatHangsOrCrashesTheWorkerDoesNotKeepTheSweepFromEnding(t *testing.T) {
+	t.Parallel()
+	lib, ids := animLib(t, "hangs.gif", "animated-1.gif")
+	if _, err := sweepOnce(t, lib); err != nil || durationOf(t, lib, ids["animated-1.gif"]) != 700 {
+		t.Errorf("a file that hangs: %v, the other plays for %d ms", err, durationOf(t, lib, ids["animated-1.gif"]))
+	}
+	if asked, err := sweepOnce(t, lib); err != nil || len(asked) != 0 {
+		t.Errorf("after a file that hung the sweep began again: %v, %v", asked, err)
+	}
+
+	lib, _ = animLib(t, "crashes.gif")
+	if _, err := sweepOnce(t, lib); !errors.Is(err, worker.ErrStopped) {
+		t.Errorf("the first run over a file that crashes the worker: %v", err)
+	}
+	if _, err := sweepOnce(t, lib); err != nil {
+		t.Errorf("the second run over a file that crashes the worker: %v", err)
+	}
+	if asked, err := sweepOnce(t, lib); err != nil || len(asked) != 0 {
+		t.Errorf("the third run read %v, %v; want nothing", asked, err)
+	}
+}
+
+// The files of a library folder on a drive that is not there are left; the
+// starts after read no other file again, and theirs once the drive is back.
+func TestTheSweepLeavesAFolderThatIsAwayForLater(t *testing.T) {
+	t.Parallel()
+	lib, ids := animLib(t, "animated-here.gif")
+	drive := filepath.Join(t.TempDir(), "drive")
+	entries := []c.ScanEntry{{Name: "animated-1.gif", Kind: c.KindImage, Size: 1}, {Name: "animated-2.gif", Kind: c.KindImage, Size: 2}}
+	must(t, lib.UpsertScan(tctx, drive, entries))
+	d, err := lib.DirByPath(tctx, drive)
+	must(t, err)
+	must(t, lib.SetLibrary(tctx, d.ID, true))
+	away, err := lib.QueryIDs(tctx, c.Query{Dirs: []c.DirID{d.ID}})
+	must(t, err)
+	for _, id := range away {
+		must(t, lib.SetProbe(tctx, id, c.ProbeInfo{Width: 4, Height: 3, MD5: "m", Format: "gif"}))
+	}
+
+	if asked, err := sweepOnce(t, lib); err != nil || len(asked) != 1 || durationOf(t, lib, ids["animated-here.gif"]) != 700 {
+		t.Errorf("with the drive away: read %v, %v; want the one file here", asked, err)
+	}
+	if asked, err := sweepOnce(t, lib); err != nil || len(asked) != 0 {
+		t.Errorf("a start with the drive still away read %v, %v; want nothing", asked, err)
+	}
+	must(t, os.MkdirAll(drive, 0o755))
+	if asked, err := sweepOnce(t, lib); err != nil || len(asked) != 2 {
+		t.Errorf("with the drive back: read %v, %v; want its two files", asked, err)
+	}
+	for _, id := range away {
+		if ms := durationOf(t, lib, id); ms != 700 {
+			t.Errorf("file %d of the drive plays for %d ms, want 700", id, ms)
+		}
+	}
+	if asked, err := sweepOnce(t, lib); err != nil || len(asked) != 0 {
+		t.Errorf("a start after all were read read %v, %v; want nothing", asked, err)
+	}
+}
+
+// The sweep before this one counted files away as read: its record does not
+// end this one.
+func TestTheSweepRunsOnceMoreAfterTheFirstOne(t *testing.T) {
+	t.Parallel()
+	lib, ids := animLib(t, "animated.gif")
+	must(t, setting.Write(tctx, lib, "animations.swept", animSwept{After: 99, Done: true}))
+	if _, err := sweepOnce(t, lib); err != nil || durationOf(t, lib, ids["animated.gif"]) != 700 {
+		t.Errorf("after the first sweep's record: %v, plays for %d ms", err, durationOf(t, lib, ids["animated.gif"]))
 	}
 }

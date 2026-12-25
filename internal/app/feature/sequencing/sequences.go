@@ -62,10 +62,13 @@ type Sequences struct {
 	dirs    map[c.DirID]bool  // the folders due
 	files   map[c.FileID]bool // files whose folder is due, from the vectors written
 	// prints are what each folder's pictures were when last looked at
-	// with the finders of today (picturesPrint): a listing that changed
-	// none of them, as a metadata file written beside them, is no reason
-	// to look again.
+	// with the finders of today, to the end (picturesPrint): a listing that
+	// changed none of them, as a metadata file written beside them, is no
+	// reason to look again.
 	prints map[c.DirID]uint64
+	// failed are the folders whose last look failed: a pass looks at them
+	// last, so one that fails each time does not keep the others waiting.
+	failed map[c.DirID]bool
 
 	job.Parts
 	job.Loop
@@ -79,6 +82,7 @@ func NewSequences(core *Sequencing, finders ...c.SequenceFinder) *Sequences {
 		changed: func(files []c.FileID) { core.SequencesChanged.Add(conv.Plain(files)...) },
 		finders: finders, with: sequences.Refs(finders), stale: true, refit: true,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{}, prints: map[c.DirID]uint64{},
+		failed: map[c.DirID]bool{},
 	}
 	s.Loop = job.NewLoop(api.JobSequences, s.loop)
 	return s
@@ -133,6 +137,17 @@ func (s *Sequences) Due(dirs []c.DirID) {
 	s.Kick()
 }
 
+// again has the folders a pass did not look at to the end due again,
+// changed or not: their prints are forgotten.
+func (s *Sequences) again(dirs []c.DirID) {
+	s.mu.Lock()
+	for _, d := range dirs {
+		delete(s.prints, d)
+	}
+	s.mu.Unlock()
+	s.Due(dirs)
+}
+
 // embedded has the folders of the files that got vectors looked at again.
 func (s *Sequences) embedded(files []c.FileID) {
 	s.mu.Lock()
@@ -143,8 +158,8 @@ func (s *Sequences) embedded(files []c.FileID) {
 	s.Kick()
 }
 
-// take is the folders due, and forgets them; when a read fails, they are
-// due again.
+// take is the folders due, those that failed last, and forgets them; when
+// a read fails, they are due again.
 func (s *Sequences) take(ctx context.Context) ([]c.DirID, error) {
 	s.mu.Lock()
 	all, stale, dirs, files := s.all, s.stale, s.dirs, s.files
@@ -157,8 +172,24 @@ func (s *Sequences) take(ctx context.Context) ([]c.DirID, error) {
 		maps.Copy(s.dirs, dirs)
 		maps.Copy(s.files, files)
 		s.mu.Unlock()
+		return nil, err
 	}
-	return out, err
+	return s.failedLast(out), nil
+}
+
+// failedLast is dirs with the folders whose last look failed at the end.
+func (s *Sequences) failedLast(dirs []c.DirID) []c.DirID {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out, failed []c.DirID
+	for _, d := range dirs {
+		if s.failed[d] {
+			failed = append(failed, d)
+		} else {
+			out = append(out, d)
+		}
+	}
+	return append(out, failed...)
 }
 
 // current are the finders and their names and versions.
@@ -201,7 +232,7 @@ func (s *Sequences) due(ctx context.Context, all, stale bool, dirs map[c.DirID]b
 }
 
 // changedOf keeps the folders whose pictures changed since they were last
-// looked at, or that were not looked at since the app started.
+// looked at, or that were not looked at to the end since the app started.
 func (s *Sequences) changedOf(ctx context.Context, dirs map[c.DirID]bool) (map[c.DirID]bool, error) {
 	out := map[c.DirID]bool{}
 	for d := range dirs {
@@ -235,8 +266,9 @@ func picturesPrint(in []c.SequenceInput, with []c.FinderRef) uint64 {
 	return h.Sum64()
 }
 
-// pass looks at each folder due. A folder left when the pass stops is due
-// again.
+// pass looks at each folder due. A folder left when the pass stops, and the
+// one that stopped it, are due again; after a failure the loop waits before
+// the next pass (Passes).
 func (s *Sequences) pass(ctx context.Context) error {
 	s.fitIfDue(ctx)
 	dirs, err := s.take(ctx)
@@ -246,11 +278,11 @@ func (s *Sequences) pass(ctx context.Context) error {
 	s.Line.Begin(len(dirs))
 	for i, d := range dirs {
 		if !job.Turn(ctx, s.Held) {
-			s.Due(dirs[i:])
+			s.again(dirs[i:])
 			return ctx.Err()
 		}
 		if err := s.folder(ctx, d); err != nil {
-			s.Due(dirs[i:])
+			s.again(dirs[i:])
 			return err
 		}
 		s.Line.Add(1)
@@ -266,32 +298,37 @@ func (s *Sequences) folder(ctx context.Context, dir c.DirID) error {
 	s.work.Lock()
 	defer s.work.Unlock()
 	finders, with := s.current()
-	if _, err := s.findIn(ctx, dir, finders, s.sure(), false); err != nil {
+	in, err := s.lib.SequenceInputs(ctx, dir)
+	if err == nil {
+		_, err = s.findIn(ctx, dir, in, finders, s.sure(), false)
+	}
+	dropped := false
+	if err == nil {
+		err = s.lib.LookedAtSequences(ctx, dir, with)
+		dropped = errors.Is(err, c.ErrNoRow)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case dropped:
+		delete(s.failed, dir)
+		return nil
+	case err != nil:
+		s.failed[dir] = true
 		return err
 	}
-	if err := s.lib.LookedAtSequences(ctx, dir, with); !errors.Is(err, c.ErrNoRow) {
-		return err
-	}
+	delete(s.failed, dir)
+	s.prints[dir] = picturesPrint(in, with) // only now: all that was found is written
 	return nil
 }
 
-// findIn finds the sequences of a folder with the finders, keeps those
-// at least as sure as least, marks those below the table's Sure as
-// maybes, and writes what changed; look is a look the owner asked for,
+// findIn finds the sequences of a folder, whose pictures are in, with the
+// finders, keeps those at least as sure as least, marks those below the
+// table's Sure as maybes, and writes what changed; look is a look the owner asked for,
 // which drops the maybes it does not find again. It returns the folder's
 // suggestions after.
-func (s *Sequences) findIn(ctx context.Context, dir c.DirID, finders []c.SequenceFinder, least float64, look bool) ([]c.Sequence, error) {
+func (s *Sequences) findIn(ctx context.Context, dir c.DirID, in []c.SequenceInput, finders []c.SequenceFinder, least float64, look bool) ([]c.Sequence, error) {
 	lib := s.lib
-	in, err := lib.SequenceInputs(ctx, dir)
-	if err != nil {
-		return nil, err
-	}
-	if !look {
-		_, with := s.current()
-		s.mu.Lock()
-		s.prints[dir] = picturesPrint(in, with)
-		s.mu.Unlock()
-	}
 	have, err := lib.SequencesIn(ctx, dir)
 	if err != nil {
 		return nil, err
@@ -347,7 +384,11 @@ func (s *Sequences) Look(ctx context.Context, dir c.DirID) (suggested, maybe int
 			finders[i] = looser
 		}
 	}
-	after, err := s.findIn(ctx, dir, finders, rules.InUse().Candidate, true)
+	in, err := s.lib.SequenceInputs(ctx, dir)
+	if err != nil {
+		return 0, 0, err
+	}
+	after, err := s.findIn(ctx, dir, in, finders, rules.InUse().Candidate, true)
 	for _, q := range after {
 		if q.State == c.SequenceSuggested {
 			suggested++

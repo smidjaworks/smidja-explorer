@@ -27,14 +27,21 @@ func Reach(ctx context.Context, files c.Files, path string) string {
 // AwayIn says why the library folder that holds path cannot be reached;
 // empty when path is in none, or its library folder can be reached.
 func AwayIn(ctx context.Context, lib c.FileLookup, files c.Files, path string) string {
+	_, why := AwayRoot(ctx, lib, files, path)
+	return why
+}
+
+// AwayRoot is AwayIn with the path of the library folder that cannot be
+// reached.
+func AwayRoot(ctx context.Context, lib c.FileLookup, files c.Files, path string) (root, why string) {
 	marked, err := lib.LibraryDirs(ctx)
 	if err != nil {
-		return ""
+		return "", ""
 	}
 	for _, m := range marked {
 		if c.Within(path, m.Path) {
-			return Reach(ctx, files, m.Path)
+			return m.Path, Reach(ctx, files, m.Path)
 		}
 	}
-	return ""
+	return "", ""
 }

@@ -428,7 +428,7 @@ func (sh *shell) modelServers(plat contracts.Processes, manager *modelmanager.Ma
 	s.Prepare = windowless(plat)
 	s.Bind, s.Listener = plat.BindLifetime, plat.ListenerOn
 	s.Imager = sh.host
-	s.FreeCard = sh.host.FreeCard // the worker's idle models make room for a server's
+	s.FreeCard = func() { sh.host.FreeCard(context.Background()) } // the worker's idle models make room for a server's
 	if err := s.Load(context.Background()); err != nil {
 		logger.Error("the model server's address", "err", err)
 	}

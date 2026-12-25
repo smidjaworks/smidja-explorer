@@ -51,10 +51,12 @@ type Governor struct {
 
 	// FreeCard frees the card when heavy work becomes held: every model
 	// unloaded and the worker restarted without the runtime, which ends its
-	// CUDA context (ADR 0047 §12). It is the worker supervisor's; nil until
-	// that is wired. It is called on the governor's goroutine, or the one
-	// that called PauseFor, with no lock held.
-	FreeCard func()
+	// CUDA context (ADR 0047 §12). It is the worker host's; nil until that
+	// is wired. It may wait a long time for the batch in flight, so it runs
+	// on a goroutine of its own (cardFreeing), one at a time, after the
+	// hold was told; ctx ends when the work resumes and at Stop, and with
+	// it the wait.
+	FreeCard func(ctx context.Context)
 	// ModelBusy says the worker is doing model work now. Only a card read
 	// as a whole needs it, to tell the app's use from the others'; nil
 	// counts as idle.
@@ -92,6 +94,8 @@ type Governor struct {
 	listeners  []func(c.WorkClass, c.Allowance, string)
 	inForce    inForce  // the owner's override in force at the last decision
 	overrides  []func() // told when the override in force changes
+
+	freeing cardFreeing // FreeCard running beside the looks
 
 	// Periodic is the looking: at the machine at once, then every
 	// governorEvery until Stop.
@@ -415,6 +419,18 @@ type reading struct {
 	busy     bool
 }
 
+// Stop ends the looks and the freeing of the card, and waits for both.
+func (g *Governor) Stop() {
+	g.Periodic.Stop() // first: a look under way may still free the card
+	g.freeing.life.Stop()
+}
+
+// Halt ends both without waiting; Stop waits.
+func (g *Governor) Halt() {
+	g.Periodic.Halt()
+	g.freeing.life.Halt()
+}
+
 // Look reads the machine once and holds or releases the work.
 func (g *Governor) Look(now time.Time) {
 	r, err := g.read()
@@ -563,9 +579,11 @@ func (g *Governor) ownHeavyReason(now time.Time) string {
 	return ""
 }
 
-// announce tells the backlog and the listeners what changed, and frees
-// the card when heavy work became held, but not for the short check of
-// the whole card, between batches.
+// announce tells the backlog and the listeners what changed, then has the
+// card freed when heavy work became held, but not for the short check of
+// the whole card, between batches; work that resumes ends a freeing that
+// still waits. The caller holds telling, so the freeing is begun and ended
+// in the order of the decisions, and nothing here waits for it.
 func (g *Governor) announce(changes []change) {
 	for _, ch := range changes {
 		if ch.isOverride {
@@ -578,12 +596,16 @@ func (g *Governor) announce(changes []change) {
 		if ch.class == c.WorkLight && g.hold != nil {
 			g.hold(ch.to)
 		}
-		if ch.class == c.WorkHeavy && freesCard(ch.from, ch.to) && g.FreeCard != nil {
-			g.FreeCard()
-		}
 		a, reason := allowance(ch.to)
 		for _, fn := range ch.listeners {
 			fn(ch.class, a, reason)
+		}
+		switch {
+		case ch.class != c.WorkHeavy || g.FreeCard == nil:
+		case freesCard(ch.from, ch.to):
+			g.freeing.begin(g.FreeCard)
+		case ch.to == "":
+			g.freeing.end()
 		}
 	}
 }

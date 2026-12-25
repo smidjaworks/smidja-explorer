@@ -46,26 +46,33 @@ func (s *SettingsService) VideoSupport() (api.VideoSupport, error) {
 // LookForVideoTool finds ffmpeg, the app's own in VideoDir or the one on
 // this computer, in the background, and has the videos read by it (ADR
 // 0082). Call it at the start, once the jobs run, and when the app's own
-// came, went or moved.
+// came, went or moved. The first look then goes on with a refill of the
+// thumbnails an earlier run was cut off listing, the videos among them.
 func (k *Core) LookForVideoTool() {
 	k.Life.Go(func(ctx context.Context) {
-		k.videoLook.Lock()
-		defer k.videoLook.Unlock()
-		own := ""
-		if k.VideoDir != nil {
-			own = k.VideoDir(ctx)
-		}
-		tool, err := video.Find(ctx, k.Plat, own)
-		if err != nil {
-			logger.Info("videos get no thumbnails", "err", err)
-			err = k.UseVideoTool(ctx, nil, api.VideoSupport{Source: api.VideoNone})
-		} else {
-			err = k.UseVideoTool(ctx, tool, api.VideoSupport{Source: string(tool.Source), Version: tool.Release()})
-		}
-		if err != nil && ctx.Err() == nil {
-			logger.Error("have the videos read", "err", err)
-		}
+		k.lookForVideoTool(ctx)
+		k.GoOnWithRefill(ctx)
 	})
+}
+
+// lookForVideoTool is one look for ffmpeg.
+func (k *Core) lookForVideoTool(ctx context.Context) {
+	k.videoLook.Lock()
+	defer k.videoLook.Unlock()
+	own := ""
+	if k.VideoDir != nil {
+		own = k.VideoDir(ctx)
+	}
+	tool, err := video.Find(ctx, k.Plat, own)
+	if err != nil {
+		logger.Info("videos get no thumbnails", "err", err)
+		err = k.UseVideoTool(ctx, nil, api.VideoSupport{Source: api.VideoNone})
+	} else {
+		err = k.UseVideoTool(ctx, tool, api.VideoSupport{Source: string(tool.Source), Version: tool.Release()})
+	}
+	if err != nil && ctx.Err() == nil {
+		logger.Error("have the videos read", "err", err)
+	}
 }
 
 // StopVideos has no video read until ffmpeg is looked for again, so the

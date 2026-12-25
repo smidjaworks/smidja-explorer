@@ -68,15 +68,16 @@ const freeCardWithin = time.Minute
 // FreeCard frees the graphics card at once (ADR 0047 §12): once the batch
 // in flight has ended, the worker starts again without the runtime, which
 // ends its CUDA context. The governor calls it when heavy work becomes
-// held.
-func (h *WorkerHost) FreeCard() {
+// held. ctx ending while it waits leaves the worker and its models as they
+// are.
+func (h *WorkerHost) FreeCard(ctx context.Context) {
 	super := h.supervisor()
 	if super == nil || super.State().Runtime != worker.RuntimeLoaded {
 		return // no CUDA context to end
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), freeCardWithin)
+	within, cancel := context.WithTimeout(ctx, freeCardWithin)
 	defer cancel()
-	if err := super.RestartWithoutRuntime(ctx); err != nil {
+	if err := super.RestartWithoutRuntime(within); err != nil && ctx.Err() == nil {
 		workerLog.Error("freeing the graphics card", "err", err)
 	}
 }
