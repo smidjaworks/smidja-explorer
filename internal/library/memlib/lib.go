@@ -518,6 +518,74 @@ func (l *Library) hasFaceAnswers(f c.FileID) bool {
 	return false
 }
 
+// answeredDirs are the folders of what else the owner answered, as
+// sqlitelib's answeredDirs finds them: sequences, groups by hand,
+// duplicates, look-alikes, labelled batches, and the folders with a model
+// rule. Call it with the lock held.
+func (l *Library) answeredDirs() []c.DirID {
+	out := []c.DirID{}
+	for _, id := range slices.Concat(l.inOwnSequences(), l.inOwnGroups(), l.inOwnPairs()) {
+		if f := l.files[id]; f != nil {
+			out = append(out, f.Dir)
+		}
+	}
+	for k := range l.roleRules {
+		out = append(out, k.dir)
+	}
+	return out
+}
+
+// inOwnSequences are the files of the sequences the owner confirmed, less
+// the steps only offered, and of the pairs they answered for.
+func (l *Library) inOwnSequences() []c.FileID {
+	out := []c.FileID{}
+	for id, st := range l.seqSteps {
+		if !st.Offered && l.sequences[st.Seq].State == c.SequenceConfirmed {
+			out = append(out, id)
+		}
+	}
+	for k := range l.seqLabels {
+		out = append(out, k.a, k.b)
+	}
+	for p := range l.seqNot {
+		out = append(out, p.A, p.B)
+	}
+	return out
+}
+
+// inOwnGroups are the files the owner grouped or took apart, and those of
+// the batches they labelled.
+func (l *Library) inOwnGroups() []c.FileID {
+	out := []c.FileID{}
+	for id, p := range l.parts {
+		if p.FoundBy == c.GroupedByOwner {
+			out = append(out, id, p.Lead)
+		}
+	}
+	for k := range l.apart {
+		out = append(out, k.File, k.Lead)
+	}
+	for id, b := range l.inBatch {
+		if l.batches[b].Label != "" {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// inOwnPairs are the files the owner answered for as duplicates or as
+// look-alikes.
+func (l *Library) inOwnPairs() []c.FileID {
+	out := []c.FileID{}
+	for p := range l.answers {
+		out = append(out, p.A, p.B)
+	}
+	for p := range l.lookalikes {
+		out = append(out, p.File, p.Anchor)
+	}
+	return out
+}
+
 // PruneVisited deletes everything at once: in memory there is no
 // transaction to keep short. It honours a context that ended before it.
 func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []string) (_ []c.FileID, err error) {
@@ -576,7 +644,7 @@ func (l *Library) kept(before time.Time, open []string) map[c.DirID]bool {
 			mark(f.Dir)
 		}
 	}
-	for _, d := range append(l.pinned(), l.inCollection()...) {
+	for _, d := range slices.Concat(l.pinned(), l.inCollection(), l.answeredDirs()) {
 		mark(d)
 	}
 	return keep

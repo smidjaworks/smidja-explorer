@@ -1,8 +1,10 @@
 package app
 
 import (
+	"context"
 	"crypto/md5"
 	"encoding/hex"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -415,4 +417,98 @@ func TestAMixedImportWithItsTagsChangedLeavesItsCopies(t *testing.T) {
 	if free(filepath.Join(into, "gallery")) {
 		t.Error("a blocked undo recycled the copies")
 	}
+}
+
+// failingTags is a library that cannot write some tags: each fails with its
+// error, as one busy for a moment does.
+type failingTags struct {
+	c.Library
+	fail map[c.TagID]error
+}
+
+func (l failingTags) SetState(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID, s c.TagState) error {
+	if err := l.fail[tag]; err != nil {
+		return err
+	}
+	return l.Library.SetState(ctx, step, files, tag, s)
+}
+
+// waitingFor checks the copies kept to tag at the next start, by name.
+func (r *importRig) waitingFor(t *testing.T, what string, want ...string) {
+	t.Helper()
+	left, err := r.core.Lib.ImportTaggings(tctx)
+	must(t, err)
+	got := []string{}
+	for _, cp := range left {
+		got = append(got, filepath.Base(cp.Path))
+	}
+	testkit.Same(t, what, got, append([]string{}, want...))
+}
+
+// A copy a tag could not be written on is kept to tag at the next start;
+// one with all its tags is forgotten.
+func TestACopyWhoseTagsCouldNotBeWrittenIsTaggedAtTheNextStart(t *testing.T) {
+	t.Parallel()
+	r := newImportRig(t)
+	lib := r.core.Lib
+	var tags []c.TagID
+	for _, name := range []string{"reference", "busy"} {
+		made, err := NewTagService(r.core).Create("general", name)
+		must(t, err)
+		tags = append(tags, c.TagID(made.ID))
+	}
+	into := filepath.Join(r.root, "sub", "gallery")
+	putFiles(t, into, map[string]string{"both.png": "b", "one.png": "o"})
+	must(t, lib.PutImportTaggings(tctx, []c.ImportTagging{
+		{Path: filepath.Join(into, "both.png"), Tags: tags}, {Path: filepath.Join(into, "one.png"), Tags: tags[:1]},
+	}))
+	r.core.Lib = failingTags{lib, map[c.TagID]error{tags[1]: errors.New("database is locked")}}
+	r.core.Importing.TagLeft(tctx)
+	r.waitingFor(t, "after the write failed", "both.png")
+
+	r.core.Lib = lib
+	r.core.Importing.TagLeft(tctx)
+	r.waitingFor(t, "after the next start")
+	rows, err := r.core.RowsIn(tctx, into)
+	must(t, err)
+	on, err := lib.TagsOf(tctx, []c.FileID{rows["both.png"]})
+	must(t, err)
+	if len(on[rows["both.png"]]) != 2 {
+		t.Errorf("the tags of both.png: %+v", on)
+	}
+}
+
+// deletesThenFails deletes a tag as it is written, as the owner may while an
+// import runs.
+type deletesThenFails struct {
+	c.Library
+	tag c.TagID
+}
+
+func (l deletesThenFails) SetState(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID, s c.TagState) error {
+	if tag == l.tag {
+		if err := l.DeleteTag(ctx, 0, tag); err != nil {
+			return err
+		}
+	}
+	return l.Library.SetState(ctx, step, files, tag, s)
+}
+
+// A tag deleted meanwhile is not waited for: its copy is forgotten.
+func TestACopyIsNotKeptForATagThatIsGone(t *testing.T) {
+	t.Parallel()
+	r := newImportRig(t)
+	lib := r.core.Lib
+	var tags []c.TagID
+	for _, name := range []string{"reference", "gone"} {
+		made, err := NewTagService(r.core).Create("general", name)
+		must(t, err)
+		tags = append(tags, c.TagID(made.ID))
+	}
+	into := filepath.Join(r.root, "sub", "gallery")
+	putFiles(t, into, map[string]string{"x.png": "x"})
+	must(t, lib.PutImportTaggings(tctx, []c.ImportTagging{{Path: filepath.Join(into, "x.png"), Tags: tags}}))
+	r.core.Lib = deletesThenFails{lib, tags[1]}
+	r.core.Importing.TagLeft(tctx)
+	r.waitingFor(t, "with the tag gone")
 }
