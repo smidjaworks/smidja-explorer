@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"sync"
 	"testing"
@@ -100,6 +101,36 @@ func TestWatchStopsAtOnce(t *testing.T) {
 	stop() // twice is harmless
 	if took := time.Since(start); took > time.Second {
 		t.Errorf("stop took %v", took)
+	}
+}
+
+// The thread a watch was asked for on may end, as the ones of the shell's
+// calls do (onShellThread): the watch goes on.
+func TestWatchOutlivesTheThreadThatAskedForIt(t *testing.T) {
+	root := t.TempDir()
+	var h heard
+	var stop func()
+	var err error
+	asked := make(chan struct{})
+	go func() {
+		defer close(asked)
+		runtime.LockOSThread() // never unlocked: the thread ends with the goroutine
+		stop, err = NewFiles().Watch(context.Background(), root, true, h.add)
+	}()
+	<-asked
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	time.Sleep(200 * time.Millisecond) // the thread is gone
+	writeFile(t, filepath.Join(root, "new.png"))
+	h.waitFor(t, "a new file", func(ch contracts.FolderChange) bool { return same(ch.Dir, root) && !ch.Ended })
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, ch := range h.got {
+		if ch.Ended {
+			t.Errorf("the watch ended with the thread: %+v", h.got)
+		}
 	}
 }
 

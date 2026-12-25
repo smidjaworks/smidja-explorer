@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,6 +13,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
 	"reflib/internal/sqlitedb/dbtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -21,18 +21,14 @@ import (
 // The check of ADR 0037 on a library of 150,000 files, generated in a
 // temporary folder: the walk, the watch, a burst of changes far larger than
 // the watch's buffer, and at the end a store that matches the disk exactly.
-// It runs with the system's own watcher, so only where there is one.
+// It runs with the system's own watcher, so only on Windows.
 func TestWatchALargeLibrary(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	if testing.Short() {
 		t.Skip("skipped with -short")
 	}
 	plat, files := platform.New(), platform.NewFiles()
-	if stop, err := files.Watch(tctx, t.TempDir(), true, func(c.FolderChange) {}); errors.Is(err, c.ErrWatchNotSupported) {
-		t.Skip("no watcher on this system")
-	} else if err == nil {
-		stop()
-	}
 	root := filepath.Join(t.TempDir(), "library")
 	timed(t, "making 150,000 files", func() { makeTree(t, root, 300, 500) })
 

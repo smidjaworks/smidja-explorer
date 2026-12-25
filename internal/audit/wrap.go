@@ -74,6 +74,10 @@ type at struct {
 	path     string
 	paths    []string
 	from, to string
+	// handedOff says the call changes nothing itself: a file opened with
+	// another program, a file or folder shown in the file manager. What is
+	// changed there next is not the app's.
+	handedOff bool
 }
 
 // all is every path of a.
@@ -203,14 +207,15 @@ func relative(root, p string) string {
 
 // change runs do between a begin line and an end line. A begin that
 // cannot be written refuses the change; an end that cannot is logged.
-// sync flushes the log to disk at once, for the trash and restore.
+// sync flushes the log to disk at once, for the trash and restore. The
+// paths are noted as changed by the app, unless a only hands them off.
 func (w *audited) change(ctx context.Context, op string, a at, sync bool, do func() (int64, error)) error {
 	r := w.recordOf(ctx, op, a)
 	if r == nil {
 		_, err := do()
 		return err
 	}
-	w.log.own.touch(a.all(), w.log.now())
+	w.changing(a)
 	begin := *r
 	begin.Phase = phaseBegin
 	if err := w.log.put(&begin, sync); err != nil {
@@ -219,7 +224,7 @@ func (w *audited) change(ctx context.Context, op string, a at, sync bool, do fun
 	}
 	start := time.Now()
 	size, err := do()
-	w.log.own.touch(a.all(), w.log.now()) // a long copy: its own from its end too
+	w.changing(a) // a long copy: its own from its end too
 	end := *r
 	end.Phase, end.Size, end.Begin = phaseEnd, size, begin.Seq
 	end.Result, end.Err = outcome(err)
@@ -229,6 +234,14 @@ func (w *audited) change(ctx context.Context, op string, a at, sync bool, do fun
 		logger.Error("write the end", "op", op, "err", lerr)
 	}
 	return err
+}
+
+// changing notes the paths of a call as changed by the app now, so a
+// listing that finds the change does not take it for another program's.
+func (w *audited) changing(a at) {
+	if !a.handedOff {
+		w.log.own.touch(a.all(), w.log.now())
+	}
 }
 
 // read runs do and records it as the levels say.

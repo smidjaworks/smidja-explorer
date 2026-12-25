@@ -59,8 +59,8 @@
     <rdf:Bag>
      <rdf:li>dc:subject</rdf:li>
      <rdf:li>lr:hierarchicalSubject</rdf:li>
-     <rdf:li>dc:description</rdf:li>
-     <rdf:li>dc:source</rdf:li>
+     <rdf:li>dc:description e5bd739086a5a97aee7b443b0263ee4f</rdf:li>
+     <rdf:li>dc:source 15479dff76d66fff4feaaa7dc5e80947</rdf:li>
      <rdf:li>dc:relation</rdf:li>
     </rdf:Bag>
    </reflib:owned>

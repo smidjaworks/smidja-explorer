@@ -52,19 +52,15 @@ func (disk) Watch(_ context.Context, root string, tree bool, changed func(contra
 		return nil, err
 	}
 	w := &dirWatch{root: contracts.CleanDirPath(root), tree: tree, changed: changed, buf: make([]byte, watchBuffer)}
-	if err := w.open(); err != nil {
-		w.close()
+	opened, done := make(chan error, 1), make(chan struct{})
+	go w.run(opened, done)
+	if err := <-opened; err != nil {
+		<-done
 		if w.quit != 0 {
 			_ = windows.CloseHandle(w.quit)
 		}
 		return nil, err
 	}
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		defer w.close()
-		w.loop()
-	}()
 	var once sync.Once
 	return func() {
 		once.Do(func() {
@@ -73,6 +69,23 @@ func (disk) Watch(_ context.Context, root string, tree bool, changed func(contra
 			_ = windows.CloseHandle(w.quit)
 		})
 	}, nil
+}
+
+// run opens the watch, says on opened how that went, and reports changes
+// until stop; done is closed once everything it held is given back. It keeps
+// to one thread for the watch's life: the system ends a read with
+// ERROR_OPERATION_ABORTED when the thread that asked for it exits, and Go
+// ends a thread whose goroutine never unlocked it (onShellThread).
+func (w *dirWatch) run(opened chan<- error, done chan<- struct{}) {
+	defer close(done)
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	defer w.close()
+	err := w.open()
+	opened <- err
+	if err == nil {
+		w.loop()
+	}
 }
 
 // open takes the handles and asks for the first changes.

@@ -150,13 +150,13 @@ func (w *audited) Restore(ctx context.Context, path string, after time.Time) err
 }
 
 func (w *audited) OpenWithSystem(ctx context.Context, path string) error {
-	return w.change(ctx, "open-with", at{path: path}, false, func() (int64, error) {
+	return w.change(ctx, "open-with", at{path: path, handedOff: true}, false, func() (int64, error) {
 		return 0, w.inner.OpenWithSystem(ctx, path)
 	})
 }
 
 func (w *audited) Reveal(ctx context.Context, path string) error {
-	return w.change(ctx, "reveal", at{path: path}, false, func() (int64, error) {
+	return w.change(ctx, "reveal", at{path: path, handedOff: true}, false, func() (int64, error) {
 		return 0, w.inner.Reveal(ctx, path)
 	})
 }

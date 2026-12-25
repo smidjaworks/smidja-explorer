@@ -2,6 +2,22 @@ package sqlitelib
 
 import "testing"
 
+// What a step kept before the app told whose the file was counts as the
+// app's own, as it did.
+func TestWhatAStepHeldSaysWhoseItWas(t *testing.T) {
+	t.Parallel()
+	const kept = "SELECT path || ' ' || CAST(held AS TEXT) FROM undo_held"
+	migratesUpAndDown(t, columnMigration{
+		version: "20261231000240",
+		row: `INSERT INTO undo_steps (id, action, state, created_at) VALUES (7, 'file.metadata', 'done', 1);
+			INSERT INTO undo_held (step_id, path, held) VALUES (7, 'A.xmp', CAST('old a' AS BLOB));`,
+		after:  "SELECT path || ' ' || CAST(held AS TEXT) || ' ' || theirs FROM undo_held",
+		want:   "A.xmp old a 0",
+		before: kept,
+		was:    "A.xmp old a",
+	})
+}
+
 // What a file held before it was written again moves from its record to the
 // step that wrote it, and back; one whose step was dropped has nothing an
 // undo could ask for.

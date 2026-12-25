@@ -61,4 +61,4 @@ As in [0024](0024-deleted-and-missing-files.md): kept and hidden with `files.del
 
 - A file on a network or removable drive (also when reached through a junction, a link or a mounted folder), on a `subst` drive, on a drive whose bin is off, or larger than its bin cannot be deleted in the app; the owner uses Explorer ("Show in Explorer").
 - For a drive whose bin size was never set, the app takes half of Windows' default size as the limit.
-- The test that really moves a file to the bin leaves two small files there, so it runs only with `REFLIB_TEST_TRASH=1`.
+- The test that really moves a file to the bin leaves two small files there, so it runs only with `REFLIB_TEST_TRASH=1`, in `./internal/platform/windows`.
