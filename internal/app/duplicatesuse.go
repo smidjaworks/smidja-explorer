@@ -28,14 +28,20 @@ func (k *Core) useDuplicates() {
 }
 
 // turnRemoval undoes copies moved to the recycle bin, or moves them again:
-// the files first, through TurnDeletes, then, once one at least came back
-// or went again, the rows their folds wrote. Files left are listed.
+// the files first, back through TurnDeletes, again through RemoveAgain,
+// which looks at the copy kept; then, once one at least came back or went
+// again, the rows their folds wrote. Files left are listed.
 func (k *Core) turnRemoval(ctx context.Context, st c.Step, back bool) (api.UndoResult, error) {
 	paths, err := k.Lib.StepPaths(ctx, st.ID)
 	if err != nil {
 		return api.UndoResult{}, storeError(err, errStepUnknown())
 	}
-	files, err := k.TurnDeletes(ctx, paths, back)
+	var files api.UndoResult
+	if back {
+		files, err = k.TurnDeletes(ctx, paths, true)
+	} else {
+		files, err = k.Duplicates.RemoveAgain(ctx, st, paths)
+	}
 	if err != nil || files.Reason != "" || files.Done == 0 {
 		if err == nil && files.Reason == "" {
 			files.Reason = api.UndoFilesLeft

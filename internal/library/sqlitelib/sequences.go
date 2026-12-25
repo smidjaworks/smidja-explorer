@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"sync"
 
 	"github.com/uptrace/bun"
 
@@ -277,7 +278,7 @@ func (l *Library) MakeSequence(ctx context.Context, step c.StepID, s c.Sequence)
 		if err := allExist(ctx, tx, stepFiles(s.Steps)); err != nil {
 			return err
 		}
-		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
+		if err := l.insertSequence(ctx, tx, &row); err != nil {
 			return err
 		}
 		return placeSteps(ctx, tx, row.ID, s.Steps)
@@ -411,10 +412,15 @@ func (l *Library) SaveFoundSequences(ctx context.Context, drop []c.SequenceID, a
 	})
 }
 
-// dropAllShort deletes every sequence with fewer than two steps.
+// dropAllShort deletes every sequence with fewer than two steps, and every
+// suggested one with fewer than two of files not deleted: no reader sees
+// it, and it would keep its last file from what is found next. A confirmed
+// one keeps the steps of deleted files, which may come back.
 func dropAllShort(ctx context.Context, tx bun.Tx) error {
+	const live = "SELECT count(*) FROM sequence_steps AS s JOIN files AS f ON f.id = s.file_id WHERE s.sequence_id = sq.id AND f.deleted_at = 0"
 	_, err := tx.NewDelete().Model((*sequenceRow)(nil)).
-		Where("(SELECT count(*) FROM sequence_steps AS s WHERE s.sequence_id = sq.id) < 2").Exec(ctx)
+		Where("(SELECT count(*) FROM sequence_steps AS s WHERE s.sequence_id = sq.id) < 2").
+		WhereOr("sq.state = ? AND ("+live+") < 2", string(c.SequenceSuggested)).Exec(ctx)
 	return err
 }
 
@@ -456,10 +462,45 @@ func (l *Library) saveFound(ctx context.Context, tx bun.Tx, s c.Sequence) error 
 		UID: c.NewSequenceUID(), Name: s.Name, State: string(c.SequenceSuggested), FoundBy: s.FoundBy,
 		FoundWith: c.FindersKey(s.FoundWith), Confidence: s.Confidence, Maybe: s.Maybe, CreatedAt: now, ChangedAt: now,
 	}
-	if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
+	if err := l.insertSequence(ctx, tx, &row); err != nil {
 		return err
 	}
 	return insertSteps(ctx, tx, row.ID, 0, free)
+}
+
+// insertSequence inserts a sequence's row under an ID no other sequence has
+// and none had that a step of undo names. SQLite would give the ID of the
+// last one deleted again, and an undo that brings that one back would meet
+// another in its place.
+func (l *Library) insertSequence(ctx context.Context, tx bun.Tx, row *sequenceRow) error {
+	l.seqIDs.Lock()
+	defer l.seqIDs.Unlock()
+	if !l.seqIDs.read {
+		// The ID of a row of sequences, and those a row of a step names.
+		if err := tx.NewRaw(`SELECT coalesce(max(max(coalesce(json_extract(r.key, '$.id'), 0),
+				coalesce(json_extract(r.before, '$.sequence_id'), 0), coalesce(json_extract(r.after, '$.sequence_id'), 0))), 0)
+			FROM undo_steps AS u JOIN undo_rows AS r ON r.step_id = u.id AND r.tbl IN (?, ?)`,
+			tableSequences, tableSteps).Scan(ctx, &l.seqIDs.last); err != nil {
+			return err
+		}
+		l.seqIDs.read = true
+	}
+	var top int64
+	if err := tx.NewSelect().Model((*sequenceRow)(nil)).ColumnExpr("coalesce(max(id), 0)").Scan(ctx, &top); err != nil {
+		return err
+	}
+	l.seqIDs.last = max(l.seqIDs.last, top) + 1
+	row.ID = l.seqIDs.last
+	_, err := tx.NewInsert().Model(row).Exec(ctx)
+	return err
+}
+
+// sequenceIDs is the last ID given to a sequence; read says the undo log
+// was looked at for it.
+type sequenceIDs struct {
+	sync.Mutex
+	read bool
+	last int64
 }
 
 // refound sets the signals, the finders, the confidence and whether it is
@@ -573,9 +614,10 @@ func dropShort(ctx context.Context, tx bun.Tx, ids []int64) error {
 	return err
 }
 
-// touchSequence records when a sequence last changed.
+// touchSequence records when a sequence last changed: always later than
+// before, so the undo log has its row whatever the clock says.
 func touchSequence(ctx context.Context, tx bun.Tx, id, now int64) error {
-	_, err := tx.NewUpdate().Model((*sequenceRow)(nil)).Set("changed_at = ?", now).Where("id = ?", id).Exec(ctx)
+	_, err := tx.NewUpdate().Model((*sequenceRow)(nil)).Set("changed_at = max(changed_at + 1, ?)", now).Where("id = ?", id).Exec(ctx)
 	return err
 }
 

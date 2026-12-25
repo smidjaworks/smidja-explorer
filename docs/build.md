@@ -440,7 +440,7 @@ What is kept and what is made again is drawn in [data-folder.svg](diagrams/data-
   library.db.damaged-<UTC time>   a file that failed its check, set aside with its -wal and -shm; never deleted (ADR 0046)
   library.db.scheduled-<UTC time>.bak   the scheduled copies, as many as Settings keeps (ADR 0058, board 122)
   library.db.before-restore-<UTC time>.bak   the library as it was before a restore, its log folded in: the newest 3 and the oldest (board 122)
-  library.db.restoring       a restore under way; finished at the next start when cut short
+  library.db.restoring       a restore under way; finished at the next start when cut short, removed there when library.db is in its place
   restore.json               a restore asked for, done at the next start; written by the app or by `smidja restore`
   copies-folder.json         the folder the owner chose for the scheduled copies; the folder itself is the owner's
   sequence-rules.json        the sequence finder's table fitted on the owner's answers (ADR 0061 §2)

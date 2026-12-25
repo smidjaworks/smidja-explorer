@@ -158,8 +158,11 @@ func (l *Library) AddPaths(ctx context.Context, step c.StepID, changes []c.PathC
 		return nil
 	}
 	rows := conv.Map(changes, func(p c.PathChange) undoRowRow {
-		key := toJSON(map[string]any{"kind": string(p.Kind), "id": p.ID, "at": nanos(p.At)})
-		row := undoRowRow{StepID: int64(step), Tbl: pathTable, Key: key}
+		key := map[string]any{"kind": string(p.Kind), "id": p.ID, "at": nanos(p.At)}
+		if p.Kept != 0 {
+			key["kept"] = int64(p.Kept)
+		}
+		row := undoRowRow{StepID: int64(step), Tbl: pathTable, Key: toJSON(key)}
 		if p.Before != "" {
 			row.Before = ptr(toJSON(map[string]any{"path": p.Before}))
 		}
@@ -195,8 +198,9 @@ func pathChange(r undoRowRow) c.PathChange {
 		Kind string `json:"kind"`
 		ID   int64  `json:"id"`
 		At   int64  `json:"at"`
+		Kept int64  `json:"kept"`
 	}](r.Key)
-	out := c.PathChange{Kind: c.PathKind(k.Kind), ID: k.ID, At: fromNanos(k.At)}
+	out := c.PathChange{Kind: c.PathKind(k.Kind), ID: k.ID, At: fromNanos(k.At), Kept: c.FileID(k.Kept)}
 	if r.Before != nil {
 		out.Before = fromJSON[struct {
 			Path string `json:"path"`
@@ -336,7 +340,7 @@ func (l *Library) turnStep(ctx context.Context, step c.StepID, t turn) (c.UndoRe
 			res.State, res.Reason = c.StepBlocked, c.UndoChanged
 			return setState(ctx, tx, step, c.StepBlocked, c.UndoChanged, 0)
 		}
-		if err := plan.write(ctx, tx, t); err != nil {
+		if err := plan.write(ctx, tx); err != nil {
 			return err
 		}
 		res.State = t.to
@@ -378,10 +382,11 @@ func setState(ctx context.Context, tx bun.Tx, step c.StepID, state c.StepState, 
 	return err
 }
 
-// planned is one row to write back.
+// planned is one row to write back, and what it becomes: nil is no row.
 type planned struct {
 	table undoTable
-	row   undoRowRow
+	key   string
+	put   *string
 }
 
 // turnPlan is what a turn will write, checked first.
@@ -390,6 +395,7 @@ type turnPlan struct {
 	files    map[c.FileID]bool
 	gone     map[c.FileID]bool
 	tables   []string
+	found    []int64 // the sequences whose steps the turn may take
 	conflict bool
 }
 
@@ -404,9 +410,11 @@ func (p turnPlan) result() c.UndoResult {
 
 // planTurn checks every row against what it must be now. A row of a file
 // that is gone is left out; any other row that is not as the step left it
-// is a conflict, unless both are the merge's own.
+// is a conflict, unless both are the merge's own. The rows of sequences,
+// which the finder writes too, are planned by foundTurn.
 func planTurn(ctx context.Context, tx bun.Tx, rows []undoRowRow, t turn) (turnPlan, error) {
 	p := turnPlan{files: map[c.FileID]bool{}, gone: map[c.FileID]bool{}}
+	seqs := newFoundTurn(tx, rows, t)
 	for _, r := range rows {
 		table, ok := undoTables[r.Tbl]
 		if !ok {
@@ -426,13 +434,23 @@ func planTurn(ctx context.Context, tx bun.Tx, rows []undoRowRow, t turn) (turnPl
 		if err != nil {
 			return p, err
 		}
-		want := t.want(r)
-		if !sameRow(now, want) && (!table.isSoft(now) || !table.isSoft(want)) {
-			p.conflict = true
+		put, does, err := t.put(r), turnWrites, error(nil)
+		if want := t.want(r); seqs.has(r.Tbl) {
+			put, does, err = seqs.plan(ctx, r, now)
+		} else if !sameRow(now, want) && (!table.isSoft(now) || !table.isSoft(want)) {
+			does = turnConflicts
 		}
-		p.rows = append(p.rows, planned{table: table, row: r})
+		if err != nil {
+			return p, err
+		}
+		if does == turnLeaves {
+			continue
+		}
+		p.conflict = p.conflict || does == turnConflicts
+		p.rows = append(p.rows, planned{table: table, key: r.Key, put: put})
 		p.note(table.name, files)
 	}
+	p.found = seqs.touched
 	return p, nil
 }
 
@@ -514,14 +532,15 @@ func currentRow(ctx context.Context, tx bun.Tx, t undoTable, key string) (*strin
 	return &out, nil
 }
 
-// write puts every planned row as the turn has it.
-func (p turnPlan) write(ctx context.Context, tx bun.Tx, t turn) error {
+// write puts every planned row as the turn has it. A suggested sequence
+// left with fewer than two steps goes.
+func (p turnPlan) write(ctx context.Context, tx bun.Tx) error {
 	for _, r := range p.rows {
-		if err := writeRow(ctx, tx, r.table, r.row.Key, t.put(r.row)); err != nil {
+		if err := writeRow(ctx, tx, r.table, r.key, r.put); err != nil {
 			return err
 		}
 	}
-	return nil
+	return dropShortFound(ctx, tx, p.found)
 }
 
 // writeRow makes a tracked row what value says: no row for nil, else its

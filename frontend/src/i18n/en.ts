@@ -4641,10 +4641,15 @@ export const en = defineMessages({
     one: "{turned}. {count} is no longer in the recycle bin.",
     other: "{turned}. {count} are no longer in the recycle bin.",
   },
+  "undo.partly.why.kept_changed": {
+    one: "{turned}. {count} stayed: the copy kept is gone, changed or not known.",
+    other: "{turned}. {count} stayed: the copies kept are gone, changed or not known.",
+  },
   "undo.partly.why.failed": { one: "{turned}. Windows refused {count}.", other: "{turned}. Windows refused {count}." },
   "undo.left.file_changed": "Changed since",
   "undo.left.name_taken": "Its old name is taken",
   "undo.left.not_in_bin": "No longer in the recycle bin",
+  "undo.left.kept_changed": "The copy kept is gone, changed or not known",
   "undo.left.failed": "Windows refused",
 
   // What a step did, from its action code (board 42).

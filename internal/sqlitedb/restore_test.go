@@ -61,6 +61,29 @@ func TestARestoreCutShortIsFinished(t *testing.T) {
 	}
 }
 
+// A copy a killed restore left beside the file in its place goes at the
+// next start, so it is not taken for the file when that is lost long after;
+// while a restore waits it stays, as that restore may be under way.
+func TestACopyLeftOnItsWayDoesNotOutliveTheNextStart(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "library.db")
+	write(t, path, "now")
+	write(t, path+".restoring", "then")
+	dbtest.Must(t, dbcopy.WritePending(dir, dbcopy.Pending{Path: path + ".copy"}))
+	if done, err := sqlitedb.FinishRestore(path); err != nil || done || read(t, path+".restoring") != "then" {
+		t.Fatalf("a restore waits: %v, %v", done, err)
+	}
+	dbtest.Must(t, dbcopy.WritePending(dir, dbcopy.Pending{}))
+	if done, err := sqlitedb.FinishRestore(path); err != nil || done || read(t, path) != "now" {
+		t.Fatalf("none waits: %v, %v", done, err)
+	}
+	dbtest.Must(t, os.Remove(path)) // months later
+	if done, err := sqlitedb.FinishRestore(path); err != nil || done {
+		t.Errorf("the old copy took the lost file's place: %v, %v", done, err)
+	}
+}
+
 // Restores in a row never lose the file as it was before the first
 // (review 2026-12-04, A3): the oldest before-restore copy stays, with the
 // newest KeepBeforeRestore.

@@ -136,5 +136,5 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"IdentityChoicesAreListedAndResolved":          testIdentityChoicesAreListedAndResolved,
 		"MissingAtIsOneTimePerMarking":                 testMissingAtIsOneTimePerMarking,
 	}
-	suite.Run(t, open, tests, sourceTests, duplicateTests, foldingTests, mergeTests, tagman3Tests, tagIdentityTests, searchTests, mediaTests, collectionTests, undoTests, exchangeTests, modelTests, classifierTests, autoTagTests, changeTests, paletteTests, limitTests, descriptionTests, sequenceTests, sequenceLabelTests, tagFaceTests, tagPictureTests, faceApartTests, faceHiddenTests, faceMarkTests, countQueryTests, extensionTests, nsfwTests, groupTests)
+	suite.Run(t, open, tests, sourceTests, duplicateTests, foldingTests, foundUndoTests, mergeTests, tagman3Tests, tagIdentityTests, searchTests, mediaTests, collectionTests, undoTests, exchangeTests, modelTests, classifierTests, autoTagTests, changeTests, paletteTests, limitTests, descriptionTests, sequenceTests, sequenceLabelTests, tagFaceTests, tagPictureTests, faceApartTests, faceHiddenTests, faceMarkTests, countQueryTests, extensionTests, nsfwTests, groupTests)
 }

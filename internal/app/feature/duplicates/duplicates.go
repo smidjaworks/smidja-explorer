@@ -391,7 +391,7 @@ func (k *Duplicates) recycleCopy(ctx context.Context, rm *removal, f c.File) (re
 		return reasonOf(base.TrashError(err)), false
 	}
 	rm.changes = append(rm.changes, c.PathChange{
-		Kind: c.PathFile, ID: int64(f.ID), Before: ready[0].Path, Size: f.Size, Modified: f.ModifiedAt, At: rm.at,
+		Kind: c.PathFile, ID: int64(f.ID), Before: ready[0].Path, Size: f.Size, Modified: f.ModifiedAt, At: rm.at, Kept: rm.kept.ID,
 	})
 	rm.changes = append(rm.changes, base.CompanionChanges(companions, rm.at)...)
 	k.keepPaths(ctx, rm)

@@ -5670,6 +5670,12 @@ export const cs = defineLanguage({
     many: "{turned}. {count} souboru už není v koši.",
     other: "{turned}. {count} souborů už není v koši.",
   },
+  "undo.partly.why.kept_changed": {
+    one: "{turned}. {count} soubor zůstal: ponechaná kopie chybí, změnila se nebo není známá.",
+    few: "{turned}. {count} soubory zůstaly: ponechané kopie chybí, změnily se nebo nejsou známé.",
+    many: "{turned}. {count} souboru zůstalo: ponechané kopie chybí, změnily se nebo nejsou známé.",
+    other: "{turned}. {count} souborů zůstalo: ponechané kopie chybí, změnily se nebo nejsou známé.",
+  },
   "undo.partly.why.failed": {
     one: "{turned}. Windows odmítl {count} soubor.",
     few: "{turned}. Windows odmítl {count} soubory.",
@@ -5679,6 +5685,7 @@ export const cs = defineLanguage({
   "undo.left.file_changed": "Mezitím změněno",
   "undo.left.name_taken": "Jeho původní název je obsazený",
   "undo.left.not_in_bin": "Už není v koši",
+  "undo.left.kept_changed": "Ponechaná kopie chybí, změnila se nebo není známá",
   "undo.left.failed": "Windows odmítl",
   "undo.step.tags.add": {
     one: "Přidán štítek „{tag}“ k {count} souboru",
