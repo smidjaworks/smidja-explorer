@@ -66,6 +66,10 @@ type Merge struct {
 	// every mergeCountEvery and at the end of a pass. nil calls nothing.
 	// Set it before Start.
 	Changed func(files []c.FileID)
+	// Tagged is told the tags the owner's rules put on files, each once,
+	// when Changed is told of those files. nil calls nothing. Set it before
+	// Start.
+	Tagged func(tags []c.TagID)
 	// Leftovers is told the files whose merge changed and left a new name
 	// the leftover resolver has not been asked about (ADR 0012 step 3).
 	// nil tells no one. Set it before Start.
@@ -137,11 +141,11 @@ func (m *Merge) pass(ctx context.Context) error {
 	}()
 	for turn(ctx, m.Held) {
 		n, changed, err := m.chunk(ctx, began)
+		told.add(changed) // of a chunk that failed, what its rules had put on
 		if err != nil || n == 0 {
 			return err
 		}
 		due = m.merged(n, due)
-		told.files = append(told.files, changed...)
 		if len(told.files) > 0 && time.Since(told.at) >= m.every {
 			m.tell(&told)
 		}
@@ -149,15 +153,28 @@ func (m *Merge) pass(ctx context.Context) error {
 	return ctx.Err()
 }
 
-// mergeTold is what a pass has not said yet: the files changed since it
-// last said so, and when that was.
-type mergeTold struct {
+// mergeChange is what a chunk changed: the files, and the tags the owner's
+// rules put on them.
+type mergeChange struct {
 	files []c.FileID
-	at    time.Time
+	tags  []c.TagID
 }
 
-// tell says which files changed since the last time and sends the counts,
-// if any did.
+// mergeTold is what a pass has not said yet: what changed since it last
+// said so, and when that was.
+type mergeTold struct {
+	mergeChange
+	at time.Time
+}
+
+// add keeps a chunk's change until it is told.
+func (t *mergeTold) add(ch mergeChange) {
+	t.files = append(t.files, ch.files...)
+	t.tags = conv.Distinct(append(t.tags, ch.tags...))
+}
+
+// tell says which files changed since the last time, if any did, and which
+// tags the rules put on.
 func (m *Merge) tell(told *mergeTold) {
 	if len(told.files) == 0 {
 		return
@@ -165,26 +182,29 @@ func (m *Merge) tell(told *mergeTold) {
 	if m.Changed != nil {
 		m.Changed(told.files)
 	}
-	told.files, told.at = nil, time.Now()
+	if m.Tagged != nil && len(told.tags) > 0 {
+		m.Tagged(told.tags)
+	}
+	*told = mergeTold{at: time.Now()}
 }
 
-// chunk merges up to mergeChunk files due; it returns how many and those
-// whose suggestions or items changed.
-func (m *Merge) chunk(ctx context.Context, began time.Time) (int, []c.FileID, error) {
+// chunk merges up to mergeChunk files due; it returns how many, and what
+// it changed: the files whose suggestions, items or tags did.
+func (m *Merge) chunk(ctx context.Context, began time.Time) (int, mergeChange, error) {
 	tickets, err := m.lib.MergeDue(ctx, mergeChunk)
 	if err != nil || len(tickets) == 0 {
-		return 0, nil, err
+		return 0, mergeChange{}, err
 	}
 	files := conv.Map(tickets, func(t c.MergeTicket) c.FileID { return t.File })
 	inputs, err := m.lib.MergeInputs(ctx, files)
 	if err != nil {
-		return 0, nil, err
+		return 0, mergeChange{}, err
 	}
 	m.updating(ctx, inputs)
 	rules := m.Rules()
 	v, err := m.hinted(ctx, inputs, rules)
 	if err != nil {
-		return 0, nil, err
+		return 0, mergeChange{}, err
 	}
 	byFile := keyed(inputs, func(in c.MergeInput) c.FileID { return in.File })
 	out := make([]c.MergeOutput, 0, len(tickets))
@@ -197,31 +217,44 @@ func (m *Merge) chunk(ctx context.Context, began time.Time) (int, []c.FileID, er
 	}
 	tagged, err := m.autoTag(ctx, began, inputs, v, rules)
 	if err != nil {
-		return len(tickets), nil, err
+		return len(tickets), mergeChange{}, err
 	}
 	changed, err := m.save(ctx, files, out)
 	if err == nil {
 		m.tellLeftovers(ctx, byFile, out, changed)
 	}
-	return len(tickets), append(changed, tagged...), err
+	tagged.files = append(changed, tagged.files...)
+	return len(tickets), tagged, err
 }
 
 // autoTag carries out the owner's rules on the files (ADR 0085), before
 // their merges are saved: it marks each file it tags due again, so the next
-// chunk takes away what the merge says of it now. It returns those files.
-func (m *Merge) autoTag(ctx context.Context, began time.Time, inputs []c.MergeInput, v *merge.Vocabulary, rules merge.Rules) ([]c.FileID, error) {
+// chunk takes away what the merge says of it now. It returns those files,
+// and the tags put on them.
+func (m *Merge) autoTag(ctx context.Context, began time.Time, inputs []c.MergeInput, v *merge.Vocabulary, rules merge.Rules) (mergeChange, error) {
 	auto, err := m.lib.AutoRules(ctx)
 	if err != nil || len(auto) == 0 {
-		return nil, err
+		return mergeChange{}, err
 	}
 	var put []c.TagAssignment
 	for _, in := range inputs {
 		put = append(put, merge.Automatic(in, v, rules, auto)...)
 	}
 	if len(put) == 0 {
-		return nil, nil
+		return mergeChange{}, nil
 	}
-	return m.lib.AutoTag(ctx, began, put)
+	files, err := m.lib.AutoTag(ctx, began, put)
+	if err != nil {
+		return mergeChange{}, err
+	}
+	on := conv.Set(files)
+	var tags []c.TagID
+	for _, a := range put {
+		if on[a.File] {
+			tags = append(tags, a.Tag)
+		}
+	}
+	return mergeChange{files: files, tags: conv.Distinct(tags)}, nil
 }
 
 // tellLeftovers tells Leftovers of the changed files with a new name not
@@ -340,13 +373,15 @@ func vocabularyWith(ctx context.Context, lib vocabularyStores, put *c.Alias) (*m
 
 // UseMerge has the library merged in the background: held with the
 // backlog, woken by every read of sources and every probe, saying through
-// tags.changed which files' suggestions changed; the review counts follow
-// the library's marks. Call it after UseEvents.
+// tags.changed which files' suggestions changed, and through nsfw.changed
+// that a rule marked some; the review counts follow the library's marks.
+// Call it after UseEvents.
 func (k *Core) UseMerge(m *Merge) {
 	k.Merge = m
 	k.Runner.Add(m)
 	k.OnMergeDue(m.Kick)
 	m.Changed = func(files []c.FileID) { k.TagsChanged.Add(conv.Plain(files)...) }
+	m.Tagged = func(tags []c.TagID) { k.nsfwTagged(context.Background(), tags...) }
 }
 
 // namesCounted has the merge read the vocabulary again, if there is a

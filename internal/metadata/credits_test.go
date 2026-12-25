@@ -2,7 +2,9 @@ package metadata
 
 import (
 	"slices"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestCreditsAreTheKeywordsAndTheCreators(t *testing.T) {
@@ -19,6 +21,30 @@ func TestCreditsAreTheKeywordsAndTheCreators(t *testing.T) {
 	}
 	if k, cr := Credits(nil); len(k) != 0 || len(cr) != 0 {
 		t.Errorf("nothing gave %q %q", k, cr)
+	}
+}
+
+// A name keeps the comma in it, whatever source it is from, and the text
+// shown joins the names as before.
+func TestACreatorsNameIsNotCutAtItsComma(t *testing.T) {
+	packet := `<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/">
+<dc:creator><rdf:Seq><rdf:li>Studio Example, Inc.</rdf:li><rdf:li>Doe, Jane</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF>`
+	two := []string{"Studio Example, Inc.", "Doe, Jane"}
+	for _, tc := range []struct {
+		origin string
+		raw    map[string]string
+		want   []string
+	}{
+		{FromXMP, map[string]string{"xmp.packet": packet}, two},
+		{FromIPTC, map[string]string{"iptc.data": iptcBlock(iptcSet{80, two[0]}, iptcSet{80, two[1]})}, two},
+		{FromEXIF, map[string]string{"exif.Artist": two[1]}, two[1:]},
+	} {
+		if _, creators := Credits(tc.raw); !slices.Equal(creators, tc.want) {
+			t.Errorf("%s: creators %q, want %q", tc.origin, creators, tc.want)
+		}
+		if got := Read(tc.raw, time.UTC).Parts[0].Fields[0]; got.Text != strings.Join(tc.want, ", ") {
+			t.Errorf("%s: shown as %q", tc.origin, got.Text)
+		}
 	}
 }
 

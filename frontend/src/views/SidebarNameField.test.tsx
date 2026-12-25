@@ -16,6 +16,17 @@ describe("SidebarNameField", () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
+  it("leaves Enter and Escape to an input method that composes", () => {
+    const keep = vi.fn();
+    const cancel = vi.fn();
+    const { getByRole } = render(<SidebarNameField name="Old" label="Name" onKeep={keep} onCancel={cancel} />);
+    const input = getByRole("textbox");
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(keep).not.toHaveBeenCalled();
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
   it("goes back on Escape, the focusout that follows keeps nothing", () => {
     const keep = vi.fn();
     const cancel = vi.fn();

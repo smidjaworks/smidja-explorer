@@ -1,8 +1,8 @@
 import { takeFocus } from "./focus";
 // Keys shared by the components: the arrow keys, Home and End moving the
 // focus among the stops of a list (tabs, a menu, the icon picker), the one
-// step held at the ends (Table, the icon picker, the grid of files), and the
-// keys of something that floats staying in it, Escape closing it.
+// step held at the ends (Table, the icon picker, the grid of files), the keys an
+// input method keeps, and the keys of something that floats staying in it, Escape closing it.
 // The elements on the page are the list, so nothing is kept in state.
 
 export type Axis = "horizontal" | "vertical";
@@ -32,6 +32,17 @@ export function wrapping(axis: Axis): Step {
 
 /** Whether the key asks for a menu on what holds the focus (a table's row, a tab): the menu key, or Shift+F10. */
 export const asksMenu = (e: KeyboardEvent): boolean => e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
+
+/**
+ * Whether an input method (Japanese, Chinese) is composing, so the key is
+ * its own: Enter takes the conversion, Escape drops it, and neither is the
+ * field's or, going no further, the screen's. Every field that acts on Enter
+ * asks this first.
+ */
+export function keepComposing(event: KeyboardEvent): boolean {
+  if (event.isComposing) event.stopPropagation();
+  return event.isComposing;
+}
 
 /** Call from onKeyDown of the container. It acts only when the key was pressed on one of the stops. */
 export function moveFocus(event: KeyboardEvent, selector: string, step: Step): void {

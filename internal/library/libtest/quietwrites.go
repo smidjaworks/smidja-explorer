@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"testing"
+	"time"
 
 	"reflib/internal/testkit"
 
@@ -122,6 +123,9 @@ var quietFolderWrites = []quietWrite{
 		return l.SetDirOrder(ctx, q.dir, []c.SortBy{{Key: c.SortName, Ascending: true}})
 	}},
 	{"SetDirShows", func(_ *testing.T, l Store, q quiet) error { return l.SetDirShows(ctx, q.dir, "videos") }},
+	{"SetDirsModified", func(_ *testing.T, l Store, q quiet) error {
+		return l.SetDirsModified(ctx, map[c.DirID]time.Time{q.dir: t0})
+	}},
 	{"SetRoleRule", func(_ *testing.T, l Store, q quiet) error {
 		return l.SetRoleRule(ctx, 0, q.dir, c.RoleTaggerImagePhoto, c.RoleNever)
 	}},

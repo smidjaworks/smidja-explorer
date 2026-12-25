@@ -416,6 +416,21 @@ func (l *Library) SetDirHidden(ctx context.Context, id c.DirID, hidden bool) (er
 	return setColumn[dirRow](ctx, l.db, "hidden", hidden, int64(id))
 }
 
+func (l *Library) SetDirsModified(ctx context.Context, times map[c.DirID]time.Time) error {
+	if len(times) == 0 {
+		return nil
+	}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		for id, at := range times {
+			if _, err := tx.NewUpdate().Model((*dirRow)(nil)).Set("modified_at = ?", nanos(at)).
+				Where("id = ?", int64(id)).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 func (l *Library) ExcludedDirs(ctx context.Context) ([]c.Dir, error) {
 	var rows []dirRow
 	err := l.db.NewSelect().Model(&rows).Where("excluded <> ''").Where("NOT missing").Order("path_key").Scan(ctx)

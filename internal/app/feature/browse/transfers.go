@@ -308,7 +308,7 @@ func (f *follower) Finished(ctx context.Context, id int64, r transfer.Request, d
 	for _, d := range done {
 		p := c.PathChange{Kind: c.PathFile, Before: d.From, After: d.To, At: at}
 		if d.Dir {
-			p.Kind = c.PathDir
+			p.Kind, p.There = c.PathDir, d.There
 		} else {
 			info.Files++
 			p.Size, p.Modified = f.k.statOf(ctx, d.To)

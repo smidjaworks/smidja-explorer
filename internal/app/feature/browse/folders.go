@@ -6,6 +6,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -62,6 +63,7 @@ func (k *Browser) dirNodes(ctx context.Context, dirs []c.Dir) ([]api.DirNode, er
 				Library:      d.Library,
 				Excluded:     d.Excluded != "",
 				Denied:       d.Denied,
+				ModifiedMs:   base.Ms(d.ModifiedAt),
 				CanBeLibrary: k.onFixedDrive(fixed, d.Path),
 				HasChildren:  d.ListedAt.IsZero() || kids[d.ID],
 				Nsfw:         d.Nsfw,

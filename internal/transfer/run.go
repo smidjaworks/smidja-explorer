@@ -108,7 +108,7 @@ func (e *Engine) mkdir(ctx context.Context, j *job, st step) {
 		return
 	}
 	j.wrote(st.to)
-	j.done = append(j.done, Done{To: st.to, Dir: true})
+	j.done = append(j.done, Done{To: st.to, Dir: true, There: !made})
 	if j.Op == Move && st.from != "" {
 		e.mu.Lock()
 		j.taken = append(j.taken, Taken{From: st.from, To: st.to})
@@ -299,7 +299,7 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 	err := e.disk.Rename(ctx, st.from, st.to)
 	if errors.Is(err, c.ErrOtherDrive) {
 		resume(st.from)
-		p := plan{look: e.lookFor(ctx, j)}
+		p := newPlan(e.lookFor(ctx, j))
 		p.walk(Move, st.from, st.to)
 		e.update(j, func(s *State) { s.Failed = append(s.Failed, p.failed...) })
 		for _, sub := range p.steps {

@@ -213,6 +213,13 @@ func TestAnOwnersSource(t *testing.T) {
 	if _, err := OwnerSource("", "https://example.test/x", key, "ed25519:aaaa"); !errors.Is(err, ErrFingerprint) {
 		t.Errorf("another fingerprint: %v", err)
 	}
+	const local = "http://127.0.0.1:8080/i.json"
+	if _, err := Resolve("https://example.test/x/catalog.json", local); err == nil {
+		t.Error("a document on the internet leads to this computer")
+	}
+	if got, err := Resolve("http://localhost:8080/catalog.json", local); err != nil || got != local {
+		t.Errorf("a local marketplace's document: %q, %v", got, err)
+	}
 	if _, err := Resolve("https://example.test/x/catalog.json", "http://elsewhere.test/i.json"); err == nil {
 		t.Error("an http URL to another computer was resolved")
 	}

@@ -25,6 +25,7 @@
 //     ChooseAddFolder, the system's dialogs beside Add's field.
 //   - folder.go: an extension's folder read through contracts.Files (the
 //     owner's), its manifest, texts and hashes.
+//   - links.go: what the links in such a folder lead to, as part of its hash
 //   - extensionfiles.go: a package unpacked into the data folder's
 //     extensions\<id>\<version>\, every path checked, the manifest
 //     last so a part is told from a version, the versions kept listed, and removed again.

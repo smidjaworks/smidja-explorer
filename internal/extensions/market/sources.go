@@ -122,8 +122,8 @@ func KeyFingerprint(key string) (string, error) {
 }
 
 // ErrAddress is a source's address or a document's URL the app does not
-// reach: not https, or http to another computer, or with a user,
-// a query or a fragment in a base.
+// reach: not https, or http to another computer or from one, or with a
+// user, a query or a fragment in a base.
 var ErrAddress = errors.New("market: not an address a source is read from")
 
 // CheckBase is a source's base URL as kept: https (http only to this
@@ -143,7 +143,9 @@ func CheckBase(raw string) (string, error) {
 
 // Resolve is ref resolved against the URL of the document it is in (RFC
 // 3986): a marketplace's are absolute, a static source's may be
-// host-relative. The result must be reachable as a base is.
+// host-relative. The result must be https; http to this computer only from
+// a document that is on this computer itself, of a local marketplace. A
+// redirect is held to the same, from the address that redirects.
 func Resolve(doc, ref string) (string, error) {
 	d, err := url.Parse(doc)
 	if err != nil {
@@ -154,7 +156,7 @@ func Resolve(doc, ref string) (string, error) {
 		return "", fmt.Errorf("%w: %q", ErrAddress, ref)
 	}
 	u := d.ResolveReference(r)
-	if u.User != nil || !reachable(u) {
+	if u.User != nil || !reachable(u) || (u.Scheme != "https" && !loopback.Host(d.Hostname())) {
 		return "", fmt.Errorf("%w: %q", ErrAddress, u.String())
 	}
 	return u.String(), nil

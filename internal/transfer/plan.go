@@ -48,6 +48,23 @@ type plan struct {
 	failed  []Failure
 	named   bool            // only the files named go: what was left out was left out on purpose
 	planned map[string]bool // the files' targets, by c.PathKey: a second one there is a clash too
+	// Of the folders, by c.PathKey: shared are the targets two or more of
+	// the sources have in common, wanted every name a source goes to,
+	// folders those planned so far, instead the free name taken where a file
+	// has the target, and going what the walked moves take, by its path now.
+	shared  map[string]bool
+	wanted  map[string]bool
+	folders map[string]bool
+	instead map[string]string
+	going   map[string]bool
+}
+
+// newPlan is a plan of nothing yet.
+func newPlan(lk look) plan {
+	return plan{
+		look: lk, planned: map[string]bool{}, shared: map[string]bool{},
+		wanted: map[string]bool{}, folders: map[string]bool{}, instead: map[string]string{}, going: map[string]bool{},
+	}
 }
 
 // look reads the disk for a transfer: through the owner's files, under the
@@ -71,7 +88,9 @@ func (lk look) over() bool {
 // whose sources are all it moves. A plan cut short by a cancel (over) is not
 // to be used.
 func makePlan(lk look, r Request, partsOf func(files []string) map[string][]string) plan {
-	p := plan{look: lk, named: r.Kind == KindCopyUp || r.Kind == KindImport}
+	p := newPlan(lk)
+	p.named = r.Kind == KindCopyUp || r.Kind == KindImport
+	p.findShared(r)
 	for _, d := range r.Dirs {
 		p.steps = append(p.steps, step{kind: stepMkdir, to: filepath.Clean(d)})
 	}
@@ -90,6 +109,32 @@ func makePlan(lk look, r Request, partsOf func(files []string) map[string][]stri
 	}
 	p.attachFollowers(parts)
 	return p
+}
+
+// findShared finds the targets two or more source folders have in common:
+// they become one folder there, and each is taken file by file, so files of
+// one name are asked about and an undo knows which came from where.
+func (p *plan) findShared(r Request) {
+	from := map[string][]string{}
+	for i, src := range r.Sources {
+		key := c.PathKey(target(r, i))
+		p.wanted[key] = true
+		if !slices.ContainsFunc(from[key], func(s string) bool { return c.PathKey(s) == c.PathKey(src) }) {
+			from[key] = append(from[key], src)
+		}
+	}
+	for key, sources := range from {
+		if len(sources) < 2 {
+			continue
+		}
+		dirs := 0
+		for _, src := range sources {
+			if e, err := p.stat(filepath.Clean(src)); err == nil && e.Dir {
+				dirs++
+			}
+		}
+		p.shared[key] = dirs > 1
+	}
 }
 
 // filesOf are the files planned one by one.
@@ -171,10 +216,9 @@ func (p *plan) addFile(s step) {
 			s.asked = true
 			p.clashes++
 		}
-		if p.planned == nil {
-			p.planned = map[string]bool{}
+		if !p.folders[key] { // else it takes a free name: the folder is there by then
+			p.planned[key] = true
 		}
-		p.planned[key] = true
 	}
 	p.steps = append(p.steps, s)
 	p.files++
@@ -189,18 +233,27 @@ func (p *plan) takenByFile(path string) bool {
 
 // addDir plans a folder: one rename for a move to a free name, or else a
 // walk that makes each folder and takes each file, merging with a folder
-// of the same name that is there.
+// of the same name that is there, or that another source makes there. One
+// that lies in a folder walked already goes with it.
 func (p *plan) addDir(op Op, src, to string, home bool) {
-	if home || p.isFile(to) {
-		free, err := p.freeName(to)
-		if err != nil {
-			p.failed = append(p.failed, Failure{Path: src, To: to, Code: codeOf(err)})
-			return
-		}
-		to = free
+	if op == Move && p.going[c.PathKey(src)] {
+		return
 	}
-	if op == Move && !p.exists(to) {
+	shared := p.shared[c.PathKey(to)]
+	at, err := to, error(nil)
+	if home {
+		at, err = p.freeDir(to)
+	} else if p.fileHas(to, p.isFile) {
+		at, err = p.besideFile(to)
+	}
+	if err != nil {
+		p.failed = append(p.failed, Failure{Path: src, To: to, Code: codeOf(err)})
+		return
+	}
+	to = at
+	if op == Move && !shared && !p.exists(to) {
 		files, bytes := p.count(src)
+		p.folders[c.PathKey(to)] = true
 		p.steps = append(p.steps, step{kind: stepWhole, from: src, to: to, files: files, size: bytes})
 		p.files += files
 		p.bytes += bytes
@@ -209,28 +262,96 @@ func (p *plan) addDir(op Op, src, to string, home bool) {
 	p.walk(op, src, to)
 }
 
+// freeDir is the first free name after to for a folder: free on the disk,
+// and not where another source goes.
+func (p *plan) freeDir(to string) (string, error) {
+	free, err := freeNameBut(p.ctx, p.disk, to, MaxFreeName, func(path string) bool {
+		key := c.PathKey(path)
+		return p.wanted[key] || p.planned[key]
+	})
+	if err == nil {
+		p.wanted[c.PathKey(free)] = true
+	}
+	return free, err
+}
+
+// besideFile is the name of a folder that is to go where a file is, or will
+// be by then: a free one, the same for every folder that is to go there.
+func (p *plan) besideFile(to string) (string, error) {
+	key := c.PathKey(to)
+	if at, ok := p.instead[key]; ok {
+		return at, nil
+	}
+	free, err := p.freeDir(to)
+	if err == nil {
+		p.instead[key] = free
+	}
+	return free, err
+}
+
 // walk plans a folder file by file, the folder first. A move ends by
 // removing the folders it emptied.
 func (p *plan) walk(op Op, src, to string) {
 	p.steps = append(p.steps, step{kind: stepMkdir, from: src, to: to})
+	p.folders[c.PathKey(to)] = true
+	p.going[c.PathKey(src)] = op == Move
 	dirs := []string{src}
+	at := map[string]string{c.PathKey(src): to} // where each folder's entries go
 	p.tree(src, func(e c.Entry) {
-		dest := filepath.Join(to, strings.TrimPrefix(e.Path, src))
-		switch {
-		case e.Dir:
-			p.steps = append(p.steps, step{kind: stepMkdir, from: e.Path, to: dest})
-			dirs = append(dirs, e.Path)
-		case !e.Link:
-			p.addFile(step{kind: stepFile, from: e.Path, to: dest, size: e.Size, mod: e.Changed})
-		default:
-			p.failed = append(p.failed, Failure{Path: e.Path, To: dest, Code: CodeFailed})
+		key := c.PathKey(e.Path)
+		up, ok := at[c.PathKey(filepath.Dir(e.Path))]
+		if !ok || (op == Move && p.going[key]) {
+			return // an earlier walk of the plan takes it, or its folder
 		}
+		p.going[key] = op == Move
+		dest := filepath.Join(up, e.Name)
+		if e.Dir {
+			dest = p.dirBelow(dest)
+			at[key] = dest
+			dirs = append(dirs, e.Path)
+		}
+		p.addEntry(e, dest)
 	}, func(dir string, err error) {
-		p.failed = append(p.failed, Failure{Path: dir, To: filepath.Join(to, strings.TrimPrefix(dir, src)), Code: codeOf(err)})
+		if to, ok := at[c.PathKey(dir)]; ok {
+			p.failed = append(p.failed, Failure{Path: dir, To: to, Code: codeOf(err)})
+		}
 	})
 	if op == Move {
 		slices.Reverse(dirs)
 		p.steps = append(p.steps, step{kind: stepTidy, from: src, emptied: dirs})
+	}
+}
+
+// fileHas says whether a folder that is to go to to finds a file there: one
+// planned before it, or one onDisk sees.
+func (p *plan) fileHas(to string, onDisk func(path string) bool) bool {
+	key := c.PathKey(to)
+	return !p.folders[key] && (p.planned[key] || onDisk(to))
+}
+
+// dirBelow is where a folder met in a walk goes: to, or a free name beside
+// the file that has it.
+func (p *plan) dirBelow(to string) string {
+	if !p.fileHas(to, p.takenByFile) {
+		return to
+	}
+	free, err := p.besideFile(to)
+	if err != nil {
+		return to // it fails as it is made
+	}
+	return free
+}
+
+// addEntry plans an entry met in a walk, going to dest.
+func (p *plan) addEntry(e c.Entry, dest string) {
+	switch {
+	case e.Dir:
+		p.folders[c.PathKey(dest)] = true
+		p.steps = append(p.steps, step{kind: stepMkdir, from: e.Path, to: dest})
+	case !e.Link:
+		p.addFile(step{kind: stepFile, from: e.Path, to: dest, size: e.Size, mod: e.Changed})
+	default:
+		p.failed = append(p.failed, Failure{Path: e.Path, To: dest, Code: CodeFailed})
 	}
 }
 
@@ -277,11 +398,18 @@ const MaxFreeName = 999
 // a name other than "not there" is returned, and c.ErrNameTaken when every
 // name up to limit is taken.
 func FreeName(ctx context.Context, files c.Files, path string, limit int) (string, error) {
+	return freeNameBut(ctx, files, path, limit, func(string) bool { return false })
+}
+
+// freeNameBut is FreeName that passes over the names used says are spoken
+// for, though nothing is there yet.
+func freeNameBut(ctx context.Context, files c.Files, path string, limit int, used func(path string) bool) (string, error) {
 	there, err := files.Stat(ctx, path)
-	if errors.Is(err, fs.ErrNotExist) {
+	free := errors.Is(err, fs.ErrNotExist)
+	if free && !used(path) {
 		return path, nil
 	}
-	if err != nil {
+	if err != nil && !free {
 		return "", err
 	}
 	dir, base := filepath.Split(path)
@@ -292,6 +420,9 @@ func FreeName(ctx context.Context, files c.Files, path string, limit int) (strin
 	stem := strings.TrimSuffix(base, ext)
 	for n := 2; n <= limit; n++ {
 		p := filepath.Join(dir, fmt.Sprintf("%s (%d)%s", stem, n, ext))
+		if used(p) {
+			continue
+		}
 		_, err := files.Stat(ctx, p)
 		if errors.Is(err, fs.ErrNotExist) {
 			return p, nil

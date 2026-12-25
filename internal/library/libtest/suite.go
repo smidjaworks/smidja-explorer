@@ -93,6 +93,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"QueryDatedGivesTheFirstKeysDate":              testQueryDated,
 		"DirOrder":                                     testDirOrder,
 		"DirShows":                                     testDirShows,
+		"DirsModified":                                 testDirsModified,
 		"RetryWaitsAndGivesUp":                         testRetryWaitsAndGivesUp,
 		"PostponeWaitsAndNeverGivesUp":                 testPostponeWaitsAndNeverGivesUp,
 		"FailedJobsAreListedAndRetried":                testFailedJobs,

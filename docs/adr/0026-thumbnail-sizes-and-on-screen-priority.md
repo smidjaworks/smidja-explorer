@@ -46,7 +46,7 @@ The route makes the thumbnail on the request and answers with it; there is no pl
 
 ### The refill
 
-After a change of size or quality, every image of the library folders gets a job at priority "refill", below the backlog. A job makes the normal size, and the large size only for a file with a large row of another version (`ThumbStore.StoredVersion`). Rows are replaced in place, so old thumbnails go as new ones are made; a file outside the library folders gets its new thumbnail when next shown. The owner's pause holds it. While it runs `JobStatus.Refill` is set: the pill counts it and the settings section shows "Remaking thumbnails · 1,204 of 150,000". An unfinished refill is recorded (`thumbRefill`) and shown again after the start.
+After a change of size or quality, every image of the library folders gets a job at priority "refill", below the backlog. A job makes the normal size, and the large size only for a file with a large row of another version (`ThumbStore.StoredVersion`). Rows are replaced in place, so old thumbnails go as new ones are made; a file outside the library folders gets its new thumbnail when next shown. The owner's pause holds it. While it runs `JobStatus.Refill` is set: the pill counts it and the settings section shows "Remaking thumbnails · 1,204 of 150,000". An unfinished refill is recorded (`thumbRefill`) and shown again after the start; whether all its files were listed is recorded beside it (`thumbRefillListed`), and a start after one cut off while they were lists them again.
 
 ### Worker turns
 

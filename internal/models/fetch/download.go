@@ -19,9 +19,10 @@ import (
 
 // The downloader (ADR 0047 §4): each file through its part, resumed with
 // an HTTP range, checked by size and SHA-256, and renamed when whole. A
-// part whose hash is wrong is abandoned, the one way a part the app wrote
-// is removed, and the file is fetched once more from nothing; a second
-// wrong hash fails the download.
+// part whose hash is wrong is abandoned and the file is fetched once more
+// from nothing; a second wrong hash fails the download. A part that is
+// whole and right but cannot be given its name is kept, and the next try
+// only checks and names it, asking the server for nothing.
 
 // HashError is a file whose bytes are not the catalogue's. InTheWay, its
 // full path, is set when the file was already there, at its final name,
@@ -73,7 +74,7 @@ func (d *Fetcher) Fetch(ctx context.Context, f File, path string) error {
 	if err != nil || p == nil {
 		return err
 	}
-	return p.Finish()
+	return p.Finish(ctx)
 }
 
 // FetchPart downloads f into its part and checks it, and returns the part

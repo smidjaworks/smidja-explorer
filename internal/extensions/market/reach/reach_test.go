@@ -79,7 +79,7 @@ func TestASourceIsReadAndItsPackageChecked(t *testing.T) {
 		t.Errorf("requests %v", whats)
 	}
 	var told int64
-	data, err := r.c.Package(context.Background(), "test", got.IndexURL, got.Index.Items[0].Versions[0], nil, func(n int64) { told = n })
+	data, err := r.c.Package(context.Background(), r.at, got.IndexURL, got.Index.Items[0].Versions[0], nil, func(n int64) { told = n })
 	if err != nil || string(data) != "package bytes" {
 		t.Fatalf("package %q, %v", data, err)
 	}
@@ -87,11 +87,11 @@ func TestASourceIsReadAndItsPackageChecked(t *testing.T) {
 		t.Errorf("progress told %d bytes, want %d", told, len(data))
 	}
 	r.src.Replace(v, []byte("other bytes!!"))
-	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v, nil, nil); FailureCode(err) != FailedCheck {
+	if _, err := r.c.Package(context.Background(), r.at, got.IndexURL, v, nil, nil); FailureCode(err) != FailedCheck {
 		t.Errorf("other bytes of the same size: %v", err)
 	}
 	r.src.Replace(v, []byte("far more bytes than the index lists"))
-	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v, nil, nil); FailureCode(err) != FailedTooLarge {
+	if _, err := r.c.Package(context.Background(), r.at, got.IndexURL, v, nil, nil); FailureCode(err) != FailedTooLarge {
 		t.Errorf("more bytes: %v", err)
 	}
 }
@@ -159,20 +159,20 @@ func TestAPackageCutShortGoesOnFromWhatItGot(t *testing.T) {
 	t.Cleanup(srv.Close)
 	c := &Client{HTTP: srv.Client()}
 	v := market.Version{URL: srv.URL + "/p.smidja-extension", Size: int64(len(whole)), SHA256: hex.EncodeToString(sum[:])}
-	_, err := c.Package(context.Background(), "test", srv.URL+"/index.json", v, nil, nil)
+	_, err := c.Package(context.Background(), market.Source{ID: "test", Base: srv.URL}, srv.URL+"/index.json", v, nil, nil)
 	var cut *Error
 	if !errors.As(err, &cut) || cut.Code != FailedUnreachable || len(cut.Got) != 300 {
 		t.Fatalf("cut short: %v", err)
 	}
 	var told int64
-	data, err := c.Package(context.Background(), "test", srv.URL+"/index.json", v, cut.Got, func(n int64) { told = n })
+	data, err := c.Package(context.Background(), market.Source{ID: "test", Base: srv.URL}, srv.URL+"/index.json", v, cut.Got, func(n int64) { told = n })
 	if err != nil || !bytes.Equal(data, whole) || told != int64(len(whole)) {
 		t.Fatalf("went on: %d bytes, told %d, %v", len(data), told, err)
 	}
 	if ranges[1] != "bytes=300-" {
 		t.Errorf("the second try asked %q", ranges[1])
 	}
-	data, err = c.Package(context.Background(), "test", srv.URL+"/index.json", v, []byte("other"), nil)
+	data, err = c.Package(context.Background(), market.Source{ID: "test", Base: srv.URL}, srv.URL+"/index.json", v, []byte("other"), nil)
 	if err == nil || bytes.Equal(data, whole) {
 		t.Errorf("bytes held of another file went on: %v", err)
 	}
@@ -206,7 +206,7 @@ func TestAStalledBodyEndsTheRequest(t *testing.T) {
 		return stoppedTimer{}
 	}}
 	v := market.Version{URL: srv.URL + "/p.smidja-extension", Size: 1000, SHA256: "x"}
-	_, err := c.Package(context.Background(), "test", srv.URL+"/index.json", v, nil, func(got int64) {
+	_, err := c.Package(context.Background(), market.Source{ID: "test", Base: srv.URL}, srv.URL+"/index.json", v, nil, func(got int64) {
 		if got == 300 {
 			(<-stall)()
 		}
@@ -233,7 +233,7 @@ func TestAReadmeIsReadAndChecked(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := got.Index.Items[0].Versions[0]
-	text, err := r.c.Readme(context.Background(), "test", got.IndexURL, v)
+	text, err := r.c.Readme(context.Background(), r.at, got.IndexURL, v)
 	if err != nil || text != "# A\n\nWhat it does.\n" {
 		t.Fatalf("readme %q, %v", text, err)
 	}
@@ -241,11 +241,11 @@ func TestAReadmeIsReadAndChecked(t *testing.T) {
 		t.Errorf("sent %+v", last)
 	}
 	r.src.ReplaceAt(v.ReadmeURL, []byte("# B\n\nOther bytes.\n"))
-	if _, err := r.c.Readme(context.Background(), "test", got.IndexURL, v); FailureCode(err) != FailedCheck {
+	if _, err := r.c.Readme(context.Background(), r.at, got.IndexURL, v); FailureCode(err) != FailedCheck {
 		t.Errorf("another README: %v", err)
 	}
 	v.ReadmeURL = ""
-	if _, err := r.c.Readme(context.Background(), "test", got.IndexURL, v); err == nil {
+	if _, err := r.c.Readme(context.Background(), r.at, got.IndexURL, v); err == nil {
 		t.Error("a version without a README was read")
 	}
 }
@@ -264,7 +264,7 @@ func TestAnIconIsReadAndChecked(t *testing.T) {
 		return got.Index.Items[0].Versions[0], got.IndexURL
 	}
 	v, index := icon(".svg", drawn)
-	pic, err := r.c.Icon(context.Background(), "test", index, v)
+	pic, err := r.c.Icon(context.Background(), r.at, index, v)
 	if err != nil || pic.Type != "image/svg+xml" || string(pic.Data) != drawn {
 		t.Fatalf("icon %+v, %v", pic, err)
 	}
@@ -272,7 +272,7 @@ func TestAnIconIsReadAndChecked(t *testing.T) {
 		t.Errorf("sent %+v", last)
 	}
 	r.src.ReplaceAt(v.IconURL, []byte(drawn+" "))
-	if _, err := r.c.Icon(context.Background(), "test", index, v); FailureCode(err) != FailedCheck {
+	if _, err := r.c.Icon(context.Background(), r.at, index, v); FailureCode(err) != FailedCheck {
 		t.Errorf("another picture: %v", err)
 	}
 	for ext, data := range map[string]string{
@@ -280,16 +280,16 @@ func TestAnIconIsReadAndChecked(t *testing.T) {
 		".png": "no png", ".html": "<p>page</p>",
 	} {
 		v, index := icon(ext, data)
-		if _, err := r.c.Icon(context.Background(), "test", index, v); FailureCode(err) != FailedCheck {
+		if _, err := r.c.Icon(context.Background(), r.at, index, v); FailureCode(err) != FailedCheck {
 			t.Errorf("%s: %v", ext, err)
 		}
 	}
 	v, index = icon(".svg", strings.Repeat(" ", 65<<10))
-	if _, err := r.c.Icon(context.Background(), "test", index, v); FailureCode(err) != FailedTooLarge {
+	if _, err := r.c.Icon(context.Background(), r.at, index, v); FailureCode(err) != FailedTooLarge {
 		t.Errorf("a picture over the limit: %v", err)
 	}
 	v.IconURL = ""
-	if _, err := r.c.Icon(context.Background(), "test", index, v); err == nil {
+	if _, err := r.c.Icon(context.Background(), r.at, index, v); err == nil {
 		t.Error("a version without a picture was read")
 	}
 }
@@ -317,9 +317,9 @@ func (s trickle) Read(b []byte) (int, error) {
 // of a document's time.
 func TestATricklingDocumentEndsAtItsTime(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c := &Client{HTTP: &http.Client{Transport: trickling{}}}
+		c := &Client{Public: &http.Client{Transport: trickling{}}}
 		start := time.Now()
-		_, err := c.get(context.Background(), "test", WhatIndex, download{address: "https://source.test/index.json", limit: maxIndex})
+		_, err := c.get(context.Background(), market.Source{ID: "test", Base: "https://source.test/"}, WhatIndex, download{address: "https://source.test/index.json", limit: maxIndex})
 		if FailureCode(err) != FailedUnreachable || !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("a trickling index: %v", err)
 		}

@@ -133,21 +133,24 @@ func TurnOf(quarters int) int {
 // becomes one. Library marks a folder whose files get the background
 // pipeline and a permanent watch; it covers every folder below it.
 type Dir struct {
-	ID        DirID
-	Parent    DirID  // 0 for a drive root
-	Name      string // last path element
-	Path      string // absolute
-	Library   bool   // set on this folder or inherited from a parent, unless a folder on the way is excluded
-	Excluded  string // why the folder is left out of the library: an Excluded constant; empty when it is not
-	Hidden    bool   // hidden or a system folder on disk; it and what is below it are shown only when the setting says so
-	Denied    bool   // could not be read
-	Missing   bool   // listed before, not found by the last listing of its parent
-	Nsfw      bool   // marked NSFW itself (ADR 0079)
-	NsfwBy    DirID  // the nearest folder marked NSFW at or above it, itself when it is marked; 0 for none
-	ListedAt  time.Time
-	VisitedAt time.Time // drives pruning of folders that hold no user data
-	Order     []SortBy  // the folder's own order; empty = it follows the default (ADR 0035)
-	Shows     string    // the kind filter picked in the folder, a Shows constant; empty = every kind (ADR 0020)
+	ID       DirID
+	Parent   DirID  // 0 for a drive root
+	Name     string // last path element
+	Path     string // absolute
+	Library  bool   // set on this folder or inherited from a parent, unless a folder on the way is excluded
+	Excluded string // why the folder is left out of the library: an Excluded constant; empty when it is not
+	Hidden   bool   // hidden or a system folder on disk; it and what is below it are shown only when the setting says so
+	Denied   bool   // could not be read
+	Missing  bool   // listed before, not found by the last listing of its parent
+	Nsfw     bool   // marked NSFW itself (ADR 0079)
+	NsfwBy   DirID  // the nearest folder marked NSFW at or above it, itself when it is marked; 0 for none
+	// ModifiedAt is the folder's own modified time on disk as a listing last
+	// saw it; zero until one did.
+	ModifiedAt time.Time
+	ListedAt   time.Time
+	VisitedAt  time.Time // drives pruning of folders that hold no user data
+	Order      []SortBy  // the folder's own order; empty = it follows the default (ADR 0035)
+	Shows      string    // the kind filter picked in the folder, a Shows constant; empty = every kind (ADR 0020)
 }
 
 // What the kind filter of a folder may show (ADR 0020). Media is images and

@@ -186,6 +186,117 @@ func TestTextHasTheTimeOfALoadForOpeningTheTextHalf(t *testing.T) {
 	}
 }
 
+// opening starts a client whose embeds have 100 ms and whose loads have
+// load, with a text of model m under way that is never answered, as one
+// whose open of the text half goes on. The function ends that open: the
+// text is answered.
+func opening(t *testing.T, load time.Duration) (*Client, func()) {
+	t.Helper()
+	cl := start(t)
+	t.Cleanup(func() { _ = cl.CloseWithin(0) })
+	for _, method := range []string{c.MethodEmbed, c.MethodTag, c.MethodUnloadModel} {
+		cl.deadlines[method] = 100 * time.Millisecond
+	}
+	cl.deadlines[c.MethodLoadModel] = load
+	go func() { _, _ = cl.Embed(context.Background(), c.EmbedParams{Model: "m", Input: hangingText()}) }()
+	waitFor(t, func() bool { return cl.inFlight() == 1 })
+	return cl, func() {
+		cl.mu.Lock()
+		defer cl.mu.Unlock()
+		for id, f := range cl.pending {
+			if f.opens {
+				f.timer.Stop()
+				delete(cl.pending, id)
+				f.free()
+				cl.openEnded(f)
+			}
+		}
+	}
+}
+
+// An image that waits behind the opening of its model's text half is not
+// taken for a hang while the open has time left, and has its own time once
+// the open ended.
+func TestAnImageBehindAnOpenOfTheTextHalfIsNoHang(t *testing.T) {
+	t.Parallel()
+	cl, opened := opening(t, time.Minute)
+	image := make(chan error, 1)
+	go func() {
+		_, err := cl.Embed(context.Background(), c.EmbedParams{Model: "m", Input: hangingTag.Input})
+		image <- err
+	}()
+	select {
+	case err := <-image:
+		t.Fatalf("the image ended inside the open's time: %v", err)
+	case <-time.After(500 * time.Millisecond):
+	}
+	began := time.Now()
+	opened()
+	if err := <-image; !errors.Is(err, ErrHung) {
+		t.Errorf("an image never answered after the open: %v, want ErrHung", err)
+	}
+	if took := time.Since(began); took < 90*time.Millisecond {
+		t.Errorf("the image had %v after the open, want its own time", took)
+	}
+}
+
+// A worker that hangs in the open is killed at the open's own deadline, for
+// the text and not for the image behind it.
+func TestAHangInAnOpenEndsAtTheOpensDeadline(t *testing.T) {
+	t.Parallel()
+	cl, _ := opening(t, 600*time.Millisecond)
+	_, err := cl.Embed(context.Background(), c.EmbedParams{Model: "m", Input: hangingTag.Input})
+	if !errors.Is(err, ErrStopped) || errors.Is(err, ErrHung) || !cl.Hung() {
+		t.Errorf("the image: %v, want ErrStopped, the worker killed for the text", err)
+	}
+}
+
+// Only what waits for the open is held back: another model's request keeps
+// its own deadline, and unload_model waits as the model's images do.
+func TestOnlyTheModelsOwnRequestsWaitForAnOpen(t *testing.T) {
+	t.Parallel()
+	cl, _ := opening(t, time.Minute)
+	if _, err := cl.Tag(context.Background(), c.TagParams{Model: "other", Input: hangingTag.Input}); !errors.Is(err, ErrHung) {
+		t.Errorf("another model's request: %v, want ErrHung at its own deadline", err)
+	}
+	text := flight{method: c.MethodEmbed, model: "m", opens: true}
+	for name, tc := range map[string]struct {
+		f    flight
+		want bool
+	}{
+		"an image":        {flight{method: c.MethodEmbed, model: "m"}, true},
+		"unload_model":    {flight{method: c.MethodUnloadModel, model: "m"}, true},
+		"another unload":  {flight{method: c.MethodUnloadModel, model: "n"}, false},
+		"a second text":   {flight{method: c.MethodEmbed, model: "m", opens: true}, false},
+		"a thumbnail":     {flight{method: c.MethodThumbnail}, false},
+		"load_runtime":    {flight{method: c.MethodLoadRuntime}, false},
+		"another's image": {flight{method: c.MethodTag, model: "n"}, false},
+	} {
+		if got := waitsBehind(tc.f, text); got != tc.want {
+			t.Errorf("%s waits behind the open: %v, want %v", name, got, tc.want)
+		}
+	}
+	// An unload is no work of the model's that an exit counts against.
+	lost := lostOf(map[int64]flight{1: {method: c.MethodUnloadModel, model: "m"}})
+	if len(lost.Models) != 0 {
+		t.Errorf("an exit during an unload counts against %q", lost.Models)
+	}
+}
+
+// However many texts follow each other, a request is given one load's time
+// more and no longer.
+func TestASteadyRunOfTextHidesNoHang(t *testing.T) {
+	t.Parallel()
+	cl := &Client{deadlines: map[string]time.Duration{c.MethodLoadModel: 5 * time.Minute}, pending: map[int64]flight{}}
+	sent := time.Now()
+	f := flight{method: c.MethodEmbed, model: "m", limit: time.Minute, sent: sent, freed: sent.Add(time.Hour)}
+	cl.pending[1] = f
+	cl.pending[2] = flight{method: c.MethodEmbed, model: "m", opens: true, limit: 5 * time.Minute, sent: sent.Add(time.Hour)}
+	if got := cl.due(f).Sub(sent); got != 6*time.Minute {
+		t.Errorf("due %v after it was sent, want 6m", got)
+	}
+}
+
 func TestThumbnailsAndModelRequestsHaveTheirOwnLimits(t *testing.T) {
 	t.Parallel()
 	cl := start(t)

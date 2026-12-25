@@ -684,6 +684,26 @@ func testDirShows(t *testing.T, l Store) {
 	}
 }
 
+func testDirsModified(t *testing.T, l Store) {
+	dirs, err := l.EnsureDirs(ctx, []string{p("/lib/a"), p("/lib/b")})
+	testkit.Must(t, err)
+	if !dirs[0].ModifiedAt.IsZero() {
+		t.Fatalf("a folder no listing saw was modified %v", dirs[0].ModifiedAt)
+	}
+	when := t0.Add(1234 * time.Nanosecond)
+	testkit.Must(t, l.SetDirsModified(ctx, map[c.DirID]time.Time{dirs[0].ID: when, 9999: when}))
+	testkit.Must(t, l.SetDirsModified(ctx, nil))
+	kids, err := l.ChildDirs(ctx, dirs[0].Parent)
+	testkit.Must(t, err)
+	if len(kids) != 2 || !kids[0].ModifiedAt.Equal(when) || !kids[1].ModifiedAt.IsZero() {
+		t.Errorf("the folders in their parent's list: %+v", kids)
+	}
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib/a"), nil))
+	if d, _ := l.EnsureDir(ctx, p("/lib/a")); !d.ModifiedAt.Equal(when) {
+		t.Errorf("after a listing of the folder itself: %v, want %v", d.ModifiedAt, when)
+	}
+}
+
 func testPruneSparesLibraryAndOpenFolders(t *testing.T, l Store) {
 	now := t0
 	l.SetClock(func() time.Time { return now })

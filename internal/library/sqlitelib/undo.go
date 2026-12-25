@@ -162,6 +162,9 @@ func (l *Library) AddPaths(ctx context.Context, step c.StepID, changes []c.PathC
 		if p.Kept != 0 {
 			key["kept"] = int64(p.Kept)
 		}
+		if p.There {
+			key["there"] = true
+		}
 		row := undoRowRow{StepID: int64(step), Tbl: pathTable, Key: toJSON(key)}
 		if p.Before != "" {
 			row.Before = ptr(toJSON(map[string]any{"path": p.Before}))
@@ -195,12 +198,13 @@ func (l *Library) StepPaths(ctx context.Context, step c.StepID) ([]c.PathChange,
 // pathChange reads a row of a file operation.
 func pathChange(r undoRowRow) c.PathChange {
 	k := fromJSON[struct {
-		Kind string `json:"kind"`
-		ID   int64  `json:"id"`
-		At   int64  `json:"at"`
-		Kept int64  `json:"kept"`
+		Kind  string `json:"kind"`
+		ID    int64  `json:"id"`
+		At    int64  `json:"at"`
+		Kept  int64  `json:"kept"`
+		There bool   `json:"there"`
 	}](r.Key)
-	out := c.PathChange{Kind: c.PathKind(k.Kind), ID: k.ID, At: fromNanos(k.At), Kept: c.FileID(k.Kept)}
+	out := c.PathChange{Kind: c.PathKind(k.Kind), ID: k.ID, At: fromNanos(k.At), Kept: c.FileID(k.Kept), There: k.There}
 	if r.Before != nil {
 		out.Before = fromJSON[struct {
 			Path string `json:"path"`

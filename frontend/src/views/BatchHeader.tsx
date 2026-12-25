@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import * as src from "../sources";
 import { Button, Field, Heading } from "../ui";
 import { takeFocusSelected } from "../ui/focus";
+import { keepComposing } from "../ui/keys";
 
 export interface LabelFormProps {
   batch: Batch;
@@ -24,7 +25,7 @@ function LabelForm({ batch }: LabelFormProps): JSX.Element {
     takeFocusSelected(input);
   }, [asked]);
   const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key !== "Enter") return;
+    if (keepComposing(e) || e.key !== "Enter") return;
     e.preventDefault();
     void src.saveLabel(batch);
   };

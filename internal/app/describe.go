@@ -123,11 +123,12 @@ type Describe struct {
 	sent        throttle
 	revs        sequence
 
-	mu      sync.Mutex
-	caught  map[string]bool   // models whose cursor reached the end since the last kick
-	recheck []c.FileID        // files whose conditions changed, to look at again
-	done    map[string]int    // files described per model in this run
-	waits   map[string]string // per model on a server, why its jobs wait for it (api.ReasonServerDown, ...)
+	mu        sync.Mutex
+	caught    map[string]bool   // models whose cursor reached the end since the last kick
+	recheck   []c.FileID        // files whose conditions changed, to look at again
+	recheckAt time.Time         // after a failure, when recheck is looked at again
+	done      map[string]int    // files described per model in this run
+	waits     map[string]string // per model on a server, why its jobs wait for it (api.ReasonServerDown, ...)
 	// downUntil is, per model whose server failed a batch, when it is asked
 	// again: its jobs wait until then without a request each.
 	downUntil map[string]time.Time

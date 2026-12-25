@@ -37,6 +37,10 @@ The UX review's findings not yet built (its report was a scratch file; each item
 
 A source file changed on disk since it was listed stays when its duplicate goes ([0033](adr/0033-deleting-is-an-option-with-guards.md)). Doing the removal again names it as left; the first removal only writes it in the log. Open: a line for it in the results on Duplicates (a board first).
 
+### Undo of folders moved into one
+
+- Two folders of one name moved into one come back by their files; those without a file in them do not, and the folder made for them stays ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)).
+
 ### Tags and descriptions
 
 - The tags from descriptions are scored by the owner's answers from 50 (board 134, [0036](adr/0036-tags-with-a-description-matched-on-demand.md)); to see with the real text model whether a tenth more answers is the right moment to fit again, and whether the floor of 0.3 should follow the fit.

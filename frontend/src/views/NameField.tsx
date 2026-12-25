@@ -11,6 +11,7 @@ import { formatChoices, formatList, t } from "../i18n";
 import * as rn from "../renaming";
 import { Field } from "../ui";
 import { takeFocus } from "../ui/focus";
+import { keepComposing } from "../ui/keys";
 
 export interface NameFieldProps {
   /** On a raised surface, such as a selected row, so the well stays visible. */
@@ -44,6 +45,7 @@ const alsoText = (also: readonly NewName[]): string =>
 /** Enter, Escape and Tab do what the field says; every key stays in the field. */
 function onKey(event: KeyboardEvent, onTab: ((from: rn.Target) => void) | undefined): void {
   event.stopPropagation();
+  if (keepComposing(event)) return;
   if (event.key === "Escape") {
     event.preventDefault();
     rn.cancel();

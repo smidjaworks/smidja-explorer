@@ -363,10 +363,10 @@ func turnCopy(k *Undoing, ctx context.Context, st c.Step, paths []c.PathChange, 
 }
 
 // removeMade removes the folders a copy made, the deepest first, while they
-// are empty.
+// are empty; one that was there before the copy stays.
 func (k *Undoing) removeMade(ctx context.Context, paths []c.PathChange) {
 	for _, p := range slices.Backward(paths) {
-		if p.Kind != c.PathDir || p.Before != "" {
+		if p.Kind != c.PathDir || p.Before != "" || p.There {
 			continue
 		}
 		if err := k.Files.RemoveEmptyDir(ctx, p.After); err == nil {

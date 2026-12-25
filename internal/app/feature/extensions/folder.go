@@ -115,7 +115,7 @@ func sum(data []byte) string {
 
 // programSum is the SHA-256 of what a tool runs: exe's program for this
 // system; for node and python every file of the folder, each path and hash
-// in order, hashed again; for command its program and the files its
+// in order, hashed again, with what its links lead to; for command its program and the files its
 // arguments name, those in the folder (commandSum); "" for docker, whose
 // image the manifest names, and for none.
 func programSum(ctx context.Context, files c.Files, dir string, run *extensions.Run) (string, error) {
@@ -186,7 +186,10 @@ func fileInside(ctx context.Context, files c.Files, dir, name string) (string, b
 		return "", false
 	}
 	e, err := files.Stat(ctx, filepath.Join(dir, path))
-	if err != nil || e.Dir || e.Link {
+	if err == nil && e.Link {
+		_, e, err = resolve(ctx, files, e.Path) // a link to a file runs that file
+	}
+	if err != nil || e.Dir {
 		return "", false
 	}
 	return filepath.ToSlash(filepath.Clean(path)), true
@@ -194,11 +197,19 @@ func fileInside(ctx context.Context, files c.Files, dir, name string) (string, b
 
 // folderSum hashes every file below dir: each relative path with / and
 // its SHA-256, one line each in order of path, hashed again. Each file is
-// streamed through the hash, never held whole.
+// streamed through the hash, never held whole. The links below dir, and what
+// they lead to, follow as lines of their own (linkLines); a folder without
+// links has none of these.
 func folderSum(ctx context.Context, files c.Files, dir string) (string, error) {
 	var paths []string
+	var folders, links []c.Entry
 	err := files.Walk(ctx, dir, func(e c.Entry) error {
-		if !e.Dir && !e.Link {
+		switch {
+		case e.Link:
+			links = append(links, e)
+		case e.Dir:
+			folders = append(folders, e)
+		default:
 			paths = append(paths, e.Path)
 		}
 		return nil
@@ -215,12 +226,32 @@ func folderSum(ctx context.Context, files c.Files, dir string) (string, error) {
 		}
 		names = append(names, filepath.ToSlash(rel))
 	}
-	return listSum(folderFiles{ctx: ctx, files: files, dir: dir}, names)
+	lines, err := listLines(folderFiles{ctx: ctx, files: files, dir: dir}, names)
+	if err != nil {
+		return "", err
+	}
+	if len(links) > 0 {
+		linked, err := linkLines(ctx, files, dir, folders, links)
+		if err != nil {
+			return "", err
+		}
+		lines += linked
+	}
+	return sum([]byte(lines)), nil
 }
 
 // listSum hashes the files names of the folder, each hash and path a line,
 // hashed again.
 func listSum(ff folderFiles, names []string) (string, error) {
+	lines, err := listLines(ff, names)
+	if err != nil {
+		return "", err
+	}
+	return sum([]byte(lines)), nil
+}
+
+// listLines are the files names of the folder, each hash and path a line.
+func listLines(ff folderFiles, names []string) (string, error) {
 	var lines strings.Builder
 	for _, name := range names {
 		h, err := ff.hash(name)
@@ -229,7 +260,7 @@ func listSum(ff folderFiles, names []string) (string, error) {
 		}
 		lines.WriteString(h + "  " + name + "\n")
 	}
-	return sum([]byte(lines.String())), nil
+	return lines.String(), nil
 }
 
 // resolved is m with every text in its languages: a %key% looked up in the

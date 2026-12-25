@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sync/atomic"
+	"time"
 
 	"reflib/internal/conv"
 	"reflib/internal/filegroups"
@@ -100,7 +101,41 @@ func (s *Scanner) scanDir(ctx context.Context, path string) (listed, error) {
 	if err != nil {
 		return listed{}, err
 	}
-	return s.store(ctx, path, listing, s.Listed, nil)
+	l, err := s.store(ctx, path, listing, s.Listed, nil)
+	if err != nil {
+		return listed{}, err
+	}
+	return l, s.dateOwn(ctx, path, l)
+}
+
+// dateOwn stores the modified time of a folder listed on its own, which no
+// listing of the folder above it brings: a walk has seen it there.
+func (s *Scanner) dateOwn(ctx context.Context, path string, l listed) error {
+	e, err := s.Files.Stat(ctx, path)
+	if err == nil && e.Dir && !e.Link { // else gone since, or a link, whose time is not the folder's
+		return s.date(ctx, []c.Dir{{ID: l.dir, ModifiedAt: l.modified}}, []subfolder{{modified: e.Changed}})
+	}
+	return nil
+}
+
+// date stores the modified times of folders as they are on disk, of those
+// the store has another for: a listing that finds none changed writes none.
+// A time before 1970 is what a drive says that keeps none: it stays unknown.
+func (s *Scanner) date(ctx context.Context, rows []c.Dir, disk []subfolder) error {
+	times := map[c.DirID]time.Time{}
+	for i, d := range rows {
+		at := disk[i].modified
+		if at.Unix() <= 0 {
+			at = time.Time{}
+		}
+		if !d.ModifiedAt.Equal(at) {
+			times[d.ID] = at
+		}
+	}
+	if len(times) == 0 {
+		return nil
+	}
+	return s.Store.SetDirsModified(ctx, times)
 }
 
 // listed is what storing one folder's listing found.
@@ -110,6 +145,8 @@ type listed struct {
 	added   int      // of those, the files the store did not list on disk before
 	due     bool     // something changed that makes the folder due (dueAfter)
 	subdirs []string // names of the subfolders a walk goes into
+
+	modified time.Time // the folder's modified time the store had
 }
 
 // store brings the store in step with one folder's listing. tell, when not
@@ -148,7 +185,7 @@ func (s *Scanner) store(ctx context.Context, path string, listing []c.Entry, tel
 	}
 	seen := seenIn(dir.Path, state, files, goneDirs)
 	s.tellSeen(ctx, dir, seen, forgotten)
-	return listed{dir: dir.ID, files: len(files), added: countAdded(known, files), due: dueAfter(seen, goneDirs), subdirs: walk}, nil
+	return listed{dir: dir.ID, files: len(files), added: countAdded(known, files), due: dueAfter(seen, goneDirs), subdirs: walk, modified: dir.ModifiedAt}, nil
 }
 
 // dueAfter says whether what a listing found changed makes its folder
@@ -242,12 +279,14 @@ func (s *Scanner) upsert(ctx context.Context, path string, files []c.ScanEntry, 
 
 // subfolder is one subfolder of a listing.
 type subfolder struct {
-	name   string
-	hidden bool // hidden or a system folder on disk
+	name     string
+	hidden   bool // hidden or a system folder on disk
+	modified time.Time
 }
 
-// subfolders gives every subfolder a row with its hidden mark, all rows in
-// one write. In a library folder it also marks why each one is left out, by
+// subfolders gives every subfolder a row with its hidden mark and its
+// modified time, all rows in one write. In a library folder it also marks
+// why each one is left out, by
 // the rules. It returns the subfolders a walk goes into: not a hidden one
 // unless the scanner shows hidden folders, in a library folder not an
 // excluded one, and not one that skip, when not nil, names.
@@ -259,6 +298,9 @@ func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, subs [
 	}
 	rows, err := s.Store.EnsureDirs(ctx, paths)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.date(ctx, rows, subs); err != nil {
 		return nil, err
 	}
 	if err := s.carryToNew(ctx, dir, rows, onDisk); err != nil {
@@ -394,7 +436,7 @@ func sortListing(listing []c.Entry) (files []c.ScanEntry, subdirs []subfolder, o
 		switch {
 		case e.Dir:
 			onDisk[c.NameKey(e.Name)] = true
-			subdirs = append(subdirs, subfolder{name: e.Name, hidden: e.Hidden})
+			subdirs = append(subdirs, subfolder{name: e.Name, hidden: e.Hidden, modified: e.Changed})
 		case !e.Link:
 			files = append(files, c.ScanEntry{
 				Name:       e.Name,

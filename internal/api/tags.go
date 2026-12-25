@@ -469,10 +469,13 @@ type TagAPI interface {
 	// tag_name_is_alias. One step of undo.
 	Create(kind, text string) (Tag, error)
 	// RenameKeeping is "Merge into" a name no tag has (board 49): the tag
-	// takes the name and keeps its old one as an other name, in one step.
+	// takes the name and keeps its old one as an other name, in one step. A
+	// name is refused as Rename refuses it.
 	RenameKeeping(tag int64, name string) error
 	// Rename gives a tag another name of the same kind. A name another tag
-	// of the kind has is refused with tag_name_taken, naming that tag.
+	// of the kind has is refused with tag_name_taken, naming that tag, and one
+	// that is another tag's other name with tag_name_is_alias; an other name
+	// of the tag's own may be taken, and is its other name no more.
 	Rename(tag int64, name string) error
 	// SetKind changes a tag's kind, with the same refusal. A tag that stops
 	// being a character loses its series; a series that stops being one
@@ -495,7 +498,8 @@ type TagAPI interface {
 	// found, with the alias as its other name when the name's key differs;
 	// the files of the old tag are merged again, and where it is confirmed
 	// and lost its support a Check again item is written. It returns the
-	// new tag.
+	// new tag. A tag is not made under a name that is a tag's other name:
+	// tag_name_is_alias.
 	SplitAlias(tag int64, alias, kind, name string) (Tag, error)
 	// AliasesToCheck lists Other names to check (ADR 0049 §7), by tag and
 	// text.

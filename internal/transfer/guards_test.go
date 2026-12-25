@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"reflib/internal/testkit"
 
@@ -159,15 +160,19 @@ func TestAMoveThatCannotGoBackIsFollowedToItsPart(t *testing.T) {
 	}
 }
 
-// A source folder whose folder at the destination could not be made keeps
-// its place, empty or not.
+// A source folder whose folder at the destination could not be made, as a
+// file took its name since the move was planned, keeps its place, empty or
+// not.
 func TestAMoveKeepsAFolderItCouldNotMake(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	set := filepath.Join(r.src, "set")
 	r.put(filepath.Join(set, "b.png"), "b")
 	testkit.Must(t, os.MkdirAll(filepath.Join(set, "empty"), 0o755))
-	r.put(filepath.Join(r.dest, "set", "empty"), "a file where the folder goes")
+	testkit.Must(t, os.MkdirAll(filepath.Join(r.dest, "set"), 0o755))
+	at := filepath.Join(r.dest, "set", "empty")
+	r.e = New(&fileFirst{Files: r.disk, at: at}, c.NewRun(time.Now()), r.lib, func(State) {})
+	t.Cleanup(r.e.Close)
 	id := r.e.Start(Request{Op: Move, Sources: []string{set}, Dest: r.dest})
 	s := r.wait(id, ended)
 	if s.Done != 1 || len(s.Failed) != 1 || s.Failed[0].Code != CodeTaken {
@@ -175,6 +180,38 @@ func TestAMoveKeepsAFolderItCouldNotMake(t *testing.T) {
 	}
 	if !exists(filepath.Join(set, "empty")) {
 		t.Errorf("the folder that was not made was removed; the source holds %s", names(t, r.src))
+	}
+}
+
+// fileFirst puts a file at at just before the app makes a folder there.
+type fileFirst struct {
+	c.Files
+	at string
+}
+
+func (f *fileFirst) MakeDir(ctx context.Context, path string) error {
+	if path == f.at {
+		if err := os.WriteFile(path, []byte("a file where the folder goes"), 0o600); err != nil {
+			return err
+		}
+	}
+	return f.Files.MakeDir(ctx, path)
+}
+
+// A folder inside a moved one takes a free name beside a file that was
+// there with its name, and the file is left as it was.
+func TestAFolderInsideTakesAFreeNameBesideAFile(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	set := filepath.Join(r.src, "set")
+	r.put(filepath.Join(set, "x", "b.png"), "b")
+	there := r.put(filepath.Join(r.dest, "set", "x"), "a file")
+	s := r.wait(r.e.Start(Request{Op: Move, Sources: []string{set}, Dest: r.dest}), ended)
+	if s.Done != 1 || len(s.Failed) != 0 || r.read(there) != "a file" || r.read(filepath.Join(r.dest, "set", "x (2)", "b.png")) != "b" {
+		t.Errorf("dest holds %s: %+v", names(t, r.dest), s)
+	}
+	if got := names(t, r.src); got != "" {
+		t.Errorf("the source holds %s", got)
 	}
 }
 

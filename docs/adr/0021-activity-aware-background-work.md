@@ -62,7 +62,7 @@ The governor's numbers are a setting, `backgroundLimits`, which the governor fol
 | Others' GPU use that holds the models                                   | 15 %     | 1 to 100 %     |
 | Others' encoder use that holds them                                     | 10 %     | 1 to 100 %     |
 | Use under which the card is quiet                                       | 5 %      | 0 to 100 %     |
-| Window others' use is averaged over                                     | 10 s     | 4 s to 2 min   |
+| Window others' use is averaged over (a card read only as a whole: 10 s) | 10 s     | 4 s to 2 min   |
 | Longest "Run now", and a run past a full-screen program and the battery | 2 h      | 5 min to 24 h  |
 | Card memory a model leaves free                                         | 1,024 MB | 0 to 16,384 MB |
 

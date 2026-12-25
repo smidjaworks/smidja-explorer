@@ -64,7 +64,7 @@ func (k *Core) UseExtensions() {
 	k.useExtensionPreviews(x)
 	k.Market = newExtensionMarket(k.Base, k.Lib, x)
 	if k.Plat != nil { // the marketplace's sources, through the app's client of the internet (ADR 0076)
-		k.Market.Use(&marketreach.Client{HTTP: modelfetch.ExternalClient(k.Plat)}, nil)
+		k.Market.Use(&marketreach.Client{HTTP: modelfetch.ExternalClient(k.Plat), Public: modelfetch.PublicClient(k.Plat)}, nil)
 	}
 	k.useExtensionEvents(x)
 	k.Extensions = x

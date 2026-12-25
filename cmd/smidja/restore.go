@@ -25,7 +25,8 @@ func runRestore(c *call) int {
 	if len(c.words) == 1 {
 		req.Query = c.words[0]
 	}
-	if req.Cancel && req.Query != "" {
+	changes := req.Cancel || req.Query != ""
+	if (req.Cancel && req.Query != "") || (c.has("--list") && changes) { // a list changes nothing
 		c.say("smidja: %v: %s\n", errUsage, restoreUsage)
 		return exitUsage
 	}
