@@ -67,13 +67,18 @@ func (ss *session) guard(ctx context.Context, t Tool, args any, run func(context
 		out, err = run(ctx)
 	}
 	named := namedIn(out)
-	if err == nil && ss.record(ctx, client, out, sends(t, args)) != nil {
-		err = Fail(CodeInternal, "the sent list could not be written; nothing was sent")
+	if err == nil {
+		if err = ss.record(ctx, client, out, sends(t, args)); err != nil {
+			err = &unsentError{err}
+		}
 	}
 	call.Files, call.Values = filesOf(out, named), valuesOf(out)
 	call.Result = "ok"
 	if err != nil {
 		e := ErrorOf(err)
+		if e.Code == CodeInternal && ctx.Err() == nil { // the client is sent here for the cause
+			logger.Error("an assistant's call failed", "tool", t.Name, "client", client, "err", err)
+		}
 		call.Result, call.Values = e.Code, refusalValues(e)
 		err = wireError{e}
 		if e.Code == CodeOff {
@@ -83,6 +88,16 @@ func (ss *session) guard(ctx context.Context, t Tool, args any, run func(context
 	call.Ms = ss.srv.Now().Sub(start).Milliseconds()
 	ss.srv.keep(call)
 	return err
+}
+
+// unsentError is an answer kept back, as the sent list could not be written:
+// the client is told so, the app's log why.
+type unsentError struct{ cause error }
+
+func (e *unsentError) Error() string { return "the sent list could not be written: " + e.cause.Error() }
+
+func (e *unsentError) Unwrap() []error {
+	return []error{Fail(CodeInternal, "the sent list could not be written; nothing was sent"), e.cause}
 }
 
 // record notes in the sent list what an answer sends of each file it names:

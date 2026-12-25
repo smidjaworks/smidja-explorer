@@ -9,10 +9,13 @@ import (
 	"log/slog"
 	"net"
 	"os"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"reflib/internal/applog"
 	"reflib/internal/contracts"
@@ -116,5 +119,46 @@ func TestStoppingCutsThePauseShort(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+// brokenLib fails to list the tags, or to write the sent list.
+type brokenLib struct {
+	*fakeLib
+	tags, sent error
+}
+
+func (b *brokenLib) Tags(ctx context.Context, a ListTagsArgs) (TagPage, error) {
+	if b.tags != nil {
+		return TagPage{}, b.tags
+	}
+	return b.fakeLib.Tags(ctx, a)
+}
+
+func (b *brokenLib) RecordSent(context.Context, string, []int64, []string) error { return b.sent }
+
+// A failure inside the app is told to the client as internal, and its cause
+// is in the app's log, where the answer sends the owner.
+func TestAnInternalFailureIsInTheLog(t *testing.T) {
+	out := logged(t)
+	srv, lib, _ := newTestServer(AccessRead)
+	srv.lib = &brokenLib{fakeLib: lib, tags: errors.New("the disk is malformed"), sent: errors.New("the list is locked")}
+	cs, _ := dial(t, srv, "test")
+	for tool, want := range map[string]struct {
+		args  map[string]any
+		told  string
+		cause string
+	}{
+		"list_tags": {map[string]any{}, "see the app's log", "the disk is malformed"},
+		"get_file":  {map[string]any{"file": "Refs/a.png"}, "nothing was sent", "the list is locked"},
+	} {
+		res := call(t, cs, tool, want.args)
+		text, _ := res.Content[0].(*sdk.TextContent)
+		if !res.IsError || text == nil || !strings.Contains(text.Text, want.told) || strings.Contains(text.Text, want.cause) {
+			t.Errorf("%s answers %#v", tool, res.Content[0])
+		}
+		if log := out.String(); !strings.Contains(log, want.cause) || !strings.Contains(log, tool) {
+			t.Errorf("%s: the log has %q", tool, log)
+		}
 	}
 }
