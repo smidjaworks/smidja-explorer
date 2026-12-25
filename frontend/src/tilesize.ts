@@ -6,10 +6,10 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { inTurn } from "./inturn";
 import { commandFor, type KeyPress } from "./keymap";
 import { live } from "./live";
 import { thumbSize } from "./settings";
-import * as problem from "./problem";
 import { screenRatio, watchScreenRatio } from "./ui/screenRatio";
 
 export const sizes = [120, 168, 240, 320, 480, 640] as const;
@@ -24,13 +24,13 @@ export const size = signal<TileSize>(DEFAULT_SIZE);
 /** The size a number is, if the grids offer it. */
 export const sizeOf = (px: number): TileSize | undefined => sizes.find((n) => n === px);
 
-let saves: Promise<void> = Promise.resolve(); // one after another, so the last size asked is the one kept
+const saves = inTurn(); // the last size asked is the one kept
 
 /** Shows a size in every grid and keeps it for the next start. */
 export function setSize(next: TileSize): void {
   if (next === size.value) return;
   size.value = next;
-  saves = saves.then(() => api.saveTileSize(next)).catch(problem.complain);
+  void saves(() => api.saveTileSize(next));
 }
 
 /** One size bigger or smaller; nothing past the biggest or the smallest. */

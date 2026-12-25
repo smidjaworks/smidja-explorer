@@ -8,8 +8,8 @@
 // tokens here through ui/gridSpacing.ts. Nothing else checks the setting.
 
 import * as api from "./api";
+import { inTurn } from "./inturn";
 import { live } from "./live";
-import * as problem from "./problem";
 import { gridOf, gridSpacing, gridSpacings, type GridSpacing } from "./ui/gridSpacing";
 
 export const spacings = gridSpacings;
@@ -41,14 +41,14 @@ export function applySpacing(s: Spacing, root: HTMLElement = document.documentEl
   root.dataset["spacing"] = s;
 }
 
-let saves: Promise<void> = Promise.resolve(); // one after another, so the last spacing chosen is the one kept
+const saves = inTurn(); // the last spacing chosen is the one kept
 
 /** Shows a spacing in every grid and keeps it for the next start. */
 export function setSpacing(next: Spacing): void {
   if (next === spacing.value) return;
   spacing.value = next;
   applySpacing(next);
-  saves = saves.then(() => api.saveGridSpacing(next)).catch(problem.complain);
+  void saves(() => api.saveGridSpacing(next));
 }
 
 /** Takes the spacing kept by the last run from the boot information; none kept, or one not offered, is the default. */

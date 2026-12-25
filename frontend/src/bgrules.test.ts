@@ -8,15 +8,13 @@ import { startedApp } from "./test/app";
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
 describe("the models' rules", () => {
-  it("has the defaults until stored, and stores a change with the other settings", async () => {
+  it("has the defaults until stored, and stores only the rules changed", async () => {
     const { api } = await startedApp();
     const bg = await import("./bgrules");
     expect(bg.rules()).toEqual({ gpu: true, mode: "auto", from: 1, to: 7, programs: [] });
     await bg.setRules({ mode: "scheduled", from: 22 });
-    expect(api.saveSettings).toHaveBeenLastCalledWith(
-      expect.objectContaining({ pauseGpu: true, backgroundMode: "scheduled", backgroundFrom: 22, backgroundTo: 7 }),
-    );
-    expect(bg.rules().mode).toBe("scheduled");
+    expect(api.saveSettings).toHaveBeenLastCalledWith({ backgroundMode: "scheduled", backgroundFrom: 22 });
+    expect(bg.rules()).toEqual({ gpu: true, mode: "scheduled", from: 22, to: 7, programs: [] });
   });
 
   it("adds a program once, whatever its case or .exe, and takes it off", async () => {

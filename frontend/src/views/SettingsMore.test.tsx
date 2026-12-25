@@ -1,8 +1,8 @@
 // The sections "Background work", "Window and tray" and "Keyboard" of the
 // settings, over a fake API: Window and tray first under App, the window's
 // settings and the whole-library switches out of Background work (board
-// 162); the switches of the background work are stored, each with the other
-// as it is, and the key map is listed and searched.
+// 162); the switches of the background work are stored, each on its
+// own, and the key map is listed and searched.
 
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -11,24 +11,18 @@ import { openSettingsAt, settingsAt, startedApp } from "../test/app";
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 describe("Settings, background work", () => {
-  it("has both switches, each a SettingRow whose title is its label (board 215), on until one is turned off, and stores each with the other", async () => {
+  it("has both switches, each a SettingRow whose title is its label (board 215), on until one is turned off, and stores each on its own", async () => {
     const { api } = await settingsAt("Background work");
     const fullScreen = await screen.findByRole("switch", { name: "Pause while a full-screen program is in front" });
     const battery = screen.getByRole("switch", { name: "Pause on battery" });
     expect([fullScreen, battery].map((box) => box.getAttribute("aria-checked"))).toEqual(["true", "true"]);
     fireEvent.click(battery);
-    await vi.waitFor(() =>
-      expect(api.saveSettings).toHaveBeenLastCalledWith(
-        expect.objectContaining({ pauseFullScreen: true, pauseOnBattery: false }),
-      ),
-    );
+    await vi.waitFor(() => expect(api.saveSettings).toHaveBeenLastCalledWith({ pauseOnBattery: false }));
     await vi.waitFor(() => expect(battery.getAttribute("aria-checked")).toBe("false"));
     fireEvent.click(fullScreen);
-    await vi.waitFor(() =>
-      expect(api.saveSettings).toHaveBeenLastCalledWith(
-        expect.objectContaining({ pauseFullScreen: false, pauseOnBattery: false }),
-      ),
-    );
+    await vi.waitFor(() => expect(api.saveSettings).toHaveBeenLastCalledWith({ pauseFullScreen: false }));
+    await vi.waitFor(() => expect(fullScreen.getAttribute("aria-checked")).toBe("false"));
+    expect(battery.getAttribute("aria-checked")).toBe("false");
   });
 });
 

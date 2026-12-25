@@ -148,8 +148,7 @@ export function watch(): () => void {
 /** Opens a file in the viewer, in a new tab on its folder (board 95, rule 6); look only when the folder does not show it. */
 export async function openFile(f: QueueFile): Promise<void> {
   if (f.dirPath === "") return;
-  await tabs.openFolder(f.dirPath, lastPart(f.dirPath));
-  v.openInItsFolder(f.file);
+  if (await tabs.openFolder(f.dirPath, lastPart(f.dirPath))) v.openInItsFolder(f.file);
 }
 
 /** Puts a row's work back first in its model's line. */

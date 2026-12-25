@@ -89,7 +89,9 @@ describe("reading", () => {
     expect(api.savePanel).toHaveBeenLastCalledWith({ ...kept, view: true });
     m.setOpen("tags", true);
     m.setOpen("source", false);
-    expect(api.savePanel).toHaveBeenLastCalledWith({ ...kept, view: true, tags: true, source: false });
+    await vi.waitFor(() =>
+      expect(api.savePanel).toHaveBeenLastCalledWith({ ...kept, view: true, tags: true, source: false }),
+    ); // one save after another
     m.setNavigator(true);
     expect(m.panel.value.navigator).toBe(true);
   });

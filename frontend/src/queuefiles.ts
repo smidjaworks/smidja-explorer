@@ -42,8 +42,7 @@ export function selectionOf(places: readonly number[]): sel.Selection {
 
 /** Opens a folder in a new tab with these files selected, the first in view. */
 export async function showInFolder(dirPath: string, files: readonly number[]): Promise<void> {
-  await tabs.openFolder(dirPath, lastPart(dirPath));
-  s.selection.value = selectionOf(files.map((id) => s.ids.value.indexOf(id)));
+  if (await tabs.openFolder(dirPath, lastPart(dirPath))) s.selection.value = selectionOf(s.placesOf(files));
 }
 
 /** The tab of a few files across folders, named by their count. */

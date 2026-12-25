@@ -547,3 +547,25 @@ describe("a file opened from a tool", () => {
     expect(v.ids()).toEqual([301]);
   });
 });
+
+describe("a folder opened to do something in it", () => {
+  it("leaves the tab chosen meanwhile alone", async () => {
+    const { fake, s, tabs } = await started();
+    const { filter } = await import("./filtering");
+    const release = fake.hold(5);
+    const asked = tabs.openSearchIn(pathOf(5), (f) => ({ ...f, text: "coat" }));
+    void tabs.openFolder(pathOf(7), "Downloads");
+    await at(s, 7);
+    release();
+    await asked;
+    expect(filter.value.text).toBe("");
+    expect(s.location.value?.dir.id).toBe(7);
+  });
+
+  it("says whether the folder came on screen", async () => {
+    const { fake, tabs } = await started();
+    expect(await tabs.openFolder(pathOf(5), "Art")).toBe(true);
+    fake.broken.set(7, "access_denied");
+    expect(await tabs.openFolder(pathOf(7), "Downloads")).toBe(false);
+  });
+});

@@ -39,7 +39,7 @@ Jakmile vyberete soubor, objeví se dole pod mřížkou lišta, která ukazuje, 
 
 ![Lišta dole s vybraným 1 souborem z 18.](../img/cs/selection-bar.png)
 
-- **Kopírovat do…**, **Přesunout do…** a **Přesunout do koše**, ve složce.
+- **Kopírovat do…**, **Přesunout do…** a **Přesunout do koše**, ve složce nebo v kolekci. I v kolekci jde do koše soubor samotný; když chcete soubory jen odebrat z kolekce, stiskněte <kbd>Delete</kbd> nebo na ně klikněte pravým tlačítkem.
 - **Štítky** a ve složce **Porovnat** pro dva až čtyři soubory.
 - **Najít podobné**, u více souborů **Najít obrázky podobné těmto**.
 - **Přidat do oblíbených** a **Přidat do kolekce**.

@@ -69,8 +69,7 @@ function tipOf(view: SavedView): string {
 
 /** Opens a view in a new tab on the folder the active one is in. */
 async function openInNewTab(view: SavedView): Promise<void> {
-  await tabs.newTabHere();
-  await views.open(view);
+  if (await tabs.newTabHere()) await views.open(view);
 }
 
 /** One view as a row: its name and count, muted with "Not found" while its folder is gone. */

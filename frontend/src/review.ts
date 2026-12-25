@@ -723,8 +723,13 @@ function pointAt(on: ReviewOn): void {
   else openOn(on.kind, on.key, false, on.file);
 }
 
+/** The review is on screen already and was opened on something else ("Show them" of a toast): its groups are read. Opened on nothing, it stays as it is. */
+function readAimed(): void {
+  if (groups.value === null) void open();
+}
+
 // The review's tab (board 4): it reads when it comes on screen and lets go when another does.
-screen("review", { shown: () => void open(), hidden: hide, aim: pointAt, closed });
+screen("review", { shown: () => void open(), hidden: hide, again: readAimed, aim: pointAt, closed });
 
 /** Files are hidden this moment: the groups and the files of the one shown go until they are read again. */
 function forgetGroups(): void {

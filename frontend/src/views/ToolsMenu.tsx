@@ -25,8 +25,7 @@ export type Tool = Exclude<tabs.ToolKind, "tagmatch" | "guide"> | "missing" | "m
 
 /** The missing files, over the last folder tab: they are shown over a folder (board 18). */
 async function openMissing(): Promise<void> {
-  await tabs.toFolderTab();
-  missing.show();
+  if (await tabs.toFolderTab()) missing.show();
 }
 
 /** How each tool opens: on its first page, as from the sidebar. Those with a key are the tabs' commands (commands.ts). */
