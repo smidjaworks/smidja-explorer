@@ -57,11 +57,25 @@ func TestRestoreWithoutTheAppWritesTheDataFolder(t *testing.T) {
 	if code, out := smidja("restore", "--list"); code != exitOK || !strings.Contains(out, "2026-12-03T09:12:00  scheduled") {
 		t.Errorf("list: %d, %q", code, out)
 	}
+	if code, _ := smidja("restore", "--list", "2026-12-03T09:12"); code != exitUsage {
+		t.Errorf("a list with a time: %d", code)
+	}
+	if p, _ := dbcopy.ReadPending(dir); p.Waiting() {
+		t.Errorf("a list set a restore: %+v", p)
+	}
 	if code, out := smidja("restore", "2026-12-03 09:12"); code != exitOK || !strings.Contains(out, "next start") {
 		t.Errorf("restore: %d, %q", code, out)
 	}
 	if p, _ := dbcopy.ReadPending(dir); p.Path != copyPath {
 		t.Errorf("the record holds %+v", p)
+	}
+	for _, args := range [][]string{{"restore", "--list", "2026-12-03T09:12"}, {"restore", "--list", "--cancel"}} {
+		if code, out := smidja(args...); code != exitUsage || !strings.Contains(out, restoreUsage) {
+			t.Errorf("%v: %d, %q", args, code, out)
+		}
+	}
+	if p, _ := dbcopy.ReadPending(dir); p.Path != copyPath {
+		t.Errorf("a refused list changed the record: %+v", p)
 	}
 	if code, _ := smidja("restore", "2026-11-01T00:00"); code != exitNotFound {
 		t.Errorf("no such copy: %d", code)

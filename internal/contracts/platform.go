@@ -518,7 +518,10 @@ type ClipboardFiles struct {
 }
 
 // LocalListener takes the connections to the app's local channel, one at
-// a time. Accept after Close is ErrListenerClosed.
+// a time. Accept after Close is ErrListenerClosed, and so is one that Close
+// ended while it waited. Any other error is that one connection's alone, or
+// a passing lack of resources: Accept may be called again after it, and
+// takes the next client as if nothing had failed.
 type LocalListener interface {
 	Accept() (io.ReadWriteCloser, error)
 	Close() error

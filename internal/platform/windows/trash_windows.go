@@ -538,9 +538,11 @@ func (w *wanted) putBack() error {
 	if w.item == nil {
 		return fmt.Errorf("restore %s: %w", w.path, contracts.ErrNotInBin)
 	}
-	if _, err := oleutil.CallMethod(w.item, "InvokeVerb", "undelete"); err != nil {
+	done, err := oleutil.CallMethod(w.item, "InvokeVerb", "undelete")
+	if err != nil {
 		return fmt.Errorf("restore %s: %w: %w", w.path, contracts.ErrNotRestored, err)
 	}
+	_ = done.Clear()
 	return nil
 }
 
@@ -583,7 +585,7 @@ func shellBinItems(shell *ole.IDispatch) (*ole.IDispatch, error) {
 	if err != nil {
 		return nil, fmt.Errorf("restore: the recycle bin: %w", err)
 	}
-	bin := folder.ToIDispatch()
+	bin := dispatchOf(folder)
 	if bin == nil {
 		return nil, fmt.Errorf("restore: %w", contracts.ErrNotInBin)
 	}
@@ -592,7 +594,11 @@ func shellBinItems(shell *ole.IDispatch) (*ole.IDispatch, error) {
 	if err != nil {
 		return nil, fmt.Errorf("restore: the recycle bin's items: %w", err)
 	}
-	return items.ToIDispatch(), nil
+	list := dispatchOf(items)
+	if list == nil {
+		return nil, fmt.Errorf("restore: the recycle bin's items: %w", contracts.ErrNotInBin)
+	}
+	return list, nil
 }
 
 // findNewest goes through the bin once and gives each file wanted the
@@ -602,12 +608,14 @@ func findNewest(items *ole.IDispatch, wants map[string]*wanted) error {
 	if err != nil {
 		return fmt.Errorf("restore: the recycle bin's items: %w", err)
 	}
-	for i := range int(count.Val) {
+	n := int(count.Val)
+	_ = count.Clear()
+	for i := range n {
 		v, err := oleutil.CallMethod(items, "Item", i)
 		if err != nil {
 			continue
 		}
-		item := v.ToIDispatch()
+		item := dispatchOf(v)
 		if item == nil {
 			continue
 		}
@@ -647,7 +655,7 @@ func deletedAt(item *ole.IDispatch) (time.Time, bool) {
 	if err != nil {
 		return time.Time{}, false
 	}
-	at, ok := when.Value().(time.Time)
+	at, ok := valueOf(when).(time.Time)
 	return at, ok
 }
 
@@ -657,6 +665,24 @@ func property(item *ole.IDispatch, name string) string {
 	if err != nil {
 		return ""
 	}
-	s, _ := v.Value().(string)
+	s, _ := valueOf(v).(string)
 	return s
+}
+
+// valueOf is the plain value the shell answered with (a text, a number, a
+// date), a copy, and frees what the VARIANT held. An object is taken by
+// dispatchOf instead: freeing its VARIANT would let go of it.
+func valueOf(v *ole.VARIANT) any {
+	defer func() { _ = v.Clear() }()
+	return v.Value()
+}
+
+// dispatchOf is the object the shell answered with, the caller's to
+// Release; nil for anything else, which is freed.
+func dispatchOf(v *ole.VARIANT) *ole.IDispatch {
+	if d := v.ToIDispatch(); d != nil {
+		return d
+	}
+	_ = v.Clear()
+	return nil
 }

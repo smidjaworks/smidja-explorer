@@ -72,9 +72,7 @@ func (sh *shell) startAssistants() {
 	a.cancel, a.done = cancel, make(chan struct{})
 	go func() {
 		defer close(a.done)
-		if err := a.server.Serve(ctx, a.pipe); err != nil {
-			logger.Error("assistants: the local channel", "err", err)
-		}
+		a.server.Serve(ctx, a.pipe)
 	}()
 }
 
@@ -86,8 +84,8 @@ func (sh *shell) stopAssistants() {
 		_ = a.pipe.Close()
 	}
 	if a.done != nil {
+		a.cancel() // first: it cuts short a pause after a failed Accept
 		<-a.done
-		a.cancel()
 	}
 	if a.server != nil {
 		a.server.Close()

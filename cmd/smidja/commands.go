@@ -84,7 +84,7 @@ var commands = []command{
 }
 
 // restoreUsage is smidja restore's line in smidja help.
-const restoreUsage = "smidja restore [--list] [<time>|<copy>] [--cancel] [--json]"
+const restoreUsage = "smidja restore [--list | <time> | <copy> | --cancel] [--json]"
 
 // commandOf is the command the arguments name, and the arguments after
 // its name.

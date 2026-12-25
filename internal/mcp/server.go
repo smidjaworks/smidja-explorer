@@ -60,8 +60,17 @@ type Server struct {
 	sessions []*session
 	conns    map[io.Closer]bool // the connections being handled
 	closed   bool
+	ended    chan struct{} // closed with closed: ends the pause after a failed Accept
 	running  sync.WaitGroup
 }
+
+// The pause after an Accept that failed: twice as long after each further
+// failure, up to acceptMost. Short enough that a client's next try finds the
+// channel served again, long enough that a lasting failure costs nothing.
+const (
+	acceptPause = 50 * time.Millisecond
+	acceptMost  = 2 * time.Second
+)
 
 // Connected is a client with a session open now.
 type Connected struct {
@@ -71,28 +80,57 @@ type Connected struct {
 
 // NewServer is a server over the library, writing its calls to calls.
 func NewServer(lib Library, calls CallLog, version string) *Server {
-	return &Server{lib: lib, calls: calls, version: version, Now: time.Now}
+	return &Server{lib: lib, calls: calls, version: version, Now: time.Now, ended: make(chan struct{})}
 }
 
-// Serve takes the connections of l, each in its own goroutine, until l
-// closes; ctx ends the sessions.
-func (s *Server) Serve(ctx context.Context, l contracts.LocalListener) error {
+// Serve takes the connections of l, each in its own goroutine, until l or
+// the server closes; ctx ends the sessions. An Accept that fails while l is
+// open does not end it: it tries again after a pause, which the end of ctx
+// or Close cuts short and ends Serve.
+func (s *Server) Serve(ctx context.Context, l contracts.LocalListener) {
+	failed, wait := 0, acceptPause // the Accepts failed since the last that did not
 	for {
 		conn, err := l.Accept()
 		if errors.Is(err, contracts.ErrListenerClosed) {
-			return nil
+			return
 		}
 		if err != nil {
-			return err
+			if failed == 0 { // the first alone: a lasting failure must not fill the log
+				logger.Error("the local channel took no connection; trying again", "err", err)
+			}
+			if !s.pause(ctx, wait) {
+				return
+			}
+			failed, wait = failed+1, min(2*wait, acceptMost)
+			continue
+		}
+		if failed > 0 {
+			logger.Info("the local channel takes connections again", "failed", failed)
+			failed, wait = 0, acceptPause
 		}
 		if !s.take(conn) {
 			_ = conn.Close()
-			return nil
+			return
 		}
 		go func() {
 			defer s.drop(conn)
 			s.handle(ctx, conn)
 		}()
+	}
+}
+
+// pause waits before the next Accept; false when ctx or the server ended
+// meanwhile.
+func (s *Server) pause(ctx context.Context, wait time.Duration) bool {
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return true
+	case <-ctx.Done():
+		return false
+	case <-s.ended:
+		return false
 	}
 }
 
@@ -123,7 +161,10 @@ func (s *Server) drop(conn io.Closer) {
 // end. Close the listener first, so no new one starts.
 func (s *Server) Close() {
 	s.mu.Lock()
-	s.closed = true
+	if !s.closed {
+		s.closed = true
+		close(s.ended)
+	}
 	conns := slices.Collect(maps.Keys(s.conns))
 	s.mu.Unlock()
 	for _, conn := range conns {

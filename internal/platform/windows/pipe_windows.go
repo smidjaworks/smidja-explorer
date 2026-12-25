@@ -4,9 +4,11 @@ package windows
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -92,7 +94,8 @@ func (l *pipeListener) instance() (windows.Handle, error) {
 	return windows.CreateNamedPipe(path, flags, mode, windows.PIPE_UNLIMITED_INSTANCES, pipeBuffer, pipeBuffer, 0, sa)
 }
 
-// Accept waits for the next client and hands its connection over.
+// Accept waits for the next client and hands its connection over. An
+// instance whose connect failed is closed, and the next Accept makes another.
 func (l *pipeListener) Accept() (io.ReadWriteCloser, error) {
 	if l.closed.Load() {
 		return nil, contracts.ErrListenerClosed
@@ -121,8 +124,11 @@ func (l *pipeListener) connect(h windows.Handle) error {
 		return err
 	}
 	defer func() { _ = windows.CloseHandle(ev) }()
-	ov := windows.Overlapped{HEvent: ev}
-	switch err := windows.ConnectNamedPipe(h, &ov); {
+	ov := &windows.Overlapped{HEvent: ev}
+	var pin runtime.Pinner // the system writes into ov after the call returns
+	pin.Pin(ov)
+	defer pin.Unpin() // every way out below: the connect has ended
+	switch err := windows.ConnectNamedPipe(h, ov); {
 	case err == nil, errors.Is(err, windows.ERROR_PIPE_CONNECTED),
 		errors.Is(err, windows.ERROR_NO_DATA): // it came and left already; what it wrote is there to read
 		return nil
@@ -131,12 +137,15 @@ func (l *pipeListener) connect(h windows.Handle) error {
 	}
 	var done uint32
 	which, err := windows.WaitForMultipleObjects([]windows.Handle{ev, l.stop}, false, windows.INFINITE)
-	if err != nil || which != windows.WAIT_OBJECT_0 {
-		_ = windows.CancelIoEx(h, &ov)
-		_ = windows.GetOverlappedResult(h, &ov, &done, true)
-		return contracts.ErrListenerClosed
+	if err == nil && which == windows.WAIT_OBJECT_0 {
+		return windows.GetOverlappedResult(h, ov, &done, false)
 	}
-	return windows.GetOverlappedResult(h, &ov, &done, false)
+	_ = windows.CancelIoEx(h, ov)
+	_ = windows.GetOverlappedResult(h, ov, &done, true)
+	if err != nil {
+		return fmt.Errorf("wait for a client: %w", err) // the listener is still open
+	}
+	return contracts.ErrListenerClosed
 }
 
 // Close stops the listener: a waiting Accept returns, and the connections

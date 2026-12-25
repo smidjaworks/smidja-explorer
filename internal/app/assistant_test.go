@@ -116,7 +116,7 @@ func servePipe(t *testing.T, srv *mcp.Server, kind string) io.ReadWriteCloser {
 	name := pipeName(kind)
 	l, err := plat.ListenLocal(name)
 	must(t, err)
-	go func() { _ = srv.Serve(context.Background(), l) }()
+	go srv.Serve(context.Background(), l)
 	t.Cleanup(func() { _ = l.Close(); srv.Close() })
 	conn, err := plat.DialLocal(name)
 	must(t, err)

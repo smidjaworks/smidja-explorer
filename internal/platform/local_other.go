@@ -35,7 +35,9 @@ func (machine) DialLocal(name string) (io.ReadWriteCloser, error) {
 // localSocket is the socket's path for a name.
 func localSocket(name string) string { return filepath.Join(os.TempDir(), name+".sock") }
 
-// socketListener is a Unix socket's listener as a LocalListener.
+// socketListener is a Unix socket's listener as a LocalListener. A failed
+// accept (no descriptor free, a client gone) leaves the socket listening, so
+// Accept may be called again.
 type socketListener struct{ l net.Listener }
 
 func (s socketListener) Accept() (io.ReadWriteCloser, error) {
