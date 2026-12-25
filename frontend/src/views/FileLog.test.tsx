@@ -337,3 +337,29 @@ describe("the changes made outside the app (board 155)", () => {
     expect(api.revealFileLogEntry).toHaveBeenCalledWith(80);
   });
 });
+
+describe("Choose days in Czech", () => {
+  it("shows the days its fields start with, and says when one cannot be read", async () => {
+    const { api } = await opened();
+    const { setLanguage, t } = await import("../i18n");
+    act(() => setLanguage("cs"));
+    const choose = async (): Promise<HTMLElement> => {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${t("filelog.day")}`) }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: t("filelog.day.choose") }));
+      return screen.findByRole("dialog", { name: t("filelog.choose.title") });
+    };
+    let dialog = await choose();
+    api.fileLogEntries.mockClear();
+    fireEvent.click(within(dialog).getByRole("button", { name: t("filelog.choose.show") }));
+    await vi.waitFor(() => expect(api.fileLogEntries).toHaveBeenCalled());
+    expect(api.fileLogEntries.mock.calls[0]?.[0].from).toBe(today);
+    dialog = await choose();
+    api.fileLogEntries.mockClear();
+    fireEvent.input(within(dialog).getByRole("textbox", { name: t("filelog.choose.from") }), {
+      target: { value: "5. nic 2026" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: t("filelog.choose.show") }));
+    expect(within(dialog).getByText(/^Zadejte den, například /)).toBeDefined();
+    expect(api.fileLogEntries).not.toHaveBeenCalled();
+  });
+});

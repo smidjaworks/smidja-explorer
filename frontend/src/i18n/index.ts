@@ -32,6 +32,7 @@ import {
   numberIn,
   percentIn,
   pointsIn,
+  readDayIn,
   shortDateTimeIn,
   sizeIn,
   timeIn,
@@ -164,6 +165,8 @@ export const inside = (text: string): string => insideIn(language.value, text);
 export const formatClock = (ms: number): string => clockIn(language.value, ms);
 export const formatMoment = (ms: number): string => momentIn(language.value, ms);
 export const formatLongDay = (ms: number): string => longDayIn(language.value, ms);
+/** The day typed, as formatLongDay writes it or in numbers in the language's order; null when it is none. */
+export const readDay = (text: string): number | null => readDayIn(language.value, text);
 export const formatWeekday = (ms: number): string => weekdayIn(language.value, ms);
 export const formatDayRange = (from: number, to: number): string => dayRangeIn(language.value, from, to);
 /** A span of time in its two largest units (board 101): a time left rounded up, a time taken to the nearest. */
