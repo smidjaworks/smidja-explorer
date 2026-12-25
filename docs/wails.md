@@ -214,7 +214,7 @@ The design system's port, every component with its props, is in [frontend/src/ui
 ### The virtual grid
 
 - **Layout.** Cells of one size, each tile four thirds as wide as high (`cellWidth` in `tilesize.ts`), as many columns as fit, centred, so item *n*'s position is arithmetic: no measuring, no shift when a thumbnail arrives. One tall spacer gives the scrollbar its range; only rows in view plus a margin exist. Justified rows (board 1) are a later form.
-- **Scroll range.** 150,000 images at eight columns and 200 px rows is 3.75 million pixels, well under where Chromium is thought to break (about 30 million); scaled scrolling would be needed near a million images.
+- **Scroll range.** 150,000 images at eight columns and 200 px rows is 3.75 million pixels; at the largest tile in one column it is 102 million. Chromium lays out at most 33.5 million device pixels, so past 30 million (`TALLEST` in `gridLayout.ts`) the spacer stays that tall and scrolling is scaled: each pixel of the scrollbar moves the rows further (`scaleOf`), and only the rows drawn are placed. Everything outside the grid counts in the layout's own positions.
 - **Loading.** On scroll the visible range asks the row cache for its IDs (one `Rows` call for the missing). A cell with a row sets its URL from the ID and thumbnail version, but not while the scrollbar is being flung: the image is asked for once the position is still. Visible IDs go to `SetVisible`, debounced, so what is on screen is made first. On `thumbs.ready` a cell that fell back to its type loads again, and one failed for good refetches its row.
 - **Selection.** Click, Shift-click for a range, Ctrl-click to toggle, Ctrl+A for everything. Arrows move by cell and row, page keys by screen, Enter opens the viewer, Delete asks and moves files to the recycle bin while deleting is on.
 - **High density.** Two stored sizes ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)): `wantsLarge` in `tilesize.ts` switches to the large one, made on first request, when the tile's picture width times `devicePixelRatio` passes the normal size (`thumbSize`). Every grid of pictures asks so (`wantsLargeAt`); past the large size it is stretched.
@@ -303,6 +303,6 @@ The build and the development loop are in [build.md](build.md#build-steps). The 
 
 ## Open questions
 
-| Question                                 | Matters for               |
-|------------------------------------------|---------------------------|
-| The real scroll-height limit of WebView2 | Only near a million files |
+| Question                                 | Matters for                                                             |
+|------------------------------------------|-------------------------------------------------------------------------|
+| The real scroll-height limit of WebView2 | `TALLEST`, set under Chromium's known limit: large tiles in a long list |

@@ -3,7 +3,7 @@
 // one button, Describe now asking first past a full-screen program, and a
 // description written while it is shown.
 
-import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import type { DescriptionDTO } from "../api";
 import { freshApi } from "../test/app";
@@ -77,6 +77,16 @@ describe("ViewerDescription", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Copy the description" }));
     await vi.waitFor(() => expect(api.copyText).toHaveBeenCalledWith(DESCRIBED.text));
     await vi.waitFor(() => expect(notice.notice.value).toEqual({ kind: "descriptionCopied" }));
+  });
+
+  it("edits the text from its menu while the part is folded", async () => {
+    const { part } = await opened((fake) => fake.descriptions.descriptions.set(260, DESCRIBED));
+    expect(await part.findByText(DESCRIBED.text)).toBeTruthy();
+    const meta = await import("../metadata");
+    act(() => meta.setOpen("description", false));
+    fireEvent.click(part.getByRole("button", { name: "More for the description" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    expect(await screen.findByRole("dialog", { name: "Edit the description" })).toBeTruthy();
   });
 
   it("is not drawn outside the library, whose files are never described", async () => {

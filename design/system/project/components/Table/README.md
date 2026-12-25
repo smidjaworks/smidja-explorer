@@ -11,7 +11,7 @@ One table: a header whose columns sort, rows to choose and open from the keyboar
 - With no rows the header stays and a plain EmptyState under it says why; a find that matched nothing offers to clear it.
 - Never an empty state before the first answer (board 110): while the rows are on their way the screen gives `loading`. A read faster than `wait-slow` (150 ms) shows nothing; past it, flat bars in the rows' places, as many as the screen knows are coming (a count it already has), so nothing under the table moves when they come. A list read again keeps its rows until the new ones replace them.
 - `sticky` keeps the header on top while the rows scroll, in the panel or in the table's own box (`maxHeight`).
-- A long list is `virtual` (board 100): the table draws only the rows that show and keeps the room of the others, with the same keys, roles and sorting; a view never builds a long table from a grid of its own. Every row is one `row` tall, or one `row-tall` with `lines: 2` (Descriptions' lines).
+- A long list is `virtual` (board 100): the table draws only the rows that show and keeps the room of the others, with the same keys, roles and sorting; a view never builds a long table from a grid of its own. While the row with the focus is scrolled away the table keeps the keys and the row has the focus again when it is back; Tab reaches the nearest row drawn. Every row is one `row` tall, or one `row-tall` with `lines: 2` (Descriptions' lines).
 - A cell may hold what acts on its row: a small plain Button (Remove, Include again) in the last column, a Status, or in a table of settings the row's SegmentedControl. Tab reaches those controls after the row.
 - The words are the screen's: the table writes no text of its own.
 

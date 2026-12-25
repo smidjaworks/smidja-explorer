@@ -37,6 +37,14 @@ export const scroll = signal<{ to: "section" | "match" | "top"; n: number }>({ t
 export const inView = signal("");
 /** The search field takes the focus: Ctrl+F. Its count changes each time. */
 export const findFocus = signal(0);
+/** In a narrow tab, whose contents are a picker: the search is open over the article. */
+export const searching = signal(false);
+
+/** Ctrl+F, and the narrow tab's search icon: the search open, the focus in its field. */
+export function find(): void {
+  searching.value = true;
+  findFocus.value++;
+}
 
 const lang = (): api.GuideLang => language.value;
 const reads = latest();
@@ -215,6 +223,7 @@ function closed(): void {
   opened = false;
   back = [];
   forward = [];
+  searching.value = false;
   clearSearch();
 }
 

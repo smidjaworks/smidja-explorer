@@ -106,6 +106,9 @@ function drawRow(place: number, row: DescriptionRow, extra: Extra): TableRow {
   };
 }
 
+/** A row's key: its place. */
+const itself = (place: number): number => place;
+
 export interface DescriptionsLinesProps {
   total: number;
 }
@@ -142,6 +145,7 @@ export function DescriptionsLines({ total }: DescriptionsLinesProps): JSX.Elemen
         columns={columns}
         rows={places}
         draw={draw}
+        rowKey={itself}
         chosen={dv.cursor.value}
         onChoose={(place, extend) => (extend ? dv.flip(place) : dv.choose(place))}
         onPick={dv.pickPlaces}

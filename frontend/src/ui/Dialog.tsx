@@ -50,18 +50,19 @@ export function useModal(): RefObject<HTMLDialogElement | null> {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = dialog.current;
+    const back = returnPoint(); // read first: the browser moves the focus into a modal as it opens
     if (el && !el.open) showModalQuietly(el);
-  });
-  useLayoutEffect(() => {
-    const el = dialog.current;
-    const back = returnPoint();
     modals.value += 1;
     return () => {
       modals.value -= 1;
       if (el) closeQuietly(el);
-      giveBack(back);
+      giveBack(back, el);
     };
   }, []);
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    if (el && !el.open) showModalQuietly(el);
+  });
   return dialog;
 }
 

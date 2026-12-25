@@ -25,6 +25,30 @@ describe("Dialog", () => {
     expect(document.activeElement?.textContent).toBe("Grid");
   });
 
+  it("gives it back too when the menu is still there as the dialog opens and takes the focus", () => {
+    vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+      this.querySelector("button")?.focus(); // as the browser does
+    });
+    const view = render(
+      <>
+        <button type="button">Grid</button>
+        <div role="menu">
+          <button type="button" role="menuitem">
+            Rename
+          </button>
+        </div>
+      </>,
+    );
+    screen.getByRole("button", { name: "Grid" }).focus();
+    screen.getByRole("menuitem", { name: "Rename" }).focus();
+    const dialog = render(<Dialog title="Rename" cancel="Cancel" confirm="Rename" />);
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    view.rerender(<button type="button">Grid</button>); // the menu closes just after
+    dialog.unmount();
+    expect(document.activeElement?.textContent).toBe("Grid");
+  });
+
   it("says where an extension's dialog came from and shows its confirm busy", () => {
     const onConfirm = vi.fn<() => void>();
     render(<Dialog title="New rule" confirm="Save rule" confirmBusy from="From Rule engine" onConfirm={onConfirm} />);

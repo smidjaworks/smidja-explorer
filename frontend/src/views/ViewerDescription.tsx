@@ -226,21 +226,23 @@ export function ViewerDescription({ id }: ViewerDescriptionProps): JSX.Element |
   const d = describing.of(id);
   if (!d || !(v.looking() || src.applies())) return null;
   return (
-    <Disclosure
-      title={t("viewer.description")}
-      open={meta.isOpen("description")}
-      onToggle={(open) => meta.setOpen("description", open)}
-      summary={summaryOf(d, describing.inUse())}
-      end={<DescriptionMenu id={id} description={d} />}
-    >
-      <DescriptionBody id={id} description={d} />
-      <p class="hint">{t("description.hint")}</p>
+    <>
+      <Disclosure
+        title={t("viewer.description")}
+        open={meta.isOpen("description")}
+        onToggle={(open) => meta.setOpen("description", open)}
+        summary={summaryOf(d, describing.inUse())}
+        end={<DescriptionMenu id={id} description={d} />}
+      >
+        <DescriptionBody id={id} description={d} />
+        <p class="hint">{t("description.hint")}</p>
+      </Disclosure>
       <EditDialog />
-    </Disclosure>
+    </>
   );
 }
 
-/** "Edit the description" from the viewer's menu (board 96): your words in place of the model's. */
+/** "Edit the description" from the viewer's menu (board 96): your words in place of the model's. Beside the part, not in it: the menu is there while the part is folded too. */
 function EditDialog(): JSX.Element | null {
   const now = describing.editing.value;
   if (!now) return null;

@@ -17,6 +17,9 @@ export const picked = signal(0);
 /** The choice asked about now; null while none is asked. */
 export const current = computed<api.IdentityChoice | null>(() => (asking.value ? (choices.value[0] ?? null) : null));
 
+/** An answer is being stored, and the next file read: no other answer is taken meanwhile. */
+export const settling = signal(false);
+
 const reads = latest();
 
 /** Reads the choices again; a question whose file was settled meanwhile moves on to the next. */
@@ -47,9 +50,14 @@ export function pick(id: number): void {
 /** Settles the file asked about: it takes the row chosen, or 0 keeps it as a new file. Then the next is asked. */
 async function settle(chosen: number): Promise<void> {
   const now = current.value;
-  if (!now) return;
-  await problem.attempt(() => api.resolveIdentityChoice(now.file.id, chosen));
-  await load();
+  if (!now || settling.value) return;
+  settling.value = true;
+  try {
+    await problem.attempt(() => api.resolveIdentityChoice(now.file.id, chosen));
+    await load();
+  } finally {
+    settling.value = false;
+  }
 }
 
 /** The file is the missing file selected: it takes its tags, note, sources and batch. */

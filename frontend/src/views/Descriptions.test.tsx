@@ -230,6 +230,28 @@ describe("Reading", () => {
     expect(dv.cursor.value).toBe(1);
   });
 
+  it("gives the list back without the focus in the search, though Ctrl F was pressed before", async () => {
+    await opened();
+    await screen.findByRole("option", { name: "img1.png" });
+    press("f", { ctrlKey: true });
+    const search = (): HTMLElement => screen.getByRole("textbox", { name: "Search the descriptions" });
+    await vi.waitFor(() => expect(document.activeElement).toBe(search()));
+    press("Enter");
+    await screen.findByRole("region", { name: "Reading a description" });
+    press("Escape");
+    await screen.findByRole("option", { name: "img1.png" });
+    await act(() => new Promise((done) => setTimeout(done, 0))); // the effects of the list drawn again
+    expect(document.activeElement).not.toBe(search());
+  });
+
+  it("gives the list back with the focus in the search with Ctrl F", async () => {
+    await reading();
+    press("f", { ctrlKey: true });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Search the descriptions" })),
+    );
+  });
+
   it("goes back to the view it was opened from, by its button or the mouse's", async () => {
     const { rd } = await opened();
     await screen.findByRole("option", { name: "img1.png" });

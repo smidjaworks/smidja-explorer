@@ -467,6 +467,29 @@ const drawGrouped = (l: Line): { key: number; cells: string[]; group: { key: str
   group: { key: l.month, title: l.month },
 });
 
+const lineKey = (l: Line): number => l.n;
+const lineGroup = (l: Line): { key: string; title: string } => ({ key: l.month, title: l.month });
+
+interface LinesToChooseProps {
+  onChoose?: (l: Line) => void;
+}
+
+/** The lines as rows to choose, the table keeping the choice. */
+function LinesToChoose({ onChoose = () => undefined }: LinesToChooseProps): JSX.Element {
+  return (
+    <Table
+      aria-label="Lines"
+      virtual
+      maxHeight={160}
+      columns={lineColumns}
+      rows={lines}
+      draw={drawLine}
+      rowKey={lineKey}
+      onChoose={onChoose}
+    />
+  );
+}
+
 /** The body rows drawn now, by their words. */
 const drawn = (): string[] =>
   screen
@@ -546,6 +569,65 @@ describe("Table, virtual", () => {
     fireEvent.keyDown(last, { key: "Home" });
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "PageDown" });
     expect(document.activeElement?.textContent).toBe("row 3");
+  });
+
+  it("keeps one row drawn in the tab order while the chosen one is scrolled away", () => {
+    render(<LinesToChoose />);
+    fireEvent.scroll(screen.getByRole("grid"), { target: { scrollTop: 3200 } });
+    expect(drawn()[0]).toBe("row 96");
+    expect(stops().filter((s) => s === "0")).toHaveLength(1);
+  });
+
+  it("keeps the keys while the row with the focus is scrolled away, and gives it the focus back", () => {
+    const onChoose = vi.fn<(l: Line) => void>();
+    render(<LinesToChoose onChoose={onChoose} />);
+    const table = screen.getByRole("grid");
+    row(2).focus();
+    fireEvent.click(row(2));
+    fireEvent.scroll(table, { target: { scrollTop: 3200 } });
+    expect(document.activeElement).toBe(table);
+    fireEvent.scroll(table, { target: { scrollTop: 0 } });
+    expect(document.activeElement?.textContent).toBe("row 2");
+    fireEvent.scroll(table, { target: { scrollTop: 3200 } });
+    fireEvent.keyDown(table, { key: "ArrowDown" });
+    expect(onChoose.mock.lastCall?.[0]).toBe(lines[3]);
+    expect(document.activeElement?.textContent).toBe("row 3");
+  });
+
+  it("leaves the focus where the owner took it while the rows scroll", () => {
+    render(
+      <>
+        <LinesToChoose />
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    row(2).focus();
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+    elsewhere.focus();
+    fireEvent.scroll(screen.getByRole("grid"), { target: { scrollTop: 3200 } });
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it("draws, with the rows' keys known, only the rows that show, under their groups", () => {
+    const drawOne = vi.fn(drawGrouped);
+    render(
+      <Table
+        aria-label="Lines"
+        virtual
+        maxHeight={160}
+        columns={lineColumns}
+        rows={lines}
+        draw={drawOne}
+        rowKey={lineKey}
+        groupOf={lineGroup}
+      />,
+    );
+    drawOne.mockClear();
+    fireEvent.scroll(screen.getByRole("table"), { target: { scrollTop: 36 * 2 + 400 * 32 } });
+    expect(drawn()[0]).toBe("row 396");
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["April"]);
+    expect(Math.min(...drawOne.mock.calls.map(([l]) => l.n))).toBe(396);
+    expect(drawOne.mock.calls.length).toBeLessThan(100);
   });
 
   it("keeps the heading of a group cut at the top over its rows", () => {
