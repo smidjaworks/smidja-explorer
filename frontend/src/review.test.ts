@@ -383,3 +383,19 @@ describe("the rows of the files drawn", () => {
     expect(api.rows).not.toHaveBeenCalled();
   });
 });
+
+describe("opened on another group while it is on screen", () => {
+  it("reads the groups again, on the one asked for; opened on nothing, it stays", async () => {
+    const { review, api } = await started();
+    const tabs = await import("./tabs");
+    tabs.openReview();
+    await vi.waitFor(() => expect(review.current()?.key).toBe("10"));
+    tabs.reviewGroup("suggested", "11");
+    await vi.waitFor(() => expect(review.fileIds()).toEqual([6, 7]));
+    expect(review.current()?.key).toBe("11");
+    const reads = api.reviewGroups.mock.calls.length;
+    tabs.openReview();
+    expect(api.reviewGroups.mock.calls.length).toBe(reads);
+    expect(review.current()?.key).toBe("11");
+  });
+});

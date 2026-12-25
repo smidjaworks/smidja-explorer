@@ -1309,30 +1309,30 @@ function fakeSettings({ act }: Refusals) {
     })),
     saveSettings: vi.fn(
       async (
-        next: Pick<Settings, "allowDelete"> &
-          Partial<
-            Pick<
-              Settings,
-              | "defaultOrder"
-              | "showHidden"
-              | "showAppFiles"
-              | "showNsfw"
-              | "thumbSize"
-              | "thumbQuality"
-              | "thumbCleanup"
-              | "dateGroups"
-              | "playAnimations"
-              | "playVideos"
-              | "closeAction"
-              | "tagDisplay"
-              | "sidebarTagsFill"
-              | BackgroundRuleKey
-            >
-          >,
+        next: Partial<
+          Pick<
+            Settings,
+            | "allowDelete"
+            | "defaultOrder"
+            | "showHidden"
+            | "showAppFiles"
+            | "showNsfw"
+            | "thumbSize"
+            | "thumbQuality"
+            | "thumbCleanup"
+            | "dateGroups"
+            | "playAnimations"
+            | "playVideos"
+            | "closeAction"
+            | "tagDisplay"
+            | "sidebarTagsFill"
+            | BackgroundRuleKey
+          >
+        >,
       ): Promise<void> => {
         await act();
         gpuRules = backgroundRulesOf(next, gpuRules);
-        allowDelete = next.allowDelete;
+        if (next.allowDelete !== undefined) allowDelete = next.allowDelete;
         if (next.thumbCleanup) thumbCleanup = next.thumbCleanup;
         if (next.thumbSize && next.thumbQuality)
           thumbs = { thumbSize: next.thumbSize, thumbQuality: next.thumbQuality };
@@ -1413,10 +1413,18 @@ function fakeSettings({ act }: Refusals) {
     itemOrders = {};
     changed.clear();
   };
+  let modeBefore: string | undefined;
+  /** The models' one pause (board 135): the mode "manual", and the one before it back. */
+  const pauseModels = (on: boolean): string => {
+    if (on) modeBefore = gpuRules.backgroundMode;
+    const backgroundMode = on ? "manual" : (modeBefore ?? "auto");
+    gpuRules = { ...gpuRules, backgroundMode };
+    return backgroundMode;
+  };
   const askAtBoot = (kinds: string[]): void => {
     atBoot = kinds;
   };
-  return { spies, changed, keptTabs: (record: string) => (tabs = record), askAtBoot, reset };
+  return { spies, changed, keptTabs: (record: string) => (tabs = record), askAtBoot, pauseModels, reset };
 }
 
 /** The clean-up of the thumbnails: a run asked for starts and ends at once, removing nothing. */
@@ -2232,7 +2240,7 @@ export async function fakeApi() {
   const fileWork = fakeFileWork();
   const modelParts = fakeModels(refused.act, rejection, events.heavy);
   const compareParts = fakeCompare(refused.act, rejection);
-  const queueParts = fakeQueue(rejection, events.patchBackground);
+  const queueParts = fakeQueue(rejection, events.patchBackground, settings.pauseModels);
   const storageParts = fakeStorage();
   const assistantParts = fakeAssistants();
   const extensionParts = fakeExtensions();

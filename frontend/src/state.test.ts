@@ -342,3 +342,31 @@ describe("changes on disk", () => {
     expect(s.location.value?.dir.id).toBe(5);
   });
 });
+
+describe("a filter chosen while a long first listing goes on", () => {
+  it("is the folder's once its files so far are on screen, and stays when the listing ends", async () => {
+    const { s, fake, filtering } = await started();
+    const release = fake.hold(5);
+    const slow = s.openDir(5);
+    fake.listing(4000, 5);
+    await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(5));
+    filtering.toggleTagFilter(7);
+    release();
+    await slow;
+    await vi.waitFor(() => expect(s.busy.value).toBe(false));
+    expect(filtering.filter.value.tags).toEqual([7]);
+    expect(s.history.value.entries.map((v) => v.dir)).toEqual([4, 5]);
+  });
+
+  it("does not put the filter of the folder left on the one shown so far with its own", async () => {
+    const { s, fake, filtering } = await started();
+    const release = fake.hold(5);
+    const slow = s.openDirWith(5, { filter: { ...filtering.filter.value, text: "coat" }, order: [] });
+    fake.listing(4000, 5);
+    await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(5));
+    expect(filtering.filter.value.text).toBe("coat"); // the saved view's, from the first files on
+    release();
+    expect(await slow).toBe(true);
+    expect(filtering.filter.value.text).toBe("coat");
+  });
+});

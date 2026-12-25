@@ -7,6 +7,7 @@ import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import { formatCoordinate, formatDateTime, formatList, formatNumber, t, textFor } from "./i18n";
 import { fileRead, type OfFile } from "./fileread";
+import { inTurn } from "./inturn";
 import * as problem from "./problem";
 import * as tagging from "./tagging";
 import { live } from "./live";
@@ -122,9 +123,11 @@ export function setNavigator(shown: boolean): void {
   keep({ ...panel.value, navigator: shown });
 }
 
+const saves = inTurn();
+
 function keep(next: api.Panel): void {
   panel.value = next;
-  api.savePanel(next).catch(problem.complain);
+  void saves(() => api.savePanel(next));
 }
 
 // ---- text ----

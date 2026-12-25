@@ -99,7 +99,7 @@ type Settings struct {
 	// default) or CloseQuits (ADR 0040).
 	CloseAction string `json:"closeAction"`
 	// StartWithWindows says the app starts with Windows, in the tray, from
-	// where it is now. Read from Windows, not stored: Set leaves it, and
+	// where it is now. Read from Windows, not stored: Change leaves it, and
 	// SetStartWithWindows changes it. Off until the owner turns it on.
 	StartWithWindows bool `json:"startWithWindows"`
 	// Folded are the sidebar's headings the owner folded (board 34): the
@@ -385,11 +385,14 @@ type SettingsAPI interface {
 	// FolderOverlaps lists the library folders that overlap the data or
 	// the models folder (board 160).
 	FolderOverlaps() ([]FolderOverlap, error)
-	// Set stores the settings; Tabs, Panel, Folded, SidebarOrder,
-	// SidebarHidden, Lists, SidebarTags, SidebarTagsOut, TileSize,
-	// GridSpacing, DescriptionsView, RecentColours and ItemOrders are left
-	// as they are, and so is TagDisplay when nil.
-	Set(s Settings) error
+	// Change stores the settings a change carries, by their names in
+	// Settings' JSON, and leaves every other as it is stored, so an older
+	// copy of the rest never undoes what changed since. Those with a call
+	// of their own below (Tabs, Panel, Folded, SidebarOrder, SidebarHidden,
+	// NotInLibraryHidden, Lists, SidebarTags, SidebarTagsOut, TileSize,
+	// GridSpacing, DescriptionsView, RecentColours, ItemOrders), the
+	// folder lists and StartWithWindows are left alone.
+	Change(change map[string]any) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
 	// Settings.Tabs.
 	SaveTabs(tabs string) error

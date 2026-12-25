@@ -51,6 +51,7 @@ type Scans struct {
 	status   map[string]api.ScanStatus // by path key; no entry means not walked in this run
 	watches  map[string]watching       // by path key
 	running  string                    // path key of the walk in progress
+	again    bool                      // the folder being walked was asked for meanwhile: it is walked once more
 	walked   map[string]bool           // by path key: walked once in this run, so a change it sees is not at start-up
 	added    int                       // files the watches added since the line's pass began
 	cancel   context.CancelFunc        // stops that walk
@@ -69,15 +70,21 @@ func NewScans(scan *index.Scanner, watcher index.Watcher, run *c.Run) *Scans {
 	}
 }
 
-// Queue asks for a walk of each folder. A folder already waiting or being
-// walked is not queued twice.
+// Queue asks for a walk of each folder. A folder already waiting is not
+// queued twice; one being walked is walked once more after it, since what
+// changed (what the scans leave out, hidden files) may touch the folders the
+// walk has passed.
 func (s *Scans) Queue(paths ...string) {
 	for _, path := range paths {
 		hidden := s.Hides != nil && s.Hides(path) // asked before the lock
 		s.revs.Send(s.emit(), api.EvLibraryScan, func(rev api.Rev) (any, bool) {
 			s.mu.Lock()
 			defer s.mu.Unlock()
-			if st := s.status[c.PathKey(path)].State; st == api.ScanWaiting || st == api.ScanScanning {
+			switch s.status[c.PathKey(path)].State {
+			case api.ScanWaiting:
+				return nil, false
+			case api.ScanScanning:
+				s.again = true
 				return nil, false
 			}
 			s.waiting = append(s.waiting, path)
@@ -110,6 +117,7 @@ func (s *Scans) Drop(path string) {
 	s.waiting = kept
 	if s.running == key && s.cancel != nil {
 		s.cancel()
+		s.again = false
 	}
 	delete(s.status, key)
 	w, on := s.watches[key]
@@ -194,9 +202,13 @@ func (s *Scans) run() {
 		}
 		s.walk(ctx, path)
 		s.mu.Lock()
+		again := s.again && !s.stopped
 		s.cancel()
-		s.running, s.cancel = "", nil
+		s.running, s.cancel, s.again = "", nil, false
 		s.mu.Unlock()
+		if again {
+			s.Queue(path)
+		}
 	}
 }
 

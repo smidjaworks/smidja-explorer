@@ -4,6 +4,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "./test/app";
+import { pathOf } from "./test/fakeApi";
 import { has, size } from "./selection";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -204,5 +205,38 @@ describe("commands", () => {
     expect(viewmode.view.value).toBe("details");
     act.run("view.grid");
     expect(viewmode.view.value).toBe("grid");
+  });
+});
+
+describe("a file shown in its folder", () => {
+  it("is selected at its place after the subfolders, from a tool's Show in its folder and from the Queue", async () => {
+    const { s, act } = await started();
+    await act.showFileInFolder(102);
+    expect(s.location.value?.dir.id).toBe(4);
+    expect(act.selectedFiles()).toEqual([102]);
+    expect(s.selection.value.cursor).toBe(3);
+
+    const { showInFolder } = await import("./queuefiles");
+    await showInFolder(pathOf(4), [101, 103, 999]);
+    expect(act.selectedFiles()).toEqual([103, 101]);
+    expect(s.selection.value.cursor).toBe(2);
+  });
+});
+
+describe("Move to the recycle bin in a collection", () => {
+  it("asks about the bin, where Delete takes the file out of the collection", async () => {
+    const { api, s, act, filtering } = await started();
+    const del = await import("./deleting");
+    const set = await import("./settings");
+    await set.setAllowDelete(true);
+    s.selectFile(102);
+    filtering.filter.value = { ...filtering.filter.value, collection: 1 };
+    act.askRecycle();
+    expect(del.asking.value?.ids).toEqual([102]);
+    expect(api.removeFromCollection).not.toHaveBeenCalled();
+    del.asking.value = null;
+    act.askDelete();
+    expect(del.asking.value).toBeNull();
+    await vi.waitFor(() => expect(api.removeFromCollection).toHaveBeenCalledWith(1, [102]));
   });
 });

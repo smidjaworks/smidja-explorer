@@ -39,15 +39,14 @@ export function rules(): Rules {
   };
 }
 
-/** Stores a change of the rules with the rest as they are; the governor follows them at its next look. */
+/** Stores the rules changed, the others left as Go has them; the governor follows them at its next look. */
 export async function setRules(change: Partial<Rules>): Promise<void> {
-  const next = { ...rules(), ...change };
   await updateSettings({
-    pauseGpu: next.gpu,
-    backgroundMode: next.mode,
-    backgroundFrom: next.from,
-    backgroundTo: next.to,
-    backgroundPrograms: [...next.programs],
+    ...(change.gpu === undefined ? {} : { pauseGpu: change.gpu }),
+    ...(change.mode === undefined ? {} : { backgroundMode: change.mode }),
+    ...(change.from === undefined ? {} : { backgroundFrom: change.from }),
+    ...(change.to === undefined ? {} : { backgroundTo: change.to }),
+    ...(change.programs === undefined ? {} : { backgroundPrograms: [...change.programs] }),
   });
 }
 
@@ -67,13 +66,16 @@ export function withProgram(list: readonly string[], name: string): string[] {
 
 /** Adds a program to the list. */
 export async function addProgram(name: string): Promise<void> {
-  const programs = withProgram(rules().programs, name);
-  if (programs.length !== rules().programs.length) await setRules({ programs });
+  await updateSettings(() => {
+    const now = rules().programs;
+    const next = withProgram(now, name);
+    return next.length === now.length ? {} : { backgroundPrograms: next };
+  });
 }
 
 /** Takes a program off the list. */
 export async function removeProgram(name: string): Promise<void> {
-  await setRules({ programs: rules().programs.filter((p) => p !== name) });
+  await updateSettings(() => ({ backgroundPrograms: rules().programs.filter((p) => p !== name) }));
 }
 
 /** The programs running now that are not on the list, for "Add a program"; null until read. */

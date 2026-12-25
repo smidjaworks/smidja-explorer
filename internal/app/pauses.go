@@ -116,6 +116,8 @@ func (k *Core) PutBackgroundRules(ctx context.Context, r BackgroundRules) error 
 // waits for the owner, "Only when I say"; off, the mode before it comes
 // back, ModeAuto when there was none.
 func (k *Core) PauseModels(ctx context.Context, on bool) error {
+	k.edits.Lock()
+	defer k.edits.Unlock()
 	r, err := storedBackgroundRules(ctx, k.Lib)
 	if err != nil {
 		return err

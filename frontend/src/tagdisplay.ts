@@ -14,7 +14,6 @@ import * as api from "./api";
 import { byName, sortIn } from "./itemorder";
 import { KINDS, kindOf, kindOrder } from "./kinds";
 import { updateSettings } from "./settings";
-import * as problem from "./problem";
 import * as boot from "./boot";
 import { say } from "./notice";
 
@@ -93,8 +92,10 @@ export const isDefault = (d: Display): boolean =>
 
 /** Stores one kind's change with every other kind as it is. */
 export async function setKind(kind: api.TagKind, change: Partial<KindShow>): Promise<void> {
-  const now = display();
-  await updateSettings({ tagDisplay: { ...now, [kind]: { ...now[kind], ...change } } });
+  await updateSettings(() => {
+    const now = display();
+    return { tagDisplay: { ...now, [kind]: { ...now[kind], ...change } } };
+  });
 }
 
 /** Where the tags showed before the last "Back to the defaults", which the toast's Put back restores; null when there is none. */
@@ -124,15 +125,46 @@ export const setAmongMostUsed = (kind: api.TagKind, on: boolean): Promise<void> 
 
 // ---- the tags chosen to come first ----
 
+/** Shows a list of tags at once, and keeps it. */
+type KeepTags = (next: readonly number[]) => Promise<void>;
+
+/**
+ * Keeps one of the two lists of tags with its own call: shown at once, so the next change is built from it, and shown
+ * as Go has it again when Go refuses the last change (a tag deleted meanwhile).
+ */
+function keptTags(
+  now: () => readonly number[],
+  patch: (list: number[]) => Partial<api.Settings>,
+  save: (list: readonly number[]) => Promise<void>,
+): KeepTags {
+  let waiting = 0; // the changes Go has not answered yet
+  let stored: readonly number[] = []; // the list as Go has it, while some wait
+  return (next) => {
+    if (!boot.info.value) return Promise.resolve();
+    if (waiting++ === 0) stored = now();
+    return boot.keep(patch([...next]), async () => {
+      try {
+        await save(next);
+        stored = next;
+      } catch (err) {
+        if (waiting === 1) boot.show(patch([...stored]));
+        throw err;
+      } finally {
+        waiting--;
+      }
+    });
+  };
+}
+
 /** The tags the owner chose to come first in "Tags in this view", in the owner's order. */
 export const pinned = (): readonly number[] => boot.info.value?.settings?.sidebarTags ?? [];
 
-/** Stores the chosen tags with their own call; they show once Go has them. */
-export async function setPinned(next: readonly number[]): Promise<void> {
-  if (!(await problem.attempt(() => api.saveSidebarTags(next)))) return;
-  const now = boot.info.value;
-  if (now) boot.info.value = { ...now, settings: { ...now.settings, sidebarTags: [...next] } };
-}
+/** Shows the chosen tags at once and keeps them. */
+export const setPinned: KeepTags = keptTags(
+  pinned,
+  (sidebarTags) => ({ sidebarTags }),
+  (list) => api.saveSidebarTags(list),
+);
 
 export const isPinned = (tag: number): boolean => pinned().includes(tag);
 
@@ -176,13 +208,16 @@ export const leftOut = (): readonly number[] => boot.info.value?.settings?.sideb
 
 export const isLeftOut = (tag: number): boolean => leftOut().includes(tag);
 
-/** Leaves a tag out of the most used, or takes it back among them, with its own call. */
-export async function toggleLeftOut(tag: number): Promise<void> {
+const keepLeftOut = keptTags(
+  leftOut,
+  (sidebarTagsOut) => ({ sidebarTagsOut }),
+  (list) => api.saveSidebarTagsOut(list),
+);
+
+/** Leaves a tag out of the most used, or takes it back among them, at once, and keeps it. */
+export function toggleLeftOut(tag: number): Promise<void> {
   const now = leftOut();
-  const next = now.includes(tag) ? now.filter((t) => t !== tag) : [...now, tag];
-  if (!(await problem.attempt(() => api.saveSidebarTagsOut(next)))) return;
-  const info = boot.info.value;
-  if (info) boot.info.value = { ...info, settings: { ...info.settings, sidebarTagsOut: next } };
+  return keepLeftOut(now.includes(tag) ? now.filter((t) => t !== tag) : [...now, tag]);
 }
 
 // ---- the sidebar: "Tags in this view" ----

@@ -300,7 +300,7 @@ describe("the places an extension draws", () => {
 });
 
 describe("a viewer part's fold", () => {
-  it("is kept with the panel's folds and survives a reload of the setting, a removed extension's dropped", () => {
+  it("is kept with the panel's folds and survives a reload of the setting, a removed extension's dropped", async () => {
     const e = extensionFixture({ id: "source-lookup" });
     list.value = { on: true, extensions: [e], notice: null, profile: [], minLevel: "any" };
     meta.takePanel({ ...meta.defaultPanel(), extensions: ["gone/part"] });
@@ -312,7 +312,7 @@ describe("a viewer part's fold", () => {
     meta.takePanel(saved);
     expect(partsOpen.value.has("source-lookup/source")).toBe(true);
     setPartOpen("source-lookup", "source", false);
-    expect(vi.mocked(api.savePanel).mock.lastCall?.[0].extensions).toEqual([]);
+    await vi.waitFor(() => expect(vi.mocked(api.savePanel).mock.lastCall?.[0].extensions).toEqual([]));
   });
 });
 

@@ -4,6 +4,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import * as boot from "./boot";
 import { holdOf, stopOf, type Hold, type Stop } from "./holds";
 import { load as loadLimits, runNowMinutes } from "./limits";
 import * as modelwork from "./modelwork";
@@ -137,6 +138,11 @@ function holdReason(reason: string | undefined): HoldReason | null {
   return null;
 }
 
+/** The models' pause is a mode kept in the settings (board 135): the settings held follow what Go says it is. */
+function followMode(mode: string | undefined): void {
+  if (mode && boot.info.value && boot.info.value.settings.backgroundMode !== mode) boot.show({ backgroundMode: mode });
+}
+
 /** Listens to the progress and the pause, and asks for both once. */
 export function start(): void {
   tick();
@@ -150,6 +156,7 @@ export function start(): void {
     if (background.value && state.rev < background.value.rev) return;
     clock.value = Date.now(); // a new override counts from now, not from the last tick
     background.value = state;
+    followMode(state.mode);
   });
   api
     .jobStatus()

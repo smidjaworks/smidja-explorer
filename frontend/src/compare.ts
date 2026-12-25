@@ -14,7 +14,6 @@ import { t } from "./i18n";
 import { live } from "./live";
 import { say } from "./notice";
 import * as rows from "./rows";
-import * as sel from "./selection";
 import * as shellcalls from "./shellcalls";
 import * as s from "./state";
 import * as tabs from "./tabs";
@@ -225,8 +224,7 @@ export function takeOut(id: number): void {
   }
   before = files.value;
   close();
-  const at = left[0] === undefined ? -1 : s.ids.value.indexOf(left[0]);
-  if (at >= 0) s.selection.value = sel.only(s.dirs().length + at);
+  if (left[0] !== undefined) s.selectFile(left[0]);
   say({ kind: "compareClosed" });
 }
 

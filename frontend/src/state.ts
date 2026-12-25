@@ -129,7 +129,7 @@ let stopRead: (() => void) | null = null; // stops the read of the open under wa
 let walked: number | null = null; // the folder whose walk this visit asked for
 let relisted = 0; // when the list last followed a walk, in ms
 let peeked = 0; // when the list last followed a long first listing, in ms
-let partly = 0; // the open (its number) whose folder is on screen from what its listing found so far
+let partly = 0; // the open (its number) whose folder is on screen, first from what its listing found so far
 let slow: ReturnType<typeof setTimeout> | undefined;
 let typing: ReturnType<typeof setTimeout> | undefined; // the list waiting for the typing to stop
 
@@ -172,6 +172,24 @@ export const isExpanded = (): boolean => expands(location.value);
 
 /** The subfolders of the open folder that the filter shows. */
 export const dirs = (): readonly api.DirNode[] => shownDirs.value;
+
+/** Where files stand among the entries of the open folder, its subfolders counted first (entries.ts): what the selection holds. A file the folder does not show has no place. */
+export function placesOf(files: readonly number[]): number[] {
+  const folders = dirs().length;
+  return files.flatMap((id) => {
+    const at = ids.value.indexOf(id);
+    return at < 0 ? [] : [folders + at];
+  });
+}
+
+/** Where a file stands among the entries of the open folder; -1 when the folder does not show it. */
+export const placeOfFile = (file: number): number => placesOf([file])[0] ?? -1;
+
+/** Selects a file of the open folder alone, the cursor on it; nothing when the folder does not show it. */
+export function selectFile(file: number): void {
+  const at = placeOfFile(file);
+  if (at >= 0) selection.value = sel.only(at);
+}
 
 /** Sorting, filtering and refreshing stay in the folder. Anything else leaves it, and the name typed for it. */
 const stays = (arrival: Arrival): boolean => arrival === "sorted" || arrival === "refreshed";
@@ -334,16 +352,19 @@ function listingFound(status: api.ListingStatus): void {
 /** Shows the files a long first listing has written so far, while it goes on. The first time, as a visit; then keeping what can be kept. */
 async function showSoFar(dir: number): Promise<void> {
   const mine = opening;
+  const request = pending;
+  if (!request) return;
   try {
     const loc = await api.stored(dir);
     const first = partly !== mine;
-    const kept = first ? flt.forAnotherFolder(loc.shows) : filter.value;
-    const sorted = first ? sorting.arriving(loc) : sorting.shown();
+    const staying = !first || stays(request.arrival);
+    const kept = staying ? filter.value : (request.with?.filter ?? flt.forAnotherFolder(loc.shows));
+    const sorted = sortedFor(loc, staying, request.with);
     const list = await listFiles(loc, kept, sorted.order, false);
     if (mine !== opening || !pending) return;
-    if (first) replace(loc, list, { arrival: "visit" }, sorted, kept);
+    partly = mine; // before the list is put on screen, which may ask for it again (leaveSourceOutsideLibrary)
+    if (first) replace(loc, list, { arrival: staying ? request.arrival : "visit" }, sorted, kept);
     else carryOver(loc, list);
-    partly = mine;
     current = () => api.openDir(dir);
     clearTimeout(slow);
     batch(() => {
@@ -391,8 +412,12 @@ function sortedFor(loc: api.Location, keep: boolean, shown: Shown | undefined): 
   return shown && shown.order.length > 0 ? { order: shown.order, own: own.own } : own;
 }
 
-/** Opens a folder and lists its files. Every navigation goes through here. */
-async function show(request: Request): Promise<void> {
+/**
+ * Opens a folder and lists its files. Every navigation goes through here. Resolves to whether the folder came on
+ * screen: false when it could not be shown, or when another tab or folder was asked for meanwhile, so what the caller
+ * does next to the folder it opened must not be done to the one shown.
+ */
+async function show(request: Request): Promise<boolean> {
   const mine = ++opening;
   begin(request);
   try {
@@ -401,17 +426,20 @@ async function show(request: Request): Promise<void> {
     const loc = await asked;
     const early = partly === mine; // on screen already, from what its listing found so far
     const keep = stays(request.arrival) || early;
-    const kept: flt.Filter = request.with?.filter ?? (keep ? filter.value : flt.forAnotherFolder(loc.shows));
+    const kept: flt.Filter = keep ? filter.value : (request.with?.filter ?? flt.forAnotherFolder(loc.shows));
     const sorted = sortedFor(loc, keep, request.with);
     const list = await listFiles(loc, kept, sorted.order);
-    if (mine !== opening) return;
+    if (mine !== opening) return false;
     current = () => api.openDir(loc.dir.id);
+    partly = mine; // on screen from here on: asked for again, it stays
     if (early) carryOver(loc, list);
     else replace(loc, list, request, sorted, kept);
+    return true;
   } catch (err) {
-    if (mine !== opening || passed(request, err)) return;
+    if (mine !== opening || passed(request, err)) return false;
     failed = request;
     reportOpen(err);
+    return false;
   } finally {
     if (mine === opening) end();
   }
@@ -430,7 +458,7 @@ const listingAt =
   (status: api.ListingStatus): boolean =>
     samePath(status.path, path.trim());
 
-export const openPath = (path: string): Promise<void> =>
+export const openPath = (path: string): Promise<boolean> =>
   show({ open: () => api.openPath(path.trim()), arrival: "visit", wants: listingAt(path) });
 
 /** The folder above a path; the same path at the top of a drive. */
@@ -450,13 +478,13 @@ async function nearest(path: string): Promise<api.Location> {
 }
 
 /** Opens a folder kept from an earlier run; if it is gone, the nearest one above it (ADR 0022). */
-export const openNearest = (path: string): Promise<void> =>
+export const openNearest = (path: string): Promise<boolean> =>
   show({ open: () => nearest(path), arrival: "visit", wants: listingAt(path) });
-export const openDir = (dir: number): Promise<void> =>
+export const openDir = (dir: number): Promise<boolean> =>
   show({ open: () => api.openDir(dir), arrival: "visit", wants: (status) => status.dir === dir });
 
 /** Opens a folder with a filter and an order of its own: a saved view (board 40). */
-export const openDirWith = (dir: number, shown: Shown): Promise<void> =>
+export const openDirWith = (dir: number, shown: Shown): Promise<boolean> =>
   show({ open: () => api.openDir(dir), arrival: "visit", wants: (status) => status.dir === dir, with: shown });
 
 function travel(arrival: "back" | "forward", steps = 1): void {
@@ -570,9 +598,19 @@ function carryOver(next: api.Location, listed: Listed): void {
   leaveSourceOutsideLibrary(next);
 }
 
+/**
+ * The open under way, to ask for again with the filter and the order now chosen; null with none. Once its folder is on
+ * screen from what its listing found so far, it stays there: the filter typed in it is the folder's.
+ */
+function underWay(): Request | null {
+  if (!pending || partly !== opening) return pending;
+  const { with: _shown, ...asked } = pending; // on screen already
+  return { ...asked, arrival: "sorted" };
+}
+
 /** Lists the open folder again in the order now chosen. A navigation under way wins: sorting must not take the user back. */
 function resort(): void {
-  const again: Request | null = pending ?? (current ? { open: current, arrival: "sorted" } : null);
+  const again: Request | null = underWay() ?? (current ? { open: current, arrival: "sorted" } : null);
   if (again) void show(again);
 }
 
@@ -582,7 +620,7 @@ function resort(): void {
  */
 function relist(): void {
   const loc = location.value;
-  const again: Request | null = pending ?? (loc ? { open: () => Promise.resolve(loc), arrival: "sorted" } : null);
+  const again: Request | null = underWay() ?? (loc ? { open: () => Promise.resolve(loc), arrival: "sorted" } : null);
   if (again) void show(again);
 }
 

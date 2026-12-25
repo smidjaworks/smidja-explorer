@@ -6,8 +6,8 @@ import * as SettingsService from "../../bindings/reflib/internal/app/settingsser
 
 /** The settings, as the boot information carries them. */
 export type { Settings };
-/** Stores the settings. */
-export const saveSettings = (next: Settings): Promise<void> => SettingsService.Set(next);
+/** Stores the settings a change carries; every other stays as Go has it. */
+export const saveSettings = (change: Partial<Settings>): Promise<void> => SettingsService.Change({ ...change });
 /** Stores the UI's record of its open tabs; it comes back in the settings' `tabs`. */
 export const saveTabs = (tabs: string): Promise<void> => SettingsService.SaveTabs(tabs);
 /** Which parts of the viewer's panel are open: the file's and the metadata (board 31). */

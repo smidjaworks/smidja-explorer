@@ -75,10 +75,12 @@ describe("Settings › Viewer (board 102)", () => {
     await vi.waitFor(() => expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ source: true })));
     fireEvent.click(within(list).getByRole("button", { name: "Hide File" }));
     await vi.waitFor(() => expect(rowNames(list)).not.toContain("File"));
-    expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: ["file"] }));
+    await vi.waitFor(() =>
+      expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: ["file"] })),
+    );
     fireEvent.click(screen.getByRole("checkbox", { name: "File" }));
     await vi.waitFor(() => expect(rowNames(list).at(-1)).toBe("File"));
-    expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: [] }));
+    await vi.waitFor(() => expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: [] })));
   });
 
   it("turns the navigator, and puts everything back to the defaults", async () => {

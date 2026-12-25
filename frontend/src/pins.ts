@@ -249,8 +249,7 @@ export async function open(pin: api.Pin): Promise<void> {
       await s.openPath(pin.path);
       return;
     }
-    await s.openPath(s.parentPath(pin.path));
-    showFile(pin);
+    if (await s.openPath(s.parentPath(pin.path))) showFile(pin);
   } finally {
     void load();
   }
@@ -263,8 +262,7 @@ export async function openInNewTab(pin: api.Pin): Promise<void> {
     return;
   }
   const folder = s.parentPath(pin.path);
-  await tabs.openFolder(folder, baseName(folder));
-  showFile(pin);
+  if (await tabs.openFolder(folder, baseName(folder))) showFile(pin);
 }
 
 /** The pinned file in the viewer, when the open folder lists it. */
