@@ -125,6 +125,17 @@ describe("missing files by folder (board 170)", () => {
 });
 
 describe("missing files", () => {
+  it("say when they could not be read, and Try again reads them", async () => {
+    const { api } = await started();
+    api.missing.mockRejectedValueOnce(new Error("the library is busy"));
+    fireEvent.click(await screen.findByRole("button", { name: /Missing files/ }));
+    expect(await screen.findByText("The missing files could not be read")).toBeTruthy();
+    expect(screen.queryByText("Reading the missing files")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("old.png")).toBeTruthy();
+    expect(screen.queryByText("The missing files could not be read")).toBeNull();
+  });
+
   it("are counted in the sidebar and listed over the open folder", async () => {
     const { missing } = await started();
     const row = await screen.findByRole("button", { name: /Missing files/ });

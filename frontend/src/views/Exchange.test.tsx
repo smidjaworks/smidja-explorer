@@ -134,6 +134,7 @@ describe("the import", () => {
       notesKept: 1,
       descriptionsKept: 1,
       collectionsLeft: 1,
+      sequencesLeft: 2,
       pinsAdded: 3,
       pinsAway: 1,
       pinsLeftOut: 0,
@@ -158,6 +159,8 @@ describe("the import", () => {
     expect(screen.getByText("1 file: the same path with other content; not matched")).toBeDefined();
     expect(screen.getByText("1 file already had another description of yours here")).toBeDefined();
     expect(screen.getByText("1: its name is taken here by a collection of other files")).toBeDefined();
+    expect(screen.getByText("Sequences left out")).toBeDefined();
+    expect(screen.getByText("2: they could not be made here")).toBeDefined();
     expect(screen.getByText(/^3 pins added to the sidebar\. 1 of them/)).toBeDefined();
     expect(screen.getByText("Added tags and notes to 140 files")).toBeDefined();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Show the files not found" }));
@@ -185,6 +188,7 @@ describe("the import", () => {
       notesKept: 0,
       descriptionsKept: 0,
       collectionsLeft: 0,
+      sequencesLeft: 0,
       pinsAdded: 0,
       pinsAway: 0,
       pinsLeftOut: 0,

@@ -670,6 +670,7 @@ export const en = defineMessages({
     "They were moved, renamed or deleted outside the app. What the library knows about them is kept until you remove them here.",
   "missing.none": "No file is missing. Every file the library knows is where it was.",
   "missing.loading": "Reading the missing files",
+  "missing.failed": "The missing files could not be read",
   "missing.col.name": "Name",
   "missing.col.where": "Where it was",
   "missing.col.seen": "Last seen",
@@ -4997,6 +4998,11 @@ export const en = defineMessages({
   "exchange.result.collectionsLeftValue": {
     one: "{count}: its name is taken here by a collection of other files",
     other: "{count}: their names are taken here by collections of other files",
+  },
+  "exchange.result.sequencesLeft": "Sequences left out",
+  "exchange.result.sequencesLeftValue": {
+    one: "{count}: it could not be made here",
+    other: "{count}: they could not be made here",
   },
   "exchange.result.done": "Done",
   "exchange.result.showNotFound": "Show the files not found",

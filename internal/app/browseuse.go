@@ -175,12 +175,13 @@ func (s *LibraryService) SearchIndex() (api.SearchIndex, error) {
 }
 
 // putRules stores the rules, hands them to the scanner and walks the
-// library folders again, so the marks follow.
-func (k *Core) putRules(ctx context.Context, r index.Rules) error {
+// library folders again, so the marks follow. stored says the rules hold,
+// also when the walk could not be started.
+func (k *Core) putRules(ctx context.Context, r index.Rules) (stored bool, err error) {
 	if err := k.StoreRules(ctx, r); err != nil {
-		return err
+		return false, err
 	}
-	return storeError(k.ScanLibrary(ctx), errFolderUnknown())
+	return true, storeError(k.ScanLibrary(ctx), errFolderUnknown())
 }
 
 // Exclusions lists the excluded folders, those chosen here and those with a
@@ -209,7 +210,8 @@ func (s *SettingsService) Exclusions() (api.Exclusions, error) {
 }
 
 // ExcludeDir leaves a folder inside a library folder out of the library,
-// as one step of undo (board 170).
+// as one step of undo (board 170), kept also when the walk after it could
+// not be started: the folder is left out all the same.
 func (s *SettingsService) ExcludeDir(path string) error {
 	ctx := s.core.Browse()
 	if !filepath.IsAbs(path) {
@@ -223,16 +225,16 @@ func (s *SettingsService) ExcludeDir(path string) error {
 	if err != nil {
 		return err
 	}
-	added, err := s.core.setExcluded(ctx, path, true)
-	if err != nil || !added {
-		return err
+	added, walked := s.core.setExcluded(ctx, path, true)
+	if !added {
+		return walked
 	}
 	d, err := s.core.Lib.DirByPath(ctx, path)
 	if err != nil {
 		d = c.Dir{Path: path}
 	}
 	s.core.FolderStep(ctx, browse.StepLeaveOut, files, d)
-	return nil
+	return walked
 }
 
 // IncludeDir takes a folder chosen here off the list. A folder with a .ignore
@@ -243,7 +245,8 @@ func (s *SettingsService) IncludeDir(path string) error {
 }
 
 // setExcluded puts a folder on the list of those left out (out) or takes
-// it off, and says whether the list changed.
+// it off, and says whether the list changed: it did, too, when the error
+// is of the walk after it.
 func (k *Core) setExcluded(ctx context.Context, path string, out bool) (bool, error) {
 	k.edits.Lock()
 	defer k.edits.Unlock()
@@ -260,7 +263,7 @@ func (k *Core) setExcluded(ctx context.Context, path string, out bool) (bool, er
 	default:
 		r.Dirs = slices.DeleteFunc(r.Dirs, func(d string) bool { return c.PathKey(d) == c.PathKey(path) })
 	}
-	return true, k.putRules(ctx, r)
+	return k.putRules(ctx, r)
 }
 
 // leftOutFollows has the folders left out follow one the app renamed or
@@ -308,7 +311,8 @@ func (s *SettingsService) SetExcludePatterns(patterns []string) error {
 		return storeError(err, errNotBuilt())
 	}
 	r.Patterns = clean
-	return s.core.putRules(ctx, r)
+	_, err = s.core.putRules(ctx, r)
+	return err
 }
 
 // ShowIgnoreFile shows the .ignore file of an excluded folder in the file

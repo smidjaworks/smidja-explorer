@@ -379,7 +379,8 @@ func RestName(at time.Time) string {
 // settleSequences makes each confirmed sequence of the export whose steps
 // were matched, two or more, confirmed here (ADR 0061 §3); one with a step
 // in a sequence the owner confirmed here is left, as what the library
-// holds wins.
+// holds wins. One the library refuses is counted, and the ones after it
+// still made.
 func (k *Exchanges) settleSequences(ctx context.Context, w *importWriter) error {
 	for _, line := range w.run.vocab.sequences {
 		steps := importedSteps(line, w.keyHere)
@@ -395,7 +396,11 @@ func (k *Exchanges) settleSequences(ctx context.Context, w *importWriter) error 
 		}
 		seq := c.Sequence{UID: line.UID, Name: line.Name, State: c.SequenceConfirmed, FoundBy: c.FoundByOwner, Steps: steps}
 		if _, err := k.Lib.MakeSequence(ctx, w.step, seq); err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err() // stopped, not refused
+			}
 			logger.Error("import sequence not made", "name", line.Name, "err", err)
+			w.result.SequencesLeft++
 		}
 	}
 	return nil

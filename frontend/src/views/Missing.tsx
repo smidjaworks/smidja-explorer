@@ -26,6 +26,7 @@ import {
   type TableRow,
 } from "../ui";
 import { takeFocus } from "../ui/focus";
+import { TabFailed } from "./ToolTab";
 
 type Column = "tick" | "name" | "where" | "seen" | "size";
 
@@ -180,10 +181,13 @@ function AwayBanners({ files }: AwayBannersProps): JSX.Element {
   );
 }
 
-/** The list of missing files with what it is for above it and its actions below; a line when none is missing. It takes the focus when a question about a file that came back closes, so Tab goes on to its rows. */
+/** The list of missing files with what it is for above it and its actions below; a line when none is missing, and Try again when it could not be read. It takes the focus when a question about a file that came back closes, so Tab goes on to its rows. */
 export function MissingFiles(): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const files = missing.list.value;
+  const failed = missing.failed.value;
+  if (files === null && failed)
+    return <TabFailed title={t("missing.failed")} error={failed} onRetry={() => void missing.reload()} />;
   if (files === null) return <Status>{t("missing.loading")}</Status>;
   if (files.length === 0) return <Banner>{t("missing.none")}</Banner>;
   const gone = files.filter((f) => !missing.isAway(f)).length;

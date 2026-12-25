@@ -7,7 +7,6 @@ import (
 	"maps"
 	"slices"
 	"strconv"
-	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
@@ -483,10 +482,11 @@ func (s *TagService) takenNow(t c.Tag) error {
 	return errTagUnknown()
 }
 
-// named finds another tag of t's kind with t's name, in any case.
+// named finds another tag of t's kind with t's name, told apart as the store
+// does (tagkey.Fold).
 func named(vocab map[c.TagID]c.Tag, t c.Tag) (c.Tag, bool) {
 	for _, other := range vocab {
-		if other.ID != t.ID && other.Type == t.Type && strings.EqualFold(other.Name, t.Name) {
+		if other.ID != t.ID && other.Type == t.Type && tagkey.Fold(other.Name) == tagkey.Fold(t.Name) {
 			return other, true
 		}
 	}

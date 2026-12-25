@@ -6,6 +6,7 @@
 import { comparePaths, driveOf as driveOfPath } from "./folderpath";
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import * as identity from "./identity";
 import { say } from "./notice";
 import { toggled } from "./sets";
@@ -18,6 +19,9 @@ import { live } from "./live";
 export const count = signal(0);
 /** The list, last seen first; null while it is read. */
 export const list = signal<readonly api.MissingFile[] | null>(null);
+const reading = failure();
+/** Why the list could not be read; null once it was. A list on screen stays there, and the window's problem says why. */
+export const failed = reading.error;
 /** The files chosen in the list. */
 export const chosen = signal<ReadonlySet<number>>(new Set());
 /** The question before the chosen files are removed is open (board 42: it can't be undone). */
@@ -94,16 +98,18 @@ async function refreshCount(): Promise<void> {
 }
 
 /** Reads the list, and the files that came back matching several of it; chosen files that are no longer in it are let go. */
-async function reload(): Promise<void> {
+export async function reload(): Promise<void> {
   void identity.load();
   try {
     const next = await api.missing();
     const ids = new Set(next.map((f) => f.id));
     list.value = next;
+    reading.dismiss();
     count.value = next.length;
     chosen.value = new Set([...chosen.value].filter((id) => ids.has(id)));
   } catch (err) {
-    problem.complain(err);
+    if (list.value === null) reading.fail(err);
+    else problem.complain(err);
   }
 }
 
@@ -112,6 +118,7 @@ export function show(): void {
   const dir = s.location.value?.dir.id;
   over.value = dir === undefined ? null : { dir, generation: rows.generation.value };
   list.value = null;
+  reading.dismiss();
   chosen.value = new Set();
   void reload();
 }

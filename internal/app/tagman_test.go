@@ -377,3 +377,24 @@ func TestMergeManyTakesAnOtherNameOfAPickedTag(t *testing.T) {
 		t.Errorf("after the merge %q, other names %v", got.Name, got.Aliases)
 	}
 }
+
+// Names are told apart as the store does: a full-width name another tag has
+// is refused naming that tag, before a merge changes anything.
+func TestANameInAnotherCharacterFormIsTaken(t *testing.T) {
+	t.Parallel()
+	r := newIdentityRig(t, 1)
+	abc, rin, second := r.tag(t, c.TagCharacter, "abc"), r.tag(t, c.TagCharacter, "rin"), r.tag(t, c.TagCharacter, "len")
+	before := r.count(t)
+	for what, err := range map[string]error{
+		"Rename":    r.tags.Rename(int64(rin), "ＡＢＣ"),
+		"MergeMany": r.tags.MergeMany([]int64{int64(second)}, int64(rin), "ＡＢＣ"),
+	} {
+		if refusal(err) != api.ReasonTagNameTaken || apptest.Value(err, "tag") != itoa(abc) {
+			t.Errorf("%s onto a taken name: %v", what, err)
+		}
+	}
+	if got := r.count(t); got != before {
+		t.Errorf("%d tags after the refusals, %d before", got, before)
+	}
+	must(t, r.tags.MergeMany([]int64{int64(second)}, int64(rin), "ＲＩＮ")) // its own, written otherwise
+}
