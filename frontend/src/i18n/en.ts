@@ -4674,6 +4674,8 @@ export const en = defineMessages({
   "undo.step.tag.kind": 'Changed the kind of "{tag}"',
   "undo.step.tag.series": 'Changed the series of "{tag}"',
   "undo.step.tag.split": 'Made "{alias}" a tag of its own, apart from "{tag}"',
+  "undo.step.tag.split.neverSent":
+    'Made "{name}" a tag of its own, apart from "{tag}". "{name}" is never sent now either.',
   "undo.step.tag.keepAlias": 'Kept "{alias}" as another name of "{tag}"',
   "undo.step.tag.kindMerge": 'Changed the kind of "{tag}" and merged it into "{into}"',
   "undo.step.tag.kindMerge.neverSent":

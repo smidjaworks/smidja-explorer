@@ -17,9 +17,15 @@ type Origins struct {
 	// Sources reads the sources in the background; nil until the assembly
 	// sets it (UseSources).
 	Sources *Sources
-	// ClaimSettled has the describe jobs of files whose new-file claim
-	// settled given at once (the roles', ADR 0047 §17); nil gives none.
-	ClaimSettled func(ctx context.Context, files ...c.FileID)
+	// Claiming is called before a new file's claim settles, and the func it
+	// returns once ClaimSettled was told: who waits for claims does not look
+	// between the two. nil is nobody.
+	Claiming func() (done func())
+	// ClaimSettled has the describe jobs of a file whose new-file claim
+	// settled given at once (the roles', ADR 0047 §17): found is the row the
+	// file had until then, now the one it has, another when it took back
+	// that of a missing file (found is then gone); nil gives none.
+	ClaimSettled func(ctx context.Context, found, now c.FileID)
 	// DropStored drops the thumbnails and vectors of the files removed
 	// from the library (the clean-up's); nil drops nothing.
 	DropStored func(ctx context.Context, ids []c.FileID)

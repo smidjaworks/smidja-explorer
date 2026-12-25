@@ -47,6 +47,10 @@ type Turns struct {
 	// Rows are told after the store turned a step of rows of their action:
 	// the roles' rules, the split of a tag.
 	Rows map[string]RowsTurn
+	// Again are asked before the store does a step of rows of their action
+	// again: what must hold before its rows are back. An error refuses the
+	// redo.
+	Again map[string]RowsAgain
 	// Tables are told, in order, after an undo or a redo of rows wrote one
 	// of their tables.
 	Tables []TablesTurn
@@ -60,6 +64,9 @@ type FileTurn func(ctx context.Context, st c.Step, paths []c.PathChange, back bo
 
 // RowsTurn is told that the store undid (back) or did again a step of rows.
 type RowsTurn func(ctx context.Context, st c.Step, back bool)
+
+// RowsAgain is asked before the store does a step of rows again.
+type RowsAgain func(ctx context.Context, st c.Step) error
 
 // TablesTurn is told when an undo or a redo of rows wrote one of Tables;
 // with no Tables, after every one. tables are all the tables it wrote.
