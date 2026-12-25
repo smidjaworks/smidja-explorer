@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -364,7 +365,7 @@ func TestADriveWithoutRoomStopsTheDownload(t *testing.T) {
 	_, _ = k.Updates.Check(context.Background(), true)
 	_ = k.Updates.Download()
 	st := waitDownload(t, k.Updates, api.UpdateFailedState)
-	if st.Download.Failed != api.UpdateNoRoom || st.Download.Need != int64(len(r.installer)) {
+	if st.Download.Failed != api.UpdateNoRoom || st.Download.Need != int64(len(r.installer))*11/10 {
 		t.Fatalf("download = %+v", st.Download)
 	}
 }
@@ -379,11 +380,11 @@ func TestPauseKeepsThePartAndStopThrowsItAway(t *testing.T) {
 	_ = u.Download()
 	waitDownload(t, u, api.UpdateDownloading)
 	path := updateFilePath(k.DataDir, testInstaller)
-	waitFor(t, func() bool { return partSize(path) > 0 }, func() string { return "nothing of the installer reached its part" })
+	waitFor(t, func() bool { return fetch.PartSize(path) > 0 }, func() string { return "nothing of the installer reached its part" })
 	_ = u.Pause()
 	close(r.hold)
 	waitDownload(t, u, api.UpdatePaused)
-	if partSize(path) == 0 {
+	if fetch.PartSize(path) == 0 {
 		t.Fatal("the part was not kept")
 	}
 	if lines, _ := k.Jobs.Status(context.Background()); !onePausedLine(lines, api.JobUpdate) {
@@ -392,8 +393,93 @@ func TestPauseKeepsThePartAndStopThrowsItAway(t *testing.T) {
 	if err := u.Stop(); err != nil {
 		t.Fatal(err)
 	}
-	if partSize(path) != 0 || u.Status().Download.State != "" {
+	if fetch.PartSize(path) != 0 || u.Status().Download.State != "" {
 		t.Fatal("Stop kept the part")
+	}
+}
+
+// A download cut before its end is in the sent list as stopped, whoever cut
+// it: the request was made (ADR 0058).
+func TestADownloadCutShortIsInTheSentList(t *testing.T) {
+	testkit.Windows(t)
+	for name, end := range map[string]func(*testing.T, *Updates){
+		"paused":       func(t *testing.T, u *Updates) { _ = u.Pause(); waitDownload(t, u, api.UpdatePaused) },
+		"stopped":      func(t *testing.T, u *Updates) { _ = u.Stop(); waitDownload(t, u, "") },
+		"the app ends": func(_ *testing.T, u *Updates) { u.Close() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newReleaseServer(t)
+			r.hold = make(chan struct{})
+			defer close(r.hold)
+			k, _ := updatesCore(t, r, nil)
+			u := k.Updates
+			_, _ = u.Check(context.Background(), true)
+			_ = u.Download()
+			path := updateFilePath(k.DataDir, testInstaller)
+			waitFor(t, func() bool { return fetch.PartSize(path) > 0 }, func() string { return "nothing of the installer reached its part" })
+			end(t, u)
+			sent := u.Sent(time.Now().Add(-time.Hour))
+			if len(sent) != 4 || sent[0].What != api.SentUpdateDownload || sent[0].Got != api.SentStopped || sent[0].Host != base.RequestHost(r.srv.URL) {
+				t.Fatalf("sent = %+v", sent)
+			}
+		})
+	}
+}
+
+// heldSource is a release's source whose small files never come.
+type heldSource struct {
+	update.Source
+	asked chan struct{}
+}
+
+func (s heldSource) Get(ctx context.Context, _ string, _ int64) ([]byte, string, error) {
+	s.asked <- struct{}{}
+	<-ctx.Done()
+	return nil, "", ctx.Err()
+}
+
+// A pause while the signed list is read is no server out of reach, and the
+// installer, never asked for, is not in the sent list.
+func TestAPauseWhileTheListIsReadIsStoppedInTheSentList(t *testing.T) {
+	r := newReleaseServer(t)
+	asked := make(chan struct{}, 1)
+	k, _ := updatesCore(t, r, func(cfg *UpdatesConfig) { cfg.Source = heldSource{Source: cfg.Source, asked: asked} })
+	u := k.Updates
+	if _, err := u.Check(context.Background(), true); err != nil {
+		t.Fatal(err)
+	}
+	if err := u.Download(); err != nil {
+		t.Fatal(err)
+	}
+	<-asked
+	_ = u.Pause()
+	waitDownload(t, u, api.UpdatePaused)
+	sent := u.Sent(time.Now().Add(-time.Hour))
+	if len(sent) != 2 || sent[0].What != api.SentUpdateSignature || sent[0].Got != api.SentStopped {
+		t.Fatalf("sent = %+v", sent)
+	}
+}
+
+// The code of a failed download says whose fault it was.
+func TestAFailedDownloadsCodeNamesTheDiskOrTheServer(t *testing.T) {
+	t.Parallel()
+	failed := errors.New("failed")
+	cases := []struct {
+		end  fetch.Ended
+		err  error
+		want string
+	}{
+		{fetch.Ended{Outcome: fetch.OutcomeDisk, Asked: true}, failed, api.UpdateFileError},
+		{fetch.Ended{Outcome: fetch.OutcomeDisk, Asked: true}, &roomError{}, api.UpdateNoRoom},
+		{fetch.Ended{Outcome: fetch.OutcomeBadReply, Asked: true}, failed, api.UpdateBadReply},
+		{fetch.Ended{Outcome: fetch.OutcomeUnreachable, Asked: true}, failed, api.UpdateUnreachable},
+		{fetch.Ended{Asked: true}, &checkError{}, api.UpdateCheckFailed},
+		{fetch.Ended{}, update.ErrBadReply, api.UpdateBadReply}, // the list, before the installer
+	}
+	for _, tc := range cases {
+		if got := downloadFailCode(tc.end, tc.err); got != tc.want {
+			t.Errorf("%+v, %v: %q, want %q", tc.end, tc.err, got, tc.want)
+		}
 	}
 }
 

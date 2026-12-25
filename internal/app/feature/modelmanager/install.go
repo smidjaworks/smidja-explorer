@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -163,10 +162,14 @@ func (m *Manager) install(ctx context.Context, id string) error {
 	return m.finish(ctx, id, e, dir)
 }
 
-// prepare makes the folder, checks the room, and writes the manifest and
-// the licence texts the app holds itself.
+// prepare makes the folder, checks the room and that no file is in the way
+// of an archive's, and writes the manifest and the licence texts the app
+// holds itself.
 func (m *Manager) prepare(e models.CatalogueEntry, dir string) error {
 	if err := m.roomFor(e, dir); err != nil {
+		return err
+	}
+	if err := placesFree(e, dir); err != nil {
 		return err
 	}
 	return writeEntry(e, dir)
@@ -229,7 +232,7 @@ func (m *Manager) stopWith(ctx context.Context, id string, e models.CatalogueEnt
 		m.setState(ctx, id, c.ModelFailed, models.DetailHash+bad.Name)
 	case isDiskFull(err) || m.roomFor(e, dir) != nil:
 		m.setState(ctx, id, c.ModelPaused, models.DetailDiskFull)
-	case isFileError(err):
+	case fetch.FileError(err): // the models folder's files, not the network
 		m.setState(ctx, id, c.ModelPaused, models.DetailFolder)
 	default:
 		m.setState(ctx, id, c.ModelPaused, models.DetailNetwork)
@@ -250,13 +253,6 @@ func inEntry(dir, path string) string {
 func isDiskFull(err error) bool {
 	var apiErr *api.APIError
 	return errors.As(err, &apiErr) && apiErr.Reason == api.ReasonModelsDiskFull
-}
-
-// isFileError is an error of the models folder's files, not of the
-// network: a part that cannot be made or written.
-func isFileError(err error) bool {
-	var pathErr *fs.PathError
-	return errors.As(err, &pathErr)
 }
 
 // fetchAll fetches the entry's files in order, storing the progress every
@@ -303,12 +299,7 @@ func (m *Manager) storeLabels(ctx context.Context, id string, e models.Catalogue
 
 // roomFor checks the drive has the bytes still to come and a tenth more.
 func (m *Manager) roomFor(e models.CatalogueEntry, dir string) error {
-	need := remaining(e, dir) * 11 / 10
-	if need == 0 {
-		return nil
-	}
-	// Free space not known: the download finds out.
-	if free, err := m.plat.FreeSpace(existing(dir)); err == nil && free < need {
+	if need, free, ok := fetch.Room(m.plat.FreeSpace, existing(dir), remaining(e, dir)); !ok {
 		return errDiskFull(dir, need, free)
 	}
 	return nil
@@ -321,24 +312,16 @@ func remaining(e models.CatalogueEntry, dir string) int64 {
 	for _, f := range e.Files {
 		if len(f.Extract) > 0 {
 			if !extracted(f, dir) {
-				n += f.Size - partSize(filepath.Join(dir, models.ArchiveDir, f.Name)) + extractSize(f)
+				n += f.Size - fetch.PartSize(filepath.Join(dir, models.ArchiveDir, f.Name)) + extractSize(f)
 			}
 			continue
 		}
 		path := filepath.Join(dir, filepath.FromSlash(f.Name))
 		if !models.FileExists(path) {
-			n += f.Size - partSize(path)
+			n += f.Size - fetch.PartSize(path)
 		}
 	}
 	return n
-}
-
-func partSize(path string) int64 {
-	info, err := os.Stat(fetch.PartName(path))
-	if err != nil {
-		return 0
-	}
-	return info.Size()
 }
 
 // progress stores and sends a download's bytes so far, at most every few

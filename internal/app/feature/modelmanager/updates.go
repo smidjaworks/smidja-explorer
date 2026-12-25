@@ -5,8 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
-	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -230,32 +228,31 @@ func (m *Manager) fetchCatalogue(ctx context.Context, addr string) (body []byte,
 	}
 	// A server that trickles its reply would hold the check, and every
 	// check after it, for good.
-	ctx, cancel := context.WithTimeout(ctx, cmp.Or(m.catalogueFor, catalogueTime))
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, addr, nil)
-	if err != nil {
-		return nil, api.ReasonCatalogueAddress, err.Error()
-	}
-	req.Header.Set("User-Agent", fetch.UserAgent)
-	resp, err := m.http.Do(req)
-	if err != nil {
-		m.tellSent(api.SentCatalogue, addr, "", api.UpdateUnreachable)
-		return nil, api.ReasonCatalogueNetwork, err.Error()
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		m.tellSent(api.SentCatalogue, addr, resp.Request.URL.String(), api.UpdateBadReply)
-		return nil, api.ReasonCatalogueStatus, strconv.Itoa(resp.StatusCode)
-	}
-	m.tellSent(api.SentCatalogue, addr, resp.Request.URL.String(), "")
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxCatalogue+1))
+	got, err := fetch.ReadSmall(ctx, m.http, fetch.Small{Address: addr, Limit: maxCatalogue, Within: cmp.Or(m.catalogueFor, catalogueTime)})
+	var status *fetch.StatusError
+	refused := errors.As(err, &status)
+	m.tellSent(api.SentCatalogue, addr, got.Answered, catalogueGot(got.Answered, refused))
 	switch {
+	case refused:
+		return nil, api.ReasonCatalogueStatus, strconv.Itoa(status.Code)
+	case errors.Is(err, fetch.ErrTooLong):
+		return nil, api.ReasonCatalogueTooLarge, strconv.Itoa(maxCatalogue)
 	case err != nil:
 		return nil, api.ReasonCatalogueNetwork, err.Error()
-	case len(data) > maxCatalogue:
-		return nil, api.ReasonCatalogueTooLarge, strconv.Itoa(maxCatalogue)
 	}
-	return data, "", ""
+	return got.Body, "", ""
+}
+
+// catalogueGot is what the sent list says a fetch of the catalogue got:
+// "" for an answer with it.
+func catalogueGot(answered string, refused bool) string {
+	switch {
+	case refused:
+		return api.UpdateBadReply
+	case answered == "":
+		return api.UpdateUnreachable
+	}
+	return ""
 }
 
 // apply reads a fetched catalogue and offers it merged with the built-in

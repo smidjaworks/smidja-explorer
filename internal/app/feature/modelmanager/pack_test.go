@@ -11,6 +11,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 	"reflib/internal/testkit"
 )
 
@@ -218,5 +219,64 @@ func TestLlamasDownloadIsARuntimeOfItsOwn(t *testing.T) {
 	testkit.Must(t, os.WriteFile(exe, []byte("changed program"), 0o644))
 	if again, _ := d.m.LlamaProgram(ctx); again != "" || rowOf(t, d.lib, e.ID).State != c.ModelFailed {
 		t.Errorf("a changed program is used: %q", again)
+	}
+}
+
+// "Download again" repairs a pack: a file the app unpacked and that changed
+// since is written over, whether it kept its size or not.
+func TestDownloadAgainRepairsADamagedPack(t *testing.T) {
+	t.Parallel()
+	for name, damage := range map[string][]byte{
+		"other bytes": bytes.Repeat([]byte("bad "), 500),
+		"cut short":   testDLL[:100],
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			d, p := packTest(t)
+			ctx := context.Background()
+			dll := filepath.Join(p.Dir, "x.dll")
+			testkit.Must(t, os.WriteFile(dll, damage, 0o644))
+			later := time.Now().Add(time.Minute)
+			_ = os.Chtimes(dll, later, later)
+			if err := d.m.VerifyPack(ctx, p); err == nil {
+				t.Fatal("a damaged DLL passed")
+			}
+			testkit.Must(t, d.m.Retry(ctx, d.e.ID))
+			settle(t, d.m)
+			if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelReady {
+				t.Fatalf("after Download again: %s %q", row.State, row.StateDetail)
+			}
+			if data, err := os.ReadFile(dll); err != nil || !bytes.Equal(data, testDLL) {
+				t.Fatalf("the DLL is not the pack's: %v", err)
+			}
+			testkit.Must(t, d.m.VerifyPack(ctx, p))
+			if models.FileExists(fetch.PartName(dll)) {
+				t.Error("a part was left")
+			}
+		})
+	}
+}
+
+// A file the app did not put at the place of an archive's is in the way: it
+// is said before the archive is downloaded, and not touched.
+func TestAFileInTheWayOfAPacksIsSaidBeforeTheDownload(t *testing.T) {
+	t.Parallel()
+	m, plat, lib := newTestManager(t)
+	s, url := serveFile(t, nil)
+	zipped, e := testArchive(t, url)
+	s.body = zipped
+	offer(m, e)
+	path := writeFile(t, filepath.Join(m.rootPath(context.Background()), "runtime", "9.9.9"), "x.dll", "the owner's own")
+	d := dl{m: m, plat: plat, lib: lib, srv: s, url: url, e: e}
+	d.download(t)
+	settle(t, m)
+	if row := rowOf(t, lib, e.ID); row.State != c.ModelFailed || row.StateDetail != models.DetailInTheWay+":x.dll" {
+		t.Fatalf("state %s %q", row.State, row.StateDetail)
+	}
+	if asked := s.asked(); len(asked) != 0 {
+		t.Errorf("%d requests for a pack that cannot go in", len(asked))
+	}
+	if data, _ := os.ReadFile(path); string(data) != "the owner's own" {
+		t.Error("the file in the way was changed")
 	}
 }

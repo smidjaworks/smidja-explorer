@@ -22,14 +22,33 @@ type File struct {
 
 // FetchFile makes path the file f, resuming the part a download left, and
 // tells progress the bytes so far. A cancelled ctx keeps the part for the
-// next call; a SHA-256 wrong twice abandons it (WrongHash). answered is
-// the address the last request's answer came from after redirects, for
-// the sent list; "" when nothing was asked.
-func FetchFile(ctx context.Context, client *http.Client, f File, path string, progress func(done int64)) (answered string, err error) {
+// next call; a SHA-256 wrong twice abandons it (WrongHash).
+func FetchFile(ctx context.Context, client *http.Client, f File, path string, progress func(done int64)) (Ended, error) {
+	var end Ended
 	d := &Fetcher{Client: client, Progress: progress}
-	d.Sent = func(_, from, _ string, _ Outcome) { answered = from }
-	err = d.Fetch(ctx, f, path)
-	return answered, err
+	d.Sent = func(_, from, _ string, got Outcome) { end = Ended{Outcome: got, Asked: true, Answered: from} }
+	err := d.Fetch(ctx, f, path)
+	switch {
+	case err == nil:
+	case FileError(err): // before the first request, or after the last
+		end.Outcome = OutcomeDisk
+	case !end.Asked:
+		end.Outcome = OutcomeUnreachable
+	}
+	return end, err
+}
+
+// Ended is how a download ended, beside its error.
+type Ended struct {
+	// Outcome is what the last request got, or OutcomeDisk when the file
+	// could not be written.
+	Outcome Outcome
+	// Asked says a request was made, for the sent list: a part that was
+	// whole already asks for nothing.
+	Asked bool
+	// Answered is the address the last answer came from after redirects,
+	// "" when none came.
+	Answered string
 }
 
 // WrongHash says a download's bytes were not the SHA-256 it was given,

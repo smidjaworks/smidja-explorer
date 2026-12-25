@@ -212,7 +212,7 @@ func (u *Updates) checked(ctx context.Context, rel update.Release, answered stri
 	got := rel.Version
 	failed := err != nil && !errors.Is(err, update.ErrNoRelease)
 	if failed {
-		got = failCode(err)
+		got = sentFailCode(ctx, err)
 		logger.Warn("the check failed", "err", err)
 	}
 	u.recordSent(api.SentUpdateCheck, u.cfg.Address, answered, got)
@@ -222,7 +222,7 @@ func (u *Updates) checked(ctx context.Context, rel update.Release, answered stri
 		u.st.Checking, u.tried = false, now
 		u.st.Failed, u.st.WaitMs = "", 0
 		if asked {
-			u.st.Failed, u.st.WaitMs = got, waitMs(err)
+			u.st.Failed, u.st.WaitMs = failCode(err), waitMs(err)
 		}
 		u.mu.Unlock()
 		return
@@ -281,6 +281,15 @@ func failCode(err error) string {
 		return api.UpdateBadReply
 	}
 	return api.UpdateUnreachable
+}
+
+// sentFailCode is a failed request's code for the sent list: one cut by the
+// owner or the app's end is api.SentStopped, not a server out of reach.
+func sentFailCode(ctx context.Context, err error) string {
+	if ctx.Err() != nil {
+		return api.SentStopped
+	}
+	return failCode(err)
 }
 
 // waitMs is until when GitHub asked to wait; 0 for another failure.

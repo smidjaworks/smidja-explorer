@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -14,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"reflib/internal/extensions/market"
@@ -290,4 +292,39 @@ func TestAnIconIsReadAndChecked(t *testing.T) {
 	if _, err := r.c.Icon(context.Background(), "test", index, v); err == nil {
 		t.Error("a version without a picture was read")
 	}
+}
+
+// trickling answers every request with a byte a second, for good, on the
+// clock of a bubble (testing/synctest).
+type trickling struct{}
+
+func (trickling) RoundTrip(r *http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(trickle{r.Context().Done()}), Request: r}, nil
+}
+
+type trickle struct{ done <-chan struct{} }
+
+func (s trickle) Read(b []byte) (int, error) {
+	select {
+	case <-s.done:
+		return 0, errors.New("the request was let go")
+	case <-time.After(time.Second):
+		return copy(b, "x"), nil
+	}
+}
+
+// A source whose document trickles never stalls, and is let go at the limit
+// of a document's time.
+func TestATricklingDocumentEndsAtItsTime(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c := &Client{HTTP: &http.Client{Transport: trickling{}}}
+		start := time.Now()
+		_, err := c.get(context.Background(), "test", WhatIndex, download{address: "https://source.test/index.json", limit: maxIndex})
+		if FailureCode(err) != FailedUnreachable || !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("a trickling index: %v", err)
+		}
+		if took := time.Since(start); took != documentWithin {
+			t.Errorf("the read took %v", took)
+		}
+	})
 }

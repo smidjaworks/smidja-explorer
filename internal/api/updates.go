@@ -27,6 +27,7 @@ const (
 	UpdateWait        = "wait"         // GitHub asked to wait until WaitMs
 	UpdateBadReply    = "bad_reply"    // the answer is not a release the app can offer
 	UpdateNoRoom      = "no_room"      // the drive has no room for the file: Need bytes on Drive
+	UpdateFileError   = "file_error"   // the download could not be written to the drive
 	UpdateCheckFailed = "check_failed" // the file or its list did not pass the check (D4)
 	UpdateNotSigned   = "not_signed"   // Got of a check that failed: the list's signature is not this app's key
 )

@@ -7390,7 +7390,8 @@ export const cs = defineLanguage({
   "error.models_move_same": "Modely už jsou ve složce {path}.",
   "error.models_move_taken": "Složka {path} už obsahuje modely. Vyberte prázdnou složku.",
   "error.models_move_failed":
-    "Soubor {file} nešlo zkopírovat. Aplikace dál používá starou složku; nic z ní nebylo odstraněno.",
+    "Soubor {file} nešlo zkopírovat. Aplikace dál používá starou složku; nic z ní nebylo odstraněno. Když vyberete stejnou složku znovu, bude se pokračovat tam, kde to skončilo.",
+  "error.models_move_no_room": "Ve složce {path} není pro modely dost místa. Aplikace dál používá starou složku.",
   "error.model_role": "Tento model tuto roli nepřebírá.",
   "error.role_no_rule": "Pro tento druh modelu nelze složce nastavit pravidlo.",
   "error.not_in_group": "Tato kopie teď není v žádné skupině duplikátů. Podívejte se znovu.",
@@ -9273,6 +9274,8 @@ export const cs = defineLanguage({
   "updates.failed.unreachable": "GitHub není dostupný. Zkontrolujte připojení nebo to zkuste později.",
   "updates.download.noRoom": "Na disku {drive} není pro stažení dost místa: je potřeba {size}.",
   "updates.download.checkFailed": "Stažená verze {version} neprošla kontrolou, a proto nebyla nainstalována.",
+  "updates.download.fileError": "Stahování se zastavilo: soubor nešlo zapsat na disk.",
+  "updates.download.badReply": "Stahování se zastavilo: server neposlal správný soubor. Zkuste to později.",
   "updates.download.lost": "Stahování se zastavilo: spojení bylo ztraceno.",
   "updates.download.lostAt": "Spojení se přerušilo u {done} z {total}.",
   "updates.agree":
