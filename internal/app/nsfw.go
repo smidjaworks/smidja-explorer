@@ -162,7 +162,7 @@ func (k *Core) markDirs(ctx context.Context, dirs []c.Dir, on bool, files int) e
 
 // nsfwTagged says the marks changed when the tag NSFW is among tags put on
 // files or taken off another way: typed, answered in Review, by an
-// assistant.
+// assistant, by a rule.
 func (k *Core) nsfwTagged(ctx context.Context, tags ...c.TagID) {
 	if tag, err := k.Lib.NsfwTag(ctx); err == nil && slices.Contains(tags, tag) {
 		k.NsfwChanged.Send()

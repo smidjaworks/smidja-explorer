@@ -2,6 +2,7 @@ package app
 
 import (
 	"testing"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/classify"
@@ -14,11 +15,18 @@ import (
 // every file, scored and merged once.
 func newRuleRig(t *testing.T) (*classifyRig, *TagService, *Merge) {
 	t.Helper()
+	return newRuleRigOf(t, models.ReadyRule{Kind: c.TagCharacter, Name: "miku"})
+}
+
+// newRuleRigOf is newRuleRig sure of the tag the ready rule names.
+func newRuleRigOf(t *testing.T, ready models.ReadyRule) (*classifyRig, *TagService, *Merge) {
+	t.Helper()
+	ready.Phrases, ready.Slope, ready.Bias = []string{"miku"}, 0.001, 4
 	r := newClassifyRig(t)
 	base, _ := r.k.Model()
 	r.k.Model = func() (ClassifierModel, bool) {
 		m := base
-		m.Ready = []models.ReadyRule{{Kind: c.TagCharacter, Name: "miku", Phrases: []string{"miku"}, Slope: 0.001, Bias: 4}}
+		m.Ready = []models.ReadyRule{ready}
 		return m, true
 	}
 	r.pass(t)
@@ -98,5 +106,34 @@ func TestARuleCountsNothingHidden(t *testing.T) {
 		if len(runs) != 1 || runs[0].Files != want {
 			t.Errorf("marked files shown %v: runs %+v, want %d files", shown, runs, want)
 		}
+	}
+}
+
+// A rule on the tag NSFW says the marks changed as marking by hand does:
+// once for the pass, and not when it put nothing on.
+func TestARuleOnNsfwSaysTheMarksChanged(t *testing.T) {
+	t.Parallel()
+	r, tags, mg := newRuleRigOf(t, models.ReadyRule{Kind: c.TagMeta, Name: c.NsfwName})
+	mg.every = time.Hour
+	ev := &events{}
+	tags.core.UseEvents(ev.Add)
+	t.Cleanup(tags.core.TagsChanged.Close)
+	nsfw, err := r.lib.NsfwTag(r.ctx)
+	must(t, err)
+	must(t, tags.SetAutoRule(api.AutoRule{Tag: int64(nsfw), Percent: 95, On: true}))
+	must(t, mg.checkedPass(r.ctx))
+	marks, err := r.lib.NsfwOf(r.ctx, r.files)
+	must(t, err)
+	if len(marks) != rigFiles {
+		t.Fatalf("the rule marked %d files, want %d", len(marks), rigFiles)
+	}
+	told := ev.Count(api.EvNsfwChanged)
+	if told < 1 || told > 2 { // the first chunk, then the end
+		t.Errorf("nsfw.changed sent %d times over a pass", told)
+	}
+	must(t, r.lib.MarkAllMergeDue(r.ctx))
+	must(t, mg.checkedPass(r.ctx))
+	if n := ev.Count(api.EvNsfwChanged); n != told {
+		t.Errorf("a pass that marked nothing sent nsfw.changed %d times", n-told)
 	}
 }
