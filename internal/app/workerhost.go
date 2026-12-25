@@ -38,6 +38,9 @@ type WorkerHost struct {
 	// IdleAfter, when set before Start, lets the worker exit after that
 	// long with nothing to do; the next request starts it again (ADR 0040).
 	IdleAfter time.Duration
+	// ModelsIdleAfter, when set before Start, lets the models go after that
+	// long without model work, which frees the card (ADR 0047 §13).
+	ModelsIdleAfter time.Duration
 	// CheckPack, when set before Start, verifies the runtime pack's files
 	// before each load_runtime of every worker started (ADR 0047 §16).
 	CheckPack func(context.Context, contracts.LoadRuntimeParams) error
@@ -94,7 +97,7 @@ func (h *WorkerHost) supervise() *worker.Supervisor {
 	super := worker.NewSupervisor(exe, h.logs, h.report)
 	super.OnStart = h.started
 	super.Prepare = h.Prepare
-	super.IdleAfter = h.IdleAfter
+	super.IdleAfter, super.ModelsIdleAfter = h.IdleAfter, h.ModelsIdleAfter
 	super.SetPackCheck(h.CheckPack)
 	super.SetPackSource(h.Pack)
 	go super.Run()

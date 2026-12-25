@@ -40,6 +40,12 @@ func resting(t *testing.T, idle time.Duration) *watched {
 // it is not 0.
 func watch(t *testing.T, mode string, idle time.Duration) *watched {
 	t.Helper()
+	return watchAs(t, mode, func(w *watched) { w.IdleAfter = idle })
+}
+
+// watchAs is watch with what set changes before it runs.
+func watchAs(t *testing.T, mode string, set func(*watched)) *watched {
+	t.Helper()
 	f := fake(t, mode)
 	w := &watched{dir: f.Dir}
 	w.Supervisor = NewSupervisor(f.Exe, io.Discard, func(st State) {
@@ -48,7 +54,8 @@ func watch(t *testing.T, mode string, idle time.Duration) *watched {
 		w.mu.Unlock()
 	})
 	w.Prepare = f.Prepare
-	w.delay, w.IdleAfter = 10*time.Millisecond, idle
+	w.delay = 10 * time.Millisecond
+	set(w)
 	go w.Run()
 	t.Cleanup(w.Stop)
 	return w

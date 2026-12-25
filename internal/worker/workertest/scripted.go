@@ -58,6 +58,9 @@ func (f *fake) serve() {
 		case hang:
 			f.busy = f.busy || isBusy(name)
 		default:
+			if strings.Contains(filepath.Base(name), Slow) {
+				time.Sleep(SlowFor)
+			}
 			result, werr := f.answer(req)
 			reply(req.ID, result, werr)
 		}

@@ -121,9 +121,14 @@ type Supervisor struct {
 	// it starts (see Start).
 	Prepare func(*exec.Cmd)
 	// IdleAfter, when set before Run, closes the worker after that long
-	// with no request and no model loaded; the next request starts it
-	// again. 0 keeps it running.
+	// with no request and no model kept (ModelsIdleAfter); the next request
+	// starts it again. 0 keeps it running.
 	IdleAfter time.Duration
+	// ModelsIdleAfter, when set before Run, lets the models and the runtime
+	// go after that long without model work, which frees the card; the next
+	// LoadModel loads them again. 0 keeps them.
+	ModelsIdleAfter time.Duration
+	newTimer        func(time.Duration) *time.Timer // time.NewTimer; a test counts them
 
 	ctrl chan struct{} // held by one control call at a time (models.go)
 
@@ -169,7 +174,7 @@ func NewSupervisor(exe string, logs io.Writer, onState func(State)) *Supervisor 
 	s := &Supervisor{
 		exe: exe, logs: logs, onState: onState, delay: restartDelay, ctrl: make(chan struct{}, 1),
 		state: State{State: StateStarting}, quit: make(chan struct{}), wake: make(chan struct{}, 1),
-		models: newModelState(),
+		models: newModelState(), newTimer: time.NewTimer,
 	}
 	s.shutGates()
 	return s
@@ -426,10 +431,10 @@ func (s *Supervisor) take(l lane) (*Client, <-chan struct{}, error) {
 func (s *Supervisor) letGo(l lane) {
 	s.mu.Lock()
 	s.busy--
-	if l.forModels {
-		s.models.idle()
-	}
 	s.lastUse = time.Now()
+	if l.forModels {
+		s.models.idle(s.lastUse)
+	}
 	s.mu.Unlock()
 }
 

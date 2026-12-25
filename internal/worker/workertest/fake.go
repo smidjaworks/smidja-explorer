@@ -8,7 +8,8 @@
 // folder holding "crash" exits the process as a crash would (code 3), and
 // one holding "hang" is never answered; one holding "busy" is never
 // answered either, and the fake then goes on after its input ends, as a
-// worker deep in a long model call does, until it is killed. "crash-once" crashes the first time
+// worker deep in a long model call does, until it is killed. One holding
+// "slow" is answered after SlowFor. "crash-once" crashes the first time
 // that name is seen by any fake of the test (it leaves a marker in Dir) and
 // works after; "crash-again" works the first time and crashes after, as a
 // replay that keeps failing. A thumbnail of a file that exists is a few
@@ -37,6 +38,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	c "reflib/internal/contracts"
 )
@@ -63,6 +65,7 @@ const (
 	CrashAgain = "crash-again"
 	Hang       = "hang"
 	Busy       = "busy"
+	Slow       = "slow"
 	// Animated is an animation of AnimFrames frames that play for AnimMs,
 	// read as a GIF: the probe and the header say so, and a thumbnail
 	// asked for with frames is made of it. Any other file has one frame.
@@ -74,6 +77,10 @@ const (
 	AnimFrames = 6
 	AnimMs     = 700
 )
+
+// SlowFor is how long a Slow name's answer takes: long enough for a test to
+// see the request in the log and act before the answer.
+const SlowFor = 500 * time.Millisecond
 
 // Main runs the fake and reports true when Env is set; a TestMain calls it
 // first and returns when it does.
