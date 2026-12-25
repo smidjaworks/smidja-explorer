@@ -73,7 +73,7 @@ func testAliasesAreAddedAndRemoved(t *testing.T, l Store) {
 // test that counts every tag (ownTags).
 func noSeeds(t *testing.T, l Store) {
 	t.Helper()
-	_, err := l.DeleteEmptyTags(ctx, 0)
+	_, err := l.DeleteEmptyTags(ctx, 0, nil)
 	testkit.Must(t, err)
 }
 
@@ -125,7 +125,19 @@ func testDeletingTheEmptyTags(t *testing.T, l Store) {
 	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{a}, used, c.TagConfirmed))
 	testkit.Must(t, l.SetState(ctx, 0, []c.FileID{b}, off, c.TagRejected))
 
-	gone, err := l.DeleteEmptyTags(ctx, 0)
+	kept, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "kept"})
+
+	// Of the tags named, only those on no file go; none named is none.
+	gone, err := l.DeleteEmptyTags(ctx, 0, []c.TagID{})
+	if err != nil || len(gone) != 0 {
+		t.Errorf("none named: %v, %v", gone, err)
+	}
+	gone, err = l.DeleteEmptyTags(ctx, 0, []c.TagID{kept, used, 9999})
+	testkit.Must(t, err)
+	if want := []c.TagID{kept}; !reflect.DeepEqual(gone, want) {
+		t.Errorf("deleted %v of those named, want %v", gone, want)
+	}
+	gone, err = l.DeleteEmptyTags(ctx, 0, nil)
 	testkit.Must(t, err)
 	if want := []c.TagID{tmp, off}; !reflect.DeepEqual(gone, want) {
 		t.Errorf("deleted %v, want %v", gone, want)
@@ -133,7 +145,7 @@ func testDeletingTheEmptyTags(t *testing.T, l Store) {
 	if tags := ownTags(t, l); len(tags) != 1 || tags[used].Name != "used" {
 		t.Errorf("left: %v", tags)
 	}
-	if gone, err := l.DeleteEmptyTags(ctx, 0); err != nil || len(gone) != 0 {
+	if gone, err := l.DeleteEmptyTags(ctx, 0, nil); err != nil || len(gone) != 0 {
 		t.Errorf("again: %v, %v", gone, err)
 	}
 }

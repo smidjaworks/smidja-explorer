@@ -373,11 +373,15 @@ func (s *TagService) Delete(tag int64) error {
 	})
 }
 
-// DeleteEmpty deletes every tag no file carries and says how many went.
-func (s *TagService) DeleteEmpty() (int, error) {
+// DeleteEmpty deletes those of the tags that no file carries and says how
+// many went: "Delete them all" names the tags its list shows.
+func (s *TagService) DeleteEmpty(tags []int64) (int, error) {
+	if len(tags) == 0 {
+		return 0, nil // nil would be every tag to the store
+	}
 	ctx := context.Background()
 	gone, err := asStep(ctx, s.core, stepOf("tags.deleteEmpty", 0), func(step c.StepID) ([]c.TagID, error) {
-		return s.core.Lib.DeleteEmptyTags(ctx, step)
+		return s.core.Lib.DeleteEmptyTags(ctx, step, conv.Typed[c.TagID](tags))
 	})
 	if err != nil {
 		return 0, tagError(err)

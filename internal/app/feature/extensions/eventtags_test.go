@@ -50,7 +50,7 @@ func TestAFileOfSeveralAutomaticTagsIsToldOnce(t *testing.T) {
 func TestAVocabularyWriteNamesTheTags(t *testing.T) {
 	t.Parallel()
 	k := newWatchRig(t)
-	_, err := k.lib.DeleteEmptyTags(tctx, k.step) // the tags a new library starts with
+	_, err := k.lib.DeleteEmptyTags(tctx, k.step, nil) // the tags a new library starts with
 	must(t, err)
 	cat, kitten, dog := k.tag(t, "cat"), k.tag(t, "kitten"), k.tag(t, "dog")
 	k.tag(t, "unused")
@@ -59,7 +59,7 @@ func TestAVocabularyWriteNamesTheTags(t *testing.T) {
 	k.wantTold(t, "MergeTags", `vocabulary.changed {"kind":"merged","tag":"kitten","to":"cat"}`, "tags.changed reset")
 	must(t, k.w.DeleteTag(tctx, k.step, dog))
 	k.wantTold(t, "DeleteTag", `vocabulary.changed {"kind":"removed","tag":"dog"}`, "tags.changed reset")
-	_, err = k.w.DeleteEmptyTags(tctx, k.step)
+	_, err = k.w.DeleteEmptyTags(tctx, k.step, nil)
 	must(t, err)
 	k.wantTold(t, "DeleteEmptyTags", `vocabulary.changed {"kind":"removed","tag":"unused"}`)
 }

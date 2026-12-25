@@ -198,7 +198,7 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 The second half of the tag manager ([0034](0034-tags-added-by-hand.md), board 32), drawn on board 38. Board 32's rules hold; this adds:
 
 - **Two counts per tag**: the library files that have it confirmed (Files) and those that have it only suggested (Suggested). A suggested count, and "Review N suggested" on the chosen tag, open the review tab on that tag's group.
-- **"On no file" and "Delete them all"** list and delete only tags no file has, confirmed or suggested: a tag with suggestions alone, such as one just made from a site name, is spared.
+- **"On no file" and "Delete them all"** list and delete only tags no file has, confirmed or suggested: a tag with suggestions alone, such as one just made from a site name, is spared. While a find or a filter narrows the list, "Delete them all" deletes the tags listed alone.
 - **Possible duplicates**, the row "Alike names" under "Needs attention", list pairs of tags. A pair is alike when any of these holds:
   - the names are the same once folded (`tagkey`) and spaces, `_` and `-` are left out;
   - one tag's alias is the other's name;

@@ -227,12 +227,12 @@ func (w *Watched) DeleteTag(ctx context.Context, step c.StepID, tag c.TagID) err
 }
 
 // DeleteEmptyTags tells the tags removed.
-func (w *Watched) DeleteEmptyTags(ctx context.Context, step c.StepID) ([]c.TagID, error) {
+func (w *Watched) DeleteEmptyTags(ctx context.Context, step c.StepID, only []c.TagID) ([]c.TagID, error) {
 	if !w.listens(ctx, extensions.EventVocabularyChanged) {
-		return w.Library.DeleteEmptyTags(ctx, step)
+		return w.Library.DeleteEmptyTags(ctx, step, only)
 	}
 	names := w.tagNames(ctx)
-	ids, err := w.Library.DeleteEmptyTags(ctx, step)
+	ids, err := w.Library.DeleteEmptyTags(ctx, step, only)
 	if err != nil {
 		return ids, err
 	}

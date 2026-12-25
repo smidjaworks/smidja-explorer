@@ -54,9 +54,9 @@ func (l *Library) DeleteTag(_ context.Context, step c.StepID, tag c.TagID) (err 
 	return l.inStep(step, func() error { return l.deleteTag(tag) })
 }
 
-func (l *Library) DeleteEmptyTags(_ context.Context, step c.StepID) (_ []c.TagID, err error) {
+func (l *Library) DeleteEmptyTags(_ context.Context, step c.StepID, only []c.TagID) (_ []c.TagID, err error) {
 	defer l.changes.Told(c.AreaTags, &err)
-	return stepped(l, step, l.deleteEmptyTags)
+	return stepped(l, step, func() ([]c.TagID, error) { return l.deleteEmptyTags(only) })
 }
 
 func (l *Library) SetNotDuplicate(_ context.Context, step c.StepID, p c.TagPair) error {

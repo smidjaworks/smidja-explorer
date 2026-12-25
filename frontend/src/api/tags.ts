@@ -139,8 +139,8 @@ export const relatedTags = (tag: number): Promise<Relation[]> =>
   TagService.Related(tag).then((l) => (l ?? []).map((r) => ({ ...r, tags: r.tags ?? [] })));
 /** Deletes a tag from every file, with its other names; the files stay. */
 export const deleteTag = (tag: number): Promise<void> => TagService.Delete(tag);
-/** Deletes every tag on no file, confirmed or suggested, and gives how many went. */
-export const deleteEmptyTags = (): Promise<number> => TagService.DeleteEmpty();
+/** Deletes those of the tags that are on no file, confirmed or suggested, and gives how many went. */
+export const deleteEmptyTags = (tags: readonly number[]): Promise<number> => TagService.DeleteEmpty([...tags]);
 
 /** Why two tags may be the same: names alike, the same name in two kinds, or A's name is an other name of B. */
 export type PairReason = "alike" | "kind" | "alias";

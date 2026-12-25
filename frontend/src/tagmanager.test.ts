@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Tag } from "./api";
 import { freshApi } from "./test/app";
 import { controlsOf } from "./test/fakeApi";
+import { rejection } from "./test/rejection";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -136,6 +137,63 @@ describe("changes to a tag", () => {
   });
 });
 
+describe("a refusal once another tag is chosen", () => {
+  /** The problem the window shows. */
+  const said = async (): Promise<string | undefined> => (await import("./problem")).problem.value?.reason;
+
+  it("that comes late is the window's, and never offers the other tag's merge", async () => {
+    const { api, tm, rim, lite, tmp } = await started();
+    tm.choose(lite.id);
+    let refuse: () => void = () => undefined;
+    const taken = rejection("invalid", "tag_name_taken", { tag: String(rim.id), name: "rim light" });
+    api.renameTag.mockImplementationOnce(() => new Promise((_yes, no) => (refuse = () => no(taken))));
+    const renaming = tm.rename("rim light");
+    tm.choose(tmp.id);
+    refuse();
+    expect(await renaming).toBe(false);
+    expect(tm.nameTaken.value).toBeNull();
+    expect(await said()).toBe("tag_name_taken");
+  });
+
+  it("that came before the other was chosen is said as the name typed goes, a kind's is not", async () => {
+    const { tm, rim, lite, tmp } = await started();
+    tm.choose(lite.id);
+    await tm.rename("rim light");
+    expect(tm.nameTaken.value?.id).toBe(rim.id);
+    expect(await said()).toBeUndefined();
+    tm.choose(tmp.id);
+    expect(tm.nameTaken.value).toBeNull();
+    expect(await said()).toBe("tag_name_taken");
+    (await import("./problem")).problem.value = null;
+    tm.choose(lite.id);
+    await tm.setKind("artist");
+    await tm.rename("rim light");
+    expect(await tm.setKind("general")).toBe(false);
+    expect(tm.nameTaken.value?.id).toBe(rim.id);
+    tm.choose(tmp.id);
+    expect(await said()).toBeUndefined();
+  });
+
+  it("of an other name or a link is not the other tag's either", async () => {
+    const { api, tm, lite, tmp } = await started();
+    tm.choose(lite.id);
+    let refuse: () => void = () => undefined;
+    const taken = rejection("invalid", "alias_taken");
+    api.addTagAlias.mockImplementationOnce(() => new Promise((_yes, no) => (refuse = () => no(taken))));
+    const adding = tm.addAlias("glow");
+    tm.choose(tmp.id);
+    refuse();
+    expect(await adding).toBe(false);
+    expect(tm.aliasProblem.value).toBeNull();
+    expect(await said()).toBe("alias_taken");
+    api.setTagLinks.mockRejectedValueOnce(rejection("invalid", "tag_link_refused"));
+    await tm.setLinks([]);
+    expect(tm.linkProblem.value).not.toBeNull();
+    tm.choose(lite.id);
+    expect(tm.linkProblem.value).toBeNull();
+  });
+});
+
 describe("merging and deleting", () => {
   it("merges at once, without asking (ADR 0046 §9), and chooses the tag merged into", async () => {
     const { api, tm, rim, lite } = await started();
@@ -153,8 +211,10 @@ describe("merging and deleting", () => {
     tm.choose(rim.id);
     expect(await tm.remove(known(tm.tagById(rim.id)))).toBe(true);
     expect(tm.chosen.value).toBe(0);
-    expect(await tm.remove("empty")).toBe(true);
+    expect(await tm.removeEmpty([])).toBe(false);
+    expect(await tm.removeEmpty([known(tm.tagById(tmp.id))])).toBe(true);
     expect(api.deleteEmptyTags).toHaveBeenCalledTimes(1);
+    expect(api.deleteEmptyTags).toHaveBeenCalledWith([tmp.id]);
     expect(tm.tagById(tmp.id)).toBeUndefined();
     expect(tm.tags.value.map((t) => t.name)).toEqual(["rim lite"]);
   });
@@ -199,7 +259,7 @@ describe("the second half (board 38)", () => {
     controlsOf(api).suggest(rin.id, 11);
     await tm.load();
     expect(tm.tagById(rin.id)?.suggested).toBe(11);
-    expect(await tm.remove("empty")).toBe(true);
+    expect(await tm.removeEmpty(tm.tags.value)).toBe(true);
     expect(tm.tagById(tmp.id)).toBeUndefined();
     expect(tm.tagById(rin.id)?.name).toBe("kagamine rin");
   });

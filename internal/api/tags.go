@@ -525,9 +525,9 @@ type TagAPI interface {
 	MergeMany(from []int64, into int64, name string) error
 	// Delete removes a tag from every file, with its aliases. Files stay.
 	Delete(tag int64) error
-	// DeleteEmpty deletes every tag no file carries, confirmed or
+	// DeleteEmpty deletes those of the tags no file carries, confirmed or
 	// suggested, and says how many went: a tag with suggestions alone stays.
-	DeleteEmpty() (int, error)
+	DeleteEmpty(tags []int64) (int, error)
 	// Duplicates lists the possible duplicates, by reason, leaving out the
 	// pairs answered "Not the same".
 	Duplicates() ([]TagPair, error)

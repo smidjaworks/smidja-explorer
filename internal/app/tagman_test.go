@@ -1,7 +1,9 @@
 package app
 
 import (
+	"maps"
 	"reflect"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -173,6 +175,7 @@ func TestDeletingTagsLeavesTheFiles(t *testing.T) {
 	a := o.rows[0].ID
 	wip, _ := tags.AddNew([]int64{a}, "wip")
 	tmp, _ := tags.AddNew(nil, "tmp")
+	unlisted, _ := tags.AddNew(nil, "unlisted")
 	keep, _ := tags.AddNew([]int64{a}, "keep")
 	if got := managed(t, tags)[tmp.ID]; got.Count != 0 {
 		t.Errorf("a tag on no file: %+v", got)
@@ -184,11 +187,18 @@ func TestDeletingTagsLeavesTheFiles(t *testing.T) {
 	if got := refusal(tags.Delete(wip.ID)); got != api.ReasonTagUnknown {
 		t.Errorf("deleted twice: %s", got)
 	}
-	n, err := tags.DeleteEmpty()
+	if n, err := tags.DeleteEmpty(nil); err != nil || n != 0 {
+		t.Errorf("deleted %d of no tags named, %v", n, err)
+	}
+	n, err := tags.DeleteEmpty([]int64{tmp.ID, keep.ID})
 	if err != nil || n != 1 {
 		t.Errorf("deleted %d empty tags, %v; want 1", n, err)
 	}
 	list := managed(t, tags)
+	if _, ok := list[unlisted.ID]; !ok {
+		t.Error("a tag on no file that was not named went")
+	}
+	delete(list, unlisted.ID)
 	if len(list) != 2 || list[keep.ID].Count != 1 { // and the built-in tag NSFW, which stays
 		t.Errorf("left: %v", list)
 	}
@@ -254,9 +264,15 @@ func TestDuplicatesAndNotTheSame(t *testing.T) {
 // 0047 §8), for a test that counts every tag.
 func noSeededTags(t *testing.T, tags *TagService) {
 	t.Helper()
-	if _, err := tags.DeleteEmpty(); err != nil {
+	if _, err := tags.DeleteEmpty(everyTag(t, tags)); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// everyTag is the ID of every tag, on a file or not.
+func everyTag(t *testing.T, tags *TagService) []int64 {
+	t.Helper()
+	return slices.Collect(maps.Keys(managed(t, tags)))
 }
 
 func TestDeleteEmptySparesASuggestedTag(t *testing.T) {
@@ -273,7 +289,7 @@ func TestDeleteEmptySparesASuggestedTag(t *testing.T) {
 	if err := core.Lib.SetState(tctx, 0, []c.FileID{a}, c.TagID(rin.ID), c.TagSuggested); err != nil {
 		t.Fatal(err)
 	}
-	if n, err := tags.DeleteEmpty(); err != nil || n != 1 {
+	if n, err := tags.DeleteEmpty(everyTag(t, tags)); err != nil || n != 1 {
 		t.Errorf("deleted %d, %v; want tmp alone", n, err)
 	}
 	if _, ok := managed(t, tags)[rin.ID]; !ok {
