@@ -19,7 +19,8 @@ import (
 // of the aliases whose suspicion changed and of the new names whose
 // guessed kind changed.
 
-// runNames counts the stated kinds, stores them, and marks what changed.
+// runNames counts the stated kinds, and stores them with the marks of what
+// they changed.
 func (s *Census) runNames(ctx context.Context, rules merge.Rules) error {
 	kinds, err := s.statedKinds(ctx, rules)
 	if err != nil {
@@ -30,15 +31,10 @@ func (s *Census) runNames(ctx context.Context, rules merge.Rules) error {
 	if err != nil {
 		return err
 	}
-	if err := s.lib.PutNameKinds(ctx, kinds); err != nil {
+	if err := s.lib.PutNameKinds(ctx, kinds, c.NamesDue{Tags: tags, Keys: keys}); err != nil {
 		return err
 	}
 	censusLog.Info("stated kinds", "kinds", len(kinds), "keys", len(byKey), "aliases", len(tags), "newNames", len(keys))
-	if len(tags) > 0 || len(keys) > 0 {
-		if err := s.lib.MarkMergeDueFor(ctx, tags, keys); err != nil {
-			return err
-		}
-	}
 	if s.NamesCounted != nil {
 		s.NamesCounted()
 	}

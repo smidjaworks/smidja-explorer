@@ -53,6 +53,50 @@ func newThreePeople(t *testing.T) threePeople {
 	return v
 }
 
+// A face one person holds said to be another's is the other's at once, with
+// nothing made again on the caller's path, and still after the groups are
+// made again from what is stored.
+func TestAFaceSaidAnothersIsTheirsAtOnce(t *testing.T) {
+	t.Parallel()
+	cases := map[string]func(v threePeople, f c.FileID, tag int64) error{
+		"in the photo": func(v threePeople, f c.FileID, tag int64) error {
+			return NewTagService(v.r.core).SetFace(int64(f), tag, v.box(t, f), "yes")
+		},
+		"on the people page": func(v threePeople, f c.FileID, tag int64) error {
+			_, err := v.svc.Answer(refsOf([]c.FileID{f}), tag, "yes")
+			return err
+		},
+	}
+	for name, answer := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			v := newThreePeople(t)
+			f := v.of[0][0]
+			must(t, answer(v, f, int64(v.tags[0]))) // said, not only picked
+			reads := v.counting()
+			must(t, answer(v, f, int64(v.tags[1])))
+			if *reads != 0 {
+				t.Errorf("the answer read the census %d times", *reads)
+			}
+			theirs := func(when string) {
+				ref := refsOf([]c.FileID{f})[0]
+				for i, want := range []bool{false, true} {
+					page := pageOf(t, v.svc, api.FaceSet{Kind: api.FaceSetPerson, Tag: int64(v.tags[i])})
+					if slices.Contains(page, ref) != want {
+						t.Errorf("%s: the face among person %d's: %v, want %v", when, i, !want, want)
+					}
+				}
+			}
+			theirs("at once")
+			if !v.matching(t, 0) || !v.matching(t, 1) {
+				t.Error("both persons' examples changed, and one is not being matched")
+			}
+			must(t, v.r.core.FaceGroups.Refresh(tctx))
+			theirs("made again")
+		})
+	}
+}
+
 func (v threePeople) waiting(t *testing.T) [3]int {
 	t.Helper()
 	got, err := v.svc.Overview()

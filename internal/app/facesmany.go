@@ -49,19 +49,16 @@ func (s *FacesService) Answer(faces []api.FaceRef, tag int64, answer string) (in
 		action = stepFacesYes
 	}
 	info := k.tagStep(ctx, action, len(spots), tagArg{api.ValueTag, t.ID})
-	err = k.InStep(ctx, info, func(step c.StepID) error {
-		return k.answerFaces(ctx, step, t, spots, said)
-	})
-	if err != nil {
+	if err := k.answerStep(ctx, info, t, spots, said); err != nil {
 		return 0, err
 	}
-	k.facesAnswered(ctx, t.ID, spots, said == c.FaceYes)
 	return len(spots), nil
 }
 
 // answerFaces writes the answers in the step: a yes confirms the tag on
-// the pictures and takes the faces out of the faces hidden first.
-func (k *Core) answerFaces(ctx context.Context, step c.StepID, t c.Tag, spots []c.FaceSpot, said c.FaceAnswer) error {
+// the pictures and takes the faces out of the faces hidden first, and each
+// face from the other persons it was said to be, who are added to others.
+func (k *Core) answerFaces(ctx context.Context, step c.StepID, t c.Tag, spots []c.FaceSpot, said c.FaceAnswer, others *[]c.TagID) error {
 	if said == c.FaceYes {
 		confirm := []c.TagDecision{{Tag: t.ID, State: c.TagConfirmed}}
 		if err := faceError(k.Lib.SettleTags(ctx, step, filesOf(spots), confirm), t); err != nil {
@@ -72,6 +69,11 @@ func (k *Core) answerFaces(ctx context.Context, step c.StepID, t c.Tag, spots []
 		}
 	}
 	for _, sp := range spots {
+		if said == c.FaceYes {
+			if err := k.takeBackOthers(ctx, step, sp, t.ID, others); err != nil {
+				return err
+			}
+		}
 		face := c.TagFace{File: sp.File, Tag: t.ID, Box: sp.Box, Answer: said}
 		if err := faceError(k.Lib.SetTagFace(ctx, step, face), t); err != nil {
 			return err
@@ -117,14 +119,14 @@ func (s *FacesService) TakeBack(faces []api.FaceRef, tag int64) (int, error) {
 		return 0, err
 	}
 	info := k.tagStep(ctx, stepFacesClear, len(stored), tagArg{api.ValueTag, t.ID})
-	err = k.InStep(ctx, info, func(step c.StepID) error {
+	err = k.InStepPartly(ctx, info, func(step c.StepID) error {
 		for _, a := range stored {
 			if err := faceError(k.Lib.ClearTagFace(ctx, step, a.File, t.ID, a.Box), t); err != nil {
 				return err
 			}
 		}
 		return nil
-	})
+	}, func() { k.facesPartly(ctx, spots, t.ID) })
 	if err != nil {
 		return 0, err
 	}

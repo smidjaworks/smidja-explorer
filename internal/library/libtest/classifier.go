@@ -74,7 +74,10 @@ func testTheCensusGatesNewGeneralNames(t *testing.T, l Store) {
 	if got, want := itemKeys(t, l, files[0]), []string{"raiden shogun", "coat"}; !sameKeys(got, want) {
 		t.Errorf("before the census: %v, want %v", got, want)
 	}
-	testkit.Must(t, l.ReplaceCensus(ctx, map[string]int{"frilled skirt": c.CensusMin, "rare name": c.CensusMin - 1}))
+	testkit.Must(t, l.ReplaceCensus(ctx, map[string]int{"frilled skirt": c.CensusMin, "rare name": c.CensusMin - 1}, files[:1]))
+	if due, err := l.IsMergeDue(ctx, files[0]); err != nil || !due {
+		t.Errorf("the file of a name that reached the gate is not marked with the counts: %v, %v", due, err)
+	}
 	counts, err := l.CensusCounts(ctx, []string{"frilled skirt", "rare name", "unknown"})
 	testkit.Must(t, err)
 	if !reflect.DeepEqual(counts, map[string]int{"frilled skirt": c.CensusMin, "rare name": c.CensusMin - 1}) {
@@ -85,7 +88,7 @@ func testTheCensusGatesNewGeneralNames(t *testing.T, l Store) {
 		t.Errorf("after the census: %v, want %v", got, want)
 	}
 	testkit.Must(t, saveMerge(l, files[0], result))
-	testkit.Must(t, l.ReplaceCensus(ctx, map[string]int{}))
+	testkit.Must(t, l.ReplaceCensus(ctx, map[string]int{}, nil))
 	testkit.Must(t, saveMerge(l, files[0], result))
 	if got, want := itemKeys(t, l, files[0]), []string{"raiden shogun", "coat"}; !sameKeys(got, want) {
 		t.Errorf("a census replaced whole: %v, want %v", got, want)

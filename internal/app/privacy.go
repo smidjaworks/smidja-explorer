@@ -74,7 +74,8 @@ func (s *PrivacyService) folders(ctx context.Context, scope *assistantScope, pat
 }
 
 // tags are the never-send tags with the files that carry them; a tag
-// merged away or deleted is left out.
+// merged away (the tag that stayed is listed, keepUnsent) or deleted is
+// left out.
 func (s *PrivacyService) tags(ctx context.Context, ids []c.TagID) ([]api.NeverSendTag, error) {
 	vocab, err := s.core.Vocabulary(ctx)
 	if err != nil {
@@ -160,12 +161,15 @@ func (s *PrivacyService) AddNeverSendTag(tag int64) error {
 		return err
 	}
 	nsfw := t.Builtin == c.TagNsfw
-	return s.core.changeRules(ctx, func(r *neverSend) {
-		r.NsfwSent = r.NsfwSent && !nsfw
-		if !slices.Contains(r.Tags, c.TagID(tag)) {
-			r.Tags = append(r.Tags, c.TagID(tag))
-		}
-	})
+	return s.core.changeRules(ctx, func(r *neverSend) { r.addTag(c.TagID(tag), nsfw) })
+}
+
+// addTag puts a tag on the list, once; nsfw says it is the tag NSFW.
+func (r *neverSend) addTag(tag c.TagID, nsfw bool) {
+	r.NsfwSent = r.NsfwSent && !nsfw
+	if !slices.Contains(r.Tags, tag) {
+		r.Tags = append(r.Tags, tag)
+	}
 }
 
 // RemoveNeverSendTag takes a tag off the list.

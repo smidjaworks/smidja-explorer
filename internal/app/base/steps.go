@@ -2,6 +2,7 @@ package base
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -50,6 +51,28 @@ func AsStep[T any](ctx context.Context, k *Base, info c.StepInfo, do func(step c
 	v, err := do(step)
 	k.Undo.Send()
 	return v, err
+}
+
+// InStepPartly is InStep for an action of several writes, each its own
+// transaction: when do fails after it wrote something, that stays, a step
+// that can be undone, and partly is called to tell what may have changed.
+func (k *Base) InStepPartly(ctx context.Context, info c.StepInfo, do func(step c.StepID) error, partly func()) error {
+	var made c.StepID
+	err := k.InStep(ctx, info, func(step c.StepID) error {
+		made = step
+		return do(step)
+	})
+	if err != nil && made != 0 && k.stepWrote(ctx, made) {
+		partly()
+	}
+	return err
+}
+
+// stepWrote says whether something was written in the step: only such a
+// step is listed. One that cannot be read counts as written.
+func (k *Base) stepWrote(ctx context.Context, step c.StepID) bool {
+	steps, err := k.Lib.Steps(context.WithoutCancel(ctx), c.UndoKeep)
+	return err != nil || slices.ContainsFunc(steps, func(st c.Step) bool { return st.ID == step })
 }
 
 // The arguments of a step an assistant made (ADR 0028, board 106): by

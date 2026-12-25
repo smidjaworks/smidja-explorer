@@ -151,11 +151,11 @@ var quietTagWrites = []quietWrite{
 	}},
 	{"CheckAlias", func(_ *testing.T, l Store, _ quiet) error { return l.CheckAlias(ctx, 0, "quiet alias") }},
 	{"DeleteAlias", func(_ *testing.T, l Store, _ quiet) error { return l.DeleteAlias(ctx, 0, "quiet alias") }},
-	{"PutNameKinds", func(_ *testing.T, l Store, _ quiet) error {
-		return l.PutNameKinds(ctx, []c.NameKind{{Key: "neko", Kind: c.TagCharacter, Files: 3}})
+	{"PutNameKinds", func(_ *testing.T, l Store, q quiet) error {
+		return l.PutNameKinds(ctx, []c.NameKind{{Key: "neko", Kind: c.TagCharacter, Files: 3}}, c.NamesDue{Tags: []c.TagID{q.tag}, Keys: []string{"neko"}})
 	}},
-	{"ReplaceCensus", func(_ *testing.T, l Store, _ quiet) error {
-		return l.ReplaceCensus(ctx, map[string]int{"neko": 5})
+	{"ReplaceCensus", func(_ *testing.T, l Store, q quiet) error {
+		return l.ReplaceCensus(ctx, map[string]int{"neko": 5}, []c.FileID{q.file})
 	}},
 	{"PutConditionScores", func(_ *testing.T, l Store, q quiet) error {
 		return l.PutConditionScores(ctx, q.tag, siglip, map[c.FileID]float32{q.file: 0.5})

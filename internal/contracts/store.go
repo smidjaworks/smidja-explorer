@@ -596,8 +596,10 @@ type TagStore interface {
 	// those the ones nsfw takes.
 	Related(ctx context.Context, tag TagID, nsfw NsfwChoice) ([]TagCooccurrence, error)
 	// PutNameKinds stores a new name census of stated kinds, replacing the
-	// whole of it (ADR 0049 §11). A row with no files is left out.
-	PutNameKinds(ctx context.Context, kinds []NameKind) error
+	// whole of it (ADR 0049 §11), and marks the files the tags and keys of
+	// due touch for the merge, as MarkMergeDueFor does, in the same
+	// transaction. A row with no files is left out.
+	PutNameKinds(ctx context.Context, kinds []NameKind, due NamesDue) error
 	// DeleteAlias removes the alias with this text.
 	DeleteAlias(ctx context.Context, step StepID, text string) error
 	// MergeTags folds one tag into another in one transaction (ADR 0034).
@@ -639,6 +641,10 @@ type TagStore interface {
 	// CountTagsIn does the same over the files a query matches; its order
 	// does not matter.
 	CountTagsIn(ctx context.Context, q Query) (map[TagID]int, error)
+	// CountFoundByFace says, for each of the tags, how many of the files a
+	// query matches have it only suggested, with the match by face among
+	// the producers; a tag on none is left out.
+	CountFoundByFace(ctx context.Context, q Query, tags []TagID) (map[TagID]int, error)
 	// CountTagUsesIn says, for each tag on the files a query matches, on
 	// how many it is confirmed and on how many only suggested or a Not
 	// sure item (board 53); a rejected tag counts on no file. A tag on none

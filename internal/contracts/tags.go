@@ -124,6 +124,14 @@ type NameKind struct {
 	Files int
 }
 
+// NamesDue is what a new name census changed: the tags of the aliases put
+// under suspicion or taken out of it, and the new names whose guessed kind
+// is another.
+type NamesDue struct {
+	Tags []TagID
+	Keys []string
+}
+
 // TagPair is two tags, the lower ID first (NewTagPair): a pair the tag
 // manager points out as possible duplicates, or one the owner answered
 // "Not the same" (ADR 0045 §9).

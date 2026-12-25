@@ -45,6 +45,33 @@ func TestNewTagReadsItsPrefixAndIsRefusedAsEverywhere(t *testing.T) {
 	}
 }
 
+// A name typed on one file makes the tag for every file it waits on as a new
+// name, and tells the views, as Create does.
+func TestATagMadeOnAFileTakesTheNewNameOutOfReview(t *testing.T) {
+	t.Parallel()
+	r := newIdentityRig(t, 3)
+	for _, f := range r.files {
+		r.sidecar(t, f, "artist:mori_k")
+	}
+	r.mergeAll(t)
+	if !r.hasNewName(t, "mori_k") && !r.hasNewName(t, "mori k") {
+		t.Fatal("the name does not wait as a new one")
+	}
+	ev := &events{}
+	r.core.UseEvents(ev.Add)
+	t.Cleanup(r.core.TagsChanged.Close)
+	made, err := r.tags.AddNew([]int64{int64(r.files[0])}, "artist:mori_k")
+	must(t, err)
+	if made.Name != "mori_k" || made.Type != string(c.TagArtist) {
+		t.Errorf("made %+v", made)
+	}
+	r.mergeAll(t)
+	if r.hasNewName(t, "mori_k") || r.hasNewName(t, "mori k") {
+		t.Error("the other files still have the name as a new one")
+	}
+	eventually(t, "tags.changed for every view", func() bool { return ev.Count(api.EvTagsChanged) > 0 })
+}
+
 func TestNewTagIsOneUndoStep(t *testing.T) {
 	t.Parallel()
 	r := newIdentityRig(t, 1)

@@ -74,13 +74,19 @@ func (l *Library) counted(id c.FileID) bool {
 func (l *Library) MarkMergeDueFor(_ context.Context, tags []c.TagID, keys []string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.markDueFor(tags, keys)
+	return nil
+}
+
+// markDueFor marks the files the tags and keys touch due, first. The lock
+// is held.
+func (l *Library) markDueFor(tags []c.TagID, keys []string) {
 	touched := l.touchedBy(tags, keys)
 	for _, id := range l.sortedFiles() {
 		if touched[id] {
 			l.markDue(true, id)
 		}
 	}
-	return nil
 }
 
 // touchedBy are the files with a suggestion or an open item of the tags, or

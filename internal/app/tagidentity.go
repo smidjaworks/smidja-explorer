@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -177,21 +178,27 @@ func (s *TagService) SplitAlias(tag int64, alias, kind, name string) (api.Tag, e
 	info := s.core.tagStep(ctx, stepSplit, 0, tagArg{api.ValueTag, sp.from.ID})
 	info.Args["alias"], info.Args["name"] = sp.text, sp.name
 	info.Args[argSplitTag] = strconv.FormatInt(int64(sp.from.ID), 10)
-	made, err := asStep(ctx, s.core, info, func(step c.StepID) (c.TagID, error) { return s.splitIn(ctx, step, sp) })
+	var made c.TagID
+	err = s.core.InStepPartly(ctx, info, func(step c.StepID) error {
+		made, err = s.splitIn(ctx, step, sp)
+		return err
+	}, func() { logError("tags: a split that failed half way", s.splitTold(ctx, sp, made, carriers)) })
 	if err != nil {
 		return api.Tag{}, err
 	}
-	if err := s.recheckLost(ctx, before, sp, confirmed); err != nil {
-		return api.Tag{}, err
-	}
-	s.core.TagsChanged.Reset()
-	if err := s.core.Lib.MarkMergeDue(ctx, carriers, true); err != nil {
-		return api.Tag{}, tagError(err)
-	}
-	if err := s.core.vocabularyChanged(ctx, []c.TagID{sp.from.ID, made}, []string{sp.text}); err != nil {
+	lost := s.recheckLost(ctx, before, sp, confirmed) // the split stands: it is told whatever became of this
+	if err := cmp.Or(lost, s.splitTold(ctx, sp, made, carriers)); err != nil {
 		return api.Tag{}, err
 	}
 	return s.tag(made)
+}
+
+// splitTold tells what a split changed: every view reads its tags again, and
+// the files that carry the old tag are merged again with the vocabulary now.
+func (s *TagService) splitTold(ctx context.Context, sp split, made c.TagID, carriers []c.FileID) error {
+	s.core.TagsChanged.Reset()
+	due := tagError(s.core.Lib.MarkMergeDue(ctx, carriers, true))
+	return cmp.Or(s.core.vocabularyChanged(ctx, []c.TagID{sp.from.ID, made}, []string{sp.text}), due)
 }
 
 // splitOf checks what a split asks for: an alias of the tag, a kind and a

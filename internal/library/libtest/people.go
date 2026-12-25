@@ -1,6 +1,7 @@
 package libtest
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -39,6 +40,18 @@ func testSearchingAPersonByFace(t *testing.T, l Store) {
 	sameSet(t, "not the person", query(t, l, c.Query{NoPeople: set}), ids[3], ids[4], ids[5])
 	sameSet(t, "Not sure by face", query(t, l, c.Query{FaceUnsure: set}), ids[4])
 	sameSet(t, "by face, not tagged", query(t, l, c.Query{People: [][]c.TagID{set}, NoTags: set}), ids[1], ids[2])
+	other := makeTags(t, l, "Kai")[0]
+	found, err := l.CountFoundByFace(ctx, c.Query{WholeLibrary: true}, []c.TagID{mira, other})
+	testkit.Must(t, err)
+	if want := map[c.TagID]int{mira: 2}; !maps.Equal(found, want) {
+		t.Errorf("found by face: got %v, want %v (not the one confirmed, nor the one another producer suggests)", found, want)
+	}
+	if found, err := l.CountFoundByFace(ctx, c.Query{Only: ids[2:3]}, set); err != nil || found[mira] != 1 {
+		t.Errorf("found by face in one file: %v, %v", found, err)
+	}
+	if found, err := l.CountFoundByFace(ctx, c.Query{WholeLibrary: true}, nil); err != nil || len(found) != 0 {
+		t.Errorf("found by face of no tag: %v, %v", found, err)
+	}
 	best := query(t, l, c.Query{People: [][]c.TagID{set}, Order: []c.SortBy{{Key: c.SortMatch}}})
 	if want := []c.FileID{ids[0], ids[2], ids[1]}; !slices.Equal(best, want) {
 		t.Errorf("best match: got %v, want %v (tagged, then the surest face)", best, want)

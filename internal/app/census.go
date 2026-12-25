@@ -18,7 +18,8 @@ import (
 // the 20-file gate with it: a new general name that only taggers give is
 // written to review once its key is on contracts.CensusMin files. A key
 // that reaches the gate has its files marked for the merge, found in a
-// second stream.
+// second stream before the count is stored: a failure or a quit between
+// leaves the old count, and the next census finds the key crossing again.
 //
 // The name census (ADR 0049 §11) counts in the same run, per key, the
 // library files on which a source states a kind: namespaced sidecar tags,
@@ -153,6 +154,9 @@ func (s *Census) maybeRun(ctx context.Context) error {
 	err = s.Run(ctx, rules)
 	s.Line.End(err)
 	if err != nil {
+		s.mu.Lock()
+		s.due = true // the next wake tries again
+		s.mu.Unlock()
 		return err
 	}
 	return writeSetting(ctx, s.lib, settingCensus, version)
@@ -169,9 +173,9 @@ func taggerRules(reg *models.Registry) merge.Rules {
 	return r
 }
 
-// Run counts the keys, stores the count, and marks for the merge the
-// files of the keys that reached the gate with it; then counts the stated
-// kinds of the names.
+// Run counts the keys, finds the files of the keys that reached the gate
+// with the count, and stores the count and those files' marks for the merge
+// together; then counts the stated kinds of the names.
 func (s *Census) Run(ctx context.Context, rules merge.Rules) error {
 	if err := s.runTaggers(ctx, rules); err != nil {
 		return err
@@ -198,15 +202,16 @@ func (s *Census) runTaggers(ctx context.Context, rules merge.Rules) error {
 	if err != nil {
 		return err
 	}
-	if err := s.lib.ReplaceCensus(ctx, counts); err != nil {
+	files, err := s.filesOf(ctx, rules, crossed)
+	if err != nil {
+		return err
+	}
+	if err := s.lib.ReplaceCensus(ctx, counts, files); err != nil {
 		return err
 	}
 	censusLog.Info("keys counted", "keys", len(counts), "reached", len(crossed), "min", c.CensusMin)
 	s.Line.Made(len(crossed))
-	if len(crossed) == 0 {
-		return nil
-	}
-	return s.markCrossed(ctx, rules, crossed)
+	return nil
 }
 
 // crossing are the keys at the gate now that were under it before.
@@ -230,8 +235,12 @@ func (s *Census) crossing(ctx context.Context, counts map[string]int) (map[strin
 	return out, nil
 }
 
-// markCrossed marks the files of the crossing keys for the merge.
-func (s *Census) markCrossed(ctx context.Context, rules merge.Rules, crossed map[string]bool) error {
+// filesOf are the files of the crossing keys, whose merge is due with the
+// new count.
+func (s *Census) filesOf(ctx context.Context, rules merge.Rules, crossed map[string]bool) ([]c.FileID, error) {
+	if len(crossed) == 0 {
+		return nil, nil
+	}
 	var files []c.FileID
 	err := s.walk(ctx, rules, func(f c.FileID, names []censusName) {
 		for _, n := range names {
@@ -241,10 +250,7 @@ func (s *Census) markCrossed(ctx context.Context, rules merge.Rules, crossed map
 			}
 		}
 	})
-	if err != nil {
-		return err
-	}
-	return s.lib.MarkMergeDue(ctx, files, false)
+	return files, err
 }
 
 // walk streams the taggers' evidence a page of files at a time and hands

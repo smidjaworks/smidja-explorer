@@ -107,6 +107,31 @@ func TestRestoreBringsStoredListsUpToDate(t *testing.T) {
 	}
 }
 
+// A face read again since the lists were stored has another vector and no
+// list: the others' lists that name it are made again, not trusted.
+func TestRestorePlacesAFaceReadAgainAnew(t *testing.T) {
+	vecs, _ := crowd(rand.New(rand.NewPCG(25, 26)), 4, 8, 6)
+	again := face(1)
+	stored := slices.DeleteFunc(built(t, vecs).Lists(), func(n c.FaceNeighbours) bool { return n.Face == again })
+	p, now := &Points{}, map[c.FaceRef][]float32{}
+	for i, v := range vecs {
+		now[face(i+1)] = v
+	}
+	now[again] = vecs[len(vecs)-1] // a loner's, far from its old group
+	for i := range vecs {
+		p.Put(face(i+1), now[face(i+1)])
+	}
+	same(t, Restore(p, stored), now, Options{Cut: testCut})
+}
+
+func TestSameTellsAVectorReadAgain(t *testing.T) {
+	vecs, _ := crowd(rand.New(rand.NewPCG(27, 28)), 2, 4, 0)
+	s := built(t, vecs)
+	if !s.Same(face(1), vecs[0]) || s.Same(face(1), vecs[7]) || s.Same(face(99), vecs[0]) {
+		t.Error("the same vector, another's, and a face that is not there")
+	}
+}
+
 func TestChangedAndGoneAreWhatIsWrittenBack(t *testing.T) {
 	vecs, _ := crowd(rand.New(rand.NewPCG(25, 26)), 2, 6, 0)
 	s := built(t, vecs)
