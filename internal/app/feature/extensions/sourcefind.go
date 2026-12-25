@@ -2,6 +2,7 @@ package extensions
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"reflib/internal/api"
@@ -18,7 +19,8 @@ import (
 // grant lets the app send it, preview included; a file the never-send
 // rules hold back is not sent; what was given goes into Sent; the claims
 // are checked, kept in extension_results, written as the extension's
-// evidence, and the files' sources are read again.
+// evidence, and the files' sources are read again. A failure of one file
+// passes over it, counted; one of the tool ends the run.
 
 // reasonAsked is source.find's reason when the owner asked.
 const reasonAsked = "asked"
@@ -27,6 +29,8 @@ const reasonAsked = "asked"
 type finding struct {
 	found int // the files answered with a claim
 	held  int // the files the never-send rules held back
+	// failed are the files passed over, the call about them failed.
+	failed int
 	// reason is the request's reason (asked, background); background has
 	// the client retry a failed call (the background line, step 3.4).
 	reason     string
@@ -77,17 +81,44 @@ func (x *Extensions) runCalls(r *commandRun) error {
 	if r.find == nil {
 		return x.callAll(r)
 	}
+	var last error
 	for i, ids := range r.batches {
 		if err := r.ctx.Err(); err != nil {
 			return err
 		}
 		if err := x.findOne(r, ids); err != nil {
-			return err
+			if r.ctx.Err() != nil || !ofTheFile(err) {
+				return err
+			}
+			last = err
+			r.find.failed++
+			r.line.Failed(1)
 		}
 		r.done = i + 1
 		r.line.Progress(r.done, len(r.batches))
 	}
+	if r.find.failed == len(r.batches) {
+		return last // it answered about none
+	}
 	return nil
+}
+
+// ofTheFile says whether err, of findOne, is of the one file it asked
+// about, so the next may still be answered: not a refusal, nor a tool that
+// is not reachable, asks to wait or was given up.
+func ofTheFile(err error) bool {
+	var own *fileError
+	if errors.As(err, &own) {
+		return true
+	}
+	f := call.AsFailure(err)
+	switch {
+	case f == nil, f.Kind == call.KindRefused, f.Kind == call.KindCancelled:
+		return false
+	case f.Kind == call.KindError:
+		return f.Code != extensions.CodeUnavailable && f.Code != extensions.CodeRateLimited
+	}
+	return true
 }
 
 // fileError is an error of the app's own about one file, made or kept: not
@@ -163,10 +194,11 @@ func (x *Extensions) keepFound(r *commandRun, file c.FileID, rep extensions.Sour
 	return nil
 }
 
-// foundInto puts into out what a run of source.find kept: the files with
-// claims.
+// foundInto puts into out what a run of source.find kept, the files with
+// claims, and the files it passed over.
 func foundInto(r *commandRun, out *api.ExtensionRan) {
 	if r.find != nil {
 		out.Written.Claims += r.find.found
+		out.Failed = r.find.failed
 	}
 }

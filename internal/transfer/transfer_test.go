@@ -487,7 +487,7 @@ func TestFailuresAreListedAndTriedAgain(t *testing.T) {
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	held := r.put(filepath.Join(r.src, "held.png"), "h")
 	r.disk.FailCopy = map[string]error{"held.png": c.ErrInUse}
-	id := r.e.Start(Request{Op: Copy, Sources: []string{a, held}, Dest: r.dest})
+	id := r.e.Start(Request{Op: Copy, Sources: []string{a, held}, Dest: r.dest, Of: "the first"})
 	s := r.wait(id, ended)
 	if s.Done != 1 || len(s.Failed) != 1 || s.Failed[0] != (Failure{Path: held, To: filepath.Join(r.dest, "held.png"), Code: CodeInUse}) || s.FilesDone != 2 {
 		t.Fatalf("after the copy: %+v", s)
@@ -496,7 +496,7 @@ func TestFailuresAreListedAndTriedAgain(t *testing.T) {
 	again, err := r.e.Retry(id)
 	testkit.Must(t, err)
 	s = r.wait(again, ended)
-	if s.Done != 1 || len(s.Sources) != 1 || r.read(filepath.Join(r.dest, "held.png")) != "h" {
+	if s.Done != 1 || len(s.Sources) != 1 || s.Of != "the first" || r.read(filepath.Join(r.dest, "held.png")) != "h" {
 		t.Fatalf("after trying again: %+v", s)
 	}
 }

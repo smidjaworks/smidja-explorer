@@ -180,7 +180,7 @@ func (m *Market) RemoveSource(ctx context.Context, id string) error {
 // unlist takes the source id off the list with its read and its marks, and
 // gives the marks. No read's outcome is kept meanwhile: one under way
 // finds the source gone, or its marks go here.
-func (m *Market) unlist(ctx context.Context, id string) (map[string]revokedMark, error) {
+func (m *Market) unlist(ctx context.Context, id string) (revokedMarks, error) {
 	m.applying.Lock()
 	defer m.applying.Unlock()
 	_, err := changeMarket(ctx, m, keyMarketSources, func(set *marketSettings) (bool, error) {

@@ -101,13 +101,13 @@ func (k *Exchanges) writeImport(ctx context.Context, run *importRun) error {
 		return err
 	}
 	for _, settle := range []func(context.Context, *importWriter) error{
-		k.settleSequences, k.settleSequenceNots, k.settleTagPictures,
+		k.settleSequences, k.settleSequenceNots, k.settleTagPictures, k.settlePins, k.settleRest,
 	} {
 		if err := settle(ctx, w); err != nil {
 			return err
 		}
 	}
-	return k.settlePins(ctx, w)
+	return nil
 }
 
 // countMissed counts a line not matched.
@@ -218,7 +218,8 @@ func (k *Exchanges) writeChunk(ctx context.Context, w *importWriter) error {
 // settleCollections adds the matched files of each collection of the
 // export, in its order: Favourites to Favourites; a collection to the one
 // of its name here when that holds none but its files, or to "name
-// (imported)" when the name is taken by other content.
+// (imported)" when the name is taken by other content. One with neither
+// free is left out and counted; the ones after it still have theirs.
 func (k *Exchanges) settleCollections(ctx context.Context, w *importWriter) error {
 	have, err := k.Lib.Collections(ctx, c.NsfwAll)
 	if err != nil {
@@ -226,9 +227,15 @@ func (k *Exchanges) settleCollections(ctx context.Context, w *importWriter) erro
 	}
 	for _, line := range w.run.vocab.collections {
 		files := w.ordered(line.ID)
-		id, err := k.collectionHere(ctx, w, have, line, files)
-		if err != nil || id == 0 {
+		id, err := k.collectionHere(ctx, w, &have, line, files)
+		if err != nil {
 			return err
+		}
+		if id == 0 {
+			if line.Builtin == "" {
+				w.result.CollectionsLeft++
+			}
+			continue
 		}
 		for part := range slices.Chunk(files, importChunk) {
 			if _, err := k.Lib.AddToCollection(ctx, w.step, id, part); err != nil {
@@ -250,11 +257,11 @@ func (w *importWriter) ordered(id int) []c.FileID {
 	return out
 }
 
-// collectionHere is the collection an export's collection goes to, made
-// when there is none.
-func (k *Exchanges) collectionHere(ctx context.Context, w *importWriter, have []c.Collection, line exchange.Collection, files []c.FileID) (c.CollectionID, error) {
+// collectionHere is the collection an export's collection goes to, made,
+// and added to have, when there is none; 0 when it has no place here.
+func (k *Exchanges) collectionHere(ctx context.Context, w *importWriter, have *[]c.Collection, line exchange.Collection, files []c.FileID) (c.CollectionID, error) {
 	if line.Builtin != "" {
-		for _, col := range have {
+		for _, col := range *have {
 			if col.Builtin == line.Builtin {
 				return col.ID, nil
 			}
@@ -263,10 +270,14 @@ func (k *Exchanges) collectionHere(ctx context.Context, w *importWriter, have []
 	}
 	name := line.Name
 	for _, try := range []string{name, importedName(name)} {
-		col, ok := collectionNamed(have, try)
+		col, ok := collectionNamed(*have, try)
 		if !ok {
 			made, err := k.Lib.CreateCollection(ctx, w.step, try)
-			return made.ID, err
+			if err != nil {
+				return 0, err
+			}
+			*have = append(*have, made)
+			return made.ID, nil
 		}
 		if fits, err := k.holdsOnly(ctx, col.ID, files); err != nil || fits || w.run.job.header.Rest {
 			return col.ID, err

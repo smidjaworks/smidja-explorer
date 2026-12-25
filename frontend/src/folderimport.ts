@@ -196,8 +196,11 @@ const empty = (into: string): Choices => ({
 export const takesImport = (dir: Pick<api.DirNode, "library" | "excluded"> | undefined): dir is api.DirNode =>
   dir !== undefined && dir.library && !dir.excluded;
 
+const levelReads = latest();
+
 /** Opens the first dialog; on a folder of the library, Into is that folder and From is asked for first. */
 export async function begin(into: string, pickTitle: string): Promise<void> {
+  levelReads.drop();
   refused.value = null;
   donePill.value = false;
   choices.value = empty(into);
@@ -221,11 +224,14 @@ export async function chooseFrom(title: string): Promise<void> {
   }
 }
 
-/** Sets From and reads its subfolders' names by level, with the kinds chosen last for it. */
-async function takeFrom(from: string): Promise<void> {
+/** Sets From and reads its subfolders' names by level, with the kinds chosen last for it; only the answer for the From shown is taken. */
+function takeFrom(from: string): Promise<void> {
   change({ from, levels: [], kinds: [] });
-  const got = await api.importLevels(from);
-  change({ levels: got.levels, kinds: got.levels.map((l) => l.kind), byNames: got.byNames });
+  return levelReads.read(
+    () => api.importLevels(from),
+    (got) => change({ levels: got.levels, kinds: got.levels.map((l) => l.kind), byNames: got.byNames }),
+    (err) => (refused.value = api.toApiError(err)),
+  );
 }
 
 /** A folder from outside the library dropped on a library folder (board 90): the first dialog with From and Into filled. */
@@ -234,11 +240,7 @@ export async function dropped(drop: api.FolderImportDrop): Promise<void> {
   donePill.value = false;
   choices.value = empty(drop.into);
   typedTag.value = "";
-  try {
-    await takeFrom(drop.from);
-  } catch (err) {
-    refused.value = api.toApiError(err);
-  }
+  await takeFrom(drop.from);
 }
 
 /** Asks for Into. */
@@ -281,6 +283,7 @@ export function splitTyped(text: string): { kind: string; name: string } {
 }
 
 export function close(): void {
+  levelReads.drop();
   choices.value = null;
   typedTag.value = "";
   refused.value = null;

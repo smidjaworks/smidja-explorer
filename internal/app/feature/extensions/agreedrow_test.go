@@ -3,8 +3,6 @@ package extensions
 import (
 	"encoding/json"
 	"testing"
-
-	"reflib/internal/extensions/call"
 )
 
 // A handshake writes its version and manifest only: a switch-off and a
@@ -21,7 +19,7 @@ func TestAHandshakeWritesOnlyWhatItChanged(t *testing.T) {
 	m.Version = "2.0.0"
 	raw, err := json.Marshal(m)
 	must(t, err)
-	must(t, r.x.keepServed(tctx, stale, call.Hello{Manifest: m, Raw: raw}, false))
+	must(t, r.x.keepServed(tctx, stale, m, raw, false))
 	e, err := r.lib.Extension(tctx, id)
 	must(t, err)
 	if e.On || string(e.Scope) != `{"folders":[1]}` || e.Version != "2.0.0" || string(e.Manifest) != string(raw) {

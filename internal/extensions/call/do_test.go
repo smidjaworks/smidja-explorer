@@ -197,3 +197,20 @@ func TestABodyThatNeverEndsFails(t *testing.T) {
 	_, err = find(slow, findCall())
 	wantKind(t, err, KindTimedOut)
 }
+
+// A view with a block the schema lacks is a reply of the app's client, whose
+// caller checks its blocks; the conformance check's client refuses it.
+func TestAViewsBlocksAreForTheCallerUnlessStrict(t *testing.T) {
+	t.Parallel()
+	view := exttest.OK(map[string]any{"id": "v", "blocks": []any{map[string]any{"type": "globe"}}})
+	in := Call[map[string]any]{Hook: "view", Data: map[string]any{"place": "p", "why": "shown"}}
+	for _, strict := range []bool{false, true} {
+		c := server(t, func(w http.ResponseWriter, _ *http.Request) { answer(w, view) }, Options{Strict: strict})
+		_, err := Do[map[string]any, json.RawMessage](context.Background(), c, in)
+		if strict {
+			wantKind(t, err, KindInvalid)
+		} else if err != nil {
+			t.Errorf("the app's client: %v", err)
+		}
+	}
+}

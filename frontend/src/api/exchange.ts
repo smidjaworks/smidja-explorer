@@ -14,6 +14,7 @@ import type {
 import * as ExportService from "../../bindings/reflib/internal/app/feature/exchanges/exportservice";
 import * as UndoService from "../../bindings/reflib/internal/app/feature/undo/undoservice";
 import { on } from "./internal";
+import { undo, type UndoResult } from "./undo";
 
 export type { Exchange, ExportPlan, ExportRoot, LastExport, RootChoice };
 /** What an export holds, and where each of its folders is here (empty when not found). */
@@ -57,12 +58,10 @@ export const lookAgain = (): Promise<void> => ExportService.LookAgain();
 export const saveUnmatched = (title: string, name: string): Promise<string> => ExportService.SaveUnmatched(title, name);
 /** Shows the last export in Explorer. */
 export const revealExport = (): Promise<void> => ExportService.RevealExport();
-/** Undoes the step, when it is still the one Ctrl+Z undoes; whether it was. */
-export async function undoStep(step: number): Promise<boolean> {
+/** Undoes the step, when it is still the one Ctrl+Z undoes, and says what that did; null when it was not. */
+export async function undoStep(step: number): Promise<UndoResult | null> {
   const hist = await UndoService.History(1);
-  if (hist.undo.id !== step) return false;
-  await UndoService.Undo();
-  return true;
+  return hist.undo.id === step ? undo() : null;
 }
 /** Calls back on every exchange.progress event. Returns the function that stops it. */
 export const onExchange = (fn: (now: Exchange) => void): (() => void) => on(ExchangeEvent, fn);

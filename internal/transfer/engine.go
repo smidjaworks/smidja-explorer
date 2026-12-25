@@ -204,7 +204,7 @@ func (e *Engine) Retry(id int64) (int64, error) {
 		return 0, ErrUnknown
 	}
 	r := retryOf(j.Op, j.Dest, j.Failed)
-	r.Kind, r.Args, r.Actor.By, r.Ahead = j.Kind, j.Args, j.Actor.By, j.Ahead
+	r.Kind, r.Args, r.Of, r.Actor.By, r.Ahead = j.Kind, j.Args, j.Of, j.Actor.By, j.Ahead
 	r.Undoing, r.Step, r.Back, r.Again = j.Undoing, j.Step, j.Back, true
 	e.mu.Unlock()
 	if len(r.Sources) == 0 {

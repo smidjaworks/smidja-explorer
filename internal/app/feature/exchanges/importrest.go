@@ -2,6 +2,7 @@ package exchanges
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -15,6 +16,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
+	"reflib/internal/app/setting"
 	"reflib/internal/datafiles"
 	"reflib/internal/exchange"
 )
@@ -115,14 +117,40 @@ func (k *Exchanges) closeRest(w *importWriter) {
 		return
 	}
 	k.restFile.Set(w.restOut.Name())
+	k.noteRest(true)
+}
+
+// keyRestDone is the setting that says the last import matched every file:
+// the files of a rest in the data folder are of imports before it.
+const keyRestDone = "importRestDone"
+
+// settleRest is the end of an import that was not stopped: one that
+// matched every file leaves nothing to look for again.
+func (k *Exchanges) settleRest(_ context.Context, w *importWriter) error {
+	if len(w.run.missed) == 0 {
+		k.restFile.Set("")
+		k.noteRest(false)
+	}
+	return nil
+}
+
+// noteRest keeps, for the runs of the app after this one, whether the last
+// import left files not matched.
+func (k *Exchanges) noteRest(left bool) {
+	if err := setting.Write(context.Background(), k.Lib, keyRestDone, !left); err != nil {
+		logger.Error("not kept whether the import left files not matched", "err", err)
+	}
 }
 
 // lastRest is the file of the lines the last import did not match: the one
-// of this run, or the newest in the data folder.
+// of this run, or the newest in the data folder; "" when it matched all.
 func (k *Exchanges) lastRest() string {
 	path := k.restFile.Get()
 	if path != "" || k.DataDir == "" {
 		return path
+	}
+	if done, err := setting.Read[bool](context.Background(), k.Lib, keyRestDone); err == nil && done {
+		return ""
 	}
 	found, _ := filepath.Glob(filepath.Join(k.DataDir, datafiles.UnmatchedPattern))
 	if len(found) == 0 {

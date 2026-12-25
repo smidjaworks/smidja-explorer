@@ -72,6 +72,61 @@ func TestGoBackToARevokedVersionIsRefused(t *testing.T) {
 	}
 }
 
+// restarted is the market as a new run of the app finds it: no source read
+// yet, the settings as they are.
+func (r *marketRig) restarted() { r.m.Use(r.client, []market.Source{}) }
+
+// updated installs version 0.2.0 from the source own and switches it on;
+// serial numbers its documents.
+func (r *marketRig) updated(t *testing.T, src *markettest.Source, serial int64) {
+	t.Helper()
+	src.Add(markettest.Item, "0.2.0", market.LevelSigned, markettest.Fingerprint(markettest.KeyA), markettest.Package(t, "0.2.0", markettest.KeyA))
+	src.SetSerial(serial)
+	r.installFrom(t, "own", "")
+	must(t, r.lib.SetExtensionOn(tctx, "versions", true))
+}
+
+// A version kept for Go back that is revoked once it is no longer in use
+// stays refused after a restart, and the version in use stays on.
+func TestTheVersionKeptForGoBackIsMarkedRevoked(t *testing.T) {
+	t.Parallel()
+	r, src := revokedRig(t)
+	r.updated(t, src, 101)
+	src.RevokeVersion(markettest.Item, "0.1.0", "Bad")
+	src.SetSerial(102)
+	read, err := r.m.Refresh(tctx, "own")
+	must(t, err)
+	if v := r.view(t); len(read.Revoked) != 0 || !v.On || v.Revoked != "" {
+		t.Errorf("told %+v; the version in use: on %v, revoked %q", read.Revoked, v.On, v.Revoked)
+	}
+	r.restarted()
+	if err := r.x.GoBack(tctx, "versions"); reason(err) != api.ReasonMarketRevoked {
+		t.Errorf("Go back after a restart: %v", err)
+	}
+}
+
+// A source's mark of a later version leaves its mark of the earlier one.
+func TestBothVersionsRevokedKeepTheirMarks(t *testing.T) {
+	t.Parallel()
+	r, src := revokedRig(t)
+	src.RevokeVersion(markettest.Item, "0.1.0", "Bad")
+	src.SetSerial(101)
+	_, err := r.m.Refresh(tctx, "own")
+	must(t, err)
+	r.updated(t, src, 102)
+	src.RevokeVersion(markettest.Item, "0.2.0", "Worse")
+	src.SetSerial(103)
+	_, err = r.m.Refresh(tctx, "own")
+	must(t, err)
+	if v := r.view(t); v.On || v.Revoked != "Worse" || len(r.marks(t)["versions"]) != 2 {
+		t.Errorf("on %v, revoked %q, the marks %+v", v.On, v.Revoked, r.marks(t))
+	}
+	r.restarted()
+	if err := r.x.GoBack(tctx, "versions"); reason(err) != api.ReasonMarketRevoked {
+		t.Errorf("Go back after a restart: %v", err)
+	}
+}
+
 // One found on though its mark holds is switched off at the next read.
 func TestARevokedExtensionFoundOnIsSwitchedOff(t *testing.T) {
 	t.Parallel()

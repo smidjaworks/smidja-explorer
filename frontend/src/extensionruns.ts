@@ -44,7 +44,7 @@ export function cancel(extension: string, command: string): void {
 
 /** Whether a run's toast would only say it finished, its dialog saying the rest. */
 const saysNothing = (ran: api.ExtensionRan): boolean =>
-  ran.dialog !== "" && ran.toast === "" && ran.written.step === 0 && ran.refused.length === 0;
+  ran.dialog !== "" && ran.toast === "" && ran.failed === 0 && ran.written.step === 0 && ran.refused.length === 0;
 
 /** A run ended: the commands read again, the toast, what it asked to open, its dialog. */
 function ended(ran: api.ExtensionRan): void {

@@ -117,6 +117,56 @@ describe("the import that ran last", () => {
   });
 });
 
+describe("the subfolders' names of From", () => {
+  const drop = (from: string): api.FolderImportDrop => ({ from, into: "D:\\Refs" });
+  const levels = (from: string, name: string): api.FolderImportLevels => ({
+    from,
+    levels: [{ names: [name], kind: "artist" }],
+    byNames: true,
+  });
+  /** The next read waits for its answer, or its failure. */
+  function held(): { answer: (got: api.FolderImportLevels) => void; fail: (err: Error) => void } {
+    let answer: (got: api.FolderImportLevels) => void = () => undefined;
+    let fail: (err: Error) => void = () => undefined;
+    const read = new Promise<api.FolderImportLevels>((resolve, reject) => {
+      answer = resolve;
+      fail = reject;
+    });
+    vi.mocked(api.importLevels).mockReturnValueOnce(read);
+    return { answer, fail };
+  }
+
+  it("are those of the From shown: a slow answer for an older one is not taken", async () => {
+    const older = held();
+    const first = fi.dropped(drop("E:\\old"));
+    vi.mocked(api.importLevels).mockResolvedValueOnce(levels("E:\\new", "ixy"));
+    await fi.dropped(drop("E:\\new"));
+    older.answer(levels("E:\\old", "mori"));
+    await first;
+    expect(fi.choices.value).toMatchObject({ from: "E:\\new", levels: [{ names: ["ixy"] }] });
+  });
+
+  it("neither fill nor refuse a dialog opened after theirs was closed", async () => {
+    const late = held();
+    const failing = fi.dropped(drop("E:\\old"));
+    fi.close();
+    await fi.begin("", "From");
+    late.fail(new Error("gone"));
+    await failing;
+    expect(fi.refused.value).toBeNull();
+    fi.close();
+
+    const slow = held();
+    const answered = fi.dropped(drop("E:\\old"));
+    fi.close();
+    await fi.begin("", "From");
+    slow.answer(levels("E:\\old", "mori"));
+    await answered;
+    expect(fi.choices.value).toMatchObject({ from: "", levels: [], byNames: false });
+    fi.close();
+  });
+});
+
 describe("the result's pictures", () => {
   it("are those of the newest read: a slow answer for an older key never overwrites them", async () => {
     fi.resultPictures.value = null;

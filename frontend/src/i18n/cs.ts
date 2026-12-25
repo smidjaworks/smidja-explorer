@@ -6255,6 +6255,13 @@ export const cs = defineLanguage({
     many: "{count} připnutí ve vynechaných složkách",
     other: "{count} připnutí ve vynechaných složkách",
   },
+  "exchange.result.collectionsLeft": "Vynechané kolekce",
+  "exchange.result.collectionsLeftValue": {
+    one: "{count}: její název tu už má kolekce s jinými soubory",
+    few: "{count}: jejich názvy tu už mají kolekce s jinými soubory",
+    many: "{count}: jejich názvy tu už mají kolekce s jinými soubory",
+    other: "{count}: jejich názvy tu už mají kolekce s jinými soubory",
+  },
   "exchange.result.done": "Hotovo",
   "exchange.result.showNotFound": "Zobrazit nenalezené soubory",
   "exchange.imported": {
@@ -6300,6 +6307,7 @@ export const cs = defineLanguage({
   "error.export_in_library": "Zvolte složku mimo knihovnu; export se nezapisuje vedle vašich obrázků.",
   "error.export_unread": "Soubor {path} nelze přečíst: {detail}",
   "error.export_unwritten": "Export nelze zapsat do umístění {path}: {detail}",
+  "error.list_unwritten": "Seznam nelze zapsat do umístění {path}: {detail}",
   "error.exchange_busy": "Probíhá export, import nebo zápis souborů metadat. Počkejte, až skončí, nebo ho zastavte.",
   "error.metadata_nothing":
     "Není co zapsat: zaškrtněte soubor a to, co do něj má přijít, a vyberte aspoň jeden obrázek.",
@@ -7972,6 +7980,12 @@ export const cs = defineLanguage({
     few: "{count} soubory, které nedostalo, zůstaly beze změny",
     many: "{count} souboru, které nedostalo, zůstalo beze změny",
     other: "{count} souborů, které nedostalo, zůstalo beze změny",
+  },
+  "ext.ran.missed": {
+    one: "{count} soubor zůstal bez odpovědi",
+    few: "{count} soubory zůstaly bez odpovědi",
+    many: "{count} souboru zůstalo bez odpovědi",
+    other: "{count} souborů zůstalo bez odpovědi",
   },
   "ext.ran.failedWrites": {
     one: "{count} změnu se nepodařilo uložit",

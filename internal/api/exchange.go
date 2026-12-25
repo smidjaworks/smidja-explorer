@@ -36,6 +36,7 @@ const (
 	ReasonExportInLibrary = "export_in_library" // values: path; the export is not written into a library folder
 	ReasonExportUnread    = "export_unread"     // values: path, detail
 	ReasonExportUnwritten = "export_unwritten"  // values: path, detail
+	ReasonListUnwritten   = "list_unwritten"    // a list saved as text; values: path, detail
 	ReasonExchangeBusy    = "exchange_busy"     // an export, an import or a writing of metadata files runs
 	ReasonNoUnmatched     = "no_unmatched"      // no import left files not found
 )
@@ -138,6 +139,9 @@ type ImportResult struct {
 	// DescriptionsKept are the files whose own description here differed
 	// from the export's, and stayed.
 	DescriptionsKept int `json:"descriptionsKept"`
+	// CollectionsLeft are the export's collections not added: their name,
+	// and the one with "(imported)", are taken here by other files.
+	CollectionsLeft int `json:"collectionsLeft"`
 	// PinsAdded are the pins added to the sidebar, PinsAway those of them
 	// whose folder or file cannot be reached here now, and PinsLeftOut the
 	// export's pins below a folder left out of the import.

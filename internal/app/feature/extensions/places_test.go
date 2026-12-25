@@ -65,6 +65,20 @@ func TestAViewerPartsRoundTrip(t *testing.T) {
 	findFromPart(t, r, place, shown.Shown)
 }
 
+// A view with a block this app does not know draws the rest (ADR 0072): the
+// app's notice stands for that block, and the call did not fail.
+func TestAViewWithABlockNotKnownDrawsTheRest(t *testing.T) {
+	t.Parallel()
+	r := newFindRig(t, "ui.viewer")
+	scriptView(r.fake, `{"id":"start","blocks":[{"type":"globe","id":"g","spin":true},{"type":"text","text":"The rest."}]}`)
+	shown, err := r.x.ShowPlace(tctx, api.ExtensionShowPlace{Extension: r.id, Place: manifest().Places[0].ID, File: int64(r.files[0]), Why: "shown"})
+	must(t, err)
+	got := string(shown.View)
+	if shown.Failure != "" || !strings.Contains(got, `"The rest."`) || !strings.Contains(got, `"code":"newer"`) || strings.Contains(got, "spin") {
+		t.Fatalf("shown %+v, its view %s", shown, got)
+	}
+}
+
 // findFromPart presses Find source online and Use this source in the part
 // kept as shown.
 func findFromPart(t *testing.T, r *findRig, place, shown string) {

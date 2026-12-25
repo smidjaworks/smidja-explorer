@@ -72,6 +72,18 @@ func (x *Extensions) keepResult(ctx context.Context, w *replyWriter, file c.File
 	return len(rep.Claims), nil
 }
 
+// keepNothingFound keeps an answer of source.find without a claim, of the
+// extension id's version: the file was asked about.
+func (x *Extensions) keepNothingFound(ctx context.Context, id, version string, file c.FileID) error {
+	payload, err := json.Marshal(extensions.SourceFindReply{Claims: []extensions.Claim{}})
+	if err != nil {
+		return err
+	}
+	return x.store.PutExtensionResult(ctx, c.ExtensionResult{
+		File: file, Extension: id, Hook: extensions.HookSourceFind, Version: version, Payload: payload, At: x.now(),
+	})
+}
+
 // claimsHook says whether a result of hook holds claims: source.find's,
 // or those of a files.command's or an action's reply (a canvas's write is an
 // action's).

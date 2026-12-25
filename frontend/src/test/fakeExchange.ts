@@ -11,6 +11,7 @@ import type {
   MetadataPlan,
   MetadataScope,
   RootChoice,
+  UndoResult,
   UnmatchedFile,
 } from "../api";
 import * as metaApi from "../api/metadatafiles";
@@ -29,6 +30,8 @@ export interface ExchangeData {
   pending: string;
   /** The step Ctrl+Z would undo. */
   undoable: number;
+  /** What undoing it does other than undoing it whole: refused, or in part. */
+  undone: Partial<UndoResult>;
   /** What writing metadata files would meet (board 118), for any scope. */
   metaPlan: MetadataPlan;
 }
@@ -37,6 +40,29 @@ export interface ExchangeData {
 function refusal(reason: string, values: Record<string, string>): Error {
   return new Error(`fake ${reason}`, { cause: { code: "invalid", reason, message: `fake ${reason}`, values } });
 }
+
+/** An import's step undone whole, but for what `over` says. */
+const undoneOf = (id: number, over: Partial<UndoResult>): UndoResult => ({
+  step: {
+    id,
+    action: "import",
+    args: {},
+    files: 3,
+    state: "undone",
+    undoable: true,
+    reason: "",
+    createdMs: 0,
+    undoneMs: 0,
+    hasResult: false,
+  },
+  state: "undone",
+  reason: "",
+  done: 3,
+  gone: 0,
+  left: [],
+  transfer: 0,
+  ...over,
+});
 
 const freshData = (): ExchangeData => ({
   plan: {
@@ -55,6 +81,7 @@ const freshData = (): ExchangeData => ({
   picked: "",
   pending: "",
   undoable: 0,
+  undone: {},
   metaPlan: {
     pictures: 5,
     folder: "D:\\Refs\\Armor",
@@ -117,7 +144,9 @@ export function fakeExchange() {
     lookAgain: vi.fn(async (): Promise<void> => undefined),
     saveUnmatched: vi.fn(async (_title: string, _name: string): Promise<string> => "C:\\list.txt"),
     revealExport: vi.fn(async (): Promise<void> => undefined),
-    undoStep: vi.fn(async (step: number): Promise<boolean> => step === data.undoable),
+    undoStep: vi.fn(async (step: number): Promise<UndoResult | null> =>
+      step === data.undoable ? undoneOf(step, data.undone) : null,
+    ),
     metadataPlan: vi.fn(async (_scope: MetadataScope): Promise<MetadataPlan> => data.metaPlan),
     writeMetadata: vi.fn(async (_scope: MetadataScope, _choices: MetadataChoices): Promise<void> => undefined),
     onExchange: vi.fn((fn: (x: Exchange) => void): (() => void) => {

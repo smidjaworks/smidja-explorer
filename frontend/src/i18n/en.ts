@@ -4983,6 +4983,11 @@ export const en = defineMessages({
     one: "{count} pin in a folder left out",
     other: "{count} pins in folders left out",
   },
+  "exchange.result.collectionsLeft": "Collections left out",
+  "exchange.result.collectionsLeftValue": {
+    one: "{count}: its name is taken here by a collection of other files",
+    other: "{count}: their names are taken here by collections of other files",
+  },
   "exchange.result.done": "Done",
   "exchange.result.showNotFound": "Show the files not found",
   "exchange.imported": { one: "Added tags and notes to {count} file", other: "Added tags and notes to {count} files" },
@@ -5018,6 +5023,7 @@ export const en = defineMessages({
   "error.export_in_library": "Choose a folder outside the library; the export is not written next to your pictures.",
   "error.export_unread": "Could not read {path}: {detail}",
   "error.export_unwritten": "Could not write the export to {path}: {detail}",
+  "error.list_unwritten": "Could not write the list to {path}: {detail}",
   "error.exchange_busy":
     "An export, an import or a writing of metadata files is running. Wait for it to end, or stop it.",
   "error.metadata_nothing": "Nothing to write: tick a file and something to go in it, for at least one picture.",
@@ -6446,6 +6452,10 @@ export const en = defineMessages({
   "ext.ran.notGiven": {
     one: "{count} file it was not given was left alone",
     other: "{count} files it was not given were left alone",
+  },
+  "ext.ran.missed": {
+    one: "{count} file got no answer",
+    other: "{count} files got no answer",
   },
   "ext.ran.failedWrites": {
     one: "{count} change could not be saved",

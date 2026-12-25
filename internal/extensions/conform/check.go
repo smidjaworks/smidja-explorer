@@ -94,7 +94,7 @@ func Check(ctx context.Context, address string, o Options) []Result {
 func client(address string, o Options, key string) (*call.Client, error) {
 	return call.New(call.Options{
 		Address: address, Key: key, AppVersion: o.AppVersion,
-		Resolver: o.Resolver, Timeouts: o.Timeouts,
+		Resolver: o.Resolver, Timeouts: o.Timeouts, Strict: true,
 	})
 }
 

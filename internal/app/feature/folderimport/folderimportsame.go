@@ -160,12 +160,8 @@ func (k *Importing) tagSameStep(ctx context.Context, run *folderRun, same []api.
 // sameTaggedInStep tags the files a copy skipped in the copy's own step,
 // when Start was asked to, so one undo takes back both (board 219, D2);
 // it says whether it did.
-func (k *Importing) sameTaggedInStep(ctx context.Context, step c.StepID) bool {
-	x := &k.imports
-	x.mu.Lock()
-	run := x.run
-	x.mu.Unlock()
-	if run == nil || !run.tagSame || len(run.plan.Same) == 0 {
+func (k *Importing) sameTaggedInStep(ctx context.Context, run *folderRun, step c.StepID) bool {
+	if !run.tagSame || len(run.plan.Same) == 0 {
 		return false
 	}
 	if err := k.tagSame(context.WithoutCancel(ctx), step, run, run.plan.Same); err != nil {

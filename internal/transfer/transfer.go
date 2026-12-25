@@ -93,6 +93,10 @@ type Request struct {
 	Ahead Choice
 	// Args are more names and values for the label of its step of undo.
 	Args map[string]string
+	// Of is what the transfer is the copy of, for the one who started it:
+	// the Library gets it back with the request; a retry keeps it. The
+	// engine never reads it.
+	Of any
 }
 
 // The kinds of a transfer started for something else than a copy or a
