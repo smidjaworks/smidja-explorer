@@ -75,6 +75,9 @@ type metaRun struct {
 	mergeTheirs bool
 	// progress says how far it is; nil says nothing (a redo).
 	progress func(done int)
+	// only are the files it may write, by c.PathKey: those of the step a
+	// redo does again; nil is every one.
+	only map[string]bool
 	// turn waits between two chunks while the work is held; false once
 	// ctx ends.
 	turn func(ctx context.Context) bool
@@ -128,8 +131,15 @@ func (r *metaRun) writeAll(ctx context.Context, t Targets) error {
 	if !r.choices.SequenceFiles {
 		return nil
 	}
-	return r.writeSequences(ctx, t.seqs)
+	paths, err := r.k.sequencePaths(ctx, t.seqs)
+	if err != nil {
+		return err
+	}
+	return r.writeSequences(ctx, t.seqs, paths)
 }
+
+// writes says whether the file at path is one the run may write.
+func (r *metaRun) writes(path string) bool { return r.only == nil || r.only[c.PathKey(path)] }
 
 // writePictures writes the sidecars a chunk at a time, keeping the
 // pictures that are steps of the sequences.
@@ -188,6 +198,9 @@ func (r *metaRun) writeSidecars(ctx context.Context, pics []metaPicture) error {
 		return err
 	}
 	for i, p := range pics {
+		if !r.writes(targets[i].path) {
+			continue
+		}
 		data, err := exchange.MarshalMeta(r.content.sidecarOf(p))
 		if err != nil {
 			return err
@@ -206,14 +219,10 @@ func (r *metaRun) advance() {
 	}
 }
 
-// writeSequences writes the sequences' files, reading first the steps not
-// among the pictures.
-func (r *metaRun) writeSequences(ctx context.Context, seqs []c.Sequence) error {
+// writeSequences writes the sequences' files, each at its path of paths,
+// reading first the steps not among the pictures.
+func (r *metaRun) writeSequences(ctx context.Context, seqs []c.Sequence, paths []string) error {
 	if err := r.readSteps(ctx, seqs); err != nil {
-		return err
-	}
-	paths, err := r.k.sequencePaths(ctx, seqs)
-	if err != nil {
 		return err
 	}
 	targets := make([]metaTarget, len(seqs))
