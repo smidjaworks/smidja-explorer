@@ -169,6 +169,10 @@ func (s *Sources) UseExtensions(
 	s.reader.Extra, s.reader.Versions = extra, versions
 }
 
+// UseLanguage has the reads decode a sidecar that is not Unicode by the
+// app's language where its letters do not decide. Call it before Start.
+func (s *Sources) UseLanguage(shown func() string) { s.reader.Language = shown }
+
 // fatal says whether an error ends a pass: a failed write of the store.
 // Any other error fails only the file it came with.
 func (s *Sources) fatal(err error) bool { return s.Fault != nil && s.Fault(err) != "" }

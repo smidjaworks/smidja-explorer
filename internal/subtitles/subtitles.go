@@ -1,8 +1,8 @@
 // Package subtitles reads a film's subtitle files and gives them as WebVTT,
 // the one form the web view plays (ADR 0083 §5): SubRip (.srt), WebVTT
 // (.vtt) and SubStation Alpha (.ass, .ssa). The words and their times are
-// kept; the styling, the places and the drawings are left out. decode.go
-// reads the text of a file in whatever encoding it was saved.
+// kept; the styling, the places and the drawings are left out. The text of a
+// file is read in whatever encoding it was saved (internal/textenc).
 package subtitles
 
 import (
@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"reflib/internal/textenc"
 )
 
 // Exts are the extensions of the files read here.
@@ -29,15 +31,22 @@ type cue struct {
 	lines    []string
 }
 
-// Hint is what helps to read a file that is not Unicode: the language its
-// name says, and the app's, which counts only where the letters do not
-// decide. "" for none.
-type Hint struct{ Named, App string }
+var language = regexp.MustCompile(`^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
+
+// LanguageOf is the language a subtitle's label starts with, as the file's
+// name writes it ("en" of "en.forced"); "" for a label that names none.
+func LanguageOf(label string) string {
+	first, _, _ := strings.Cut(label, ".")
+	if !language.MatchString(first) || strings.EqualFold(first, "sdh") { // sdh says they are for the deaf
+		return ""
+	}
+	return strings.ToLower(first)
+}
 
 // WebVTT is a subtitle file as WebVTT. ext is its extension, without the
 // dot.
-func WebVTT(data []byte, ext string, hint Hint) ([]byte, error) {
-	lines := strings.Split(strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(decode(data, hint)), "\n")
+func WebVTT(data []byte, ext string, hint textenc.Hint) ([]byte, error) {
+	lines := strings.Split(strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(textenc.Decode(data, hint)), "\n")
 	var cues []cue
 	switch strings.ToLower(ext) {
 	case "ass", "ssa":

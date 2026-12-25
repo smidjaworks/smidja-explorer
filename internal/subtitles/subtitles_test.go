@@ -9,6 +9,8 @@ import (
 	"golang.org/x/text/encoding"
 	"golang.org/x/text/encoding/charmap"
 	"golang.org/x/text/encoding/unicode"
+
+	"reflib/internal/textenc"
 )
 
 const czech = "Příliš žluťoučký kůň úpěl ďábelské ódy"
@@ -53,7 +55,7 @@ func TestWebVTT(t *testing.T) {
 			"WEBVTT\n\n00:00:01.500 --> 00:00:02.000\nOne, two\nthree\n\n00:00:05.000 --> 00:00:06.000\nLater\n",
 		},
 	} {
-		got, err := WebVTT([]byte(tt.in), tt.ext, Hint{})
+		got, err := WebVTT([]byte(tt.in), tt.ext, textenc.Hint{})
 		if err != nil || string(got) != tt.want {
 			t.Errorf("%s: %v\n%s\nwant\n%s", name, err, got, tt.want)
 		}
@@ -64,7 +66,7 @@ func TestAFileWithNoSubtitlesIsRefused(t *testing.T) {
 	t.Parallel()
 	for _, in := range []string{"", "no times here", "1\n00:00:02,000 --> 00:00:01,000\nbackwards"} {
 		for _, ext := range Exts {
-			if got, err := WebVTT([]byte(in), ext, Hint{}); !errors.Is(err, ErrNone) {
+			if got, err := WebVTT([]byte(in), ext, textenc.Hint{}); !errors.Is(err, ErrNone) {
 				t.Errorf("%s %q: %q, %v", ext, in, got, err)
 			}
 		}
@@ -91,7 +93,7 @@ func TestOlderEncodings(t *testing.T) {
 		if err != nil {
 			t.Fatal(name, err)
 		}
-		got, err := WebVTT(data, "srt", Hint{Named: tt.lang})
+		got, err := WebVTT(data, "srt", textenc.Hint{Named: tt.lang})
 		if err != nil || !strings.Contains(string(got), tt.text) {
 			t.Errorf("%s: %q, %v", name, got, err)
 		}
@@ -115,13 +117,13 @@ func TestTheLettersCountBeforeTheAppsLanguage(t *testing.T) {
 		if err != nil {
 			t.Fatal(name, err)
 		}
-		got, err := WebVTT(data, "srt", Hint{App: tt.app})
+		got, err := WebVTT(data, "srt", textenc.Hint{App: tt.app})
 		if err != nil || !strings.Contains(string(got), tt.text) {
 			t.Errorf("%s: %q, %v", name, got, err)
 		}
 	}
 	damaged := "00:01.000 --> 00:02.000\n" + czech + " \xe1 " + czech + "\n"
-	if got, err := WebVTT([]byte(damaged), "srt", Hint{App: "cs"}); err != nil || strings.Count(string(got), czech) != 2 {
+	if got, err := WebVTT([]byte(damaged), "srt", textenc.Hint{App: "cs"}); err != nil || strings.Count(string(got), czech) != 2 {
 		t.Errorf("one damaged byte: %q, %v", got, err)
 	}
 }
@@ -131,7 +133,7 @@ func TestTheLettersCountBeforeTheAppsLanguage(t *testing.T) {
 func TestALongFileWithOneTimeIsReadAtOnce(t *testing.T) {
 	t.Parallel()
 	start := time.Now()
-	if _, err := WebVTT([]byte("00:01.000 --> 00:02.000\n"+strings.Repeat("a\n", 1<<20)), "srt", Hint{}); err != nil {
+	if _, err := WebVTT([]byte("00:01.000 --> 00:02.000\n"+strings.Repeat("a\n", 1<<20)), "srt", textenc.Hint{}); err != nil {
 		t.Fatal(err)
 	}
 	if took := time.Since(start); took > 20*time.Second {

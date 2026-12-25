@@ -23,6 +23,7 @@ func (k *Core) UseSources(s *origins.Sources) {
 	k.Origins.Sources = s
 	s.Files = k.Origins.SourceFiles
 	s.Fault = thumbwork.WriteFault
+	s.UseLanguage(k.ShownLanguage)
 	if k.Extensions != nil { // the extensions' claims weighed, their versions folded in (step 2.3)
 		s.UseExtensions(k.Extensions.Extra, k.Extensions.SourceVersions)
 	}
