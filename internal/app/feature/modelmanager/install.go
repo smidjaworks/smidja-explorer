@@ -92,16 +92,35 @@ func (m *Manager) canDownload(ctx context.Context, e models.CatalogueEntry) erro
 }
 
 // Pause stops a download, keeping its parts, or takes it out of the
-// queue; Resume queues it again, to go on from its parts.
+// queue; Resume queues it again, to go on from its parts. One that reached
+// its end while it was being stopped stays as it ended.
 func (m *Manager) Pause(ctx context.Context, id string) error {
-	row, err := m.store.Model(ctx, id)
-	if err != nil {
+	if _, err := m.store.Model(ctx, id); err != nil {
 		return errUnknown(id)
 	}
-	if m.halt(id) || row.State == c.ModelDownloading || row.State == c.ModelQueued {
+	halted := m.halt(id)
+	// Read after the halt: the work may have reached its end meanwhile.
+	row, err := m.store.Model(context.WithoutCancel(ctx), id)
+	if err != nil {
+		return err
+	}
+	if pausable(row.State, halted) {
 		m.setState(ctx, id, c.ModelPaused, "")
 	}
 	return nil
+}
+
+// pausable says whether a model in state is stored as paused: one not
+// downloaded yet, or one whose check was halted. One that ended, ready or
+// failed, stays as it ended.
+func pausable(state c.ModelState, halted bool) bool {
+	switch state {
+	case c.ModelDownloading, c.ModelQueued:
+		return true
+	case c.ModelChecking:
+		return halted
+	}
+	return false
 }
 
 // Resume goes on with a paused or failed download, while its acceptance
@@ -131,17 +150,16 @@ func (m *Manager) Resume(ctx context.Context, id string) error {
 
 // install fetches every file of a model, then checks it; or every archive
 // of the pack, takes its files out, and records them. A model the owner's
-// own server runs fetches nothing: it is checked there (board 175).
+// own server runs fetches nothing: it is checked there (board 175). Once
+// ctx has ended, no failure is stored (endWith).
 func (m *Manager) install(ctx context.Context, id string) error {
 	_, e, err := m.installed(ctx, id)
 	if err != nil {
-		m.setState(ctx, id, c.ModelFailed, models.DetailManifest)
-		return err
+		return m.endWith(ctx, id, c.ModelFailed, models.DetailManifest, err)
 	}
 	root, err := m.root(ctx)
 	if err != nil {
-		m.setState(ctx, id, c.ModelPaused, models.DetailFolder)
-		return err
+		return m.endWith(ctx, id, c.ModelPaused, models.DetailFolder, err)
 	}
 	dir := models.EntryDir(root, e)
 	if m.servedElsewhere(e) {
@@ -160,6 +178,18 @@ func (m *Manager) install(ctx context.Context, id string) error {
 		return err
 	}
 	return m.finish(ctx, id, e, dir)
+}
+
+// endWith stores why a download could not go on and returns err. Once ctx
+// has ended, by a pause, a removal or the app's end, err may only say so:
+// nothing is stored, and ctx's error is returned. Pause stores paused
+// itself; after the app's end the download goes on at the next start.
+func (m *Manager) endWith(ctx context.Context, id string, state c.ModelState, detail string, err error) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	m.setState(ctx, id, state, detail)
+	return err
 }
 
 // prepare makes the folder, checks the room and that no file is in the way
@@ -196,8 +226,7 @@ func writeEntry(e models.CatalogueEntry, dir string) error {
 func (m *Manager) finish(ctx context.Context, id string, e models.CatalogueEntry, dir string) error {
 	if e.Kind == models.KindRuntime {
 		if err := recordPack(e, dir); err != nil {
-			m.setState(ctx, id, c.ModelFailed, models.DetailRecord)
-			return err
+			return m.endWith(ctx, id, c.ModelFailed, models.DetailRecord, err)
 		}
 		m.setState(ctx, id, c.ModelReady, "")
 		if e.ForVideos() {
@@ -210,8 +239,7 @@ func (m *Manager) finish(ctx context.Context, id string, e models.CatalogueEntry
 		return nil
 	}
 	if err := m.storeLabels(ctx, id, e, dir); err != nil {
-		m.setState(ctx, id, c.ModelFailed, models.DetailLabels)
-		return err
+		return m.endWith(ctx, id, c.ModelFailed, models.DetailLabels, err)
 	}
 	m.setState(ctx, id, c.ModelChecking, "")
 	return m.check(ctx, id)
@@ -223,9 +251,8 @@ func (m *Manager) finish(ctx context.Context, id string, e models.CatalogueEntry
 func (m *Manager) stopWith(ctx context.Context, id string, e models.CatalogueEntry, dir string, err error) {
 	var bad *fetch.HashError
 	switch {
-	case errors.Is(err, context.Canceled):
-		// Pause stores paused itself; the app's end keeps downloading, to
-		// go on at the next start.
+	case ctx.Err() != nil || errors.Is(err, context.Canceled):
+		// As endWith says: nothing is stored.
 	case errors.As(err, &bad) && bad.InTheWay != "":
 		m.setState(ctx, id, c.ModelFailed, models.DetailInTheWay+":"+inEntry(dir, bad.InTheWay))
 	case errors.As(err, &bad):
@@ -395,8 +422,10 @@ func (m *Manager) checkJob(ctx context.Context, id string) error {
 // recheckAfter runs the checks a new runtime calls for: after the GPU
 // pack every model's again, since another runtime could compute
 // differently (ADR 0047 §16); after llama-server's, those of the models it
-// runs that wait for it.
+// runs that wait for it. The runtime is ready, so they are due also when
+// its download was being stopped as it ended.
 func (m *Manager) recheckAfter(ctx context.Context, e models.CatalogueEntry) {
+	ctx = context.WithoutCancel(ctx)
 	rows, err := m.store.Models(ctx)
 	if err != nil {
 		logger.Error("reading the models to check again", "err", err)

@@ -77,7 +77,7 @@ func (m *Market) listedPackage(ctx context.Context, s market.Source, name, versi
 	if err := m.reg.AtLeast(ctx, market.IDOf(it), v.Version, string(v.Level)); err != nil {
 		return downloaded{}, err
 	}
-	data, err := m.download(ctx, s.ID, r.IndexURL, name, v)
+	data, err := m.download(ctx, s, r.IndexURL, name, v)
 	return downloaded{item: it, version: v, installed: in, data: data}, err
 }
 
@@ -154,31 +154,31 @@ func errOtherSource(e c.Extension) error {
 
 // download fetches the package of v and checks it is signed by the key
 // the index lists and is the item named.
-func (m *Market) download(ctx context.Context, source, indexURL, name string, v market.Version) ([]byte, error) {
-	data, err := m.fetchPackage(ctx, source, indexURL, name, v)
+func (m *Market) download(ctx context.Context, s market.Source, indexURL, name string, v market.Version) ([]byte, error) {
+	data, err := m.fetchPackage(ctx, s, indexURL, name, v)
 	if err != nil {
 		if errors.Is(context.Cause(ctx), errDownloadCanceled) {
 			return nil, err // Cancel dropped what it got; downloading says so
 		}
-		m.keepCut(source, name, v, err)
+		m.keepCut(s.ID, name, v, err)
 		code := reach.FailureCode(err)
 		if code == reach.FailedUnreachable || code == reach.FailedStatus {
-			return nil, errRead(source, code)
+			return nil, errRead(s.ID, code)
 		}
-		return nil, errPackage(source, name, code)
+		return nil, errPackage(s.ID, name, code)
 	}
-	return data, sameListed(source, name, v, pack.Read(data, pack.DefaultLimits))
+	return data, sameListed(s.ID, name, v, pack.Read(data, pack.DefaultLimits))
 }
 
 // fetchPackage downloads the package of v once no other read or download
 // runs, going on from what an earlier try got.
-func (m *Market) fetchPackage(ctx context.Context, source, indexURL, name string, v market.Version) ([]byte, error) {
+func (m *Market) fetchPackage(ctx context.Context, s market.Source, indexURL, name string, v market.Version) ([]byte, error) {
 	release, err := m.hold(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer release()
-	return m.client.Package(ctx, source, indexURL, v, m.takeCut(source, name, v), m.toldDownload(source, name, v.Size))
+	return m.client.Package(ctx, s, indexURL, v, m.takeCut(s.ID, name, v), m.toldDownload(s.ID, name, v.Size))
 }
 
 // sameListed refuses the package read as verdict unless it passes the

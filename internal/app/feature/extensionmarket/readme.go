@@ -40,7 +40,7 @@ func (m *Market) Readme(ctx context.Context, source, name, version string) (stri
 		return "", err
 	}
 	r, _ := m.readOf(source)
-	text, err := m.client.Readme(ctx, source, r.IndexURL, v)
+	text, err := m.client.Readme(ctx, s, r.IndexURL, v)
 	if err != nil {
 		return "", errRead(source, reach.FailureCode(err))
 	}

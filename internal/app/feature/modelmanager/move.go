@@ -12,17 +12,18 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/setting"
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 	"reflib/internal/models"
 	"reflib/internal/models/fetch"
 )
 
 // Moving the models folder (ADR 0047 §4): the worker stops first, since
 // Windows will not move a file it holds open. On the same drive the two
-// folders are renamed; to another drive every file of ours is copied while
-// the worker runs from the old folder, each checked by its SHA-256, then
-// the worker stops, the setting changes, and only then do the old copies
-// go to the recycle bin, while deleting is on; otherwise they stay and
-// are listed. A copy that fails leaves the old folder in use, and what was
+// folders are renamed; to another drive every file of ours, the parts of
+// paused downloads among them, is copied while the worker runs from the old
+// folder, each checked by its SHA-256, then the worker stops, the setting
+// changes, and only then do the old copies go to the recycle bin, while
+// deleting is on; otherwise they stay and are listed. A copy that fails leaves the old folder in use, and what was
 // copied where it is: the folder is remembered (settingMoveTarget), so
 // choosing it again goes on with the files not copied yet.
 
@@ -54,7 +55,7 @@ func (m *Manager) MoveFolder(ctx context.Context, to string) (api.ModelsMove, er
 	case m.sameDrive(from, to):
 		out, err = m.moveByRename(ctx, from, to)
 	default:
-		out, err = m.moveByCopy(ctx, from, to)
+		return m.moveByCopy(ctx, from, to)
 	}
 	if err != nil {
 		return api.ModelsMove{}, err
@@ -161,8 +162,8 @@ func (m *Manager) moveByRename(ctx context.Context, from, to string) (api.Models
 	return api.ModelsMove{Path: to, Left: []string{}}, nil
 }
 
-// moveByCopy copies and checks every file of ours, stops the worker, and
-// deals with the old copies once the new folder is in use.
+// moveByCopy copies and checks every file of ours, stops the worker,
+// switches to the new folder, and only then deals with the old copies.
 func (m *Manager) moveByCopy(ctx context.Context, from, to string) (api.ModelsMove, error) {
 	files, err := m.allOwnFiles(ctx, from)
 	if err != nil {
@@ -174,7 +175,7 @@ func (m *Manager) moveByCopy(ctx context.Context, from, to string) (api.ModelsMo
 	if err := m.stopWorker(ctx); err != nil {
 		return api.ModelsMove{}, err
 	}
-	if err := m.setFolder(ctx, to); err != nil {
+	if err := m.switchTo(ctx, to); err != nil {
 		return api.ModelsMove{}, err
 	}
 	if err := setting.Write(ctx, m.store, settingMoveTarget, ""); err != nil {
@@ -203,7 +204,7 @@ func (m *Manager) copyAll(ctx context.Context, files []models.OwnFile, from, to 
 		return err
 	}
 	for _, f := range files {
-		if err := m.copyChecked(f, from, to); err != nil {
+		if err := m.copyChecked(ctx, f, from, to); err != nil {
 			return err
 		}
 	}
@@ -231,7 +232,8 @@ func movedTo(f models.OwnFile, from, to string) string {
 	return filepath.Join(to, filepath.FromSlash(relTo(from, f.Path)))
 }
 
-// allOwnFiles lists the files of every installed model and pack in root.
+// allOwnFiles lists the files of every installed model and pack in root,
+// and the parts of the downloads that wait, which go on in the new folder.
 func (m *Manager) allOwnFiles(ctx context.Context, root string) ([]models.OwnFile, error) {
 	rows, err := m.store.Models(ctx)
 	if err != nil {
@@ -241,16 +243,26 @@ func (m *Manager) allOwnFiles(ctx context.Context, root string) ([]models.OwnFil
 	for _, row := range rows {
 		if _, e, err := m.installed(ctx, row.ID); err == nil {
 			out = append(out, present(models.OwnFiles(e, models.EntryDir(root, e)))...)
+			out = append(out, present(partsOf(e, models.HandDir(root, e)))...)
 		}
 	}
 	return out, nil
+}
+
+// partsOf are the parts of an entry's files in dir, where its downloads
+// come in. No SHA-256 is known of a part: its copy is checked against it,
+// and the whole when the download ends.
+func partsOf(e models.CatalogueEntry, dir string) []models.OwnFile {
+	return conv.Map(e.Files, func(f models.File) models.OwnFile {
+		return models.OwnFile{Path: fetch.PartName(filepath.Join(dir, filepath.FromSlash(f.Name)))}
+	})
 }
 
 // copyChecked copies one file to its place under to and checks the copy:
 // by its SHA-256, or, for a file the app wrote, against the original. A
 // file there already is what an earlier copy to the folder left: it is
 // taken when it is right, and written over otherwise.
-func (m *Manager) copyChecked(f models.OwnFile, from, to string) error {
+func (m *Manager) copyChecked(ctx context.Context, f models.OwnFile, from, to string) error {
 	rel := relTo(from, f.Path)
 	target := movedTo(f, from, to)
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -265,7 +277,7 @@ func (m *Manager) copyChecked(f models.OwnFile, from, to string) error {
 		want = sum
 	}
 	if models.FileExists(target) {
-		return copyOver(f.Path, rel, want, target)
+		return copyOver(ctx, f.Path, rel, want, target)
 	}
 	if err := m.files.CopyFile(m.acting(), f.Path, target, nil); err != nil {
 		return errMoveFailed(rel, err)
@@ -278,13 +290,13 @@ func (m *Manager) copyChecked(f models.OwnFile, from, to string) error {
 
 // copyOver makes the file an earlier copy left at target the one at from,
 // whose SHA-256 is want, unless it is already.
-func copyOver(from, rel, want, target string) error {
+func copyOver(ctx context.Context, from, rel, want, target string) error {
 	if sum, _, err := fetch.HashFile(target); err == nil && sum == want {
 		return nil
 	}
 	info, err := os.Stat(from)
 	if err == nil {
-		err = copyChecked(from, models.File{Name: rel, Size: info.Size(), SHA256: want}, target, fetch.NewPartOver)
+		err = copyChecked(ctx, from, models.File{Name: rel, Size: info.Size(), SHA256: want}, target, fetch.NewPartOver)
 	}
 	if err != nil {
 		return errMoveFailed(rel, err)
