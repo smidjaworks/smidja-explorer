@@ -54,10 +54,9 @@ func (l *Library) LinkSource(_ context.Context, file c.FileID, source c.SourceID
 	if _, ok := l.sources[source]; !ok {
 		return c.ErrNoRow
 	}
-	for _, id := range l.links[file] {
-		if id == source {
-			return nil
-		}
+	l.given.links[givenLink{file, source}] = true
+	if slices.Contains(l.links[file], source) {
+		return nil
 	}
 	l.links[file] = append(l.links[file], source)
 	return nil

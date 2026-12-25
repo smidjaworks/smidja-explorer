@@ -70,11 +70,11 @@ If every copy has a good reason to be where it is, press **Keep all** or <kbd>Sh
 
 ## What goes to the recycle bin
 
-Copies only ever go to the Windows recycle bin, one at a time. They're never deleted for good. Before a copy goes, its tags, note and sources move to the copy you keep. If both have the same tag, the stronger state wins.
+Copies only ever go to the Windows recycle bin, one at a time. They're never deleted for good. Before a copy goes, its tags, note and sources move to the copy you keep. If both have the same tag, the stronger state wins. Its place in a sequence and your answers about it move too.
 
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd>, or **Undo** in the toast, puts the copies back where they were, with their tags and notes.
 - If you restore a copy from the recycle bin yourself, it comes back without them, because they stay on the kept copy.
-- A copy that changed on disk after the list was made, or that Windows couldn't move, stays where it is. After the move, a table shows what happened to each one.
+- A copy that changed on disk after the list was made, or that Windows couldn't move, stays where it is. If the copy you keep is no longer on disk or has changed, nothing moves. After the move, a table shows what happened to each one.
 
 Moving files to the recycle bin is off until you allow it. While it's off, a banner tells you so, and **Open Settings** takes you to **Settings** › **Files**, where **Allow deleting files** turns it on. **Don't remove**, **Keep all** and **Not a duplicate** work either way.
 

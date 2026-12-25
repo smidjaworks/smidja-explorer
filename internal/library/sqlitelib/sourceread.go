@@ -74,13 +74,15 @@ func (l *Library) SaveSourceRead(ctx context.Context, r c.SourceRead) (err error
 	})
 }
 
-// saveOrigin stores the recorded origin of a read, or removes the stored
-// one when nothing is recorded any more.
+// saveOrigin stores the recorded origin of a read, or removes the one an
+// earlier read stored when nothing is recorded any more; one the file was
+// given stays.
 func saveOrigin(ctx context.Context, tx bun.Tx, r c.SourceRead) error {
 	if r.HasOrigin {
 		return putOrigin(ctx, tx, r.File, r.Origin)
 	}
-	_, err := tx.NewDelete().Model((*originRow)(nil)).Where("file_id = ?", int64(r.File)).Exec(ctx)
+	_, err := tx.NewDelete().Model((*originRow)(nil)).Where("file_id = ?", int64(r.File)).
+		Where("NOT kept").Exec(ctx)
 	return err
 }
 
@@ -108,12 +110,13 @@ func replaceSourceEvidence(ctx context.Context, tx bun.Tx, r c.SourceRead, now t
 
 // relinkSources unlinks the sources an earlier read linked, links the
 // read's, and deletes those of the earlier ones no file links any more.
-// A source that was fetched (FetchedAt set) is never unlinked here.
+// A source that was fetched (FetchedAt set), or that the file was given, is
+// never unlinked here.
 func relinkSources(ctx context.Context, tx bun.Tx, r c.SourceRead) error {
 	var old []int64
 	err := tx.NewSelect().TableExpr("file_sources AS fs").ColumnExpr("fs.source_id").
 		Join("JOIN sources AS s ON s.id = fs.source_id").
-		Where("fs.file_id = ?", int64(r.File)).Where("s.fetched_at = 0").Scan(ctx, &old)
+		Where("fs.file_id = ?", int64(r.File)).Where("NOT fs.kept").Where("s.fetched_at = 0").Scan(ctx, &old)
 	if err != nil {
 		return err
 	}
@@ -125,7 +128,14 @@ func relinkSources(ctx context.Context, tx bun.Tx, r c.SourceRead) error {
 	}
 	for _, s := range r.Sources {
 		s.FetchedAt = time.Time{} // read, not fetched: the next read may take it back
-		if err := linkPost(ctx, tx, r.File, s); err != nil {
+		id, err := storePost(ctx, tx, s)
+		if err != nil {
+			return err
+		}
+		if err := nameAuthor(ctx, tx, id, s.Author); err != nil {
+			return err
+		}
+		if err := linkRow(ctx, tx, r.File, id, false); err != nil {
 			return err
 		}
 	}
@@ -134,6 +144,17 @@ func relinkSources(ctx context.Context, tx bun.Tx, r c.SourceRead) error {
 	}
 	_, err = tx.NewDelete().Model((*sourceRow)(nil)).Where("s.id IN (?)", bun.List(old)).Where("s.fetched_at = 0").
 		Where("NOT EXISTS (SELECT 1 FROM file_sources AS fs WHERE fs.source_id = s.id)").Exec(ctx)
+	return err
+}
+
+// nameAuthor gives a post stored without an author, and never fetched, the
+// one a read found: another file of the post, or an earlier read, knew none.
+func nameAuthor(ctx context.Context, tx bun.Tx, post int64, author string) error {
+	if author == "" {
+		return nil
+	}
+	_, err := tx.NewUpdate().Model((*sourceRow)(nil)).Set("author = ?", author).
+		Where("id = ?", post).Where("author = ''").Where("fetched_at = 0").Exec(ctx)
 	return err
 }
 

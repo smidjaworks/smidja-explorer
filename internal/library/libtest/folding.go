@@ -15,6 +15,9 @@ var foldingTests = map[string]func(*testing.T, Store){
 	"AttachKeepsTheFoundFilesAnswers":    testAttachKeepsTheFoundFilesAnswers,
 	"AttachLeavesABatchOfTheOldFolder":   testAttachLeavesABatchOfTheOldFolder,
 	"MergeHasTheKeptFileReadAgain":       testMergeHasTheKeptFileReadAgain,
+	"MergeKeepsTheAnswersWithOthers":     testMergeKeepsTheAnswersWithOthers,
+	"MergeGivesTheStepOfASequence":       testMergeGivesTheStepOfASequence,
+	"MergeOfAStepIsUndone":               testMergeOfAStepIsUndone,
 	"SaveBatchesRecountsWhatItTakesFrom": testSaveBatchesRecountsWhatItTakesFrom,
 	"IdentityChoiceOfAnUnknownCandidate": testIdentityChoiceOfAnUnknownCandidate,
 }
@@ -85,6 +88,74 @@ func testMergeHasTheKeptFileReadAgain(t *testing.T, l Store) {
 	if all, err := l.Batches(ctx); err != nil || len(all) != 0 {
 		t.Errorf("batches %+v %v: the kept file left the other folder's", all, err)
 	}
+}
+
+// What the owner said of the removed copy and other files holds for the
+// copy kept: not a duplicate, not alike, not in one sequence. An answer of
+// the kept one stays, one between the two goes, and none names the removed.
+func testMergeKeepsTheAnswersWithOthers(t *testing.T, l Store) {
+	kept, removed := scanOne(t, l, "/lib", "a.png", 10, "m1"), scanOne(t, l, "/lib", "b.png", 10, "m1")
+	x, y := scanOne(t, l, "/lib", "x.png", 11, "m2"), scanOne(t, l, "/lib", "y.png", 12, "m3")
+	testkit.Must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{removed, x}, c.AnswerNotSame))
+	testkit.Must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{removed, y}, c.AnswerNotSame))
+	testkit.Must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{kept, y}, c.AnswerKeepAll))
+	testkit.Must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{kept, removed}, c.AnswerKeepAll))
+	testkit.Must(t, l.AddSequenceNots(ctx, 0, []c.DuplicatePair{c.PairOf(removed, x), c.PairOf(kept, removed), c.PairOf(kept, y), c.PairOf(removed, y)}))
+	testkit.Must(t, l.DismissLookalikes(ctx, 0, x, []c.FileID{removed, kept}))
+	testkit.Must(t, l.DismissLookalikes(ctx, 0, removed, []c.FileID{y, kept}))
+
+	testkit.Must(t, l.MergeDuplicate(ctx, 0, removed, kept))
+	want := map[c.DuplicatePair]c.DuplicateAnswer{c.PairOf(kept, x): c.AnswerNotSame, c.PairOf(kept, y): c.AnswerKeepAll}
+	if got := answers(t, l); !mapsEqual(got, want) {
+		t.Errorf("duplicate answers %v, want %v", got, want)
+	}
+	nots, err := l.SequenceNotPairs(ctx)
+	testkit.Must(t, err)
+	testkit.Same(t, "not in one sequence", nots, []c.DuplicatePair{c.PairOf(kept, x), c.PairOf(kept, y)})
+	alike, err := l.LookalikeDismissed(ctx, nil)
+	testkit.Must(t, err)
+	testkit.Same(t, "not alike", alike, []c.LookalikePair{{File: kept, Anchor: x}, {File: y, Anchor: kept}})
+}
+
+// A removed copy's step of a sequence is the kept file's, in its place and
+// with its role, unless the kept file is a step the owner confirmed; a
+// sequence left with one picture goes.
+func testMergeGivesTheStepOfASequence(t *testing.T, l Store) {
+	f := libFiles(t, l, 8)
+	roled := func(file c.FileID, role c.StepRole) c.SequenceStep { return c.SequenceStep{File: file, Role: role} }
+	makeSeq(t, l, "knight", []c.SequenceStep{roled(f[0], c.RoleSketch), roled(f[1], c.RoleLines), roled(f[2], c.RoleFinal)})
+	testkit.Must(t, l.MergeDuplicate(ctx, 0, f[1], f[3]))
+	got, _ := seqOf(t, l, f[3])
+	testkit.Same(t, "in the copy's place", seqFiles(got), []c.FileID{f[0], f[3], f[2]})
+	if len(got.Steps) == 3 && got.Steps[1].Role != c.RoleLines {
+		t.Errorf("the role is %q", got.Steps[1].Role)
+	}
+	if _, in := seqOf(t, l, f[1]); in {
+		t.Error("the removed copy is still a step")
+	}
+
+	makeSeq(t, l, "dragon", steps(f[4], f[5], f[6]))
+	testkit.Must(t, l.MergeDuplicate(ctx, 0, f[4], f[0])) // a step of its own already
+	if own, _ := seqOf(t, l, f[0]); own.Name != "knight" {
+		t.Errorf("the kept file's own sequence: %q", own.Name)
+	}
+	rest, _ := seqOf(t, l, f[5])
+	testkit.Same(t, "without the copy", seqFiles(rest), []c.FileID{f[5], f[6]})
+	testkit.Must(t, l.MergeDuplicate(ctx, 0, f[5], f[6]))
+	if s, in := seqOf(t, l, f[6]); in {
+		t.Errorf("a sequence of one picture: %+v", s)
+	}
+}
+
+// The answers and the step go back to the copy with the undo of its
+// removal.
+func testMergeOfAStepIsUndone(t *testing.T, l Store) {
+	f := libFiles(t, l, 5)
+	makeSeq(t, l, "knight", steps(f[0], f[1], f[2]))
+	testkit.Must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{f[1], f[4]}, c.AnswerNotSame))
+	testkit.Must(t, l.AddSequenceNots(ctx, 0, []c.DuplicatePair{c.PairOf(f[1], f[4])}))
+	roundTrip(t, l, f, "dupes.remove", func(s c.StepID) error { return l.MergeDuplicate(ctx, s, f[1], f[3]) })
+	roundTrip(t, l, f, "dupes.remove", func(s c.StepID) error { return l.MergeDuplicate(ctx, s, f[0], f[2]) })
 }
 
 // A grouping that takes files from a batch outside its scope recounts that

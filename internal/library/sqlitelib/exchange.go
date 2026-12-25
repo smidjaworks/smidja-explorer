@@ -513,13 +513,17 @@ func importSources(ctx context.Context, tx bun.Tx, files []c.ImportFile) error {
 			return err
 		}
 		if in.Origin != nil {
-			row := originRow{FileID: int64(in.File), Zone: in.Origin.Zone, HostURL: in.Origin.HostURL, ReferrerURL: in.Origin.ReferrerURL}
+			row := originRow{FileID: int64(in.File), Zone: in.Origin.Zone, HostURL: in.Origin.HostURL, ReferrerURL: in.Origin.ReferrerURL, Kept: true}
 			if _, err := tx.NewInsert().Model(&row).On("CONFLICT (file_id) DO NOTHING").Exec(ctx); err != nil {
 				return err
 			}
 		}
 		for _, s := range in.Sources {
-			if err := linkPost(ctx, tx, in.File, s); err != nil {
+			id, err := storePost(ctx, tx, s)
+			if err != nil {
+				return err
+			}
+			if err := linkRow(ctx, tx, in.File, id, true); err != nil {
 				return err
 			}
 		}

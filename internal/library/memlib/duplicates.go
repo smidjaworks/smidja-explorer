@@ -2,6 +2,7 @@ package memlib
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"time"
 
@@ -97,7 +98,9 @@ func (l *Library) mergeDuplicate(removed, kept c.FileID) error {
 	if from == nil || into == nil || removed == kept {
 		return c.ErrNoRow
 	}
+	l.giveSources(removed)
 	l.foldOwned(removed, kept)
+	l.foldAnswers(removed, kept)
 	l.clearOwned(removed)
 	into.Note = c.JoinNotes(into.Note, from.Note)
 	from.Note = ""
@@ -105,6 +108,64 @@ func (l *Library) mergeDuplicate(removed, kept c.FileID) error {
 	l.markDue(false, kept)
 	l.syncPins()
 	return nil
+}
+
+// foldAnswers gives into what the owner answered of the removed copy with
+// other files and its step of a sequence, as sqlitelib's. The lock is held.
+func (l *Library) foldAnswers(removed, into c.FileID) {
+	l.moveAnswers(removed, into)
+	l.dropAnswers(removed)
+	for p := range maps.Clone(l.seqNot) {
+		if p.A != removed && p.B != removed {
+			continue
+		}
+		delete(l.seqNot, p)
+		other := p.A
+		if other == removed {
+			other = p.B
+		}
+		if other != into {
+			l.seqNot[c.PairOf(into, other)] = true
+		}
+	}
+	for p := range maps.Clone(l.lookalikes) {
+		if p.File != removed && p.Anchor != removed {
+			continue
+		}
+		delete(l.lookalikes, p)
+		if p.File == removed {
+			p.File = into
+		}
+		if p.Anchor == removed {
+			p.Anchor = into
+		}
+		if p.File != p.Anchor {
+			l.lookalikes[p] = true
+		}
+	}
+	l.foldStep(removed, into)
+}
+
+// foldStep gives into the step the removed copy was of a sequence, when
+// into is a step of none, or only a suggested or offered one while the
+// copy's was confirmed. A sequence left with one step goes. The lock is
+// held.
+func (l *Library) foldStep(removed, into c.FileID) {
+	st, ok := l.seqSteps[removed]
+	if !ok {
+		return
+	}
+	sure := func(s memSeqStep) bool { return l.sequences[s.Seq].State == c.SequenceConfirmed && !s.Offered }
+	own, has := l.seqSteps[into]
+	delete(l.seqSteps, removed)
+	if !has || sure(st) && !sure(own) {
+		l.seqSteps[into] = st
+	}
+	l.touch(st.Seq)
+	l.dropShort(st.Seq)
+	if has {
+		l.dropShort(own.Seq)
+	}
 }
 
 // mergeReads has the kept file's sources read again and drops the removed
@@ -124,6 +185,7 @@ func (l *Library) mergeReads(removed, kept c.FileID) {
 func (l *Library) clearOwned(id c.FileID) {
 	delete(l.links, id)
 	delete(l.origins, id)
+	l.given.drop(id)
 	delete(l.inBatch, id)
 	l.evidence = filter(l.evidence, func(e c.Evidence) bool { return e.File != id })
 	for jid, j := range l.jobs {

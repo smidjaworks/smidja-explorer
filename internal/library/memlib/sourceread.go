@@ -2,6 +2,7 @@ package memlib
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"sort"
 	"time"
@@ -29,7 +30,7 @@ func (l *Library) SaveSourceRead(_ context.Context, r c.SourceRead) (err error) 
 	}
 	if r.HasOrigin {
 		l.origins[r.File] = r.Origin
-	} else {
+	} else if !l.given.origins[r.File] {
 		delete(l.origins, r.File)
 	}
 	l.replaceSourceEvidence(r)
@@ -59,11 +60,48 @@ func (l *Library) replaceSourceEvidence(r c.SourceRead) {
 	}
 }
 
+// givenLink is a file's link to a source.
+type givenLink struct {
+	file   c.FileID
+	source c.SourceID
+}
+
+// givenSources are the links and the origins a file was given, by an import
+// or a removed copy, and no read of its own found: a read leaves them, as
+// sqlitelib's columns kept say.
+type givenSources struct {
+	links   map[givenLink]bool
+	origins map[c.FileID]bool
+}
+
+func newGivenSources() givenSources {
+	return givenSources{links: map[givenLink]bool{}, origins: map[c.FileID]bool{}}
+}
+
+// drop forgets those of a file.
+func (g givenSources) drop(file c.FileID) {
+	delete(g.origins, file)
+	maps.DeleteFunc(g.links, func(k givenLink, _ bool) bool { return k.file == file })
+}
+
+// giveSources marks the sources and the origin of a removed copy as given
+// to the file they are folded into. The caller holds mu.
+func (l *Library) giveSources(removed c.FileID) {
+	for _, s := range l.links[removed] {
+		l.given.links[givenLink{removed, s}] = true
+	}
+	if _, ok := l.origins[removed]; ok {
+		l.given.origins[removed] = true
+	}
+}
+
 // relinkSources unlinks the sources an earlier read linked (never fetched),
 // links the read's, and drops the earlier ones no file links any more. The
 // caller holds mu.
 func (l *Library) relinkSources(r c.SourceRead) {
-	old := filter(l.links[r.File], func(id c.SourceID) bool { return l.sources[id].FetchedAt.IsZero() })
+	old := filter(l.links[r.File], func(id c.SourceID) bool {
+		return l.sources[id].FetchedAt.IsZero() && !l.given.links[givenLink{r.File, id}]
+	})
 	l.links[r.File] = filter(l.links[r.File], func(id c.SourceID) bool { return !slices.Contains(old, id) })
 	for _, s := range r.Sources {
 		id := l.derivedSource(s)
@@ -79,11 +117,16 @@ func (l *Library) relinkSources(r c.SourceRead) {
 }
 
 // derivedSource is the stored post with the addresses of s, or s stored
-// as a new one. The caller holds mu.
+// as a new one; a post stored without an author, and never fetched, takes
+// the one of s. The caller holds mu.
 func (l *Library) derivedSource(s c.Source) c.SourceID {
 	if s.PostURL != "" {
 		for id, old := range l.sources {
 			if old.PostURL == s.PostURL && old.MediaURL == s.MediaURL {
+				if old.Author == "" && old.FetchedAt.IsZero() {
+					old.Author = s.Author
+					l.sources[id] = old
+				}
 				return id
 			}
 		}

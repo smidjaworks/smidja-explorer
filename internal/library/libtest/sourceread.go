@@ -18,6 +18,9 @@ var sourceTests = map[string]func(*testing.T, Store){
 	"SourceReadReplacesWhatItFound":   testSourceReadReplacesWhatItFound,
 	"SourceReadsAreVersionedAndReset": testSourceReadsAreVersionedAndReset,
 	"SitesAreCounted":                 testSitesAreCounted,
+	"SourcesGivenToAFileOutliveARead": testSourcesGivenToAFileOutliveARead,
+	"ALinkGivenAndReadStaysGiven":     testALinkGivenAndReadStaysGiven,
+	"AReadFillsAnAuthorNotKnown":      testAReadFillsAnAuthorNotKnown,
 	"DerivedSourcesAreShared":         testDerivedSourcesAreShared,
 	"BatchesAreSavedAndPaged":         testBatchesAreSavedAndPaged,
 	"BatchPagesCountFilesOnDisk":      testBatchPagesCountFilesOnDisk,
@@ -186,6 +189,92 @@ func testSourceReadReplacesWhatItFound(t *testing.T, l Store) {
 	if err := l.SaveSourceRead(ctx, c.SourceRead{File: 9999, Version: "v1"}); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown file: %v", err)
 	}
+}
+
+// What an import brought and what a removed copy had is on no disk any
+// more: a read that finds nothing leaves it, and takes back only what an
+// earlier read of the same file found.
+func testSourcesGivenToAFileOutliveARead(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
+	imported, kept := scanOne(t, l, "/lib", "a.png", 10, "m0"), scanOne(t, l, "/lib", "b.png", 10, "m1")
+	removed := scanOne(t, l, "/lib", "c.png", 10, "m1")
+	origin := c.Origin{Zone: 3, HostURL: "https://i.pximg.net/1.png"}
+	_, err := l.ImportFiles(ctx, 0, []c.ImportFile{{
+		File: imported, Origin: &origin, Sources: []c.Source{{Site: "pixiv", PostURL: "https://pixiv.net/1", Author: "x"}},
+	}})
+	testkit.Must(t, err)
+	testkit.Must(t, l.SaveSourceRead(ctx, c.SourceRead{
+		File: removed, Version: "v1", Origin: origin, HasOrigin: true, Site: "pixiv", Confidence: 0.9,
+		Sources: []c.Source{{Site: "pixiv", PostURL: "https://pixiv.net/2"}},
+	}))
+	read(t, l, kept, "v1", "x", "https://x.com/a/status/1")
+	testkit.Must(t, l.MergeDuplicate(ctx, 0, removed, kept))
+
+	for range 2 { // each read replaces only the one before it
+		read(t, l, imported, "v2", "", "")
+		read(t, l, kept, "v2", "", "")
+	}
+	for file, post := range map[c.FileID]string{imported: "https://pixiv.net/1", kept: "https://pixiv.net/2"} {
+		if got, err := l.SourcesOf(ctx, file); err != nil || len(got) != 1 || got[0].PostURL != post {
+			t.Errorf("sources of %d after its reads: %+v, %v; want %s alone", file, got, err, post)
+		}
+		if got, ok, err := l.OriginOf(ctx, file); err != nil || !ok || got != origin {
+			t.Errorf("origin of %d after its reads: %+v %v %v", file, got, ok, err)
+		}
+	}
+}
+
+// A post a read links and an import or a removed copy names too was given:
+// it stays once a read no longer finds it, whichever came first.
+func testALinkGivenAndReadStaysGiven(t *testing.T, l Store) {
+	const post = "https://pixiv.net/1"
+	given := []c.ImportFile{{Sources: []c.Source{{Site: "pixiv", PostURL: post}}}}
+	first, later := scanOne(t, l, "/lib", "a.png", 10, "m1"), scanOne(t, l, "/lib", "b.png", 10, "m2")
+	kept, removed := scanOne(t, l, "/lib", "c.png", 10, "m3"), scanOne(t, l, "/lib", "d.png", 10, "m3")
+	importFor := func(file c.FileID) {
+		given[0].File = file
+		_, err := l.ImportFiles(ctx, 0, given)
+		testkit.Must(t, err)
+	}
+	importFor(first)
+	for _, f := range []c.FileID{first, later, kept, removed} {
+		read(t, l, f, "v1", "pixiv", post)
+	}
+	importFor(later)
+	testkit.Must(t, l.MergeDuplicate(ctx, 0, removed, kept))
+	for name, f := range map[string]c.FileID{"given first": first, "read first": later, "both copies": kept} {
+		read(t, l, f, "v2", "", "")
+		if got, err := l.SourcesOf(ctx, f); err != nil || len(got) != 1 {
+			t.Errorf("%s: %+v, %v", name, got, err)
+		}
+	}
+}
+
+// A post first read without an author takes the one a later read names; a
+// name it has, and a post fetched from its site, stay as they are.
+func testAReadFillsAnAuthorNotKnown(t *testing.T, l Store) {
+	a, b, _ := fill(t, l)
+	by := func(file c.FileID, version, post, author string) string {
+		t.Helper()
+		testkit.Must(t, l.SaveSourceRead(ctx, c.SourceRead{
+			File: file, Version: version, Site: "pixiv", Confidence: 0.9,
+			Sources: []c.Source{{Site: "pixiv", PostURL: post, Author: author}},
+		}))
+		got, err := l.SourcesOf(ctx, file)
+		testkit.Must(t, err)
+		if len(got) != 1 {
+			t.Fatalf("sources %+v", got)
+		}
+		return got[0].Author
+	}
+	const post, fetched = "https://pixiv.net/1", "https://pixiv.net/2"
+	testkit.Same(t, "none known", by(a, "v1", post, ""), "")
+	testkit.Same(t, "named by a later read", by(a, "v2", post, "painter"), "painter")
+	testkit.Same(t, "another name", by(b, "v1", post, "other"), "painter")
+	testkit.Same(t, "no name", by(b, "v2", post, ""), "painter")
+	_, err := l.PutSource(ctx, c.Source{Site: "pixiv", PostURL: fetched, FetchedAt: t0})
+	testkit.Must(t, err)
+	testkit.Same(t, "a post fetched", by(b, "v3", fetched, "other"), "")
 }
 
 func testSourceReadsAreVersionedAndReset(t *testing.T, l Store) {

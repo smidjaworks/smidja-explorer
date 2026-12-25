@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/setting"
 	"reflib/internal/library/memlib"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
@@ -547,6 +548,55 @@ func TestSourcesSkipTheAppsOwnMetadataFiles(t *testing.T) {
 		if got.Site != want {
 			t.Errorf("%s: site %q, want %q", name, got.Site, want)
 		}
+	}
+}
+
+// failingBatches is a library whose batches cannot be saved.
+type failingBatches struct{ c.Library }
+
+func (failingBatches) SaveBatches(context.Context, []c.BatchID, []c.BatchGroup) error {
+	return errors.New("refused")
+}
+
+// Files read by a pass that ended before it grouped them, by a failure or
+// the app closed, are grouped by the next, which reads none.
+func TestFilesReadBeforeAPassEndedAreGroupedByTheNext(t *testing.T) {
+	testkit.Windows(t)
+	t.Parallel()
+	root := filepath.Join(t.TempDir(), "lib")
+	files := synthFiles()
+	writeSynth(t, root, files)
+	k := newRig(memlib.New(), platform.New(), platform.NewFiles(), aRun())
+	src := NewSources(k.Lib, k.Files, aRun())
+	k.UseSources(src)
+	ctx := tctx
+	src.Found(nil)
+	must(t, src.pass(ctx)) // the empty library is grouped with this version
+	ids := synthLibrary(t, k, root, files)
+
+	cut := NewSources(failingBatches{k.Lib}, k.Files, aRun())
+	k.UseSources(cut)
+	cut.Found(nil)
+	if err := cut.pass(ctx); err == nil {
+		t.Fatal("the batches were saved")
+	}
+	svc := NewSourceService(k.Origins)
+	batch := func() *api.Batch {
+		got, err := svc.FileSource(int64(ids["a.png"]))
+		must(t, err)
+		return got.Batch
+	}
+	if batch() != nil {
+		t.Fatal("the pass cut short grouped its files")
+	}
+	k.UseSources(src)
+	src.Found(nil)
+	must(t, src.pass(ctx))
+	if batch() == nil {
+		t.Error("the files read before the failure are in no batch")
+	}
+	if owed, err := setting.Read[bool](ctx, k.Lib, settingOwed); err != nil || owed {
+		t.Errorf("a grouping is still owed: %v, %v", owed, err)
 	}
 }
 

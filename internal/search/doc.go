@@ -2,6 +2,7 @@ package search
 
 import (
 	"encoding/json"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -292,12 +293,21 @@ type graphNode struct {
 	Inputs map[string]json.RawMessage `json:"inputs"`
 }
 
+// textInputs are the inputs of a node that hold a prompt: that of the
+// usual text nodes, and the two of the SDXL encoder.
+var textInputs = []string{"text", "text_g", "text_l"}
+
 // graphPrompt is the text of a ComfyUI `prompt`, a graph of nodes: the
-// "text" inputs of its nodes, without the nodes some node takes as its
-// "negative". Text that is no graph is taken as it is.
+// text inputs of its nodes, without the nodes some node takes as its
+// "negative". Text that is no graph is taken as it is; a graph that cannot
+// be read, such as one the worker cut at its limit, gives none, as its
+// negative part cannot be told.
 func graphPrompt(prompt string) string {
 	var nodes map[string]graphNode
-	if json.Unmarshal([]byte(prompt), &nodes) != nil {
+	if json.Unmarshal([]byte(prompt), &nodes) != nil && json.Unmarshal([]byte(withoutNaN(prompt)), &nodes) != nil {
+		if strings.HasPrefix(strings.TrimSpace(prompt), "{") {
+			return ""
+		}
 		return prompt
 	}
 	negative := map[string]bool{}
@@ -312,8 +322,22 @@ func graphPrompt(prompt string) string {
 	return strings.Join(nodeTexts(nodes, negative), "\n")
 }
 
-// nodeTexts is the "text" inputs of the nodes not negative, in the order
-// of their IDs.
+// notNumbers are JSON strings, which stay, and the names Python's json
+// writes for what is no number, which JSON does not know.
+var notNumbers = regexp.MustCompile(`"(?:[^"\\]|\\.)*"|-?Infinity|NaN`)
+
+// withoutNaN is a graph with those names outside its strings as null.
+func withoutNaN(graph string) string {
+	return notNumbers.ReplaceAllStringFunc(graph, func(m string) string {
+		if m[0] == '"' {
+			return m
+		}
+		return "null"
+	})
+}
+
+// nodeTexts is the text inputs of the nodes not negative, in the order of
+// their IDs, each text of a node once.
 func nodeTexts(nodes map[string]graphNode, negative map[string]bool) []string {
 	ids := make([]string, 0, len(nodes))
 	for id := range nodes {
@@ -322,8 +346,19 @@ func nodeTexts(nodes map[string]graphNode, negative map[string]bool) []string {
 	slices.Sort(ids)
 	var out []string
 	for _, id := range ids {
+		if !negative[id] {
+			out = append(out, nodes[id].texts()...)
+		}
+	}
+	return out
+}
+
+// texts is the prompts written in a node.
+func (n graphNode) texts() []string {
+	var out []string
+	for _, input := range textInputs {
 		var text string
-		if !negative[id] && json.Unmarshal(nodes[id].Inputs["text"], &text) == nil && strings.TrimSpace(text) != "" {
+		if json.Unmarshal(n.Inputs[input], &text) == nil && strings.TrimSpace(text) != "" && !slices.Contains(out, text) {
 			out = append(out, text)
 		}
 	}

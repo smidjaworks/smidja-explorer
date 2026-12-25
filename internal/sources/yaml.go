@@ -4,7 +4,7 @@ import "strings"
 
 // parseYAML reads the subset of YAML that sidecar files use, without a
 // YAML library: top-level "key: value" pairs, flow lists ("[a, b]"), block
-// lists ("- a" lines under "key:") and one level of "sub: value" pairs
+// lists ("- a" lines under "key:", indented or not) and one level of "sub: value" pairs
 // under "key:". Scalars are strings, quotes taken off. Comments, "---" and
 // anything deeper are left out.
 func parseYAML(text string) map[string]any {
@@ -16,7 +16,8 @@ func parseYAML(text string) map[string]any {
 		if trimmed == "" || strings.HasPrefix(trimmed, "#") || trimmed == "---" || trimmed == "..." {
 			continue
 		}
-		if line[0] != ' ' && line[0] != '\t' {
+		item := trimmed == "-" || strings.HasPrefix(trimmed, "- ")
+		if line[0] != ' ' && line[0] != '\t' && (!item || open == "") {
 			open = topLevel(out, trimmed)
 			continue
 		}
@@ -28,7 +29,7 @@ func parseYAML(text string) map[string]any {
 }
 
 // topLevel reads a "key: value" line into out and returns the key when the
-// value is a block that follows on indented lines.
+// value is a block that follows on the next lines.
 func topLevel(out map[string]any, line string) string {
 	key, value, ok := pair(line)
 	if !ok {
@@ -42,7 +43,7 @@ func topLevel(out map[string]any, line string) string {
 	return ""
 }
 
-// blockLine adds an indented line to the block value so far: a list item,
+// blockLine adds a line of the block to the block value so far: a list item,
 // or a "sub: value" pair.
 func blockLine(sofar any, line string) any {
 	if item, ok := strings.CutPrefix(line, "-"); ok {

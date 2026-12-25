@@ -160,7 +160,13 @@ func (l *Library) MergeDuplicate(ctx context.Context, step c.StepID, removed, ke
 		if err != nil {
 			return err
 		}
+		if err := giveSources(ctx, tx, from.ID); err != nil {
+			return err
+		}
 		if err := foldOwned(ctx, tx, from.ID, into.ID); err != nil {
+			return err
+		}
+		if err := l.foldAnswers(ctx, tx, from.ID, into.ID); err != nil {
 			return err
 		}
 		// A removed copy has no work left.
@@ -181,6 +187,85 @@ func (l *Library) MergeDuplicate(ctx context.Context, step c.StepID, removed, ke
 		}
 		return syncPinPaths(ctx, tx)
 	})
+}
+
+// giveSources marks the sources and the origin of a removed copy as given:
+// the file they are folded into has no record of them on disk, so its next
+// read must leave them.
+func giveSources(ctx context.Context, tx bun.Tx, removed int64) error {
+	if _, err := tx.NewUpdate().Model((*fileSourceRow)(nil)).Set("kept = 1").
+		Where("file_id = ?", removed).Where("NOT kept").Exec(ctx); err != nil {
+		return err
+	}
+	_, err := tx.NewUpdate().Model((*originRow)(nil)).Set("kept = 1").
+		Where("file_id = ?", removed).Where("NOT kept").Exec(ctx)
+	return err
+}
+
+// foldAnswers gives into what the owner answered of the removed copy with
+// other files (duplicates, look-alikes, not in one sequence) and its step
+// of a sequence. The removed row stays, so nothing goes by a cascade.
+func (l *Library) foldAnswers(ctx context.Context, tx bun.Tx, removed, into int64) error {
+	if err := moveAnswers(ctx, tx, removed, into); err != nil {
+		return err
+	}
+	for _, q := range []*bun.RawQuery{
+		tx.NewRaw("DELETE FROM duplicate_answers WHERE file_a = ? OR file_b = ?", removed, removed),
+		tx.NewRaw(`INSERT INTO sequence_not (file_a, file_b) SELECT MIN(?, o.other), MAX(?, o.other) FROM (
+			SELECT CASE WHEN file_a = ? THEN file_b ELSE file_a END AS other FROM sequence_not WHERE file_a = ? OR file_b = ?
+			) AS o WHERE o.other <> ? ON CONFLICT DO NOTHING`, into, into, removed, removed, removed, into),
+		tx.NewRaw("DELETE FROM sequence_not WHERE file_a = ? OR file_b = ?", removed, removed),
+		tx.NewRaw(`INSERT INTO lookalike_dismissed (file_id, anchor_id)
+			SELECT CASE WHEN file_id = ? THEN ? ELSE file_id END, CASE WHEN anchor_id = ? THEN ? ELSE anchor_id END
+			FROM lookalike_dismissed WHERE (file_id = ? AND anchor_id <> ?) OR (anchor_id = ? AND file_id <> ?)
+			ON CONFLICT DO NOTHING`, removed, into, removed, into, removed, into, removed, into),
+		tx.NewRaw("DELETE FROM lookalike_dismissed WHERE file_id = ? OR anchor_id = ?", removed, removed),
+	} {
+		if _, err := q.Exec(ctx); err != nil {
+			return err
+		}
+	}
+	return l.foldStep(ctx, tx, removed, into)
+}
+
+// foldStep gives into the step the removed copy was of a sequence, with
+// its position and role, when into is a step of none, or only a suggested
+// or offered one while the copy's was confirmed. A sequence left with one
+// step goes.
+func (l *Library) foldStep(ctx context.Context, tx bun.Tx, removed, into int64) error {
+	var steps []struct {
+		FileID     int64 `bun:"file_id"`
+		SequenceID int64 `bun:"sequence_id"`
+		Sure       bool  `bun:"sure"`
+	}
+	err := tx.NewSelect().Model((*sequenceStepRow)(nil)).Column("ss.file_id", "ss.sequence_id").
+		ColumnExpr("(q.state = ? AND NOT ss.offered) AS sure", string(c.SequenceConfirmed)).
+		Join("JOIN sequences AS q ON q.id = ss.sequence_id").
+		Where("ss.file_id IN (?, ?)", removed, into).OrderExpr("ss.file_id = ?", into).Scan(ctx, &steps)
+	if err != nil || len(steps) == 0 || steps[0].FileID != removed {
+		return err
+	}
+	moves := len(steps) == 1 || steps[0].Sure && !steps[1].Sure
+	drop := removed
+	if moves {
+		drop = into
+	}
+	if _, err := tx.NewDelete().Model((*sequenceStepRow)(nil)).Where("file_id = ?", drop).Exec(ctx); err != nil {
+		return err
+	}
+	if moves {
+		if err := moveRows(ctx, tx, "sequence_steps", removed, into); err != nil {
+			return err
+		}
+	}
+	if err := touchSequence(ctx, tx, steps[0].SequenceID, nanos(l.clock())); err != nil {
+		return err
+	}
+	ids := []int64{}
+	for _, s := range steps {
+		ids = append(ids, s.SequenceID)
+	}
+	return dropShort(ctx, tx, ids)
 }
 
 // mergeReads has the kept file's sources read again, now that it holds

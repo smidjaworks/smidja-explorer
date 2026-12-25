@@ -423,6 +423,36 @@ func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
 	}
 }
 
+// A view is held only when it lists a place and no more: a search by
+// colour, size or sequence is counted at each read, as no mark tells of a
+// palette or a size read.
+func TestOnlyAPlaceIsHeld(t *testing.T) {
+	t.Parallel()
+	for name, q := range map[string]c.Query{
+		"the library": {WholeLibrary: true, FoldSequences: true, FoldGroups: true, Order: []c.SortBy{{Key: c.SortName}}},
+		"a folder":    {Dirs: []c.DirID{1}, Recursive: true, InLibrary: true, ShowHidden: true},
+		"a site":      {WholeLibrary: true, Site: "pixiv"},
+		"a batch":     {WholeLibrary: true, Batch: 1},
+	} {
+		if _, held := heldView(q); !held {
+			t.Errorf("%s is not held", name)
+		}
+	}
+	for name, q := range map[string]c.Query{
+		"a colour":         {WholeLibrary: true, Colours: make([]c.ColourTerm, 1)},
+		"a size":           {WholeLibrary: true, Sizes: make([]c.SizeTerm, 1)},
+		"no size known":    {WholeLibrary: true, Unsized: true},
+		"a sequence":       {WholeLibrary: true, Sequences: []c.SequenceTerm{{Name: "a"}}},
+		"a tag":            {WholeLibrary: true, AllTags: []c.TagID{1}},
+		"a collection":     {Collection: 1},
+		"folders left out": {WholeLibrary: true, NotUnder: []c.DirID{1}},
+	} {
+		if _, held := heldView(q); held {
+			t.Errorf("a view of %s is held", name)
+		}
+	}
+}
+
 // The start asks whether hidden files are shown before it takes its lock:
 // the scanner answers under its own lock, and a write it makes under that
 // lock tells the counts, which takes theirs. Run it with -race too.

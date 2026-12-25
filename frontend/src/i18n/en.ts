@@ -844,6 +844,7 @@ export const en = defineMessages({
   "dupes.result.other": "Not moved",
   // The result of a copy, by the reason code Go sends
   "dupes.result.changed_on_disk": "Not moved: it changed on disk since the list was made",
+  "dupes.result.kept_changed": "Not moved: the copy to keep is gone from the disk or changed",
   "dupes.result.not_duplicate": "Not moved: it is not a copy of the one kept",
   "dupes.result.fold_failed": "In the recycle bin, but its tags and note stayed with it",
   "dupes.result.no_recycle_bin": "Not moved: its drive has no recycle bin",
@@ -5982,6 +5983,7 @@ export const en = defineMessages({
   "error.role_no_rule": "A folder cannot have a rule for that kind of model.",
   "error.not_in_group": "That copy is in no group of duplicates now. Look again.",
   "error.exact_copy": "A copy of the same file is always a duplicate.",
+  "error.kept_changed": "The copy to keep is gone from the disk or changed since it was listed, so nothing was moved.",
   "error.every_copy": "One copy of the group stays, with the tags. Leave one out.",
   // ---- find similar (board 25) and the look-alike groups (board 11) ----
   "action.findSimilar": "Find similar",

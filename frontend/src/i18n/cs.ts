@@ -991,6 +991,7 @@ export const cs = defineLanguage({
   "dupes.result.moved": "V koši",
   "dupes.result.other": "Nepřesunuto",
   "dupes.result.changed_on_disk": "Nepřesunuto: od vytvoření seznamu se na disku změnila",
+  "dupes.result.kept_changed": "Nepřesunuto: ponechávaná kopie na disku chybí nebo se změnila",
   "dupes.result.not_duplicate": "Nepřesunuto: není kopií ponechaného souboru",
   "dupes.result.fold_failed": "V koši, ale štítky a poznámka zůstaly u ní",
   "dupes.result.no_recycle_bin": "Nepřesunuto: její jednotka nemá koš",
@@ -7395,6 +7396,8 @@ export const cs = defineLanguage({
   "error.role_no_rule": "Pro tento druh modelu nelze složce nastavit pravidlo.",
   "error.not_in_group": "Tato kopie teď není v žádné skupině duplikátů. Podívejte se znovu.",
   "error.exact_copy": "Kopie stejného souboru je vždy duplikát.",
+  "error.kept_changed":
+    "Ponechávaná kopie na disku chybí nebo se od vytvoření seznamu změnila, takže se nic nepřesunulo.",
   "error.every_copy": "Jedna kopie ze skupiny zůstane, se štítky. Jednu vynechejte.",
   "action.findSimilar": "Najít podobné",
   "action.findLikeThese": "Najít obrázky podobné těmto",
