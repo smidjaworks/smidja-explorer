@@ -138,7 +138,7 @@ function took(page: api.DuplicatePage): void {
     chosen.value = follow(before, Math.max(at, 0), page.groups);
     wanted = 0;
     if (!sameGroup(before, current())) leftGroup();
-    else if (!sameCopies(before, current())) picks.value = sel.none; // the positions point at other copies
+    else if (!sameCopies(before, current())) dropAsked(); // the positions point at other copies, and a question named them
     if (!current()?.copies.some((c) => c.id === keepChoice.value)) keepChoice.value = 0;
   });
 }
@@ -238,9 +238,10 @@ function tell(done: readonly api.DuplicateRemoval[], going: readonly api.Duplica
 
 /** The answer was yes: the pairs of the copy kept go to the recycle bin, one at a time, and the list is read again. */
 export async function confirm(): Promise<void> {
-  const g = current();
+  const g = asking.value ? current() : undefined;
   asking.value = false;
   if (!g) return;
+  results.value = null;
   const kept = keptOf(g);
   const going = goes(g, kept);
   picks.value = sel.none;
@@ -321,13 +322,19 @@ function sameGroup(a: api.DuplicateGroup | undefined, b: api.DuplicateGroup | un
   return b !== undefined && b.copies.some((c) => ids.has(c.id));
 }
 
-/** The group shown changed: the copies binned, the cursor and the picks are dropped (board 107, D10). */
+/** The copies picked are dropped, and the questions about several copies of the group with them: a yes never answers for copies the owner was not asked about. */
+function dropAsked(): void {
+  asking.value = false;
+  picks.value = sel.none;
+  askingPicked.value = "";
+}
+
+/** The group shown changed: the copies binned, the cursor, the picks and every question are dropped (board 107, D10). */
 function leftGroup(): void {
   binned.value = [];
   cursor.value = 0;
   binning.value = 0;
-  picks.value = sel.none;
-  askingPicked.value = "";
+  dropAsked();
 }
 
 /** Whether two reads of a group hold the same copies in the same order. */

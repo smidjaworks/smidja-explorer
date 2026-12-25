@@ -174,6 +174,21 @@ describe("the tag manager", () => {
     await vi.waitFor(() => expect(tableNames()).toEqual([]));
   });
 
+  it("deletes only the tags listed while a find narrows them", async () => {
+    const { api } = await opened();
+    const old = await api.addNewTag([], "old");
+    await (await import("../tagmanager")).load();
+    fireEvent.click(screen.getByRole("button", { name: /On no file/ }));
+    await vi.waitFor(() => expect(tableNames().sort()).toEqual(["old", "tmp"]));
+    const find = screen.getByRole("textbox", { name: "Find a tag or another name" });
+    type(find, "old");
+    await vi.waitFor(() => expect(tableNames()).toEqual(["old"]));
+    fireEvent.click(screen.getByRole("button", { name: "Delete them all" }));
+    await vi.waitFor(() => expect(api.deleteEmptyTags).toHaveBeenCalledWith([old.id]));
+    type(find, "");
+    await vi.waitFor(() => expect(tableNames()).toEqual(["tmp"]));
+  });
+
   it("opens on a tag from the tag's menu, and comes back after a restart", async () => {
     const { api } = await startedApp(async (a) => a.addNewTag([101], "dusk"));
     const tagging = await import("../tagging");

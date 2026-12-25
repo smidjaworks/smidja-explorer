@@ -40,6 +40,8 @@ export const shown = signal<Shown>("all");
 export const chosen = signal(0);
 /** The tag that has the name a rename or a change of kind asked for: the merge is offered into it. */
 export const nameTaken = signal<api.Tag | null>(null);
+/** Why the name typed was refused, while nameTaken shows it; null when it is a change of kind that was. */
+let nameRefused: api.ApiError | null = null;
 /** Why the other name just typed was refused. */
 export const aliasProblem = signal<api.ApiError | null>(null);
 /** "Merge into another tag" was pressed: the field to choose the other tag is shown. */
@@ -86,12 +88,15 @@ export function openOn(tag = 0): void {
   void load();
 }
 
-/** Puts a tag on the right; what was asked about the one before is dropped. */
+/** Puts a tag on the right; what was asked about the one before is dropped, but a name refused as its field was left is said by the window. */
 export function choose(tag: number): void {
+  const lost = nameTaken.value && tag !== chosen.value && current() ? nameRefused : null;
   batch(() => {
+    if (lost) problem.problem.value = lost;
     chosen.value = tag;
     nameTaken.value = null;
     aliasProblem.value = null;
+    linkProblem.value = null;
     choosingTarget.value = false;
   });
 }
@@ -236,14 +241,20 @@ async function change(
   return true;
 }
 
-/** A name taken in the kind: the tag that has it, so the merge into it is offered. */
-function takenBy(e: api.ApiError): boolean {
-  if (e.reason !== "tag_name_taken") return false;
-  const other = tagById(Number(e.values?.tag ?? 0));
-  if (!other) return false;
-  nameTaken.value = other;
-  return true;
-}
+/**
+ * What a refusal of a change to `tag` does with a name taken in the kind: the tag that has it is shown, so the
+ * merge into it is offered. Once another tag is chosen it is the window's problem, never the other tag's.
+ */
+const takenBy =
+  (tag: number, typed: boolean) =>
+  (e: api.ApiError): boolean => {
+    if (e.reason !== "tag_name_taken" || chosen.value !== tag) return false;
+    const other = tagById(Number(e.values?.tag ?? 0));
+    if (!other) return false;
+    nameRefused = typed ? e : null;
+    nameTaken.value = other;
+    return true;
+  };
 
 /** Renames the chosen tag; the same name, or an empty one, changes nothing. */
 export function rename(name: string): Promise<boolean> {
@@ -251,7 +262,7 @@ export function rename(name: string): Promise<boolean> {
   nameTaken.value = null;
   const clean = name.trim().replace(/\s+/g, " ");
   if (!tag || clean === "" || clean === tag.name) return Promise.resolve(false);
-  return change(() => api.renameTag(tag.id, clean), takenBy);
+  return change(() => api.renameTag(tag.id, clean), takenBy(tag.id, true));
 }
 
 /** Changes the kind of the chosen tag. */
@@ -259,7 +270,7 @@ export function setKind(kind: api.TagKind): Promise<boolean> {
   const tag = current();
   nameTaken.value = null;
   if (!tag || tag.type === kind) return Promise.resolve(false);
-  return change(() => api.setTagKind(tag.id, kind), takenBy);
+  return change(() => api.setTagKind(tag.id, kind), takenBy(tag.id, false));
 }
 
 /** Sets which files the chosen tag is for (ADR 0053), one step of undo; the same value does nothing. */
@@ -305,6 +316,7 @@ export function addAlias(text: string, anyway = false): Promise<boolean> {
   return change(
     () => api.addTagAlias(tag.id, text, anyway),
     (e) => {
+      if (chosen.value !== tag.id) return false; // another tag is shown: the window says it
       aliasProblem.value = e;
       return e.code === "invalid";
     },
@@ -393,7 +405,7 @@ export function setLinks(links: readonly api.TagLink[]): Promise<boolean> {
   return change(
     () => api.setTagLinks(tag.id, links),
     (e) => {
-      if (e.reason !== "tag_link_refused") return false;
+      if (e.reason !== "tag_link_refused" || chosen.value !== tag.id) return false;
       linkProblem.value = e;
       return true;
     },
@@ -414,9 +426,13 @@ export async function merge(into: api.Tag, from = chosen.value): Promise<boolean
   return done;
 }
 
-/** Deletes a tag, or every tag on no file. */
-export async function remove(what: api.Tag | "empty"): Promise<boolean> {
-  if (what === "empty") return change(() => api.deleteEmptyTags());
+/** "Delete them all": deletes the tags listed that are on no file; one that got a file since stays. */
+export function removeEmpty(list: readonly api.Tag[]): Promise<boolean> {
+  return list.length === 0 ? Promise.resolve(false) : change(() => api.deleteEmptyTags(list.map((t) => t.id)));
+}
+
+/** Deletes a tag. */
+export async function remove(what: api.Tag): Promise<boolean> {
   const done = await change(() => api.deleteTag(what.id));
   if (done && chosen.value === what.id) choose(0);
   return done;
@@ -500,7 +516,7 @@ export function renameKeeping(name: string): Promise<boolean> {
   });
   const clean = name.trim().replace(/\s+/g, " ");
   if (!tag || clean === "" || clean === tag.name) return Promise.resolve(false);
-  return change(() => api.renameTagKeeping(tag.id, clean), takenBy);
+  return change(() => api.renameTagKeeping(tag.id, clean), takenBy(tag.id, false));
 }
 
 // The tag manager's tab (board 38): it reads when it comes on screen, and opens on a tag.

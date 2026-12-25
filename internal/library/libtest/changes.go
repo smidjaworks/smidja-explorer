@@ -509,7 +509,7 @@ var vocabularyWrites = []markedWrite{
 		id := s.file(t, l)
 		testkit.Must(t, l.SetState(ctx, 0, one(id), tag, c.TagRejected))
 		s.start()
-		_, err := l.DeleteEmptyTags(ctx, 0)
+		_, err := l.DeleteEmptyTags(ctx, 0, nil)
 		return err
 	}},
 }

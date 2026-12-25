@@ -616,8 +616,9 @@ type TagStore interface {
 	DeleteTag(ctx context.Context, step StepID, tag TagID) error
 	// DeleteEmptyTags deletes every tag that no file carries, confirmed or
 	// suggested, and returns their IDs, in order: a tag with suggestions
-	// alone is spared (ADR 0045 §9).
-	DeleteEmptyTags(ctx context.Context, step StepID) ([]TagID, error)
+	// alone is spared (ADR 0045 §9). only names the tags it may delete; nil
+	// for every one.
+	DeleteEmptyTags(ctx context.Context, step StepID, only []TagID) ([]TagID, error)
 	// SuggestedCounts says, for each tag, how many files have it suggested;
 	// only the library folders' files on disk count, as in ReviewCounts. A
 	// tag suggested on none is left out.

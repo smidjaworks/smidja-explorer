@@ -345,7 +345,7 @@ function TagTable({ compact }: MiddleProps): JSX.Element {
   );
   return (
     <section class="panel tagman__list tagman__list--tags" aria-label={t("tagman.table")} ref={box}>
-      {tm.shown.value === "empty" ? <EmptyActions count={list.length} /> : null}
+      {tm.shown.value === "empty" ? <EmptyActions tags={list} /> : null}
       <Table
         aria-label={t("tagman.table")}
         columns={tagColumns(set)}
@@ -388,14 +388,21 @@ function noTags(): TableEmpty {
 }
 
 export interface EmptyActionsProps {
-  count: number;
+  /** The tags the table lists. */
+  tags: readonly Tag[];
 }
 
-/** Over the tags on no file: "Delete them all", not asked first: its toast has Undo (ADR 0046 §9). */
-function EmptyActions({ count }: EmptyActionsProps): JSX.Element {
+/** Over the tags on no file: "Delete them all", those listed alone, not asked first: its toast has Undo (ADR 0046 §9). */
+function EmptyActions({ tags }: EmptyActionsProps): JSX.Element {
   return (
     <div class="tagman__actions">
-      <Button size="sm" variant="danger" icon="trash" disabled={count === 0} onClick={() => void tm.remove("empty")}>
+      <Button
+        size="sm"
+        variant="danger"
+        icon="trash"
+        disabled={tags.length === 0}
+        onClick={() => void tm.removeEmpty(tags)}
+      >
         {t("tagman.deleteEmpty")}
       </Button>
     </div>

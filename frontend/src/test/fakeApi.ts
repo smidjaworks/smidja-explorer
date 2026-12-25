@@ -1196,9 +1196,11 @@ function fakeTagManager(store: TagStore, act: () => Promise<void>, otherNames: (
       known(tag);
       drop(tag);
     }),
-    deleteEmptyTags: vi.fn(async (): Promise<number> => {
+    deleteEmptyTags: vi.fn(async (tags: readonly number[]): Promise<number> => {
       await act();
-      const empty = [...vocabulary.keys()].filter((id) => uses(id) === 0 && !store.suggested.get(id));
+      const empty = [...vocabulary.keys()].filter(
+        (id) => tags.includes(id) && uses(id) === 0 && !store.suggested.get(id),
+      );
       empty.forEach(drop);
       return empty.length;
     }),

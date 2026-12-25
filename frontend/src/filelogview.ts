@@ -148,18 +148,6 @@ export function chosenDays(a: number, b: number): Days {
   return first === last ? dayOf(first) : { first, last, preset: "chosen" };
 }
 
-/** A day typed in the popover: 2026-11-24, or as the language writes it ("24 November 2026"); null when it is none. */
-export function parseDay(text: string): number | null {
-  const iso = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/.exec(text);
-  if (iso) {
-    const [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
-    const at = new Date(y, m - 1, d);
-    return at.getMonth() === m - 1 && at.getDate() === d ? at.getTime() : null;
-  }
-  const ms = Date.parse(text);
-  return Number.isNaN(ms) ? null : midnight(ms);
-}
-
 // ---- the query ----
 
 /** What the What filter asks of Go: a kind, and the ops. */

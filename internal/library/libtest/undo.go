@@ -299,7 +299,7 @@ func testEveryStepIsUndoneAndDoneAgain(t *testing.T, l Store) {
 		}},
 		{"tag.merge", func(s c.StepID) error { return l.MergeTags(ctx, s, f.y, f.x) }},
 		{"tag.delete", func(s c.StepID) error { return l.DeleteTag(ctx, s, f.z) }},
-		{"tags.empty", func(s c.StepID) error { _, err := l.DeleteEmptyTags(ctx, s); return err }},
+		{"tags.empty", func(s c.StepID) error { _, err := l.DeleteEmptyTags(ctx, s, nil); return err }},
 		{"tag.notSame", func(s c.StepID) error { return l.SetNotDuplicate(ctx, s, c.NewTagPair(f.x, f.w)) }},
 		{"name.ignore", func(s c.StepID) error { return l.SetIgnored(ctx, s, "highres", true) }},
 		{"file.note", func(s c.StepID) error { return l.SetNote(ctx, s, cc, "hands study") }},

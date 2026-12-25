@@ -7148,6 +7148,7 @@ export const en = defineMessages({
   // Settings › Privacy, board 106
   "privacy.lead":
     "Nothing about your library leaves this computer unless you switch it on. Assistants (MCP) and extensions are yours to switch on.",
+  "privacy.failed": "The never-send lists and what was sent could not be read.",
   "privacy.never": "Never send",
   "privacy.never.lead":
     "Files under these folders, or carrying these tags, are not there for an assistant: never listed, counted, found or described. The tags themselves are never named.",

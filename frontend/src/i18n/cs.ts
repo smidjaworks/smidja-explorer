@@ -8944,6 +8944,7 @@ export const cs = defineLanguage({
   "assistants.part.refs": "jen odkaz",
   "privacy.lead":
     "Nic o vaší knihovně neopustí tento počítač, dokud to nezapnete. Zapnout můžete asistenty (MCP) a rozšíření.",
+  "privacy.failed": "Seznamy toho, co se nikdy neodesílá, a přehled odeslaného nelze načíst.",
   "privacy.never": "Nikdy neodesílat",
   "privacy.never.lead":
     "Soubory v těchto složkách nebo s těmito štítky asistent nevidí: nikdy se nevypíší, nezapočítají, nenajdou ani nepopíšou. Samotné štítky nejsou nikdy uvedeny.",

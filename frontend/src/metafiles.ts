@@ -4,10 +4,10 @@
 // starts the job, whose progress, toast and failures are the exchange's
 // (exchange.ts). Nothing is written until the button.
 
-import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as ex from "./exchange";
 import * as problem from "./problem";
+import { question } from "./question";
 
 /** The ticks of the dialog that say what goes in the files. */
 export type ContentChoice = "tags" | "sources" | "description" | "modelDescription" | "note" | "sequence";
@@ -47,26 +47,19 @@ export interface Asking {
   choices: api.MetadataChoices;
 }
 
+const asked = question<Asking>();
 /** The dialog; null while none is open. */
-export const asking = signal<Asking | null>(null);
+export const asking = asked.asking;
 
-/** Reads the plan of the scope open; an answer or a failure for a scope no longer open is dropped. */
-async function plan(scope: api.MetadataScope): Promise<void> {
-  try {
-    const got = await api.metadataPlan(scope);
-    const now = asking.value;
-    if (now?.scope === scope) asking.value = { ...now, plan: got };
-  } catch (err: unknown) {
-    if (asking.value?.scope !== scope) return; // a dialog opened since is not closed by an earlier one's failure
-    asking.value = null;
-    problem.complain(err);
-  }
-}
-
-/** Opens the dialog for a scope, the ticks kept when it is opened again from the dialog itself. */
+/** Opens the dialog for a scope, the ticks kept when it is opened again from the dialog itself, and reads its plan; what comes for a dialog no longer open is dropped. */
 function open(scope: api.MetadataScope, choices = FIRST_CHOICES): void {
-  asking.value = { scope, plan: null, choices };
-  void plan(scope);
+  const now = asked.ask({ scope, plan: null, choices });
+  api.metadataPlan(scope).then(
+    (plan) => now.fill({ plan }),
+    (err: unknown) => {
+      if (now.close()) problem.complain(err);
+    },
+  );
 }
 
 /** "Write metadata files…" on the pictures picked. */
@@ -126,15 +119,13 @@ export const canWrite = (ch: api.MetadataChoices): boolean =>
   (ch.sidecars || ch.sequenceFiles || ch.xmp) && CONTENT_CHOICES.some((c) => ch[c]);
 
 /** Cancel: nothing is written. */
-export function cancel(): void {
-  asking.value = null;
-}
+export const cancel = asked.cancel;
 
 /** Write: the job starts and its progress shows; a refusal (another export or import running) says why. */
 export async function confirm(): Promise<void> {
   const now = asking.value;
   if (!now?.plan || !canWrite(now.choices)) return;
-  asking.value = null;
+  cancel();
   try {
     await api.writeMetadata(now.scope, now.choices);
     ex.show();

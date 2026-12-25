@@ -131,6 +131,22 @@ describe("answers", () => {
     expect(sugg.shown.value?.entries).toEqual([]);
   });
 
+  it("makes a character with its proposed series in one call, though another kind has the name of the series", async () => {
+    const eva = entry("unresolved", "asuka", [0], 0.9, { type: "character", name: "asuka", series: ["Eva"] });
+    const { api, sugg } = await shown([eva]);
+    const hero = await api.addNewTag([], "Eva"); // a general tag of the name
+    const tagging = await import("./tagging");
+    await tagging.readVocabulary();
+    await sugg.createTag(eva);
+    const series = (await api.tags()).find((t) => t.type === "series");
+    expect(series?.name).toBe("Eva");
+    expect(series?.id).not.toBe(hero.id);
+    expect(api.createTags).toHaveBeenCalledWith([
+      { key: "asuka", name: "asuka", kind: "character", series: [series?.id] },
+    ]);
+    expect(api.setTagSeries).not.toHaveBeenCalled();
+  });
+
   it("ignores a new name with Not a tag", async () => {
     const { api, sugg } = await shown([newName]);
     await sugg.notATag(newName);

@@ -41,7 +41,7 @@ func testSuggestedTagsAreCountedAndSpared(t *testing.T, l Store) {
 	if want := map[c.TagID]int{rin: 2, kafka: 1}; !reflect.DeepEqual(counts, want) {
 		t.Errorf("suggested %v, want %v", counts, want)
 	}
-	gone, err := l.DeleteEmptyTags(ctx, 0)
+	gone, err := l.DeleteEmptyTags(ctx, 0, nil)
 	testkit.Must(t, err)
 	if want := []c.TagID{tmp}; !reflect.DeepEqual(gone, want) {
 		t.Errorf("deleted %v, want %v: a tag only suggested is spared", gone, want)

@@ -13,7 +13,7 @@ import * as review from "./review";
 import * as problem from "./problem";
 import { kindOf } from "./kinds";
 import { pairOffer } from "./newname";
-import { normal, readVocabulary, shownNameOf, vocabulary } from "./tagging";
+import { readVocabulary, seriesIds, shownNameOf } from "./tagging";
 
 /** An answer on files: confirm or reject a tag, or pick one of a conflict's candidates (0: Neither). */
 export interface Answer {
@@ -139,16 +139,6 @@ export async function confirmFile(): Promise<void> {
 function newName(): api.ReviewGroup | undefined {
   const g = review.current();
   return g && g.kind === "unresolved" ? g : undefined;
-}
-
-/** The series of these names, each the library's series of that name or a new one (Q2: made with the character). */
-async function seriesIds(names: readonly string[]): Promise<number[]> {
-  const out: number[] = [];
-  for (const name of names) {
-    const there = vocabulary.value.find((t) => t.type === "series" && normal(t.name) === normal(name));
-    out.push(there ? there.id : (await api.addNewTag([], `series:${name}`)).id);
-  }
-  return out;
 }
 
 /** What "Create the tag" makes: the name and kind settled on, the key kept as its other name or not, a character's series by name. */

@@ -84,7 +84,7 @@ func testTheTagNsfwComesWithTheApp(t *testing.T, l Store) {
 	if err := putErr(l, c.Tag{ID: other, Type: c.TagGeneral, Name: "Nsfw"}); !errors.Is(err, c.ErrTagTaken) {
 		t.Errorf("another tag took the name: %v", err)
 	}
-	if _, err := l.DeleteEmptyTags(ctx, 0); err != nil || tagByID(t, l)[id].Name != c.NsfwName {
+	if _, err := l.DeleteEmptyTags(ctx, 0, nil); err != nil || tagByID(t, l)[id].Name != c.NsfwName {
 		t.Errorf("the tag went with the empty ones: %v", err)
 	}
 	testkit.Must(t, l.PutAlias(ctx, 0, c.Alias{Text: "adult", Tag: id}))
