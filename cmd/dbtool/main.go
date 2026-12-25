@@ -11,11 +11,15 @@
 // -store says which file's schema: library (the default), thumbs or vectors.
 // -db names the file; without it the tool uses the one in the app's own data
 // folder. For example: dbtool -store thumbs status.
+// migrate and rollback refuse while the app runs on the folder the file is
+// in: quit it from the tray first. rollback refuses a file that is not there;
+// migrate makes one.
 // Run it through the tasks db:status, db:migrate, db:rollback and db:new.
 package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -27,6 +31,7 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/contracts"
 	"reflib/internal/instance"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
@@ -110,6 +115,9 @@ func run(ctx context.Context, args []string) error {
 	if o.command == "status" {
 		return status(ctx, o.store, st.schema, o.path)
 	}
+	if err := changeable(platform.New(), o.command, o.path); err != nil {
+		return err
+	}
 	db, err := sqlitedb.Connect(o.path)
 	if err != nil {
 		return err
@@ -128,6 +136,45 @@ func defaultPath(st store) (string, error) {
 		return "", err
 	}
 	return filepath.Join(folders.Data, st.fileName), nil
+}
+
+// changeable refuses what must not be changed: a file whose folder a copy
+// of the app serves, as its queries would meet tables and columns that are
+// gone, and for rollback a file that is not there, which would be made. The
+// app is asked for by the folder's path as it is and with its links followed,
+// since its channel is named after the path it was given.
+func changeable(channel contracts.LocalChannel, command, path string) error {
+	if _, err := os.Stat(path); err != nil && command == "rollback" {
+		return fmt.Errorf("rollback undoes migrations of an existing file and creates none; %s is not there (%w)", path, err)
+	}
+	folder, err := filepath.Abs(filepath.Dir(path))
+	if err != nil {
+		return err
+	}
+	folders := []string{folder}
+	if real, err := filepath.EvalSymlinks(folder); err == nil {
+		folders = append(folders, real)
+	}
+	for _, f := range folders {
+		if err := notServed(channel, f); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// notServed is an error while a copy of the app serves the data folder, or
+// when that cannot be told.
+func notServed(channel contracts.LocalChannel, folder string) error {
+	conn, err := channel.DialLocal(instance.PipeName(folder))
+	switch {
+	case errors.Is(err, contracts.ErrNoListener), errors.Is(err, contracts.ErrNotOnThisSystem):
+		return nil
+	case err != nil:
+		return fmt.Errorf("does the app run on %s? %w", folder, err)
+	}
+	_ = conn.Close()
+	return fmt.Errorf("the app runs on %s: quit it from the tray first", folder)
 }
 
 // change runs migrate or rollback, the commands that change the file.

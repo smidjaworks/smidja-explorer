@@ -451,12 +451,12 @@ tasks:
       - go run ./cmd/dbtool {{.CLI_ARGS}} status
 
   db:migrate:
-    summary: Applies the pending migrations (the app does this itself at start); takes -store too
+    summary: "Applies the pending migrations (the app does this itself at start); takes -store too; refused while the app runs on that data folder"
     cmds:
       - go run ./cmd/dbtool {{.CLI_ARGS}} migrate
 
   db:rollback:
-    summary: Undoes the last group of migrations, after copying the file if it is library.db; takes -store too
+    summary: "Undoes the last group of migrations, after copying the file if it is library.db; takes -store too; refused while the app runs on that data folder"
     cmds:
       - go run ./cmd/dbtool {{.CLI_ARGS}} rollback
 
