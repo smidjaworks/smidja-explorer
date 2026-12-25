@@ -132,6 +132,9 @@ func (k *Browser) placeOf(id int64) api.NsfwPlace {
 func (k *Browser) nsfwPlace(ctx context.Context, r transfer.Request, done []transfer.Done) api.NsfwPlace {
 	var out api.NsfwPlace
 	marked, err := k.Lib.NsfwDirs(ctx)
+	if err != nil {
+		logger.Error("the folders marked NSFW", "err", err)
+	}
 	if err != nil || len(marked) == 0 || len(done) == 0 {
 		return out
 	}
@@ -144,7 +147,11 @@ func (k *Browser) nsfwPlace(ctx context.Context, r transfer.Request, done []tran
 		if d.From == "" || c.BelowAny(filepath.Dir(d.From), marked) == to {
 			continue
 		}
-		files := k.filesIn(ctx, d)
+		files, err := k.filesIn(ctx, d)
+		if err != nil {
+			logger.Error("the files moved, for their mark", "path", d.To, "err", err)
+			return out
+		}
 		marks, err := k.Lib.NsfwOf(ctx, files)
 		if err != nil {
 			logger.Error("the mark of the files moved", "err", err)
@@ -172,21 +179,21 @@ func countPlaced(out *api.NsfwPlace, marks map[c.FileID]c.FileNsfw, above map[c.
 	}
 }
 
-// filesIn are the files of one thing a transfer copied or moved.
-func (k *Browser) filesIn(ctx context.Context, d transfer.Done) []c.FileID {
+// filesIn are the files of one thing a transfer copied or moved; none of a
+// folder the library has no row of.
+func (k *Browser) filesIn(ctx context.Context, d transfer.Done) ([]c.FileID, error) {
 	if !d.Dir {
 		files, err := k.Lib.FilesAt(ctx, []string{d.To})
-		if err != nil {
-			return nil
-		}
-		return conv.Map(files, func(f c.FileAt) c.FileID { return f.ID })
+		return conv.Map(files, func(f c.FileAt) c.FileID { return f.ID }), err
 	}
 	dir, err := k.Lib.DirByPath(ctx, d.To)
-	if err != nil {
-		return nil
+	if errors.Is(err, c.ErrNoRow) {
+		return nil, nil
 	}
-	ids, _ := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir.ID}, Recursive: true, ShowHidden: true})
-	return ids
+	if err != nil {
+		return nil, err
+	}
+	return k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir.ID}, Recursive: true, ShowHidden: true})
 }
 
 var _ transfer.Library = (*follower)(nil)

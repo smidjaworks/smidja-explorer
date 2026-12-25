@@ -186,7 +186,8 @@ func TestARetryTakesNoFolderToMakeForASource(t *testing.T) {
 	at := t.TempDir()
 	set := filepath.Join(at, "set")
 	in, out := filepath.Join(set, "f.jpg"), filepath.Join(set, "new", "f.jpg")
-	r := retryOf(Copy, at, []Failure{
+	r := Request{Op: Copy, Dest: at}
+	planRetry(&r, []Failure{
 		{Path: set, To: set, Code: CodeDenied, Make: true},
 		{Path: in, To: out, Code: CodeGone},
 	})

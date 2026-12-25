@@ -11,6 +11,8 @@ import (
 	"reflib/internal/applog"
 )
 
+var logger = applog.For("worker")
+
 // maxLine is the longest stderr line kept whole; a longer one is cut.
 const maxLine = 4 << 10
 

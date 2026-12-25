@@ -49,6 +49,22 @@ func TestAReplyLongerThanTheFileIsCutAndFails(t *testing.T) {
 	}
 }
 
+// A part that cannot be emptied fails the download: what is left of the old
+// bytes would pass the check.
+func TestAPartThatCannotBeEmptiedFails(t *testing.T) {
+	t.Parallel()
+	p, err := NewPart(filepath.Join(t.TempDir(), "model.onnx"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := replyFrom(&http.Response{StatusCode: http.StatusOK}, File{}, p, sha256.New(), 5); err == nil {
+		t.Error("a part not emptied was written on")
+	}
+}
+
 // A part of the file from another place than the one asked for is
 // refused; one from the start is taken as the whole file (review MW-5).
 func TestAPartFromElsewhereIsRefused(t *testing.T) {

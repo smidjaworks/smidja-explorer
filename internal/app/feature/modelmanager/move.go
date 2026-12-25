@@ -47,23 +47,16 @@ func (m *Manager) MoveFolder(ctx context.Context, to string) (api.ModelsMove, er
 		return api.ModelsMove{}, errBusy("")
 	}
 	defer m.endMove()
-	var out api.ModelsMove
-	var err error
 	switch {
 	case !holdsModels(from):
-		out = api.ModelsMove{Path: to, Left: []string{}}
+		if err := m.switchTo(ctx, to); err != nil {
+			return api.ModelsMove{}, err
+		}
+		return api.ModelsMove{Path: to, Left: []string{}}, nil
 	case m.sameDrive(from, to):
-		out, err = m.moveByRename(ctx, from, to)
-	default:
-		return m.moveByCopy(ctx, from, to)
+		return m.moveByRename(ctx, from, to)
 	}
-	if err != nil {
-		return api.ModelsMove{}, err
-	}
-	if err := m.switchTo(ctx, to); err != nil {
-		return api.ModelsMove{}, err
-	}
-	return out, nil
+	return m.moveByCopy(ctx, from, to)
 }
 
 // CheckMove refuses a folder the models cannot move to, before the move
@@ -139,8 +132,8 @@ func (m *Manager) isMoving() bool {
 	return m.moving
 }
 
-// moveByRename stops the worker and renames the two folders; when the
-// second fails, the first is renamed back.
+// moveByRename stops the worker, renames the app's folders and switches to
+// the new folder; when one of them fails, those renamed are renamed back.
 func (m *Manager) moveByRename(ctx context.Context, from, to string) (api.ModelsMove, error) {
 	ctx = m.appRun.Acting(ctx, c.ByModels, "")
 	if err := m.stopWorker(ctx); err != nil {
@@ -152,14 +145,27 @@ func (m *Manager) moveByRename(ctx context.Context, from, to string) (api.Models
 			continue
 		}
 		if err := m.files.Rename(ctx, filepath.Join(from, sub), filepath.Join(to, sub)); err != nil {
-			for _, back := range moved {
-				_ = m.files.Rename(ctx, filepath.Join(to, back), filepath.Join(from, back))
-			}
+			m.renameBack(ctx, moved, from, to)
 			return api.ModelsMove{}, errMoveFailed(sub, err)
 		}
 		moved = append(moved, sub)
 	}
+	if err := m.switchTo(ctx, to); err != nil {
+		m.renameBack(ctx, moved, from, to)
+		return api.ModelsMove{}, err
+	}
 	return api.ModelsMove{Path: to, Left: []string{}}, nil
+}
+
+// renameBack takes the folders moved from from to to back, also when the
+// move was stopped; one that stays is named in the log.
+func (m *Manager) renameBack(ctx context.Context, moved []string, from, to string) {
+	ctx = context.WithoutCancel(ctx)
+	for _, sub := range moved {
+		if err := m.files.Rename(ctx, filepath.Join(to, sub), filepath.Join(from, sub)); err != nil {
+			logger.Error("a models folder stays where a failed move took it", "folder", filepath.Join(to, sub), "err", err)
+		}
+	}
 }
 
 // moveByCopy copies and checks every file of ours, stops the worker,
