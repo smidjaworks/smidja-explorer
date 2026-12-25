@@ -192,9 +192,9 @@ export function workerSegment(): Segment {
   };
 }
 
-/** The app's server of the first model, as the Queue's Model server panel says it. */
+/** The app's server of the model that speaks for it, as the Queue's Model server panel says it. */
 function appServer(st: api.ServerStatus): Segment | null {
-  const m = st.models[0];
+  const m = server.speaking(st);
   if (!m) return null;
   const base = { key: "server", label: t("bar.server"), section: "worker" as const };
   if (st.program === "") return { ...base, tone: "idle", detail: t("bar.server.none") };
