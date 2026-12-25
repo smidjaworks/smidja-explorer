@@ -28,6 +28,7 @@ import { useLatestRead } from "./useLatestRead";
 import { kindName, kindWord } from "./kindText";
 import { tipOf } from "../tagcontext";
 import { takeFocus } from "../ui/focus";
+import { keepComposing } from "../ui/keys";
 
 export interface TagFieldProps {
   /** The tags already on, which the list leaves out. */
@@ -138,7 +139,7 @@ interface Typing {
   choose: (pick: Choice, from?: Offer, typed?: string) => void;
 }
 
-/** The text typed, what it offers, and the choice of a line, which empties the field and keeps the cursor in it. */
+/** The text typed, what it offers, and the choice of a line, which empties the field, unless more was typed since, and keeps the cursor in it. */
 function useTyping(
   on: ReadonlySet<number>,
   choosing: Choosing,
@@ -153,7 +154,7 @@ function useTyping(
   const choose = (pick: Choice, from: Offer = offer, typed: string = text): void => {
     const name = choosing.allowNew ? typed : typedName(typed);
     const tag = pick === "new" ? name : (from.tags.find((x) => x.id === pick) ?? tagging.tagById(pick));
-    setText("");
+    setText((now) => (now === typed ? "" : now)); // typed on since Enter: the next tag
     takeFocus(input());
     if (tag !== undefined && tag !== "") onAdd(tag);
   };
@@ -201,7 +202,7 @@ export function TagField({
   const { text, setText } = typing;
   const name = label ?? t("tags.add");
   const onKey = (event: KeyboardEvent): void => {
-    if (!(event.target instanceof HTMLInputElement)) return;
+    if (!(event.target instanceof HTMLInputElement) || keepComposing(event)) return;
     const enter = (): void => void enterIn(typing, allowNew, on);
     keyInField(event, { text, enter, clear: () => setText(""), onEmptyBackspace });
     if (event.key === "ArrowDown") takeFocus(box.current?.querySelector<HTMLElement>('.ap-menu [tabindex="0"]'));

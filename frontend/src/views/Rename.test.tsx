@@ -68,6 +68,16 @@ describe("renaming a file", () => {
     expect(st.s.ids.value).toEqual([103, 102, 101]);
   });
 
+  it("leaves the Enter that takes an input method's conversion to it", async () => {
+    const st = await started();
+    const field = await renameAt(st, 2);
+    typeIn(field, "絵.png");
+    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    expect(st.api.rename).not.toHaveBeenCalled();
+    key(field, "Enter");
+    await vi.waitFor(() => expect(st.api.rename).toHaveBeenCalledWith(103, "絵.png"));
+  });
+
   it("says which files of its group are renamed too, under the field and in the toast (board 257)", async () => {
     const st = await started();
     st.fake.fileGroups.renames = [{ from: "file_103.en.srt", to: "pose.en.srt" }];
