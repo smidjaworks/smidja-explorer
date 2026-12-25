@@ -45,7 +45,7 @@ func newSourceRig(t *testing.T, grouped bool, files map[string]string) *sourceRi
 
 func (r *sourceRig) id(t *testing.T, name string) int64 {
 	t.Helper()
-	rows, err := r.core.RowsIn(tctx, r.root)
+	rows, err := r.core.EnsureRowsIn(tctx, r.root)
 	must(t, err)
 	return int64(rows[c.NameKey(name)])
 }

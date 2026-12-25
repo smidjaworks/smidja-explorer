@@ -67,14 +67,14 @@ func (u *Updates) skip(ctx context.Context, version string) error {
 	return nil
 }
 
-// updatesJob is the updates as a Job. They roll their own life, a timer
-// set again after each check and the download the owner starts, so they
-// stand behind this instead of a loop; and Updates.Stop is the owner's
-// stop of a download, so the job's stop is Close. nil updates do nothing.
 // Job is the updates' job of the runner: the daily look while the
 // setting says so, closed at the app's end.
 func (u *Updates) Job() job.Job { return updatesJob{u} }
 
+// updatesJob is the updates as a Job. They roll their own life, a timer
+// set again after each check and the download the owner starts, so they
+// stand behind this instead of a loop; and Updates.Stop is the owner's
+// stop of a download, so the job's stop is Close. nil updates do nothing.
 type updatesJob struct{ u *Updates }
 
 func (updatesJob) Kind() string { return job.KindUpdateLook }

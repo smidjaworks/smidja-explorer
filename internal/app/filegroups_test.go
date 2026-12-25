@@ -74,7 +74,7 @@ func (r *groupRig) rescan() {
 
 func (r *groupRig) id(name string) int64 {
 	r.t.Helper()
-	rows, err := r.core.RowsIn(tctx, r.root)
+	rows, err := r.core.EnsureRowsIn(tctx, r.root)
 	must(r.t, err)
 	return int64(rows[c.NameKey(name)])
 }
@@ -221,7 +221,7 @@ func TestAMovedFilmTakesItsGroupAndBack(t *testing.T) {
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
 	_, err := r.core.Scan.ScanDir(tctx, r.root)
 	must(t, err)
-	rows, err := r.core.RowsIn(tctx, r.root)
+	rows, err := r.core.EnsureRowsIn(tctx, r.root)
 	must(t, err)
 	film := rows["film.mp4"]
 	tr, err := r.ops.Move([]int64{int64(film)}, nil, sub.ID)

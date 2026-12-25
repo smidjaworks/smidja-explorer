@@ -184,8 +184,8 @@ func (k *Browser) walkSkips(ctx context.Context, d c.Dir) bool {
 	return k.Scan.Rules().Folder(ctx, k.Files, d.Path) != ""
 }
 
-// UseWalks sends the walks' progress with emit.
-func (k *Browser) UseWalks(emit event.Emit) { k.Walks.Emit = emit }
+// EmitWalks sends the walks' progress with emit.
+func (k *Browser) EmitWalks(emit event.Emit) { k.Walks.Emit = emit }
 
 // Walk starts the walk behind the expanded view of a folder outside the
 // library. A library folder needs none, and is left alone.

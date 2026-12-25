@@ -147,7 +147,7 @@ func TestImportCarriesSidecarsAndTagsOnlyThePictures(t *testing.T) {
 	if _, err := r.core.Scan.ScanDir(tctx, mori); err != nil {
 		t.Fatal(err)
 	}
-	rows, err := r.core.RowsIn(tctx, mori)
+	rows, err := r.core.EnsureRowsIn(tctx, mori)
 	must(t, err)
 	tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{rows["3.png"], rows["3.png.reflib.json"]})
 	must(t, err)

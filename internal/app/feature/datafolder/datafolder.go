@@ -98,10 +98,10 @@ func (d DataFolder) settled() DataFolder {
 	return d
 }
 
-// Check reports ErrDataUnreachable for a chosen folder that is not there or
+// Prepare reports ErrDataUnreachable for a chosen folder that is not there or
 // holds no library, the file named libraryFile. The default folder is made
 // when it is missing.
-func (d DataFolder) Check(libraryFile string) error {
+func (d DataFolder) Prepare(libraryFile string) error {
 	if !d.Chosen {
 		return os.MkdirAll(d.Path, 0o755)
 	}

@@ -226,9 +226,9 @@ func (k *Base) withSequences(ctx context.Context, rows []api.FileRow) error {
 	return nil
 }
 
-// RowsIn are the IDs of the rows of the files in the folder at dir, by the
-// key of their names; the folder's row is made when it has none.
-func (k *Base) RowsIn(ctx context.Context, dir string) (map[string]c.FileID, error) {
+// EnsureRowsIn are the IDs of the rows of the files in the folder at dir, by
+// the key of their names; the folder's row is made when it has none.
+func (k *Base) EnsureRowsIn(ctx context.Context, dir string) (map[string]c.FileID, error) {
 	d, err := k.Lib.EnsureDir(ctx, dir)
 	if err != nil {
 		return nil, err

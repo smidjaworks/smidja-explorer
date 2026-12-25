@@ -25,7 +25,7 @@ import (
 // databasesFirst restores it.
 func startupFirst(folder datafolder.DataFolder, sessions *datafolder.Sessions, lang *datafolder.LanguageService) bool {
 	restore := datafolder.PendingRestore(folder.Path, filepath.Join(folder.Path, sqlitelib.FileName), sessions)
-	err := folder.Check(sqlitelib.FileName)
+	err := folder.Prepare(sqlitelib.FileName)
 	switch {
 	case errors.Is(err, datafolder.ErrDataUnreachable) && restore != "":
 		return false

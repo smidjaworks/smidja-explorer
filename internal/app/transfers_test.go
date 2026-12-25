@@ -119,7 +119,7 @@ func TestMoveAFolderKeepsTheRowsBelow(t *testing.T) {
 	if _, err := r.core.Scan.ScanDir(tctx, sub.Path); err != nil {
 		t.Fatal(err)
 	}
-	rows, err := r.core.RowsIn(tctx, sub.Path)
+	rows, err := r.core.EnsureRowsIn(tctx, sub.Path)
 	if err != nil || rows["c.jpg"] == 0 {
 		t.Fatalf("rows in sub: %v, %v", rows, err)
 	}
@@ -275,7 +275,7 @@ func TestReplaceDoesNotReviveTheReplacedRow(t *testing.T) {
 		t.Fatal(err)
 	}
 	wait(id, "done")
-	rows, err := r.core.RowsIn(ctx, sub.Path)
+	rows, err := r.core.EnsureRowsIn(ctx, sub.Path)
 	if err != nil || rows["a.png"] == 0 || rows["a.png"] == old {
 		t.Fatalf("the arriving file's row: %v (the replaced one %d), %v", rows, old, err)
 	}
@@ -299,7 +299,7 @@ func (r *transferRig) markedRow(t *testing.T, dir, name string, store c.ThumbSto
 	if _, err := r.core.Scan.ScanDir(ctx, dir); err != nil {
 		t.Fatal(err)
 	}
-	rows, err := r.core.RowsIn(ctx, dir)
+	rows, err := r.core.EnsureRowsIn(ctx, dir)
 	id := rows[name]
 	if err != nil || id == 0 {
 		t.Fatalf("rows in %s: %v, %v", dir, rows, err)

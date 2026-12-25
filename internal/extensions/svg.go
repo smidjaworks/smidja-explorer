@@ -47,7 +47,7 @@ var svgAttributes = nameSet(
 // the picture.
 var localURL = regexp.MustCompile(`(?i)url\(\s*#[a-z_][a-z0-9_.:-]*\s*\)`)
 
-// set is a lookup of names.
+// nameSet is a lookup of names.
 func nameSet(names ...string) map[string]bool {
 	m := make(map[string]bool, len(names))
 	for _, n := range names {

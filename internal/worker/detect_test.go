@@ -197,7 +197,7 @@ func TestDetectIsModelWorkWithADeadline(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = cl.Close() }()
-	if cl.lane(c.MethodDetect) != cl.lane(c.MethodEmbed) || cl.lane(c.MethodDetect) == cl.lane(c.MethodThumbnail) {
+	if cl.slotsOf(c.MethodDetect) != cl.slotsOf(c.MethodEmbed) || cl.slotsOf(c.MethodDetect) == cl.slotsOf(c.MethodThumbnail) {
 		t.Error("detect does not share the model lane")
 	}
 	if cl.deadline(c.MethodDetect) != deadlines[c.MethodEmbed] {

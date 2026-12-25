@@ -282,7 +282,7 @@ func (cl *Client) fly(ctx context.Context, f flight, params, result any) error {
 	if err != nil {
 		return err
 	}
-	f.slots = cl.lane(f.method)
+	f.slots = cl.slotsOf(f.method)
 	if err := cl.acquire(ctx, f.slots); err != nil {
 		return err
 	}
@@ -309,9 +309,9 @@ func (cl *Client) fly(ctx context.Context, f flight, params, result any) error {
 	}
 }
 
-// lane is the slots a method's requests take turns for: thumbnails and
+// slotsOf are the slots a method's requests take turns for: thumbnails and
 // model work apart, control methods none.
-func (cl *Client) lane(method string) chan struct{} {
+func (cl *Client) slotsOf(method string) chan struct{} {
 	switch method {
 	case c.MethodThumbnail, c.MethodHeader:
 		return cl.slots

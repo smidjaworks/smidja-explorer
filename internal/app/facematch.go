@@ -161,7 +161,7 @@ func (k *Core) useFaceMatch(cl *Classifier) {
 	cl.Faces = k.FaceMatch
 	k.useFaceSteps()
 	k.facesRead.Add(func(files []c.FileID) {
-		if err := k.FaceMatch.Read(context.Background(), files); err != nil {
+		if err := k.FaceMatch.FacesRead(context.Background(), files); err != nil {
 			facesLog.Error("the match by face, after faces were read", "err", err)
 		}
 		cl.Kick()
@@ -187,11 +187,11 @@ func (k *Core) faceChanged(ctx context.Context, tag c.TagID) {
 	}
 }
 
-// Read is told the pictures whose faces a recogniser read: they are
+// FacesRead is told the pictures whose faces a recogniser read: they are
 // scored against every rule soon, and the tags recognised by face that
 // are confirmed or rejected on them are fitted again: an example's face,
 // or a rejected picture's, which is a negative, is there now.
-func (f *FaceMatch) Read(ctx context.Context, files []c.FileID) error {
+func (f *FaceMatch) FacesRead(ctx context.Context, files []c.FileID) error {
 	f.Enqueue(files)
 	on, err := f.lib.TagsByFace(ctx)
 	if err != nil || len(on) == 0 || len(files) == 0 {

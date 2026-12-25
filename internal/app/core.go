@@ -318,14 +318,14 @@ func (k *Core) UseEvents(emit Emit) {
 	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
 	k.Described = NewIDHub(api.EvDescriptions, emit)
 	k.SequencesChanged = NewIDHub(api.EvSequencesChanged, emit)
-	k.UsePins(emit)
+	k.EmitPins(emit)
 	k.Counts.Emit = emit
 	k.Undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
 	k.Views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
 	k.Colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
 	k.NsfwChanged = changeEvent{Name: api.EvNsfwChanged, Emit: emit}
 	k.UseEmit(emit)
-	k.Exchanges.UseEvents(emit)
+	k.Exchanges.UseEmit(emit)
 	k.Importing.UseEmit(emit)
 	k.Jobs.UseEmit(emit)
 	k.Work.UseEmit(emit)

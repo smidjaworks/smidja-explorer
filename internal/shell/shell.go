@@ -600,8 +600,8 @@ func (sh *shell) emitFrom(core *app.Core) {
 	core.Gate = sh.gate
 	core.Scans.Emit = sh.emit
 	core.UseTransfers(sh.emit)
-	core.UseListing(sh.emit)
-	core.UseWalks(sh.emit)
+	core.EmitListing(sh.emit)
+	core.EmitWalks(sh.emit)
 }
 
 // workerIdleAfter is how long the worker may have nothing to do before it

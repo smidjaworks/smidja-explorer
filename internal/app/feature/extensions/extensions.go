@@ -194,11 +194,10 @@ func (j extensionsJob) Start() {
 }
 func (j extensionsJob) Kick() { j.x.look.Kick() }
 
-// Start also sets the daily check of the marketplace's updates when it is
-// on. Stop ends the handshakes, waits for one under way, stops the daily
-// check, ends the background
-// lines, cancels the commands' runs, stops the tools the app started, writes the crash
-// marker empty, and closes the log.
+// Stop ends the handshakes, waits for one under way, stops the daily check
+// of the marketplace's updates, ends the background lines, cancels the
+// commands' runs, stops the tools the app started, writes the crash marker
+// empty, and closes the log.
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
 	j.x.stopMarket()

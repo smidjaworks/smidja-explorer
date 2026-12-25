@@ -259,16 +259,16 @@ func fetchCopied(ctx context.Context, d *fetch.Fetcher, f models.File, dir strin
 	if err := d.Fetch(ctx, fetchable(f), got); err != nil {
 		return err
 	}
-	return copyChecked(ctx, got, models.File{Name: f.Name, Size: f.Size, SHA256: f.SHA256}, target, fetch.NewPart)
+	return copyThroughPart(ctx, got, models.File{Name: f.Name, Size: f.Size, SHA256: f.SHA256}, target, fetch.NewPart)
 }
 
 // newPart makes the part a file is written through: fetch.NewPart, or
 // fetch.NewPartOver for one that replaces a file of the app's own.
 type newPart func(path string) (*fetch.PartFile, error)
 
-// copyChecked copies the file at from to target through its part,
+// copyThroughPart copies the file at from to target through its part,
 // checked against f.
-func copyChecked(ctx context.Context, from string, f models.File, target string, part newPart) error {
+func copyThroughPart(ctx context.Context, from string, f models.File, target string, part newPart) error {
 	src, err := os.Open(from)
 	if err != nil {
 		return err

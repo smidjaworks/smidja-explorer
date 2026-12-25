@@ -433,7 +433,7 @@ func (s *Supervisor) letGo(l lane) {
 	s.busy--
 	s.lastUse = time.Now()
 	if l.forModels {
-		s.models.idle(s.lastUse)
+		s.models.requestEnded(s.lastUse)
 	}
 	s.mu.Unlock()
 }

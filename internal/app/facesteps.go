@@ -65,15 +65,15 @@ func faceModelsOf(reg *models.Registry) (detectors, recognisers []faceModel) {
 	return detectors, recognisers
 }
 
-// Check drops what the face models in the registry's roles made with
+// DropOutdated drops what the face models in the registry's roles made with
 // other steps than theirs, and notes their steps.
-func (s *FaceSteps) Check(ctx context.Context, reg *models.Registry) error {
+func (s *FaceSteps) DropOutdated(ctx context.Context, reg *models.Registry) error {
 	detectors, recognisers := faceModelsOf(reg)
-	return s.check(ctx, detectors, recognisers)
+	return s.dropOutdated(ctx, detectors, recognisers)
 }
 
-// check is Check of the models given.
-func (s *FaceSteps) check(ctx context.Context, detectors, recognisers []faceModel) error {
+// dropOutdated is DropOutdated of the models given.
+func (s *FaceSteps) dropOutdated(ctx context.Context, detectors, recognisers []faceModel) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	again := false
@@ -182,7 +182,7 @@ func (k *Core) useFaceSteps() {
 	}
 	check := func(reg *models.Registry) {
 		k.Life.Go(func(ctx context.Context) {
-			if err := steps.Check(ctx, reg); err != nil && ctx.Err() == nil {
+			if err := steps.DropOutdated(ctx, reg); err != nil && ctx.Err() == nil {
 				facesLog.Error("checking the face models' steps", "err", err)
 			}
 		})

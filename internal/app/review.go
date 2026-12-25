@@ -250,7 +250,7 @@ func (s *ReviewService) MapName(key string, tag int64) (int64, error) {
 	return s.answered(s.mapName(key, tag))
 }
 
-// mapName is MapName.
+// mapName is the work of MapName, without the answer's sequence.
 func (s *ReviewService) mapName(key string, tag int64) error {
 	key = tagkey.Alias(key)
 	if key == "" {
@@ -483,7 +483,7 @@ func (s *ReviewService) Recheck(files []int64, tag int64, keep bool) (int64, err
 	return s.answered(s.recheck(files, tag, keep))
 }
 
-// recheck is Recheck.
+// recheck is the work of Recheck, without the answer's sequence.
 func (s *ReviewService) recheck(files []int64, tag int64, keep bool) error {
 	ctx := context.Background()
 	if !keep {
@@ -504,7 +504,7 @@ func (s *ReviewService) NotATag(keys []string) (int64, error) {
 	return s.answered(s.notATag(keys))
 }
 
-// notATag is NotATag.
+// notATag is the work of NotATag, without the answer's sequence.
 func (s *ReviewService) notATag(keys []string) error {
 	ctx := context.Background()
 	v, err := readVocabulary(ctx, s.core.Lib)

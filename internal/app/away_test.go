@@ -160,7 +160,7 @@ func TestUseListingSendsTheCount(t *testing.T) {
 	t.Parallel()
 	core := newBareCore(t)
 	var got []api.ListingStatus
-	core.UseListing(func(name string, data any) {
+	core.EmitListing(func(name string, data any) {
 		if st, ok := data.(api.ListingStatus); ok && name == api.EvListingProgress {
 			got = append(got, st)
 		}

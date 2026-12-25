@@ -210,7 +210,7 @@ func (m *Manager) copyAll(ctx context.Context, files []models.OwnFile, from, to 
 		return err
 	}
 	for _, f := range files {
-		if err := m.copyChecked(ctx, f, from, to); err != nil {
+		if err := m.copyModelFile(ctx, f, from, to); err != nil {
 			return err
 		}
 	}
@@ -264,11 +264,11 @@ func partsOf(e models.CatalogueEntry, dir string) []models.OwnFile {
 	})
 }
 
-// copyChecked copies one file to its place under to and checks the copy:
+// copyModelFile copies one file to its place under to and checks the copy:
 // by its SHA-256, or, for a file the app wrote, against the original. A
 // file there already is what an earlier copy to the folder left: it is
 // taken when it is right, and written over otherwise.
-func (m *Manager) copyChecked(ctx context.Context, f models.OwnFile, from, to string) error {
+func (m *Manager) copyModelFile(ctx context.Context, f models.OwnFile, from, to string) error {
 	rel := relTo(from, f.Path)
 	target := movedTo(f, from, to)
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -302,7 +302,7 @@ func copyOver(ctx context.Context, from, rel, want, target string) error {
 	}
 	info, err := os.Stat(from)
 	if err == nil {
-		err = copyChecked(ctx, from, models.File{Name: rel, Size: info.Size(), SHA256: want}, target, fetch.NewPartOver)
+		err = copyThroughPart(ctx, from, models.File{Name: rel, Size: info.Size(), SHA256: want}, target, fetch.NewPartOver)
 	}
 	if err != nil {
 		return errMoveFailed(rel, err)

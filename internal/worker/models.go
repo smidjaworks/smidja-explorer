@@ -123,7 +123,7 @@ func (m *modelState) remember(p c.LoadModelParams) {
 
 // holds says whether a model is loaded with exactly these params, and
 // whether it is loaded at all.
-func (m *modelState) holds(p c.LoadModelParams) (same, any bool) {
+func (m *modelState) holds(p c.LoadModelParams) (same, loaded bool) {
 	for _, have := range m.loaded {
 		if have.Model == p.Model {
 			return reflect.DeepEqual(have, p), true
@@ -132,8 +132,8 @@ func (m *modelState) holds(p c.LoadModelParams) (same, any bool) {
 	return false, false
 }
 
-// idle ends one model request, at now.
-func (m *modelState) idle(now time.Time) {
+// requestEnded ends one model request, at now.
+func (m *modelState) requestEnded(now time.Time) {
 	m.busy--
 	m.lastUse = now
 	if m.busy == 0 && m.drained != nil {
