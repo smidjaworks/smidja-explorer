@@ -557,11 +557,12 @@ func testFileStepsKeepTheirPaths(t *testing.T, l Store) {
 		{Kind: c.PathFile, ID: 4, Before: p("/a/x.png"), After: p("/b/x.png"), Size: 10, Modified: when},
 		{Kind: c.PathDir, Before: "", After: p("/b/new")},
 		{Kind: c.PathFile, ID: 5, Before: p("/a/y.png"), At: when, Kept: 7},
+		{Kind: c.PathDir, After: p("/b/old"), There: true},
 	}
 	testkit.Must(t, l.AddPaths(ctx, s, changes))
 	got, err := l.StepPaths(ctx, s)
 	testkit.Must(t, err)
-	if len(got) != 3 || got[0].Before != changes[0].Before || got[0].After != changes[0].After ||
+	if len(got) != 4 || got[1].There || !got[3].There || got[0].Before != changes[0].Before || got[0].After != changes[0].After ||
 		got[0].Size != 10 || !got[0].Modified.Equal(when) || got[1].Kind != c.PathDir || got[2].After != "" || !got[2].At.Equal(when) || got[0].Kept != 0 || got[2].Kept != 7 {
 		t.Errorf("paths: %+v", got)
 	}

@@ -94,7 +94,9 @@ const (
 // and when the change was made: a file is taken back out of the bin only if
 // it went in after that. Kept is the copy a duplicate moved to the recycle
 // bin was folded into, which is looked at before it goes again; 0 for any
-// other change, and in the steps recorded before it was kept.
+// other change, and in the steps recorded before it was kept. There says a
+// folder without a Before was there already when files went into it, so an
+// undo never removes it; a step recorded before this was kept says it of none.
 type PathChange struct {
 	Kind     PathKind
 	ID       int64 // the file's or folder's row; 0 when it has none
@@ -104,6 +106,7 @@ type PathChange struct {
 	Modified time.Time
 	At       time.Time
 	Kept     FileID
+	There    bool
 }
 
 // UndoResult is what an undo or a redo of library rows did. With State
