@@ -421,7 +421,8 @@ func (s *TagService) DeleteEmpty(tags []int64) (int, error) {
 }
 
 // change applies edit to a tag and stores it, unless another tag of its kind
-// has its new name.
+// has its new name, or any other tag has it as an other name. An other name
+// of its own that it takes as its name is that no more.
 func (s *TagService) change(step c.StepID, tag int64, edit func(t *c.Tag) error) error {
 	vocab, err := s.vocabulary()
 	if err != nil {
@@ -438,11 +439,36 @@ func (s *TagService) change(step c.StepID, tag int64, edit func(t *c.Tag) error)
 	if other, taken := named(vocab, t); taken {
 		return errTagNameTaken(other)
 	}
+	if err := s.renamedFits(vocab, was, t.Name); err != nil {
+		return err
+	}
 	_, err = s.core.Lib.PutTag(context.Background(), step, t)
 	if errors.Is(err, c.ErrTagTaken) {
 		return s.takenNow(t)
 	}
+	if err == nil && t.Name != was.Name {
+		err = s.nameNoAlias(step, t)
+	}
 	return s.vocabularyChanged(err, t.ID, tagkey.Alias(was.Name), tagkey.Alias(t.Name))
+}
+
+// renamedFits refuses a new name of a tag that is another tag's other name;
+// one that only spells its own name otherwise makes no new text.
+func (s *tagVocab) renamedFits(vocab map[c.TagID]c.Tag, was c.Tag, name string) error {
+	if tagkey.Alias(name) == tagkey.Alias(was.Name) {
+		return nil
+	}
+	return s.notAnOtherName(vocab, name, was.ID)
+}
+
+// nameNoAlias takes the name of a tag off its own other names.
+func (s *tagVocab) nameNoAlias(step c.StepID, t c.Tag) error {
+	text := tagkey.Alias(t.Name)
+	owner, err := s.aliasOwner(text)
+	if err != nil || owner != t.ID {
+		return err
+	}
+	return s.core.Lib.DeleteAlias(context.Background(), step, text)
 }
 
 // takenNow is the refusal of a name another tag took since it was checked.

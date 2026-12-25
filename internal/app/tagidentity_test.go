@@ -523,3 +523,30 @@ func itoa(id c.TagID) string { return strconv.FormatInt(int64(id), 10) }
 
 // second is the error of a call that returns a value too.
 func second[T any](_ T, err error) error { return err }
+
+// A split makes no tag under a name that is a tag's other name; the text
+// split off, and a tag that is there already, are fine.
+func TestSplitAliasRefusesAnOtherName(t *testing.T) {
+	t.Parallel()
+	r := newIdentityRig(t, 1)
+	shenhe, ganyu := r.tag(t, c.TagCharacter, "Shenhe"), r.tag(t, c.TagCharacter, "Ganyu")
+	abc := r.tag(t, c.TagArtist, "abc")
+	for text, tag := range map[string]c.TagID{"xyz": shenhe, "xyz art": shenhe, "mori": shenhe, "cocogoat": ganyu} {
+		must(t, r.lib.PutAlias(tctx, 0, c.Alias{Text: text, Tag: tag}))
+	}
+	for name, owner := range map[string]c.TagID{"Cocogoat": ganyu, "mori": shenhe} {
+		_, err := r.tags.SplitAlias(int64(shenhe), "xyz", "artist", name)
+		if refusal(err) != api.ReasonTagNameIsAlias || apptest.Value(err, "tag") != itoa(owner) {
+			t.Errorf("split off as %q: %v", name, err)
+		}
+	}
+	if got := r.aliasesOf(t, shenhe); len(got) != 3 {
+		t.Errorf("a refusal changed the other names: %v", got)
+	}
+	if made, err := r.tags.SplitAlias(int64(shenhe), "xyz", "artist", "XYZ"); err != nil || made.Name != "XYZ" {
+		t.Errorf("under the text itself: %+v, %v", made, err)
+	}
+	if made, err := r.tags.SplitAlias(int64(shenhe), "xyz art", "artist", "abc"); err != nil || made.ID != int64(abc) {
+		t.Errorf("onto a tag that is there: %+v, %v", made, err)
+	}
+}

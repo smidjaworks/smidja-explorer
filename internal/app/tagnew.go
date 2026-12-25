@@ -65,14 +65,19 @@ func (s *tagVocab) newTag(kind, text string) (c.Tag, error) {
 }
 
 // notAnOtherName refuses a name that is the other name of a tag but this
-// one (0 for none): one text, one tag.
+// one (0 for none): one text, one tag. The other names of a tag that is not
+// in the vocabulary given, one folded in at once, are free.
 func (s *tagVocab) notAnOtherName(vocab map[c.TagID]c.Tag, name string, this c.TagID) error {
 	text := tagkey.Alias(name)
 	owner, err := s.aliasOwner(text)
 	if err != nil || owner == 0 || owner == this {
 		return err
 	}
-	return errTagNameIsAlias(text, vocab[owner])
+	other, stays := vocab[owner]
+	if !stays {
+		return nil
+	}
+	return errTagNameIsAlias(text, other)
 }
 
 // RenameKeeping gives a tag a name no tag of its kind has and keeps its old
@@ -109,14 +114,18 @@ func (s *TagService) RenameKeeping(tag int64, name string) error {
 }
 
 // keptFits checks a rename that keeps the old name before anything is
-// changed: the new name no tag of the kind has, the old one no other tag's
-// other name and no name of a tag of another kind. The vocabulary given is
-// without the tags folded in at once: their other names go to this tag.
+// changed: the new name no tag of the kind has and no other tag's other
+// name, the old one no other tag's other name and no name of a tag of
+// another kind. The vocabulary given is without the tags folded in at once:
+// their other names go to this tag.
 func (s *TagService) keptFits(vocab map[c.TagID]c.Tag, was c.Tag, name, keep string) error {
 	renamed := was
 	renamed.Name = name
 	if other, taken := named(vocab, renamed); taken {
 		return errTagNameTaken(other)
+	}
+	if err := s.renamedFits(vocab, was, name); err != nil {
+		return err
 	}
 	owner, err := s.aliasOwner(keep)
 	switch {
@@ -133,7 +142,7 @@ func (s *TagService) keptFits(vocab map[c.TagID]c.Tag, was c.Tag, name, keep str
 	return nil
 }
 
-// errTagNameIsAlias refuses a new tag's name that is another tag's other
+// errTagNameIsAlias refuses a tag's new name that is another tag's other
 // name, in any kind: one text, one tag (ADR 0049 §3).
 func errTagNameIsAlias(alias string, owner c.Tag) error {
 	return fail(api.APIInvalid, api.ReasonTagNameIsAlias, alias+" is another name of "+owner.Name,

@@ -209,7 +209,8 @@ func (s *TagService) splitTold(ctx context.Context, sp split, made c.TagID, carr
 }
 
 // splitOf checks what a split asks for: an alias of the tag, a kind and a
-// name, the alias as typed when none.
+// name, the alias as typed when none; the name of a tag to be made is no
+// tag's other name but the alias split off.
 func (s *TagService) splitOf(tag int64, alias, kind, name string) (split, error) {
 	sp := split{text: tagkey.Alias(alias), kind: c.TagType(kind), name: tagName(name)}
 	if sp.name == "" {
@@ -233,7 +234,10 @@ func (s *TagService) splitOf(tag int64, alias, kind, name string) (split, error)
 	if err != nil || owner != sp.from.ID {
 		return sp, cmpErr(err, errAliasUnknown(sp.text))
 	}
-	return sp, nil
+	if _, found := kindNamed(vocab, sp.kind, sp.name); found || tagkey.Alias(sp.name) == sp.text {
+		return sp, nil
+	}
+	return sp, s.notAnOtherName(vocab, sp.name, 0)
 }
 
 // carriers are the library files that carry a tag in any state, and those
