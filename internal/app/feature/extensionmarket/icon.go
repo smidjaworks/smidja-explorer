@@ -38,7 +38,7 @@ func (m *Market) Icon(ctx context.Context, sum string) (extensions.IconPicture, 
 			err = off
 			continue
 		}
-		pic, failed := m.client.Icon(ctx, s.ID, r.IndexURL, v)
+		pic, failed := m.client.Icon(ctx, s, r.IndexURL, v)
 		if failed == nil || reach.FailureCode(failed) == reach.FailedCheck {
 			m.keepIcon(sum, pic)
 		}

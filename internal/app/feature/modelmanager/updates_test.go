@@ -142,7 +142,8 @@ func (s toServer) RoundTrip(r *http.Request) (*http.Response, error) {
 func updatingManager(t *testing.T, srv *catalogueServer, dataDir string) (*Manager, *time.Time) {
 	t.Helper()
 	m, plat, _ := newTestManager(t)
-	m.http = &http.Client{Transport: toServer{base: memClient(plat).Transport, srv: srv}}
+	m.http = memClient(plat)
+	m.http.Transport = toServer{base: m.http.Transport, srv: srv}
 	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
 	m.clock = func() time.Time { return now }
 	if err := m.SetCatalogueAddress(context.Background(), testAddress); err != nil {
@@ -465,4 +466,29 @@ func TestATricklingCatalogueEndsAtTheTimeLimit(t *testing.T) {
 		t.Fatal("the check is still held")
 	}
 	m.checkMu.Unlock()
+}
+
+// sentTo sends every request on to the address to, and keeps the schemes
+// it was asked by.
+type sentTo struct {
+	to      string
+	schemes []string
+}
+
+func (s *sentTo) RoundTrip(r *http.Request) (*http.Response, error) {
+	s.schemes = append(s.schemes, r.URL.Scheme)
+	return &http.Response{StatusCode: http.StatusFound, Header: http.Header{"Location": {s.to}}, Body: http.NoBody, Request: r}, nil
+}
+
+// The catalogue comes by https to the end: a redirect to http is not
+// followed.
+func TestACatalogueRedirectedToHTTPIsNotFetched(t *testing.T) {
+	t.Parallel()
+	m, _ := updatingManager(t, newCatalogueServer(t, withNew(t)), "")
+	to := &sentTo{to: "http://catalogue.test/catalogue.json"}
+	m.http.Transport = to
+	out := check(t, m)
+	if out.Status != api.CatalogueFailed || out.Reason != api.ReasonCatalogueNetwork || len(to.schemes) != 1 {
+		t.Fatalf("%+v, asked by %v", out, to.schemes)
+	}
 }

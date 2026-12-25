@@ -2,11 +2,12 @@
 // 0076, formats.md §4): the catalogue and its signature, then the index of
 // extensions and its signature, verified with that source's pinned key
 // (internal/extensions/market); a package downloaded and checked against
-// its index's size and SHA-256. Through the app's client of the internet
-// (internal/models/fetch's ExternalClient, handed in), every request told
-// to Record, which keeps it in Privacy › Sent with the source's name. A
-// request names nothing of the library or of what is installed; a reply is
-// read as bytes within a cap, never by its Content-Type.
+// its index's size and SHA-256. Through the app's clients of the internet
+// (internal/models/fetch's ExternalClient and PublicClient, handed in),
+// every request told to Record, which keeps it in Privacy › Sent with the
+// source's name. A request names nothing of the library or of what is
+// installed; a reply is read as bytes within a cap, never by its
+// Content-Type.
 //
 // A package's download tells its bytes as they come (Progress) and stops
 // when its context is cancelled. A body of any request that brings nothing
@@ -21,6 +22,11 @@
 // its card, checked as an installed extension's is
 // (extensions.CheckIconPicture).
 //
+// What a source's documents and redirects may lead to is decided by the
+// source's own address (Client.over): one on the internet never sends the
+// app to this computer or its network, one the owner set to a local address
+// may.
+//
 // Files: reach.go, Client and its requests; read.go, a source read whole.
 package reach
 
@@ -33,6 +39,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"path"
 	"strings"
 	"time"
@@ -107,12 +114,15 @@ type Request struct {
 	What, Source, Asked, Answered, Got string
 }
 
-// Client reaches the sources. Its HTTP client is the app's of the
-// internet; Record keeps each request (nil keeps none); Now is the
+// Client reaches the sources. HTTP is the app's client of the
+// internet, used for a source whose own address is local; Public the one
+// that reaches no local address, used for every other, which is not read
+// without it; Record keeps each request (nil keeps none); Now is the
 // documents' clock (time.Now when nil); StallTimer times a body that
 // brings nothing (time.AfterFunc when nil).
 type Client struct {
 	HTTP       *http.Client
+	Public     *http.Client
 	Record     func(Request)
 	Now        func() time.Time
 	StallTimer fetch.AfterFunc
@@ -138,19 +148,47 @@ type download struct {
 	progress Progress
 }
 
-// get reads the file of d, recorded as what of source.
-func (c *Client) get(ctx context.Context, source, what string, d download) ([]byte, error) {
+// over is the client src is read with: Public, or HTTP for a source whose
+// own address is on this computer or its network, as the owner set it. Each
+// redirect is held to what market.Resolve allows a document's reference.
+func (c *Client) over(src market.Source) (*http.Client, error) {
+	from := c.Public
+	if u, err := url.Parse(src.Base); err == nil && fetch.LocalHost(u.Hostname()) {
+		from = c.HTTP
+	}
+	if from == nil {
+		return nil, errNoClient
+	}
+	over := *from
+	over.CheckRedirect = follow
+	return &over, nil
+}
+
+// errNoClient is a source the client was given no HTTP client for.
+var errNoClient = errors.New("no client for a source at this address")
+
+// follow is the CheckRedirect of the sources' requests.
+func follow(req *http.Request, via []*http.Request) error {
+	if err := fetch.Follow(req, via); err != nil {
+		return err
+	}
+	_, err := market.Resolve(via[len(via)-1].URL.String(), req.URL.String())
+	return err
+}
+
+// get reads the file of d, recorded as what of src.
+func (c *Client) get(ctx context.Context, src market.Source, what string, d download) ([]byte, error) {
 	if what != WhatPackage {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, documentWithin)
 		defer cancel()
 	}
-	r := Request{What: what, Source: source, Asked: d.address, Got: path.Base(d.address)}
-	body, answered, err := c.fetch(ctx, d)
+	r := Request{What: what, Source: src.ID, Asked: d.address, Got: path.Base(d.address)}
+	body, answered, err := c.fetch(ctx, src, d)
 	r.Answered = answered
 	if err != nil {
 		r.Got = FailureCode(err)
-		logger.Warn("a market source's request failed", "source", source, "what", what, "err", err)
+		logger.Warn("a market source's request failed", "source", src.ID, "what", what, "err", err)
 	}
 	if c.Record != nil {
 		c.Record(r)
@@ -160,7 +198,7 @@ func (c *Client) get(ctx context.Context, source, what string, d download) ([]by
 
 // fetch is the body of d and the address that answered; a body that brings
 // nothing for fetch.StallAfter ends it, what came kept.
-func (c *Client) fetch(ctx context.Context, d download) ([]byte, string, error) {
+func (c *Client) fetch(ctx context.Context, src market.Source, d download) ([]byte, string, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.address, nil)
@@ -171,7 +209,14 @@ func (c *Client) fetch(ctx context.Context, d download) ([]byte, string, error) 
 	if len(d.have) > 0 {
 		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", len(d.have)))
 	}
-	resp, err := c.HTTP.Do(req)
+	client, err := c.over(src)
+	if err != nil {
+		return nil, "", &Error{Code: FailedUnreachable, Err: err}
+	}
+	resp, err := client.Do(req)
+	if refusedAddress(err) {
+		return nil, "", &Error{Code: FailedStatus, Err: err}
+	}
 	if err != nil {
 		return nil, "", &Error{Code: FailedUnreachable, Err: err, Got: d.have}
 	}
@@ -188,6 +233,12 @@ func (c *Client) fetch(ctx context.Context, d download) ([]byte, string, error) 
 		return nil, answered, err
 	}
 	return body, answered, nil
+}
+
+// refusedAddress says whether a request ended as it led to an address the
+// source may not send the app to: the source answers, but not with a file.
+func refusedAddress(err error) bool {
+	return errors.Is(err, fetch.ErrRedirect) || errors.Is(err, fetch.ErrLocal) || errors.Is(err, market.ErrAddress)
 }
 
 // resumed is what of d.have the answer goes on from: d.have for a partial
@@ -241,11 +292,11 @@ func (c *counting) Read(p []byte) (int, error) {
 }
 
 // Package downloads the package of v, listed by the index at indexURL in
-// source, and checks its size and SHA-256 against the index. The package
+// src, and checks its size and SHA-256 against the index. The package
 // check and the review are the caller's, as for a file. have is what an
 // earlier try got (Error.Got), nil for none; progress, when not nil, is
 // told the bytes as they come, have's among them.
-func (c *Client) Package(ctx context.Context, source, indexURL string, v market.Version, have []byte, progress Progress) ([]byte, error) {
+func (c *Client) Package(ctx context.Context, src market.Source, indexURL string, v market.Version, have []byte, progress Progress) ([]byte, error) {
 	address, err := market.Resolve(indexURL, v.URL)
 	if err != nil {
 		return nil, &Error{Code: FailedStatus, Err: err}
@@ -256,7 +307,7 @@ func (c *Client) Package(ctx context.Context, source, indexURL string, v market.
 	if int64(len(have)) >= v.Size {
 		have = nil
 	}
-	body, err := c.get(ctx, source, WhatPackage, download{address: address, limit: v.Size, have: have, progress: progress})
+	body, err := c.get(ctx, src, WhatPackage, download{address: address, limit: v.Size, have: have, progress: progress})
 	if err != nil {
 		return nil, err
 	}
@@ -268,8 +319,8 @@ func (c *Client) Package(ctx context.Context, source, indexURL string, v market.
 }
 
 // Readme downloads the README of v, listed by the index at indexURL in
-// source, and checks it against the index: its size, its SHA-256, UTF-8.
-func (c *Client) Readme(ctx context.Context, source, indexURL string, v market.Version) (string, error) {
+// src, and checks it against the index: its size, its SHA-256, UTF-8.
+func (c *Client) Readme(ctx context.Context, src market.Source, indexURL string, v market.Version) (string, error) {
 	address, err := market.Resolve(indexURL, v.ReadmeURL)
 	if err != nil || v.ReadmeURL == "" {
 		return "", &Error{Code: FailedStatus, Err: fmt.Errorf("the README's address %q: %w", v.ReadmeURL, err)}
@@ -277,7 +328,7 @@ func (c *Client) Readme(ctx context.Context, source, indexURL string, v market.V
 	if v.ReadmeSize <= 0 || v.ReadmeSize > market.MaxReadme {
 		return "", &Error{Code: FailedTooLarge, Err: fmt.Errorf("a README of %d bytes", v.ReadmeSize)}
 	}
-	body, err := c.get(ctx, source, WhatReadme, download{address: address, limit: v.ReadmeSize})
+	body, err := c.get(ctx, src, WhatReadme, download{address: address, limit: v.ReadmeSize})
 	if err != nil {
 		return "", err
 	}
@@ -288,14 +339,14 @@ func (c *Client) Readme(ctx context.Context, source, indexURL string, v market.V
 }
 
 // Icon downloads the own picture of v, listed by the index at indexURL in
-// source, and checks it: at most extensions.MaxIconPicture, its SHA-256 the
+// src, and checks it: at most extensions.MaxIconPicture, its SHA-256 the
 // index's, and a picture an extension may have (extensions.CheckIconPicture).
-func (c *Client) Icon(ctx context.Context, source, indexURL string, v market.Version) (extensions.IconPicture, error) {
+func (c *Client) Icon(ctx context.Context, src market.Source, indexURL string, v market.Version) (extensions.IconPicture, error) {
 	address, err := market.Resolve(indexURL, v.IconURL)
 	if err != nil || !v.HasIcon() {
 		return extensions.IconPicture{}, &Error{Code: FailedStatus, Err: fmt.Errorf("the picture's address %q: %w", v.IconURL, err)}
 	}
-	body, err := c.get(ctx, source, WhatIcon, download{address: address, limit: extensions.MaxIconPicture})
+	body, err := c.get(ctx, src, WhatIcon, download{address: address, limit: extensions.MaxIconPicture})
 	if err != nil {
 		return extensions.IconPicture{}, err
 	}
