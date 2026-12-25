@@ -25,7 +25,7 @@
     { "do": "keys", "keys": ["down", "enter"], "label": "Down and Enter on the tree: the folder below set 000 opens, so the tree had the keys" },
     { "do": "wait", "name": "animals", "role": "tab", "label": "animals opened from the tree by the keys" },
     { "do": "shot", "file": "f6-done" },
-    { "do": "invoke", "name": "Tools", "role": "button" },
+    { "do": "keys", "name": "Tools", "role": "button", "keys": ["down"], "label": "the Tools menu, by Down on its button" },
     { "do": "wait", "name": "Queue", "role": "menuitem", "label": "the Tools menu's Queue, by its name alone" },
     { "do": "shot", "file": "tools-menu" },
     { "do": "tree", "file": "tools-menu" },
