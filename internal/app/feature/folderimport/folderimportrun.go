@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"sync"
 
 	"reflib/internal/api"
@@ -242,8 +243,8 @@ func (k *Importing) tagLanded(ctx context.Context, run *folderRun) {
 // tagCopies lists dir, so the copies that landed in it have rows, puts
 // each its tags, and forgets them in library.db. A copy without a row
 // after dir was listed is no longer there, and is forgotten too; when dir
-// could not be listed it is kept for the next start. It returns the rows
-// of the copies found.
+// could not be listed, or a tag of it could not be put, it is kept for the
+// next start. It returns the rows of the copies found.
 func (k *Importing) tagCopies(ctx context.Context, dir string, copies []c.ImportTagging, put map[c.TagID]bool) []c.FileID {
 	ctx = context.WithoutCancel(ctx)
 	_, err := k.Scan.ScanDir(ctx, dir)
@@ -272,11 +273,39 @@ func (k *Importing) tagCopies(ctx context.Context, dir string, copies []c.Import
 			byTag[tag] = append(byTag[tag], id)
 		}
 	}
-	k.putTags(ctx, 0, byTag, put)
+	if failed := k.putTags(ctx, 0, byTag, put); len(failed) > 0 {
+		wait := k.stillWait(ctx, copies, failed)
+		done = slices.DeleteFunc(done, func(path string) bool { return wait[path] })
+	}
 	if err := k.Lib.DropImportTaggings(ctx, done); err != nil {
 		logger.Warn("tagged copies stay listed to tag", "folder", dir, "err", err)
 	}
 	return ids
+}
+
+// stillWait are the paths of the copies that miss a tag failed names. A tag
+// deleted meanwhile is gone from what library.db keeps of a copy, and one
+// merged is there as the tag it became, so a copy waits for the tags kept
+// there and not put on it, and never for one that is gone. When they cannot
+// be read, each copy with a failed tag waits.
+func (k *Importing) stillWait(ctx context.Context, copies []c.ImportTagging, failed map[c.TagID]bool) map[string]bool {
+	kept, err := k.Lib.ImportTaggings(ctx)
+	if err != nil {
+		logger.Warn("reading the copies left to tag", "err", err)
+		kept = copies
+	}
+	tagsOf := make(map[string][]c.TagID, len(kept))
+	for _, cp := range kept {
+		tagsOf[cp.Path] = cp.Tags
+	}
+	wait := map[string]bool{}
+	for _, cp := range copies {
+		missing := func(t c.TagID) bool { return failed[t] || !slices.Contains(cp.Tags, t) }
+		if slices.ContainsFunc(cp.Tags, func(t c.TagID) bool { return failed[t] }) && slices.ContainsFunc(tagsOf[cp.Path], missing) {
+			wait[cp.Path] = true
+		}
+	}
+	return wait
 }
 
 // TagLeftCopies tags, in the background, the copies an import made before
@@ -311,16 +340,20 @@ func (k *Importing) TagLeft(ctx context.Context) {
 	}
 }
 
-// putTags confirms each tag on its files as part of step (0 for none).
-func (k *Importing) putTags(ctx context.Context, step c.StepID, byTag map[c.TagID][]c.FileID, put map[c.TagID]bool) {
+// putTags confirms each tag on its files as part of step (0 for none), and
+// returns the tags that could not be put.
+func (k *Importing) putTags(ctx context.Context, step c.StepID, byTag map[c.TagID][]c.FileID, put map[c.TagID]bool) map[c.TagID]bool {
+	failed := map[c.TagID]bool{}
 	for tag, ids := range byTag {
 		if err := k.Lib.SetState(ctx, step, ids, tag, c.TagConfirmed); err != nil {
 			logger.Error("tagging files", "n", len(ids), "err", err)
+			failed[tag] = true
 			continue
 		}
 		put[tag] = true
 		k.TagsChanged.Add(conv.Plain(ids)...)
 	}
+	return failed
 }
 
 // Finished is told the copy ended: the last files are tagged, the result
