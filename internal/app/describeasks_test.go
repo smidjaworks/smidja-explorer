@@ -1,8 +1,11 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"reflib/internal/api"
 
@@ -171,5 +174,129 @@ func TestTheSwitchIsKeptAndOffAtFirst(t *testing.T) {
 	again.loadDescribeAll(tctx)
 	if !again.describeAll.Load() {
 		t.Error("the switch was not kept")
+	}
+}
+
+// newFile scans one more image whose new-file claim has not settled.
+func (r *modelRig) newFile(t *testing.T, name string) c.FileID {
+	t.Helper()
+	path, err := r.lib.Path(tctx, r.files[0])
+	must(t, err)
+	root := filepath.Dir(path)
+	must(t, os.WriteFile(filepath.Join(root, name), []byte(name), 0o644))
+	at := time.Unix(2_000, 0)
+	must(t, r.lib.UpsertScan(tctx, root, []c.ScanEntry{{Name: name, Kind: c.KindImage, Size: 77, CreatedAt: at, ModifiedAt: at}}))
+	ids, err := r.lib.QueryIDs(tctx, c.Query{Dirs: []c.DirID{r.dir}})
+	must(t, err)
+	return slices.Max(ids)
+}
+
+// settle claims a new file, and tells the scheduler as the core does.
+func (r *modelRig) settle(t *testing.T, file c.FileID) {
+	t.Helper()
+	must(t, r.lib.SetProbe(tctx, file, c.ProbeInfo{Width: 4, Height: 4, MD5: "md5-new"}))
+	_, err := r.lib.ClaimNew(tctx, file)
+	must(t, err)
+	must(t, r.describe.EnsureFiles(tctx, []c.FileID{file}))
+}
+
+// A picture whose new-file claim has not settled gets no job: it stays in
+// its ask, which lets the next one by, and is described once it settles.
+func TestANewPictureStaysInItsAskUntilItsClaimSettles(t *testing.T) {
+	t.Parallel()
+	r := offRig(t, 2)
+	fresh := r.newFile(t, "fresh.png")
+	_, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeDir, Dir: int64(r.dir)}, "d", []c.FileID{r.files[0], fresh})
+	must(t, err)
+	_, err = r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeTag, Tag: 1}, "next", r.files[1:2])
+	must(t, err)
+	r.drainAsks(t)
+	r.drainAsks(t) // the next ask's turn
+	asks := r.describe.AsksNow()
+	if asks[0].State != api.AskWaiting || asks[0].Done != 1 || asks[1].State != api.AskDone {
+		t.Errorf("the asks before the claim: %+v; want the first waiting with one done, the second done", asks)
+	}
+	r.settle(t, fresh)
+	r.drainAsks(t)
+	if got := r.described(); !slices.Contains(got, fresh) {
+		t.Errorf("described %v; want the new picture %d too", got, fresh)
+	}
+	if a := r.describe.AsksNow()[0]; a.State != api.AskDone || a.Done != 2 || a.Total != 2 {
+		t.Errorf("the ask in the end: %+v", a)
+	}
+}
+
+// A followed folder's picture that was in the ask before its claim settled
+// is in it once.
+func TestAFollowedPictureIsCountedOnce(t *testing.T) {
+	t.Parallel()
+	r := offRig(t, 1)
+	fresh := r.newFile(t, "fresh.png")
+	_, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeDir, Dir: int64(r.dir), Follow: true}, "d", []c.FileID{r.files[0], fresh})
+	must(t, err)
+	r.settle(t, fresh)
+	r.drainAsks(t)
+	if a := r.describe.AsksNow()[0]; a.Total != 2 || a.Done != 2 {
+		t.Errorf("the followed ask: %+v; want two of two", a)
+	}
+}
+
+// "Describe now" past the holds ends though a picked picture has yet to
+// settle.
+func TestPickedNewPicturesDoNotKeepTheHoldsOff(t *testing.T) {
+	t.Parallel()
+	r := offRig(t, 1)
+	fresh := r.newFile(t, "fresh.png")
+	_, err := r.describe.Now(tctx, []c.FileID{r.files[0], fresh})
+	must(t, err)
+	ended := false
+	r.describe.WhenPicked(func() { ended = true })
+	r.drainAsks(t)
+	if !ended {
+		t.Error("the run past the holds never ended")
+	}
+	if a := r.describe.AsksNow()[0]; a.State == api.AskDone || a.Done != 1 {
+		t.Errorf("the ask: %+v; want it open with one done", a)
+	}
+}
+
+// Another description model takes the role in the middle of an ask: what
+// is left is described by it.
+func TestAnAskGoesOnWithTheNextModel(t *testing.T) {
+	t.Parallel()
+	r := offRig(t, 3)
+	_, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeDir, Dir: int64(r.dir)}, "d", r.files[0:2])
+	must(t, err)
+	_, err = r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeFiles}, "", r.files[2:3])
+	must(t, err)
+	next := captionerInfo()
+	next.ID = "test-captioner-v2"
+	r.install(t, next, c.RoleCaptionerImage)
+	r.drainAsks(t)
+	for _, f := range r.files {
+		if len(r.evidenceOf(t, f, next.ID)) != 1 {
+			t.Errorf("file %d was not described by the model in use", f)
+		}
+	}
+	for _, a := range r.describe.AsksNow() {
+		if a.State != api.AskDone || a.Done != a.Total {
+			t.Errorf("ask %+v not done", a)
+		}
+	}
+}
+
+// The same model back in its role after it left it: its jobs went with the
+// role, so the ask is fed again.
+func TestAnAskGoesOnWithTheModelBackInItsRole(t *testing.T) {
+	t.Parallel()
+	r := offRig(t, 2)
+	_, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeDir, Dir: int64(r.dir)}, "d", r.files)
+	must(t, err)
+	must(t, r.lib.SetActive(tctx, c.RoleCaptionerImage, ""))
+	must(t, r.roles.Rebuild(tctx))
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	r.drainAsks(t)
+	if got := r.described(); !sameFiles(got, r.files) {
+		t.Errorf("described %v; want %v", got, r.files)
 	}
 }

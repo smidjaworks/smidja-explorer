@@ -129,7 +129,8 @@ func (d *Describe) fillFaceExamples(ctx context.Context, running []models.Role, 
 		if len(due) == 0 {
 			return nil
 		}
-		return d.ensure(ctx, role, cond, due, c.PriorityNew)
+		_, err = d.ensure(ctx, role, cond, due, c.PriorityNew)
+		return err
 	}
 	return nil
 }

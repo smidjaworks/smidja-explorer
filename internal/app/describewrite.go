@@ -24,7 +24,8 @@ import (
 
 // record writes each file's answers, the batch's evidence in one
 // transaction, and ends their jobs; a file whose answer for any view is an
-// error has that error on its job.
+// error has that error on its job, and one whose content changed since it
+// was read is read again.
 func (d *Describe) record(ctx context.Context, role models.Role, files []batchFile, answers []answer) error {
 	byFile := map[c.FileID][]answer{}
 	for _, a := range answers {
@@ -36,10 +37,12 @@ func (d *Describe) record(ctx context.Context, role models.Role, files []batchFi
 		return err
 	}
 	// The answers are in hand: kept also when the app ends meanwhile.
-	if err := d.lib.PutEvidence(outcome(ctx), rows); err != nil {
+	changed, err := d.lib.PutEvidenceIfSame(outcome(ctx), rows, versionsOf(files))
+	if err != nil {
 		d.retryAll(ctx, done, retryReason(err))
 		return err
 	}
+	done = d.unchanged(ctx, done, changed)
 	written := make([]c.FileID, 0, len(done))
 	for _, j := range done {
 		d.finish(ctx, j)
@@ -47,17 +50,20 @@ func (d *Describe) record(ctx context.Context, role models.Role, files []batchFi
 	}
 	d.counted(info.ID, len(written))
 	d.tell(role, written)
+	if role.ReadsDescriptions() {
+		d.textsSince(ctx, files, written)
+	}
 	return nil
 }
 
 // evidenceOf is the rows of the files answered and their jobs. A file whose
 // answer failed has its job failed; a row that cannot be made puts every
-// job back.
+// job not settled yet back.
 func (d *Describe) evidenceOf(ctx context.Context, info c.ModelInfo, files []batchFile, byFile map[c.FileID][]answer) ([]c.Evidence, []c.Job, error) {
 	labels := labelIndex(info.Vocabulary.Labels)
 	var done []c.Job
 	var rows []c.Evidence
-	for _, f := range files {
+	for i, f := range files {
 		got := byFile[f.job.File]
 		if err := firstError(got, len(f.views)); err != nil {
 			d.Work.Gave(info.ID, f.job.File, failedFor(retryReason(err)))
@@ -67,7 +73,7 @@ func (d *Describe) evidenceOf(ctx context.Context, info c.ModelInfo, files []bat
 		d.Work.Gave(info.ID, f.job.File, tagsOut(got))
 		r, err := d.rows(ctx, info, labels, f, got)
 		if err != nil {
-			d.retryAll(ctx, append(done, f.job), retryReason(err))
+			d.retryAll(ctx, append(done, jobsOf(files[i:])...), retryReason(err))
 			return nil, nil, err
 		}
 		rows, done = append(rows, r...), append(done, f.job)

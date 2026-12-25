@@ -3,6 +3,7 @@ package memlib
 import (
 	"cmp"
 	"context"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -142,6 +143,40 @@ func (l *Library) PutEvidence(_ context.Context, rows []c.Evidence) error {
 		}
 	}
 	l.putEvidence(rows)
+	return nil
+}
+
+func (l *Library) PutEvidenceIfSame(_ context.Context, rows []c.Evidence, read []c.FileVersion) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	was := map[c.FileID]bool{}
+	for _, v := range read {
+		f := l.files[v.File]
+		was[v.File] = f == nil || f.Size != v.Size || !f.ModifiedAt.Equal(v.ModifiedAt)
+	}
+	rows = slices.DeleteFunc(slices.Clone(rows), func(e c.Evidence) bool { return was[e.File] })
+	for _, e := range rows {
+		if l.files[e.File] == nil {
+			return nil, c.ErrNoRow
+		}
+	}
+	l.putEvidence(rows)
+	maps.DeleteFunc(was, func(_ c.FileID, changed bool) bool { return !changed })
+	return slices.Sorted(maps.Keys(was)), nil
+}
+
+func (l *Library) StaleVectors(_ context.Context, limit int) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return conv.First(slices.Sorted(maps.Keys(l.staleVectors)), limit), nil
+}
+
+func (l *Library) VectorsDropped(_ context.Context, files []c.FileID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, f := range files {
+		delete(l.staleVectors, f)
+	}
 	return nil
 }
 

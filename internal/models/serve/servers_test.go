@@ -193,6 +193,88 @@ func TestAServerThatCannotBeReachedFailsTheWholeBatch(t *testing.T) {
 	}
 }
 
+// wellServer is a server that runs and answers its health check.
+type wellServer struct{}
+
+func (wellServer) Start(context.Context) error  { return nil }
+func (wellServer) Stop(context.Context) error   { return nil }
+func (wellServer) Health(context.Context) error { return nil }
+func (wellServer) BaseURL() string              { return "http://127.0.0.1:1/v1" }
+func (wellServer) APIKey() string               { return "" }
+
+// answering is a client's transport without a network: a text with "slow"
+// in it runs into the client's limit, one with "gone" finds the server not
+// ready, any other gets a vector.
+type answering struct{}
+
+func (answering) RoundTrip(r *http.Request) (*http.Response, error) {
+	body, _ := io.ReadAll(r.Body)
+	rec := httptest.NewRecorder()
+	switch text := string(body); {
+	case strings.Contains(text, "slow"):
+		return nil, context.DeadlineExceeded
+	case strings.Contains(text, "gone"):
+		rec.WriteHeader(http.StatusServiceUnavailable)
+	default:
+		vec := make([]float64, 16)
+		vec[0] = 1
+		_ = json.NewEncoder(rec).Encode(map[string]any{"data": []any{map[string]any{"embedding": vec}}})
+	}
+	return rec.Result(), nil
+}
+
+// embedOver embeds the texts over wellServer and answering.
+func embedOver(t *testing.T, texts ...string) []c.EmbedResult {
+	t.Helper()
+	e := NewServerEmbedder(serverTestEntry(t, "test-text-embedder-v1").ServerRunner(""), wellServer{}, nil)
+	e.client = &http.Client{Transport: answering{}}
+	res, err := e.Embed(t.Context(), textInputs(texts...))
+	testkit.Must(t, err)
+	return res
+}
+
+// textInputs are inputs of these texts.
+func textInputs(texts ...string) []c.Input {
+	out := make([]c.Input, len(texts))
+	for i, text := range texts {
+		out[i] = c.Input{File: c.FileID(i + 1), View: c.View{Ref: c.ViewRef{Kind: c.ViewText}, Text: text}}
+	}
+	return out
+}
+
+// A request past its limit on a server that is well is the input's own:
+// the others of the batch keep their answers.
+func TestARequestPastItsLimitFailsAlone(t *testing.T) {
+	t.Parallel()
+	res := embedOver(t, "one", "slow", "three")
+	var ended *BatchEnded
+	if res[0].Err != nil || res[2].Err != nil || !errors.Is(res[1].Err, context.DeadlineExceeded) || errors.As(res[1].Err, &ended) {
+		t.Errorf("errors %v, %v, %v; want the second's alone, past its limit", res[0].Err, res[1].Err, res[2].Err)
+	}
+}
+
+// Two requests in a row past the limit are the server's fault: the batch
+// ends there, and only the first is told so of itself.
+func TestTwoRequestsPastTheLimitEndTheBatch(t *testing.T) {
+	t.Parallel()
+	res := embedOver(t, "slow one", "slow two", "three")
+	var ended *BatchEnded
+	if errors.As(res[0].Err, &ended) || res[0].Err == nil || !errors.As(res[1].Err, &ended) || !errors.As(res[2].Err, &ended) {
+		t.Errorf("errors %v, %v, %v; want the first's own, the batch ended for the others", res[0].Err, res[1].Err, res[2].Err)
+	}
+}
+
+// A server that goes away in the middle of a batch leaves the answers it
+// gave; the rest are told the batch ended.
+func TestAServerGoneMidBatchLeavesTheAnswersMade(t *testing.T) {
+	t.Parallel()
+	res := embedOver(t, "one", "gone", "three")
+	var ended *BatchEnded
+	if res[0].Err != nil || !errors.As(res[1].Err, &ended) || !errors.As(res[2].Err, &ended) {
+		t.Errorf("errors %v, %v, %v; want the first answered, the batch ended for the others", res[0].Err, res[1].Err, res[2].Err)
+	}
+}
+
 func TestATextTheServerRefusesFailsAlone(t *testing.T) {
 	t.Parallel()
 	_, own := fakeServer(t)

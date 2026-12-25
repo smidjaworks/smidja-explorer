@@ -20,7 +20,7 @@ The images' embeddings live in a third SQLite file, `vectors.db`, in the data fo
 - **One table of embeddings**, `vectors`: model ID, file ID, view, and the vector as a blob at reduced precision, keyed by model, file and view.
 - **Its own `VectorStore`**, opened apart from the `Library` ([0031](0031-stores-for-thumbnails-and-vectors.md)).
 - **`library.db` keeps the marker** row in `evidence` saying a file was embedded, by which model; the pipeline reads it to know what is done.
-- **Order of writes**: vector first, then marker. No transaction spans the files; a crash between leaves a vector without a marker, which the next run overwrites.
+- **Order of writes**: vector first, then marker. No transaction spans the files; a crash between leaves a vector without a marker, which the repair marks. A file whose content changed loses its marker with the scan and is listed in `library.db` until its vectors are deleted ([0047](0047-phase-4-fast-models.md) §17), so an old vector is never marked.
 - **Repair at start**: per model, markers are compared with vectors (one count per model; a full comparison only when counts differ). A marker without a vector re-queues the embed job. A missing or damaged `vectors.db` is not an error: it is made anew, similarity search is unavailable until it refills, everything else works.
 - **Deleted files**: a sweep removes vectors whose file is gone, as for thumbnails.
 - **Changing the model**: new vectors are written beside the old under their own model ID; after the swap the old rows are deleted and the file compacted. `library.db` is untouched.

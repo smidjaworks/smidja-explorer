@@ -123,7 +123,9 @@ func (s *State) drop(file c.FileID) {
 }
 
 // Prune takes the files keep refuses out: their own lists, and their
-// entries in the lists of the others, which are left shorter.
+// entries in the lists of the others, which are left shorter. A file with
+// no list of its own (its vector was put again since) leaves the others'
+// too: they hold its similarity to the vector before; Add places it again.
 func (s *State) Prune(keep func(c.FileID) bool) {
 	for f := range s.lists {
 		if !keep(f) {
@@ -131,7 +133,7 @@ func (s *State) Prune(keep func(c.FileID) bool) {
 		}
 	}
 	for f, own := range s.lists {
-		next := slices.DeleteFunc(slices.Clone(own.List), func(n c.Neighbour) bool { return !keep(n.File) })
+		next := slices.DeleteFunc(slices.Clone(own.List), func(n c.Neighbour) bool { return !keep(n.File) || !s.Has(n.File) })
 		if len(next) != len(own.List) {
 			own.List = next
 			s.lists[f] = own

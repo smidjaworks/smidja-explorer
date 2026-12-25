@@ -62,16 +62,8 @@ func settledOnly(ctx context.Context, tx bun.Tx, jobs []c.Job) ([]c.Job, error) 
 	if len(files) == 0 {
 		return jobs, nil
 	}
-	waiting := map[c.FileID]bool{}
-	err := eachChunk(files, func(part []int64) error {
-		var ids []int64
-		err := tx.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.id IN (?)", bun.List(part)).
-			Where("NOT "+claimSettled).Scan(ctx, &ids)
-		for _, id := range ids {
-			waiting[c.FileID(id)] = true
-		}
-		return err
-	})
+	ids, err := unsettled(ctx, tx, files)
+	waiting := conv.Set(ids)
 	return slices.DeleteFunc(slices.Clone(jobs), func(j c.Job) bool {
 		return j.Kind == c.JobDescribe && waiting[j.File]
 	}), err

@@ -94,6 +94,12 @@ var quietFileWrites = []quietWrite{
 		testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{rawRow(q.file, c.ProducerTagger)}))
 		return l.DeleteEvidence(ctx, q.file, c.ProducerTagger, "")
 	}},
+	{"PutEvidenceIfSame", func(t *testing.T, l Store, q quiet) error {
+		read := c.VersionOf(fileOf(t, l, q.file))
+		_, err := l.PutEvidenceIfSame(ctx, []c.Evidence{rawRow(q.file, c.ProducerTagger)}, []c.FileVersion{read})
+		return err
+	}},
+	{"VectorsDropped", func(_ *testing.T, l Store, q quiet) error { return l.VectorsDropped(ctx, one(q.file)) }},
 	{"DeleteEvidenceOf", func(_ *testing.T, l Store, q quiet) error {
 		return l.DeleteEvidenceOf(ctx, []c.FileID{q.file, q.other}, c.ProducerSidecar, "")
 	}},

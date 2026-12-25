@@ -18,10 +18,19 @@ import (
 // One batch of describe jobs: the files read, a conditional role's files
 // checked again, the views made, the model asked once for all of them,
 // and each file's answer written or its error recorded on its job alone.
+//
+// A job's life: Take has it running; from there it always comes back, on
+// one of four ways. It is finished: the answer written, or nothing to do.
+// It fails for good, or is retried at a cost of an attempt: its file's own
+// error, or a store that failed. It is postponed, counting none: its folder
+// or its server is away. Or it is released as it was: a hold, the app's
+// end, or a picture whose content changed between prepare and the write,
+// whose answers are of what it was.
 
 // batchFile is one job's file with its views.
 type batchFile struct {
 	job   c.Job
+	read  c.FileVersion // the file's row before its views were made
 	views []c.View
 	got   c.Extracted // what made the views, released after the batch
 	// found is what the detector found in the picture, for a recogniser:
@@ -45,11 +54,16 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 			f.got.Done()
 		}
 	}()
-	if err == nil {
-		files, err = d.faceViews(ctx, b.role, files)
-	}
-	if err != nil || len(files) == 0 {
+	if err != nil {
+		d.retryAll(ctx, b.jobs, retryReason(err))
 		return err
+	}
+	if files, err = d.faceViews(ctx, b.role, files); err != nil {
+		d.retryAll(ctx, jobsOf(files), retryReason(err))
+		return err
+	}
+	if len(files) == 0 {
+		return nil
 	}
 	var inputs []c.Input
 	for _, f := range files {
@@ -79,6 +93,35 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 	}
 	d.setWait(b.role.Info().ID, "")
 	return d.record(ctx, b.role, files, answers)
+}
+
+// jobsOf are the files' jobs.
+func jobsOf(files []batchFile) []c.Job {
+	return conv.Map(files, func(f batchFile) c.Job { return f.job })
+}
+
+// versionsOf are the files as they were before their views were made.
+func versionsOf(files []batchFile) []c.FileVersion {
+	return conv.Map(files, func(f batchFile) c.FileVersion { return f.read })
+}
+
+// unchanged are the done jobs but those of the changed files, which are
+// put back as they were: their pictures are read again as they are now.
+func (d *Describe) unchanged(ctx context.Context, done []c.Job, changed []c.FileID) []c.Job {
+	if len(changed) == 0 {
+		return done
+	}
+	was := conv.Set(changed)
+	var kept, back []c.Job
+	for _, j := range done {
+		if was[j.File] {
+			back = append(back, j)
+		} else {
+			kept = append(kept, j)
+		}
+	}
+	d.release(ctx, []modelBatch{{jobs: back}})
+	return kept
 }
 
 // taskBatch runs a batch of the description model's tasks, or of jobs
@@ -135,11 +178,17 @@ func answersOf[R any](res []R, err error, f func(R) answer) ([]answer, error) {
 
 // prepare reads the jobs' files and makes their views. A file gone, or
 // one a conditional role no longer runs on, needs nothing more: its job is
-// done, and a file that stopped matching loses the model's evidence.
+// done, and a file that stopped matching loses the model's evidence; one
+// without a description any more loses the text model's vector. The
+// vectors of content that changed go once the rows are read: a change after
+// that is seen by the write (PutEvidenceIfSame).
 func (d *Describe) prepare(ctx context.Context, b modelBatch) ([]batchFile, error) {
 	ids := conv.Map(b.jobs, func(j c.Job) c.FileID { return j.File })
 	rows, err := d.lib.Files(ctx, ids)
 	if err != nil {
+		return nil, err
+	}
+	if err := d.dropStaleVectors(ctx); err != nil {
 		return nil, err
 	}
 	byID := keyed(rows, func(f c.File) c.FileID { return f.ID })
@@ -152,10 +201,15 @@ func (d *Describe) prepare(ctx context.Context, b modelBatch) ([]batchFile, erro
 		return nil, err
 	}
 	var out []batchFile
+	var untold []c.Job
 	for _, j := range b.jobs {
 		f, ok := byID[j.File]
-		if !ok || f.Missing || !f.DeletedAt.IsZero() || !keep[j.File] || (texts != nil && texts[j.File] == "") {
+		if !ok || f.Missing || !f.DeletedAt.IsZero() || !keep[j.File] {
 			d.finish(ctx, j)
+			continue
+		}
+		if texts != nil && texts[j.File] == "" {
+			untold = append(untold, j)
 			continue
 		}
 		got, err := d.viewsOf(ctx, f, texts)
@@ -163,8 +217,9 @@ func (d *Describe) prepare(ctx context.Context, b modelBatch) ([]batchFile, erro
 			d.failed(ctx, j, err)
 			continue
 		}
-		out = append(out, batchFile{job: j, views: got.Views, got: got})
+		out = append(out, batchFile{job: j, read: c.VersionOf(f), views: got.Views, got: got})
 	}
+	d.forgetTexts(ctx, b.role, untold)
 	return out, nil
 }
 
@@ -216,7 +271,7 @@ func (d *Describe) viewsOf(ctx context.Context, f c.File, texts map[c.FileID]str
 // runtime, the model disabled, the card out of memory) is tried again
 // later.
 func (d *Describe) batchFailed(ctx context.Context, role models.Role, files []batchFile, err error) {
-	jobs := conv.Map(files, func(f batchFile) c.Job { return f.job })
+	jobs := jobsOf(files)
 	if ctx.Err() != nil || !d.mayRun() {
 		d.setWait(jobs[0].Model, "")
 		d.release(ctx, []modelBatch{{jobs: jobs}})
@@ -253,10 +308,15 @@ func (d *Describe) retryAll(ctx context.Context, jobs []c.Job, reason string) {
 // cannot be reached waits for it, counting no attempt; a file that cannot
 // be read or decoded fails for good; anything else is tried again later.
 // A file whose error came with the app's end or a hold is put back as it
-// was, costing no attempt.
+// was, costing no attempt; one whose batch ended before the server came to
+// it has the batch's error (left).
 func (d *Describe) failed(ctx context.Context, j c.Job, err error) {
 	if ctx.Err() != nil {
 		d.release(ctx, []modelBatch{{jobs: []c.Job{j}}})
+		return
+	}
+	if ended, ok := errors.AsType[*serve.BatchEnded](err); ok {
+		d.left(ctx, j, ended.Err)
 		return
 	}
 	var werr *c.WorkerError
@@ -277,6 +337,19 @@ func (d *Describe) failed(ctx context.Context, j c.Job, err error) {
 	}
 	if rerr != nil {
 		describeLog.Error("a job failed", "job", j.ID, "err", rerr)
+	}
+}
+
+// left is a job whose batch ended before its input was answered, the
+// others' answers written: as batchFailed has the whole of one.
+func (d *Describe) left(ctx context.Context, j c.Job, err error) {
+	switch jobs := []c.Job{j}; {
+	case !d.mayRun():
+		d.release(ctx, []modelBatch{{jobs: jobs}})
+	case workerFault(err):
+		d.retryAll(ctx, jobs, retryReason(err))
+	default:
+		d.serverDown(ctx, jobs, serverReason(err))
 	}
 }
 

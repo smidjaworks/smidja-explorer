@@ -102,12 +102,19 @@ func (s *Store) PutVector(ctx context.Context, model string, file c.FileID, view
 		ViewKind: string(view.Kind), ViewIndex: int64(view.Index), TimeMs: view.TimeMs,
 		Vec: vectors.Encode(vec),
 	}
-	_, err := s.DB.NewInsert().Model(&row).
-		On("CONFLICT (model_id, file_id, view_kind, view_index) DO UPDATE").
-		Set("time_ms = EXCLUDED.time_ms").
-		Set("vec = EXCLUDED.vec").
-		Exec(ctx)
-	return err
+	return s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		_, err := tx.NewInsert().Model(&row).
+			On("CONFLICT (model_id, file_id, view_kind, view_index) DO UPDATE").
+			Set("time_ms = EXCLUDED.time_ms").
+			Set("vec = EXCLUDED.vec").
+			Exec(ctx)
+		if err != nil {
+			return err
+		}
+		_, err = tx.NewDelete().Model((*neighbourRow)(nil)).
+			Where("model_id = ?", model).Where("file_id = ?", int64(file)).Exec(ctx)
+		return err
+	})
 }
 
 // EachVector reads the rows one at a time from an open cursor: memory use

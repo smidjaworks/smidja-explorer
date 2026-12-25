@@ -73,6 +73,9 @@ func (l *Library) DropDescribedByExtension(ctx context.Context, exts []string) (
 		if err != nil {
 			return err
 		}
+		if err := markStaleVectors(ctx, tx, files); err != nil {
+			return err
+		}
 		return markDue(ctx, tx, files, false)
 	})
 	return len(files), err

@@ -663,13 +663,15 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 
 // contentChanged clears the probe of a file whose content changed and
 // drops the evidence read from its bytes (c.ContentProducers) and its
-// palette (ADR 0057), made again from the new thumbnail.
+// palette (ADR 0057), made again from the new thumbnail; its vectors are
+// listed stale.
 func (l *Library) contentChanged(f *c.File) {
 	f.Probed, f.ProbeInfo = false, c.ProbeInfo{}
 	delete(l.palettes, f.ID)
 	l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool {
 		return e.File == f.ID && slices.Contains(c.ContentProducers, e.Producer)
 	})
+	l.staleVectors[f.ID] = true
 	l.markDue(false, f.ID)
 }
 
