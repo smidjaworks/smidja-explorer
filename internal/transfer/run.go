@@ -578,14 +578,15 @@ func (e *Engine) fail(ctx context.Context, j *job, st step, err error) {
 }
 
 // failCode lists the step's file or folder as failed, with where it was to
-// go, so Retry takes it there.
+// go, so Retry takes it there. A step from nowhere is a folder of
+// Request.Dirs, which Retry makes.
 func (e *Engine) failCode(j *job, st step, code string, size int64) {
-	path := st.from
-	if path == "" {
-		path = st.to // a folder of Request.Dirs
+	path, makes := st.from, st.from == ""
+	if makes {
+		path = st.to
 	}
 	e.update(j, func(s *State) {
-		s.Failed = append(s.Failed, Failure{Path: path, To: st.to, Code: code})
+		s.Failed = append(s.Failed, Failure{Path: path, To: st.to, Code: code, Make: makes})
 		s.FilesDone++
 		s.BytesDone += size
 	})
