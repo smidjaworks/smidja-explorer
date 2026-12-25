@@ -68,20 +68,50 @@ func (k *Base) differs(ctx context.Context, f c.File, path string) string {
 // so the library keeps matching the disk. Each file's travellers go with it
 // (RecycleAll).
 func (k *Base) Recycle(ctx context.Context, files []Doomed) ([]c.FileID, error) {
-	moved, _, err := k.RecycleAll(ctx, files)
-	return moved, err
+	gone, err := k.RecycleAll(ctx, files)
+	return gone.Moved, err
+}
+
+// Recycled is what became of the files and their travellers: the rows of
+// the files that went, the paths of the travellers that went, and of those
+// held back, changed on disk since they were listed.
+type Recycled struct {
+	Moved      []c.FileID
+	Travellers []string
+	Held       []string
 }
 
 // RecycleAll is recycle, the files' travellers (their sidecars, XMP files
 // and source files, c.Travellers) in the same call to the bin (ADR 0061
-// §5.4, ADR 0083 §3), and says which travellers went.
-func (k *Base) RecycleAll(ctx context.Context, files []Doomed) ([]c.FileID, []string, error) {
-	return k.RecycleAllBut(ctx, files, nil)
+// §5.4, ADR 0083 §3). A traveller the library lists goes only as listed: one
+// changed on disk since is held back, as the file itself would be (ADR 0033).
+func (k *Base) RecycleAll(ctx context.Context, files []Doomed) (Recycled, error) {
+	rows, err := k.TravellerFiles(ctx, conv.Map(files, func(d Doomed) c.FileID { return d.ID }))
+	if err != nil {
+		return Recycled{}, err
+	}
+	out := Recycled{Held: k.HeldBack(ctx, rows, k.Unchanged(ctx, rows))}
+	out.Moved, out.Travellers, err = k.RecycleAllBut(ctx, files, out.Held)
+	return out, err
 }
 
-// RecycleAllBut is RecycleAll with the travellers at held left where they
-// are: files the library lists that were held back, as changed on disk
-// since they were listed, so a delete that says it skipped one never bins
+// HeldBack are the paths of the files going along that are not ready to:
+// changed on disk since they were listed (Unchanged), so skipped, and left
+// beside their picture.
+func (k *Base) HeldBack(ctx context.Context, along []c.File, ready []Doomed) []string {
+	going := conv.Set(conv.Map(ready, func(d Doomed) c.FileID { return d.ID }))
+	var held []string
+	for _, f := range along {
+		if path, err := k.Lib.Path(ctx, f.ID); err == nil && !going[f.ID] {
+			held = append(held, path)
+		}
+	}
+	return held
+}
+
+// RecycleAllBut is RecycleAll with what is held back worked out by the
+// caller (HeldBack), who asked what goes along already: the travellers at
+// held stay where they are, so a delete that says it skipped one never bins
 // it beside its picture.
 func (k *Base) RecycleAllBut(ctx context.Context, files []Doomed, held []string) ([]c.FileID, []string, error) {
 	paths := conv.Map(files, func(d Doomed) string { return d.Path })

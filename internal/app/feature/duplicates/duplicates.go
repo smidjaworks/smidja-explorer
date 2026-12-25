@@ -379,21 +379,22 @@ func (k *Duplicates) removable(ctx context.Context, rm *removal, f c.File) strin
 
 // recycleCopy sends a copy unchanged since it was listed to the recycle
 // bin and keeps the change for undo; recycled is false, with why, when it
-// did not go.
+// did not go. A source file of it that changed since it was listed stays
+// (RecycleAll), with a line in the log.
 func (k *Duplicates) recycleCopy(ctx context.Context, rm *removal, f c.File) (reason string, recycled bool) {
 	ready := k.Unchanged(ctx, []c.File{f})
 	if len(ready) == 0 {
 		return api.ReasonChangedOnDisk, false
 	}
-	moved, companions, err := k.RecycleAll(ctx, ready)
-	if len(moved) == 0 {
+	gone, err := k.RecycleAll(ctx, ready)
+	if len(gone.Moved) == 0 {
 		logger.Error("recycle bin refused a duplicate", "path", ready[0].Path, "err", err)
 		return reasonOf(base.TrashError(err)), false
 	}
 	rm.changes = append(rm.changes, c.PathChange{
 		Kind: c.PathFile, ID: int64(f.ID), Before: ready[0].Path, Size: f.Size, Modified: f.ModifiedAt, At: rm.at, Kept: rm.kept.ID,
 	})
-	rm.changes = append(rm.changes, base.CompanionChanges(companions, rm.at)...)
+	rm.changes = append(rm.changes, base.CompanionChanges(gone.Travellers, rm.at)...)
 	k.keepPaths(ctx, rm)
 	return "", true
 }
