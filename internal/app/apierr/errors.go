@@ -5,7 +5,8 @@
 //
 // It holds what every feature refuses with: New, the turns of a store's,
 // a disk's and the system's error (Store, Disk, WithDetail), and the
-// refusals more than one feature gives. A refusal of one feature is
+// refusals more than one feature gives; and SentGot, what a request of a
+// download got as the sent list names it (sent.go). A refusal of one feature is
 // declared beside that feature. It imports nothing of internal/app
 // (ADR 0069 §3).
 package apierr

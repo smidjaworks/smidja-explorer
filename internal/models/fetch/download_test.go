@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -31,15 +32,6 @@ func writeFile(t *testing.T, dir, name, text string) string {
 	return path
 }
 
-// partSize is the size of path's part, or 0 when there is none.
-func partSize(path string) int64 {
-	info, err := os.Stat(PartName(path))
-	if err != nil {
-		return 0
-	}
-	return info.Size()
-}
-
 // A reply longer than the file is cut one byte past its size and fails,
 // so a wrong reply cannot fill the drive (review MW-5).
 func TestAReplyLongerThanTheFileIsCutAndFails(t *testing.T) {
@@ -52,7 +44,7 @@ func TestAReplyLongerThanTheFileIsCutAndFails(t *testing.T) {
 	if err := d.Fetch(context.Background(), f, path); !errors.Is(err, errLong) {
 		t.Fatalf("a long reply: %v", err)
 	}
-	if size := partSize(path); size != f.Size+1 {
+	if size := PartSize(path); size != f.Size+1 {
 		t.Errorf("the part holds %d bytes", size)
 	}
 }
@@ -102,6 +94,8 @@ func TestARequestTellsWhatItGot(t *testing.T) {
 		{context.Background(), errStatus, OutcomeBadReply},
 		{context.Background(), errShort, OutcomeBadReply},
 		{context.Background(), errors.New("dial tcp: refused"), OutcomeUnreachable},
+		{context.Background(), &fs.PathError{Op: "write", Path: "model.onnx.part", Err: errors.New("no room")}, OutcomeDisk},
+		{ctx, &fs.PathError{Op: "write", Path: "model.onnx.part", Err: errors.New("no room")}, OutcomeStopped},
 	}
 	for _, tc := range cases {
 		if got := outcomeOf(tc.ctx, tc.err); got != tc.want {
@@ -131,5 +125,61 @@ func TestHashFileAndHashReaderAgree(t *testing.T) {
 	}
 	if _, _, err := HashFile(filepath.Join(t.TempDir(), "none")); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("a missing file: %v", err)
+	}
+}
+
+// FetchFile says how a download ended beside its error: whether anything was
+// asked, and that a file that cannot be written is not the network's fault.
+func TestFetchFileSaysHowItEnded(t *testing.T) {
+	body := []byte("the installer")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/file" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write(body)
+	}))
+	t.Cleanup(srv.Close)
+	dir := t.TempDir()
+	blocked := filepath.Join(writeFile(t, dir, "a file", "x"), "installer")
+	writeFile(t, dir, "whole.part", string(body))
+	cases := []struct {
+		name, path, address string
+		want                Ended
+		fails               bool
+	}{
+		{"fetched", filepath.Join(dir, "fetched"), srv.URL + "/file", Ended{Outcome: OutcomeFile, Asked: true, Answered: srv.URL + "/file"}, false},
+		{"its part whole already", filepath.Join(dir, "whole"), srv.URL + "/file", Ended{Outcome: OutcomeFile}, false},
+		{"no such file", filepath.Join(dir, "missing"), srv.URL + "/none", Ended{Outcome: OutcomeBadReply, Asked: true, Answered: srv.URL + "/none"}, true},
+		{"a folder that cannot be made", blocked, srv.URL + "/file", Ended{Outcome: OutcomeDisk}, true},
+	}
+	for _, tc := range cases {
+		f := File{Name: "installer", URL: tc.address, Size: int64(len(body)), SHA256: sha(body)}
+		end, err := FetchFile(context.Background(), srv.Client(), f, tc.path, nil)
+		if end != tc.want || (err != nil) != tc.fails {
+			t.Errorf("%s: %+v, %v; want %+v", tc.name, end, err, tc.want)
+		}
+	}
+}
+
+// The room asked for is what is left and a tenth more; nothing left needs
+// none, and a drive that cannot say is let try.
+func TestRoomIsWhatIsLeftAndATenth(t *testing.T) {
+	cases := []struct {
+		left, free int64
+		err        error
+		need       int64
+		ok         bool
+	}{
+		{100, 110, nil, 110, true},
+		{100, 109, nil, 110, false},
+		{0, 0, nil, 0, true},
+		{100, 0, errors.New("no drive"), 110, true},
+	}
+	for _, tc := range cases {
+		need, _, ok := Room(func(string) (int64, error) { return tc.free, tc.err }, "", tc.left)
+		if need != tc.need || ok != tc.ok {
+			t.Errorf("%d bytes left, %d free: need %d, %v; want %d, %v", tc.left, tc.free, need, ok, tc.need, tc.ok)
+		}
 	}
 }

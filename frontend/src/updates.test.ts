@@ -66,6 +66,10 @@ describe("updates", () => {
     expect(downloadFailedText(failed("check_failed"))).toBe(
       "The download of 1.1.0 did not pass its check, so it was not installed.",
     );
+    expect(downloadFailedText(failed("file_error"))).toBe(
+      "The download stopped: the file could not be written to the drive.",
+    );
+    expect(downloadFailedText(failed("bad_reply"))).toMatch(/the server's answer was not the file/);
     expect(downloadFailedText(failed("lost"))).toBe("The download stopped: the connection was lost.");
     const lost = failed("lost");
     const partway = { ...lost, download: { ...lost.download, done: 21 * 1024 * 1024, total: 48 * 1024 * 1024 } };

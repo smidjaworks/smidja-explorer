@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strconv"
 	"time"
+
+	"reflib/internal/models/fetch"
 )
 
 // Source is where releases are found and their small files read: GitHub
@@ -45,6 +46,11 @@ const (
 	MaxSig     = 4 << 10
 )
 
+// readWithin is the longest a read of one of them may take, all of it: a
+// server that sends its headers and then nothing, or a byte at a time,
+// would hold the check, and every check after it, until the app's end.
+const readWithin = 30 * time.Second
+
 // GitHub is the GitHub Releases API at one address of the newest release
 // (".../repos/<owner>/<repo>/releases/latest", which leaves out drafts and
 // pre-releases). The client goes through the system's proxy.
@@ -72,49 +78,45 @@ func (g *GitHub) Latest(ctx context.Context) (Release, string, error) {
 // Get reads an address with the app's name as its User-Agent and nothing
 // else about the app or the computer; answered is where the answer came
 // from after the redirects the client followed (GitHub's assets are
-// answered by another host).
+// answered by another host). One not read whole within readWithin is
+// ErrUnreachable.
 func (g *GitHub) Get(ctx context.Context, address string, limit int64) (data []byte, answered string, err error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	got, err := fetch.ReadSmall(ctx, g.Client, fetch.Small{
+		Address: address, Limit: limit, Within: readWithin, Accept: "application/vnd.github+json, application/octet-stream",
+	})
 	if err != nil {
-		return nil, "", err
+		return nil, got.Answered, readError(ctx, err)
 	}
-	req.Header.Set("User-Agent", UserAgent)
-	req.Header.Set("Accept", "application/vnd.github+json, application/octet-stream")
-	resp, err := g.Client.Do(req)
-	if err != nil {
-		if ctx.Err() != nil {
-			return nil, "", ctx.Err()
-		}
-		return nil, "", fmt.Errorf("%w: %w", ErrUnreachable, err)
-	}
-	defer resp.Body.Close()
-	answered = resp.Request.URL.String()
-	if err := statusError(resp); err != nil {
-		return nil, answered, err
-	}
-	data, err = io.ReadAll(io.LimitReader(resp.Body, limit+1))
-	switch {
-	case err != nil:
-		return nil, answered, fmt.Errorf("%w: %w", ErrUnreachable, err)
-	case int64(len(data)) > limit:
-		return nil, answered, fmt.Errorf("%w: more than %d bytes", ErrBadReply, limit)
-	}
-	return data, answered, nil
+	return got.Body, got.Answered, nil
 }
 
-// statusError is what an answer's status says: nil for 200, ErrNoRelease
-// for 404, a WaitError for too many requests, ErrBadReply otherwise.
-func statusError(resp *http.Response) error {
+// readError is a failed read as this package says it: what the status
+// says, ErrBadReply for too many bytes, the caller's own cancel, and
+// ErrUnreachable for the rest.
+func readError(ctx context.Context, err error) error {
+	var status *fetch.StatusError
 	switch {
-	case resp.StatusCode == http.StatusOK:
-		return nil
-	case resp.StatusCode == http.StatusNotFound:
-		return ErrNoRelease
-	case resp.StatusCode == http.StatusTooManyRequests,
-		resp.StatusCode == http.StatusForbidden && resp.Header.Get("X-RateLimit-Remaining") == "0":
-		return &WaitError{Until: waitUntil(resp.Header, time.Now())}
+	case errors.As(err, &status):
+		return statusError(status)
+	case errors.Is(err, fetch.ErrTooLong):
+		return fmt.Errorf("%w: %w", ErrBadReply, err)
+	case ctx.Err() != nil:
+		return ctx.Err()
 	}
-	return fmt.Errorf("%w: %s", ErrBadReply, resp.Status)
+	return fmt.Errorf("%w: %w", ErrUnreachable, err)
+}
+
+// statusError is what an answer other than the file says: ErrNoRelease for
+// 404, a WaitError for too many requests, ErrBadReply otherwise.
+func statusError(e *fetch.StatusError) error {
+	switch {
+	case e.Code == http.StatusNotFound:
+		return ErrNoRelease
+	case e.Code == http.StatusTooManyRequests,
+		e.Code == http.StatusForbidden && e.Header.Get("X-RateLimit-Remaining") == "0":
+		return &WaitError{Until: waitUntil(e.Header, time.Now())}
+	}
+	return fmt.Errorf("%w: %s", ErrBadReply, e.Status)
 }
 
 // waitUntil is when GitHub says to ask again: Retry-After in seconds, or

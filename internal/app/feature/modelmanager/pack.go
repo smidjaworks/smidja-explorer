@@ -259,27 +259,31 @@ func fetchCopied(ctx context.Context, d *fetch.Fetcher, f models.File, dir strin
 	if err := d.Fetch(ctx, fetchable(f), got); err != nil {
 		return err
 	}
-	return copyChecked(got, models.File{Name: f.Name, Size: f.Size, SHA256: f.SHA256}, target)
+	return copyChecked(got, models.File{Name: f.Name, Size: f.Size, SHA256: f.SHA256}, target, fetch.NewPart)
 }
+
+// newPart makes the part a file is written through: fetch.NewPart, or
+// fetch.NewPartOver for one that replaces a file of the app's own.
+type newPart func(path string) (*fetch.PartFile, error)
 
 // copyChecked copies the file at from to target through its part,
 // checked against f.
-func copyChecked(from string, f models.File, target string) error {
+func copyChecked(from string, f models.File, target string, part newPart) error {
 	src, err := os.Open(from)
 	if err != nil {
 		return err
 	}
 	defer src.Close()
-	return writeChecked(src, f, target)
+	return writeChecked(src, f, target, part)
 }
 
 // writeChecked writes what src holds to target through a part file, kept
 // only when its size and SHA-256 are f's.
-func writeChecked(src io.Reader, f models.File, target string) error {
+func writeChecked(src io.Reader, f models.File, target string, part newPart) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
-	p, err := fetch.NewPart(target)
+	p, err := part(target)
 	if err != nil {
 		return err
 	}
@@ -310,19 +314,54 @@ func extractAll(r io.ReaderAt, f models.File, dir string) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", f.Name, err)
 	}
+	rec := readRecord(dir)
 	for _, x := range f.Extract {
-		if err := extractOne(zr, x, dir); err != nil {
+		if err := extractOne(zr, x, dir, rec); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
+// placesFree is the fetch.HashError of a file in the way of one the entry's
+// archives hold, found before anything is downloaded for it.
+func placesFree(e models.CatalogueEntry, dir string) error {
+	rec := readRecord(dir)
+	for _, f := range e.Files {
+		for _, x := range f.Extract {
+			if _, _, err := atPlace(x, dir, rec); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// atPlace looks at the place of a file out of an archive: whole when the
+// file is there already, else the part to write it through. One that
+// changed since the record rec had it right is the app's own, written over
+// ("Download again"); one the record does not know is in the way, a
+// fetch.HashError, and is not touched.
+func atPlace(x models.Extract, dir string, rec map[string]recorded) (whole bool, part newPart, err error) {
+	if _, err := verifyOne(x, dir, rec[x.To]); err == nil {
+		return true, nil, nil
+	}
+	if _, own := rec[x.To]; own {
+		return false, fetch.NewPartOver, nil
+	}
+	whole, err = fetch.Whole(fetchable(extracting(x)), filepath.Join(dir, filepath.FromSlash(x.To)))
+	return whole, fetch.NewPart, err
+}
+
+// extracting is a file out of an archive as a file of its own.
+func extracting(x models.Extract) models.File {
+	return models.File{Name: x.To, Size: x.Size, SHA256: x.SHA256}
+}
+
 // extractOne writes one file through its part and checks it.
-func extractOne(zr *zip.Reader, x models.Extract, dir string) error {
-	target := filepath.Join(dir, filepath.FromSlash(x.To))
-	f := models.File{Name: x.To, Size: x.Size, SHA256: x.SHA256}
-	if ok, err := fetch.Whole(fetchable(f), target); ok || err != nil {
+func extractOne(zr *zip.Reader, x models.Extract, dir string, rec map[string]recorded) error {
+	whole, part, err := atPlace(x, dir, rec)
+	if whole || err != nil {
 		return err
 	}
 	zf, err := zr.Open(x.From)
@@ -330,7 +369,7 @@ func extractOne(zr *zip.Reader, x models.Extract, dir string) error {
 		return fmt.Errorf("%s: %w", x.From, err)
 	}
 	defer zf.Close()
-	return writeChecked(zf, f, target)
+	return writeChecked(zf, extracting(x), filepath.Join(dir, filepath.FromSlash(x.To)), part)
 }
 
 // extracted says whether every file of the archive is in dir and right:

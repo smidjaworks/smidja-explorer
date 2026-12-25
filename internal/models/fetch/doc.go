@@ -1,8 +1,9 @@
 // Package fetch is the models' downloader (ADR 0071): the models folder's
 // own part files (part.go: downloads, the pack, the write probe), which are
 // outside the file log's gateway (ADR 0050 §6); the fetcher that resumes a
-// part and checks it by size and SHA-256; FetchFile, lent to the app's own
-// update; HashFile and HashReader, the one SHA-256 of a file the model
+// part and checks it by size and SHA-256, and says how it ended (Ended); the
+// room a download needs (Room); FetchFile, lent to the app's own update;
+// ReadSmall, a small file read whole within a time limit (small.go); HashFile and HashReader, the one SHA-256 of a file the model
 // manager, the downloader and the update check with; and the client of the
 // internet and the watch of a body that stalls, both also the extension
 // market's (internal/extensions/market/reach).

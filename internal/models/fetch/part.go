@@ -14,6 +14,7 @@ import (
 // made it.
 type PartFile struct {
 	path string // the name it gets when whole
+	over bool   // a file that has the name is replaced
 	f    *os.File
 }
 
@@ -33,6 +34,27 @@ func NewPart(path string) (*PartFile, error) {
 		return nil, err
 	}
 	return &PartFile{path: path, f: f}, nil
+}
+
+// NewPartOver is NewPart for a file the app wrote itself and that has gone
+// bad: whole, the part takes the place of the file at path. The caller
+// knows the file is the app's own.
+func NewPartOver(path string) (*PartFile, error) {
+	f, err := os.OpenFile(path+PartSuffix, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	return &PartFile{path: path, over: true, f: f}, nil
+}
+
+// PartSize is how many bytes a download of path has in its part, 0 when
+// there is none.
+func PartSize(path string) int64 {
+	info, err := os.Stat(PartName(path))
+	if err != nil {
+		return 0
+	}
+	return info.Size()
 }
 
 // openPart opens the part of path to go on writing it, at its end: one a
@@ -62,7 +84,8 @@ func (p *PartFile) Close() error { return p.f.Close() }
 func (p *PartFile) File() *os.File { return p.f }
 
 // Finish closes the part and gives it its name; a file that took the name
-// meanwhile is errPartExists, and the part is abandoned.
+// meanwhile is errPartExists, and the part is abandoned. A part made by
+// NewPartOver replaces it.
 func (p *PartFile) Finish() error {
 	if err := p.f.Sync(); err != nil {
 		p.Abandon()
@@ -72,7 +95,7 @@ func (p *PartFile) Finish() error {
 		p.Abandon()
 		return err
 	}
-	if _, err := os.Lstat(p.path); err == nil {
+	if _, err := os.Lstat(p.path); err == nil && !p.over {
 		p.Abandon()
 		return errPartExists
 	}

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/app/event"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
@@ -293,21 +294,5 @@ func (m *Manager) tellSent(what, asked, answered, got string) {
 
 // sentDownload tells Sent of a request for a model's file, name.
 func (m *Manager) sentDownload(asked, answered, name string, got fetch.Outcome) {
-	m.tellSent(api.SentModelDownload, asked, answered, sentGot(name, got))
-}
-
-// sentGot is what a request got, as the sent list names it: the file's
-// name, api.SentStopped for one stopped (a pause, the app closing),
-// api.UpdateBadReply for an answer that was not the file, or
-// api.UpdateUnreachable.
-func sentGot(name string, got fetch.Outcome) string {
-	switch got {
-	case fetch.OutcomeFile:
-		return name
-	case fetch.OutcomeStopped:
-		return api.SentStopped
-	case fetch.OutcomeBadReply:
-		return api.UpdateBadReply
-	}
-	return api.UpdateUnreachable
+	m.tellSent(api.SentModelDownload, asked, answered, apierr.SentGot(name, got))
 }

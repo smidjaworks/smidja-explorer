@@ -9,6 +9,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
+	"reflib/internal/models/fetch"
 	"reflib/internal/testkit"
 )
 
@@ -45,7 +46,7 @@ func TestDownloadsRunOneAtATimeInTheOrderAsked(t *testing.T) {
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
 	d.download(t)
-	waitFor(t, d.m, func() bool { return partSize(d.file()) > 0 })
+	waitFor(t, d.m, func() bool { return fetch.PartSize(d.file()) > 0 })
 	d.queue(t, d.m, b)
 	if row := rowOf(t, d.lib, b.ID); row.State != c.ModelQueued {
 		t.Fatalf("the second download is %s while the first runs", row.State)
@@ -68,7 +69,7 @@ func TestAPauseLetsTheNextDownloadGo(t *testing.T) {
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
 	d.download(t)
-	waitFor(t, d.m, func() bool { return partSize(d.file()) > 0 })
+	waitFor(t, d.m, func() bool { return fetch.PartSize(d.file()) > 0 })
 	d.queue(t, d.m, b)
 	if err := d.m.Pause(context.Background(), d.e.ID); err != nil {
 		t.Fatal(err)
@@ -86,7 +87,7 @@ func TestTheQueueOutlivesARestart(t *testing.T) {
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
 	d.download(t)
-	waitFor(t, d.m, func() bool { return partSize(d.file()) > 0 })
+	waitFor(t, d.m, func() bool { return fetch.PartSize(d.file()) > 0 })
 	d.queue(t, d.m, b)
 	d.m.Stop()
 	if a, q := rowOf(t, d.lib, d.e.ID), rowOf(t, d.lib, b.ID); a.State != c.ModelDownloading || q.State != c.ModelQueued {

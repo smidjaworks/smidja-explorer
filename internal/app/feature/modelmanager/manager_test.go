@@ -20,7 +20,6 @@ import (
 	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
-	"reflib/internal/models/fetch"
 	"reflib/internal/platform/platformtest"
 	"reflib/internal/testkit"
 )
@@ -358,23 +357,5 @@ func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
 	}
 	if st.Updates.On {
 		t.Fatalf("updates on with no address: %+v", st.Updates)
-	}
-}
-
-func TestTheSentListNamesWhatADownloadGot(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		got  fetch.Outcome
-		want string
-	}{
-		{fetch.OutcomeFile, "model.onnx"},
-		{fetch.OutcomeStopped, api.SentStopped},
-		{fetch.OutcomeBadReply, api.UpdateBadReply},
-		{fetch.OutcomeUnreachable, api.UpdateUnreachable},
-	}
-	for _, tc := range cases {
-		if got := sentGot("model.onnx", tc.got); got != tc.want {
-			t.Errorf("%d: %q, want %q", tc.got, got, tc.want)
-		}
 	}
 }

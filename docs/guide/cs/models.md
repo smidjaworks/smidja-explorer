@@ -58,7 +58,7 @@ Modely jsou uložené vedle aplikace, dokud nezvolíte jinou složku. Mohou zabr
 2. Vyberte novou složku.
 3. Stiskněte **Přesunout**, pokud je na stejné jednotce, nebo **Zkopírovat a přesunout**, pokud je na jiné.
 
-Během přesunu můžete dál procházet, ale práce modelů počká, dokud nebude hotovo. Každý soubor se na novém místě ověří dřív, než ho aplikace použije.
+Během přesunu můžete dál procházet, ale práce modelů počká, dokud nebude hotovo. Každý soubor se na novém místě ověří dřív, než ho aplikace použije. Když se kopírování na jinou jednotku přeruší, vyberte stejnou složku znovu a bude pokračovat tam, kde skončilo.
 
 ## Použijte vlastní modelový server
 

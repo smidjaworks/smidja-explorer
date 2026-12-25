@@ -57,7 +57,7 @@ The models are kept next to the app unless you choose another folder. They can t
 2. Choose the new folder.
 3. Press **Move** if it's on the same drive, or **Copy and move** if it's on another.
 
-You can keep browsing while they move, but model work waits until it's finished. Every file is checked in its new place before the app uses it.
+You can keep browsing while they move, but model work waits until it's finished. Every file is checked in its new place before the app uses it. If copying to another drive stops partway, choose the same folder again and it goes on where it stopped.
 
 ## Use your own model server
 

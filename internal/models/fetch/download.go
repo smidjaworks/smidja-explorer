@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"hash"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -346,6 +347,7 @@ const (
 	OutcomeStopped                    // stopped before its end: a pause, the app closing
 	OutcomeBadReply                   // an answer that was not the file
 	OutcomeUnreachable                // the server could not be reached, or stalled
+	OutcomeDisk                       // the bytes came and could not be written
 )
 
 // outcomeOf is what a request that ended with err got.
@@ -357,8 +359,32 @@ func outcomeOf(ctx context.Context, err error) Outcome {
 		return OutcomeStopped
 	case errors.Is(err, errStatus), errors.Is(err, errLong), errors.Is(err, errShort), errors.Is(err, errRange):
 		return OutcomeBadReply
+	case FileError(err):
+		return OutcomeDisk
 	}
 	return OutcomeUnreachable
+}
+
+// FileError says whether err is one of the files a download writes, not of
+// the network: a folder or a part that cannot be made or written, or a name
+// that is taken.
+func FileError(err error) bool {
+	var path *fs.PathError
+	var link *os.LinkError
+	return errors.As(err, &path) || errors.As(err, &link) || errors.Is(err, errPartExists)
+}
+
+// Room says whether the drive of dir has room for left more bytes and a
+// tenth over them, as other programs write to it meanwhile: need is that
+// many bytes, has the drive's free ones. A drive whose room free cannot
+// tell is let try: the download finds out.
+func Room(free func(path string) (int64, error), dir string, left int64) (need, has int64, ok bool) {
+	need = left * 11 / 10
+	if need <= 0 {
+		return 0, 0, true
+	}
+	has, err := free(dir)
+	return need, has, err != nil || has >= need
 }
 
 // exists says something is at path.

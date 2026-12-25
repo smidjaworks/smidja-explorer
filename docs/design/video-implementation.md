@@ -51,7 +51,7 @@ The memory cap is 2 GB: generated HEVC clips of 4K and 8K, 10 bits, gave their f
 
 ## 5. The preview on hover
 
-- `Thumbs.Animation` takes a video: `video.Preview` in place of the worker, in the same lane (one at a time), the same cache and the same route. The request's end stops ffmpeg.
+- `Thumbs.Animation` takes a video: `Tool.Moments`, then `Tool.Join`, in place of the worker, in the same lane (one at a time), the same cache and the same route. The request's end stops ffmpeg.
 - Four moments at 10, 36, 62 and 88 % of the length, a second each, 12 frames a second; up to 6 seconds long, the video from its start instead. At most 48 frames, 72 for a short one, and at most 2 MB: one larger is made once more at a lower quality, then given up.
 - A file whose preview fails keeps its still and is not asked again until the folder is opened again, as an animation.
 - The setting `playVideos`, on by default, beside `playAnimations`; disabled while there is no ffmpeg. `animationProps` asks the one that fits the file.
@@ -75,6 +75,7 @@ So four moments stay. The memory is for four inputs open at once; a moment at a 
 - The folder is checked whenever ffmpeg is looked for (at the start, after a download, a removal or a move of the models), as the GPU pack is before it is loaded; one changed file and none of it is run.
 - Before its files move or go, no new video is read and those being read are waited for (`LetVideoToolGo`), since a running program cannot be moved. Then ffmpeg is looked for again: the one on `PATH` may be there.
 - Cancel keeps nothing of what came; a download stopped by the network, a full drive or the models folder keeps its part, and Try again goes on from it.
+- **A newer pin** in a new version of the app is offered on the row as Update (`VideoDownload.Update`). It is downloaded beside the old one, which goes on serving; once the new one is ready the old one is removed as Remove does it (`retireVideoPacks`), and Cancel gives up the new one alone.
 - Board 255's frames 1 and 3 to 8. Removing the folder is what the manager does for a runtime; the pictures stay.
 - `THIRD-PARTY-NOTICES.md`, `docs/build.md`, `docs/models.md`, the guide and the site's privacy page. The pin's age is in the release steps ([ADR 0058](../adr/0058-release-installer-updates-and-languages.md)): a month's last build is kept for two years.
 - The patent question was read and the download stays (0082 §1).
@@ -83,6 +84,5 @@ The owner's sample videos are private and stay on their computer (the owner, 202
 
 ## Open
 
-- **A newer pin for those who have the old one.** The row shows the installed download; a new version of the app with a newer pin replaces it only after Remove and Download. An Update on the row needs a frame on board 255, when the pin first moves.
 - The time limit: 30 seconds, as every thumbnail. A disk that has to spin up may pass it; the job is then tried again later.
 - Other systems: `StartInJob` is not written for them, so videos keep plain tiles there.

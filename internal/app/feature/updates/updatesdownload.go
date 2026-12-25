@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/app/job"
 	"reflib/internal/models/fetch"
 	"reflib/internal/update"
@@ -92,10 +93,10 @@ func (u *Updates) fetch(ctx context.Context, rel update.Release) {
 }
 
 // fetched is what a download of the installer left: the file, its SHA-256,
-// and the address its answer came from after redirects ("" when none
-// came), for the sent list.
+// and how its requests ended, for the sent list.
 type fetched struct {
-	path, sum, answered string
+	path, sum string
+	end       fetch.Ended
 }
 
 // download is the check of the list, the room, and the installer itself.
@@ -110,11 +111,16 @@ func (u *Updates) download(ctx context.Context, rel update.Release) (fetched, er
 	}
 	u.setDownload(func(d *api.UpdateDownload) { d.State = api.UpdateDownloading })
 	f := fetch.File{Name: rel.Installer.Name, URL: rel.Installer.URL, Size: rel.Installer.Size, SHA256: want}
-	answered, err := fetch.FetchFile(ctx, u.cfg.Client, f, path, func(done int64) { u.progress(rel, done) })
+	end, err := fetch.FetchFile(ctx, u.cfg.Client, f, path, func(done int64) { u.progress(rel, done) })
 	if want, got, ok := fetch.WrongHash(err); ok {
-		return fetched{answered: answered}, &checkError{expected: want, got: got}
+		return fetched{end: end}, &checkError{expected: want, got: got}
 	}
-	return fetched{path: path, sum: want, answered: answered}, err
+	if err != nil && end.Outcome == fetch.OutcomeDisk {
+		if full := u.room(path, rel.Installer.Size); full != nil {
+			err = full // the drive filled meanwhile
+		}
+	}
+	return fetched{path: path, sum: want, end: end}, err
 }
 
 // listed reads SHA256SUMS and its signature, checks the signature with the
@@ -144,18 +150,17 @@ func (u *Updates) getListed(ctx context.Context, f update.Asset, limit int64) ([
 	data, answered, err := u.cfg.Source.Get(ctx, f.URL, limit)
 	got := f.Name
 	if err != nil {
-		got = failCode(err)
+		got = sentFailCode(ctx, err)
 	}
 	u.recordSent(api.SentUpdateSignature, f.URL, answered, got)
 	return data, err
 }
 
 // room is a roomError when the data folder's drive cannot hold what is
-// left of the file; a drive whose room is not known is let try.
+// left of the file (fetch.Room).
 func (u *Updates) room(path string, size int64) error {
-	have := partSize(path)
-	if free, err := u.cfg.Plat.FreeSpace(u.cfg.DataDir); err == nil && free < size-have {
-		return &roomError{drive: filepath.VolumeName(u.cfg.DataDir), need: size - have}
+	if need, _, ok := fetch.Room(u.cfg.Plat.FreeSpace, u.cfg.DataDir, size-fetch.PartSize(path)); !ok {
+		return &roomError{drive: filepath.VolumeName(u.cfg.DataDir), need: need}
 	}
 	return nil
 }
@@ -187,9 +192,11 @@ func (u *Updates) setDownload(change func(d *api.UpdateDownload)) {
 // downloaded records how the download ended.
 func (u *Updates) downloaded(ctx context.Context, rel update.Release, got fetched, err error) {
 	cause := context.Cause(ctx)
+	if got.end.Asked && (err == nil || cause != nil) { // failed records the others
+		u.recordSent(api.SentUpdateDownload, rel.Installer.URL, got.end.Answered, apierr.SentGot(rel.Installer.Name, got.end.Outcome))
+	}
 	switch {
 	case err == nil:
-		u.recordSent(api.SentUpdateDownload, rel.Installer.URL, got.answered, rel.Installer.Name)
 		u.mu.Lock()
 		u.ready, u.sum = got.path, got.sum
 		u.mu.Unlock()
@@ -206,20 +213,25 @@ func (u *Updates) downloaded(ctx context.Context, rel update.Release, got fetche
 		u.setDownload(func(d *api.UpdateDownload) { *d = api.UpdateDownload{} })
 		u.line(rel).End(context.Canceled)
 	default:
-		u.failed(rel, got.answered, err)
+		u.failed(rel, got.end, err)
 	}
 }
 
-// failed records a download that failed, with the address its answer
-// came from: the part of a check that failed
-// is thrown away; another keeps its part for Resume.
-func (u *Updates) failed(rel update.Release, answered string, err error) {
+// failed records a download that failed, with how its last request ended:
+// the part of a check that failed is thrown away; another keeps its part
+// for Resume.
+func (u *Updates) failed(rel update.Release, end fetch.Ended, err error) {
 	logger.Warn("the download failed", "version", rel.Version, "err", err)
-	u.recordSent(api.SentUpdateDownload, rel.Installer.URL, answered, downloadFailCode(err))
+	code := downloadFailCode(end, err)
+	sent := code
+	if code == api.UpdateFileError {
+		sent = api.SentStopped // the server answered: the drive did not take it
+	}
+	u.recordSent(api.SentUpdateDownload, rel.Installer.URL, end.Answered, sent)
 	var check *checkError
 	var room *roomError
 	u.setDownload(func(d *api.UpdateDownload) {
-		*d = api.UpdateDownload{State: api.UpdateFailedState, Done: d.Done, Total: d.Total, Failed: downloadFailCode(err)}
+		*d = api.UpdateDownload{State: api.UpdateFailedState, Done: d.Done, Total: d.Total, Failed: code}
 		switch {
 		case errors.As(err, &check):
 			d.Done, d.Expected, d.Got = 0, check.expected, check.got
@@ -243,8 +255,9 @@ func (u *Updates) waiting(rel update.Release, state string) {
 	l.Set(func(st *api.JobStatus) { st.State = state })
 }
 
-// downloadFailCode is a download's failure as the UI's code.
-func downloadFailCode(err error) string {
+// downloadFailCode is a download's failure as the UI's code: end is how the
+// installer's last request ended, its zero value when none was made.
+func downloadFailCode(end fetch.Ended, err error) string {
 	var check *checkError
 	var room *roomError
 	switch {
@@ -252,6 +265,10 @@ func downloadFailCode(err error) string {
 		return api.UpdateCheckFailed
 	case errors.As(err, &room):
 		return api.UpdateNoRoom
+	case end.Outcome == fetch.OutcomeDisk:
+		return api.UpdateFileError
+	case end.Outcome == fetch.OutcomeBadReply:
+		return api.UpdateBadReply
 	}
 	return failCode(err)
 }
