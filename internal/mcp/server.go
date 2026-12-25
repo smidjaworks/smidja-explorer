@@ -201,6 +201,9 @@ func (s *Server) handle(ctx context.Context, conn io.ReadWriteCloser) {
 		return
 	}
 	access, err := s.lib.Access(ctx)
+	if err != nil {
+		logger.Error("what assistants may do cannot be read; one is refused", "err", err)
+	}
 	if err != nil || access.Level == AccessOff || access.Level == "" {
 		s.refuse(conn, displayName("", hello.Client))
 		return

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -83,9 +84,32 @@ func TestRetryOfAFolderTakesWhatFailedBelowIt(t *testing.T) {
 		{Path: `C:\a\g.jpg`, To: `D:\x\g.jpg`, Code: CodeInUse},
 		{Path: `C:\a`, Code: CodeIntoItself},
 	}
-	r := retryOf(Copy, `D:\x`, failed)
+	r := Request{Op: Copy, Dest: `D:\x`}
+	planRetry(&r, failed)
 	if !slices.Equal(r.Sources, []string{`C:\a\set`, `C:\a\g.jpg`}) || !slices.Equal(r.To, []string{`D:\x\set`, `D:\x\g.jpg`}) {
 		t.Errorf("retry of %v: %+v", failed, r)
+	}
+}
+
+// Thousands that failed at once, as on a drive pulled out, are planned by
+// their paths, not each against every other.
+func TestRetryPlansThousandsThatFailed(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	set := filepath.Join(root, "set")
+	failed := []Failure{{Path: set, To: "set", Code: CodeGone}}
+	taken := []Taken{{From: root}, {From: set}, {From: filepath.Join(root, "other")}, {From: root}}
+	for i := range 20_000 {
+		name := strconv.Itoa(i) + ".jpg"
+		failed = append(failed, Failure{Path: filepath.Join(set, "deep", name), Code: CodeGone}, Failure{Path: filepath.Join(root, name), Code: CodeGone})
+	}
+	var r Request
+	planRetry(&r, failed)
+	if len(r.Sources) != 20_001 || r.Sources[0] != set || r.Sources[1] != filepath.Join(root, "0.jpg") {
+		t.Errorf("%d sources, from %v", len(r.Sources), r.Sources[:min(2, len(r.Sources))])
+	}
+	if got := takenAbove(taken, r.Sources); !slices.Equal(got, taken[:2]) {
+		t.Errorf("taken again: %+v", got)
 	}
 }
 

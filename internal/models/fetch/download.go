@@ -125,7 +125,11 @@ func (d *Fetcher) once(ctx context.Context, f File, path string) (*PartFile, err
 	}
 	h := sha256.New()
 	if have > f.Size || hashPrefix(p.File(), h, have) != nil {
-		have = restart(p, h)
+		if err := restart(p, h); err != nil {
+			_ = p.Close()
+			return nil, err
+		}
+		have = 0
 	}
 	if have < f.Size {
 		if err := d.get(ctx, f, p, h, have); err != nil {
@@ -152,12 +156,16 @@ func hashPrefix(file *os.File, h hash.Hash, n int64) error {
 	return err
 }
 
-// restart empties the part to fetch it from nothing.
-func restart(p *PartFile, h hash.Hash) int64 {
+// restart empties the part to fetch it from nothing. A part that cannot be
+// emptied is an error: the hash is of the bytes that come, and would not
+// tell what is left of the old ones.
+func restart(p *PartFile, h hash.Hash) error {
 	h.Reset()
-	_ = p.File().Truncate(0)
-	_, _ = p.File().Seek(0, io.SeekStart)
-	return 0
+	if err := p.File().Truncate(0); err != nil {
+		return err
+	}
+	_, err := p.File().Seek(0, io.SeekStart)
+	return err
 }
 
 // get appends the bytes from have on to the part. A server that sends
@@ -229,7 +237,7 @@ func replyFrom(resp *http.Response, f File, p *PartFile, h hash.Hash, have int64
 	switch resp.StatusCode {
 	case http.StatusOK:
 		if have > 0 {
-			return restart(p, h), nil
+			return 0, restart(p, h)
 		}
 		return 0, nil
 	case http.StatusPartialContent:
@@ -238,7 +246,7 @@ func replyFrom(resp *http.Response, f File, p *PartFile, h hash.Hash, have int64
 		case ok && start == have:
 			return have, nil
 		case ok && start == 0:
-			return restart(p, h), nil
+			return 0, restart(p, h)
 		}
 		return 0, fmt.Errorf("%s: %w: %q, asked from %d", f.Name, errRange, resp.Header.Get("Content-Range"), have)
 	}

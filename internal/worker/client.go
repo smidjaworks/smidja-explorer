@@ -185,8 +185,10 @@ func (cl *Client) read(stdout io.Reader) {
 	for {
 		line, err := r.ReadBytes('\n')
 		var resp c.Response
-		if len(line) > 1 && json.Unmarshal(line, &resp) == nil {
-			if f, ok := cl.land(resp.ID); ok {
+		if len(line) > 1 {
+			if bad := json.Unmarshal(line, &resp); bad != nil {
+				logger.Warn("a reply of the worker cannot be read; its request ends at its time limit", "bytes", len(line), "err", bad)
+			} else if f, ok := cl.land(resp.ID); ok {
 				f.reply <- resp
 			}
 		}
@@ -351,13 +353,16 @@ func (cl *Client) send(f flight, params json.RawMessage) (int64, chan c.Response
 	cl.mu.Unlock()
 
 	line, err := json.Marshal(c.Request{ID: id, Method: f.method, Params: params})
-	if err == nil {
-		cl.writeMu.Lock()
-		_, err = cl.stdin.Write(append(line, '\n'))
-		cl.writeMu.Unlock()
+	if err != nil { // the request's fault, not the worker's
+		cl.land(id)
+		return 0, nil, err
 	}
+	cl.writeMu.Lock()
+	_, err = cl.stdin.Write(append(line, '\n'))
+	cl.writeMu.Unlock()
 	if err != nil {
 		cl.land(id)
+		logger.Warn("a request did not reach the worker", "method", f.method, "err", err)
 		return 0, nil, ErrStopped
 	}
 	return id, f.reply, nil

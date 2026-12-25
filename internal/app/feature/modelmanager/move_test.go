@@ -53,6 +53,44 @@ func TestAMoveOnOneDriveRenamesTheFolders(t *testing.T) {
 	}
 }
 
+// unsaved is a store whose setting key cannot be written.
+type unsaved struct {
+	Store
+	key string
+}
+
+func (s unsaved) PutSetting(ctx context.Context, key, value string) error {
+	if key == s.key {
+		return errors.New("the disk is full")
+	}
+	return s.Store.PutSetting(ctx, key, value)
+}
+
+// A move that fails leaves every model where the app looks for it, and can
+// be tried again: a place that cannot be saved, a second folder that stays.
+func TestAMoveThatFailsPutsTheFoldersBack(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	for _, what := range []string{"the setting", "the second folder"} {
+		d := installedTest(t)
+		from, to := d.m.rootPath(ctx), filepath.Join(t.TempDir(), "elsewhere")
+		writeFile(t, from, "llama-server/b1/llama-server.exe", "ours")
+		if what == "the setting" {
+			d.m.store = unsaved{d.m.store, models.SettingFolder}
+		} else {
+			d.plat.FailCopy = map[string]error{subfolders[len(subfolders)-1]: errors.New("held open")}
+			writeFile(t, from, subfolders[len(subfolders)-1]+"/x", "ours")
+		}
+		_, err := d.m.MoveFolder(ctx, to)
+		if err == nil || d.m.rootPath(ctx) != from || !models.FileExists(d.file()) || holdsModels(to) {
+			t.Errorf("%s: %v; the folder %s, left behind %v", what, err, d.m.rootPath(ctx), existingSubfolders(to))
+		}
+		if err := d.m.CheckMove(ctx, to); err != nil {
+			t.Errorf("%s: again: %v", what, err)
+		}
+	}
+}
+
 // llama-server's folder is the app's as the other two are: a move takes it.
 func TestAMoveCarriesLlamaServer(t *testing.T) {
 	t.Parallel()

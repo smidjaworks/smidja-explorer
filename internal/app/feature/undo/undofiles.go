@@ -204,6 +204,7 @@ func (k *Undoing) newFolder(ctx context.Context, path string, back bool) string 
 			return api.UndoFileTaken
 		}
 		if err := k.Files.MakeDir(ctx, path); err != nil {
+			logger.Error("making a folder again", "path", path, "err", err)
 			return api.UndoFileFailed
 		}
 		if _, err := k.Lib.EnsureDir(ctx, path); err != nil {
@@ -215,6 +216,7 @@ func (k *Undoing) newFolder(ctx context.Context, path string, back bool) string 
 		return api.UndoFileChanged
 	}
 	if err := k.Files.RemoveEmptyDir(ctx, path); err != nil {
+		logger.Error("removing a new folder", "path", path, "err", err)
 		return api.UndoFileFailed
 	}
 	return ""

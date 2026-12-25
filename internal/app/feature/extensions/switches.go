@@ -17,10 +17,20 @@ type Scope struct {
 	Folders []c.DirID `json:"folders"`
 }
 
-// ScopeOf reads a stored scope; one that does not parse is every folder.
+// noFolder is the ID no folder has: a scope of it alone sees nothing.
+const noFolder c.DirID = -1
+
+// ScopeOf reads a stored scope: {} and the empty are every folder. One that
+// cannot be read is no folder, never more than the owner chose.
 func ScopeOf(raw json.RawMessage) Scope {
 	var s Scope
-	_ = json.Unmarshal(raw, &s) // {} and the empty are every folder
+	if len(raw) == 0 {
+		return s
+	}
+	if err := json.Unmarshal(raw, &s); err != nil {
+		logger.Error("an extension's scope cannot be read; it sees no folder", "err", err)
+		return Scope{Folders: []c.DirID{noFolder}}
+	}
 	return s
 }
 

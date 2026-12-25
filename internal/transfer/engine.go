@@ -3,6 +3,8 @@ package transfer
 import (
 	"context"
 	"errors"
+	"iter"
+	"path/filepath"
 	"slices"
 	"sync"
 	"time"
@@ -208,57 +210,82 @@ func (e *Engine) Retry(id int64) (int64, error) {
 		e.mu.Unlock()
 		return 0, ErrUnknown
 	}
-	r := retryOf(j.Op, j.Dest, j.Failed)
+	r := Request{Op: j.Op, Dest: j.Dest}
 	r.Kind, r.Args, r.Of, r.Actor.By, r.Ahead = j.Kind, j.Args, j.Of, j.Actor.By, j.Ahead
 	r.Undoing, r.Step, r.Back, r.Again = j.Undoing, j.Step, j.Back, true
-	r.Taken = takenAbove(j.taken, r.Sources)
+	failed, taken := slices.Clone(j.Failed), slices.Clone(j.taken)
 	e.mu.Unlock()
+	planRetry(&r, failed) // thousands may have failed: the lock is not held for it
+	r.Taken = takenAbove(taken, r.Sources)
 	if len(r.Sources) == 0 {
 		return 0, errNothingLeft
 	}
 	return e.Start(r), nil
 }
 
-// retryOf is the request that tries again what failed: each file or folder
+// planRetry has r try again what failed: each file or folder
 // to where it was to go. One below a folder that failed too goes with it. A
 // folder that was to be made for the files is made first again, never taken
 // as a source.
-func retryOf(op Op, dest string, failed []Failure) Request {
-	r := Request{Op: op, Dest: dest}
-	for i, f := range failed {
+func planRetry(r *Request, failed []Failure) {
+	sources := map[string]bool{}
+	for _, f := range failed {
+		if !f.Make && f.Code != CodeIntoItself {
+			sources[c.PathKey(f.Path)] = true
+		}
+	}
+	for _, f := range failed {
 		if f.Make {
 			r.Dirs = append(r.Dirs, f.To)
 			continue
 		}
-		if f.Code == CodeIntoItself || belowAnother(i, failed) {
+		if f.Code == CodeIntoItself || belowOne(f.Path, sources) {
 			continue
 		}
 		r.Sources = append(r.Sources, f.Path)
 		r.To = append(r.To, f.To)
 	}
-	return r
+}
+
+// foldersAbove are the keys (c.PathKey) of the folders above the path, the
+// nearest first.
+func foldersAbove(path string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		at := c.PathKey(path)
+		for up := filepath.Dir(at); up != at; at, up = up, filepath.Dir(up) {
+			if !yield(up) {
+				return
+			}
+		}
+	}
 }
 
 // takenAbove are the folders of taken that a source is or lies in, each once.
 func takenAbove(taken []Taken, sources []string) []Taken {
-	var out []Taken
-	seen := map[string]bool{}
-	for _, d := range taken {
-		key := c.PathKey(d.From)
-		if seen[key] || !slices.ContainsFunc(sources, func(src string) bool { return c.Within(src, d.From) }) {
-			continue
+	wanted := map[string]bool{} // the sources and every folder above one
+	for _, src := range sources {
+		wanted[c.PathKey(src)] = true
+		for up := range foldersAbove(src) {
+			if wanted[up] {
+				break // and those above it
+			}
+			wanted[up] = true
 		}
-		seen[key] = true
-		out = append(out, d)
+	}
+	var out []Taken
+	for _, d := range taken {
+		if key := c.PathKey(d.From); wanted[key] {
+			delete(wanted, key)
+			out = append(out, d)
+		}
 	}
 	return out
 }
 
-// belowAnother says whether failed[i] lies below another source that failed.
-func belowAnother(i int, failed []Failure) bool {
-	key := c.PathKey(failed[i].Path)
-	for k, g := range failed {
-		if k != i && !g.Make && g.Code != CodeIntoItself && c.PathKey(g.Path) != key && c.Within(failed[i].Path, g.Path) {
+// belowOne says whether the path lies below one of the folders, by their keys.
+func belowOne(path string, folders map[string]bool) bool {
+	for up := range foldersAbove(path) {
+		if folders[up] {
 			return true
 		}
 	}
