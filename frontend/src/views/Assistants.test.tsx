@@ -74,6 +74,23 @@ describe("Settings, privacy", () => {
     );
   });
 
+  it("says a folder renamed outside the app is not found", async () => {
+    const { api } = await startedApp();
+    vi.mocked(api.neverSend).mockResolvedValue({
+      folders: [
+        { path: "D:\\Refs\\family", shown: "Refs\\family", files: 0, missing: true },
+        { path: "D:\\Refs\\work", shown: "Refs\\work", files: 7, missing: false },
+      ],
+      tags: [],
+      files: 7,
+    });
+    await openSettingsAt("Privacy");
+    const table = await screen.findByRole("table", { name: "Folders never sent" });
+    const [gone, there] = within(table).getAllByRole("row").slice(1);
+    expect(gone?.textContent).toBe("Refs\\familyNot found");
+    expect(there?.textContent).toBe("Refs\\work7");
+  });
+
   it("counts what extensions were given beside what assistants were sent, by the extension's name (ADR 0072)", async () => {
     const { api } = await startedApp();
     vi.mocked(api.extensionList).mockResolvedValue({

@@ -27,7 +27,20 @@ type hooked struct {
 	cut    bool                        // a copy stops halfway, its half written, as when the app is stopped
 	copied func(to string) error       // after a copy landed at to
 	rename func(from, to string) error // before a rename; an error refuses it
+	during func(from string)           // inside a copy or a move, before its progress is told
+	stays  error                       // a move copies the file whole and leaves the source, for this reason
 	calls  []string                    // "copy", "move", "rename" with the names, in order
+}
+
+// heard is progress with during told first.
+func (h *hooked) heard(from string, progress func(int64) bool) func(int64) bool {
+	if h.during == nil {
+		return progress
+	}
+	return func(done int64) bool {
+		h.during(from)
+		return progress == nil || progress(done)
+	}
 }
 
 func (h *hooked) CopyFile(ctx context.Context, from, to string, progress func(int64) bool) error {
@@ -39,7 +52,7 @@ func (h *hooked) CopyFile(ctx context.Context, from, to string, progress func(in
 		}
 		return errors.Join(errKilled, err)
 	}
-	if err := h.Fake.CopyFile(ctx, from, to, progress); err != nil || h.copied == nil {
+	if err := h.Fake.CopyFile(ctx, from, to, h.heard(from, progress)); err != nil || h.copied == nil {
 		return err
 	}
 	return h.copied(to)
@@ -47,6 +60,12 @@ func (h *hooked) CopyFile(ctx context.Context, from, to string, progress func(in
 
 func (h *hooked) MoveFile(ctx context.Context, from, to string, progress func(int64) bool) error {
 	h.record("move", from, to)
+	if h.stays != nil {
+		return errors.Join(h.Fake.CopyFile(ctx, from, to, progress), c.ErrSourceStayed, h.stays)
+	}
+	if told := h.heard(from, progress); h.during != nil && !told(1) {
+		return c.ErrCancelled
+	}
 	return h.Fake.MoveFile(ctx, from, to, progress)
 }
 

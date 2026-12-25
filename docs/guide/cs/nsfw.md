@@ -20,7 +20,7 @@ Některé obrázky se nehodí do každé chvíle. Označte je jednou a jediný p
 
 Stejně označení i zrušíte, položka pak zní **Zrušit označení NSFW**. Označené soubory mají štítek **NSFW**, který je součástí aplikace. Hledat ho můžete jako každý jiný, ale nelze ho přejmenovat, sloučit ani odstranit.
 
-Složku označíte tak, že na ni kliknete pravým tlačítkem ve stromu složek, na její dlaždici nebo na jejím připnutí a zvolíte **Označit jako NSFW, se vším, co je uvnitř**. Počítají se i složky uvnitř a každý soubor, který přidáte později. Soubor, který z ní přesunete, se už nepočítá, pokud nemá vlastní označení.
+Složku označíte tak, že na ni kliknete pravým tlačítkem ve stromu složek, na její dlaždici nebo na jejím připnutí a zvolíte **Označit jako NSFW, se vším, co je uvnitř**. Počítají se i složky uvnitř a každý soubor, který přidáte později. Soubor, který z ní přesunete, se už nepočítá, pokud nemá vlastní označení. Když složku v aplikaci přejmenujete nebo přesunete, označení jí zůstane. Pokud ji přesunete tam, kde už je složka stejného názvu, označí se místo ní přesunuté soubory.
 
 ## Skryjte, co jste označili
 

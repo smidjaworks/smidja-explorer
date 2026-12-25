@@ -4012,6 +4012,7 @@ export const en = defineMessages({
   "error.in_use": '"{name}" is open in another program, so it was not renamed.',
   "error.rename_denied": 'Windows did not allow renaming "{name}".',
   "error.rename_failed": '"{name}" was not renamed: {detail}',
+  "error.rename_unrecorded": '"{name}" was renamed, but the library could not record it.',
   "error.drive_name": "A drive is not renamed here",
   "error.transfer_unknown": "This copy or move is no longer known",
   "error.not_asking": "That question was answered already",
@@ -7143,6 +7144,7 @@ export const en = defineMessages({
   "privacy.folders.col.folder": "Folder",
   "privacy.folders.col.files": "Files",
   "privacy.folders.remove": "Remove from the list",
+  "privacy.folders.missing": "Not found",
   "privacy.folders.none": "No folder is kept from assistants",
   "privacy.nsfw":
     "NSFW is in this list from the start, so marked files, and files in marked folders, are not sent even while they are shown. Take it out if you want them sent.",

@@ -19,7 +19,7 @@ Some pictures aren't for every moment. Mark them once, and one switch takes them
 
 To take the mark off, do the same again: the line then says **Unmark NSFW**. Marked files get the tag **NSFW**, which comes with the app. You can search for it like any other tag, but you can't rename, merge or delete it.
 
-To mark a folder, right-click it in the folder tree, on its tile or on its pin, and choose **Mark as NSFW, with everything in it**. The folders inside it count too, and so does every file you add later. A file you move out of it no longer counts, unless it has a mark of its own.
+To mark a folder, right-click it in the folder tree, on its tile or on its pin, and choose **Mark as NSFW, with everything in it**. The folders inside it count too, and so does every file you add later. A file you move out of it no longer counts, unless it has a mark of its own. The folder keeps its mark when you rename or move it in the app. If you move it to a place that already has a folder of the same name, the files you moved are marked instead.
 
 ## Hide what you marked
 

@@ -4930,6 +4930,7 @@ export const cs = defineLanguage({
   "error.in_use": "Položka „{name}“ je otevřená v jiném programu, proto nebyla přejmenována.",
   "error.rename_denied": "Windows nepovolil přejmenovat položku „{name}“.",
   "error.rename_failed": "Položka „{name}“ nebyla přejmenována: {detail}",
+  "error.rename_unrecorded": "Položka „{name}“ byla přejmenována, ale knihovna to nedokázala zaznamenat.",
   "error.drive_name": "Jednotky se zde nepřejmenovávají",
   "error.transfer_unknown": "Toto kopírování nebo přesun už není známý",
   "error.not_asking": "Na tuto otázku už bylo odpovězeno",
@@ -8935,6 +8936,7 @@ export const cs = defineLanguage({
   "privacy.folders.col.folder": "Složka",
   "privacy.folders.col.files": "Soubory",
   "privacy.folders.remove": "Odebrat ze seznamu",
+  "privacy.folders.missing": "Nenalezena",
   "privacy.folders.none": "Před asistenty není skrytá žádná složka",
   "privacy.nsfw":
     "NSFW je v tomto seznamu od začátku, takže označené soubory a soubory v označených složkách se neposílají, ani když se zobrazují. Pokud je posílat chcete, odeberte ho.",

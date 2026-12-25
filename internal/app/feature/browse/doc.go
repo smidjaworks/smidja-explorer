@@ -17,7 +17,7 @@
 // scanner (exclusions.go). The pins (pins.go), the saved views (views.go),
 // the collections (collections.go). Renames and new folders, FileOpsService
 // (fileops.go); the files on the clipboard (clipboard.go); the copies and moves, the library following them and the
-// drop from Explorer (transfers.go). The clearing out of folders long not
+// drop from Explorer (transfers.go); what follows a file or a folder renamed or moved (follow.go). The clearing out of folders long not
 // opened (prune.go) and of files deleted a month ago (purge.go).
 //
 // LibraryService stays in internal/app for good (ADR 0069 §2); its calls of

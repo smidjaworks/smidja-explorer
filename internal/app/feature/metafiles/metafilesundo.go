@@ -154,14 +154,15 @@ func (k *Metafiles) rewritten(ctx context.Context, was c.WrittenFile, path strin
 // binMade sends the new files to the bin, those still as written, and
 // forgets them.
 func (k *Metafiles) binMade(ctx context.Context, r *api.UndoResult, made []c.PathChange, recs map[string]c.WrittenFile) error {
-	var going []base.Doomed
+	var still []string
 	for _, p := range made {
 		if why := k.asWritten(ctx, p.After, recs); why != "" {
 			base.Leave(r, p.After, why)
 			continue
 		}
-		going = append(going, k.DoomedAt(ctx, p.After))
+		still = append(still, p.After)
 	}
+	going := k.DoomedAll(ctx, still)
 	moved, err := k.Recycle(ctx, going)
 	r.Done += len(moved)
 	var gone []string

@@ -66,6 +66,17 @@ type job struct {
 	done    []Done          // what it copied, moved and made, in order
 }
 
+// went is how many files and whole folders it copied or moved.
+func (j *job) went() int {
+	n := 0
+	for _, d := range j.done {
+		if d.From != "" {
+			n++
+		}
+	}
+	return n
+}
+
 // New starts the engine's goroutine; Close ends it.
 func New(disk c.Files, run *c.Run, lib Library, changed func(State)) *Engine {
 	ctx, stop := context.WithCancel(context.Background())
@@ -193,7 +204,8 @@ func (e *Engine) Retry(id int64) (int64, error) {
 		return 0, ErrUnknown
 	}
 	r := retryOf(j.Op, j.Dest, j.Failed)
-	r.Kind, r.Args, r.Actor.By = j.Kind, j.Args, j.Actor.By
+	r.Kind, r.Args, r.Actor.By, r.Ahead = j.Kind, j.Args, j.Actor.By, j.Ahead
+	r.Undoing, r.Step, r.Back, r.Again = j.Undoing, j.Step, j.Back, true
 	e.mu.Unlock()
 	if len(r.Sources) == 0 {
 		return 0, errNothingLeft

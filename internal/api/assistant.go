@@ -108,6 +108,9 @@ type NeverSendFolder struct {
 	Path  string `json:"path"`
 	Shown string `json:"shown"`
 	Files int    `json:"files"`
+	// Missing says no folder is there: it was renamed, moved or removed
+	// outside the app, which the rule does not follow.
+	Missing bool `json:"missing"`
 }
 
 // NeverSendTag is one tag never sent, and how many files carry it.

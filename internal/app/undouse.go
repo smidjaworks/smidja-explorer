@@ -35,6 +35,7 @@ var vocabularyTables = []string{tableTags, "aliases", "character_series", "ignor
 func (k *Core) useUndo() {
 	k.Undoing = undo.NewUndoing(k.Base)
 	k.RenameAt = k.RenameRowAt
+	k.CarryAt = k.CarryBack
 	k.Turns = undo.Turns{
 		Steps: map[string]undo.StepTurn{
 			duplicates.StepRemove: k.turnRemoval, duplicates.StepKeepOnly: k.turnRemoval, duplicates.StepKeepSuggested: k.turnRemoval,

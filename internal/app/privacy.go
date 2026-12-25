@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
@@ -24,8 +25,8 @@ func NewPrivacyService(k *Core) *PrivacyService { return &PrivacyService{core: k
 // NeverSend is the rules, each with the files it covers, and how many
 // library files they keep from an assistant.
 func (s *PrivacyService) NeverSend() (api.NeverSend, error) {
-	ctx := context.Background()
 	k := s.core
+	ctx := k.Browse()
 	rules, err := k.neverSendRules(ctx)
 	if err != nil {
 		return api.NeverSend{}, err
@@ -60,7 +61,7 @@ func (s *PrivacyService) folders(ctx context.Context, scope *assistantScope, pat
 		if hidden[path] {
 			continue // the rule holds; its folder is not named
 		}
-		row := api.NeverSendFolder{Path: path, Shown: filepath.FromSlash(scope.shown(path))}
+		row := api.NeverSendFolder{Path: path, Shown: filepath.FromSlash(scope.shown(path)), Missing: s.core.Gone(ctx, path)}
 		if d, err := s.core.Lib.DirByPath(ctx, path); err == nil {
 			n, err := s.core.Lib.CountQuery(ctx, inLibrary(c.Query{Dirs: []c.DirID{d.ID}, Nsfw: s.core.Nsfw()}))
 			if err != nil {
@@ -127,6 +128,20 @@ func (k *Core) changeRules(ctx context.Context, change func(r *neverSend)) error
 	}
 	change(&r)
 	return k.Put(ctx, keyNeverSend, r)
+}
+
+// neverSendFollows has the never-send folders follow one the app renamed or
+// moved. Merged into a folder that was there, the rule holds for all of it:
+// too much is kept from an assistant rather than too little.
+func (k *Core) neverSendFollows(ctx context.Context, w browse.Went) error {
+	rules, err := k.neverSendRules(ctx)
+	if err != nil {
+		return err
+	}
+	if _, changed := w.Paths(rules.Folders); !changed {
+		return nil
+	}
+	return k.changeRules(ctx, func(r *neverSend) { r.Folders, _ = w.Paths(r.Folders) })
 }
 
 // AddNeverSendFolder adds a library folder, or a folder inside one.

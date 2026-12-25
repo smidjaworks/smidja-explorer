@@ -106,6 +106,7 @@ const (
 	ReasonInUse              = "in_use"                // values: name; another program has it open
 	ReasonRenameDenied       = "rename_denied"         // values: name
 	ReasonRenameFailed       = "rename_failed"         // values: name, detail
+	ReasonRenameUnrecorded   = "rename_unrecorded"     // values: name, detail; renamed on disk, and the library could not record it
 	ReasonDriveName          = "drive_name"            // a drive is not renamed here
 	ReasonTransferUnknown    = "transfer_unknown"      // a transfer that ended long ago, or never was
 	ReasonNotAsking          = "not_asking"            // the clash was answered already

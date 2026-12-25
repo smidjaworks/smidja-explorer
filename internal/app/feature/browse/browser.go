@@ -40,6 +40,10 @@ type Browser struct {
 	// clip is what the app last put on the system's clipboard.
 	clip ownClip
 
+	// RulesFollow tells the lists of folders kept by their path of one the
+	// app renamed or moved: the never-send rules and the folders left out
+	// (the assembly's). nil tells none.
+	RulesFollow func(ctx context.Context, w Went)
 	// ForgetStored drops what is stored for files whose rows went: their
 	// thumbnails and vectors (the thumbnails').
 	ForgetStored func(ctx context.Context, files []c.FileID)

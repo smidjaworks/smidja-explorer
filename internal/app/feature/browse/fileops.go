@@ -151,10 +151,12 @@ func (k *Browser) renameFile(ctx context.Context, f c.File, path, name string, p
 		return nil, nil, k.takenError(ctx, err, f.Name, to)
 	}
 	logger.Info("renamed", "path", path, "name", name)
-	if err := k.Lib.MoveFile(ctx, f.ID, f.Dir, name, formats.App().KindOf(name)); err != nil {
+	err = k.fileFollows(ctx, path, to, func() error {
+		return k.Lib.MoveFile(ctx, f.ID, f.Dir, name, formats.App().KindOf(name))
+	})
+	if err != nil {
 		return nil, nil, k.notRecorded(ctx, filepath.Dir(path), f.Name, err)
 	}
-	k.pinsFollow(ctx)
 	turned, kept = k.renameFollowers(ctx, f.Dir, path, to, followers)
 	return turned, kept, nil
 }
@@ -259,12 +261,11 @@ func (k *Browser) renameDir(ctx context.Context, d c.Dir, name string) error {
 		return k.takenError(ctx, err, d.Name, to)
 	}
 	logger.Info("renamed", "path", d.Path, "name", name)
-	err := k.Lib.MoveDir(ctx, d.ID, d.Parent, name)
+	err := k.dirFollows(ctx, d.Path, to, func() error { return k.Lib.MoveDir(ctx, d.ID, d.Parent, name) })
 	resume(to)
 	if err != nil {
 		return k.notRecorded(ctx, filepath.Dir(d.Path), d.Name, err)
 	}
-	k.pinsFollow(ctx)
 	return nil
 }
 
@@ -331,7 +332,7 @@ func (k *Browser) notRecorded(ctx context.Context, dir, name string, err error) 
 	if _, scanErr := k.Scan.ScanDir(ctx, dir); scanErr != nil {
 		logger.Error("list the folder again after a rename", "folder", dir, "err", scanErr)
 	}
-	return apierr.New(api.APIFileSystem, api.ReasonRenameFailed, "Renamed, but the library did not follow",
+	return apierr.New(api.APIFileSystem, api.ReasonRenameUnrecorded, "Renamed, but the library did not follow",
 		map[string]string{api.ValueName: name, api.ValueDetail: err.Error()})
 }
 

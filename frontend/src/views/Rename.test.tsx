@@ -146,6 +146,16 @@ describe("renaming a file", () => {
     await screen.findByText('Renamed to "busy.png"');
     expect(screen.queryByText("is open in another program", { exact: false })).toBeNull();
   });
+
+  it("says a rename was made though the library could not record it, with nothing to try again", async () => {
+    const st = await started();
+    const field = await renameAt(st, 2);
+    st.fake.refuse("rename_unrecorded");
+    typeIn(field, "new.png");
+    key(field, "Enter");
+    await screen.findByText("was renamed, but the library could not record it", { exact: false });
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
 });
 
 describe("renaming a folder", () => {
