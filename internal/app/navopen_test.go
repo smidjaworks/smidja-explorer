@@ -123,3 +123,22 @@ func TestAFolderNotStoredIsListedOnOpeningByPath(t *testing.T) {
 		t.Errorf("the request listed %d folders, want the one opened", n)
 	}
 }
+
+// A subfolder's tile says when the folder changed on disk; a folder no
+// listing has seen since the date is kept says nothing, never 1970.
+func TestAFoldersDateIsItsOwn(t *testing.T) {
+	t.Parallel()
+	core, _, root := newCore(t)
+	when := time.Date(2020, 5, 6, 7, 8, 9, 0, time.UTC)
+	must(t, os.Chtimes(filepath.Join(root, "sub"), when, when))
+	o := openRoot(t, core, root)
+	if len(o.loc.Dirs) != 1 || o.loc.Dirs[0].ModifiedMs != when.UnixMilli() {
+		t.Fatalf("the subfolders: %+v", o.loc.Dirs)
+	}
+	must(t, core.Lib.SetDirsModified(tctx, map[c.DirID]time.Time{c.DirID(o.loc.Dirs[0].ID): {}}))
+	loc, err := o.nav.Stored(tctx, o.loc.Dir.ID)
+	must(t, err)
+	if loc.Dirs[0].ModifiedMs != 0 {
+		t.Errorf("a date not known is %d", loc.Dirs[0].ModifiedMs)
+	}
+}

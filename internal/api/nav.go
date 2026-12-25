@@ -17,7 +17,9 @@ type DirNode struct {
 	HasChildren bool   `json:"hasChildren"` // show an expander; may be a guess until listed
 	Library     bool   `json:"library"`
 	Denied      bool   `json:"denied"`
-	ModifiedMs  int64  `json:"modifiedMs"`
+	// ModifiedMs is when the folder changed on disk, as last listed; 0 until
+	// a listing saw it.
+	ModifiedMs int64 `json:"modifiedMs"`
 	// Unreachable is set on a library folder, and on a folder in one, that
 	// cannot be reached: an Unreachable constant, empty when it can. Its
 	// rows are kept and no walk runs; the tree and the grid show what is

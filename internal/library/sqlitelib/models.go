@@ -64,6 +64,7 @@ type dirRow struct {
 	Hidden     bool   `bun:"hidden"`
 	Denied     bool   `bun:"denied"`
 	Missing    bool   `bun:"missing"`
+	ModifiedAt int64  `bun:"modified_at"` // on disk, as last listed; 0 until then
 	ListedAt   int64  `bun:"listed_at"`
 	VisitedAt  int64  `bun:"visited_at"`
 	SortOrder  string `bun:"sort_order"` // JSON of []contracts.SortBy; empty = the default
@@ -78,21 +79,22 @@ func (r dirRow) dir(has inherited) c.Dir {
 		by = r.ID
 	}
 	return c.Dir{
-		ID:        c.DirID(r.ID),
-		Parent:    c.DirID(r.ParentID),
-		Name:      r.Name,
-		Path:      r.Path,
-		Library:   r.OwnLibrary || (has.Library && r.Excluded == ""),
-		Excluded:  r.Excluded,
-		Hidden:    r.Hidden,
-		Denied:    r.Denied,
-		Missing:   r.Missing,
-		Nsfw:      r.Nsfw,
-		NsfwBy:    c.DirID(by),
-		ListedAt:  fromNanos(r.ListedAt),
-		VisitedAt: fromNanos(r.VisitedAt),
-		Order:     orderFrom(r.SortOrder),
-		Shows:     c.CleanShows(r.Shows),
+		ID:         c.DirID(r.ID),
+		Parent:     c.DirID(r.ParentID),
+		Name:       r.Name,
+		Path:       r.Path,
+		Library:    r.OwnLibrary || (has.Library && r.Excluded == ""),
+		Excluded:   r.Excluded,
+		Hidden:     r.Hidden,
+		Denied:     r.Denied,
+		Missing:    r.Missing,
+		Nsfw:       r.Nsfw,
+		NsfwBy:     c.DirID(by),
+		ModifiedAt: fromNanos(r.ModifiedAt),
+		ListedAt:   fromNanos(r.ListedAt),
+		VisitedAt:  fromNanos(r.VisitedAt),
+		Order:      orderFrom(r.SortOrder),
+		Shows:      c.CleanShows(r.Shows),
 	}
 }
 
