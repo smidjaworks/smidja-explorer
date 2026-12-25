@@ -425,7 +425,15 @@ func TestAModelWithNoPackInstalledNeedsTheRuntime(t *testing.T) {
 
 func TestAWorkerHoldingModelsDoesNotRest(t *testing.T) {
 	t.Parallel()
-	w := resting(t, 50*time.Millisecond)
+	const idle = 50 * time.Millisecond
+	var looks atomic.Int32 // how often the supervisor looked whether it is idle
+	w := watchAs(t, scripted, func(w *watched) {
+		w.IdleAfter = idle
+		w.newTimer = func(d time.Duration) *time.Timer {
+			looks.Add(1)
+			return time.NewTimer(d)
+		}
+	})
 	ctx := testkit.CtxWithin(t, 20*time.Second)
 	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack`}); err != nil {
 		t.Fatal(err)
@@ -433,9 +441,14 @@ func TestAWorkerHoldingModelsDoesNotRest(t *testing.T) {
 	if err := w.LoadModel(ctx, model("a")); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(300 * time.Millisecond)
+	before, since := looks.Load(), time.Now()
+	time.Sleep(6 * idle)
 	if got := w.State().State; got != StateReady {
 		t.Fatalf("a worker holding a model went %q", got)
+	}
+	// Once each idle time, and the one or two under way at either end.
+	if n, most := looks.Load()-before, int32(time.Since(since)/idle)+2; n > most {
+		t.Errorf("the supervisor looked %d times whether an idle worker may rest, want %d at most", n, most)
 	}
 	if err := w.UnloadModel(ctx, "a"); err != nil {
 		t.Fatal(err)
@@ -444,6 +457,115 @@ func TestAWorkerHoldingModelsDoesNotRest(t *testing.T) {
 	if w.State().Runtime != RuntimeOff {
 		t.Error("a rested worker is to load the runtime again")
 	}
+}
+
+// letsModelsGo is a supervisor that lets models go after idle without work
+// for them, and rests after rest (0 for never).
+func letsModelsGo(t *testing.T, idle, rest time.Duration) *watched {
+	t.Helper()
+	return watchAs(t, scripted, func(w *watched) { w.ModelsIdleAfter, w.IdleAfter = idle, rest })
+}
+
+// Models with no work for ModelsIdleAfter are no longer kept: the worker
+// rests, and the next work loads the runtime and the model again.
+func TestAWorkerWhoseModelsAreIdleRests(t *testing.T) {
+	t.Parallel()
+	w := letsModelsGo(t, 50*time.Millisecond, 50*time.Millisecond)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
+	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack`}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool { return w.State().State == StateResting })
+	if st := w.State(); len(st.Models) != 0 || st.Runtime != RuntimeOff || st.Restarts != 0 {
+		t.Errorf("at rest: %+v, want no model, no runtime and no restart counted", st)
+	}
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatalf("the next work: %v", err)
+	}
+	if got, want := lastLog(t, w), []string{"hello", `load_runtime C:\pack`, "load_model a"}; !slices.Equal(got, want) {
+		t.Errorf("sent %q, want %q", got, want)
+	}
+}
+
+// Idle models free the card also while the worker has other work, but not
+// while one of them has a request.
+func TestIdleModelsAreLetGoOfAWorkerThatGoesOn(t *testing.T) {
+	t.Parallel()
+	w := letsModelsGo(t, 50*time.Millisecond, 0)
+	ctx := testkit.CtxWithin(t, 20*time.Second)
+	work := lane{forModels: true}
+	if _, err := w.hold(ctx, work); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack`}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if st := w.State(); !slices.Equal(st.Models, []string{"a"}) {
+		t.Fatalf("a model at work was let go: %+v", st)
+	}
+	w.letGo(work)
+	waitFor(t, func() bool { return len(workertest.Log(t, w.dir)) == 2 && w.State().State == StateReady })
+	if got := lastLog(t, w); !slices.Equal(got, []string{"hello"}) {
+		t.Errorf("the worker started again was sent %q, want a hello alone", got)
+	}
+	if st := w.State(); st.Restarts != 0 || st.Runtime != RuntimeOff || len(st.Models) != 0 {
+		t.Errorf("after the models were let go: %+v", st)
+	}
+}
+
+// givenUp runs a load and ends its caller's context once the worker has
+// been sent sent, before the slow answer comes.
+func givenUp(t *testing.T, w *watched, sent string, load func(context.Context) error) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(testkit.CtxWithin(t, 20*time.Second))
+	defer cancel()
+	ended := make(chan error, 1)
+	go func() { ended <- load(ctx) }()
+	waitFor(t, func() bool { return slices.Contains(lastLog(t, w), sent) })
+	cancel()
+	if err := <-ended; !errors.Is(err, context.Canceled) {
+		t.Fatalf("%s given up: got %v, want its context's end", sent, err)
+	}
+}
+
+// A load whose caller gave up is finished by the worker: the supervisor
+// knows of it, so an unload is sent and the memory comes back.
+func TestALoadGivenUpIsKnownAndUnloaded(t *testing.T) {
+	t.Parallel()
+	w := loaded(t)
+	id := workertest.Slow + "-model"
+	givenUp(t, w, "load_model "+id, func(ctx context.Context) error { return w.LoadModel(ctx, model(id)) })
+	if err := w.UnloadModel(testkit.CtxWithin(t, 20*time.Second), id); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastLog(t, w); !slices.Contains(got, "unload_model "+id) {
+		t.Errorf("sent %q, want the model unloaded", got)
+	}
+	if st := w.State(); len(st.Models) != 0 {
+		t.Errorf("models %q after the unload", st.Models)
+	}
+}
+
+func TestARuntimeWhoseLoadWasGivenUpIsKnown(t *testing.T) {
+	t.Parallel()
+	w := supervise(t, scripted)
+	ready := testkit.CtxWithin(t, 20*time.Second)
+	if _, err := w.Client(ready); err != nil { // a fake has started: its log is there
+		t.Fatal(err)
+	}
+	dir := workertest.Slow + "-pack"
+	givenUp(t, w, "load_runtime "+dir, func(ctx context.Context) error {
+		_, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: dir})
+		return err
+	})
+	waitFor(t, func() bool { return w.State().Runtime == RuntimeLoaded })
 }
 
 func isCode(err error, code string) bool {

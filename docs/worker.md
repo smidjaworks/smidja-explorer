@@ -160,7 +160,8 @@ Shared: the reply writer, the model table and the queues, each behind a mutex of
 - Each request has an arena freed in one step after its reply is written.
 - Long-lived data (model table, label lists, queues) uses the C allocator, a model's settings and labels in an arena freed when it is unloaded.
 - Shim memory belongs to the C library and is freed only by the shim.
-- The peak is bounded by pool size times the file size limit: about 4 GB worst case on 16 cores at the default, far less in practice.
+- The size of a file (256 MB at the default) does not bound its pixels: a flat picture of a few MB can be gigabytes decoded. A picture decoded whole, for a model's input or a part cut out, is held at 3 bytes a pixel (4 with transparency), so one of more than 200 million pixels is refused from its header with `unsupported` (`SHIM_WHOLE_PIXELS_MAX` in `vips_shim.h`: the largest single shot of today's cameras), and an animation decodes at most 128 million (`anim_max_pixels`). A thumbnail is shrunk while it is read and has no such limit; a format that cannot be read in rows (WebP, AVIF, an interlaced PNG) is still whole in its decoder.
+- The worst case is pool size times those: up to 800 MB a thread, far less in practice.
 
 ## Errors
 

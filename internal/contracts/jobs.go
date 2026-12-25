@@ -48,8 +48,10 @@ type Governor interface {
 	// handing out work. Heavy work held frees the card at once (ADR 0047 §12).
 	OnChange(fn func(c WorkClass, a Allowance, reason string))
 	// CanLoad says whether a model needing needMB of the card's memory may
-	// load now: only with that and 1 GB more free. A card whose free memory
-	// is not known lets it load.
+	// load now: only with that and the headroom of the settings (1 GB at
+	// first) more free. A card whose free memory is not known lets it load.
+	// It is asked before a model's install check and before a model server
+	// of the app starts; the worker's models load without it (ADR 0047 §12).
 	CanLoad(needMB int) (ok bool, reason string)
 }
 

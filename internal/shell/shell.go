@@ -608,6 +608,10 @@ func (sh *shell) emitFrom(core *app.Core) {
 // exits; the next request starts it again (ADR 0040).
 const workerIdleAfter = 5 * time.Minute
 
+// modelsIdleAfter is how long the worker keeps its models loaded with no
+// work for them; the next work loads them again (ADR 0047 §13).
+const modelsIdleAfter = 5 * time.Minute
+
 // newHost makes the worker host, which starts the worker below normal
 // priority and without a console window, and lets it exit when idle.
 func (sh *shell) newHost(plat contracts.Processes) *app.WorkerHost {
@@ -615,7 +619,7 @@ func (sh *shell) newHost(plat contracts.Processes) *app.WorkerHost {
 	host.Lower = plat.LowerPriority
 	host.Prepare = windowless(plat)
 	host.Bind = plat.BindLifetime
-	host.IdleAfter = workerIdleAfter
+	host.IdleAfter, host.ModelsIdleAfter = workerIdleAfter, modelsIdleAfter
 	return host
 }
 
