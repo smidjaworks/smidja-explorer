@@ -7,7 +7,7 @@ lead: Vaše obrázky, štítky a odpovědi z kontroly zůstávají na vašem po�
 
 Všechno, co v aplikaci máte, je v její datové složce: náhledy, štítky, popisy, odpovědi z kontroly, kolekce a protokoly. Obrázky zůstávají ve vašich vlastních složkách. Žádný účet nepotřebujete a nikam se nepřihlašujete.
 
-Modely, které navrhují štítky, hledají podobné obrázky a píší popisy, běží na vaší vlastní grafické kartě. Žádný obrázek ani jeho část se nikam neposílá k rozpoznání.
+Modely, které navrhují štítky, hledají podobné obrázky, rozpoznávají tváře a píší popisy, běží na vaší vlastní grafické kartě. Žádný obrázek ani jeho část se nikam neposílá k rozpoznání.
 
 ## Kdy aplikace jde na internet
 
@@ -17,9 +17,9 @@ Důvodů je jen šest. Žádný z nich neposílá vaše soubory, názvy složek,
 Kontrola aktualizací | Když stisknete Zkontrolovat aktualizace, nebo jednou denně, pokud jste to zapnuli. | Zeptá se GitHubu na nejnovější vydání. Požadavek říká jen to, že přichází od smidja-explorer, nic dalšího, ani verzi aplikace.
 Instalace aktualizace | Jen když stisknete Nainstalovat a souhlasíte s ní. | Stáhne z GitHubu instalační program a jeho podepsané kontrolní součty.
 Modely | Když otevřete Modely (nejvýše jednou denně), stisknete Zkontrolovat nové modely nebo stáhnete model po přečtení jeho licence. | Stáhne seznam modelů a pak soubory modelu, který jste vybrali, z Hugging Face, od NVIDIA, z NuGetu společnosti Microsoft nebo z GitHubu.
-Podpora videa | Když v Nastavení, Náhledy stisknete Stáhnout… a potvrdíte to. | Stáhne z GitHubu ffmpeg, program, který čte videa. O vašich videích se nic neposílá.
+Podpora videa | Když v Nastavení, Náhledy stisknete Stáhnout… nebo Aktualizovat… a potvrdíte to. | Stáhne z GitHubu ffmpeg, program, který čte videa. O vašich videích se nic neposílá.
 Obrázek přetažený z prohlížeče | Když prohlížeč předá jen adresu obrázku. Většina prohlížečů předá rovnou obrázek a pak se nic nestahuje. | Stáhne ten jeden obrázek z webu, na kterém je, bez cookies. Vypnout to můžete v Nastavení › Soukromí.
-Hledání rozšíření | Jen když zapnete Připojovat se k tržišti: když otevřete Objevovat nebo Aktualizace, kontrolujete nebo instalujete, nebo jednou denně, pokud jste to zapnuli. | Stáhne celý seznam rozšíření každého zdroje a jeho podpis, README rozšíření, když otevřete jeho stránku, a jeho balíček, když ho instalujete. Co máte nainstalované, neříká.
+Hledání rozšíření | Jen když zapnete Připojovat se k tržišti: když otevřete Objevovat nebo Aktualizace, kontrolujete nebo instalujete, nebo jednou denně, pokud jste to zapnuli. | Stáhne celý seznam rozšíření každého zdroje a jeho podpis, vlastní obrázek rozšíření, když se zobrazí, jeho README, když otevřete jeho stránku, a jeho balíček, když ho instalujete. Co máte nainstalované, neříká.
 ```
 
 Aplikace nesleduje, jak ji používáte, a neposílá hlášení o pádech. Každý požadavek najdete v Nastavení › Soukromí, pod Požadavky na internet: kdy proběhl, kam šel a co se vrátilo.

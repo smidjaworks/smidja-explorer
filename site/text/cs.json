@@ -49,7 +49,7 @@
         "kicker": "Procházení",
         "title": "Procházení jako v Průzkumníku",
         "text": "Složky, karty a postranní panel fungují tak, jak čekáte. Náhledy se načítají rychle, i pro PSD, Clip Studio a raw z fotoaparátů.",
-        "points": ["Karty, připnuté složky, oblíbené a kolekce", "Mřížka, karty, seznam nebo podrobnosti, řazení až podle tří sloupců", "Kopírování, přesun a přejmenování, vše jde vrátit"],
+        "points": ["Karty, připnuté složky, oblíbené a kolekce", "Mřížka, karty, seznam nebo podrobnosti, řazení až podle tří sloupců", "Kopírování, přesun a přejmenování s možností vrácení"],
         "shot": "cards.jpg",
         "alt": "Portréty jako karty, u každého velikost, formát a datum",
         "crop": [350, 212, 80],
@@ -257,7 +257,7 @@
   },
   "footer": {
     "about": "Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.",
-    "note": "Kód aplikace je pod licencí MIT. Obrázky na tomto webu jsou volná díla ze sbírky Open Access Clevelandského muzea umění (CC0). Nic, co v aplikaci máte, neopustí váš počítač.",
+    "note": "Kód aplikace je pod licencí MIT. Obrázky na tomto webu jsou volná díla ze sbírky Open Access Clevelandského muzea umění (CC0). Aplikace sama z vaší knihovny nic neposílá; asistent nebo rozšíření, které zapnete, dostane jen to, co povolíte.",
     "product": "Aplikace",
     "guide": "Příručka",
     "project": "O projektu",

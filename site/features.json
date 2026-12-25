@@ -588,8 +588,8 @@
           "status": "now",
           "card": "works",
           "article": "privacy",
-          "en": { "name": "Nothing leaves your PC", "what": "Every time the app uses the network is listed for you" },
-          "cs": { "name": "Nic neopouští váš počítač", "what": "Každé použití sítě aplikací máte zapsané" }
+          "en": { "name": "The app sends nothing from your library", "what": "Its requests to the internet are listed for you; assistants and extensions get only what you allow" },
+          "cs": { "name": "Aplikace z vaší knihovny nic neposílá", "what": "Její požadavky na internet máte zapsané; asistenti a rozšíření dostanou jen to, co povolíte" }
         },
         {
           "status": "now",
@@ -803,11 +803,11 @@
       "plan": "telemetry",
       "en": {
         "name": "Usage tracking or crash reports",
-        "what": "Nothing about you or your library is ever sent. The log stays on your PC."
+        "what": "The app never reports how you use it or what went wrong. The log stays on your PC."
       },
       "cs": {
         "name": "Sledování používání a hlášení pádů",
-        "what": "Nic o vás ani o vaší knihovně se nikdy neodesílá. Záznam zůstává ve vašem počítači."
+        "what": "Aplikace nikdy nehlásí, jak ji používáte ani co se pokazilo. Záznam zůstává ve vašem počítači."
       }
     },
     {
