@@ -58,14 +58,11 @@ func (l *Library) SetExtensionVersion(_ context.Context, id string, v c.Extensio
 		return c.ErrBadExtension
 	}
 	return l.editExtension(id, func(e *c.Extension) {
-		e.Previous = c.ExtensionPrevious{Path: e.Path, ManifestSHA256: e.ManifestSHA256, ProgramSHA256: e.ProgramSHA256}
+		e.Previous = c.ExtensionPrevious{Path: e.Path, ManifestSHA256: e.ManifestSHA256, ProgramSHA256: e.ProgramSHA256, Signer: e.Signer}
 		setRead(e, v.ExtensionRead)
-		e.Path, e.Level = v.Path, v.Level
+		e.Path, e.Level, e.Signer = v.Path, v.Level, v.Signer
 		if v.Granted != nil {
 			e.Granted = orEmptyList(v.Granted)
-		}
-		if v.Signer != "" {
-			e.Signer = v.Signer
 		}
 	})
 }

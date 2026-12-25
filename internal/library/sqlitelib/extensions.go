@@ -44,6 +44,7 @@ type extensionRow struct {
 	PreviousPath           string `bun:"previous_path"`
 	PreviousManifestSHA256 string `bun:"previous_manifest_sha256"`
 	PreviousProgramSHA256  string `bun:"previous_program_sha256"`
+	PreviousSigner         string `bun:"previous_signer"`
 
 	AddedAt int64 `bun:"added_at"`
 	SeenAt  int64 `bun:"seen_at"`
@@ -57,7 +58,7 @@ func extensionRowOf(e c.Extension) extensionRow {
 		Manifest: string(e.Manifest), ManifestSHA256: e.ManifestSHA256, ProgramSHA256: e.ProgramSHA256,
 		Command: e.Command, Granted: string(e.Granted), Scope: string(e.Scope), Enabled: e.On,
 		CallKey: e.CallKey, Signer: e.Signer, Source: e.Source, TakenOver: e.TakenOver, Level: e.Level, AddedAt: nanos(e.Added), SeenAt: nanos(e.Seen),
-		PreviousPath: e.Previous.Path, PreviousManifestSHA256: e.Previous.ManifestSHA256, PreviousProgramSHA256: e.Previous.ProgramSHA256,
+		PreviousPath: e.Previous.Path, PreviousManifestSHA256: e.Previous.ManifestSHA256, PreviousProgramSHA256: e.Previous.ProgramSHA256, PreviousSigner: e.Previous.Signer,
 	}
 }
 
@@ -68,7 +69,7 @@ func (r extensionRow) extension() c.Extension {
 		Manifest: json.RawMessage(r.Manifest), ManifestSHA256: r.ManifestSHA256, ProgramSHA256: r.ProgramSHA256,
 		Command: r.Command, Granted: json.RawMessage(r.Granted), Scope: json.RawMessage(r.Scope), On: r.Enabled,
 		CallKey: r.CallKey, Signer: r.Signer, Source: r.Source, TakenOver: r.TakenOver, Level: r.Level, Added: fromNanos(r.AddedAt), Seen: fromNanos(r.SeenAt),
-		Previous: c.ExtensionPrevious{Path: r.PreviousPath, ManifestSHA256: r.PreviousManifestSHA256, ProgramSHA256: r.PreviousProgramSHA256},
+		Previous: c.ExtensionPrevious{Path: r.PreviousPath, ManifestSHA256: r.PreviousManifestSHA256, ProgramSHA256: r.PreviousProgramSHA256, Signer: r.PreviousSigner},
 	}
 }
 
@@ -98,20 +99,18 @@ func (l *Library) SetExtensionAgreed(ctx context.Context, id string, a c.Extensi
 	return rowChanged(q.Exec(ctx))
 }
 
-// SetExtensionVersion writes the manifest read, its folder and level, and the
-// grant and the signer when given; the version replaced is remembered from
+// SetExtensionVersion writes the manifest read, its folder, level and
+// signer, and the grant when given; the version replaced is remembered from
 // the row's own columns, which an UPDATE reads as they were before it.
 func (l *Library) SetExtensionVersion(ctx context.Context, id string, v c.ExtensionVersion) error {
 	if !v.Valid(v.Granted) {
 		return c.ErrBadExtension
 	}
-	q := setRead(l.db.NewUpdate().Model((*extensionRow)(nil)), v.ExtensionRead).Set("path = ?", v.Path).Set("market_level = ?", v.Level).
-		Set("previous_path = path").Set("previous_manifest_sha256 = manifest_sha256").Set("previous_program_sha256 = program_sha256")
+	q := setRead(l.db.NewUpdate().Model((*extensionRow)(nil)), v.ExtensionRead).Set("path = ?", v.Path).Set("market_level = ?", v.Level).Set("signer = ?", v.Signer).
+		Set("previous_path = path").Set("previous_manifest_sha256 = manifest_sha256").Set("previous_program_sha256 = program_sha256").
+		Set("previous_signer = signer")
 	if v.Granted != nil {
 		q = q.Set("granted = ?", string(orEmptyList(v.Granted)))
-	}
-	if v.Signer != "" {
-		q = q.Set("signer = ?", v.Signer)
 	}
 	return rowChanged(q.Where("id = ?", id).Exec(ctx))
 }
