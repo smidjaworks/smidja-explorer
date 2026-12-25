@@ -1,6 +1,66 @@
 package windows
 
-import "testing"
+import (
+	"errors"
+	"maps"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// fakeRun is a Run key: its values by name, whose names ignore case.
+type fakeRun struct {
+	values map[string]string
+	refuse bool // no value can be written
+}
+
+func (f *fakeRun) ReadValueNames(int) ([]string, error) {
+	return slices.Sorted(maps.Keys(f.values)), nil
+}
+
+func (f *fakeRun) GetStringValue(name string) (string, uint32, error) {
+	return f.values[name], 1, nil
+}
+
+func (f *fakeRun) SetStringValue(name, value string) error {
+	if f.refuse {
+		return errors.New("access denied")
+	}
+	for n := range f.values {
+		if strings.EqualFold(n, name) {
+			name = n
+		}
+	}
+	f.values[name] = value
+	return nil
+}
+
+func (f *fakeRun) DeleteValue(name string) error {
+	delete(f.values, name)
+	return nil
+}
+
+func TestMoveStartsNeverLosesTheStart(t *testing.T) {
+	t.Parallel()
+	const from, to = `C:\Apps\reflib.exe`, `C:\Apps\smidja-explorer.exe`
+	const old, next = `"C:\Apps\reflib.exe" --tray`, `"C:\Apps\smidja-explorer.exe" --tray`
+	for _, c := range []struct {
+		what   string
+		name   string // what the start was called
+		refuse bool
+		want   map[string]string
+	}{
+		{"moved", "Reference library", false, map[string]string{"smidja": next, "other": "x.exe"}},
+		{"the new one refused", "Reference library", true, map[string]string{"Reference library": old, "other": "x.exe"}},
+		{"the same name in another case", "Smidja", false, map[string]string{"Smidja": next, "other": "x.exe"}},
+	} {
+		key := &fakeRun{values: map[string]string{c.name: old, "other": "x.exe"}, refuse: c.refuse}
+		moved, err := moveStarts(key, from, to, "smidja")
+		if !maps.Equal(key.values, c.want) || moved == c.refuse || (err != nil) != c.refuse {
+			t.Errorf("%s: %v, moved %v, %v", c.what, key.values, moved, err)
+		}
+	}
+}
 
 func TestMovedCommandKeepsTheArgumentsAndQuotesTheNewProgram(t *testing.T) {
 	t.Parallel()
