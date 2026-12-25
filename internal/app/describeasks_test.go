@@ -135,12 +135,14 @@ func TestCancelDropsWhatIsLeftAndKeepsWhatIsDone(t *testing.T) {
 func TestTheAsksAreKeptAcrossARestart(t *testing.T) {
 	t.Parallel()
 	r := offRig(t, 3)
-	asked, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeDir, Dir: int64(r.dir), Below: true}, "D:\\Refs", r.files)
+	dir, err := r.lib.Dir(tctx, r.dir)
+	must(t, err)
+	asked, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeDir, Dir: int64(r.dir), Below: true}, dir.Path, r.files)
 	must(t, err)
 	again := NewDescribe(r.lib, r.vecs, r.roles.Registry, nil, aRun())
 	must(t, again.loadAsks(tctx))
 	kept := again.AsksNow()
-	if len(kept) != 1 || kept[0].ID != asked.ID || kept[0].Total != 3 || !kept[0].Scope.Below || kept[0].Name != "D:\\Refs" {
+	if len(kept) != 1 || kept[0].ID != asked.ID || kept[0].Total != 3 || !kept[0].Scope.Below || kept[0].Name != dir.Path {
 		t.Errorf("kept %+v", kept)
 	}
 }

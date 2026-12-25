@@ -75,6 +75,25 @@ func TestAPartOfAVersionIsNoVersionToGoBackTo(t *testing.T) {
 	}
 }
 
+// An update a crash cut short before it was in use is not offered by Go
+// back: the version it remembers is.
+func TestGoBackOffersTheVersionThatWasInUse(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.installed(t, "0.2.0", keyA)
+	_, err := r.x.ReviewFile(tctx, packageFile(t, "0.3.0", keyA))
+	must(t, err)
+	must(t, r.x.Update(tctx, "versions", nil))
+	never := filepath.Join(filepath.Dir(r.view(t).Path), "0.1.0") // listed before 0.2.0
+	must(t, os.MkdirAll(never, 0o755))
+	raw, err := os.ReadFile(filepath.Join(r.view(t).Path, "extension.json"))
+	must(t, err)
+	must(t, os.WriteFile(filepath.Join(never, "extension.json"), raw, 0o644))
+	if v := r.view(t); v.Previous != "0.2.0" {
+		t.Errorf("Go back offers %q, want 0.2.0", v.Previous)
+	}
+}
+
 // Every way an extension goes off forgets its views: here three failed
 // calls, and a manifest file that changed.
 func TestEverySwitchOffForgetsTheViews(t *testing.T) {

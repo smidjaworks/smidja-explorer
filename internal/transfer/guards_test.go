@@ -203,6 +203,49 @@ func TestACancelledWaitingTransferDoesNothing(t *testing.T) {
 	}
 }
 
+// A transfer cancelled while it lists its folders ends there: the rest is
+// not listed, nothing lands, and the library is told as of one that never
+// started. One in the listing a move to another drive needs stops there too.
+func TestCancelledWhileListingEndsTheListing(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		op   Op
+		at   int // the listing of the folder Cancel comes in: a move to another drive lists it twice
+	}{{"copy", Copy, 1}, {"move", Move, 1}, {"move to another drive", Move, 2}} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := newRig(t)
+			set := filepath.Join(r.src, "set")
+			first, last := r.put(filepath.Join(set, "a", "a.png"), "a"), filepath.Join(set, "b")
+			r.put(filepath.Join(last, "b.png"), "b")
+			lists := map[string]int{}
+			h := &hooked{rename: otherDrive}
+			h.listed = func(dir string) {
+				if lists[dir]++; dir == set && lists[dir] == tc.at {
+					_ = r.e.Cancel(1)
+				}
+			}
+			e := r.over(h)
+			s := r.wait(e.Start(Request{Op: tc.op, Sources: []string{set}, Dest: r.dest}), ended)
+			if s.Phase != Cancelled || s.Done != 0 || len(s.Failed) != 0 || names(t, r.dest) != "" || !exists(first) {
+				t.Errorf("after the cancel: %+v; dest holds %s", s, names(t, r.dest))
+			}
+			if lists[last] != tc.at-1 {
+				t.Errorf("the folder after the cancel was listed %d times, want %d", lists[last], tc.at-1)
+			}
+			r.lib.mu.Lock()
+			defer r.lib.mu.Unlock()
+			if len(r.lib.ended) != 1 || r.lib.ended[0].done != 0 || r.lib.ended[0].failed {
+				t.Errorf("the library was told %+v", r.lib.ended)
+			}
+			if tc.at == 1 && len(r.lib.landed) != 0 {
+				t.Errorf("one that never started was listed: %v", r.lib.landed)
+			}
+		})
+	}
+}
+
 // Closing the engine stops the transfer, and what landed is still listed.
 func TestCloseStillListsWhatLanded(t *testing.T) {
 	t.Parallel()

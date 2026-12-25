@@ -29,6 +29,9 @@ func (k *Core) useBrowser() {
 	b.RulesFollow = func(ctx context.Context, w browse.Went) {
 		logError("the never-send folders after a move of "+w.From, k.neverSendFollows(ctx, w))
 		logError("the folders left out after a move of "+w.From, k.leftOutFollows(ctx, w))
+		if k.Describe != nil {
+			logError("the asked folders after a move of "+w.From, k.Describe.dirWent(ctx, w))
+		}
 	}
 	b.ForgetStored = func(ctx context.Context, files []c.FileID) { k.DropStored(ctx, files) }
 	b.ImportHeld = func() string { return k.Exchanges.HeldReason() }

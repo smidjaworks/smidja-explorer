@@ -328,6 +328,7 @@ linters:
             - "**/internal/sequences/**"
             - "**/internal/filegroups/**"
             - "**/internal/subtitles/**"
+            - "**/internal/textenc/**"
             - "**/internal/merge/**"
             - "**/internal/classify/**"
             - "**/internal/tags/**"

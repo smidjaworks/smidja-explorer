@@ -18,17 +18,19 @@ import (
 const finalListing = 5 * time.Second
 
 // run does one transfer from its plan to its end. One cancelled while it
-// waited ends there: nothing was planned, nothing landed.
+// waited, or while its folders were listed, ends there: nothing landed.
 func (e *Engine) run(ctx context.Context, j *job) {
 	defer close(j.ended)
 	if j.stopped() {
-		e.lib.Ended(j.Request, 0, false)
-		e.update(j, func(s *State) { s.Phase = Cancelled })
-		logger.Info("cancelled before it started", "op", j.Op, "dest", j.Dest)
+		e.neverStarted(j)
 		return
 	}
 	ctx = c.WithActor(ctx, j.actor(e.appRun))
-	p := makePlan(e.look(ctx), j.Request, func(files []string) map[string][]string { return e.lib.Parts(ctx, files) })
+	p := makePlan(e.lookFor(ctx, j), j.Request, func(files []string) map[string][]string { return e.lib.Parts(ctx, files) })
+	if p.over() {
+		e.neverStarted(j)
+		return
+	}
 	j.clashes = p.clashes
 	e.update(j, func(s *State) {
 		s.Phase, s.Files, s.Bytes, s.Failed = Running, p.files, p.bytes, p.failed
@@ -49,6 +51,13 @@ func (e *Engine) run(ctx context.Context, j *job) {
 	e.lib.Ended(j.Request, j.went(), len(j.Failed) > 0)
 	e.update(j, func(s *State) { s.Phase, s.Clash = end, nil })
 	logger.Info("ended", "op", j.Op, "done", j.Done, "skipped", j.Skipped, "failed", len(j.Failed), "dest", j.Dest, "end", end)
+}
+
+// neverStarted ends a transfer cancelled before it took a first step.
+func (e *Engine) neverStarted(j *job) {
+	e.lib.Ended(j.Request, 0, false)
+	e.update(j, func(s *State) { s.Phase = Cancelled })
+	logger.Info("cancelled before it started", "op", j.Op, "dest", j.Dest)
 }
 
 // tellTaken tells the library again of the folders that what is tried again
@@ -290,7 +299,7 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 	err := e.disk.Rename(ctx, st.from, st.to)
 	if errors.Is(err, c.ErrOtherDrive) {
 		resume(st.from)
-		p := plan{look: e.look(ctx)}
+		p := plan{look: e.lookFor(ctx, j)}
 		p.walk(Move, st.from, st.to)
 		e.update(j, func(s *State) { s.Failed = append(s.Failed, p.failed...) })
 		for _, sub := range p.steps {
@@ -619,6 +628,12 @@ func (j *job) wrote(dir string) {
 
 // look reads the disk under the actor ctx names.
 func (e *Engine) look(ctx context.Context) look { return look{ctx: ctx, disk: e.disk} }
+
+// lookFor is look for the plan of a transfer, whose listing ends once it is
+// cancelled.
+func (e *Engine) lookFor(ctx context.Context, j *job) look {
+	return look{ctx: ctx, disk: e.disk, stopped: j.stopped}
+}
 
 // actor is who the run's changes are by: the actor the request names, or
 // else a new action of the transfer job.

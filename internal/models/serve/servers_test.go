@@ -275,6 +275,35 @@ func TestAServerGoneMidBatchLeavesTheAnswersMade(t *testing.T) {
 	}
 }
 
+// answeringStatus is a client's transport without a network whose server
+// answers every request with this status.
+type answeringStatus int
+
+func (s answeringStatus) RoundTrip(*http.Request) (*http.Response, error) {
+	rec := httptest.NewRecorder()
+	rec.WriteHeader(int(s))
+	return rec.Result(), nil
+}
+
+// An answer about the server itself (the key, the model not there, too many
+// requests) is the whole batch's, so no input is counted against; any other
+// is the input's own.
+func TestAnAnswerAboutTheServerIsTheBatchs(t *testing.T) {
+	t.Parallel()
+	for status, whole := range map[int]bool{401: true, 403: true, 404: true, 429: true, 503: true, 400: false, 413: false, 500: false} {
+		e := NewServerEmbedder(serverTestEntry(t, "test-text-embedder-v1").ServerRunner(""), wellServer{}, nil)
+		e.client = &http.Client{Transport: answeringStatus(status)}
+		res, err := e.Embed(t.Context(), textInputs("one", "two"))
+		var werr *c.WorkerError
+		if whole && (err == nil || errors.As(err, &werr)) {
+			t.Errorf("%d: %+v, %v; want the batch's error", status, res, err)
+		}
+		if !whole && (err != nil || !errors.As(res[0].Err, &werr) || werr.Code != c.ErrRefused || res[1].Err == nil) {
+			t.Errorf("%d: %+v, %v; want each input refused", status, res, err)
+		}
+	}
+}
+
 func TestATextTheServerRefusesFailsAlone(t *testing.T) {
 	t.Parallel()
 	_, own := fakeServer(t)

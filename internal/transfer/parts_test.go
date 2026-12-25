@@ -28,6 +28,7 @@ type hooked struct {
 	copied func(to string) error       // after a copy landed at to
 	rename func(from, to string) error // before a rename; an error refuses it
 	during func(from string)           // inside a copy or a move, before its progress is told
+	listed func(dir string)            // before a folder is listed
 	stays  error                       // a move copies the file whole and leaves the source, for this reason
 	calls  []string                    // "copy", "move", "rename" with the names, in order
 }
@@ -67,6 +68,13 @@ func (h *hooked) MoveFile(ctx context.Context, from, to string, progress func(in
 		return c.ErrCancelled
 	}
 	return h.Fake.MoveFile(ctx, from, to, progress)
+}
+
+func (h *hooked) List(ctx context.Context, dir string) ([]c.Entry, error) {
+	if h.listed != nil {
+		h.listed(dir)
+	}
+	return h.Fake.List(ctx, dir)
 }
 
 func (h *hooked) record(op, from, to string) {

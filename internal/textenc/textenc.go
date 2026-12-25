@@ -1,8 +1,11 @@
-package subtitles
+// Package textenc reads the text of a file in whatever encoding it was
+// saved: UTF-8, UTF-16 with its mark or without, or one of those from before
+// Unicode, told by the language or by the letters. The subtitles and the
+// sidecars are read through it.
+package textenc
 
 import (
 	"bytes"
-	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -15,9 +18,12 @@ import (
 	"golang.org/x/text/encoding/unicode"
 )
 
-var language = regexp.MustCompile(`^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
+// Hint is what helps to read a file that is not Unicode: the language its
+// name says, and the app's, which counts only where the letters do not
+// decide. "" for none.
+type Hint struct{ Named, App string }
 
-// older are the encodings subtitles were saved in before Unicode, by the
+// older are the encodings text was saved in before Unicode, by the
 // language; every other language is Western European.
 var older = map[string]encoding.Encoding{
 	"cs": charmap.Windows1250, "sk": charmap.Windows1250, "pl": charmap.Windows1250, "hu": charmap.Windows1250,
@@ -38,19 +44,9 @@ var spelled = map[string]string{
 	"vie": "vi", "tha": "th", "jpn": "ja", "kor": "ko", "chi": "zh", "zho": "zh",
 }
 
-// LanguageOf is the language a subtitle's label starts with, as the file's
-// name writes it ("en" of "en.forced"); "" for a label that names none.
-func LanguageOf(label string) string {
-	first, _, _ := strings.Cut(label, ".")
-	if !language.MatchString(first) || strings.EqualFold(first, "sdh") { // sdh says they are for the deaf
-		return ""
-	}
-	return strings.ToLower(first)
-}
-
-// decode is a file's text. Unicode says so itself, by its mark, by the
+// Decode is a file's text. Unicode says so itself, by its mark, by the
 // zeros of UTF-16 or by being UTF-8; anything else is read by the language.
-func decode(data []byte, hint Hint) string {
+func Decode(data []byte, hint Hint) string {
 	if rest, ok := bytes.CutPrefix(data, []byte("\xef\xbb\xbf")); ok {
 		return strings.ToValidUTF8(string(rest), "\uFFFD")
 	}
@@ -67,8 +63,8 @@ func decode(data []byte, hint Hint) string {
 }
 
 // zeros says whether the text is UTF-16 without its mark, and in which
-// order: the times and the spaces have a zero in every second byte, where no
-// other encoding has any.
+// order: digits, spaces and Latin letters have a zero in every second byte,
+// where no other encoding has any.
 func zeros(data []byte) (unicode.Endianness, bool) {
 	var at [2]int
 	head := data[:min(len(data), 1024)]

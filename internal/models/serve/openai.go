@@ -16,8 +16,9 @@ import (
 )
 
 // The OpenAI-style requests the server runners make (ADR 0059 §2), and how
-// their errors split: a server that cannot be reached, or says it is not
-// ready, ends the batch; any other answer that is not 200 is the input's
+// their errors split: a server that cannot be reached, or whose answer
+// speaks of the server (aboutServer: not ready, the key, the model not
+// there), ends the batch; any other answer that is not 200 is the input's
 // own (coded refused), as is an answer that cannot be read (coded
 // unreadable) or was cut at the token limit (coded cut), and a request
 // past its limit on a server that still says it is healthy.
@@ -70,8 +71,8 @@ func postJSON(ctx context.Context, hc *http.Client, url, key string, req, reply 
 		return err
 	}
 	switch {
-	case resp.StatusCode == http.StatusServiceUnavailable:
-		return fmt.Errorf("the model server is not ready: %s", short(data))
+	case aboutServer(resp.StatusCode):
+		return fmt.Errorf("the model server answers no input: %d %s", resp.StatusCode, short(data))
 	case resp.StatusCode != http.StatusOK:
 		return &c.WorkerError{Code: c.ErrRefused, Message: fmt.Sprintf("the model server: %d %s", resp.StatusCode, short(data))}
 	}
@@ -79,6 +80,19 @@ func postJSON(ctx context.Context, hc *http.Client, url, key string, req, reply 
 		return models.AnswerError("an answer that is not JSON: %v", err)
 	}
 	return nil
+}
+
+// aboutServer says whether a status speaks of the server and never of the
+// input sent: the key it wants, the address or the model it does not have,
+// too many requests, not ready. A 500 may be one input's doing, and a batch
+// tried without end for it, so it stays the input's.
+func aboutServer(status int) bool {
+	switch status {
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound,
+		http.StatusTooManyRequests, http.StatusServiceUnavailable:
+		return true
+	}
+	return false
 }
 
 // getOK asks url with the key and says whether it answered 200.

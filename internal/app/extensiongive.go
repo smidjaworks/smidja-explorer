@@ -45,7 +45,7 @@ func (k *Core) giveExtension(ctx context.Context, scope []c.DirID, grant extensi
 	if err != nil {
 		return nil, err
 	}
-	g := &giving{k: k, s: s, grant: grant, free: conv.Set(free), pass: sources.Reader{Lib: k.Lib, Files: k.Files}.NewPass()}
+	g := &giving{k: k, s: s, grant: grant, free: conv.Set(free), pass: sources.Reader{Lib: k.Lib, Files: k.Files, Language: k.ShownLanguage}.NewPass()}
 	return g.files(ctx, ids, conv.Set(inScope))
 }
 
