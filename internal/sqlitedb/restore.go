@@ -25,9 +25,10 @@ import (
 // aside before the file, and any left at the file's place go aside before
 // the copy takes it, since SQLite would play an old log into the copy.
 
-// restoringSuffix is the copy on its way into the file's place: written
-// whole before the file is moved, so a restore cut short is finished by
-// FinishRestore and never leaves the place empty.
+// restoringSuffix is a database on its way into the file's place: written
+// whole under a temporary name (tmpSuffix) and given this one before the
+// file is moved, so a restore cut short is finished by FinishRestore and
+// never leaves the place empty, nor a part of a file in it.
 const restoringSuffix = ".restoring"
 
 // KeepBeforeRestore is how many before-restore copies a restore keeps: the
@@ -68,11 +69,8 @@ func Restore(path, copyPath string, at time.Time) (string, error) {
 		return "", err
 	}
 	restoring := path + restoringSuffix
-	if err := removeIfThere(restoring); err != nil { // left by a restore that was stopped
+	if err := bring(restoring, copyFrom(copyPath)); err != nil {
 		return "", err
-	}
-	if err := ownfiles.Copy(copyPath, restoring, ownfiles.CopyOptions{Exclusive: true}); err != nil {
-		return "", fmt.Errorf("copy %s: %w", copyPath, err)
 	}
 	if err := foldLog(context.Background(), path); err != nil {
 		logger.Warn("restore: fold the journal; it is kept beside the file as it was", "path", path, "err", err)
@@ -86,6 +84,72 @@ func Restore(path, copyPath string, at time.Time) (string, error) {
 	}
 	pruneBeforeRestore(path)
 	return kept, nil
+}
+
+// bring makes the database that is to take a file's place, as restoring:
+// write writes it under a temporary name, which it leaves once it is whole.
+// What an earlier one that was stopped left goes first.
+func bring(restoring string, write func(to string) error) error {
+	tmp := restoring + tmpSuffix
+	for _, left := range []string{restoring, tmp} {
+		if err := removeSet(left); err != nil {
+			return err
+		}
+	}
+	err := write(tmp)
+	if err == nil {
+		err = os.Rename(tmp, restoring)
+	}
+	if err != nil {
+		_ = removeSet(tmp) // the app's own, and no use to anyone
+	}
+	return err
+}
+
+// copyFrom writes a copy of the closed database at copyPath.
+func copyFrom(copyPath string) func(to string) error {
+	return func(to string) error {
+		if err := ownfiles.Copy(copyPath, to, ownfiles.CopyOptions{Exclusive: true}); err != nil {
+			return fmt.Errorf("copy %s: %w", copyPath, err)
+		}
+		return nil
+	}
+}
+
+// placeCopy puts a copy of the database at copyPath in the place of the
+// closed file at path, as place does.
+func placeCopy(path, copyPath, infix string, at time.Time) (string, error) {
+	if err := mustBeFile(copyPath); err != nil {
+		return "", err
+	}
+	return place(path, infix, at, copyFrom(copyPath))
+}
+
+// place puts the database write writes in the place of the closed file at
+// path. It is written beside the file first, so a full disk is found before
+// anything has moved; then the file is set aside with its journal as
+// <path><infix><when>, and the new one takes its name. When a step fails
+// the file is back in its place; cut short between the last two,
+// FinishRestore does the last. It returns the file's new name, empty when
+// there was none.
+func place(path, infix string, at time.Time, write func(to string) error) (string, error) {
+	restoring := path + restoringSuffix
+	if err := bring(restoring, write); err != nil {
+		return "", err
+	}
+	aside, err := setAsideAs(path, infix, at)
+	if err != nil {
+		_ = removeIfThere(restoring)
+		return "", err
+	}
+	if err := renameInto(restoring, path); err != nil {
+		err = putBack(path, aside, err)
+		if Exists(path) { // else FinishRestore puts the new one there
+			_ = removeIfThere(restoring)
+		}
+		return "", err
+	}
+	return aside, nil
 }
 
 // putBack moves the file as it was back to path after the copy could not

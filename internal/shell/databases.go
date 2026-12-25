@@ -3,6 +3,8 @@ package shell
 import (
 	"cmp"
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -70,34 +72,37 @@ func verifyLibrary(path string) func(ctx context.Context) error {
 // update after this one was updated, or library.db is to be checked first
 // (after an update or an unclean end), and reports whether it did (design
 // boards "Start-up" and 44). A newer file is never opened or changed, and a
-// damaged one is never updated.
+// damaged one is never updated. A restore that waits goes before a
+// library.db that cannot be read, which it replaces.
 func databasesFirst(folder datafolder.DataFolder, plat contracts.Processes, gw *gateway, sessions *datafolder.Sessions, lang *datafolder.LanguageService) bool {
 	dir := folder.Path
 	lib := filepath.Join(dir, sqlitelib.FileName)
 	restore := datafolder.PendingRestore(dir, lib, sessions) // first: it finishes a restore cut short
-	updates, newer := updatesOf(dir)
-	reason := startReason(newer, restore, lib, sessions, plat, len(updates) > 0)
-	if newer == "" && reason == "" && len(updates) == 0 {
+	found, err := lookAt(dir)
+	reason := startReason(found, restore, lib, sessions, plat)
+	if err == nil && found.newer == "" && reason == "" && len(found.updates) == 0 {
 		return false
 	}
 	sh := &shell{dataDir: dir} // what happens is written in the data folder's log
 	sh.startLog()
 	defer sh.closeLog()
 	switch {
-	case newer != "":
-		logger.Warn("written by a newer version of the app; not opened", "file", newer)
+	case err != nil && restore == "":
+		fatal(datafolder.LogDir(dir), "read the databases", err)
+	case found.newer != "":
+		logger.Warn("written by a newer version of the app; not opened", "file", found.newer)
 		runStartup(dir, lang, func(pick func(string) (string, error), restart, quit func()) *datafolder.StartupService {
-			return datafolder.NewNewerService(folder, newer, sqlitelib.FileName, version, pick, restart, quit)
+			return datafolder.NewNewerService(folder, found.newer, sqlitelib.FileName, version, newLibrary, pick, restart, quit)
 		})
 	case reason == "" && !sqlitedb.Exists(lib):
 		runStartup(dir, lang, func(_ func(string) (string, error), restart, quit func()) *datafolder.StartupService {
-			return datafolder.NewUpdatingService(dir, updates, restart, quit)
+			return datafolder.NewUpdatingService(dir, found.updates, restart, quit)
 		})
 	default:
 		plan := checkPlan(dir, lib, cmp.Or(reason, api.CheckUpdated), plat, gw)
-		plan.Restore = restore
+		plan.Restore, plan.Damaged = restore, found.damaged
 		runStartupSized(dir, lang, checkWindow, func(_ func(string) (string, error), restart, quit func()) *datafolder.StartupService {
-			return datafolder.NewCheckingService(dir, plan, updates, sessions, restart, quit)
+			return datafolder.NewCheckingService(dir, plan, found.updates, sessions, restart, quit)
 		})
 	}
 	return true
@@ -105,15 +110,18 @@ func databasesFirst(folder datafolder.DataFolder, plat contracts.Processes, gw *
 
 // startReason is why library.db is checked in the start-up window, or ""
 // for no check: not when a newer app wrote a database; a restore the owner
-// chose (board 122) before any other reason.
-func startReason(newer, restore, lib string, sessions *datafolder.Sessions, plat contracts.Processes, updateDue bool) string {
+// chose (board 122) before any other reason, then a file whose schema
+// cannot be read, whatever the owner chose for it before.
+func startReason(found databasesFound, restore, lib string, sessions *datafolder.Sessions, plat contracts.Processes) string {
 	switch {
-	case newer != "":
+	case found.newer != "":
 		return ""
 	case restore != "":
 		return api.CheckRestore
+	case found.damaged != nil:
+		return api.CheckDamaged
 	case sqlitedb.Exists(lib):
-		return sessions.Now().CheckReason(plat.ProcessRunning, lastVersion(lib), version, updateDue)
+		return sessions.Now().CheckReason(plat.ProcessRunning, lastVersion(lib), version, len(found.updates) > 0)
 	}
 	return ""
 }
@@ -130,12 +138,24 @@ func checkPlan(dir, lib, reason string, plat contracts.Processes, gw *gateway) d
 			defer l.Close()
 			return datafolder.RecordVersion(ctx, l, version)
 		},
+		Create:     newLibrary,
 		ReadBytes:  func() (int64, error) { return plat.ProcessReadBytes(os.Getpid()) },
 		LastExport: func() (string, time.Time) { return exchanges.ReadLastExport(dir) },
 		ShowLog: func() error {
 			return gw.files.Reveal(gw.run.Acting(context.Background(), contracts.ByOpen, ""), filepath.Join(datafolder.LogDir(dir), datafolder.LogName))
 		},
 	}
+}
+
+// newLibrary makes a new, empty library at path, marked as last opened by
+// this version, so the next start opens it without a check. It is what the
+// start-up window makes when the owner agreed to a new one.
+func newLibrary(ctx context.Context, path string) error {
+	l, err := sqlitelib.Open(ctx, path)
+	if err != nil {
+		return err
+	}
+	return errors.Join(datafolder.RecordVersion(ctx, l, version), l.Close())
 }
 
 // lastVersion is the version that last opened the library at path, read
@@ -153,24 +173,33 @@ func lastVersion(path string) string {
 	return v
 }
 
-// updatesOf reads the state of each database of dir: the ones that need an
-// update, or the path of one from a newer app.
-func updatesOf(dir string) (updates []datafolder.DatabaseUpdate, newer string) {
+// databasesFound is what a look at the databases of a data folder found.
+type databasesFound struct {
+	updates []datafolder.DatabaseUpdate // the ones that need an update
+	newer   string                      // the path of one from a newer app; then nothing else counts
+	damaged error                       // why the schema of library.db cannot be read, when the file is damaged
+}
+
+// lookAt reads the state of each database of dir. A damaged one is no
+// error: one that can be made again is passed over, and library.db is what
+// the start-up window offers a way out of.
+func lookAt(dir string) (databasesFound, error) {
+	var found databasesFound
 	for _, db := range databasesOf(dir) {
 		st, err := db.schema.State(context.Background(), db.path)
-		if err != nil && db.remade && sqlitedb.IsCorrupt(err) {
+		switch {
+		case err != nil && !sqlitedb.IsCorrupt(err):
+			return found, fmt.Errorf("read the schema of %s: %w", db.path, err)
+		case err != nil && db.remade:
 			logger.Error("damaged; set aside and made again when opened", "path", db.path, "err", err)
-			continue
-		}
-		if err != nil {
-			fatal("read the schema of "+db.path, err)
-		}
-		if st.Newer != "" {
-			return nil, db.path
-		}
-		if st.Update() {
-			updates = append(updates, datafolder.DatabaseUpdate{Path: db.path, Run: db.open, HasCopy: db.hasCopy, Verify: db.verify})
+		case err != nil:
+			logger.Error("damaged; its schema cannot be read", "path", db.path, "err", err)
+			found.damaged = err
+		case st.Newer != "":
+			return databasesFound{newer: db.path}, nil
+		case st.Update():
+			found.updates = append(found.updates, datafolder.DatabaseUpdate{Path: db.path, Run: db.open, HasCopy: db.hasCopy, Verify: db.verify})
 		}
 	}
-	return updates, ""
+	return found, nil
 }

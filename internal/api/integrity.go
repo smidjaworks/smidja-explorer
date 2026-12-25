@@ -59,7 +59,7 @@ type LibraryCheck struct {
 	ExportMs   int64  `json:"exportMs"`
 	// CanOpen says "Open it anyway" is offered: not when an update is due,
 	// since a damaged file is never updated and this app cannot open it as
-	// it is.
+	// it is, nor when its schema cannot be read.
 	CanOpen   bool   `json:"canOpen"`
 	LogFolder string `json:"logFolder"`
 }

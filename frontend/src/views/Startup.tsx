@@ -119,10 +119,12 @@ function Unreachable({ path }: FolderProps): JSX.Element {
 
 /** A chosen folder holds no library: start a new, empty one there only when the owner says so. */
 function NewLibrary({ path }: FolderProps): JSX.Element {
+  const failed = up.failed.value;
   return (
     <Dialog
       title={t("startup.newLibrary.title")}
       confirm={t("startup.newLibrary.start")}
+      confirmBusy={up.choosing.value}
       cancel={t("startup.back")}
       onConfirm={() => void up.startNew()}
       onCancel={up.back}
@@ -130,6 +132,7 @@ function NewLibrary({ path }: FolderProps): JSX.Element {
       <span class="startup__body">
         <span>{t("startup.newLibrary.body")}</span>
         <span class="startup__path">{path}</span>
+        <InlineError>{failed ? errorText(failed) : null}</InlineError>
       </span>
     </Dialog>
   );

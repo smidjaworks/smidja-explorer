@@ -9,7 +9,6 @@ import (
 	"slices"
 	"time"
 
-	"reflib/internal/ownfiles"
 	"reflib/internal/sqlitedb/dbcopy"
 )
 
@@ -43,16 +42,19 @@ func SetAside(path string, at time.Time) (string, error) {
 }
 
 // setAsideAs renames the file at path, with its journal, to the first
-// <path><infix><when> from at on that no file has, and returns it.
+// <path><infix><when> from at on that no file has, and returns it; empty
+// when nothing is at path. When one of them cannot be moved, all stay.
 func setAsideAs(path, infix string, at time.Time) (string, error) {
+	there, err := anyThere(path)
+	if err != nil || !there {
+		return "", err
+	}
 	name, err := freeName(path, infix, at)
 	if err != nil {
 		return "", err
 	}
-	for _, side := range journals {
-		if err := setAside(path+side, name+side); err != nil {
-			return "", err
-		}
+	if err := moveSet(path, name); err != nil {
+		return "", err
 	}
 	return name, nil
 }
@@ -86,16 +88,18 @@ func anyThere(name string) (bool, error) {
 
 // UseCopy puts a copy in the place of the damaged file at path: the file is
 // set aside (SetAside) and the copy is copied to path. The copy stays where
-// it is. It returns the name the damaged file now has.
+// it is. It returns the name the damaged file now has; on an error the file
+// is still in its place.
 func UseCopy(path, copyPath string, at time.Time) (string, error) {
-	if err := mustBeFile(copyPath); err != nil {
-		return "", err
-	}
-	aside, err := SetAside(path, at)
-	if err != nil {
-		return "", err
-	}
-	return aside, ownfiles.Copy(copyPath, path, ownfiles.CopyOptions{Exclusive: true})
+	return placeCopy(path, copyPath, damagedInfix, at)
+}
+
+// StartNew puts a new database, which makeAt makes and closes at the path it
+// is given, in the place of the damaged file at path, set aside as SetAside
+// does, or where there is no file. It returns the damaged file's new name,
+// empty when there was none; on an error the file is still in its place.
+func StartNew(path string, at time.Time, makeAt func(path string) error) (string, error) {
+	return place(path, damagedInfix, at, makeAt)
 }
 
 // SoundBackup is the newest copy of the file at path, made before a schema

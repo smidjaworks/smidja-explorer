@@ -54,6 +54,7 @@ func TestARecordCutShortIsAnUncleanEnd(t *testing.T) {
 func TestTheReasonsForTheCheckInTheWindow(t *testing.T) {
 	t.Parallel()
 	none := func(int) bool { return false }
+	all := func(int) bool { return true }
 	cases := []struct {
 		name    string
 		s       Session
@@ -68,12 +69,38 @@ func TestTheReasonsForTheCheckInTheWindow(t *testing.T) {
 		{"an update due", Session{}, "0.1.0", true, api.CheckUpdated, none},
 		{"damaged", Session{Damaged: true}, "0.1.0", false, api.CheckDamaged, none},
 		{"opened anyway", Session{OpenAnyway: true, Damaged: true}, "0.1.0", false, "", none},
+		{"an unclean end", Session{PID: 7}, "0.1.0", false, api.CheckUnclean, none},
+		{"another copy runs", Session{PID: 7}, "0.0.9", true, "", all},
+		{"another copy runs on a damaged file", Session{PID: 7, Damaged: true}, "0.1.0", false, "", all},
 		{"opened anyway, then updated", Session{OpenAnyway: true, Damaged: true}, "0.1.0", true, api.CheckDamaged, none},
 	}
 	for _, c := range cases {
 		if got := c.s.CheckReason(c.running, c.last, "0.1.0", c.update); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+// A process ID another program has now is corrected, so the next start
+// checks the library as after any unclean end; a marker the copy that ended
+// cleared meanwhile stays cleared.
+func TestAnOrphanedMarkerIsCorrected(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	dbtest.Must(t, OpenSessions(dir).Begin(7))
+	late := OpenSessions(dir)
+	dbtest.Must(t, OpenSessions(dir).Orphaned())
+	s, err := ReadSession(dir)
+	dbtest.Must(t, err)
+	running := func(pid int) bool { return pid == 7 }
+	if s.Running(running) || s.CheckReason(running, "0.1.0", "0.1.0", false) != api.CheckUnclean {
+		t.Errorf("the marker after it was corrected: %+v", s)
+	}
+
+	dbtest.Must(t, OpenSessions(dir).End())
+	dbtest.Must(t, late.Orphaned())
+	if s, _ := ReadSession(dir); s.PID != 0 {
+		t.Errorf("a cleared marker was set again: %+v", s)
 	}
 }
 

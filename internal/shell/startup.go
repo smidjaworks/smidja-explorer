@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"time"
 
 	"reflib/internal/app"
@@ -18,17 +19,23 @@ import (
 
 // startupFirst shows the start-up window in place of the app when the data
 // folder cannot be reached or is to be moved, and reports whether it did.
-// The app has then ended, or started again in a new process.
-func startupFirst(folder datafolder.DataFolder, lang *datafolder.LanguageService) bool {
+// The app has then ended, or started again in a new process. A library on
+// its way into its place when the last start was cut short is put there
+// first, and one lost while a restore waits for this start is not missed:
+// databasesFirst restores it.
+func startupFirst(folder datafolder.DataFolder, sessions *datafolder.Sessions, lang *datafolder.LanguageService) bool {
+	restore := datafolder.PendingRestore(folder.Path, filepath.Join(folder.Path, sqlitelib.FileName), sessions)
 	err := folder.Check(sqlitelib.FileName)
 	switch {
+	case errors.Is(err, datafolder.ErrDataUnreachable) && restore != "":
+		return false
 	case errors.Is(err, datafolder.ErrDataUnreachable):
 		runStartup(folder.Path, lang, func(pick func(string) (string, error), restart, quit func()) *datafolder.StartupService {
-			return datafolder.NewStartupService(folder.Default, folder.Path, sqlitelib.FileName, pick, restart, quit)
+			return datafolder.NewStartupService(folder.Default, folder.Path, sqlitelib.FileName, newLibrary, pick, restart, quit)
 		})
 		return true
 	case err != nil:
-		fatal("start-up", err)
+		fatal("", "start-up", err)
 	case folder.MoveTo != "":
 		sh := &shell{dataDir: folder.Path} // the move is written in the old folder's log
 		sh.startLog()
@@ -66,7 +73,8 @@ var (
 )
 
 // runStartupSized is runStartup with a window of the given size. The
-// window reads the language the owner chose through lang (ADR 0030).
+// window reads the language the owner chose through lang (ADR 0030). It
+// does not close while a database is changed (datafolder.KeepsWindow).
 func runStartupSized(dataDir string, lang *datafolder.LanguageService, size windowSize, newService newStartup) {
 	var wails *application.App
 	pick := func(title string) (string, error) { return pickFolder(wails, title) }
@@ -99,6 +107,12 @@ func runStartupSized(dataDir string, lang *datafolder.LanguageService, size wind
 	}
 	backgroundWindow(&win)
 	shown := wails.Window.NewWithOptions(win)
+	shown.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if datafolder.KeepsWindow(svc) {
+			logger.Info("the start-up window stays: a database is being changed")
+			e.Cancel()
+		}
+	})
 	shown.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { backgroundDisabled(shown) })
 	defer keepBehind(platform.NewDesktop())()
 	if err := wails.Run(); err != nil {

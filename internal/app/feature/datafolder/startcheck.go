@@ -25,6 +25,10 @@ type LibraryCheckPlan struct {
 	// api.CheckRestore (board 122); "" otherwise.
 	Restore string
 	Version string // this app's version
+	// Damaged is why the schema of library.db could not be read, when SQLite
+	// says the file is damaged; nil otherwise. The app cannot open such a
+	// file, whatever the check says.
+	Damaged error
 	// Settle runs once the file passed, and was updated if due: it records
 	// this version in the library (app.lastVersion). nil records nothing.
 	Settle func(ctx context.Context) error
@@ -34,6 +38,8 @@ type LibraryCheckPlan struct {
 	// LastExport is the owner's last export, which can fill a new library:
 	// its path and when it was made, or "" when there is none. nil is none.
 	LastExport func() (path string, at time.Time)
+	// Create makes the library of StartFresh.
+	Create NewLibrary
 	// ShowLog opens the folder of the log.
 	ShowLog func() error
 }
@@ -62,7 +68,7 @@ func NewCheckingService(dir string, plan LibraryCheckPlan, updates []DatabaseUpd
 	}
 	s.check.now.Set(api.LibraryCheck{
 		Reason: plan.Reason, Version: plan.Version, State: api.CheckRunning, Path: plan.Path,
-		Total: fileBytes(plan.Path), CanOpen: len(updates) == 0, LogFolder: LogDir(dir),
+		Total: fileBytes(plan.Path), CanOpen: len(updates) == 0 && plan.Damaged == nil, LogFolder: LogDir(dir),
 	})
 	if plan.Reason == api.CheckRestore {
 		s.check.now.Update(func(p *api.LibraryCheck) { restoring(p, plan.Path, plan.Restore) })
@@ -110,7 +116,11 @@ func (s *StartupService) runCheck() {
 		return
 	}
 	logger.Info("library check", "kind", c.plan.Reason, "path", c.plan.Path)
-	if err := c.quickCheck(); err != nil {
+	err := c.quickCheck()
+	if err == nil {
+		err = c.plan.Damaged
+	}
+	if err != nil {
 		logger.Error("library check failed", "path", c.plan.Path, "err", err)
 		c.failed(err)
 		return
@@ -224,35 +234,37 @@ func (s *StartupService) UseCopy() error {
 	if err != nil || now.CopyPath == "" {
 		return notReplaced("There is no copy to use", err)
 	}
-	aside, err := sqlitedb.UseCopy(now.Path, now.CopyPath, time.Now())
-	if err != nil {
-		logger.Error("use the library copy", "path", now.CopyPath, "err", err)
-		return notReplaced("Could not use the copy", err)
-	}
-	logger.Info("library copy in use; the damaged file is set aside", "file", filepath.Base(now.CopyPath), "aside", aside)
-	keepIDsAhead(filepath.Dir(now.Path))
-	s.check.record(func(r *Session) { *r = Session{RestoredMs: now.CopyMs} })
-	s.folders.restart()
-	return nil
+	return s.chooseOnce(func() error {
+		aside, err := sqlitedb.UseCopy(now.Path, now.CopyPath, time.Now())
+		if err != nil {
+			logger.Error("use the library copy", "path", now.CopyPath, "err", err)
+			return notReplaced("Could not use the copy", err)
+		}
+		logger.Info("library copy in use; the damaged file is set aside", "file", filepath.Base(now.CopyPath), "aside", aside)
+		keepIDsAhead(filepath.Dir(now.Path))
+		s.check.record(func(r *Session) { *r = Session{RestoredMs: now.CopyMs} })
+		return nil
+	})
 }
 
-// StartFresh sets the damaged file aside, with its journal, and starts the
-// app, which makes a new library. With an export, the app then offers to
-// fill it from that export (ADR 0046 §5, §6).
+// StartFresh puts a new library in the place of the damaged file, which is
+// set aside with its journal, and starts the app. With an export, the app
+// then offers to fill it from that export (ADR 0046 §5, §6).
 func (s *StartupService) StartFresh() error {
 	now, err := s.damagedNow()
 	if err != nil {
 		return notReplaced("The library is not damaged", err)
 	}
-	aside, err := sqlitedb.SetAside(now.Path, time.Now())
-	if err != nil {
-		logger.Error("set the damaged library aside", "path", now.Path, "err", err)
-		return notReplaced("Could not set the damaged file aside", err)
-	}
-	logger.Info("new library started; the damaged file is set aside", "aside", aside)
-	s.check.record(func(r *Session) { *r = Session{ImportPath: now.ExportPath} })
-	s.folders.restart()
-	return nil
+	return s.chooseOnce(func() error {
+		aside, err := startNewLibrary(now.Path, s.check.plan.Create)
+		if err != nil {
+			logger.Error("start a new library in the place of the damaged one", "path", now.Path, "err", err)
+			return notReplaced("Could not start a new library", err)
+		}
+		logger.Info("new library started; the damaged file is set aside", "aside", aside)
+		s.check.record(func(r *Session) { *r = Session{ImportPath: now.ExportPath} })
+		return nil
+	})
 }
 
 // OpenAnyway starts the app with the damaged file as it is. The file is
@@ -263,10 +275,11 @@ func (s *StartupService) OpenAnyway() error {
 	if err != nil || !now.CanOpen {
 		return notReplaced("The library cannot be opened as it is", err)
 	}
-	logger.Warn("damaged library opened anyway")
-	s.check.record(func(r *Session) { r.OpenAnyway, r.Damaged, r.PID = true, true, 0 })
-	s.folders.restart()
-	return nil
+	return s.chooseOnce(func() error {
+		logger.Warn("damaged library opened anyway")
+		s.check.record(func(r *Session) { r.OpenAnyway, r.Damaged, r.PID = true, true, 0 })
+		return nil
+	})
 }
 
 // ShowLog opens the folder of the log.

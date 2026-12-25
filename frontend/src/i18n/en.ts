@@ -2861,6 +2861,8 @@ export const en = defineMessages({
     "{file} could not be updated, so the copy saved before the update was put back. The app does not start. What went wrong:",
   "startup.updateFailed.bodyNotBack":
     "{file} could not be updated, and the copy saved before the update could not be put back. The app does not start. What went wrong:",
+  "startup.updateFailed.bodyUnchanged":
+    "{file} could not be updated. The update stopped before it changed anything, so the file is as it was. The app does not start. What went wrong:",
   "startup.updateFailed.bodyNoCopy": "{file} could not be updated. The app does not start. What went wrong:",
   "startup.updateFailed.log": "The log is in this folder:",
   "startup.unreachable.title": "The data folder cannot be reached",
@@ -2918,8 +2920,7 @@ export const en = defineMessages({
   "startup.damaged.noCopyNoExport":
     "There is no copy to go back to, and no export. A new library starts empty; the damaged file stays in the data folder.",
   "startup.damaged.lastExport": "Last export: {date} · {path}",
-  "startup.damaged.noOpen":
-    "It cannot be opened as it is: this version would have to update it first, and a damaged file is never updated.",
+  "startup.damaged.noOpen": "It cannot be opened as it is, and a damaged file is never updated.",
   "settings.library.title": "Library folders",
   "settings.showHidden": "Show hidden and system files",
   "settings.showNsfw": "Show NSFW files",
@@ -3938,6 +3939,7 @@ export const en = defineMessages({
   "error.item_order": "The settings do not keep this order of rows.",
   "error.not_colour": 'Not a colour: "{value}". A colour is a hex code, as #1f8f86.',
   "error.reveal_failed": "Could not show it in Explorer: {detail}",
+  "error.new_library_failed": "A new library could not be made in this folder: {detail}",
   "error.library_not_replaced": "That could not be done. The log in the data folder says why.",
   "error.tray_text": "The tray icon's menu could not be written.",
   "error.language": 'There is no language "{language}" to choose.',

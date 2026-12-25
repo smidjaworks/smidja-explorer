@@ -120,20 +120,29 @@ func (s *StartupService) runRestore() {
 		})
 		return
 	}
-	kept, err := sqlitedb.Restore(now.Path, now.RestorePath, time.Now())
-	if err != nil {
+	if err := s.whileHeld(func() error { return c.putRestored(now) }); err != nil {
 		logger.Error("put the restored copy in place", "path", now.RestorePath, "err", err)
 		c.now.Update(func(p *api.LibraryCheck) {
 			p.State, p.ProblemCode, p.Problem = api.CheckCopyFailed, api.RestoreNotPlaced, err.Error()
 		})
 		return
 	}
+	c.now.Update(func(p *api.LibraryCheck) { p.State = api.CheckPassed })
+	s.folders.restart()
+}
+
+// putRestored puts the copy that passed its check in the library's place,
+// and records that it did.
+func (c *checking) putRestored(now api.LibraryCheck) error {
+	kept, err := sqlitedb.Restore(now.Path, now.RestorePath, time.Now())
+	if err != nil {
+		return err
+	}
 	logger.Info("library restored; the library as it was is kept", "file", filepath.Base(now.RestorePath), "kept", kept)
 	keepIDsAhead(filepath.Dir(now.Path))
 	clearPending(filepath.Dir(now.Path))
 	c.record(func(r *Session) { *r = Session{RestoredMs: now.RestoreMs} })
-	c.now.Update(func(p *api.LibraryCheck) { p.State = api.CheckPassed })
-	s.folders.restart()
+	return nil
 }
 
 // copyFailedNow is the restore whose copy failed, or an error when there is
