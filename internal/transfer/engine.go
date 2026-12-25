@@ -199,7 +199,8 @@ func (e *Engine) Cancel(id int64) error {
 	return nil
 }
 
-// Retry starts again with what failed in an ended transfer.
+// Retry starts again with what failed in an ended transfer. Folders that
+// could not be made are made only for files to go into.
 func (e *Engine) Retry(id int64) (int64, error) {
 	e.mu.Lock()
 	j := e.find(id)
@@ -219,10 +220,16 @@ func (e *Engine) Retry(id int64) (int64, error) {
 }
 
 // retryOf is the request that tries again what failed: each file or folder
-// to where it was to go. One below a folder that failed too goes with it.
+// to where it was to go. One below a folder that failed too goes with it. A
+// folder that was to be made for the files is made first again, never taken
+// as a source.
 func retryOf(op Op, dest string, failed []Failure) Request {
 	r := Request{Op: op, Dest: dest}
 	for i, f := range failed {
+		if f.Make {
+			r.Dirs = append(r.Dirs, f.To)
+			continue
+		}
 		if f.Code == CodeIntoItself || belowAnother(i, failed) {
 			continue
 		}
@@ -247,11 +254,11 @@ func takenAbove(taken []Taken, sources []string) []Taken {
 	return out
 }
 
-// belowAnother says whether failed[i] lies below another that failed.
+// belowAnother says whether failed[i] lies below another source that failed.
 func belowAnother(i int, failed []Failure) bool {
 	key := c.PathKey(failed[i].Path)
 	for k, g := range failed {
-		if k != i && g.Code != CodeIntoItself && c.PathKey(g.Path) != key && c.Within(failed[i].Path, g.Path) {
+		if k != i && !g.Make && g.Code != CodeIntoItself && c.PathKey(g.Path) != key && c.Within(failed[i].Path, g.Path) {
 			return true
 		}
 	}

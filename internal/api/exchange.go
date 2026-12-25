@@ -142,6 +142,9 @@ type ImportResult struct {
 	// CollectionsLeft are the export's collections not added: their name,
 	// and the one with "(imported)", are taken here by other files.
 	CollectionsLeft int `json:"collectionsLeft"`
+	// SequencesLeft are the export's sequences the library could not make,
+	// though their files are here; the log says why.
+	SequencesLeft int `json:"sequencesLeft"`
 	// PinsAdded are the pins added to the sidebar, PinsAway those of them
 	// whose folder or file cannot be reached here now, and PinsLeftOut the
 	// export's pins below a folder left out of the import.

@@ -472,6 +472,46 @@ func TestConfirmedSequencesSurviveTheExport(t *testing.T) {
 	}
 }
 
+// refusingSequence is a library that makes no sequence of the name.
+type refusingSequence struct {
+	c.Library
+	name string
+}
+
+func (l refusingSequence) MakeSequence(ctx context.Context, step c.StepID, s c.Sequence) (c.SequenceID, error) {
+	if s.Name == l.name {
+		return 0, c.ErrBadSequence
+	}
+	return l.Library.MakeSequence(ctx, step, s)
+}
+
+// A sequence the library refuses is counted in the import's result, and the
+// ones after it are made.
+func TestASequenceNotMadeIsCounted(t *testing.T) {
+	t.Parallel()
+	root := filepath.Join(t.TempDir(), "Refs")
+	rels := writeFiles(t, root, 6)
+	a := newExportRig(t, root)
+	ids := a.ids(t)
+	for i, name := range []string{"knight", "mage"} {
+		steps := []c.SequenceStep{{File: ids[rels[2*i]]}, {File: ids[rels[2*i+1]]}}
+		_, err := a.core.Lib.MakeSequence(tctx, 0, c.Sequence{Name: name, State: c.SequenceConfirmed, FoundBy: c.FoundByOwner, Steps: steps})
+		must(t, err)
+	}
+	out := filepath.Join(t.TempDir(), "export.jsonl")
+	must(t, a.core.runExport(tctx, exportJob{path: out}))
+
+	b := newExportRig(t, root)
+	b.core.Lib = refusingSequence{b.core.Lib, "knight"}
+	b.importInto(t, out)
+	if got := b.core.Now().Import.SequencesLeft; got != 1 {
+		t.Errorf("sequences left out: %d, want 1", got)
+	}
+	if all, _ := b.core.Lib.ConfirmedSequences(tctx); len(all) != 1 || all[0].Name != "mage" {
+		t.Errorf("the sequences made: %+v", all)
+	}
+}
+
 func TestTheOwnersAnswersSurviveTheExport(t *testing.T) {
 	t.Parallel()
 	ctx := tctx

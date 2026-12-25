@@ -150,6 +150,9 @@ type Failure struct {
 	Path string
 	To   string
 	Code string
+	// Make says it is a folder of Request.Dirs that could not be made: no
+	// source, so Path is where it was to be, as To is.
+	Make bool
 }
 
 // State is a transfer as the UI shows it.

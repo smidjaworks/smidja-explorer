@@ -398,3 +398,105 @@ func TestAnUndoLeavesTheAppsFileAnotherProgramChanged(t *testing.T) {
 		t.Errorf("the recycle bin took %v", r.files.Trashed[binned:])
 	}
 }
+
+// Doing a writing again writes the files its step wrote and no other: not the
+// app's own files the first run skipped, though their pictures are the
+// step's.
+func TestRedoWritesOnlyTheFilesOfItsStep(t *testing.T) {
+	t.Parallel()
+	r := newWritingRig(t)
+	r.allowDelete(t, true)
+	if res := r.write(t, api.MetadataChoices{Sidecars: true, Tags: true}, 1); res.Written != 1 {
+		t.Fatalf("a sidecar of the first: %+v", res)
+	}
+	if res := r.write(t, api.MetadataChoices{XMP: true, Tags: true}, 2); res.Written != 1 {
+		t.Fatalf("an XMP file of the second: %+v", res)
+	}
+	if res := r.write(t, api.MetadataChoices{Sidecars: true, XMP: true, Tags: true}, 1, 2); res.Written != 2 || res.Skipped != 2 {
+		t.Fatalf("both of both: %+v", res)
+	}
+	skipped := []string{r.beside(t, 1, c.AppMetaSuffix), r.beside(t, 2, c.XMPSuffix)}
+	written := []string{r.beside(t, 1, c.XMPSuffix), r.beside(t, 2, c.AppMetaSuffix)}
+	held := [][]byte{readAt(t, skipped[0]), readAt(t, skipped[1])}
+	r.tags = []string{"hat"}
+	for range 2 {
+		if res := r.turn(t, true); res.Done != 2 || len(res.Left) != 0 {
+			t.Fatalf("undone: %+v", res)
+		}
+		for _, path := range written {
+			if apptest.Exists(path) {
+				t.Errorf("%s stays after the undo", filepath.Base(path))
+			}
+		}
+		if res := r.turn(t, false); res.Done != 2 || len(res.Left) != 0 {
+			t.Fatalf("done again: %+v", res)
+		}
+		for i, path := range skipped {
+			if !bytes.Equal(readAt(t, path), held[i]) || !apptest.Exists(written[i]) {
+				t.Errorf("done again, %s was written over, or %s is not there", filepath.Base(path), filepath.Base(written[i]))
+			}
+		}
+	}
+}
+
+// A file of the skipped kind that is gone since is not made by the redo.
+func TestRedoMakesNoFileTheStepDidNotWrite(t *testing.T) {
+	t.Parallel()
+	r := newWritingRig(t)
+	r.allowDelete(t, true)
+	theirs := []string{r.beside(t, 1, c.AppMetaSuffix), r.beside(t, 2, c.XMPSuffix)}
+	for _, path := range theirs {
+		must(t, os.WriteFile(path, []byte("theirs"), 0o644))
+	}
+	if res := r.write(t, api.MetadataChoices{Sidecars: true, XMP: true, Tags: true}, 1, 2); res.Written != 2 || res.Skipped != 2 {
+		t.Fatalf("written: %+v", res)
+	}
+	if res := r.turn(t, true); res.Done != 2 {
+		t.Fatalf("undone: %+v", res)
+	}
+	for _, path := range theirs {
+		must(t, os.Remove(path))
+	}
+	if res := r.turn(t, false); res.Done != 2 || len(res.Left) != 0 {
+		t.Errorf("done again: %+v", res)
+	}
+	for _, path := range theirs {
+		if apptest.Exists(path) {
+			t.Errorf("the redo made %s", filepath.Base(path))
+		}
+	}
+}
+
+// The file of the second of two sequences of one name, written alone as the
+// first's place was taken, is written again at its own path.
+func TestRedoWritesASequencesFileWhereItWas(t *testing.T) {
+	t.Parallel()
+	r := newWritingRig(t)
+	r.allowDelete(t, true)
+	_, err := r.m.Lib.MakeSequence(tctx, 0, c.Sequence{
+		Name: "knight", State: c.SequenceConfirmed, FoundBy: c.FoundByOwner,
+		Steps: []c.SequenceStep{{File: r.ids[r.rels[8]]}, {File: r.ids[r.rels[12]]}},
+	})
+	must(t, err)
+	dir := filepath.Dir(r.beside(t, 0, ""))
+	plain := filepath.Join(dir, "knight"+c.SequenceFileSuffix)
+	must(t, os.WriteFile(plain, []byte("theirs"), 0o644))
+	if res := r.write(t, api.MetadataChoices{SequenceFiles: true}, 0, 8); res.Written != 1 || res.Skipped != 1 {
+		t.Fatalf("written: %+v", res)
+	}
+	apart, err := filepath.Glob(filepath.Join(dir, "knight *"+c.SequenceFileSuffix))
+	must(t, err)
+	if len(apart) != 1 {
+		t.Fatalf("the second's file: %v", apart)
+	}
+	if res := r.turn(t, true); res.Done != 1 {
+		t.Fatalf("undone: %+v", res)
+	}
+	must(t, os.Remove(plain))
+	if res := r.turn(t, false); res.Done != 1 || len(res.Left) != 0 {
+		t.Errorf("done again: %+v", res)
+	}
+	if !apptest.Exists(apart[0]) || apptest.Exists(plain) {
+		t.Errorf("written again: %s there %v, %s there %v", filepath.Base(apart[0]), apptest.Exists(apart[0]), filepath.Base(plain), apptest.Exists(plain))
+	}
+}

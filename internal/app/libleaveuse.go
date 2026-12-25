@@ -25,12 +25,22 @@ func (k *Core) turnLibraryRemove(ctx context.Context, st c.Step, back bool) (api
 }
 
 // turnLeaveOut takes a folder left out back into the library (back), or
-// leaves it out again.
+// leaves it out again. The step follows the list: it turns also when the
+// walk after it could not be started, and that error is returned after.
 func (k *Core) turnLeaveOut(ctx context.Context, st c.Step, back bool) (api.UndoResult, error) {
-	return k.turnFolder(ctx, st, back, func(path string) error {
-		_, err := k.setExcluded(ctx, path, !back)
+	var walked error
+	r, err := k.turnFolder(ctx, st, back, func(path string) error {
+		changed, err := k.setExcluded(ctx, path, !back)
+		if changed {
+			walked = err
+			return nil
+		}
 		return err
 	})
+	if err == nil {
+		err = walked
+	}
+	return r, err
 }
 
 // turnFolder does a step's change to its folder, then turns the step.

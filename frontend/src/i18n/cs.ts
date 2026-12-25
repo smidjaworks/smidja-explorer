@@ -6275,6 +6275,13 @@ export const cs = defineLanguage({
     many: "{count}: jejich názvy tu už mají kolekce s jinými soubory",
     other: "{count}: jejich názvy tu už mají kolekce s jinými soubory",
   },
+  "exchange.result.sequencesLeft": "Vynechané sekvence",
+  "exchange.result.sequencesLeftValue": {
+    one: "{count}: nepodařilo se ji zde vytvořit",
+    few: "{count}: nepodařilo se je zde vytvořit",
+    many: "{count}: nepodařilo se je zde vytvořit",
+    other: "{count}: nepodařilo se je zde vytvořit",
+  },
   "exchange.result.done": "Hotovo",
   "exchange.result.showNotFound": "Zobrazit nenalezené soubory",
   "exchange.imported": {

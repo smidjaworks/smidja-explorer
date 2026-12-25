@@ -23,8 +23,8 @@ import (
 // copies of a copy do; a file written again gets back what it held,
 // written in place over the app's own file once more, and is another
 // program's again when it was before the writing merged into it. Doing
-// it again writes the files again from the library as it is then, with
-// what the step says went in them.
+// it again writes the step's own files again, and no other, from the
+// library as it is then, with what the step says went in them.
 
 // TurnMetadata undoes a writing (back) or does it again.
 func (k *Metafiles) TurnMetadata(ctx context.Context, st c.Step, paths []c.PathChange, back bool) (api.UndoResult, error) {
@@ -180,9 +180,9 @@ func (k *Metafiles) binMade(ctx context.Context, r *api.UndoResult, made []c.Pat
 	return nil
 }
 
-// rewriteMeta writes the step's files again: each sidecar from its
-// picture, each sequence's file from its sequence, as the library has
-// them now. A file whose picture or sequence is gone is left. A step that
+// rewriteMeta writes the step's files again, each at the path the step
+// keeps and no file beside them: each sidecar from its picture, each
+// sequence's file from its sequence, as the library has them now. A file whose picture or sequence is gone is left. A step that
 // merged into another program's file sends it to the recycle bin again, so
 // it needs deleting to be allowed, as the writing did.
 func (k *Metafiles) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathChange) (api.UndoResult, error) {
@@ -193,23 +193,24 @@ func (k *Metafiles) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathCh
 	if anyTheirs(held) && !k.DeleteAllowed(ctx) {
 		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
 	}
-	t, seqFiles, left, err := k.metaTargetsOf(ctx, paths)
+	t, seqs, left, err := k.metaTargetsOf(ctx, paths)
 	if err != nil {
 		return api.UndoResult{}, apierr.Store(err, apierr.StepUnknown())
 	}
 	choices := choicesOf(st.Args[metaChoicesArg])
 	sidecars, xmps := writtenKinds(paths)
 	choices.Sidecars, choices.XMP = sidecars && len(t.pictures) > 0, xmps && len(t.pictures) > 0
-	choices.SequenceFiles, choices.Again = len(seqFiles) > 0, true
+	choices.SequenceFiles, choices.Again = len(seqs.of) > 0, true
 	run, err := k.newMetaRun(ctx, t, choices)
 	if err != nil {
 		return api.UndoResult{}, apierr.Store(err, apierr.StepUnknown())
 	}
+	run.only = conv.Set(conv.Map(paths, func(p c.PathChange) string { return c.PathKey(p.After) }))
 	if err := run.writePictures(ctx, t.pictures, t.seqs); err != nil {
 		return api.UndoResult{}, err
 	}
-	if len(seqFiles) > 0 {
-		if err := run.writeSequences(ctx, seqFiles); err != nil {
+	if len(seqs.of) > 0 {
+		if err := run.writeSequences(ctx, seqs.of, seqs.at); err != nil {
 			return api.UndoResult{}, err
 		}
 	}
@@ -234,21 +235,28 @@ func anyTheirs(held map[string]c.HeldFile) bool {
 	return false
 }
 
+// writtenSequences are the sequences whose files a step wrote, and the path
+// of each one's file, by the same index.
+type writtenSequences struct {
+	of []c.Sequence
+	at []string
+}
+
 // metaTargetsOf finds what the step's files were written for: the
 // pictures of the sidecars and the sequences of the sequences' files; the
 // paths whose picture or sequence is gone are left.
-func (k *Metafiles) metaTargetsOf(ctx context.Context, paths []c.PathChange) (Targets, []c.Sequence, []string, error) {
+func (k *Metafiles) metaTargetsOf(ctx context.Context, paths []c.PathChange) (Targets, writtenSequences, []string, error) {
 	var t Targets
-	var seqFiles []c.Sequence
+	var seqs writtenSequences
 	var pictures, companions, left []string
 	for _, p := range paths {
 		if strings.HasSuffix(c.NameKey(p.After), c.SequenceFileSuffix) {
 			seq, ok, err := k.sequenceAt(ctx, p.After)
 			if err != nil {
-				return t, nil, nil, err
+				return t, seqs, nil, err
 			}
 			if ok {
-				seqFiles = append(seqFiles, seq)
+				seqs.of, seqs.at = append(seqs.of, seq), append(seqs.at, p.After)
 			} else {
 				left = append(left, p.After)
 			}
@@ -260,14 +268,14 @@ func (k *Metafiles) metaTargetsOf(ctx context.Context, paths []c.PathChange) (Ta
 	}
 	found, err := k.Lib.FilesAt(ctx, pictures)
 	if err != nil {
-		return t, nil, nil, err
+		return t, seqs, nil, err
 	}
 	t.pictures = conv.Map(found, func(f c.FileAt) c.FileID { return f.ID })
 	if len(found) < len(pictures) {
 		left = append(left, missingOf(pictures, companions, found)...)
 	}
 	t.seqs, err = k.ConfirmedSequences(ctx, t.pictures)
-	return t, seqFiles, left, err
+	return t, seqs, left, err
 }
 
 // missingOf are the files written for the pictures not found: each

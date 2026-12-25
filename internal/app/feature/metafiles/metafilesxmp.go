@@ -31,6 +31,9 @@ func (r *metaRun) writeXMPs(ctx context.Context, pics []metaPicture) error {
 		return err
 	}
 	for i, p := range pics {
+		if !r.writes(targets[i].path) {
+			continue
+		}
 		r.putXMP(ctx, targets[i], xmp.Of(r.content.factsOf(p)))
 		r.advance()
 	}
