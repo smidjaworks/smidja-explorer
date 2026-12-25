@@ -40,8 +40,9 @@ func anExtension(id string) c.Extension {
 		Manifest: json.RawMessage(`{"id":"` + id + `","version":"0.1.0"}`), ManifestSHA256: "aa11", ProgramSHA256: "bb22",
 		Command: "node server.mjs --port {port}", Granted: json.RawMessage(`["file.facts","file.md5"]`),
 		Scope: json.RawMessage(`{"all":true}`), On: true, CallKey: "key-1", Signer: "ed25519:abcd",
-		Source: "smidja-explorer-extensions",
-		Added:  t0, Seen: t0.Add(time.Minute),
+		Source:   "smidja-explorer-extensions",
+		Previous: c.ExtensionPrevious{Path: `C:\data\before`, ManifestSHA256: "a0", ProgramSHA256: "b0"},
+		Added:    t0, Seen: t0.Add(time.Minute),
 	}
 }
 
@@ -62,7 +63,7 @@ func sameFields(a, b c.Extension) bool {
 	return a.ID == b.ID && a.Name == b.Name && a.Version == b.Version && a.Form == b.Form && a.Path == b.Path &&
 		a.Address == b.Address && a.ManifestSHA256 == b.ManifestSHA256 && a.ProgramSHA256 == b.ProgramSHA256 &&
 		a.Command == b.Command && a.On == b.On && a.CallKey == b.CallKey && a.Signer == b.Signer && a.Source == b.Source &&
-		a.TakenOver == b.TakenOver && a.Level == b.Level
+		a.TakenOver == b.TakenOver && a.Level == b.Level && a.Previous == b.Previous
 }
 
 func extensionOf(t *testing.T, l Store, id string) c.Extension {
@@ -324,9 +325,11 @@ func testAgreedAndVersionWriteOnlyTheirColumns(t *testing.T, l Store) {
 	want.ManifestSHA256, want.ProgramSHA256, want.Granted, want.Command = read.ManifestSHA256, read.ProgramSHA256, json.RawMessage(`["file.md5"]`), "node x.mjs"
 	sameExtension(t, "after the agreement", extensionOf(t, l, e.ID), want)
 	testkit.Must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v2`, Level: "reviewed"}))
+	want.Previous = c.ExtensionPrevious{Path: e.Path, ManifestSHA256: "cc33", ProgramSHA256: "dd44"} // as agreed to
 	want.Path, want.Level = `C:\v2`, "reviewed"
 	sameExtension(t, "a version keeping the grant and the signer", extensionOf(t, l, e.ID), want)
 	testkit.Must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v3`, Granted: json.RawMessage(`[]`), Signer: "ed25519:ffff"}))
+	want.Previous.Path = `C:\v2`
 	want.Path, want.Granted, want.Signer, want.Level = `C:\v3`, json.RawMessage(`[]`), "ed25519:ffff", ""
 	sameExtension(t, "a version with a grant and a signer", extensionOf(t, l, e.ID), want)
 	if err := l.SetExtensionAgreed(ctx, "nobody", c.ExtensionAgreed{ExtensionRead: read}); !errors.Is(err, c.ErrNoRow) {

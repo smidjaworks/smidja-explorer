@@ -124,3 +124,21 @@ func TestExtensionTakenOverMigratesUpAndDown(t *testing.T) {
 		was:     "dead-links|static",
 	})
 }
+
+// extensionPrevious is the migration of what is remembered of the version
+// kept for Go back (ADR 0072).
+const extensionPrevious = "20261231000270"
+
+// A row from before remembers no version; down takes the columns away; up
+// again works.
+func TestExtensionPreviousMigratesUpAndDown(t *testing.T) {
+	t.Parallel()
+	migratesUpAndDown(t, columnMigration{
+		version: extensionPrevious,
+		row:     `INSERT INTO extensions (id, form, manifest, path, added_at) VALUES ('dead-links', 'archive', '{}', 'C:\x', 1);`,
+		after:   "SELECT path || '|' || previous_path || '|' || previous_manifest_sha256 || '|' || previous_program_sha256 FROM extensions",
+		want:    `C:\x|||`,
+		before:  "SELECT id || '|' || path FROM extensions",
+		was:     `dead-links|C:\x`,
+	})
+}

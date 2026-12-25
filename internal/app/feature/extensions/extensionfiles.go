@@ -133,11 +133,17 @@ func versionOfFolder(name string) string {
 	return v
 }
 
-// previousFolder is the version kept beside active for Go back, unpacked
-// whole; "" for none.
-func previousFolder(dataDir, id, active string) string {
-	for _, dir := range versionFolders(dataDir, id) {
-		if !samePath(dir, active) && whole(dir) {
+// previousFolder is the version of e kept for Go back beside the one in use,
+// unpacked whole; "" for none. It is the one e remembers, by its name, as
+// another may be an update a crash cut short; for an e that remembers none,
+// replaced before it was, any other version there.
+func previousFolder(dataDir string, e contracts.Extension) string {
+	kept := e.Previous.Path
+	for _, dir := range versionFolders(dataDir, e.ID) {
+		if kept != "" && !contracts.SameName(filepath.Base(dir), filepath.Base(kept)) {
+			continue
+		}
+		if !samePath(dir, e.Path) && whole(dir) {
 			return dir
 		}
 	}

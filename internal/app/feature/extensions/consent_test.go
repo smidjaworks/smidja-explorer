@@ -76,6 +76,70 @@ func TestAnUpdateOfAProgramStaysAgreed(t *testing.T) {
 	}
 }
 
+// Go back brings the kept version back as it was agreed to: with files
+// changed while another was in use, or with nothing remembered of it, it is
+// off until the owner agrees again, and then goes on.
+func TestGoBackToAChangedVersionIsOffUntilAgreed(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		// spoil changes the version kept, whose folder is dir.
+		spoil func(t *testing.T, r *toolRig, dir string)
+	}{
+		{"its program changed", func(t *testing.T, _ *toolRig, dir string) {
+			t.Helper()
+			must(t, os.WriteFile(filepath.Join(dir, "lookup.exe"), []byte("another program"), 0o644))
+		}},
+		{"its manifest changed", func(t *testing.T, _ *toolRig, dir string) {
+			t.Helper()
+			path := filepath.Join(dir, "extension.json")
+			raw, err := os.ReadFile(path)
+			must(t, err)
+			must(t, os.WriteFile(path, append(raw, '\n'), 0o644))
+		}},
+		{"nothing remembered", func(t *testing.T, r *toolRig, _ string) {
+			t.Helper()
+			e, err := r.lib.Extension(tctx, "lookup")
+			must(t, err)
+			_, err = r.lib.RemoveExtension(tctx, "lookup", false)
+			must(t, err)
+			e.Previous = c.ExtensionPrevious{}
+			must(t, r.lib.InsertExtension(tctx, e))
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r, _ := newToolRig(t, exeRun())
+			_, err := r.x.AddPackage(tctx, r.exePackage(t, "0.1.0", "-listen"))
+			must(t, err)
+			agree(t, r.x, "lookup", nil)
+			must(t, r.x.Switch(tctx, "lookup", true))
+			r.updated(t, r.exePackage(t, "0.2.0", "-listen"))
+			tc.spoil(t, r, filepath.Join(r.data, datafiles.ExtensionDir("lookup"), "0.1.0"))
+
+			must(t, r.x.GoBack(tctx, "lookup"))
+			now := func() api.Extension {
+				t.Helper()
+				e, err := r.lib.Extension(tctx, "lookup")
+				must(t, err)
+				return r.x.View(tctx, e)
+			}
+			if v := now(); v.On || v.Off != api.ExtensionOffChanged || v.Version != "0.1.0" || v.Previous != "0.2.0" {
+				t.Errorf("after Go back: on %v, off %q, %s, previous %s", v.On, v.Off, v.Version, v.Previous)
+			}
+			if err := r.x.Switch(tctx, "lookup", true); reason(err) != api.ReasonExtensionChanged {
+				t.Errorf("switched on before it was agreed to: %v", err)
+			}
+			agree(t, r.x, "lookup", nil)
+			must(t, r.x.Switch(tctx, "lookup", true))
+			must(t, r.x.GoBack(tctx, "lookup")) // 0.2.0, as it was agreed to
+			if v := now(); !v.On || v.Version != "0.2.0" {
+				t.Errorf("back to the later one: on %v, %s", v.On, v.Version)
+			}
+		})
+	}
+}
+
 // Only a version's own folder is one of the versions.
 func TestVersionFolderNames(t *testing.T) {
 	t.Parallel()
