@@ -263,6 +263,129 @@ func TestAMergedMarkedFolderMarksItsFiles(t *testing.T) {
 	}
 }
 
+// mergeMarked is a rig whose folder sub, marked NSFW, is to be merged with
+// other/sub, which was there: sub/c.jpg, and sub/new/e.png, whose folder is
+// there too when newThere. start moves it.
+func mergeMarked(t *testing.T, newThere bool) (r *transferRig, wait func(int64, string) api.Transfer, start func() int64) {
+	t.Helper()
+	r, wait = newFollowRig(t)
+	must(t, os.MkdirAll(r.at("other/sub"), 0o755))
+	must(t, os.MkdirAll(r.at("sub/new"), 0o755))
+	must(t, os.WriteFile(r.at("sub/new/e.png"), []byte("e"), 0o600))
+	dirs := []string{"sub", "sub/new", "other/sub"}
+	if newThere {
+		must(t, os.MkdirAll(r.at("other/sub/new"), 0o755))
+		dirs = append(dirs, "other/sub/new")
+	}
+	for _, d := range dirs {
+		_, err := r.core.Scan.ScanDir(tctx, r.at(d))
+		must(t, err)
+	}
+	sub := r.dir(t, r.at("sub"))
+	must(t, r.core.Lib.SetDirsNsfw(tctx, 0, []c.DirID{c.DirID(sub.ID)}, true))
+	return r, wait, func() int64 {
+		id, err := r.ops.Move(nil, []int64{sub.ID}, r.dir(t, r.at("other")).ID)
+		must(t, err)
+		return id
+	}
+}
+
+// retry tries a transfer again and waits for its end.
+func (r *transferRig) retry(t *testing.T, id int64, wait func(int64, string) api.Transfer) api.Transfer {
+	t.Helper()
+	again, err := r.ops.RetryTransfer(id)
+	must(t, err)
+	return wait(again, "done")
+}
+
+// Files of a marked folder merged into one that was there that go only when
+// tried again, twice for one, are marked as those that went at once; an undo
+// puts them back into their folder.
+func TestFilesOfAMergedMarkedFolderTriedAgainAreMarked(t *testing.T) {
+	t.Parallel()
+	r, wait, start := mergeMarked(t, true)
+	r.plat.FailCopy = map[string]error{"c.jpg": c.ErrInUse, "e.png": c.ErrInUse}
+	id := start()
+	if tr := wait(id, "done"); len(tr.Failed) != 2 {
+		t.Fatalf("the move: %+v", tr)
+	}
+	r.plat.FailCopy = map[string]error{"e.png": c.ErrInUse}
+	tr := r.retry(t, id, wait)
+	if len(tr.Failed) != 1 || !r.marked(t, "other/sub/c.jpg") {
+		t.Errorf("tried again: %+v, marked %v", tr, r.marked(t, "other/sub/c.jpg"))
+	}
+	r.plat.FailCopy = nil
+	tr = r.retry(t, tr.ID, wait)
+	if len(tr.Failed) != 0 || !r.marked(t, "other/sub/new/e.png") {
+		t.Errorf("tried a second time: %+v, marked %v", tr, r.marked(t, "other/sub/new/e.png"))
+	}
+	for _, d := range []string{"other/sub", "other/sub/new"} {
+		if at, err := r.core.Lib.DirByPath(tctx, r.at(d)); err != nil || at.NsfwBy != 0 {
+			t.Errorf("%s, which was there, is marked by %d, %v", d, at.NsfwBy, err)
+		}
+	}
+	wait(mustTurn(t, newUndo(r.core).Undo, api.StepUndone).Transfer, "done")
+	if free(r.at("sub/new/e.png")) || !r.marked(t, "sub/new/e.png") {
+		t.Error("undone, the file is not back with its mark")
+	}
+}
+
+// A folder below a marked one merged into one that was there, which could
+// not be made there and goes whole when tried again, keeps what it counted
+// as.
+func TestAFolderBelowAMergedMarkedOneTriedAgainIsMarked(t *testing.T) {
+	t.Parallel()
+	r, wait, start := mergeMarked(t, false)
+	r.plat.FailMakeDir = map[string]error{"new": c.ErrDenied}
+	id := start()
+	wait(id, "done")
+	r.plat.FailMakeDir = nil
+	if tr := r.retry(t, id, wait); len(tr.Failed) != 0 || free(r.at("other/sub/new/e.png")) {
+		t.Fatalf("tried again: %+v", tr)
+	}
+	if d, err := r.core.Lib.DirByPath(tctx, r.at("other/sub/new")); err != nil || !d.Nsfw {
+		t.Errorf("the folder is marked %v, %v", d.Nsfw, err)
+	}
+}
+
+// A move that could not take the files leaves copies in the folder that was
+// there; they are marked as the files would have been.
+func TestCopiesLeftByAMergedMarkedFolderAreMarked(t *testing.T) {
+	t.Parallel()
+	r, wait, start := mergeMarked(t, true)
+	r.plat.SourceStays = map[string]error{"c.jpg": c.ErrDenied, "e.png": c.ErrInUse}
+	if tr := wait(start(), "done"); len(tr.Failed) != 2 || free(r.at("sub/c.jpg")) {
+		t.Fatalf("the move: %+v", tr)
+	}
+	for _, rel := range []string{"other/sub/c.jpg", "other/sub/new/e.png"} {
+		if !r.marked(t, rel) {
+			t.Errorf("the copy %s is not marked", rel)
+		}
+	}
+	if r.marked(t, "sub/c.jpg") {
+		t.Error("the file that stayed took a mark of its own")
+	}
+}
+
+// A file moved on its own out of a marked folder ceases to count, tried
+// again as at once.
+func TestAFileMovedOutOfAMarkedFolderTriedAgainIsNotMarked(t *testing.T) {
+	t.Parallel()
+	r, wait := newFollowRig(t)
+	sub := r.dir(t, r.at("sub"))
+	must(t, r.core.Lib.SetDirsNsfw(tctx, 0, []c.DirID{c.DirID(sub.ID)}, true))
+	rows, err := r.core.Lib.FilesAt(tctx, []string{r.at("sub/c.jpg")})
+	must(t, err)
+	r.plat.FailCopy = map[string]error{"c.jpg": c.ErrInUse}
+	id, err := r.ops.Move([]int64{int64(rows[0].ID)}, nil, r.dir(t, r.at("other")).ID)
+	must(t, err)
+	wait(id, "done")
+	r.plat.FailCopy = nil
+	if tr := r.retry(t, id, wait); len(tr.Failed) != 0 || r.marked(t, "other/c.jpg") {
+		t.Errorf("tried again: %+v, marked %v", tr, r.marked(t, "other/c.jpg"))
+	}
+}
+
 // A move back that moves nothing leaves the move done, the next to undo, and
 // trying it again is no step of its own.
 func TestAMoveBackThatMovesNothingLeavesTheMoveDone(t *testing.T) {
