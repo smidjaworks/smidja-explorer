@@ -421,8 +421,15 @@ func (e *Engine) swapIn(ctx context.Context, j *job, st step, part string) bool 
 	return true
 }
 
-// takeBack undoes a file's arrival at part when the file there stays.
+// takeBack undoes a file's arrival at part when the file there stays. A
+// source said to have stayed is looked for first: when it is not seen, part
+// may be the only copy, and is left where it is.
 func (e *Engine) takeBack(ctx context.Context, j *job, st step, part string) {
+	if st.stayed && !e.look(ctx).exists(st.from) {
+		st.stayed = false
+		e.staysAtPart(ctx, j, st, part, st.from, fs.ErrNotExist)
+		return
+	}
 	var err error
 	if j.Op == Move && !st.stayed {
 		err = e.disk.MoveFile(ctx, part, st.from, func(int64) bool { return true })
