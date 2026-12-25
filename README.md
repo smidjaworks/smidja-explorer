@@ -29,7 +29,7 @@
 
 - **Handles large libraries.** Scrolling stays smooth however big the folder gets, and indexing runs in the background while you keep working.
 - **Local and private.** No account, nothing uploaded. The models that tag and describe pictures run on your own graphics card.
-- **Your folders stay as they are.** It works with the folders you already have. Every change can be undone, and deleted files go to the recycle bin.
+- **Your folders stay as they are.** It works with the folders you already have. Almost every change can be undone, and deleted files go to the recycle bin.
 
 ## What it does
 

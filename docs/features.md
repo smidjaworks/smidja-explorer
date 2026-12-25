@@ -127,7 +127,7 @@ Decided, no date.
 | Feature | What it does | Status | Without an NVIDIA card |
 | --- | --- | --- | --- |
 | [Updates](guide/en/updates.md) | Checked when you ask, or once a day if you choose | In 0.1.0 | Works |
-| [Nothing leaves your PC](guide/en/privacy.md) | Every time the app uses the network is listed for you | In 0.1.0 | Works |
+| [The app sends nothing from your library](guide/en/privacy.md) | Its requests to the internet are listed for you; assistants and extensions get only what you allow | In 0.1.0 | Works |
 | [The guide inside the app](guide/en/window.md) | F1 opens the article for the screen you're on | In 0.1.0 | Works |
 | A signed installer | No SmartScreen warning when you install | Planned | — |
 | Linux | Later; Windows comes first | Planned | — |
@@ -175,7 +175,7 @@ Planned; only small parts are written. There's nothing to download for Linux yet
 
 Decided, so you don't have to wait for them.
 
-- **Usage tracking or crash reports.** Nothing about you or your library is ever sent. The log stays on your PC.
+- **Usage tracking or crash reports.** The app never reports how you use it or what went wrong. The log stays on your PC.
 - **Looking a picture up online.** The app never sends a picture, or a fingerprint of one, to find where it came from. An extension you add could, with only what you let it have.
 - **Downloading from websites.** No downloader built in. Drag pictures in from your browser instead.
 - **Library folders on network drives.** Library folders are on this PC's own drives.
