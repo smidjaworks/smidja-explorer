@@ -114,7 +114,7 @@ func TestImportFromAFolderCopiesTagsAndSkips(t *testing.T) {
 	if got := fileNames(t, filepath.Join(r.from, "mori")); got != "3.png,4.png" {
 		t.Errorf("From changed: %s", got)
 	}
-	rows, err := r.core.RowsIn(tctx, filepath.Join(dest, "ixy"))
+	rows, err := r.core.EnsureRowsIn(tctx, filepath.Join(dest, "ixy"))
 	must(t, err)
 	tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{rows["2.png"]})
 	must(t, err)
@@ -209,7 +209,7 @@ func TestCopiesLeftByAStoppedImportAreTaggedAtTheNextStart(t *testing.T) {
 	away := filepath.Join(r.root, "away", "y.png")
 	must(t, r.core.Lib.PutImportTaggings(tctx, []c.ImportTagging{{Path: copied, Tags: tag}, {Path: gone, Tags: tag}, {Path: away, Tags: tag}}))
 	r.core.Importing.TagLeft(tctx)
-	rows, err := r.core.RowsIn(tctx, into)
+	rows, err := r.core.EnsureRowsIn(tctx, into)
 	must(t, err)
 	tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{rows["x.png"]})
 	must(t, err)
@@ -277,7 +277,7 @@ func TestRedoOfAnImportPutsItsTagsBack(t *testing.T) {
 	want := map[string]int{"ixy/2.png": 2, "mori/3.png": 2, "top.png": 1}
 	tagsAt := func(rel string) int {
 		path := filepath.Join(dest, filepath.FromSlash(rel))
-		rows, err := r.core.RowsIn(tctx, filepath.Dir(path))
+		rows, err := r.core.EnsureRowsIn(tctx, filepath.Dir(path))
 		must(t, err)
 		id := rows[filepath.Base(path)]
 		tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{id})
@@ -469,7 +469,7 @@ func TestACopyWhoseTagsCouldNotBeWrittenIsTaggedAtTheNextStart(t *testing.T) {
 	r.core.Lib = lib
 	r.core.Importing.TagLeft(tctx)
 	r.waitingFor(t, "after the next start")
-	rows, err := r.core.RowsIn(tctx, into)
+	rows, err := r.core.EnsureRowsIn(tctx, into)
 	must(t, err)
 	on, err := lib.TagsOf(tctx, []c.FileID{rows["both.png"]})
 	must(t, err)

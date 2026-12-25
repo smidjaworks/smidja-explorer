@@ -150,10 +150,10 @@ func (t *Tools) hold(id string) (release func()) {
 	}
 }
 
-// now is the row of e read again once its start is noted: the caller's may
+// asStored is the row of e read again once its start is noted: the caller's may
 // be from before its version was swapped, it was switched off or removed,
 // or all were switched off. A hold or a stop from here on ends the start.
-func (t *Tools) now(ctx context.Context, e c.Extension) (c.Extension, error) {
+func (t *Tools) asStored(ctx context.Context, e c.Extension) (c.Extension, error) {
 	all, err := t.x.AllOn(ctx)
 	if err != nil {
 		return e, storeError(err)
@@ -242,7 +242,7 @@ func (t *Tools) start(ctx context.Context, e c.Extension, s *starting) (string, 
 		err = t.keep(r, s)
 	}
 	if err != nil {
-		t.finish(r)
+		t.endNow(r)
 		if t.wasStopped(s) {
 			return "", errOff(e.ID)
 		}
@@ -261,7 +261,7 @@ func (t *Tools) checked(ctx context.Context, e c.Extension) (c.Extension, toolRu
 	if _, ok := c.ActorOf(ctx); !ok {
 		ctx = t.x.b.Browsing(ctx)
 	}
-	e, err := t.now(ctx, e)
+	e, err := t.asStored(ctx, e)
 	if err != nil {
 		return e, toolRun{}, runtime.Result{}, err
 	}
@@ -432,7 +432,7 @@ func (t *Tools) lost(r *tool) {
 	delete(t.running, r.id)
 	done := t.endingLocked(r)
 	t.mu.Unlock()
-	defer t.noted(r, done)
+	defer t.noteEnded(r, done)
 	writeLine(r.out, "%s exited: %v", t.x.now().Format(time.RFC3339), r.proc.Err())
 	closeQuietly(r.out)
 	logger.Warn("an extension's tool exited", "extension", r.id, "err", r.proc.Err())
@@ -469,7 +469,7 @@ func (t *Tools) stopIf(r *tool) bool {
 	delete(t.running, id)
 	done := t.endingLocked(r)
 	t.mu.Unlock()
-	go t.ended(r, done)
+	go t.killAndNote(r, done)
 	t.x.with(id, func(h *held) {
 		if h.reach == api.ExtensionReachable {
 			h.reach = api.ExtensionNotStarted
@@ -506,12 +506,12 @@ func (t *Tools) stopEvery() {
 	}
 }
 
-// finish ends a tool, noted as ending meanwhile so wait can wait for it.
-func (t *Tools) finish(r *tool) {
+// endNow ends a tool, noted as ending meanwhile so wait can wait for it.
+func (t *Tools) endNow(r *tool) {
 	t.mu.Lock()
 	done := t.endingLocked(r)
 	t.mu.Unlock()
-	t.ended(r, done)
+	t.killAndNote(r, done)
 }
 
 // endingLocked notes r as being ended; called under t.mu.
@@ -521,14 +521,14 @@ func (t *Tools) endingLocked(r *tool) chan struct{} {
 	return done
 }
 
-// ended ends r, noted as ending, and closes done.
-func (t *Tools) ended(r *tool, done chan struct{}) {
-	t.end(r)
-	t.noted(r, done)
+// killAndNote kills r, noted as ending, and closes done.
+func (t *Tools) killAndNote(r *tool, done chan struct{}) {
+	t.kill(r)
+	t.noteEnded(r, done)
 }
 
-// noted notes r as ended and closes done.
-func (t *Tools) noted(r *tool, done chan struct{}) {
+// noteEnded notes r as ended and closes done.
+func (t *Tools) noteEnded(r *tool, done chan struct{}) {
 	t.mu.Lock()
 	delete(t.ending, r)
 	t.mu.Unlock()
@@ -573,9 +573,9 @@ func (t *Tools) pending(id string) []chan struct{} {
 	return out
 }
 
-// end ends a tool started: docker's container by its stops, then the job,
+// kill ends a tool started: docker's container by its stops, then the job,
 // waiting for it a while.
-func (t *Tools) end(r *tool) {
+func (t *Tools) kill(r *tool) {
 	t.mu.Lock()
 	r.stopping = true
 	t.mu.Unlock()

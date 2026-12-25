@@ -238,7 +238,7 @@ func (w *walker) flush(ctx context.Context) error {
 	if len(w.toMark) == 0 {
 		return nil
 	}
-	known, err := w.known(ctx)
+	known, err := w.dropGone(ctx)
 	if err != nil {
 		return err
 	}
@@ -273,9 +273,9 @@ func (w *walker) flush(ctx context.Context) error {
 	return err
 }
 
-// known are the files of toMark library.db has; the vectors of the rest
-// are deleted.
-func (w *walker) known(ctx context.Context) ([]c.File, error) {
+// dropGone deletes the vectors of the files of toMark library.db does not
+// have, and gives the files it has.
+func (w *walker) dropGone(ctx context.Context) ([]c.File, error) {
 	existing, err := w.r.marks.Files(ctx, w.toMark)
 	if err != nil {
 		return nil, err

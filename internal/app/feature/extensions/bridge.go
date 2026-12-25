@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"unicode/utf8"
 
@@ -288,7 +289,7 @@ func writeArgs(op canvas.Op, args json.RawMessage) (extensions.ActionReply, erro
 		return rep, bad
 	}
 	if len(pair.Refs) > canvas.MaxRefs {
-		return rep, &BridgeFailure{canvas.CodeLimit, "at most 100 files a write"}
+		return rep, &BridgeFailure{canvas.CodeLimit, fmt.Sprintf("at most %d files a write", canvas.MaxRefs)}
 	}
 	rep.Tags = &extensions.TagWrite{}
 	if op.Name == canvas.OpTagsAdd {

@@ -266,7 +266,7 @@ func (t *Thumbs) pixels(size c.ThumbSize) int {
 }
 
 // Get returns the stored thumbnail of a file, making it first when it is
-// not there. path is where the file is on disk. It fails with errNoThumb
+// not there. path is where the file is on disk. It fails with ErrNoThumb
 // for a file the worker cannot draw.
 func (t *Thumbs) Get(ctx context.Context, f c.File, path string, size c.ThumbSize) ([]byte, error) {
 	key := thumbKey{f.ID, size, t.version(f)}
@@ -343,7 +343,7 @@ func (t *Thumbs) join(key thumbKey, queued bool) (call *thumbCall, mine bool) {
 // Fill makes what the backlog wants of a file: its normal thumbnail, its
 // probe when it was never read, and its large thumbnail again when it has
 // one of another version, as after the settings changed (ADR 0026). It
-// returns at once when all are there, and fails with errNoThumb for a file
+// returns at once when all are there, and fails with ErrNoThumb for a file
 // the worker cannot draw.
 func (t *Thumbs) Fill(ctx context.Context, f c.File, path string) error {
 	key := thumbKey{f.ID, c.ThumbNormal, t.version(f)}
@@ -634,7 +634,7 @@ func (t *Thumbs) animationCache() pictureCache {
 // Preview returns a large JPEG of the image f at path for the viewer: from
 // the cache, or made by the worker and kept. Making one takes a turn of the
 // previews' own lane, newest request first, and stops when ctx does. It
-// fails with errNoThumb for a file the worker cannot draw.
+// fails with ErrNoThumb for a file the worker cannot draw.
 func (t *Thumbs) Preview(ctx context.Context, f c.File, path string) ([]byte, error) {
 	version := c.ThumbVersion(f, PreviewSize, PreviewQuality) + t.sourceVersion(f)
 	p := c.ThumbnailParams{Size: PreviewSize, Quality: PreviewQuality, Format: "jpeg"}
@@ -654,7 +654,7 @@ func (t *Thumbs) Plays(f c.File) bool {
 // Animation returns what the tile of f at path plays, an animated WebP: the
 // start of an animated image (ADR 0068), or the preview of a video. It comes
 // from the cache, or is made by the worker, for a video by ffmpeg, and kept,
-// in the previews' lane as Preview is. It fails with errNoThumb for a file
+// in the previews' lane as Preview is. It fails with ErrNoThumb for a file
 // that does not play, and for one whose animation is refused.
 func (t *Thumbs) Animation(ctx context.Context, f c.File, path string) ([]byte, error) {
 	if !t.Plays(f) {
@@ -745,7 +745,7 @@ func (t *Thumbs) folderGone(ctx context.Context, path string) bool {
 }
 
 // thumbError turns the worker's answer about the file itself into
-// errNoThumb. Anything else (no worker, a deadline) may pass, and is tried
+// ErrNoThumb. Anything else (no worker, a deadline) may pass, and is tried
 // again at the next request.
 func thumbError(err error) error {
 	if apierr.FileFault(err) {

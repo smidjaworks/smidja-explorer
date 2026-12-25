@@ -45,7 +45,7 @@ func (r *faceMatchRig) marked(t *testing.T, m faceModel) int {
 func TestWorkMadeBeforeTheStepsWereNamedIsMadeAgain(t *testing.T) {
 	t.Parallel()
 	r, s, dropped := newFaceStepsRig(t)
-	must(t, s.check(r.ctx, []faceModel{stepsDetector}, []faceModel{stepsRecogniser}))
+	must(t, s.dropOutdated(r.ctx, []faceModel{stepsDetector}, []faceModel{stepsRecogniser}))
 	if *dropped != 1 || r.marked(t, stepsDetector) != 0 || r.marked(t, stepsRecogniser) != 0 {
 		t.Fatalf("dropped %d, markers %d and %d", *dropped, r.marked(t, stepsDetector), r.marked(t, stepsRecogniser))
 	}
@@ -66,7 +66,7 @@ func TestTheSameStepsKeepTheWork(t *testing.T) {
 	r, s, dropped := newFaceStepsRig(t)
 	must(t, setting.Write(r.ctx, r.lib, settingFaceSteps+faceDetector, stepsDetector.steps))
 	must(t, setting.Write(r.ctx, r.lib, settingFaceSteps+faceRecogniser, stepsRecogniser.steps))
-	must(t, s.check(r.ctx, []faceModel{stepsDetector}, []faceModel{stepsRecogniser}))
+	must(t, s.dropOutdated(r.ctx, []faceModel{stepsDetector}, []faceModel{stepsRecogniser}))
 	if *dropped != 0 || r.marked(t, stepsDetector) != photoCount || r.marked(t, stepsRecogniser) != photoCount {
 		t.Fatalf("dropped %d, markers %d and %d", *dropped, r.marked(t, stepsDetector), r.marked(t, stepsRecogniser))
 	}
@@ -79,7 +79,7 @@ func TestARecognisersNewStepsMakeOnlyItsWorkAgain(t *testing.T) {
 	must(t, setting.Write(r.ctx, r.lib, settingFaceSteps+faceRecogniser, stepsRecogniser.steps))
 	mirrored := stepsRecogniser
 	mirrored.steps = "aligned/1+mirrored/1|"
-	must(t, s.check(r.ctx, []faceModel{stepsDetector}, []faceModel{mirrored}))
+	must(t, s.dropOutdated(r.ctx, []faceModel{stepsDetector}, []faceModel{mirrored}))
 	if *dropped != 1 || r.marked(t, stepsDetector) != photoCount || r.marked(t, stepsRecogniser) != 0 {
 		t.Fatalf("dropped %d, markers %d and %d", *dropped, r.marked(t, stepsDetector), r.marked(t, stepsRecogniser))
 	}
@@ -94,7 +94,7 @@ func TestAModelWithNothingMadeOnlyNotesItsSteps(t *testing.T) {
 	t.Parallel()
 	r, s, dropped := newFaceStepsRig(t)
 	fresh := faceModel{"yunet-new", c.ProducerFaceDetector, "whole/1|score/1(0.8)"}
-	must(t, s.check(r.ctx, []faceModel{fresh}, nil))
+	must(t, s.dropOutdated(r.ctx, []faceModel{fresh}, nil))
 	stored, err := setting.Read[string](r.ctx, r.lib, settingFaceSteps+fresh.id)
 	must(t, err)
 	if *dropped != 0 || stored != fresh.steps {

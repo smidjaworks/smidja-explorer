@@ -435,7 +435,7 @@ func (f *follower) rowAt(ctx context.Context, path string) (c.FileID, error) {
 	defer f.mu.Unlock()
 	dir := filepath.Dir(path)
 	if c.PathKey(dir) != c.PathKey(f.dirPath) {
-		rows, err := f.k.RowsIn(ctx, dir)
+		rows, err := f.k.EnsureRowsIn(ctx, dir)
 		if err != nil {
 			return 0, err
 		}

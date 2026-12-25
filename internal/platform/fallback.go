@@ -200,7 +200,7 @@ func (disk) Watch(context.Context, string, bool, func(contracts.FolderChange)) (
 	return nil, contracts.ErrWatchNotSupported
 }
 
-// Open starts the desktop's opener: `open` on macOS, `xdg-open` elsewhere.
+// OpenWithSystem starts the desktop's opener: `open` on macOS, `xdg-open` elsewhere.
 func (disk) OpenWithSystem(_ context.Context, path string) error {
 	if _, err := os.Stat(path); err != nil {
 		return err

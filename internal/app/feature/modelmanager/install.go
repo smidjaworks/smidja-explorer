@@ -354,13 +354,13 @@ func remaining(e models.CatalogueEntry, dir string) int64 {
 // progress stores and sends a download's bytes so far, at most every few
 // seconds.
 type progress struct {
-	m          *Manager
-	ctx        context.Context
-	id         string
-	total      int64
-	mu         sync.Mutex
-	base, now  int64
-	saved, hit time.Time
+	m           *Manager
+	ctx         context.Context
+	id          string
+	total       int64
+	mu          sync.Mutex
+	base, now   int64
+	saved, sent time.Time
 }
 
 func (m *Manager) newProgress(ctx context.Context, id string, total int64) *progress {
@@ -374,12 +374,12 @@ func (p *progress) at(n int64, whole bool) {
 	p.mu.Lock()
 	p.now = p.base + n
 	now := p.m.clock()
-	save, send := whole || now.Sub(p.saved) >= p.m.saveEvery, whole || now.Sub(p.hit) >= p.m.emitEvery
+	save, send := whole || now.Sub(p.saved) >= p.m.saveEvery, whole || now.Sub(p.sent) >= p.m.emitEvery
 	if save {
 		p.saved = now
 	}
 	if send {
-		p.hit = now
+		p.sent = now
 	}
 	done := p.now
 	p.mu.Unlock()

@@ -81,7 +81,7 @@ type Browser struct {
 	FacesReady func() bool
 	FacesLeft  func(ctx context.Context) (int, error)
 
-	pins pinEvents // pins.changed; UsePins gives it the emitter
+	pins pinEvents // pins.changed; EmitPins gives it the emitter
 }
 
 // NewBrowser makes the browse over b, whose scanner and scans it watches
@@ -93,5 +93,5 @@ func NewBrowser(b *base.Base) *Browser {
 	return k
 }
 
-// UsePins sends pins.changed with emit.
-func (k *Browser) UsePins(emit event.Emit) { k.pins.emit = emit }
+// EmitPins sends pins.changed with emit.
+func (k *Browser) EmitPins(emit event.Emit) { k.pins.emit = emit }

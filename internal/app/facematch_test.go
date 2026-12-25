@@ -433,11 +433,11 @@ func TestARejectedPictureReadLaterMarksItsTagDue(t *testing.T) {
 	for _, f := range []c.FileID{plain, rejected} {
 		r.putFaces(t, f, c.FileFaces{Width: 640, Height: 480, Faces: []c.Face{firstBox}}, [][]float32{r.gen.Image()})
 	}
-	must(t, r.k.Faces.Read(r.ctx, []c.FileID{plain}))
+	must(t, r.k.Faces.FacesRead(r.ctx, []c.FileID{plain}))
 	if due() {
 		t.Error("a picture the tag has no answer on marked it due")
 	}
-	must(t, r.k.Faces.Read(r.ctx, []c.FileID{rejected}))
+	must(t, r.k.Faces.FacesRead(r.ctx, []c.FileID{rejected}))
 	if !due() {
 		t.Fatal("the faces of a rejected picture were read and its tag is not due")
 	}

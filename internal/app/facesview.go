@@ -41,7 +41,7 @@ type faceSets struct {
 	inHidden map[c.FaceRef]c.FaceRef // a face to its hidden group's representative
 }
 
-// sets reads what the view shows: nil while a face model is missing.
+// faceSets reads what the view shows: nil while a face model is missing.
 func (k *Core) faceSets(ctx context.Context) (*faceSets, FaceModels, error) {
 	m, ok := k.faceModels()
 	if !ok || k.FaceGroups == nil {

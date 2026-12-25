@@ -252,7 +252,7 @@ func (k *Importing) tagCopies(ctx context.Context, dir string, copies []c.Import
 	if !listed {
 		logger.Error("listing a folder", "folder", dir, "err", err)
 	}
-	rows, err := k.RowsIn(ctx, dir)
+	rows, err := k.EnsureRowsIn(ctx, dir)
 	if err != nil {
 		logger.Error("the rows of a folder", "folder", dir, "err", err)
 		return nil

@@ -141,7 +141,7 @@ func stopEnded(wg *sync.WaitGroup, w watching, then func()) {
 }
 
 // Changed tells the UI which folders were listed again; all says that too
-// much Changed to name them.
+// much changed to name them.
 func (s *Scans) Changed(listed []c.DirID, all bool) {
 	if len(listed) > 0 {
 		s.dirRevs.Send(s.Emit, api.EvDirsChanged, func(rev api.Rev) (any, bool) {

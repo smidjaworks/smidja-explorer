@@ -61,8 +61,8 @@ type Exchanges struct {
 // hands it the rest.
 func NewExchanges(b *base.Base) *Exchanges { return &Exchanges{Base: b} }
 
-// UseEvents has exchange.progress sent through emit.
-func (k *Exchanges) UseEvents(emit event.Emit) { k.state.Use(api.EvExchange, emit, exchangeEvery) }
+// UseEmit has exchange.progress sent through emit.
+func (k *Exchanges) UseEmit(emit event.Emit) { k.state.Use(api.EvExchange, emit, exchangeEvery) }
 
 // errExchangeBusy says an export or an import runs.
 func errExchangeBusy() error {

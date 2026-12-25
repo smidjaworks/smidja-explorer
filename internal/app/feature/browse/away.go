@@ -19,9 +19,9 @@ import (
 // whether it may be added to the library from the grid's banner (board 2),
 // and how far its first listing is.
 
-// UseListing sends listing.progress while a long listing of one folder is
+// EmitListing sends listing.progress while a long listing of one folder is
 // written, so the grid can count while the folder is first read (board 8).
-func (k *Browser) UseListing(emit event.Emit) {
+func (k *Browser) EmitListing(emit event.Emit) {
 	var revs event.Sequence
 	k.Scan.Listed = func(path string, files int) {
 		if k.HidesPath(context.Background(), path) {

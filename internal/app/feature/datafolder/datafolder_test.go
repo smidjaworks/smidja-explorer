@@ -19,7 +19,7 @@ func TestTheDefaultFolderIsMadeAChosenOneNever(t *testing.T) {
 	if err != nil || got.Path != def || got.Chosen {
 		t.Fatalf("without a bootstrap file: %+v, %v", got, err)
 	}
-	if err := got.Check(libFile); err != nil {
+	if err := got.Prepare(libFile); err != nil {
 		t.Fatal(err)
 	}
 	if info, err := os.Stat(def); err != nil || !info.IsDir() {
@@ -34,7 +34,7 @@ func TestTheDefaultFolderIsMadeAChosenOneNever(t *testing.T) {
 	if err != nil || got.Path != away || !got.Chosen {
 		t.Fatalf("with a bootstrap file: %+v, %v", got, err)
 	}
-	if err := got.Check(libFile); !errors.Is(err, ErrDataUnreachable) {
+	if err := got.Prepare(libFile); !errors.Is(err, ErrDataUnreachable) {
 		t.Errorf("a chosen folder that is not there: %v", err)
 	}
 	if _, err := os.Stat(away); !os.IsNotExist(err) {
@@ -45,11 +45,11 @@ func TestTheDefaultFolderIsMadeAChosenOneNever(t *testing.T) {
 	if err := os.MkdirAll(away, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := got.Check(libFile); !errors.Is(err, ErrDataUnreachable) {
+	if err := got.Prepare(libFile); !errors.Is(err, ErrDataUnreachable) {
 		t.Errorf("a chosen folder without a library: %v", err)
 	}
 	touch(t, filepath.Join(away, libFile))
-	if err := got.Check(libFile); err != nil {
+	if err := got.Prepare(libFile); err != nil {
 		t.Errorf("a chosen folder with its library: %v", err)
 	}
 
@@ -128,7 +128,7 @@ func TestStartupWaitsForTheFolderOrAsksBeforeANewLibrary(t *testing.T) {
 	if err != nil || f.Path != empty || !f.Chosen {
 		t.Errorf("the new folder was not recorded: %+v, %v", f, err)
 	}
-	if err := f.Check(libFile); err != nil {
+	if err := f.Prepare(libFile); err != nil {
 		t.Errorf("the next start does not open the new library: %v", err)
 	}
 

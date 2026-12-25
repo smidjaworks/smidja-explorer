@@ -210,7 +210,7 @@ func TestStartFreshSetsTheDamagedFileAsideAndOpenAnywayMarksIt(t *testing.T) {
 	dbtest.Must(t, w.svc.StartFresh())
 	<-w.restarted
 	dbtest.Must(t, sqlitedb.QuickCheck(tctx, path))
-	if err := (DataFolder{Path: dir, Default: t.TempDir(), Chosen: true}).Check(sqlitelib.FileName); err != nil {
+	if err := (DataFolder{Path: dir, Default: t.TempDir(), Chosen: true}).Prepare(sqlitelib.FileName); err != nil {
 		t.Errorf("the next start does not open the new library of a chosen folder: %v", err)
 	}
 	if got := filesIn(t, dir); !slices.ContainsFunc(got, func(n string) bool { return len(n) == len("library.db.damaged-20261130T091204Z") }) {

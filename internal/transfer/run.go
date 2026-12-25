@@ -338,8 +338,8 @@ const (
 )
 
 // settle says where a file goes when its name is taken there, asking the
-// owner unless an answer for all was given. replace: the file there is to
-// be replaced. false: it does not go.
+// owner unless an answer for all was given: how says whether it goes to a
+// free name, replaces the file there or stays.
 func (e *Engine) settle(ctx context.Context, j *job, st step) (to string, how outcome) {
 	lk := e.look(ctx)
 	if st.auto {
