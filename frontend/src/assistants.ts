@@ -4,7 +4,7 @@
 // the sections make from Go's codes. Go checks every rule; this only shows
 // them and sends the owner's changes.
 
-import { signal } from "@preact/signals";
+import { computed, signal } from "@preact/signals";
 import * as api from "./api";
 import type {
   AssistantAccess,
@@ -30,34 +30,43 @@ export const rules = signal<NeverSend | null>(null);
 /** What was sent to each program lately; null until it is read. */
 export const sent = signal<SentSummary | null>(null);
 
-const reading = failure();
+/** Why each thing was not read, kept apart: one that is read never hides that another was not. */
+const reading = { state: failure(), calls: failure(), connect: failure(), rules: failure(), sent: failure() };
 const refusal = failure();
-/** Why the section could not be read; null when it was. */
-export const failed = reading.error;
+/** Why a part of Settings › Assistants could not be read; null when every one was. */
+export const failed = computed(
+  () =>
+    reading.state.error.value ?? reading.calls.error.value ?? reading.connect.error.value ?? reading.rules.error.value,
+);
+/** Why a part of Settings › Privacy could not be read; null when every one was. */
+export const privacyFailed = computed(() => reading.rules.error.value ?? reading.sent.error.value);
 /** Why the last change was refused; null when none was. */
 export const refused = refusal.error;
 export const dismiss = refusal.dismiss;
 
+const readCalls = (): Promise<boolean> => reading.calls.read(calls, api.assistantCalls);
+const readRules = (): Promise<boolean> => reading.rules.read(rules, api.neverSend);
+
 /** Reads Settings › Assistants. */
 export async function load(): Promise<void> {
   await Promise.all([
-    reading.read(state, api.assistantState),
-    reading.read(calls, api.assistantCalls),
-    reading.read(connect, api.assistantConnect),
-    reading.read(rules, api.neverSend),
+    reading.state.read(state, api.assistantState),
+    readCalls(),
+    reading.connect.read(connect, api.assistantConnect),
+    readRules(),
   ]);
 }
 
 /** Reads Settings › Privacy. */
 export async function loadPrivacy(): Promise<void> {
-  await Promise.all([reading.read(rules, api.neverSend), reading.read(sent, api.sentSummary)]);
+  await Promise.all([readRules(), reading.sent.read(sent, api.sentSummary)]);
 }
 
 /** Follows assistant.changed: the state, and the calls after each one. Returns the function that stops it. */
 export function listen(): () => void {
   return api.onAssistantChanged((next) => {
     if (state.value === null || next.rev > state.value.rev) state.value = next;
-    void reading.read(calls, api.assistantCalls);
+    void readCalls();
   });
 }
 

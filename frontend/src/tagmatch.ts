@@ -15,10 +15,10 @@ import * as api from "./api";
 import { latest } from "./latest";
 import { live } from "./live";
 import { say } from "./notice";
-import { given, run } from "./reviewTicks";
 import { toggled } from "./sets";
 import { attempt } from "./problem";
 import { screen } from "./tabs";
+import { tickRuns } from "./tickruns";
 
 /** How many images are found at most. */
 export const LIMIT = 200;
@@ -39,8 +39,8 @@ const reads = latest();
 /** The place of the file under the cursor; -1 before one. */
 export const cursor = signal(-1);
 
-/** Where a Shift+click picks from: the place of the file clicked or ticked last; -1 before one, and once the list changed. */
-let anchor = -1;
+/** Where a run starts: the file clicked or ticked last, else the one under the cursor. */
+const runs = tickRuns(picked);
 
 /** The reason of a refusal as the tab says it. */
 function problemOf(err: unknown): "no_embedder" | "not_described" | "failed" {
@@ -59,7 +59,7 @@ export function find(id: number): Promise<void> {
     picked.value = new Set();
     cursor.value = -1;
   });
-  anchor = -1;
+  runs.forget();
   return reads.read(
     () => api.findImages(id, LIMIT),
     (m) => {
@@ -84,25 +84,17 @@ export function toggle(file: number): void {
 
 /**
  * A click on the file at place `at` in the list: picks it or takes it out of the pick, as Ctrl+click
- * does; with Shift, every file from the one clicked last to it takes that file's state, picked or not,
- * the rest kept, as Review's ticks run (board 109, D7). A run does not move where the next starts.
+ * does; with Shift, every file from the one clicked last, else from the one under the cursor, to it takes
+ * that file's state, picked or not, the rest kept, as Review's ticks run (board 109, D7). A run does not
+ * move where the next starts; with neither to start from, the file is picked alone.
  */
 export function click(at: number, held: { readonly shiftKey: boolean }): void {
-  const files = found.value?.files ?? [];
-  const file = files[at];
+  const list = ids();
+  const file = list[at];
   if (file === undefined) return;
-  if (held.shiftKey && anchor >= 0 && anchor < files.length) {
-    picked.value = run(
-      picked.value,
-      files.map((f) => f.id),
-      anchor,
-      at,
-    );
-    return;
-  }
-  anchor = at;
+  if (held.shiftKey && runs.run({ items: list, cursor: cursor.value }, at)) return;
   cursor.value = at;
-  toggle(file.id);
+  runs.toggle(file);
 }
 
 /** The IDs of the files found, in their order. */
@@ -115,20 +107,14 @@ const ids = (): number[] => (found.value?.files ?? []).map((f) => f.id);
 export function moveTo(to: number, extend = false): void {
   const list = ids();
   if (to < 0 || to >= list.length) return;
-  const from = anchor >= 0 ? anchor : cursor.value;
-  const item = list[from];
-  if (extend && item !== undefined && cursor.value >= 0) {
-    picked.value = given(picked.value, list, cursor.value, to, picked.value.has(item));
-  }
+  if (extend) runs.pass({ items: list, cursor: cursor.value }, to);
   cursor.value = to;
 }
 
 /** Space: the file under the cursor is ticked or unticked; the next run starts there. */
 export function toggleCursor(): void {
   const file = ids()[cursor.value];
-  if (file === undefined) return;
-  anchor = cursor.value;
-  toggle(file);
+  if (file !== undefined) runs.toggle(file);
 }
 
 /** The file under the cursor, for Enter. */
@@ -184,7 +170,6 @@ export async function answer(act: Act, files: readonly number[], name: string): 
   say({ kind: act === "confirm" ? "confirmedTag" : "rejectedTag", name, count: files.length });
   const gone = new Set(files);
   const now = found.value;
-  anchor = -1; // the places move up
   batch(() => {
     if (now) found.value = withoutFiles(now, gone);
     cursor.value = Math.min(cursor.value, (found.value?.files.length ?? 0) - 1);

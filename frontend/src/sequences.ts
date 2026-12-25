@@ -13,6 +13,7 @@ import { latest } from "./latest";
 import { say } from "./notice";
 import { updateSettings } from "./settings";
 import * as problem from "./problem";
+import { question } from "./question";
 import * as boot from "./boot";
 import * as rows from "./rows";
 import { live } from "./live";
@@ -192,20 +193,17 @@ export interface Picking {
   picked: readonly number[];
 }
 
+const picks = question<Picking>();
 /** "Add a picture…" open; null when not. */
-export const picking = signal<Picking | null>(null);
+export const picking = picks.asking;
 
 /** Opens "Add a picture…" for a sequence and reads what it offers. */
 export function askPick(id: number, name: string): void {
-  picking.value = { id, name, rows: null, picked: [] };
+  const open = picks.ask({ id, name, rows: null, picked: [] });
   api.pickableFor(id).then(
-    (rows) => {
-      const now = picking.value;
-      if (now?.id === id) picking.value = { ...now, rows };
-    },
+    (rows) => open.fill({ rows }),
     (err: unknown) => {
-      picking.value = null;
-      problem.complain(err);
+      if (open.close()) problem.complain(err);
     },
   );
 }
@@ -219,14 +217,11 @@ export function togglePick(file: number): void {
 }
 
 /** Cancel: nothing is added. */
-export function cancelPick(): void {
-  picking.value = null;
-}
+export const cancelPick = picks.cancel;
 
 /** Adds the pictures picked at the end of the sequence, in the order picked, as one step of undo. */
 export function confirmPick(): Promise<boolean> {
-  const now = picking.value;
-  picking.value = null;
+  const now = picks.take();
   return now ? addTo(now.id, now.picked) : Promise.resolve(false);
 }
 
@@ -280,36 +275,31 @@ export interface Adding {
   list: readonly api.SequenceBrief[] | null;
 }
 
+const adds = question<Adding>();
 /** "Add to a sequence…" open; null when not. */
-export const adding = signal<Adding | null>(null);
+export const adding = adds.asking;
 
 /** Opens "Add to a sequence…" for the pictures, offering the sequences of the first one's folder. */
 export function askAdd(files: readonly number[]): void {
   const first = files[0];
   if (first === undefined) return;
-  adding.value = { files, list: null };
+  const open = adds.ask({ files, list: null });
   api.sequencesInFolder(first).then(
-    (list) => {
-      if (adding.value?.files === files) adding.value = { files, list };
-    },
+    (list) => open.fill({ list }),
     (err: unknown) => {
-      adding.value = null;
-      problem.complain(err);
+      if (open.close()) problem.complain(err);
     },
   );
 }
 
 /** Adds the pictures at the end of the sequence chosen, as one step of undo. */
 export function addChosen(id: number): Promise<boolean> {
-  const now = adding.value;
-  adding.value = null;
+  const now = adds.take();
   return now ? addTo(id, now.files) : Promise.resolve(false);
 }
 
 /** Cancel: nothing is added. */
-export function cancelAdd(): void {
-  adding.value = null;
-}
+export const cancelAdd = adds.cancel;
 
 /** "Rename sequence" open: the sequence and the name typed (board 128); null when not. */
 export interface Renaming {

@@ -17,12 +17,14 @@ import { RefusedBanner } from "./RefusedBanner";
 import { TagField } from "./TagField";
 import { shownTagName } from "../shipped";
 import { SectionGuide } from "./LearnMore";
+import { TabFailed } from "./ToolTab";
 
 /** The section: read when it opens, with the extensions' names for the sent list. */
 export function PrivacySection(): JSX.Element {
   useEffect(() => void Promise.all([as.loadPrivacy(), x.load()]), []);
   const rules = as.rules.value;
   const sent = as.sent.value;
+  const failed = as.privacyFailed.value;
   return (
     <section class="settings__section">
       <Heading level={1} title={t("settings.section.privacy")}>
@@ -30,6 +32,7 @@ export function PrivacySection(): JSX.Element {
       </Heading>
       <SectionGuide section="privacy" />
       <RefusedBanner title={t("assistants.refusedChange")} error={as.refused.value} onDismiss={as.dismiss} />
+      {failed ? <TabFailed title={t("privacy.failed")} error={failed} onRetry={() => void as.loadPrivacy()} /> : null}
       {rules !== null ? <Never rules={rules} /> : null}
       {sent !== null ? <Sent sent={sent} /> : null}
     </section>

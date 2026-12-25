@@ -311,6 +311,55 @@ describe("moving the others", () => {
   });
 });
 
+describe("a question while the list is read again", () => {
+  it("goes with the group it was about, so a yes never moves another group's files", async () => {
+    const { api, dupes, fake } = await started([exact(1), chain()]);
+    await dupes.load();
+    dupes.ask();
+    expect(dupes.asking.value).toBe(true);
+    fake.duplicates.groups = [chain()];
+    await dupes.load();
+    expect(dupes.current()?.copies[0]?.id).toBe(11);
+    expect(dupes.asking.value).toBe(false);
+    await dupes.confirm();
+    expect(api.removeDuplicates).not.toHaveBeenCalled();
+  });
+
+  it("goes when the group has other copies, and stays when it is as it was", async () => {
+    const three = (ids: number[]): DuplicateGroup =>
+      dupGroup(
+        true,
+        ids.map((id) => dupCopy(dupRow(id, `f${id}.png`))),
+      );
+    const { dupes, fake } = await started([three([1, 2, 3])]);
+    await dupes.load();
+    dupes.ask();
+    await dupes.load();
+    expect(dupes.asking.value).toBe(true);
+    dupes.clickCopy(1, { ctrlKey: false, shiftKey: false });
+    dupes.keepOnlyPicked();
+    expect(dupes.askingPicked.value).toBe("only");
+    fake.duplicates.groups = [three([1, 2])];
+    await dupes.load();
+    expect(dupes.asking.value).toBe(false);
+    expect(dupes.askingPicked.value).toBe("");
+  });
+
+  it("lets the results of the move before go once the others are moved again", async () => {
+    const { dupes, fake } = await started([exact(1), chain()]);
+    fake.duplicates.refusals.set(2, "changed_on_disk");
+    await dupes.load();
+    dupes.ask();
+    await dupes.confirm();
+    expect(dupes.results.value).toHaveLength(1);
+    fake.duplicates.refusals.clear();
+    dupes.ask();
+    await dupes.confirm();
+    expect(dupes.results.value).toBeNull();
+    expect(dupes.current()?.copies[0]?.id).toBe(11);
+  });
+});
+
 describe("the count for the sidebar", () => {
   it("is read at the start, after the walks end and once a minute while thumbnails come", async () => {
     const { api, dupes, fake } = await started([exact(1)]);

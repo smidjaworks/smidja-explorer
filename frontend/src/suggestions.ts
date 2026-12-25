@@ -18,7 +18,7 @@ import * as meta from "./metadata";
 import { say } from "./notice";
 import * as problem from "./problem";
 import { display, forViewer, type Display } from "./tagdisplay";
-import { readVocabulary, withSeries } from "./tagging";
+import { readVocabulary, seriesIds } from "./tagging";
 import { isKind, kindRank } from "./tagmanager";
 import { live } from "./live";
 
@@ -210,9 +210,10 @@ export const pick = async (key: string, tag: number): Promise<void> => {
 /** "Create the tag": the new name as found, of the kind proposed; a tagger's character with the series it proposed. */
 export async function createTag(e: api.ReviewEntry): Promise<void> {
   await answer(async () => {
-    const made = await api.createTags([{ key: e.key, name: e.name, kind: kindOf(e.type) }]);
-    const series = e.series?.[0] ?? "";
-    if (kindOf(e.type) === "character" && series !== "") await withSeries(made, series);
+    const kind = kindOf(e.type);
+    const proposed = kind === "character" ? (e.series ?? []).slice(0, 1).filter((s) => s.trim() !== "") : [];
+    const series = proposed.length > 0 ? { series: await seriesIds(proposed) } : {};
+    await api.createTags([{ key: e.key, name: e.name, kind, ...series }]);
     await readVocabulary();
   });
 }

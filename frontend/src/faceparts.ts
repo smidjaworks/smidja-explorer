@@ -14,7 +14,7 @@ import * as api from "./api";
 import { moveIn, partAt, type MoveKey } from "./facemove";
 import { latest } from "./latest";
 import { complain } from "./problem";
-import * as ticksOf from "./reviewTicks";
+import { tickRuns, type RunIn } from "./tickruns";
 
 /** How many faces a page of a part holds. */
 export const PAGE = 200;
@@ -43,8 +43,8 @@ export const columns = signal(1);
 /** The faces of the photo of the face under the cursor, for the pane at the right; null until read. */
 export const photo = signal<{ file: number; faces: api.FileFaces } | null>(null);
 
-/** Where a run of ticks starts: the place of the last face ticked or unticked alone. */
-let anchor = -1;
+/** Where a run of ticks starts: the last face ticked or unticked alone, by its key, else the one under the cursor. */
+const runs = tickRuns(ticks);
 /** The faces let go when the tab was closed (`trim`), each with its tick as it starts: read again, they take that tick as if still held. */
 let setAside = new Set<string>();
 
@@ -129,8 +129,8 @@ function took(read: readonly Part[], again: boolean): void {
     ticks.value = new Set(next.map(keyOf));
     cursor.value = total === 0 ? -1 : again ? Math.min(Math.max(cursor.value, 0), total - 1) : 0;
   });
-  if (!again) anchor = -1;
-  readPhoto();
+  if (!again) runs.forget();
+  readPhoto(again);
 }
 
 /** Shows a set: its parts are read, nothing ticked nor under the cursor until they are. */
@@ -146,7 +146,7 @@ export function show(set: api.FaceSet | null): Promise<void> {
   return read(set);
 }
 
-/** Show more: the next page of a part, its faces ticked as when first shown. */
+/** Show more: the next page of a part, its faces ticked as when first shown; the cursor stays on its face when that is in a part after. */
 export async function more(key: PartKey): Promise<void> {
   const part = parts.value?.find((p) => p.key === key);
   if (!part || part.faces.length >= part.total) return;
@@ -156,7 +156,10 @@ export async function more(key: PartKey): Promise<void> {
   });
   const now = parts.value?.find((p) => p.key === key);
   if (!page || now !== part) return;
+  const cursorAt = partAt(lengths(), cursor.value);
+  const after = cursorAt !== undefined && cursorAt.part > (parts.value ?? []).indexOf(part);
   batch(() => {
+    if (after) cursor.value += page.faces.length;
     parts.value = (parts.value ?? []).map((p) => (p === part ? { ...p, faces: [...p.faces, ...page.faces] } : p));
     ticks.value = new Set([...ticks.value, ...initialTicks(part, page.faces)]);
   });
@@ -182,7 +185,10 @@ export function trim(): void {
   if (!list) return;
   const sizes = lengths();
   const cursorAt = partAt(sizes, cursor.value);
-  const runAt = partAt(sizes, anchor);
+  const runAt = partAt(
+    sizes,
+    allOf(list).findIndex((f) => keyOf(f) === runs.anchor()),
+  );
   const dropped = list.map(() => 0);
   const next = list.map((p, i) => {
     const gone = p.faces.slice(keptOf(i, cursorAt, runAt));
@@ -192,24 +198,27 @@ export function trim(): void {
     return { ...p, faces: p.faces.slice(0, p.faces.length - gone.length) };
   });
   if (dropped.every((n) => n === 0)) return;
-  const before = (spot: typeof cursorAt): number => dropped.slice(0, spot?.part ?? 0).reduce((a, n) => a + n, 0);
+  const before = dropped.slice(0, cursorAt?.part ?? 0).reduce((a, n) => a + n, 0);
   batch(() => {
-    if (cursorAt) cursor.value -= before(cursorAt);
+    if (cursorAt) cursor.value -= before;
     parts.value = next;
   });
-  if (runAt) anchor -= before(runAt);
 }
 
-/** Reads the faces of the photo of the face under the cursor, for the pane at the right. */
-export function readPhoto(): void {
+/** The file whose faces were asked for last, so an answer still coming for another never stands in for it. */
+let photoOf = 0;
+
+/** Reads the faces of the photo of the face under the cursor, for the pane at the right; one read already is read only `again`, after an answer, and shows until the new one comes. */
+export function readPhoto(again = false): void {
   const face = faceAt(cursor.value);
   if (!face) {
     photos.drop();
     photo.value = null;
     return;
   }
-  if (photo.value?.file === face.file.id) return;
   const file = face.file.id;
+  if (!again && photo.value?.file === file && photoOf === file) return;
+  photoOf = file;
   void photos.read(
     () => api.fileFaces(file),
     (faces) => (photo.value = { file, faces }),
@@ -261,7 +270,7 @@ export function moveTo(index: number): void {
   readPhoto();
 }
 
-/** An arrow, Home or End: the cursor moves through the parts as one grid; with Shift the faces passed take the tick of where it started. */
+/** An arrow, Home or End: the cursor moves through the parts as one grid; with Shift the faces passed take the tick of the face ticked or unticked last. */
 export function move(key: MoveKey, extend = false): void {
   const to = moveIn(lengths(), columns.value, cursor.value, key);
   if (to < 0) return;
@@ -274,10 +283,7 @@ export function toggleTick(index: number): void {
   const face = faceAt(index);
   const part = partOf(index);
   if (!face || !part || !tickable(part)) return;
-  const next = new Set(ticks.value);
-  if (!next.delete(keyOf(face))) next.add(keyOf(face));
-  ticks.value = next;
-  anchor = index;
+  runs.toggle(keyOf(face));
 }
 
 /** Space: the face under the cursor ticked or unticked. */
@@ -293,25 +299,22 @@ export function tickAll(key: PartKey, on: boolean): void {
   ticks.value = next;
 }
 
+/** The faces of a part as a run crosses them, and the cursor among them; -1 when it is in another part. */
+function amongIn(part: Part): RunIn<string> {
+  const at = cursor.value - startOf(part.key);
+  return { items: part.faces.map(keyOf), cursor: at >= 0 && at < part.faces.length ? at : -1 };
+}
+
 /** Shift and a click: the faces from where the run starts to this one take its tick, in the part of the run; the cursor goes there. */
 export function tickRun(index: number): void {
   const part = partOf(index);
-  if (part && tickable(part) && partOf(anchor) === part) {
-    const start = startOf(part.key);
-    ticks.value = ticksOf.run(ticks.value, part.faces.map(keyOf), anchor - start, index - start);
-  }
+  if (part && tickable(part)) runs.run(amongIn(part), index - startOf(part.key));
   moveTo(index);
 }
 
-/** Shift and the arrows: the faces from the cursor to `index` take the tick of the face it left, in its part. */
+/** Shift and the arrows: the faces from the cursor to `index` take the tick of the face ticked or unticked last, else of the one it left, in its part. */
 function tickPassing(index: number): void {
-  const from = cursor.value;
-  const part = partOf(from);
-  const face = faceAt(from);
-  if (part && face && tickable(part) && partOf(index) === part) {
-    const start = startOf(part.key);
-    const on = ticks.value.has(keyOf(face));
-    ticks.value = ticksOf.given(ticks.value, part.faces.map(keyOf), from - start, index - start, on);
-  }
+  const part = partOf(cursor.value);
+  if (part && tickable(part) && partOf(index) === part) runs.pass(amongIn(part), index - startOf(part.key));
   moveTo(index);
 }

@@ -7,6 +7,8 @@ import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
 import { extensionFixture, PROFILE } from "../test/fakeExtensions";
+import { startState } from "../test/fakeAssistants";
+import { rejection } from "../test/rejection";
 import { openSettingsAt, settingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -59,6 +61,46 @@ describe("Settings, assistants", () => {
     expect(screen.getByText(/Claude Desktop tried to connect/)).toBeTruthy();
     fireEvent.click(turnOn);
     expect(api.setAssistantAccess).toHaveBeenCalledWith("read");
+  });
+});
+
+/** A read that fails until it is mended. */
+function broken<T>(answer: () => T): { read: () => Promise<T>; mend: () => void } {
+  let fails = true;
+  return {
+    read: async () => {
+      if (fails) throw rejection("internal", "store_failed");
+      return answer();
+    },
+    mend: () => (fails = false),
+  };
+}
+
+describe("a read that fails", () => {
+  it("is said in Assistants though the reads beside it work, until Try again reads it", async () => {
+    const reading = broken(startState);
+    await settingsAt(
+      "Assistants (MCP)",
+      async (api) => void vi.mocked(api.assistantState).mockImplementation(reading.read),
+    );
+    const said = await screen.findByText("The state of the assistants could not be read.");
+    expect(said).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "What assistants may do" })).toBeNull();
+    reading.mend();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByRole("radiogroup", { name: "What assistants may do" });
+    await vi.waitFor(() => expect(screen.queryByText("The state of the assistants could not be read.")).toBeNull());
+  });
+
+  it("is said in Privacy, with Try again", async () => {
+    const reading = broken(() => ({ folders: [], tags: [], files: 0 }));
+    const words = "The never-send lists and what was sent could not be read.";
+    await settingsAt("Privacy", async (api) => void vi.mocked(api.neverSend).mockImplementation(reading.read));
+    await screen.findByText(words);
+    reading.mend();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByRole("button", { name: "Add a folder" });
+    await vi.waitFor(() => expect(screen.queryByText(words)).toBeNull());
   });
 });
 
