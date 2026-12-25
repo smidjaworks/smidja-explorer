@@ -33,6 +33,7 @@ func (e *Engine) run(ctx context.Context, j *job) {
 	e.update(j, func(s *State) {
 		s.Phase, s.Files, s.Bytes, s.Failed = Running, p.files, p.bytes, p.failed
 	})
+	e.tellTaken(ctx, j)
 	for _, st := range p.steps {
 		if j.stopped() || ctx.Err() != nil || !e.hold(ctx, j) {
 			break
@@ -48,6 +49,16 @@ func (e *Engine) run(ctx context.Context, j *job) {
 	e.lib.Ended(j.Request, j.went(), len(j.Failed) > 0)
 	e.update(j, func(s *State) { s.Phase, s.Clash = end, nil })
 	logger.Info("ended", "op", j.Op, "done", j.Done, "skipped", j.Skipped, "failed", len(j.Failed), "dest", j.Dest, "end", end)
+}
+
+// tellTaken tells the library again of the folders that what is tried again
+// lies in: the files take along what they would have taken the first time.
+func (e *Engine) tellTaken(ctx context.Context, j *job) {
+	for _, d := range j.Taken {
+		if e.look(ctx).isDir(d.To) {
+			e.lib.DirMade(context.WithoutCancel(ctx), d.From, d.To, false)
+		}
+	}
 }
 
 // landed tells the library the transfer ended. When the engine is closing,
@@ -90,6 +101,9 @@ func (e *Engine) mkdir(ctx context.Context, j *job, st step) {
 	j.wrote(st.to)
 	j.done = append(j.done, Done{To: st.to, Dir: true})
 	if j.Op == Move && st.from != "" {
+		e.mu.Lock()
+		j.taken = append(j.taken, Taken{From: st.from, To: st.to})
+		e.mu.Unlock()
 		e.lib.DirMade(context.WithoutCancel(ctx), st.from, st.to, made)
 	}
 	if j.made == nil {
@@ -203,6 +217,7 @@ func (e *Engine) land(ctx context.Context, j *job, st step, to string, replace b
 	}
 	if ok && st.stayed {
 		j.wrote(filepath.Dir(to))
+		e.lib.CopyStayed(ctx, st.from, to)
 		progress(0)
 		e.fail(ctx, j, st, stayed)
 		return "", false
@@ -446,11 +461,15 @@ func (e *Engine) takeBack(ctx context.Context, j *job, st step, part string) {
 
 // staysAtPart notes a file that could not leave part for path: the folder
 // is read again, and a move's row follows the file to where it is, unless
-// the source stayed.
+// the source stayed: part is a copy then, and told as one.
 func (e *Engine) staysAtPart(ctx context.Context, j *job, st step, part, path string, err error) {
 	logger.Warn("stays at its part", "op", j.Op, "path", path, "part", part, "err", err)
 	j.wrote(filepath.Dir(part))
-	if j.Op == Move && !st.stayed {
+	switch {
+	case j.Op != Move:
+	case st.stayed:
+		e.lib.CopyStayed(ctx, st.from, part)
+	default:
 		e.followMove(ctx, st.from, part)
 	}
 }

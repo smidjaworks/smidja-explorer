@@ -106,6 +106,10 @@ func TestGroupsHeedAnsweredPairs(t *testing.T) {
 	if !got[0].Open(4, 1) || got[0].Open(2, 1) || got[0].KeptCopy(1) || got[0].KeptCopy(4) {
 		t.Errorf("open links of %+v", got[0])
 	}
+	for i := range files { // 4 only looks like the others
+		files[i].PHash = 0xF0F0
+	}
+	files[3].MD5 = "m4"
 	answers[c.PairOf(1, 4)], answers[c.PairOf(2, 4)], answers[c.PairOf(3, 4)] = c.AnswerNotSame, c.AnswerNotSame, c.AnswerNotSame
 	answers[c.PairOf(2, 3)] = ""
 	want = []offered{{Files: []c.FileID{1, 2, 3}, Exact: true, Open: []c.DuplicatePair{{A: 2, B: 3}}, Kept: []c.DuplicatePair{{A: 1, B: 2}, {A: 1, B: 3}}}}
@@ -114,6 +118,22 @@ func TestGroupsHeedAnsweredPairs(t *testing.T) {
 		t.Errorf("4 not the same, 2 and 3 open: %+v, want %+v", o, want)
 	} else if !got[0].KeptCopy(1) || got[0].KeptCopy(2) {
 		t.Errorf("1 is kept beside both, 2 is open with 3")
+	}
+}
+
+// "Not the same" was said while two files only looked alike; once their
+// bytes are the same they are duplicates by definition (ADR 0043), and only
+// "keep all" closes them.
+func TestTheSameBytesAreAPairWhateverWasAnswered(t *testing.T) {
+	files := []c.FileHash{{ID: 1, Size: 10, MD5: "m1"}, {ID: 2, Size: 10, MD5: "m1"}}
+	answers := Answers{c.PairOf(1, 2): c.AnswerNotSame}
+	got := Groups(files, answers)
+	if len(got) != 1 || !got[0].Exact || !got[0].Open(1, 2) || !got[0].Same(1, 2) {
+		t.Fatalf("not the same: %+v", got)
+	}
+	answers[c.PairOf(1, 2)] = c.AnswerKeepAll
+	if got := Groups(files, answers); len(got) != 0 {
+		t.Errorf("all kept: %+v", got)
 	}
 }
 

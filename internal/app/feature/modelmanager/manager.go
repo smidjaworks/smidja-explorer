@@ -119,7 +119,7 @@ type Manager struct {
 	stopped      bool
 	stopOnce     sync.Once
 	baseCtx      context.Context
-	cancelBase   context.CancelFunc
+	cancelBase   context.CancelCauseFunc
 }
 
 // job is a download or a check running in the background.
@@ -134,7 +134,7 @@ func NewManager(store Store, plat c.Platform, files c.Files, programDir string, 
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancelCause(context.Background())
 	return &Manager{
 		store: store, plat: plat, files: files, appRun: run, cat: cat, builtIn: cat, http: fetch.ExternalClient(plat), ProgramDir: programDir,
 		clock: time.Now, sameDrive: sameVolume, saveEvery: 2 * time.Second, emitEvery: 500 * time.Millisecond,
@@ -177,7 +177,7 @@ func (m *Manager) Stop() {
 		m.mu.Lock()
 		m.stopped = true
 		m.mu.Unlock()
-		m.cancelBase()
+		m.cancelBase(errStopping)
 		m.wg.Wait()
 	})
 }

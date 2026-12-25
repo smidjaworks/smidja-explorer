@@ -202,6 +202,9 @@ func (a *Assistant) searchLine(ctx context.Context, s *assistantScope, f api.Fil
 		return line{}, err
 	}
 	l.unknown = unknownOf(l.state)
+	if err := a.unseenBatch(ctx, s, q.Batch, parsed.Batch, &l.unknown); err != nil {
+		return line{}, err
+	}
 	if err := a.unseenSources(ctx, s, parsed, &l.unknown); err != nil {
 		return line{}, err
 	}
@@ -244,6 +247,21 @@ func (a *Assistant) unseenSources(ctx context.Context, s *assistantScope, parsed
 		}
 	}
 	return nil
+}
+
+// unseenBatch puts in u the batch a line names when only files the
+// assistant may not see are in it, as unseenSources does a site.
+func (a *Assistant) unseenBatch(ctx context.Context, s *assistantScope, batch c.BatchID, label string, u *shape.Unknown) error {
+	if s.owner || label == "" || slices.Contains(u.UnknownBatches, label) {
+		return nil
+	}
+	q := s.base
+	q.Batch = batch
+	seen, err := a.k.Lib.CountQuery(ctx, q)
+	if err == nil && seen == 0 {
+		u.UnknownBatches = append(u.UnknownBatches, label)
+	}
+	return err
 }
 
 // unknownTags puts in the state the tags a line names that the rules never

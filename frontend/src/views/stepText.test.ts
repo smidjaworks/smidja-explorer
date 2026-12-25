@@ -40,6 +40,12 @@ describe("the words of a step (board 42)", () => {
       'Changed the kind of "secret" and merged it into "work", which is never sent now either',
     );
   });
+  it("says that the tag a split made is never sent now either", () => {
+    const args = { tag: "secret", alias: "mystery", name: "Mystery", state: "neverSent" };
+    expect(stepText(step({ action: "tag.split", args, files: 0 }))).toBe(
+      'Made "Mystery" a tag of its own, apart from "secret". "Mystery" is never sent now either.',
+    );
+  });
   it("names what each step did with the names Go kept", () => {
     expect(stepText(step({}))).toBe('Added "rim light" to 500 files');
     expect(stepText(step({ action: "review.confirm", args: { tag: "portrait" }, files: 1204 }))).toBe(

@@ -126,8 +126,8 @@ func textCell(c *checker, p string, raw json.RawMessage) any {
 
 // numberValue is a number cell's value with its words.
 type numberValue struct {
-	Value float64 `json:"value"`
-	Text  string  `json:"text,omitempty"`
+	Value *float64 `json:"value"`
+	Text  string   `json:"text,omitempty"`
 }
 
 func numberCell(c *checker, p string, raw json.RawMessage) any {
@@ -137,6 +137,10 @@ func numberCell(c *checker, p string, raw json.RawMessage) any {
 	}
 	v, ok := cell[numberValue](c, p, raw, kindNumber)
 	if !ok {
+		return nil
+	}
+	if v.Value == nil {
+		c.problem(p+".value", "missing; the cell left out")
 		return nil
 	}
 	v.Text = c.text(p+".text", v.Text, 60, false)

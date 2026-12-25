@@ -288,8 +288,9 @@ func (l *Library) turnStep(id c.StepID, from, to c.StepState, back bool) (c.Undo
 		return res, nil
 	}
 	for _, r := range plan.rows {
-		tableNamed(r.table).put(l, r.key, pick(back, r.before, r.after))
+		tableNamed(r.table).put(l, r.key, r.put)
 	}
+	l.settleFound(plan.found)
 	s.State, s.Reason, res.State = to, "", to
 	s.Undone = time.Time{}
 	if back {
@@ -305,12 +306,19 @@ func pick(first bool, a, b any) any {
 	return b
 }
 
+// planned is one row to write back, and what it becomes: nil is no row.
+type planned struct {
+	table    string
+	key, put any
+}
+
 // turnPlan is what a turn will write, checked first.
 type turnPlan struct {
-	rows     []memRow
+	rows     []planned
 	files    map[c.FileID]bool
 	gone     map[c.FileID]bool
 	tables   []string
+	found    map[c.SequenceID]bool // the sequences whose steps the turn may take
 	conflict bool
 }
 
@@ -324,9 +332,12 @@ func (p turnPlan) result() c.UndoResult {
 }
 
 // planTurn checks each row against what it must be now; the rows of files
-// gone are left out. The caller holds mu.
+// gone are left out. The rows of sequences are planned by foundTurn. The
+// caller holds mu.
 func (l *Library) planTurn(rows []memRow, back bool) turnPlan {
 	p := turnPlan{files: map[c.FileID]bool{}, gone: map[c.FileID]bool{}}
+	seqs := l.newFoundTurn(rows, back)
+	p.found = seqs.touched
 	now := l.snapshot()
 	for _, r := range rows {
 		t := tableNamed(r.table)
@@ -335,10 +346,17 @@ func (l *Library) planTurn(rows []memRow, back bool) turnPlan {
 			continue
 		}
 		cur, want := now[r.table][r.key], pick(back, r.after, r.before)
-		if !reflect.DeepEqual(cur, want) && (!t.soft(cur) || !t.soft(want)) {
-			p.conflict = true
+		put, does := pick(back, r.before, r.after), turnWrites
+		if seqs.has(r.table) {
+			put, does = seqs.plan(r, cur)
+		} else if !reflect.DeepEqual(cur, want) && (!t.soft(cur) || !t.soft(want)) {
+			does = turnConflicts
 		}
-		p.rows = append(p.rows, r)
+		if does == turnLeaves {
+			continue
+		}
+		p.conflict = p.conflict || does == turnConflicts
+		p.rows = append(p.rows, planned{table: r.table, key: r.key, put: put})
 		if !slices.Contains(p.tables, r.table) {
 			p.tables = append(p.tables, r.table)
 		}

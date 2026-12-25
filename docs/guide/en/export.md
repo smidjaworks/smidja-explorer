@@ -40,7 +40,7 @@ Pins from the export go after the ones you have in the sidebar. A pin to a folde
 
 ## The files that did not match
 
-When it's done, the app tells you how many files were **Matched**, and how many were **Not found**, **Changed** or had **Several copies**. Press **Show the files not found** to list them, along with what each one carried, such as tags, a note or a description.
+When it's done, the app tells you how many files were **Matched**, and how many were **Not found**, **Changed** or had **Several copies**. **Collections left out** counts collections that weren't added because their name was already taken here. Press **Show the files not found** to list them, along with what each one carried, such as tags, a note or a description.
 
 This list is kept with the library. After you close the result, you can open it again with **Show the files not found** under **Add from an export** in **Settings** › **Backup and transfer**. Copy the missing pictures over, then press **Look again** in the list to match the ones that have arrived. **Save the list as a text file** writes out the whole list so you can go through it.
 

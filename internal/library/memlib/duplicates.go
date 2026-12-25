@@ -146,24 +146,27 @@ func (l *Library) foldAnswers(removed, into c.FileID) {
 	l.foldStep(removed, into)
 }
 
-// foldStep gives into the step the removed copy was of a sequence, when
-// into is a step of none, or only a suggested or offered one while the
-// copy's was confirmed. A sequence left with one step goes. The lock is
-// held.
+// foldStep gives into the confirmed step the removed copy was of a
+// sequence, unless into is a confirmed step already; a suggested or
+// offered one is the finder's and stays. A sequence left with one step
+// goes. The lock is held.
 func (l *Library) foldStep(removed, into c.FileID) {
+	sure := func(s memSeqStep) bool { return l.sequences[s.Seq].State == c.SequenceConfirmed && !s.Offered }
 	st, ok := l.seqSteps[removed]
-	if !ok {
+	if !ok || !sure(st) {
 		return
 	}
-	sure := func(s memSeqStep) bool { return l.sequences[s.Seq].State == c.SequenceConfirmed && !s.Offered }
 	own, has := l.seqSteps[into]
 	delete(l.seqSteps, removed)
-	if !has || sure(st) && !sure(own) {
+	if !has || !sure(own) {
 		l.seqSteps[into] = st
 	}
 	l.touch(st.Seq)
 	l.dropShort(st.Seq)
 	if has {
+		if l.sequences[own.Seq].State == c.SequenceSuggested {
+			l.touch(own.Seq) // its state is in the undo's log, as in sqlitelib
+		}
 		l.dropShort(own.Seq)
 	}
 }

@@ -4641,10 +4641,15 @@ export const en = defineMessages({
     one: "{turned}. {count} is no longer in the recycle bin.",
     other: "{turned}. {count} are no longer in the recycle bin.",
   },
+  "undo.partly.why.kept_changed": {
+    one: "{turned}. {count} stayed: the copy kept is gone, changed or not known.",
+    other: "{turned}. {count} stayed: the copies kept are gone, changed or not known.",
+  },
   "undo.partly.why.failed": { one: "{turned}. Windows refused {count}.", other: "{turned}. Windows refused {count}." },
   "undo.left.file_changed": "Changed since",
   "undo.left.name_taken": "Its old name is taken",
   "undo.left.not_in_bin": "No longer in the recycle bin",
+  "undo.left.kept_changed": "The copy kept is gone, changed or not known",
   "undo.left.failed": "Windows refused",
 
   // What a step did, from its action code (board 42).
@@ -4669,6 +4674,8 @@ export const en = defineMessages({
   "undo.step.tag.kind": 'Changed the kind of "{tag}"',
   "undo.step.tag.series": 'Changed the series of "{tag}"',
   "undo.step.tag.split": 'Made "{alias}" a tag of its own, apart from "{tag}"',
+  "undo.step.tag.split.neverSent":
+    'Made "{name}" a tag of its own, apart from "{tag}". "{name}" is never sent now either.',
   "undo.step.tag.keepAlias": 'Kept "{alias}" as another name of "{tag}"',
   "undo.step.tag.kindMerge": 'Changed the kind of "{tag}" and merged it into "{into}"',
   "undo.step.tag.kindMerge.neverSent":
@@ -5999,7 +6006,7 @@ export const en = defineMessages({
   "error.models_move_taken": "{path} holds models already. Choose an empty folder.",
   "error.models_move_failed":
     "{file} could not be copied. The app still uses the old folder; nothing was removed from it. Choose the same folder again to go on where it stopped.",
-  "error.models_move_no_room": "Not enough room in {path} for the models. The app still uses the old folder.",
+  "error.models_move_no_room": "{path} has {free} free; the models need {need}. The app still uses the old folder.",
   "error.model_role": "This model does not take that role.",
   "error.role_no_rule": "A folder cannot have a rule for that kind of model.",
   "error.not_in_group": "That copy is in no group of duplicates now. Look again.",

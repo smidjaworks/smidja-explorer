@@ -88,6 +88,14 @@ func (g *Group) Halt() {
 	g.cancel()
 }
 
+// Ending says Halt or Stop was called: the app closes, so what only tidies up
+// after the work may be left.
+func (g *Group) Ending() bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.stopped
+}
+
 // Periodic is a job that runs a task on a schedule until Stop: first
 // after first, then every after each run ends, and at once at each kick.
 // A job embeds it and is a Job by it; the zero value is not usable, call

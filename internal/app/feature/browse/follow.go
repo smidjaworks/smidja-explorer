@@ -221,6 +221,22 @@ func (f *follower) marksFile(ctx context.Context, id c.FileID, from, to string) 
 	f.moving.marked = append(f.moving.marked, id)
 }
 
+// CopyStayed marks the copy a move left at to, as the file itself would have
+// been, once it is listed.
+func (f *follower) CopyStayed(ctx context.Context, from, to string) { f.marksFile(ctx, 0, from, to) }
+
+// marksDir marks a folder that goes by one rename out of one whose mark is
+// lost on the way: one tried again, after the folders above it were merged.
+func (f *follower) marksDir(ctx context.Context, d c.Dir) {
+	if !f.moving.lost[c.PathKey(filepath.Dir(d.Path))] {
+		return
+	}
+	if err := f.k.Lib.SetDirsNsfw(ctx, 0, []c.DirID{d.ID}, true); err != nil {
+		logger.Error("a folder moved out of one marked NSFW was not marked", "folder", d.Path, "err", err)
+	}
+	f.k.NsfwChanged.Send()
+}
+
 // marksListed marks the files that had no row before the listing, and tells
 // the views of all that were marked.
 func (f *follower) marksListed(ctx context.Context) {

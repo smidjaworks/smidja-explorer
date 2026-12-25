@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -150,11 +151,25 @@ func runCheck(ctx context.Context, rt Runtime, e models.CatalogueEntry, runner m
 	if err != nil {
 		return "", err
 	}
-	defer func() { _ = rt.UnloadModel(context.WithoutCancel(ctx), e.ID) }()
+	defer unloadChecked(ctx, rt, e.ID)
 	if e.Producer() == c.ProducerEmbedder {
 		return checkEmbedder(ctx, rt, e, runner, dir, images)
 	}
 	return checkTagger(ctx, rt, e, runner, images)
+}
+
+// errStopping is why the manager's context ended: the app closes. It is a
+// cancel like any other to the work under it, which may read the cause.
+var errStopping = fmt.Errorf("the model manager stops: %w", context.Canceled)
+
+// unloadChecked takes a checked model out of the worker's memory, also after
+// a check called off. Not as the app closes: the unload waits for a load
+// under way, and the worker, stopped next, takes its models with it.
+func unloadChecked(ctx context.Context, rt Runtime, model string) {
+	if errors.Is(context.Cause(ctx), errStopping) {
+		return
+	}
+	_ = rt.UnloadModel(context.WithoutCancel(ctx), model)
 }
 
 // writeCheckImages writes the known images into out, each with its

@@ -45,6 +45,7 @@ const (
 	UndoFileTaken    = "name_taken"   // something else has the name it goes back to
 	UndoFileNotInBin = "not_in_bin"   // the bin was emptied, or the file restored by hand
 	UndoFileFailed   = "failed"       // the system refused
+	UndoKeptChanged  = "kept_changed" // a duplicate whose kept copy is gone, changed or not known: it does not go again
 )
 
 // StepInfo is what a new step is: its action code (tags.add, review.confirm,
@@ -91,7 +92,9 @@ const (
 // for a move to the recycle bin), its row when it has one, the size and
 // changed time the file has, so an undo can tell it is as the app left it,
 // and when the change was made: a file is taken back out of the bin only if
-// it went in after that.
+// it went in after that. Kept is the copy a duplicate moved to the recycle
+// bin was folded into, which is looked at before it goes again; 0 for any
+// other change, and in the steps recorded before it was kept.
 type PathChange struct {
 	Kind     PathKind
 	ID       int64 // the file's or folder's row; 0 when it has none
@@ -100,6 +103,7 @@ type PathChange struct {
 	Size     int64
 	Modified time.Time
 	At       time.Time
+	Kept     FileID
 }
 
 // UndoResult is what an undo or a redo of library rows did. With State

@@ -70,6 +70,63 @@ func TestAMergedFolderIsToldAsThere(t *testing.T) {
 	}
 }
 
+// Trying again tells of the folders above what failed, parents first, as
+// there, and so does trying that again; a folder with nothing left is not
+// told of. The copy a move left is told of too.
+func TestTryingAgainTellsOfTheFoldersAbove(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	set, there := filepath.Join(r.src, "set"), filepath.Join(r.dest, "set")
+	r.put(filepath.Join(set, "gone", "a.png"), "a")
+	b := r.put(filepath.Join(set, "deep", "b.png"), "b")
+	r.put(filepath.Join(there, "c.png"), "c")
+	r.disk.FailCopy = map[string]error{"b.png": c.ErrInUse}
+	id := r.e.Start(Request{Op: Move, Sources: []string{set}, Dest: r.dest})
+	r.wait(id, ended)
+	want := []dirMade{{set, there, false}, {filepath.Join(set, "deep"), filepath.Join(there, "deep"), false}}
+	for n := range 2 {
+		r.lib.mu.Lock()
+		r.lib.made = nil
+		r.lib.mu.Unlock()
+		again, err := r.e.Retry(id)
+		testkit.Must(t, err)
+		r.wait(again, ended)
+		r.lib.mu.Lock()
+		if !slices.Equal(r.lib.made, want) {
+			t.Errorf("try %d told of %+v, want %+v", n+1, r.lib.made, want)
+		}
+		r.lib.mu.Unlock()
+		id = again
+	}
+	r.disk.FailCopy = nil
+	r.disk.SourceStays = map[string]error{"b.png": c.ErrDenied}
+	again, err := r.e.Retry(id)
+	testkit.Must(t, err)
+	r.wait(again, ended)
+	r.lib.mu.Lock()
+	defer r.lib.mu.Unlock()
+	if !slices.Equal(r.lib.copies, [][2]string{{b, filepath.Join(there, "deep", "b.png")}}) {
+		t.Errorf("told of the copies %v", r.lib.copies)
+	}
+}
+
+// What goes with a file and could not be taken from where it was is told of
+// as a copy too.
+func TestAFollowerThatStaysIsToldAsACopy(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	film := r.put(filepath.Join(r.src, "film.mp4"), "film")
+	en := r.put(filepath.Join(r.src, "film.en.srt"), "en")
+	r.group(film, en)
+	r.disk.SourceStays = map[string]error{"film.en.srt": c.ErrDenied}
+	r.wait(r.e.Start(Request{Op: Move, Sources: []string{film}, Dest: r.dest}), ended)
+	r.lib.mu.Lock()
+	defer r.lib.mu.Unlock()
+	if !slices.Equal(r.lib.copies, [][2]string{{en, filepath.Join(r.dest, "film.en.srt")}}) || len(r.lib.moved) != 1 {
+		t.Errorf("told of the copies %v, the files followed %v", r.lib.copies, r.lib.moved)
+	}
+}
+
 // Stopped from inside a file's progress, a copy and a move to another drive
 // leave the file where it was, nothing at the destination, and list nothing
 // as failed.

@@ -50,6 +50,8 @@ From a batch: `batch:"armor refs"`
 One kind of file: `kind:video`
 ```
 
+A minus leaves out a word, a phrase or a tag; `site:`, `batch:`, `kind:` and `like:` don't take one.
+
 `kind:` accepts `image`, `video`, `media`, `document`, `text` and `other`. A site or batch search always covers the whole library, just like the site and batch entries in the sidebar.
 
 To remove a chip, click its ×, or press <kbd>Backspace</kbd> in the empty field to remove them one at a time. <kbd>Esc</kbd> clears the text you're typing, and a second press leaves the field. The chips stay until you remove them.

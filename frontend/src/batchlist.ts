@@ -166,7 +166,17 @@ export function want(first: number, last: number): void {
 }
 
 /** Lists with another query. */
-function requery(next: api.BatchListQuery): Promise<void> {
+/** Asks for another list; the one there already stays as it is, its rows on screen with it. */
+async function requery(next: api.BatchListQuery): Promise<void> {
+  const now = query.value;
+  if (
+    next.find === now.find &&
+    next.site === now.site &&
+    next.when === now.when &&
+    next.sort === now.sort &&
+    next.ascending === now.ascending
+  )
+    return;
   query.value = next;
   return load();
 }

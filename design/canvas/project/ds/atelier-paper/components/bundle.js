@@ -527,13 +527,17 @@
     var ref = React.useRef(null);
     var drawn = items.findIndex(function (it) { return !!(it && it.items && it.open); });
     var open = useState(drawn >= 0 ? { at: drawn, focus: false, n: 0 } : null);
-    var flipped = useState(false);
+    var placed = useState({ flipped: false, up: 0 });
     React.useEffect(function () {
       var first = p.autoFocus && ref.current ? ref.current.querySelector('button:not(:disabled)') : null;
       if (first) first.focus();
     }, []);
     React.useLayoutEffect(function () {
-      if (p.sub && ref.current && ref.current.getBoundingClientRect().right > window.innerWidth) flipped[1](true);
+      if (!p.sub || !ref.current) return;
+      // To the left when the right has no room, and up until the foot is in the window.
+      var box = ref.current.getBoundingClientRect();
+      var top = Math.max(8, Math.min(box.top, window.innerHeight - box.height - 8));
+      placed[1]({ flipped: box.right > window.innerWidth, up: Math.min(0, top - box.top) });
     }, []);
     function show(i, focus) {
       open[1](function (now) {
@@ -548,7 +552,7 @@
       // Tab leaves a menu as Escape does: closed, never left open behind the focus.
       else if (e.key === 'Tab' && p.onClose && !p.onBack) p.onClose();
     }
-    return h('div', { ref: ref, className: cx('ap-menu', p.sub && 'ap-menu--sub', flipped[0] && 'is-flipped', p.className), role: 'menu', 'aria-label': p['aria-label'], onKeyDown: onKey },
+    return h('div', { ref: ref, className: cx('ap-menu', p.sub && 'ap-menu--sub', placed[0].flipped && 'is-flipped', p.className), style: placed[0].up < 0 ? { marginTop: placed[0].up } : undefined, role: 'menu', 'aria-label': p['aria-label'], onKeyDown: onKey },
       items.map(function (it, i) {
         if (it === '-' || (it && it.divider)) return h('hr', { key: i });
         var o = typeof it === 'string' ? { label: it } : it;

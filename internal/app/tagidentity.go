@@ -177,7 +177,14 @@ func (s *TagService) SplitAlias(tag int64, alias, kind, name string) (api.Tag, e
 	}
 	info := s.core.tagStep(ctx, stepSplit, 0, tagArg{api.ValueTag, sp.from.ID})
 	info.Args["alias"], info.Args["name"] = sp.text, sp.name
-	info.Args[argSplitTag] = strconv.FormatInt(int64(sp.from.ID), 10)
+	info.Args[argSplitTag], info.Args[argSplitKind] = strconv.FormatInt(int64(sp.from.ID), 10), string(sp.kind)
+	unsent, err := s.core.splitUnsent(ctx, sp)
+	if err != nil {
+		return api.Tag{}, err
+	}
+	if unsent {
+		info.Args[argState] = stateNeverSent
+	}
 	var made c.TagID
 	err = s.core.InStepPartly(ctx, info, func(step c.StepID) error {
 		made, err = s.splitIn(ctx, step, sp)
@@ -244,7 +251,8 @@ func (s *tagVocab) carriers(ctx context.Context, tag c.TagID) (all, confirmed []
 
 // splitIn takes the alias off its tag and makes or finds the tag of the
 // kind and name, with the alias as its other name when the name's key
-// differs. It returns the tag.
+// differs. The tag is never sent when the old one is not, before any file
+// has it. It returns the tag.
 func (s *TagService) splitIn(ctx context.Context, step c.StepID, sp split) (c.TagID, error) {
 	if err := s.core.Lib.DeleteAlias(ctx, step, sp.text); err != nil {
 		return 0, tagError(err)
@@ -252,6 +260,9 @@ func (s *TagService) splitIn(ctx context.Context, step c.StepID, sp split) (c.Ta
 	id, err := s.core.Lib.PutTag(ctx, step, c.Tag{Type: sp.kind, Name: sp.name})
 	if err != nil {
 		return 0, tagError(err)
+	}
+	if _, err := s.core.unsentToo(ctx, []c.TagID{sp.from.ID}, id); err != nil {
+		return id, err
 	}
 	if tagkey.Alias(sp.name) == sp.text {
 		return id, nil
@@ -287,9 +298,12 @@ func (s *tagVocab) recheckLost(ctx context.Context, before *merge.Vocabulary, sp
 // stepSplit is the action of a split's step.
 const stepSplit = "tag.split"
 
-// argSplitTag is the argument of a split's step that holds the old tag's
-// ID, for its redo.
-const argSplitTag = "tagID"
+// The arguments of a split's step that hold the old tag's ID and the new
+// one's kind, for its redo.
+const (
+	argSplitTag  = "tagID"
+	argSplitKind = "splitKind"
+)
 
 // splitRedone brings Check again back when a split is done again: the
 // vocabulary before it is the one now with the other name on its old tag.

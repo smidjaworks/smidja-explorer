@@ -75,7 +75,7 @@ func (c *checker) block(path string, raw json.RawMessage, depth int) []Block {
 func (c *checker) checked(path, t string, raw json.RawMessage, depth int) Block {
 	check, ok := kinds[t]
 	if !ok {
-		c.problem(path+".type", "%q needs a newer app; drawn as a notice", t)
+		c.problem(path+".type", "%.*q needs a newer app; drawn as a notice", maxTypeName, t)
 		return c.inPlace(path, CodeNewer, t, raw)
 	}
 	if c.env.Place == PlaceSettings && !slices.Contains(inSettings, t) {

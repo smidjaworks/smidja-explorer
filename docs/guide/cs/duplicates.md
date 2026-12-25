@@ -6,7 +6,7 @@ lead: Aplikace najde ve složkách knihovny soubory, které jsou kopiemi jeden d
 version: 0.1.0
 minutes: 5
 screens: [boards 12, 50, 51, 107]
-translatedFrom: 506a893bf2e08fccf6a8e13cb68639d50203cd505ffc9559ee64b5eb35bbe05d
+translatedFrom: f9d2b4ccad6b17675fcad6a5b815f0d5273eace41bfc18fa92e4be7c4281fe60
 ---
 
 # Úklid duplikátů
@@ -35,7 +35,7 @@ Každá kopie je karta s obrázkem, složkou, velikostí, údajem, jak dlouho je
 
 Přesunuté kopie zůstanou ve skupině označené **V koši**, dokud nevyberete jinou skupinu.
 
-Když je zobrazeno **Stejný soubor**, udělá **Ponechat navrženou kopii ve všech 12 skupinách stejných souborů…** totéž pro všechny skupiny stejných souborů najednou, po jediné otázce se součty. Oznámení pak řekne, kolik kopií se přesunulo a z kolika skupin. Řekne také, kolik jich zůstalo na místě, protože je koš odmítl nebo se na disku změnily. **Vrátit zpět** v oznámení je všechny vrátí.
+Když je zobrazeno **Stejný soubor**, udělá **Ponechat navrženou kopii ve všech 12 skupinách stejných souborů…** totéž pro všechny skupiny stejných souborů najednou, po jediné otázce se součty. Oznámení pak řekne, kolik kopií se přesunulo a z kolika skupin. Řekne také, kolik jich zůstalo na místě, protože je koš odmítl, na disku se změnily, nebo kopie, která měla zůstat, chyběla či se změnila. **Vrátit zpět** v oznámení je všechny vrátí.
 
 ## Vyberte jinou kopii, nebo odpovídejte po jedné
 

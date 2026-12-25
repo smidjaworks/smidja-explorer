@@ -321,6 +321,10 @@ func Quoted(arg string) string {
 		if oneWordKeys[key] || isSizeKey(key) { // "kind:video armor": the term, then a word
 			return arg
 		}
+		first := strings.Fields(string(rs[after:]))[0]
+		if _, state := sequenceStates[strings.ToLower(first)]; key == keySequence && state {
+			return arg // "sequence:any armor": the term, then a word
+		}
 		start = after
 	}
 	if unicode.IsSpace(rs[start]) { // "tag: knight", "- knight": no value, then a word

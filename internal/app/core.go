@@ -290,7 +290,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Thumbwork = thumbwork.NewThumbwork(k.Base)
 	k.ModelsPause = k.PauseModels
 	k.Origins = origins.NewOrigins(k.Base)
-	k.Origins.ClaimSettled = k.claimSettled
+	k.Origins.Claiming, k.Origins.ClaimSettled = k.claiming, k.claimSettled
 	k.Origins.DropStored = k.DropStored
 	k.Origins.Reclaimed = k.FolderDue
 	k.useExchanges()

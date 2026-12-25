@@ -439,3 +439,16 @@ func TestTheComparisonHasALineInTheQueueWhileItRuns(t *testing.T) {
 		t.Errorf("the pass: %+v", a)
 	}
 }
+
+// As the app closes the candidate is left to the worker, stopped next: an
+// unload would wait for a load under way.
+func TestAComparisonStoppedWithTheAppUnloadsNothing(t *testing.T) {
+	t.Parallel()
+	r := newCompareRig(t, 1, models.Runners{})
+	r.cmp.Unload = func(context.Context, string) error {
+		t.Error("unloaded as the app closes")
+		return nil
+	}
+	r.cmp.Stop()
+	r.cmp.unload(wdID)
+}

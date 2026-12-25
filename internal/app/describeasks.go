@@ -24,7 +24,8 @@ import (
 // use: another model's are made when it takes the role. A picture whose
 // new-file claim has not settled gets no job yet (ADR 0043): it stays in
 // its ask, which stands aside (stalled) once it has no other, and gets its
-// job when the claim settles.
+// job when the claim settles. What becomes of the pictures without a job is
+// in describeasksettle.go.
 
 // settingAsks keeps the open asks.
 const settingAsks = "describe.asks"
@@ -45,6 +46,7 @@ type ask struct {
 	Left    []c.FileID        `json:"left"`
 	Ended   bool              `json:"-"` // done; kept until the app closes
 	fedFor  string            // the model its jobs in the line are of; "" for none
+	feeding int               // how many are making its jobs now
 	stalled bool              // every picture left waits for its new-file claim
 }
 
@@ -59,6 +61,14 @@ type askList struct {
 	mu   sync.Mutex
 	next int64
 	all  []*ask
+	// remade are the pictures whose job was gone without an answer and was
+	// made once more: gone again, they count as done.
+	remade map[c.FileID]bool
+	// claims is held for reading while a new file's claim settles and its
+	// jobs are made (Claiming), and for writing while settleAsks reads what
+	// became of the pictures, so it never sees a claim half way. It is taken
+	// before mu, and never twice by one caller.
+	claims sync.RWMutex
 }
 
 // loadAsks reads the asks kept from the last run.
@@ -82,7 +92,9 @@ func (d *Describe) saveAsks(ctx context.Context) {
 	var open []ask
 	for _, a := range d.asks.all {
 		if a.open() {
-			open = append(open, *a)
+			kept := *a
+			kept.Left = slices.Clone(a.Left) // written below, without the lock
+			open = append(open, kept)
 		}
 	}
 	d.asks.mu.Unlock()
@@ -188,13 +200,18 @@ func (d *Describe) feedAsks(ctx context.Context) {
 	for _, a := range d.toFeed(model) {
 		d.asks.mu.Lock()
 		a.fedFor = model
+		a.feeding++ // settleAsks passes it over until its jobs are there
 		files, priority := slices.Clone(a.Left), a.priority()
 		d.asks.mu.Unlock()
-		if err := d.ensureCaptions(ctx, files, priority); err != nil {
-			describeLog.Error("the pictures asked for", "err", err)
-			d.asks.mu.Lock()
+		err := d.ensureCaptions(ctx, files, priority)
+		d.asks.mu.Lock()
+		a.feeding--
+		if err != nil {
 			a.fedFor = ""
-			d.asks.mu.Unlock()
+		}
+		d.asks.mu.Unlock()
+		if err != nil {
+			describeLog.Error("the pictures asked for", "err", err)
 		}
 	}
 }
@@ -254,6 +271,9 @@ func (d *Describe) asksDescribed(files []c.FileID, failed bool) {
 	}
 	changed := false
 	d.asks.mu.Lock()
+	for _, f := range files {
+		delete(d.asks.remade, f)
+	}
 	for _, a := range d.asks.all {
 		if a.open() && takeOff(a, gone, failed) {
 			changed = true
@@ -279,43 +299,6 @@ func takeOff(a *ask, gone map[c.FileID]bool, failed bool) bool {
 		a.Ended = true
 	}
 	return took > 0
-}
-
-// settleAsks takes off the asks in the line the files that have no
-// pending or running job of the model left: described, failed for good,
-// or gone. Those without one because their new-file claim has not settled
-// stay. None of them is waited for as picked any more. Called when the
-// jobs ran out.
-func (d *Describe) settleAsks(ctx context.Context) {
-	role, ok := d.roles().Captioner()
-	if !ok {
-		return
-	}
-	model := role.Info().ID
-	left := d.fedLeft(model)
-	if len(left) == 0 {
-		return
-	}
-	unsettled, err := d.lib.Unsettled(ctx, left) // before the jobs: one settled since has its job made
-	if err != nil {
-		describeLog.Error("the asks' new files", "err", err)
-		return
-	}
-	waiting, failed, err := d.captionJobs(ctx, model, left)
-	if err != nil {
-		describeLog.Error("the asks' jobs", "err", err)
-		return
-	}
-	if held, err := d.holdsRole(ctx, role.Name, model); err != nil || !held {
-		return // its jobs went with the role: RolesChanged has the asks fed again
-	}
-	d.asksDescribed(failed, true)
-	stay, failedSet := conv.Set(unsettled), conv.Set(failed)
-	d.asksDescribed(slices.DeleteFunc(slices.Clone(left), func(f c.FileID) bool {
-		return waiting[f] || failedSet[f] || stay[f]
-	}), false)
-	d.unpick(slices.DeleteFunc(left, func(f c.FileID) bool { return waiting[f] })...)
-	d.stallAsks(ctx, model, stay)
 }
 
 // captionJobs are which of the files have a job of the description model
@@ -363,43 +346,6 @@ func (d *Describe) stallAsks(ctx context.Context, model string, unsettled map[c.
 	}
 }
 
-// claimedInAsks gives files whose new-file claim just settled the jobs the
-// asks they are in could not make.
-func (d *Describe) claimedInAsks(ctx context.Context, files []c.FileID) error {
-	role, inUse := d.roles().Captioner()
-	settled := conv.Set(files)
-	jobs := map[c.Priority][]c.FileID{}
-	found := false
-	d.asks.mu.Lock()
-	for _, a := range d.asks.all {
-		i := slices.IndexFunc(a.Left, func(f c.FileID) bool { return settled[f] })
-		if !a.open() || i < 0 {
-			continue
-		}
-		a.stalled, found = false, true
-		if inUse && a.fedFor == role.Info().ID {
-			for _, f := range a.Left[i:] {
-				if settled[f] {
-					jobs[a.priority()] = append(jobs[a.priority()], f)
-				}
-			}
-		}
-	}
-	d.asks.mu.Unlock()
-	if !found {
-		return nil
-	}
-	defer d.jobLoop.Kick()
-	d.Jobs.Changed()
-	for priority, fs := range jobs {
-		if err := d.ensureCaptions(ctx, fs, priority); err != nil {
-			d.unfeed(settled)
-			return err
-		}
-	}
-	return nil
-}
-
 // unfeed has the asks with any of the files fed again.
 func (d *Describe) unfeed(files map[c.FileID]bool) {
 	d.asks.mu.Lock()
@@ -409,19 +355,6 @@ func (d *Describe) unfeed(files map[c.FileID]bool) {
 			a.fedFor = ""
 		}
 	}
-}
-
-// fedLeft are the files left of the asks in the line with the model's jobs.
-func (d *Describe) fedLeft(model string) []c.FileID {
-	d.asks.mu.Lock()
-	defer d.asks.mu.Unlock()
-	var out []c.FileID
-	for _, a := range d.asks.all {
-		if a.waits() && a.fedFor == model {
-			out = append(out, a.Left...)
-		}
-	}
-	return out
 }
 
 // CancelAsk takes an ask's pictures not described yet out of the line,

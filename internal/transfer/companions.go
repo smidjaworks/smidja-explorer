@@ -298,5 +298,8 @@ func (e *Engine) carryOne(ctx context.Context, j *job, f follower, to string) er
 		e.takeBack(ctx, j, step{from: f.from, to: to, stayed: stayed != nil}, part)
 		return err
 	}
+	if stayed != nil {
+		e.lib.CopyStayed(ctx, f.from, to)
+	}
 	return stayed
 }

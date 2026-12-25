@@ -108,10 +108,10 @@ func (s *Supervisor) freeIdleModels(cl *Client) {
 	}
 }
 
-// modelsIdle says whether models are loaded and none had work for
-// ModelsIdleAfter. Called with mu held.
+// modelsIdle says whether the runtime is loaded, with models or alone, and
+// no model had work for ModelsIdleAfter. Called with mu held.
 func (s *Supervisor) modelsIdle() bool {
-	return s.ModelsIdleAfter > 0 && len(s.models.loaded) > 0 && s.models.busy == 0 &&
+	return s.ModelsIdleAfter > 0 && s.models.runtimeOn && s.models.busy == 0 &&
 		time.Since(s.models.lastUse) >= s.ModelsIdleAfter
 }
 

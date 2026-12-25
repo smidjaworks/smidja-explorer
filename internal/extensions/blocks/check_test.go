@@ -32,6 +32,22 @@ func TestRefsAgainstTheLibraryAndTheScope(t *testing.T) {
 	}
 }
 
+// A number a tool left out is not 0: its point or cell is left out.
+func TestAMissingNumberIsNotZero(t *testing.T) {
+	v, ps := checked(t, view(
+		`{"type":"chart","kind":"line","series":[{"name":"s","points":[{"x":1},{"x":2,"y":null},{"x":3,"y":0}]}]}`,
+		`{"type":"table","columns":[{"id":"n","label":"N","kind":"number"}],"rows":[{"id":"r","cells":{"n":{"text":"n/a"}}}]}`), testEnv(PlaceTab))
+	wantProblem(t, ps, "blocks[0].series[0].points[0].y")
+	wantProblem(t, ps, "blocks[0].series[0].points[1].y")
+	wantProblem(t, ps, "blocks[1].rows[0].cells.n.value")
+	if n := len(v.Blocks[0].(*Chart).Series[0].Points); n != 1 {
+		t.Errorf("%d points, want the one with a value", n)
+	}
+	if n := len(v.Blocks[1].(*Table).Rows[0].Cells); n != 0 {
+		t.Errorf("%d cells, want none", n)
+	}
+}
+
 func TestNoFuncsShowNothing(t *testing.T) {
 	v, _ := checked(t, view(`{"type":"files","refs":[1]}`, `{"type":"tags","names":["cat"]}`), Env{Place: PlaceTab})
 	if v.Blocks[0].(*Files).Hidden != 1 || v.KnownTags != nil {

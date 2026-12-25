@@ -48,7 +48,8 @@ func Patch(v View, patches []PatchBlock, env Env) (Patched, error) {
 	var known []string
 	for i, p := range patches {
 		b, checked, err := patchOne(out.View, p, env, at("patch", i))
-		out.Problems = append(out.Problems, checked.problems...)
+		room := maxProblems - len(out.Problems) // each patch has a checker, the bound is the reply's
+		out.Problems = append(out.Problems, checked.problems[:min(room, len(checked.problems))]...)
 		if err != nil {
 			return Patched{Problems: out.Problems}, err
 		}

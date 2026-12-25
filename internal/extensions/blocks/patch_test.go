@@ -63,6 +63,15 @@ func TestAPatchInsideAGroupKeepsItsDepth(t *testing.T) {
 }
 
 // A patch without an id is refused, even when a block of the view has none.
+func TestTheProblemsOfAllPatchesAreBounded(t *testing.T) {
+	v, _ := checked(t, view(`{"type":"text","id":"t","text":"a"}`), testEnv(PlaceTab))
+	junk := json.RawMessage(`{"type":"card","title":"A","blocks":[` + strings.Repeat("1,", 599) + `1]}`)
+	got, err := Patch(v, []PatchBlock{{ID: "t", Block: junk}, {ID: "t", Block: junk}, {ID: "t", Block: junk}}, testEnv(PlaceTab))
+	if err != nil || len(got.Problems) != maxProblems {
+		t.Errorf("%d problems kept, %v; want %d", len(got.Problems), err, maxProblems)
+	}
+}
+
 func TestAPatchWithoutAnIDIsRefused(t *testing.T) {
 	v, _ := checked(t, view(`{"type":"text","text":"x"}`), testEnv(PlaceTab))
 	if _, err := Patch(v, patch("", `{"type":"text","text":"y"}`), testEnv(PlaceTab)); !errors.Is(err, ErrRefused) {

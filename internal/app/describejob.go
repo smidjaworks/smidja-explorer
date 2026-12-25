@@ -188,7 +188,7 @@ func (d *Describe) prepare(ctx context.Context, b modelBatch) ([]batchFile, erro
 	if err != nil {
 		return nil, err
 	}
-	if err := d.dropStaleVectors(ctx); err != nil {
+	if err := d.dropStaleFor(ctx, b.role); err != nil {
 		return nil, err
 	}
 	byID := keyed(rows, func(f c.File) c.FileID { return f.ID })
@@ -221,6 +221,18 @@ func (d *Describe) prepare(ctx context.Context, b modelBatch) ([]batchFile, erro
 	}
 	d.forgetTexts(ctx, b.role, untold)
 	return out, nil
+}
+
+// dropStaleFor drops the stale vectors before a batch of the role. When
+// they cannot go, only the models that write vectors wait: a new one would
+// go with the old. The others' batch goes on, and the error is logged.
+func (d *Describe) dropStaleFor(ctx context.Context, role models.Role) error {
+	err := d.dropStaleVectors(ctx)
+	if err == nil || role.Embedder != nil || ofFaces(role) || ctx.Err() != nil {
+		return err
+	}
+	describeLog.Error("the vectors of changed pictures", "model", role.Info().ID, "err", err)
+	return nil
 }
 
 // stillMatching says which files the role runs on now; a file of a

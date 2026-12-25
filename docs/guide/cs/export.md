@@ -6,7 +6,7 @@ lead: Uložte své štítky, poznámky, popisy, kolekce, zobrazení a připnutí
 version: 0.1.0
 minutes: 4
 screens: [board 43]
-translatedFrom: 868ae3f0e1cdc582bad20492825fd154801e7e6ef940879343c46ac2929fa546
+translatedFrom: 4621527489808d5cc007ee28725838a3faabc8bbdad5015396e598c0032371a3
 ---
 
 # Export a import
@@ -41,7 +41,7 @@ Připnutí z exportu se zařadí za ta, která už v postranním panelu máte. P
 
 ## Soubory, které se nespárovaly
 
-Po skončení vám aplikace řekne, kolik souborů je **Spárováno** a kolik je **Nenalezeno**, **Změněno** nebo má **Více kopií**. Stisknutím **Zobrazit nenalezené soubory** je vypíšete i s tím, co který nesl, třeba štítky, poznámku nebo popis.
+Po skončení vám aplikace řekne, kolik souborů je **Spárováno** a kolik je **Nenalezeno**, **Změněno** nebo má **Více kopií**. **Vynechané kolekce** udává, kolik kolekcí se nepřidalo, protože jejich název už tu je obsazený. Stisknutím **Zobrazit nenalezené soubory** je vypíšete i s tím, co který nesl, třeba štítky, poznámku nebo popis.
 
 Tento seznam se uchovává s knihovnou. Když výsledek zavřete, otevřete ho znovu tlačítkem **Zobrazit nenalezené soubory** v části **Přidat z exportu** v **Nastavení** › **Zálohy a přenos**. Zkopírujte chybějící obrázky a pak v seznamu stiskněte **Hledat znovu**, aby se ty, které už dorazily, spárovaly. **Uložit seznam jako textový soubor** zapíše celý seznam, abyste si ho mohli projít.
 

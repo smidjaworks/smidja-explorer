@@ -197,11 +197,15 @@ func (k *Undoing) turn(ctx context.Context, st c.Step, back bool) (api.UndoResul
 }
 
 // TurnRows has the store write a step's rows back, or again, and tells
-// the feature of its action.
+// the feature of its action, which a redo asks first.
 func (k *Undoing) TurnRows(ctx context.Context, st c.Step, back bool) (api.UndoResult, error) {
 	turn := k.Lib.RedoStep
 	if back {
 		turn = k.Lib.UndoStep
+	} else if again, ok := k.Turns.Again[st.Action]; ok {
+		if err := again(ctx, st); err != nil {
+			return api.UndoResult{}, err
+		}
 	}
 	res, err := turn(ctx, st.ID)
 	if err != nil {

@@ -218,6 +218,7 @@ func (f *follower) DirMoved(ctx context.Context, from, to string) error {
 		if err != nil {
 			return err
 		}
+		f.marksDir(ctx, d)
 		return f.k.Lib.MoveDir(ctx, d.ID, up.ID, filepath.Base(to))
 	})
 }

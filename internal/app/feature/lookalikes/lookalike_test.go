@@ -2,6 +2,7 @@ package lookalikes
 
 import (
 	"cmp"
+	"context"
 	"slices"
 	"testing"
 
@@ -244,6 +245,43 @@ func TestAPictureEmbeddedAgainMovesToItsNewGroup(t *testing.T) {
 	}
 	if got := groupOf(moved); !slices.Contains(got, l.Clusters[2][0]) {
 		t.Errorf("its group: %v; want the cluster %v with it", got, l.Clusters[2])
+	}
+}
+
+// midway calls a func once when a refresh, which has read the vectors by
+// then, reads the cells.
+type midway struct {
+	c.VectorStore
+	then func()
+}
+
+func (m *midway) Cells(ctx context.Context, model string) ([][]float32, error) {
+	if f := m.then; f != nil {
+		m.then = nil
+		f()
+	}
+	return m.VectorStore.Cells(ctx, model)
+}
+
+// A picture embedded again while a refresh runs keeps no list of the vector
+// before: the next refresh places it by its new one.
+func TestAPictureEmbeddedAgainDuringARefreshIsPlacedByTheNext(t *testing.T) {
+	t.Parallel()
+	l := newLookalikeLib(t)
+	store := &midway{VectorStore: l.Vectors}
+	b := newBase(l.Lib)
+	b.Held, b.Vectors = l.Held, store
+	look := NewLookalikes(b)
+	must(t, look.Refresh(tctx))
+	moved := l.Clusters[1][0]
+	l.Put(t, moved, l.Centres[1]) // its list goes: the refresh makes it
+	store.then = func() { l.Put(t, moved, l.Centres[2]) }
+	must(t, look.Refresh(tctx))
+	must(t, look.Refresh(tctx))
+	g, _, err := l.Vectors.GroupOf(tctx, "m", moved)
+	must(t, err)
+	if !slices.Contains(g.Members, l.Clusters[2][0]) || slices.Contains(g.Members, l.Clusters[1][1]) {
+		t.Errorf("its group: %v; want the cluster %v with it", g.Members, l.Clusters[2])
 	}
 }
 

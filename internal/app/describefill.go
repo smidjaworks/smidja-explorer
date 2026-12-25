@@ -222,7 +222,7 @@ func (d *Describe) EnsureFiles(ctx context.Context, files []c.FileID) error {
 	if err != nil {
 		return err
 	}
-	if err := d.followNew(ctx, files); err != nil {
+	if err := d.followNew(ctx, d.undescribed(files, have)); err != nil {
 		return err
 	}
 	cond := conditionModel(running)
@@ -242,6 +242,18 @@ func (d *Describe) EnsureFiles(ctx context.Context, files []c.FileID) error {
 		}
 	}
 	return nil
+}
+
+// undescribed are the files without a description of the model in use, by
+// what each has evidence of: a file that came back to a followed folder
+// with its description is not described again.
+func (d *Describe) undescribed(files []c.FileID, have map[c.FileID]map[string]bool) []c.FileID {
+	role, ok := d.roles().Captioner()
+	if !ok {
+		return files
+	}
+	key := c.ProducerCaptioner + "\x00" + role.Info().ID
+	return slices.DeleteFunc(slices.Clone(files), func(f c.FileID) bool { return have[f][key] })
 }
 
 // described is, per file, the producers and models it has evidence of.
