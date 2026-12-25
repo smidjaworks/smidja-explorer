@@ -47,13 +47,16 @@ func page(offset, limit int) (int, int) {
 	return max(offset, 0), min(limit, mcp.PageMax)
 }
 
-// page is a list's page: the tools' pages, or for the command line, the
-// whole list when no limit is given.
+// page is a list's page: the tools' pages, or for the command line, as many
+// as it asks for, and the whole list when no limit is given.
 func (a *Assistant) page(offset, limit int) (int, int) {
-	if a.owner && limit <= 0 {
-		return max(offset, 0), math.MaxInt32
+	switch {
+	case !a.owner:
+		return page(offset, limit)
+	case limit <= 0:
+		limit = math.MaxInt32
 	}
-	return page(offset, limit)
+	return max(offset, 0), limit
 }
 
 // Info is the library as library_info gives it.
@@ -144,7 +147,11 @@ func (a *Assistant) Search(ctx context.Context, args mcp.SearchArgs) (mcp.Search
 	if err != nil {
 		return mcp.SearchAnswer{}, err
 	}
-	f := api.Filter{Text: args.Query, Order: assistantOrder(args.Sort), Scope: api.ScopeLibrary}
+	order, err := assistantOrder(args.Sort)
+	if err != nil {
+		return mcp.SearchAnswer{}, err
+	}
+	f := api.Filter{Text: args.Query, Order: order, Scope: api.ScopeLibrary}
 	l, err := a.searchLine(ctx, s, f)
 	if err != nil {
 		return mcp.SearchAnswer{}, err
@@ -271,7 +278,7 @@ func unknownOf(state api.SearchState) shape.Unknown {
 		UnknownTags: state.UnknownTags, UnknownBatches: state.UnknownBatches, UnknownKinds: state.UnknownKinds,
 		UnknownColours: state.UnknownColours,
 		UnknownSizes:   conv.Map(state.UnknownSizes, func(b api.BadSize) string { return b.Value }),
-		UnknownSites:   state.UnknownSites, UnknownSequences: state.UnknownSequences,
+		UnknownSites:   state.UnknownSites, UnknownSequences: state.UnknownSequences, NoMinus: state.NoMinus,
 	}
 }
 
@@ -302,19 +309,18 @@ func (a *Assistant) found(ctx context.Context, q c.Query, f api.Filter, state *a
 	return res.IDs, err
 }
 
-// assistantOrder is the order a search's sort names.
-func assistantOrder(sort string) []api.SortBy {
+// assistantOrder is the order a search's sort names, the newest first when
+// none; an unknown one is refused.
+func assistantOrder(sort string) ([]api.SortBy, error) {
 	switch sort {
-	case string(c.SortModified):
-		return []api.SortBy{{Key: string(c.SortModified)}}
+	case "", "added", string(c.SortCreated):
+		return []api.SortBy{{Key: string(c.SortCreated)}}, nil
 	case string(c.SortName):
-		return []api.SortBy{{Key: string(c.SortName), Ascending: true}}
-	case string(c.SortSize):
-		return []api.SortBy{{Key: string(c.SortSize)}}
-	case api.SortMatch:
-		return []api.SortBy{{Key: api.SortMatch}}
+		return []api.SortBy{{Key: sort, Ascending: true}}, nil
+	case string(c.SortModified), string(c.SortSize), api.SortMatch:
+		return []api.SortBy{{Key: sort}}, nil
 	}
-	return []api.SortBy{{Key: string(c.SortCreated)}}
+	return nil, &mcp.Error{Code: mcp.CodeInvalid, Message: "sort by added, modified, name, size or match", Name: sort}
 }
 
 // fileOf is the one file a call names, as an answer names it.

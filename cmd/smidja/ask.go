@@ -17,8 +17,8 @@ type call struct {
 	in        io.Reader
 	out, errs io.Writer
 	reach     reach
-	// code is the exit code a show sets when the answer finds what the
-	// library lacks; exitOK otherwise.
+	// code is the exit code of a search that names what the library lacks
+	// or cannot be read (unknown); exitOK otherwise.
 	code int
 }
 
@@ -93,15 +93,17 @@ func answered[T any](c *call, req instance.Request, ask func(instance.Request) (
 	if rep.Error != nil {
 		return c.failed(rep.Error)
 	}
-	if c.has("--json") {
-		return exitOK
-	}
 	var data T
 	if err := json.Unmarshal(rep.Data, &data); err != nil {
 		c.say("smidja: reading smidja explorer's answer: %v\n", err)
 		return exitFailed
 	}
-	show(c, data)
+	if hits, ok := any(data).(shape.Hits); ok {
+		c.unknown(hits.Unknown)
+	}
+	if !c.has("--json") {
+		show(c, data)
+	}
 	return c.code
 }
 

@@ -76,6 +76,9 @@ type SearchState struct {
 	// they too make the search find nothing.
 	UnknownSites     []string `json:"unknownSites"`
 	UnknownSequences []string `json:"unknownSequences"`
+	// NoMinus are the terms with a minus whose key takes none, as typed
+	// ("-site:pixiv", ADR 0045); they too make the search find nothing.
+	NoMinus []string `json:"noMinus"`
 }
 
 // How a person searched is found (PersonSearch.Faces, board 159).

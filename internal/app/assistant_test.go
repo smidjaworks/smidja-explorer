@@ -19,6 +19,8 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
+	"reflib/internal/app/feature/extensions"
+	"reflib/internal/extensions/canvas"
 	"reflib/internal/instance"
 	"reflib/internal/mcp"
 	"reflib/internal/models/modeltest"
@@ -505,6 +507,129 @@ func TestAnAssistantReadsTheStatusLayoutAndGroups(t *testing.T) {
 	}
 	if out, code := r.call(t, "get_file", map[string]any{"file": "Refs/a.png", "parts": []string{"group"}}); code != "" || out["group"] != nil {
 		t.Errorf("a file of no group: %q %v", code, out)
+	}
+}
+
+// A character's series that is never sent is not named with the character,
+// on a file that does not carry the series itself. The owner's command line
+// is told all.
+func TestANeverSentSeriesIsNotNamedWithItsCharacter(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	hidden, err := r.k.Lib.PutTag(tctx, 0, c.Tag{Type: c.TagSeries, Name: "hidden saga"})
+	must(t, err)
+	open, err := r.k.Lib.PutTag(tctx, 0, c.Tag{Type: c.TagSeries, Name: "open saga"})
+	must(t, err)
+	alice, err := r.k.Lib.PutTag(tctx, 0, c.Tag{Type: c.TagCharacter, Name: "alice"})
+	must(t, err)
+	must(t, r.k.Lib.SetSeries(tctx, 0, alice, []c.TagID{hidden, open}))
+	must(t, r.k.Lib.SetState(tctx, 0, []c.FileID{r.ids["a.png"]}, alice, c.TagConfirmed))
+	must(t, NewPrivacyService(r.k).AddNeverSendTag(int64(hidden)))
+	out, code := r.call(t, "get_file", map[string]any{"file": "Refs/a.png"})
+	if text := fmt.Sprint(out); code != "" || strings.Contains(text, "hidden saga") || !strings.Contains(text, "open saga") {
+		t.Errorf("get_file: %q %v", code, out)
+	}
+	info := runCmd[mcp.FileAnswer](t, NewCommandLine(r.k), instance.Request{Command: instance.CmdInfo, Path: filepath.Join(r.root, "a.png")})
+	if text := fmt.Sprint(info.Tags); !strings.Contains(text, "hidden saga") {
+		t.Errorf("the owner's info: %v", info.Tags)
+	}
+}
+
+// Every other file an answer names, of the file's group and of its
+// sequence, has the program in its own sent list; one never sent, which is
+// not named, has not.
+func TestTheFilesOfAGroupAndASequenceAreInTheSentList(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	r.scan(t, r.root, "a.png", "b.png", "a.en.srt", "step.png")
+	must(t, r.k.Lib.SetFoundGroups(tctx, r.dirID(t, r.root), []c.FoundGroup{{
+		Lead: "a.png", Parts: []c.FoundPart{{Name: "a.en.srt", Role: c.PartSubtitle, Label: "en", FoundBy: "subtitles@1"}},
+	}}))
+	_, err := r.k.Lib.MakeSequence(tctx, 0, c.Sequence{
+		UID: "uid-knight", Name: "knight", State: c.SequenceConfirmed, FoundBy: c.FoundByOwner,
+		Steps: []c.SequenceStep{{File: r.ids["a.png"]}, {File: r.ids["step.png"]}, {File: r.ids["b.png"]}},
+	})
+	must(t, err)
+	out, code := r.call(t, "get_file", map[string]any{"file": "Refs/a.png"})
+	if text := fmt.Sprint(out["group"], out["sequence"]); code != "" || !strings.Contains(text, "a.en.srt") || !strings.Contains(text, "step.png") {
+		t.Fatalf("get_file: %q %v", code, out)
+	}
+	for name, want := range map[string]string{"a.en.srt": "[facts]", "step.png": "[facts]", "b.png": ""} {
+		sent, err := r.k.sentLines(tctx, r.ids[name])
+		must(t, err)
+		got := ""
+		if len(sent) > 0 {
+			got = fmt.Sprint(sent[0].What)
+		}
+		if len(sent) > 1 || got != want {
+			t.Errorf("%s: sent %+v, want %q once", name, sent, want)
+		}
+	}
+}
+
+// With two library folders of one name, a path an answer gives leads back
+// to its own file, for an assistant and for an extension kept to one.
+func TestAPathNamesOneFileOfTwoFoldersOfOneName(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	first := r.ids["a.png"]
+	dir := filepath.Join(t.TempDir(), "Refs")
+	d, err := r.k.Lib.EnsureDir(tctx, dir)
+	must(t, err)
+	must(t, r.k.Lib.SetLibrary(tctx, d.ID, true))
+	r.scan(t, dir, "a.png")
+	second := r.ids["a.png"]
+	for path, id := range map[string]c.FileID{"Refs/a.png": first, "Refs (2)/a.png": second} {
+		out, code := r.call(t, "get_file", map[string]any{"file": path, "parts": []string{"tags"}})
+		if f, _ := out["file"].(map[string]any); code != "" || f["ref"] != float64(id) || f["path"] != path {
+			t.Errorf("get_file %s: %q %v, want the file %d", path, code, out, id)
+		}
+	}
+	if out, code := r.call(t, "search", map[string]any{"folder": "Refs (2)"}); code != "" || out["total"] != 1.0 {
+		t.Errorf("search in the second folder: %q %v", code, out)
+	}
+	value, files, err := r.k.extensionBridgeRead(tctx, []c.DirID{d.ID}, canvas.OpSearch, nil)
+	must(t, err)
+	if ans, ok := value.(mcp.SearchAnswer); !ok || len(files) != 1 || ans.Files[0].Path != "Refs (2)/a.png" {
+		t.Errorf("kept to the second folder: %+v", value)
+	}
+	page, err := r.k.extensionChooser(tctx, nil, extensions.ChooserAsk{Pick: api.ChooserFolder})
+	must(t, err)
+	if got := chooserNames(page); !slices.Equal(got, []string{"Refs", "Refs (2)"}) {
+		t.Errorf("the chooser's top: %v", got)
+	}
+}
+
+// A sort a search does not know is refused, not answered in another order.
+func TestASearchRefusesAnOrderItDoesNotKnow(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	cl := NewCommandLine(r.k)
+	for _, sort := range []string{"kind", "colour"} {
+		if _, code := r.call(t, "search", map[string]any{"sort": sort}); code != mcp.CodeInvalid {
+			t.Errorf("search by %s: %q, want invalid", sort, code)
+		}
+		if _, err := cl.Run(tctx, instance.Request{Command: instance.CmdFind, Sort: sort}); mcp.ErrorOf(err).Code != mcp.CodeInvalid {
+			t.Errorf("find --sort %s: %v", sort, err)
+		}
+	}
+	for _, sort := range []string{"", "added", "modified", "name", "size", "match"} {
+		if _, code := r.call(t, "search", map[string]any{"sort": sort}); code != "" {
+			t.Errorf("search by %q: %q", sort, code)
+		}
+	}
+}
+
+// A minus before a key that takes none is named back, never read as if it
+// were not there.
+func TestAnAssistantIsToldOfAMinusThatDoesNotWork(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	for _, tool := range []string{"search", "list_tags", "list_suggestions"} {
+		out, code := r.call(t, tool, map[string]any{"query": "-kind:image"})
+		if code != "" || out["total"] != 0.0 || fmt.Sprint(out["noMinus"]) != "[-kind:image]" {
+			t.Errorf("%s: %q %v", tool, code, out)
+		}
 	}
 }
 

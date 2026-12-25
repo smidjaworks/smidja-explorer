@@ -60,6 +60,7 @@ export const searchState = (s: SearchStateDTO): SearchState => ({
   unknownPeople: s.unknownPeople ?? [],
   unknownSites: s.unknownSites ?? [],
   unknownSequences: s.unknownSequences ?? [],
+  noMinus: s.noMinus ?? [],
 });
 
 /** How a person searched is found, as Go sent it; by the tag alone for a code this UI does not know. */

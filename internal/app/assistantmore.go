@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -39,7 +40,7 @@ func (a *Assistant) Similar(ctx context.Context, args mcp.SimilarArgs) (mcp.Simi
 	if err != nil {
 		return mcp.SimilarAnswer{}, err
 	}
-	_, limit := page(0, args.Limit)
+	_, limit := a.page(0, cmp.Or(max(args.Limit, 0), mcp.PageDefault))
 	order, likeness, err := find(ctx, s, c.FileID(ref.Ref), limit)
 	if err != nil {
 		return mcp.SimilarAnswer{}, err

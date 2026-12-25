@@ -34,7 +34,9 @@ func (m *marker) all() bool {
 func (m *marker) spans(text string) []api.GuideSpan {
 	out := []api.GuideSpan{}
 	for _, s := range m.q.Spans(text) {
-		m.found[s.Word] = true
+		for _, w := range s.Words {
+			m.found[w] = true
+		}
 		out = append(out, api.GuideSpan{Start: s.Start, End: s.End})
 	}
 	m.total += len(out)

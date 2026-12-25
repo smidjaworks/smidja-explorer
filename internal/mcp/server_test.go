@@ -59,7 +59,11 @@ func (f *fakeLib) File(_ context.Context, a FileArgs) (FileAnswer, error) {
 	if a.File != refA.Path {
 		return FileAnswer{}, NotFound(a.File)
 	}
-	return FileAnswer{File: refA, Tags: []FileTag{{Name: "cat", Kind: "general", By: "hand"}}}, nil
+	out := FileAnswer{File: refA, Tags: []FileTag{{Name: "cat", Kind: "general", By: "hand"}}}
+	if slices.Contains(a.Parts, PartGroup) {
+		out.Named = []int64{8, 9}
+	}
+	return out, nil
 }
 
 func (f *fakeLib) Thumbnail(context.Context, ThumbnailArgs) (Picture, error) {
@@ -117,6 +121,28 @@ func (f *fakeLib) RecordSent(_ context.Context, client string, files []int64, wh
 		f.sent[id] = append(f.sent[id], client+":"+strings.Join(what, ","))
 	}
 	return nil
+}
+
+// The other files an answer names, a file's group and the steps of its
+// sequence, go into their own sent lists, by name only; their refs are not
+// in the answer.
+func TestTheOtherFilesAnAnswerNamesAreRecorded(t *testing.T) {
+	srv, lib, calls := newTestServer(AccessRead)
+	cs, _ := dial(t, srv, "test")
+	res := call(t, cs, "get_file", map[string]any{"file": "Refs/a.png", "parts": []string{"group"}})
+	if text, ok := res.Content[0].(*sdk.TextContent); !ok || strings.Contains(strings.ToLower(text.Text), "named") {
+		t.Errorf("the answer: %#v", res.Content[0])
+	}
+	lib.mu.Lock()
+	defer lib.mu.Unlock()
+	for id, want := range map[int64]string{7: "test:facts,group", 8: "test:facts", 9: "test:facts"} {
+		if !slices.Equal(lib.sent[id], []string{want}) {
+			t.Errorf("file %d: %v, want %s", id, lib.sent[id], want)
+		}
+	}
+	if got := calls.all(); len(got) != 1 || got[0].Files != 1 {
+		t.Errorf("the call is about the one file: %+v", got)
+	}
 }
 
 // memLog keeps the calls.

@@ -85,6 +85,7 @@ describe("Settings, privacy", () => {
     });
     vi.mocked(api.sentSummary).mockResolvedValueOnce({
       days: 90,
+      most: 2000,
       hosts: [
         { host: "Claude Code", files: 3, extension: false },
         { host: "dead-links", files: 1, extension: true },
@@ -99,6 +100,7 @@ describe("Settings, privacy", () => {
     const { api } = await startedApp();
     vi.mocked(api.sentSummary).mockResolvedValueOnce({
       days: 90,
+      most: 2000,
       hosts: [],
       requests: [
         { atMs: 2, what: "model_download", host: "huggingface.co", via: "cdn-lfs.hf.co", got: "model.onnx" },
@@ -106,6 +108,7 @@ describe("Settings, privacy", () => {
       ],
     });
     await openSettingsAt("Privacy");
+    await screen.findByText(/in the last 90 days for no file of yours, the newest 2,000 at most:/);
     const table = await screen.findByRole("table", { name: "Requests to the internet" });
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows[0]?.textContent).toContain("A model's file");

@@ -7,7 +7,8 @@
 // it byte for byte. A new optional field keeps the version.
 //
 // Times are RFC 3339 in UTC; shares are 0 to 1; a file's path is from
-// its library folder down, under the folder's name ("Refs/cats/a.png").
+// its library folder down, under the folder's name ("Refs/cats/a.png"),
+// the second library folder of a name as "Refs (2)".
 // Standard library only: what reads the JSON takes no other code of the
 // app with it.
 //
@@ -75,12 +76,15 @@ type Unknown struct {
 	// no file has.
 	UnknownSites     []string `json:"unknownSites,omitempty"`
 	UnknownSequences []string `json:"unknownSequences,omitempty"`
+	// NoMinus are the terms with a minus whose key takes none
+	// ("-site:pixiv"); added in version 1.
+	NoMinus []string `json:"noMinus,omitempty"`
 }
 
 // Empty says the line names nothing unknown.
 func (u Unknown) Empty() bool {
 	return len(u.UnknownTags)+len(u.UnknownBatches)+len(u.UnknownKinds)+len(u.UnknownColours)+
-		len(u.UnknownSizes)+len(u.UnknownSites)+len(u.UnknownSequences) == 0
+		len(u.UnknownSizes)+len(u.UnknownSites)+len(u.UnknownSequences)+len(u.NoMinus) == 0
 }
 
 // FileTag is a confirmed tag on a file. The metadata files beside the
@@ -183,6 +187,9 @@ type FileDetail struct {
 	// Group is the file group the file is in (ADR 0083); added in
 	// version 1.
 	Group *Group `json:"group,omitempty"`
+	// Named are the refs of the other files the answer names, those of the
+	// group and of the sequence, for the app's sent list; not in the JSON.
+	Named []int64 `json:"-"`
 }
 
 // Group is a file group: the file shown for it, and each of its files with

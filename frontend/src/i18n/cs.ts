@@ -51,6 +51,7 @@ export const cs = defineLanguage({
   "search.unknown.kind": "Žádný druh souboru se nejmenuje „{name}“.",
   "search.unknown.site": "Žádný soubor nepochází z webu „{name}“.",
   "search.unknown.sequence": "Žádná sekvence se nejmenuje „{name}“.",
+  "search.unknown.minus": "„{name}“ nefunguje: web, dávka, druh ani věta minus nepřijímají.",
   "search.scope.label": "Kde hledat",
   "search.scope.folder": "Tato složka",
   "search.scope.below": "S podsložkami",
@@ -9354,7 +9355,7 @@ export const cs = defineLanguage({
   "lines.name.update": "Stažení verze {version}",
   "privacy.requests": "Požadavky na internet",
   "privacy.requests.lead":
-    "Všechny požadavky aplikace za posledních {days} dní, které se netýkaly žádného vašeho souboru: kontroly a stahování aktualizací, seznam modelů a jejich soubory, zdroje a balíčky tržiště a obrázky, které webový prohlížeč přetáhl jen jako adresu. Každý nese jen název aplikace; žádný váš soubor, cestu, štítek ani číslo.",
+    "Všechny požadavky aplikace za posledních {days} dní, které se netýkaly žádného vašeho souboru, nejvýše {most} nejnovějších: kontroly a stahování aktualizací, seznam modelů a jejich soubory, zdroje a balíčky tržiště a obrázky, které webový prohlížeč přetáhl jen jako adresu. Každý nese jen název aplikace; žádný váš soubor, cestu, štítek ani číslo.",
   "privacy.requests.none": "Za posledních {days} dní žádný požadavek.",
   "privacy.requests.col.when": "Kdy",
   "privacy.requests.col.what": "Co",

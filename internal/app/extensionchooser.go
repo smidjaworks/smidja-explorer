@@ -177,14 +177,11 @@ func (ch *chooser) folder(ctx context.Context, path string) (c.Dir, bool, error)
 }
 
 // top are the library folders the extension may see, as the library has
-// them in order: the first level of its chooser. One whose name an
-// earlier one has is left out, as a path would name the earlier one.
+// them in order: the first level of its chooser. Two of one name are told
+// apart as a path tells them (c.NamedApart).
 func (ch *chooser) top(ctx context.Context) ([]c.Dir, error) {
 	var out []c.Dir
 	for _, r := range ch.s.roots {
-		if ch.s.byName[c.NameKey(r.Name)].ID != r.ID {
-			continue
-		}
 		ok, err := ch.sees(ctx, r)
 		if err != nil {
 			return nil, err
