@@ -106,6 +106,7 @@ func (k *Core) retryFailed(ctx context.Context, kind string) (int, error) {
 	}
 	n := 0
 	for _, kd := range kindsOf(kind) {
+		k.readAgain(kd)
 		m, err := k.Lib.RetryFailed(ctx, kd)
 		if err != nil {
 			return n, err
@@ -113,6 +114,15 @@ func (k *Core) retryFailed(ctx context.Context, kind string) (int, error) {
 		n += m
 	}
 	return n, nil
+}
+
+// readAgain has the thumbnails forget what the worker refused in this run,
+// when the kind put back is theirs. It comes before the jobs are put back,
+// so the backlog never meets a refusal remembered.
+func (k *Core) readAgain(kind c.JobKind) {
+	if kind == c.JobThumbnail {
+		k.Thumbs.ForgetRefused()
+	}
 }
 
 // setAside sets aside the failed jobs the kind names whose reason is
@@ -150,6 +160,7 @@ func (k *Core) setAsideCount(ctx context.Context) (int, error) {
 func (k *Core) retrySetAside(ctx context.Context) (int, error) {
 	n := 0
 	for _, kd := range failingKinds {
+		k.readAgain(kd)
 		m, err := k.Lib.RetrySetAside(ctx, kd)
 		if err != nil {
 			return n, err
@@ -186,5 +197,20 @@ func (k *Core) retryFiles(ctx context.Context, files []api.RetryFile) (int, erro
 	if len(again) == 0 {
 		return 0, nil
 	}
+	k.readFilesAgain(again)
 	return len(again), k.Lib.Ensure(ctx, again, true)
+}
+
+// readFilesAgain is readAgain for the files of the thumbnail jobs among
+// these.
+func (k *Core) readFilesAgain(jobs []c.Job) {
+	var files []c.FileID
+	for _, j := range jobs {
+		if j.Kind == c.JobThumbnail {
+			files = append(files, j.File)
+		}
+	}
+	if len(files) > 0 {
+		k.Thumbs.ForgetRefused(files...)
+	}
 }

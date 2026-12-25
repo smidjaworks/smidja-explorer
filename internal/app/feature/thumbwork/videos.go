@@ -236,13 +236,7 @@ func (t *Thumbs) setVideoTool(tool VideoTool) *sync.WaitGroup {
 		return nil
 	}
 	before := t.StandIns.videos.set(tool)
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	for key := range t.refused {
-		if strings.HasSuffix(key.version, videoVersion) {
-			delete(t.refused, key)
-		}
-	}
+	t.forget(func(key thumbKey) bool { return strings.HasSuffix(key.version, videoVersion) })
 	return before
 }
 
