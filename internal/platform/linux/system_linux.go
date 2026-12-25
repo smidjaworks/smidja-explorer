@@ -33,6 +33,11 @@ func (f files) Restore(ctx context.Context, path string, after time.Time) error 
 	return f.bin.restore(ctx, path, after)
 }
 
+// RestoreAll puts back many files, each trash read once.
+func (f files) RestoreAll(ctx context.Context, items []contracts.Binned) []error {
+	return f.bin.restoreAll(ctx, items)
+}
+
 // bin is the trashes of this user: the home trash and those of the mounts.
 type bin struct {
 	// home is the home trash's folder.

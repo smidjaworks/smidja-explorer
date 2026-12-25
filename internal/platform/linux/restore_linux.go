@@ -16,14 +16,31 @@ import (
 // entry is one item of a trash: its .trashinfo, its file and what it says.
 type entry struct {
 	info, file string
+	path       string // where the file was
 	deleted    time.Time
 }
 
 // restore puts back the newest entry whose file was at path and left at
 // after or later (to the second, as a .trashinfo has it), by the trash's
 // own rename; a name taken at path is ErrNameTaken and nothing moves.
-func (b bin) restore(_ context.Context, path string, after time.Time) error {
-	abs, err := filepath.Abs(path)
+func (b bin) restore(ctx context.Context, path string, after time.Time) error {
+	return b.restoreAll(ctx, []contracts.Binned{{Path: path, After: after}})[0]
+}
+
+// restoreAll is restore of many files, each trash read once.
+func (b bin) restoreAll(_ context.Context, items []contracts.Binned) []error {
+	errs := make([]error, len(items))
+	read := map[string][]entry{}
+	for i, it := range items {
+		errs[i] = b.restoreOne(it, read)
+	}
+	return errs
+}
+
+// restoreOne puts one file back; read are the trashes read so far, by their
+// folder.
+func (b bin) restoreOne(it contracts.Binned, read map[string][]entry) error {
+	abs, err := filepath.Abs(it.Path)
 	if err != nil {
 		return err
 	}
@@ -31,7 +48,7 @@ func (b bin) restore(_ context.Context, path string, after time.Time) error {
 	if err != nil {
 		return err
 	}
-	found, ok := b.newest(real, after.Truncate(time.Second))
+	found, ok := b.newest(real, it.After.Truncate(time.Second), read)
 	if !ok {
 		return fmt.Errorf("%s: %w", abs, contracts.ErrNotInBin)
 	}
@@ -58,15 +75,25 @@ func (b bin) putBack(found entry, path string) error {
 	return nil
 }
 
-// newest is the newest entry for path in the trashes it can be in: the
-// home trash and those of path's mount.
-func (b bin) newest(path string, after time.Time) (entry, bool) {
+// newest is the newest entry for path left at after or later, its file
+// still there, in the trashes it can be in: the home trash and those of
+// path's mount.
+func (b bin) newest(path string, after time.Time, read map[string][]entry) (entry, bool) {
 	var best entry
 	found := false
 	for _, dir := range b.trashesOf(path) {
-		e, ok := dir.newest(path, after)
-		if ok && (!found || e.deleted.After(best.deleted)) {
-			best, found = e, true
+		list, ok := read[dir.root]
+		if !ok {
+			list = dir.entries()
+			read[dir.root] = list
+		}
+		for _, e := range list {
+			if e.path != path || e.deleted.Before(after) || (found && !e.deleted.After(best.deleted)) {
+				continue
+			}
+			if _, err := os.Lstat(e.file); err == nil {
+				best, found = e, true
+			}
 		}
 	}
 	return best, found
@@ -87,27 +114,23 @@ func (b bin) trashesOf(path string) []trashDir {
 	return out
 }
 
-// newest is this trash's newest entry for path left at after or later, its
-// file still there.
-func (d trashDir) newest(path string, after time.Time) (entry, bool) {
+// entries are this trash's entries, those whose .trashinfo can be read.
+func (d trashDir) entries() []entry {
 	list, err := os.ReadDir(filepath.Join(d.root, "info"))
 	if err != nil {
-		return entry{}, false
+		return nil
 	}
-	var best entry
-	found := false
+	out := make([]entry, 0, len(list))
 	for _, item := range list {
-		e, ok := d.entryFor(item.Name(), path, after)
-		if ok && (!found || e.deleted.After(best.deleted)) {
-			best, found = e, true
+		if e, ok := d.entryOf(item.Name()); ok {
+			out = append(out, e)
 		}
 	}
-	return best, found
+	return out
 }
 
-// entryFor reads the .trashinfo called name, and is its entry when it is
-// for path, left at after or later, with its file there.
-func (d trashDir) entryFor(name, path string, after time.Time) (entry, bool) {
+// entryOf reads the .trashinfo called name.
+func (d trashDir) entryOf(name string) (entry, bool) {
 	stem, ok := strings.CutSuffix(name, infoExt)
 	if !ok {
 		return entry{}, false
@@ -118,12 +141,9 @@ func (d trashDir) entryFor(name, path string, after time.Time) (entry, bool) {
 		return entry{}, false
 	}
 	info, err := parseInfo(text, time.Local)
-	if err != nil || d.placeOf(info.Path) != path || info.Deleted.Before(after) {
+	if err != nil {
 		return entry{}, false
 	}
-	if _, err := os.Lstat(e.file); err != nil {
-		return entry{}, false
-	}
-	e.deleted = info.Deleted
+	e.path, e.deleted = d.placeOf(info.Path), info.Deleted
 	return e, true
 }

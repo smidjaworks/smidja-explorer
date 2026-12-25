@@ -129,15 +129,15 @@ func (disk) MoveFile(_ context.Context, from, to string, progress func(done int6
 // sourceTaken checks a move after the system said it succeeded. To another
 // drive it copies the file and then deletes the source, and when that
 // delete fails (the file is read-only or held open) it still succeeds, with
-// the file in both places. Then the move is reported as failed, and both
-// stay: the copy is never removed to undo it.
+// the file in both places. Then the move is reported as failed, with
+// ErrSourceStayed, and both stay: the copy is never removed to undo it.
 func sourceTaken(from, to string) error {
 	info, err := os.Lstat(from)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("move %s to %s: the source is not known to be gone: %w", from, to, err)
+		return fmt.Errorf("move %s to %s: the source is not known to be gone: %w (%w)", from, to, contracts.ErrSourceStayed, err)
 	}
 	if there, err := os.Lstat(to); err == nil && os.SameFile(info, there) {
 		return nil // a change of case, or the same file by another spelling
@@ -146,7 +146,7 @@ func sourceTaken(from, to string) error {
 	if info.Mode().Perm()&0o200 == 0 {
 		cause = contracts.ErrDenied // read-only
 	}
-	return fmt.Errorf("move %s to %s: copied, but the source stayed: %w", from, to, cause)
+	return fmt.Errorf("move %s to %s: %w: %w", from, to, contracts.ErrSourceStayed, cause)
 }
 
 // RemoveEmptyDir uses RemoveDirectory, which the system refuses for a

@@ -70,6 +70,13 @@ type Request struct {
 	// Undoing says the transfer undoes one, or does it again (ADR 0046
 	// §3): it is not a step of undo of its own.
 	Undoing bool
+	// Step is the step of undo an Undoing transfer turns, whose state was
+	// set as it started; Back says it undoes it, else it does it again. 0
+	// when the step's state does not follow the transfer.
+	Step c.StepID
+	Back bool
+	// Again says it tries again what failed in an ended one (Retry).
+	Again bool
 	// Actor is who asked, for the file log (ADR 0050): its run's changes are
 	// recorded under it. Empty parts are filled with a new action of the
 	// transfer job.
@@ -153,13 +160,20 @@ type State struct {
 	Held string
 }
 
-// Library keeps the library in step with what a transfer did on disk.
+// Library keeps the library in step with what a transfer did on disk. What
+// it is told after the disk changed comes under a context the engine's end
+// does not cancel: the library must follow.
 type Library interface {
 	// FileMoved moves the row of the file that was at from, so it keeps its
 	// tags and notes. A file without a row is left to the listing.
 	FileMoved(ctx context.Context, from, to string) error
 	// DirMoved moves the rows of a folder and everything below it.
 	DirMoved(ctx context.Context, from, to string) error
+	// DirMade is told of each folder of a move done file by file, parents
+	// first and before its files go: it is taken from from into the folder
+	// at to, which was made for it, or was there and is merged with. The
+	// folder at from goes later, if it is emptied (Tidied).
+	DirMade(ctx context.Context, from, to string, made bool)
 	// Parts are the paths of the parts of the groups some of the files lead
 	// (ADR 0083), by the key of the lead's path: they go where it goes.
 	Parts(ctx context.Context, files []string) map[string][]string
@@ -185,9 +199,10 @@ type Library interface {
 	// told, in the order done: the step of undo it is. id is its State's.
 	Finished(ctx context.Context, id int64, r Request, done []Done)
 	// Ended is told last of every transfer, before its State says it ended:
-	// one cancelled while it waited too, which Finished is not told of.
-	// failed says something failed, so Retry may still need its sources.
-	Ended(r Request, failed bool)
+	// one cancelled while it waited too, which Finished is not told of. done
+	// is how many files and whole folders went; failed says something
+	// failed, so Retry may still need its sources.
+	Ended(r Request, done int, failed bool)
 	// Arrived is told of each file as it lands, in the order done, a
 	// traveller (c.Travellers) that is no part of a group left out.
 	Arrived(ctx context.Context, r Request, d Done)

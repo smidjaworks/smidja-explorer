@@ -105,7 +105,7 @@ func TestAMoveThatLeftTheSourceFails(t *testing.T) {
 	from, to := filepath.Join(dir, "a.png"), filepath.Join(dir, "b.png")
 	putFile(t, from, []byte("a"))
 	putFile(t, to, []byte("a"))
-	if err := sourceTaken(from, to); !errors.Is(err, contracts.ErrInUse) {
+	if err := sourceTaken(from, to); !errors.Is(err, contracts.ErrInUse) || !errors.Is(err, contracts.ErrSourceStayed) {
 		t.Errorf("the source stayed: %v, want ErrInUse", err)
 	}
 	if err := os.Chmod(from, 0o444); err != nil {

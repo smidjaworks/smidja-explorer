@@ -41,6 +41,7 @@ type Files interface {
 	RemoveEmptyDir(ctx context.Context, path string) error
 	Trash(ctx context.Context, paths []string) error
 	Restore(ctx context.Context, path string, after time.Time) error
+	RestoreAll(ctx context.Context, items []Binned) []error // Restore of many, the bin read once
 	// CreateNew writes a new file at path: under a part name of its own,
 	// made only if free, and given path on Commit only if path is free.
 	CreateNew(ctx context.Context, path string) (NewFile, error)
@@ -114,7 +115,7 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 
 | Class     | Methods                                                                                                                                     | Recorded                                                                   |
 |-----------|---------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
-| Changes   | `MakeDir`, `Rename`, `CopyFile`, `MoveFile`, `RemoveEmptyDir`, `Trash`, `Restore`, `CreateNew` and `ReplaceOwn` with `Commit` and `Abandon` | **Always.** Not a setting                                                  |
+| Changes   | `MakeDir`, `Rename`, `CopyFile`, `MoveFile`, `RemoveEmptyDir`, `Trash`, `Restore`, `RestoreAll`, `CreateNew` and `ReplaceOwn` with `Commit` and `Abandon` | **Always.** Not a setting                                                  |
 | Hand-offs | `OpenWithSystem`, `Reveal`                                                                                                                  | Always (a program opened on a file may change it). `Icon` counts as a read |
 | Reads     | `List`, `Stat`, `Walk`, `Open`, `ReadOrigin`, `Watch`, `HandOver`, `Icon`                                                                   | A setting: **Off** (default), **Counted**, **Every read**                  |
 

@@ -85,7 +85,11 @@ const folderColumns = (): readonly TableColumn<FolderColumn>[] => [
   { key: "files", label: t("privacy.folders.col.files"), width: "10ch", align: "end", mono: true },
 ];
 
-const folderRow = (f: NeverSendFolder): TableRow => ({ key: f.path, cells: [f.shown, formatNumber(f.files)] });
+/** One folder's row; one renamed or moved outside the app is not found, and its rule keeps nothing. */
+const folderRow = (f: NeverSendFolder): TableRow => ({
+  key: f.path,
+  cells: [f.shown, f.missing ? t("privacy.folders.missing") : formatNumber(f.files)],
+});
 
 export interface FoldersProps {
   folders: readonly NeverSendFolder[];

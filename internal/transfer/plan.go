@@ -35,6 +35,7 @@ type step struct {
 	// followers are the files that go where the file goes (companions.go).
 	followers []follower
 	top       bool // a file the request names itself, not one of a folder walked
+	stayed    bool // a move to another drive that left the source: a copy now
 }
 
 // plan is the work of a request, with what is known before it starts.

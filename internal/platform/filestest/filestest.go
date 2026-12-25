@@ -448,6 +448,16 @@ func testTrashAndRestore(t *testing.T, s Subject) {
 	if err := s.Files.Restore(ctx, a, start); err != nil || read(t, s, a) != "a" {
 		t.Errorf("restore: %v", err)
 	}
+	b := filepath.Join(s.Dir, "b.txt")
+	put(t, s, b, "b")
+	if err := s.Files.Trash(ctx, []string{a, b}); err != nil {
+		t.Fatal(err)
+	}
+	errs := s.Files.RestoreAll(ctx, []c.Binned{{Path: a, After: start}, {Path: filepath.Join(s.Dir, "never.txt"), After: start}, {Path: b, After: start}})
+	if len(errs) != 3 || errs[0] != nil || errs[2] != nil || read(t, s, a) != "a" || read(t, s, b) != "b" {
+		t.Fatalf("restore of many: %v", errs)
+	}
+	wantErr(t, "restore of many, one never there", errs[1], c.ErrNotInBin)
 }
 
 func testOpenWithSystemNeedsTheFile(t *testing.T, s Subject) {

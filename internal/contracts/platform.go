@@ -173,6 +173,10 @@ var (
 	ErrDiskFull   = errors.New("the drive is full")
 	ErrTooLong    = errors.New("the path would be longer than the system allows")
 	ErrNotEmpty   = errors.New("the folder is not empty")
+	// ErrSourceStayed is what Files.MoveFile adds to ErrInUse or ErrDenied
+	// when the file was copied whole to another drive and could not be taken
+	// from where it was: it is in both places.
+	ErrSourceStayed = errors.New("copied, but the source stayed")
 	// Why Files.ReplaceOwn did not replace: the file is not as the app
 	// wrote it.
 	ErrChangedSince = errors.New("the file changed since the app wrote it")

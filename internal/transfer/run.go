@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+	"unicode/utf8"
 
 	c "reflib/internal/contracts"
 )
@@ -21,7 +22,7 @@ const finalListing = 5 * time.Second
 func (e *Engine) run(ctx context.Context, j *job) {
 	defer close(j.ended)
 	if j.stopped() {
-		e.lib.Ended(j.Request, false)
+		e.lib.Ended(j.Request, 0, false)
 		e.update(j, func(s *State) { s.Phase = Cancelled })
 		logger.Info("cancelled before it started", "op", j.Op, "dest", j.Dest)
 		return
@@ -44,7 +45,7 @@ func (e *Engine) run(ctx context.Context, j *job) {
 	}
 	e.landed(ctx, j)
 	e.lib.Finished(context.WithoutCancel(ctx), j.ID, j.Request, j.done)
-	e.lib.Ended(j.Request, len(j.Failed) > 0)
+	e.lib.Ended(j.Request, j.went(), len(j.Failed) > 0)
 	e.update(j, func(s *State) { s.Phase, s.Clash = end, nil })
 	logger.Info("ended", "op", j.Op, "done", j.Done, "skipped", j.Skipped, "failed", len(j.Failed), "dest", j.Dest, "end", end)
 }
@@ -78,6 +79,7 @@ func (e *Engine) step(ctx context.Context, j *job, st step) {
 // folder here is made may be removed after the move.
 func (e *Engine) mkdir(ctx context.Context, j *job, st step) {
 	err := e.disk.MakeDir(ctx, st.to)
+	made := err == nil
 	if errors.Is(err, c.ErrNameTaken) && e.look(ctx).isDir(st.to) {
 		err = nil
 	}
@@ -87,6 +89,9 @@ func (e *Engine) mkdir(ctx context.Context, j *job, st step) {
 	}
 	j.wrote(st.to)
 	j.done = append(j.done, Done{To: st.to, Dir: true})
+	if j.Op == Move && st.from != "" {
+		e.lib.DirMade(context.WithoutCancel(ctx), st.from, st.to, made)
+	}
 	if j.made == nil {
 		j.made = map[string]bool{}
 	}
@@ -110,7 +115,7 @@ func (e *Engine) tidy(ctx context.Context, j *job, emptied []string) {
 		}
 	}
 	if len(removed) > 0 {
-		e.lib.Tidied(ctx, removed)
+		e.lib.Tidied(context.WithoutCancel(ctx), removed)
 	}
 }
 
@@ -139,6 +144,7 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 		e.staysBehind(j, st)
 		return
 	}
+	ctx = context.WithoutCancel(ctx) // it is there: the library follows, though the app closes
 	j.wrote(filepath.Dir(to))
 	d := Done{From: st.from, To: to, Replaced: replace}
 	j.done = append(j.done, d)
@@ -162,7 +168,10 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 // is one rename, whole or not at all. Anything else, a copy or a move to
 // another drive, is written under a part name beside to, and given to's
 // name by a rename once whole: through swapIn for a file that replaces
-// another, through takeName for any other. false: it did not land.
+// another, through takeName for any other. false: it did not land. A move
+// whose source stayed gives the copy its name too, so a whole file never
+// keeps a part's, and is listed as failed: trying again finds the name
+// taken and asks.
 func (e *Engine) land(ctx context.Context, j *job, st step, to string, replace bool,
 	progress func(done int64) bool,
 ) (string, bool) {
@@ -176,20 +185,44 @@ func (e *Engine) land(ctx context.Context, j *job, st step, to string, replace b
 			return "", false
 		}
 	}
-	part, err := e.partName(ctx, to)
-	if err == nil {
-		err = e.opOf(j)(ctx, st.from, part, progress)
-	}
+	part, stayed, err := e.writePart(ctx, j, st.from, to, progress)
 	if err != nil {
 		if !errors.Is(err, c.ErrCancelled) {
+			progress(0) // fail counts the whole file
 			e.fail(ctx, j, st, err)
 		}
 		return "", false
 	}
+	ctx = context.WithoutCancel(ctx) // it is written whole: it gets its name, though the app closes
+	st.stayed = stayed != nil
+	var ok bool
 	if replace {
-		return to, e.swapIn(ctx, j, st, part)
+		ok = e.swapIn(ctx, j, st, part)
+	} else {
+		to, ok = e.takeName(ctx, j, st, part, to)
 	}
-	return e.takeName(ctx, j, st, part, to)
+	if ok && st.stayed {
+		j.wrote(filepath.Dir(to))
+		progress(0)
+		e.fail(ctx, j, st, stayed)
+		return "", false
+	}
+	return to, ok
+}
+
+// writePart writes the file at from, copied or moved from another drive,
+// whole under a part name beside to, and says which. stayed says why a move
+// left the source where it was: the part is then a copy, whole all the same
+// (c.ErrSourceStayed).
+func (e *Engine) writePart(ctx context.Context, j *job, from, to string, progress func(done int64) bool) (part string, stayed, err error) {
+	if part, err = e.partName(ctx, to); err != nil {
+		return "", nil, err
+	}
+	err = e.opOf(j)(ctx, from, part, progress)
+	if errors.Is(err, c.ErrSourceStayed) {
+		return part, err, nil
+	}
+	return part, nil, err
 }
 
 // takeName gives the whole file at part the name to. A name taken since
@@ -258,7 +291,7 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 		e.fail(ctx, j, st, err)
 		return
 	}
-	if err := e.lib.DirMoved(ctx, st.from, st.to); err != nil {
+	if err := e.lib.DirMoved(context.WithoutCancel(ctx), st.from, st.to); err != nil {
 		logger.Error("the library did not follow", "op", "move", "path", st.to, "err", err)
 	}
 	resume(st.to)
@@ -339,12 +372,29 @@ func (e *Engine) opOf(j *job) func(ctx context.Context, from, to string, progres
 // own (land).
 const partSuffix = ".reflib-part"
 
+// maxName is the longest name of a file, in bytes: 255 of them on Linux,
+// and never more than the 255 UTF-16 units of NTFS.
+const maxName = 255
+
+// partBase is the name of the part of a file called name. A name too long
+// for the suffix, and for the number freeName may add, is cut.
+func partBase(name string) string {
+	cut := maxName - len(partSuffix) - len(" (999)")
+	if len(name) > cut {
+		for !utf8.RuneStart(name[cut]) {
+			cut--
+		}
+		name = name[:cut]
+	}
+	return name + partSuffix
+}
+
 // partName is the name a file arrives under, beside the name it goes to.
 // A file there already is a part a stopped transfer left, or one not the
 // app's: it is left as it is and logged, never removed (ADR 0033, 0050),
 // and the file arrives under a free name beside it.
 func (e *Engine) partName(ctx context.Context, to string) (string, error) {
-	p := to + partSuffix
+	p := filepath.Join(filepath.Dir(to), partBase(filepath.Base(to)))
 	if lk := e.look(ctx); lk.exists(p) {
 		logger.Warn("left as it is: a part a stopped transfer left, or not the app's", "path", p)
 		return lk.freeName(p)
@@ -374,8 +424,11 @@ func (e *Engine) swapIn(ctx context.Context, j *job, st step, part string) bool 
 // takeBack undoes a file's arrival at part when the file there stays.
 func (e *Engine) takeBack(ctx context.Context, j *job, st step, part string) {
 	var err error
-	if j.Op == Move {
+	if j.Op == Move && !st.stayed {
 		err = e.disk.MoveFile(ctx, part, st.from, func(int64) bool { return true })
+		if errors.Is(err, c.ErrSourceStayed) {
+			st.stayed = true // it is back where it was, and a copy of it at part
+		}
 	} else {
 		err = e.lib.Replace(ctx, part) // the copy this transfer made
 	}
@@ -385,11 +438,12 @@ func (e *Engine) takeBack(ctx context.Context, j *job, st step, part string) {
 }
 
 // staysAtPart notes a file that could not leave part for path: the folder
-// is read again, and a move's row follows the file to where it is.
+// is read again, and a move's row follows the file to where it is, unless
+// the source stayed.
 func (e *Engine) staysAtPart(ctx context.Context, j *job, st step, part, path string, err error) {
 	logger.Warn("stays at its part", "op", j.Op, "path", path, "part", part, "err", err)
 	j.wrote(filepath.Dir(part))
-	if j.Op == Move {
+	if j.Op == Move && !st.stayed {
 		e.followMove(ctx, st.from, part)
 	}
 }

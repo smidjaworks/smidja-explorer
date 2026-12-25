@@ -26,6 +26,10 @@ import (
 // useBrowser makes the browse over the base.
 func (k *Core) useBrowser() {
 	b := browse.NewBrowser(k.Base)
+	b.RulesFollow = func(ctx context.Context, w browse.Went) {
+		logError("the never-send folders after a move of "+w.From, k.neverSendFollows(ctx, w))
+		logError("the folders left out after a move of "+w.From, k.leftOutFollows(ctx, w))
+	}
 	b.ForgetStored = func(ctx context.Context, files []c.FileID) { k.DropStored(ctx, files) }
 	b.ImportHeld = func() string { return k.Exchanges.HeldReason() }
 	b.ImportsDrop = func(ctx context.Context, sources []string, dest string) bool {
@@ -254,6 +258,27 @@ func (k *Core) setExcluded(ctx context.Context, path string, out bool) (bool, er
 	return true, k.putRules(ctx, r)
 }
 
+// leftOutFollows has the folders left out follow one the app renamed or
+// moved. Merged into a folder that was there it is left out no more: that
+// folder is in the library as the owner has it.
+func (k *Core) leftOutFollows(ctx context.Context, w browse.Went) error {
+	if w.Merged {
+		return nil
+	}
+	k.edits.Lock()
+	defer k.edits.Unlock()
+	r, err := k.Rules(ctx)
+	if err != nil {
+		return err
+	}
+	dirs, changed := w.Paths(r.Dirs)
+	if !changed {
+		return nil
+	}
+	r.Dirs = dirs
+	return k.StoreRules(ctx, r)
+}
+
 // SetExcludePatterns replaces the excluded names. A name with a separator
 // in it is refused: the names match a folder's or a file's own name.
 func (s *SettingsService) SetExcludePatterns(patterns []string) error {
@@ -271,6 +296,8 @@ func (s *SettingsService) SetExcludePatterns(patterns []string) error {
 		}
 	}
 	ctx := context.Background()
+	s.core.edits.Lock()
+	defer s.core.edits.Unlock()
 	r, err := s.core.Rules(ctx)
 	if err != nil {
 		return storeError(err, errNotBuilt())

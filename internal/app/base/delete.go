@@ -188,11 +188,15 @@ func (k *Base) DeleteAllowed(ctx context.Context) bool {
 	return err == nil && on
 }
 
-// DoomedAt is the file at path, with its row when it has one.
-func (k *Base) DoomedAt(ctx context.Context, path string) Doomed {
-	rows, err := k.RowsIn(ctx, filepath.Dir(path))
+// DoomedAll are the files at the paths, each with its row when it has one.
+func (k *Base) DoomedAll(ctx context.Context, paths []string) []Doomed {
+	rows, err := k.Lib.FilesAt(ctx, paths)
 	if err != nil {
-		logger.Error("undo: the rows of a folder", "folder", filepath.Dir(path), "err", err)
+		logger.Error("undo: the rows of files", "n", len(paths), "err", err)
 	}
-	return Doomed{ID: rows[c.NameKey(filepath.Base(path))], Path: path}
+	ids := make(map[string]c.FileID, len(rows))
+	for _, r := range rows {
+		ids[c.PathKey(r.Path)] = r.ID
+	}
+	return conv.Map(paths, func(p string) Doomed { return Doomed{ID: ids[c.PathKey(p)], Path: p} })
 }

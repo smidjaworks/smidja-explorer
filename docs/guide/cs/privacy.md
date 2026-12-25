@@ -42,7 +42,7 @@ Většina prohlížečů předá přetažený obrázek sama. Pokud nechcete, aby
 
 Aplikace sama z vaší knihovny nic neodesílá. Mohou to dělat dvě věci, které přidáte vy: asistent a rozšíření. Když zapnete **Asistenti (MCP)**, program jako Claude Desktop si může přečíst to, co dovolíte. Dokud je nezapnete, zůstávají vypnutí.
 
-V části **Soukromí** pod **Nikdy neodesílat** můžete uvést složky a štítky, které žádný asistent nikdy neuvidí. Soubory označené jako [NSFW](nsfw.md) a soubory v označených složkách jsou v tomto seznamu od začátku. **Seznam odeslaného** ukazuje, kolik souborů odešlo kterému programu. V panelu informací prohlížeče ukazuje **Odesláno**, co z obrázku bylo odesláno, komu a kdy.
+V části **Soukromí** pod **Nikdy neodesílat** můžete uvést složky a štítky, které žádný asistent nikdy neuvidí. Soubory označené jako [NSFW](nsfw.md) a soubory v označených složkách jsou v tomto seznamu od začátku. Složka v seznamu zůstane, i když ji v aplikaci přejmenujete nebo přesunete. Pokud ji přejmenujete mimo aplikaci, seznam u ní ukáže **Nenalezena**: přidejte ji znovu pod novým názvem. **Seznam odeslaného** ukazuje, kolik souborů odešlo kterému programu. V panelu informací prohlížeče ukazuje **Odesláno**, co z obrázku bylo odesláno, komu a kdy.
 
 Rozšíření je samostatný program v tomto počítači. Aplikace mu dá jen to, co jste povolili, ale nevidí, co pak samo posílá na internet. Viz [Přidání rozšíření](extensions.md).
 

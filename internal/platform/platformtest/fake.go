@@ -344,6 +344,11 @@ func (f *Fake) Restore(ctx context.Context, path string, after time.Time) error 
 	return nil
 }
 
+// RestoreAll is Restore of each item.
+func (f *Fake) RestoreAll(ctx context.Context, items []contracts.Binned) []error {
+	return anyos.RestoreEach(ctx, f, items)
+}
+
 func (f *Fake) Reveal(ctx context.Context, path string) error {
 	if err := f.acted(ctx, "reveal", path, ""); err != nil {
 		return err

@@ -456,6 +456,11 @@ func (f *FakeFiles) Restore(ctx context.Context, path string, after time.Time) e
 	return nil
 }
 
+// RestoreAll is Restore of each item.
+func (f *FakeFiles) RestoreAll(ctx context.Context, items []contracts.Binned) []error {
+	return anyos.RestoreEach(ctx, f, items)
+}
+
 func (f *FakeFiles) CreateNew(ctx context.Context, path string) (contracts.NewFile, error) {
 	err := f.begin(ctx, "create", path, "")
 	defer f.mu.Unlock()
