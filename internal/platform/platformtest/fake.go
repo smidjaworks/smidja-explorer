@@ -64,6 +64,8 @@ type Fake struct {
 	WatchErr    error                       // returned by Watch when set, as by a system without watching
 	RenameErr   error                       // returned by Rename when set, as when a file is in use
 	FailCopy    map[string]error            // returned by CopyFile, MoveFile and Rename for a source of this name, as for a file held open
+	FailMakeDir map[string]error            // returned by MakeDir for a folder of this name
+	SourceStays map[string]error            // a source of this name is on another drive and cannot be taken: Rename refuses it, MoveFile copies it and leaves it, for this reason
 	BinDir      string                      // the folder Trash moves the files into; "" holds them in memory
 	FailTrash   map[string]error            // returned by Trash for a path of this name; nothing of that call moves
 	ReadBytes   int64                       // returned by ProcessReadBytes
@@ -644,6 +646,9 @@ func (f *Fake) Rename(ctx context.Context, from, to string) error {
 	if err := f.FailCopy[filepath.Base(from)]; err != nil {
 		return err
 	}
+	if f.SourceStays[filepath.Base(from)] != nil {
+		return contracts.ErrOtherDrive
+	}
 	if f.RenameErr != nil {
 		return f.RenameErr
 	}
@@ -684,6 +689,9 @@ func (f *Fake) MoveFile(ctx context.Context, from, to string, progress func(done
 	}
 	if progress != nil && !progress(0) {
 		return fmt.Errorf("move %s to %s: %w", from, to, contracts.ErrCancelled)
+	}
+	if why := f.SourceStays[filepath.Base(from)]; why != nil {
+		return errors.Join(f.CopyFile(ctx, from, to, progress), contracts.ErrSourceStayed, why)
 	}
 	if err := anyos.RenameChecked(from, to); err != nil {
 		return err
@@ -781,6 +789,9 @@ func (f *Fake) MakeDir(ctx context.Context, path string) error {
 		return err
 	}
 	if err := f.Error(); err != nil {
+		return err
+	}
+	if err := f.FailMakeDir[filepath.Base(path)]; err != nil {
 		return err
 	}
 	return platform.NewFiles().MakeDir(ctx, path)

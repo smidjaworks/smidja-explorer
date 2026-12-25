@@ -33,7 +33,7 @@ The owner asked for a category NSFW: files can be marked by hand, and one switch
 A folder renamed, or moved on one drive, keeps its row and so its mark, its order and its kind filter. One moved to another drive, or into a place that has a folder of its name, goes file by file (`internal/app/feature/browse/follow.go`):
 
 - A folder made at the destination takes the mark, the order and the kind filter of the one it stands for.
-- A folder that was there keeps its own. When the one merged into it was marked, or lay in a marked one that was moved, the files moved take the tag NSFW instead, so the files that were there stay as they were.
+- A folder that was there keeps its own. When the one merged into it was marked, or lay in a marked one that was moved, the files moved take the tag NSFW instead, so the files that were there stay as they were. So do those that go only when tried again, and a copy left there by a move that could not take the file from another drive; a folder below that goes whole when tried again takes the mark itself.
 - An undo puts the files back into their folder with its mark; the tag the files took stays on them.
 
 ### Moves outside the app

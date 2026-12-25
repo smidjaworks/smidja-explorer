@@ -38,6 +38,7 @@ type fakeLib struct {
 	parts    map[string][]string // what Parts says, by the leads' keys
 	holdFor  int                 // how many times Held says the work waits
 	made     []dirMade
+	copies   [][2]string // what CopyStayed was told
 	ended    []endedCall
 	// followErrs are ctx.Err() as each call that follows a change of the
 	// disk was made.
@@ -61,6 +62,12 @@ func (l *fakeLib) DirMade(ctx context.Context, from, to string, made bool) {
 	defer l.mu.Unlock()
 	l.followErrs = append(l.followErrs, ctx.Err())
 	l.made = append(l.made, dirMade{from, to, made})
+}
+
+func (l *fakeLib) CopyStayed(_ context.Context, from, to string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.copies = append(l.copies, [2]string{from, to})
 }
 
 func (l *fakeLib) Parts(context.Context, []string) map[string][]string {

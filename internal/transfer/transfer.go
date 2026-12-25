@@ -77,6 +77,10 @@ type Request struct {
 	Back bool
 	// Again says it tries again what failed in an ended one (Retry).
 	Again bool
+	// Taken are the folders an ended move took file by file that hold what
+	// this one tries again, parents first: the library is told of them
+	// before the first file (Library.DirMade), as it was then.
+	Taken []Taken
 	// Actor is who asked, for the file log (ADR 0050): its run's changes are
 	// recorded under it. Empty parts are filled with a new action of the
 	// transfer job.
@@ -106,6 +110,9 @@ const (
 	KindImport = "import" // import from a folder (board 54)
 	KindWeb    = "web"    // a picture dragged from a web browser, from the app's scratch file (board 136)
 )
+
+// Taken is a folder a move took file by file, and the one its files go into.
+type Taken struct{ From, To string }
 
 // Done is one file or folder a transfer copied or moved, and where to; a
 // folder it made has no From. Replaced says it took the place of a file,
@@ -176,8 +183,14 @@ type Library interface {
 	// DirMade is told of each folder of a move done file by file, parents
 	// first and before its files go: it is taken from from into the folder
 	// at to, which was made for it, or was there and is merged with. The
-	// folder at from goes later, if it is emptied (Tidied).
+	// folder at from goes later, if it is emptied (Tidied). A transfer that
+	// tries again what failed tells of the folders above it once more, as
+	// there (Request.Taken).
 	DirMade(ctx context.Context, from, to string, made bool)
+	// CopyStayed is told of a move to another drive that could not take the
+	// file at from: it is still there, and to is a whole copy of it, which
+	// has no row until Landed.
+	CopyStayed(ctx context.Context, from, to string)
 	// Parts are the paths of the parts of the groups some of the files lead
 	// (ADR 0083), by the key of the lead's path: they go where it goes.
 	Parts(ctx context.Context, files []string) map[string][]string

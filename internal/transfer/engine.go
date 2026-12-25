@@ -64,6 +64,9 @@ type job struct {
 	seen    map[string]bool // below, by c.PathKey
 	made    map[string]bool // the source folders whose folder at the destination was made, by c.PathKey
 	done    []Done          // what it copied, moved and made, in order
+	// taken are the folders a move took file by file, parents first, those
+	// of the request included. Guarded by e.mu.
+	taken []Taken
 }
 
 // went is how many files and whole folders it copied or moved.
@@ -103,6 +106,7 @@ func (e *Engine) Start(r Request) int64 {
 	e.next++
 	j := &job{
 		State:   State{ID: e.next, Request: r, Phase: Waiting, Started: time.Now()},
+		taken:   slices.Clone(r.Taken),
 		answers: make(chan Choice, 1), cancel: make(chan struct{}), ended: make(chan struct{}),
 	}
 	e.jobs = append(e.jobs, j)
@@ -206,6 +210,7 @@ func (e *Engine) Retry(id int64) (int64, error) {
 	r := retryOf(j.Op, j.Dest, j.Failed)
 	r.Kind, r.Args, r.Of, r.Actor.By, r.Ahead = j.Kind, j.Args, j.Of, j.Actor.By, j.Ahead
 	r.Undoing, r.Step, r.Back, r.Again = j.Undoing, j.Step, j.Back, true
+	r.Taken = takenAbove(j.taken, r.Sources)
 	e.mu.Unlock()
 	if len(r.Sources) == 0 {
 		return 0, errNothingLeft
@@ -225,6 +230,21 @@ func retryOf(op Op, dest string, failed []Failure) Request {
 		r.To = append(r.To, f.To)
 	}
 	return r
+}
+
+// takenAbove are the folders of taken that a source is or lies in, each once.
+func takenAbove(taken []Taken, sources []string) []Taken {
+	var out []Taken
+	seen := map[string]bool{}
+	for _, d := range taken {
+		key := c.PathKey(d.From)
+		if seen[key] || !slices.ContainsFunc(sources, func(src string) bool { return c.Within(src, d.From) }) {
+			continue
+		}
+		seen[key] = true
+		out = append(out, d)
+	}
+	return out
 }
 
 // belowAnother says whether failed[i] lies below another that failed.
