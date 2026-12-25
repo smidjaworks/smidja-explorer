@@ -52,6 +52,32 @@ const libraryAt = `
 	SELECT COALESCE((SELECT MIN(depth) FROM up WHERE own) <= COALESCE((SELECT MIN(depth) FROM up WHERE excl AND NOT own), 1 << 30), 0) AS library,
 	COALESCE((SELECT id FROM up WHERE nsfw = 1 ORDER BY depth LIMIT 1), 0) AS nsfw`
 
+// answeredDirs is the part of keptDirs that finds what else the owner
+// answered: a sequence they confirmed (not a step only offered for it), its
+// labelled pairs and what is not one (ADR 0061), a group made or taken apart
+// by hand (ADR 0083), an answer about duplicates (ADR 0043), a look-alike
+// dismissed, a batch they labelled, and a folder's rule for a model. What a
+// finder or a model only suggested keeps nothing.
+const answeredDirs = `SELECT f.dir_id FROM sequences AS sq CROSS JOIN sequence_steps AS ss ON ss.sequence_id = sq.id CROSS JOIN files AS f ON f.id = ss.file_id
+			WHERE sq.state = 'confirmed' AND ss.offered = 0
+		UNION
+		SELECT f.dir_id FROM sequence_labels AS sl CROSS JOIN files AS f ON f.id IN (sl.file_a, sl.file_b)
+		UNION
+		SELECT f.dir_id FROM sequence_not AS sn CROSS JOIN files AS f ON f.id IN (sn.file_a, sn.file_b)
+		UNION
+		SELECT f.dir_id FROM file_group_parts AS gp CROSS JOIN files AS f ON f.id IN (gp.file_id, gp.lead_id) WHERE gp.found_by = 'owner'
+		UNION
+		SELECT f.dir_id FROM file_ungrouped AS gu CROSS JOIN files AS f ON f.id IN (gu.file_id, gu.lead_id)
+		UNION
+		SELECT f.dir_id FROM duplicate_answers AS da CROSS JOIN files AS f ON f.id IN (da.file_a, da.file_b)
+		UNION
+		SELECT f.dir_id FROM lookalike_dismissed AS ld CROSS JOIN files AS f ON f.id IN (ld.file_id, ld.anchor_id)
+		UNION
+		SELECT f.dir_id FROM batches AS b CROSS JOIN batch_files AS bf ON bf.batch_id = b.id CROSS JOIN files AS f ON f.id = bf.file_id
+			WHERE b.label <> ''
+		UNION
+		SELECT dir_id FROM role_rules`
+
 // keptDirs is the head of a query: the folders PruneVisited leaves alone.
 // A folder stays if it is a library folder or below one (excluded or not),
 // is open in the app or below one that is (its first argument, a JSON list
@@ -59,11 +85,12 @@ const libraryAt = `
 // a file with something that cannot be made again, has a pin or holds a
 // pinned file (ADR 0041), a file of a collection (ADR 0046), the file a
 // tag's picture was cut from (ADR 0078), one with an answer of the owner's
-// about a face (ADR 0065) or with their own description, is marked NSFW (ADR 0079), or has such a folder
-// below it. Each part chunk
+// about a face (ADR 0065) or with their own description, is marked NSFW
+// (ADR 0079), holds a file with one of the owner's other answers or has a
+// model rule of its own (answeredDirs), or has such a folder below it. Each part chunk
 // runs it again, so the files with something to keep are found from the
 // rows that make them so (the partial indexes of notes and turns, the
-// sources, the owner's tags, the pins), never by reading every file; CROSS
+// sources, the owner's tags, the pins, the answers), never by reading every file; CROSS
 // JOIN keeps SQLite from turning those joins round.
 const keptDirs = `
 	WITH RECURSIVE
@@ -106,6 +133,8 @@ const keptDirs = `
 		SELECT f.dir_id FROM face_marks AS fm CROSS JOIN files AS f ON f.id = fm.file_id
 		UNION
 		SELECT f.dir_id FROM evidence AS oc CROSS JOIN files AS f ON f.id = oc.file_id WHERE oc.kind = 'owner_caption' AND oc.producer = 'manual'
+		UNION
+		` + answeredDirs + `
 		UNION
 		SELECT d.parent_id FROM dirs AS d JOIN keep ON d.id = keep.id WHERE d.parent_id IS NOT NULL
 	)`

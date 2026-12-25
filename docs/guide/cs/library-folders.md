@@ -53,7 +53,7 @@ Složka se už neoznačuje štítky ani neprohledává, ale procházet ji jako n
 2. Zvolte **Odebrat z knihovny…**.
 3. Přečtěte si dotaz a stiskněte **Odebrat z knihovny**.
 
-Na disku se nic nezmění a soubory zůstanou, kde jsou. Ze složky se stane obyčejná složka, kterou můžete dál procházet. Její štítky a poznámky zůstávají. Vše ostatní, třeba náhledy, se uchová 30 dní pro případ, že složku přidáte zpět. Stejnou volbu **Odebrat z knihovny…** najdete i v **Nastavení** › **Složky**.
+Na disku se nic nezmění a soubory zůstanou, kde jsou. Ze složky se stane obyčejná složka, kterou můžete dál procházet. Její štítky, poznámky i vaše další odpovědi, třeba potvrzené sekvence a skupiny, které jste vytvořili, zůstávají. Vše ostatní, třeba náhledy, se uchová 30 dní pro případ, že složku přidáte zpět. Stejnou volbu **Odebrat z knihovny…** najdete i v **Nastavení** › **Složky**.
 
 ## Datová složka a složka modelů zůstávají stranou
 
