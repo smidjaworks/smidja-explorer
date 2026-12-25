@@ -25,7 +25,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Sent list" style="display: block">What was sent, to which program and when, is kept with each file for 90 days and shown in the viewer's info panel.</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{assist}}"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Requests to the internet" count="9" style="display: block">Every request the app made in the last 90 days for no file of yours: update checks and downloads, the list of models and their files, and pictures a web browser dragged in as their address only (board 136). Each names only the app; none carries a file, path, tag or number of yours.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Requests to the internet" count="9" style="display: block">Every request the app made in the last 90 days for no file of yours, the newest 2,000 at most: update checks and downloads, the list of models and their files, and pictures a web browser dragged in as their address only (board 136). Each names only the app; none carries a file, path, tag or number of yours.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Requests to the internet" columns="{{cols}}" rows="{{rows}}" style="display: flex"></x-import>
 </div>
 

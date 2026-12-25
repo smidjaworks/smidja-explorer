@@ -6,7 +6,7 @@ lead: Vaše obrázky, štítky a odpovědi zůstávají ve vašem počítači. T
 version: 0.1.0
 minutes: 3
 screens: [boards 106, 206]
-translatedFrom: e52f62716d8a1a0c8f6a58b20ee859a190183f7f20929aa3ade569745e7b96ed
+translatedFrom: 2ede6d633bcaaa95778f53fe7762bfc15d3191c9793dfec177699350fa4d0aaf
 ---
 
 # Soukromí

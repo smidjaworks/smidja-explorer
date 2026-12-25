@@ -6,7 +6,7 @@ lead: Zapište štítky, zdroj, popis a sekvenci obrázku do malého souboru ved
 version: 0.1.0
 minutes: 3
 screens: [board 118]
-translatedFrom: fe4efe92dfb544de53aed7b2111c5d5fc6ab255ff95ba7add2bb5a5290b7ac93
+translatedFrom: 80fe5f1d22487ce1fa9ad201de4802575c3814f4acb0d85937b1753d1601b626
 ---
 
 # Soubory metadat vedle obrázků
