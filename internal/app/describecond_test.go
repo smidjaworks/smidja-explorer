@@ -1,7 +1,11 @@
 package app
 
 import (
+	"context"
+	"errors"
+	"slices"
 	"testing"
+	"time"
 
 	"reflib/internal/models"
 
@@ -79,6 +83,44 @@ func TestAFileThatStopsBeingAPhotoLosesThePhotoTaggersEvidenceAtOnce(t *testing.
 	must(t, err)
 	if !lost || other {
 		t.Errorf("due for the merge: the file that lost evidence %v, one that had none %v", lost, other)
+	}
+}
+
+// failingEvidence is a library whose evidence cannot be read.
+type failingEvidence struct{ c.Library }
+
+func (failingEvidence) FilesWithEvidence(context.Context, string, string, []c.FileID) ([]c.FileID, error) {
+	return nil, errors.New("the disk is gone")
+}
+
+// Files a failure left unhandled are kept with those that came in since,
+// each once, and looked at again after a while, not at every turn.
+func TestFilesWhoseConditionsCannotBeLookedAtAreKept(t *testing.T) {
+	t.Parallel()
+	r, cl, photo := photoRig(t)
+	d, running := r.describe, r.roles.Registry().Running(c.KindImage)
+	must(t, cl.putConditions(tctx, siglipID, map[c.TagID]map[c.FileID]float32{photo: {r.files[0]: 0.1}}))
+	lib := d.lib
+	d.lib = failingEvidence{lib}
+	if err := d.recheckConditions(tctx, running); err == nil {
+		t.Fatal("the failure was not returned")
+	}
+	d.ConditionsChanged([]c.FileID{r.files[0], r.files[2]})
+	must(t, d.recheckConditions(tctx, running)) // held: the store is not asked again yet
+	d.lib = lib
+	d.mu.Lock()
+	d.recheckAt = time.Time{}
+	d.mu.Unlock()
+	must(t, d.recheckConditions(tctx, running))
+	if n := len(r.evidenceOf(t, r.files[0], joyID)); n != 0 {
+		t.Errorf("the photo tagger's rows on a file no longer a photo: %d", n)
+	}
+	d.ConditionsChanged(r.files[:2])
+	d.takeRecheck()
+	d.ConditionsChanged(r.files[1:3])
+	d.recheckLater(r.files[:2])
+	if got := d.takeRecheck(); !slices.Equal(got, r.files[:3]) {
+		t.Errorf("kept %v, want each once %v", got, r.files[:3])
 	}
 }
 

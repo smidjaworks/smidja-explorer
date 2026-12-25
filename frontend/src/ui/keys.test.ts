@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { asksMenu, clampStep, keepKeys, wrapping } from "./keys";
+import { asksMenu, clampStep, keepComposing, keepKeys, wrapping } from "./keys";
 
 /** A keydown that tells whether it was stopped and its default prevented. */
 function press(key: string): KeyboardEvent {
@@ -11,6 +11,17 @@ describe("keys", () => {
     expect(asksMenu(press("ContextMenu"))).toBe(true);
     expect(asksMenu(new KeyboardEvent("keydown", { key: "F10", shiftKey: true }))).toBe(true);
     expect(asksMenu(press("F10"))).toBe(false);
+  });
+
+  it("leaves a key to the input method while it composes, and lets it go no further", () => {
+    const composed = new KeyboardEvent("keydown", { key: "Enter", isComposing: true });
+    const stopped = vi.spyOn(composed, "stopPropagation");
+    expect(keepComposing(composed)).toBe(true);
+    expect(stopped).toHaveBeenCalledOnce();
+    const own = press("Enter");
+    const kept = vi.spyOn(own, "stopPropagation");
+    expect(keepComposing(own)).toBe(false);
+    expect(kept).not.toHaveBeenCalled();
   });
 
   it("holds a step at both ends", () => {

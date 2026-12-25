@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"time"
 
+	"reflib/internal/conv"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -44,18 +46,48 @@ func (d *Describe) takeRecheck() []c.FileID {
 	return out
 }
 
+// recheckLater puts files a failure left unhandled back on the list, each
+// once with those that came in meanwhile, and holds the list for
+// backlogRetry: a turn that finds jobs is followed by the next at once.
+func (d *Describe) recheckLater(files []c.FileID) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.recheck = conv.Distinct(slices.Concat(files, d.recheck))
+	d.recheckAt = time.Now().Add(backlogRetry)
+}
+
+// recheckHeld says the list waits after a failure.
+func (d *Describe) recheckHeld() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return time.Now().Before(d.recheckAt)
+}
+
 // recheckConditions deletes the conditional roles' evidence on the files
-// whose conditions changed and no longer match, a chunk at a time.
+// whose conditions changed and no longer match, a chunk at a time. The
+// files of a chunk that failed are looked at again later.
 func (d *Describe) recheckConditions(ctx context.Context, running []models.Role) error {
+	if d.recheckHeld() {
+		return nil
+	}
 	cond := conditionModel(running)
 	for files := d.takeRecheck(); len(files) > 0; files = d.takeRecheck() {
-		for _, role := range running {
-			if role.When == nil {
-				continue
-			}
-			if err := d.dropUnmatched(ctx, role, cond, files); err != nil {
-				return err
-			}
+		if err := d.recheckFiles(ctx, running, cond, files); err != nil {
+			d.recheckLater(files)
+			return err
+		}
+	}
+	return nil
+}
+
+// recheckFiles is recheckConditions for one chunk of files.
+func (d *Describe) recheckFiles(ctx context.Context, running []models.Role, cond string, files []c.FileID) error {
+	for _, role := range running {
+		if role.When == nil {
+			continue
+		}
+		if err := d.dropUnmatched(ctx, role, cond, files); err != nil {
+			return err
 		}
 	}
 	return nil

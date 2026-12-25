@@ -333,3 +333,47 @@ func slicesContain[T comparable](list []T, x T) bool {
 	}
 	return false
 }
+
+// One text, one tag (ADR 0049 §3): a tag takes no name that is another
+// tag's other name; one of its own becomes its name alone.
+func TestRenamingOntoAnOtherName(t *testing.T) {
+	t.Parallel()
+	r := newIdentityRig(t, 1)
+	miku, rin := r.tag(t, c.TagCharacter, "hatsune miku"), r.tag(t, c.TagCharacter, "rin")
+	must(t, r.lib.PutAlias(tctx, 0, c.Alias{Text: "miku", Tag: miku}))
+	for name, rename := range map[string]func(int64, string) error{"Rename": r.tags.Rename, "RenameKeeping": r.tags.RenameKeeping} {
+		err := rename(int64(rin), "Miku")
+		if refusal(err) != api.ReasonTagNameIsAlias || apptest.Value(err, "tag") != itoa(miku) {
+			t.Errorf("%s onto another tag's other name: %v", name, err)
+		}
+	}
+	if err := r.tags.MergeMany([]int64{int64(r.tag(t, c.TagCharacter, "len"))}, int64(rin), "Miku"); refusal(err) != api.ReasonTagNameIsAlias {
+		t.Errorf("a merge under another tag's other name: %v", err)
+	}
+	must(t, r.tags.SetKind(int64(rin), "person")) // no new name: nothing to check
+	must(t, r.tags.Rename(int64(miku), "Miku"))
+	if got := managed(t, r.tags)[int64(miku)]; got.Name != "Miku" || len(got.Aliases) != 0 {
+		t.Errorf("renamed to its own other name: %+v", got)
+	}
+	mustTurn(t, newUndo(r.core).Undo, api.StepUndone)
+	if got := managed(t, r.tags)[int64(miku)]; got.Name != "hatsune miku" || !slices.Equal(got.Aliases, []string{"miku"}) {
+		t.Errorf("after the undo: %+v", got)
+	}
+	must(t, r.tags.RenameKeeping(int64(miku), "Miku"))
+	if got := managed(t, r.tags)[int64(miku)]; got.Name != "Miku" || !slices.Equal(got.Aliases, []string{"hatsune miku"}) {
+		t.Errorf("the two names changed places: %+v", got)
+	}
+}
+
+// A merge may take an other name of a tag folded in as the new name.
+func TestMergeManyTakesAnOtherNameOfAPickedTag(t *testing.T) {
+	t.Parallel()
+	r := newIdentityRig(t, 1)
+	kept, folded := r.tag(t, c.TagCharacter, "raiden"), r.tag(t, c.TagCharacter, "raiden shogun")
+	must(t, r.lib.PutAlias(tctx, 0, c.Alias{Text: "ei", Tag: folded}))
+	must(t, r.tags.MergeMany([]int64{int64(folded)}, int64(kept), "Ei"))
+	got := managed(t, r.tags)[int64(kept)]
+	if want := []string{"raiden", "raiden shogun"}; got.Name != "Ei" || !slices.Equal(slices.Sorted(slices.Values(got.Aliases)), want) {
+		t.Errorf("after the merge %q, other names %v", got.Name, got.Aliases)
+	}
+}

@@ -52,7 +52,7 @@ func (r *read) add(p xmpProp) {
 	}
 	f := Field{Origin: FromXMP, Name: p.name, Text: joinValues(p.values)}
 	if code, ok := xmpCodes[p.local]; ok && p.space == dcNS {
-		f.Code = code
+		f = f.coded(code, p.values)
 		r.fields = append(r.fields, f)
 		return
 	}

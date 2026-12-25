@@ -11,6 +11,7 @@ import * as field from "../searchfield";
 import { hexCode } from "../searchterms";
 import { Button, COLUMN_LG, Field, Heading, Popover, Swatch, type Point } from "../ui";
 import { takeFocus } from "../ui/focus";
+import { keepComposing } from "../ui/keys";
 
 /** What a press on a swatch does, in words. */
 const pressText = (hex: string, on: boolean): string => t(on ? "colour.unpick" : "colour.pick", { hex });
@@ -64,7 +65,7 @@ function HexField(): JSX.Element {
     if (colours.addTyped(text)) setText("");
   };
   return (
-    <div class="colour-search__hex" onKeyDown={(e) => e.key === "Enter" && add()}>
+    <div class="colour-search__hex" onKeyDown={(e) => !keepComposing(e) && e.key === "Enter" && add()}>
       <Field label={t("colour.hex")} value={text} spellcheck={false} onChange={setText}>
         <Swatch {...(hex === undefined ? {} : { color: hex })} size="sm" />
       </Field>

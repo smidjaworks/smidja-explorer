@@ -64,7 +64,7 @@ func (r *read) addIPTC(number byte, values []string) {
 	}
 	f := Field{Origin: FromIPTC, Name: iptcName(number), Text: joinValues(values)}
 	if code, ok := iptcCodes[number]; ok {
-		f.Code = code
+		f = f.coded(code, values)
 		r.fields = append(r.fields, f)
 		return
 	}

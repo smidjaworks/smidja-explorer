@@ -88,7 +88,7 @@ export const managedTags = (): Promise<Tag[]> => TagService.Managed().then((t) =
 export const createTag = (kind: TagKind, text: string): Promise<Tag> => TagService.Create(kind, text);
 /** "Merge into" a name no tag has (board 49): the tag takes the name and keeps its old one as an other name, in one step. */
 export const renameTagKeeping = (tag: number, name: string): Promise<void> => TagService.RenameKeeping(tag, name);
-/** Renames a tag; a name another tag of its kind has is refused with tag_name_taken, its values naming that tag. */
+/** Renames a tag; a name another tag of its kind has is refused with tag_name_taken, one that is another tag's other name with tag_name_is_alias, their values naming that tag. */
 export const renameTag = (tag: number, name: string): Promise<void> => TagService.Rename(tag, name);
 /** Which files a tag is for (ADR 0053): any, images only or videos only. */
 export type TagMedia = "any" | "image" | "video";
