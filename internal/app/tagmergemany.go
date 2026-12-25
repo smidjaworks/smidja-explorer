@@ -5,7 +5,6 @@ import (
 	"context"
 	"slices"
 	"strconv"
-	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/tags/tagkey"
@@ -82,7 +81,7 @@ func pickedSet(vocab map[c.TagID]c.Tag, from []int64, into int64) (mergeSet, err
 // named settles the name the kept tag takes: its own is none; the name of
 // another tag picked keeps that tag in its place, under the name as typed.
 func (m mergeSet) named(name string) mergeSet {
-	at := slices.IndexFunc(m.from, func(t c.Tag) bool { return strings.EqualFold(t.Name, name) })
+	at := slices.IndexFunc(m.from, func(t c.Tag) bool { return tagkey.Fold(t.Name) == tagkey.Fold(name) })
 	if name != "" && at >= 0 {
 		m.from[at], m.into = m.into, m.from[at]
 	}
@@ -103,8 +102,9 @@ func (s *TagService) renameFits(vocab map[c.TagID]c.Tag, m mergeSet) error {
 	return s.keptFits(rest, m.into, m.name, tagkey.Alias(m.into.Name))
 }
 
-// caseOnly reports whether the new name is the kept tag's in another case.
-func (m mergeSet) caseOnly() bool { return strings.EqualFold(m.name, m.into.Name) }
+// caseOnly reports whether the new name is the kept tag's in another case or
+// character form (tagkey.Fold).
+func (m mergeSet) caseOnly() bool { return tagkey.Fold(m.name) == tagkey.Fold(m.into.Name) }
 
 // without is the vocabulary without the tags folded in: their names are free.
 func without(vocab map[c.TagID]c.Tag, gone []c.Tag) map[c.TagID]c.Tag {
