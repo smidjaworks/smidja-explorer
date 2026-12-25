@@ -11,6 +11,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/exchange"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/testkit"
 
 	c "reflib/internal/contracts"
 )
@@ -191,6 +192,7 @@ func (r *metaRig) undoBack(t *testing.T, before []byte, theirs string) {
 // does not stop a write (review 2026-12-04, B8). Only a refused write is
 // read-only.
 func TestMetadataFilesWriteInAFolderMarkedReadOnly(t *testing.T) {
+	testkit.Windows(t)
 	t.Parallel()
 	r := newMetaRig(t)
 	sub1 := filepath.Join(r.root, "sub1")

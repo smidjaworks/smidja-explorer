@@ -43,7 +43,7 @@ func (l *Library) RecordWritten(_ context.Context, files []c.WrittenFile) error 
 	return nil
 }
 
-func (l *Library) KeepHeld(_ context.Context, step c.StepID, held map[string][]byte) error {
+func (l *Library) KeepHeld(_ context.Context, step c.StepID, held map[string]c.HeldFile) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if len(held) == 0 {
@@ -54,21 +54,23 @@ func (l *Library) KeepHeld(_ context.Context, step c.StepID, held map[string][]b
 		return c.ErrNoRow
 	}
 	if s.held == nil {
-		s.held = map[string][]byte{}
+		s.held = map[string]c.HeldFile{}
 	}
-	for path, data := range held {
-		s.held[path] = slices.Clone(data)
+	for path, h := range held {
+		h.Data = slices.Clone(h.Data)
+		s.held[path] = h
 	}
 	return nil
 }
 
-func (l *Library) HeldBefore(_ context.Context, step c.StepID) (map[string][]byte, error) {
+func (l *Library) HeldBefore(_ context.Context, step c.StepID) (map[string]c.HeldFile, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	out := map[string][]byte{}
+	out := map[string]c.HeldFile{}
 	if s := l.step(step); s != nil {
-		for path, data := range s.held {
-			out[path] = slices.Clone(data)
+		for path, h := range s.held {
+			h.Data = slices.Clone(h.Data)
+			out[path] = h
 		}
 	}
 	return out, nil

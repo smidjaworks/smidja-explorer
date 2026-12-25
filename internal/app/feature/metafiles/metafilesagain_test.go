@@ -324,3 +324,77 @@ func TestEachWritingAgainIsUndoneToWhatItReplaced(t *testing.T) {
 		}
 	}
 }
+
+// mergeAgain merges into another program's XMP files and writes the app's own
+// again.
+var mergeAgain = api.MetadataChoices{XMP: true, MergeXMP: true, Tags: true, Again: true}
+
+// Another program's file an undo put back is theirs, not the app's own: a
+// redo sends it to the recycle bin again, which needs deleting to be allowed,
+// and never writes over it in place.
+func TestTheirsPutBackByAnUndoIsTheirsAgain(t *testing.T) {
+	t.Parallel()
+	r := newWritingRig(t)
+	path := r.beside(t, 0, c.XMPSuffix)
+	must(t, os.WriteFile(path, []byte(ratedXMP), 0o644))
+	r.allowDelete(t, true)
+	if res := r.write(t, mergeAgain, 0); res.Written != 1 {
+		t.Fatalf("merged into theirs: %+v", res)
+	}
+	merged := readAt(t, path)
+	if res := r.turn(t, true); res.Done != 1 || string(readAt(t, path)) != ratedXMP {
+		t.Fatalf("undone: %+v, the file holds\n%s", res, readAt(t, path))
+	}
+	if recs, err := r.m.Lib.WrittenFiles(tctx, []string{path}); err != nil || len(recs) != 0 {
+		t.Errorf("their file is recorded as the app's: %+v, %v", recs, err)
+	}
+	r.allowDelete(t, false)
+	if res := r.turn(t, false); res.Reason != api.UndoDeleteOff || string(readAt(t, path)) != ratedXMP {
+		t.Errorf("done again with deleting off: %+v, the file holds\n%s", res, readAt(t, path))
+	}
+	r.allowDelete(t, true)
+	binned := len(r.files.Trashed)
+	if res := r.turn(t, false); res.Done != 1 || !bytes.Equal(readAt(t, path), merged) {
+		t.Errorf("done again: %+v, the file holds\n%s", res, readAt(t, path))
+	}
+	if len(r.files.Trashed) != binned+1 {
+		t.Errorf("their file did not go to the recycle bin: %v", r.files.Trashed[binned:])
+	}
+}
+
+// A file the app wrote and another program changed is theirs. Undoing the
+// writing that merged into it puts their change back; undoing the first
+// writing then leaves the file and says so.
+func TestAnUndoLeavesTheAppsFileAnotherProgramChanged(t *testing.T) {
+	t.Parallel()
+	r := newWritingRig(t)
+	r.allowDelete(t, true)
+	if res := r.write(t, mergeAgain, 0); res.Written != 1 {
+		t.Fatalf("the first writing: %+v", res)
+	}
+	path := r.beside(t, 0, c.XMPSuffix)
+	changed := bytes.Replace(readAt(t, path), []byte("coat"), []byte("a long coat"), 1)
+	must(t, os.WriteFile(path, changed, 0o644))
+	r.tags = []string{"hat"}
+	if res := r.write(t, mergeAgain, 0); res.Written != 1 {
+		t.Fatalf("merged into the changed file: %+v", res)
+	}
+	steps, err := r.m.Lib.Steps(tctx, c.UndoKeep)
+	must(t, err)
+	if len(steps) != 2 {
+		t.Fatalf("steps: %+v", steps)
+	}
+	binned := len(r.files.Trashed)
+	for i, want := range []api.UndoResult{{Done: 1}, {Left: []api.UndoLeft{{Path: path, Reason: api.UndoFileChanged}}}} {
+		paths, err := r.m.Lib.StepPaths(tctx, steps[i].ID)
+		must(t, err)
+		res, err := r.m.TurnMetadata(tctx, steps[i], paths, true)
+		must(t, err)
+		if res.Done != want.Done || !slices.Equal(res.Left, want.Left) || !bytes.Equal(readAt(t, path), changed) {
+			t.Fatalf("undo %d: %+v, want %+v; the file holds\n%s", i+1, res, want, readAt(t, path))
+		}
+	}
+	if len(r.files.Trashed) != binned {
+		t.Errorf("the recycle bin took %v", r.files.Trashed[binned:])
+	}
+}

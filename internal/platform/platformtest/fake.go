@@ -14,6 +14,7 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -34,8 +35,9 @@ import (
 // It is a contracts.Files too, on the real disk: it changes and reads the
 // files of a test's t.TempDir() as the real one does, with the system's own
 // parts (the recycle bin, the watches, opening and showing files, icons,
-// origins) played from its fields and recorded. Tests whose code still reads
-// the disk directly use it; FakeFiles keeps its files in memory.
+// origins) played from its fields and recorded. It passes the suite of
+// internal/platform/filestest as the real one does. Tests whose code still
+// reads the disk directly use it; FakeFiles keeps its files in memory.
 type Fake struct {
 	mu sync.Mutex
 
@@ -62,7 +64,7 @@ type Fake struct {
 	WatchErr    error                       // returned by Watch when set, as by a system without watching
 	RenameErr   error                       // returned by Rename when set, as when a file is in use
 	FailCopy    map[string]error            // returned by CopyFile, MoveFile and Rename for a source of this name, as for a file held open
-	BinDir      string                      // when set, Trash moves the files here, as the recycle bin takes them
+	BinDir      string                      // the folder Trash moves the files into; "" holds them in memory
 	FailTrash   map[string]error            // returned by Trash for a path of this name; nothing of that call moves
 	ReadBytes   int64                       // returned by ProcessReadBytes
 	Running     map[int]bool                // the process IDs ProcessRunning finds
@@ -276,6 +278,10 @@ func (f *Fake) Icon(ctx context.Context, name string, size int) ([]byte, error) 
 	return append([]byte(nil), onePixelPNG...), f.Err
 }
 
+// Trash takes files off the disk into BinDir, or into memory without one,
+// from where Restore puts them back. As the system's, it looks at every path
+// first: a folder, a link or a file that is not there refuses the call, and
+// nothing moves.
 func (f *Fake) Trash(ctx context.Context, paths []string) error {
 	if err := f.acted(ctx, "trash", strings.Join(paths, "|"), ""); err != nil {
 		return err
@@ -286,33 +292,73 @@ func (f *Fake) Trash(ctx context.Context, paths []string) error {
 		return f.Err
 	}
 	for _, p := range paths {
-		if err := f.FailTrash[filepath.Base(p)]; err != nil {
+		if err := f.mayTrash(p); err != nil {
 			return err
 		}
 	}
-	f.Trashed = append(f.Trashed, paths...)
-	for i, p := range paths {
-		item := binItem{from: p, at: time.Now()}
-		if f.BinDir != "" {
-			item.held = filepath.Join(f.BinDir, fmt.Sprintf("%d-%d-%s", len(f.Trashed), i, filepath.Base(p)))
-			if err := anyos.RenameChecked(p, item.held); err != nil {
-				return err
-			}
+	for _, p := range paths {
+		item, err := f.toBin(p)
+		if err != nil {
+			return err
 		}
 		f.bin = append(f.bin, item)
+		f.Trashed = append(f.Trashed, p)
 	}
 	return nil
 }
 
+// mayTrash says why the bin refuses the file at path: what is there is no
+// plain file, or FailTrash names it.
+func (f *Fake) mayTrash(path string) error {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("%s: %w", path, contracts.ErrNotAFile)
+	}
+	return f.FailTrash[filepath.Base(path)]
+}
+
 // binItem is a file Trash took: where it was, when, and where the fake
-// keeps it ("" without BinDir).
+// keeps it: at held in BinDir, or, without one, its bytes, mode and time.
 type binItem struct {
 	from, held string
 	at         time.Time
+	data       []byte
+	info       fs.FileInfo
+}
+
+// toBin takes the file at path off the disk; the lock is held.
+func (f *Fake) toBin(path string) (binItem, error) {
+	item := binItem{from: path, at: time.Now()}
+	if f.BinDir != "" {
+		item.held = filepath.Join(f.BinDir, fmt.Sprintf("%d-%s", len(f.Trashed), filepath.Base(path)))
+		return item, anyos.RenameChecked(path, item.held)
+	}
+	var err error
+	if item.info, err = os.Stat(path); err != nil {
+		return item, err
+	}
+	if item.data, err = os.ReadFile(path); err != nil {
+		return item, err
+	}
+	return item, os.Remove(path)
+}
+
+// back puts the file on the disk again, where it was, with its time.
+func (b binItem) back(path string) error {
+	if b.held != "" {
+		return anyos.RenameChecked(b.held, path)
+	}
+	if err := os.WriteFile(path, b.data, b.info.Mode().Perm()); err != nil {
+		return err
+	}
+	return os.Chtimes(path, b.info.ModTime(), b.info.ModTime())
 }
 
 // Restore puts back the newest file Trash took from path at after or later,
-// as the shell's Restore does; with BinDir, the file itself.
+// as the shell's Restore does.
 func (f *Fake) Restore(ctx context.Context, path string, after time.Time) error {
 	if err := f.acted(ctx, "restore", path, ""); err != nil {
 		return err
@@ -334,10 +380,8 @@ func (f *Fake) Restore(ctx context.Context, path string, after time.Time) error 
 	if _, err := os.Lstat(path); err == nil {
 		return fmt.Errorf("restore %s: %w", path, contracts.ErrNameTaken)
 	}
-	if held := f.bin[at].held; held != "" {
-		if err := anyos.RenameChecked(held, path); err != nil {
-			return err
-		}
+	if err := f.bin[at].back(path); err != nil {
+		return err
 	}
 	f.bin = slices.Delete(f.bin, at, at+1)
 	f.Restored = append(f.Restored, path)
@@ -354,7 +398,8 @@ func (f *Fake) Reveal(ctx context.Context, path string) error {
 	return f.Err
 }
 
-// OpenWithSystem records the path; it starts nothing.
+// OpenWithSystem records the path of a file or folder that is there; it
+// starts nothing.
 func (f *Fake) OpenWithSystem(ctx context.Context, path string) error {
 	if err := f.acted(ctx, "open-with", path, ""); err != nil {
 		return err
@@ -363,6 +408,9 @@ func (f *Fake) OpenWithSystem(ctx context.Context, path string) error {
 	defer f.mu.Unlock()
 	if f.Err != nil {
 		return f.Err
+	}
+	if _, err := os.Stat(path); err != nil {
+		return err
 	}
 	f.Opened = append(f.Opened, path)
 	return nil
@@ -620,6 +668,8 @@ func (f *Fake) CopyFile(ctx context.Context, from, to string, progress func(done
 }
 
 // MoveFile renames on the real disk, refusing a taken name, and records it.
+// It asks progress once, before the rename: an answer of false stops the
+// move, and nothing moves.
 func (f *Fake) MoveFile(ctx context.Context, from, to string, progress func(done int64) bool) error {
 	if err := f.acted(ctx, "move", from, to); err != nil {
 		return err
@@ -627,11 +677,11 @@ func (f *Fake) MoveFile(ctx context.Context, from, to string, progress func(done
 	if err := f.failFor(from); err != nil {
 		return err
 	}
+	if progress != nil && !progress(0) {
+		return fmt.Errorf("move %s to %s: %w", from, to, contracts.ErrCancelled)
+	}
 	if err := anyos.RenameChecked(from, to); err != nil {
 		return err
-	}
-	if progress != nil {
-		progress(0)
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()

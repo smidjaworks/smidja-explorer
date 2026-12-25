@@ -39,6 +39,7 @@ type heldRow struct {
 	StepID int64  `bun:"step_id,pk"`
 	Path   string `bun:"path,pk"`
 	Held   []byte `bun:"held"`
+	Theirs bool   `bun:"theirs"`
 }
 
 // writtenChunk is how many paths one statement names.
@@ -89,7 +90,7 @@ func (l *Library) RecordWritten(ctx context.Context, files []c.WrittenFile) erro
 	})
 }
 
-func (l *Library) KeepHeld(ctx context.Context, step c.StepID, held map[string][]byte) error {
+func (l *Library) KeepHeld(ctx context.Context, step c.StepID, held map[string]c.HeldFile) error {
 	if len(held) == 0 {
 		return nil
 	}
@@ -97,9 +98,10 @@ func (l *Library) KeepHeld(ctx context.Context, step c.StepID, held map[string][
 		if err := mustExist(ctx, tx, "undo_steps", int64(step)); err != nil {
 			return err
 		}
-		for path, data := range held {
-			row := heldRow{StepID: int64(step), Path: path, Held: data}
-			_, err := tx.NewInsert().Model(&row).On("CONFLICT (step_id, path) DO UPDATE").Set("held = EXCLUDED.held").Exec(ctx)
+		for path, h := range held {
+			row := heldRow{StepID: int64(step), Path: path, Held: h.Data, Theirs: h.Theirs}
+			_, err := tx.NewInsert().Model(&row).On("CONFLICT (step_id, path) DO UPDATE").
+				Set("held = EXCLUDED.held").Set("theirs = EXCLUDED.theirs").Exec(ctx)
 			if err != nil {
 				return err
 			}
@@ -108,14 +110,14 @@ func (l *Library) KeepHeld(ctx context.Context, step c.StepID, held map[string][
 	})
 }
 
-func (l *Library) HeldBefore(ctx context.Context, step c.StepID) (map[string][]byte, error) {
+func (l *Library) HeldBefore(ctx context.Context, step c.StepID) (map[string]c.HeldFile, error) {
 	var rows []heldRow
 	if err := l.db.NewSelect().Model(&rows).Where("step_id = ?", int64(step)).Scan(ctx); err != nil {
 		return nil, err
 	}
-	out := make(map[string][]byte, len(rows))
+	out := make(map[string]c.HeldFile, len(rows))
 	for _, r := range rows {
-		out[r.Path] = r.Held
+		out[r.Path] = c.HeldFile{Data: r.Held, Theirs: r.Theirs}
 	}
 	return out, nil
 }

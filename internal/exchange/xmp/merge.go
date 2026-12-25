@@ -2,6 +2,8 @@ package xmp
 
 import (
 	"bytes"
+	"crypto/md5"
+	"encoding/hex"
 	"encoding/xml"
 	"maps"
 	"slices"
@@ -15,11 +17,25 @@ import (
 // stays as written; dc:subject, lr:hierarchicalSubject and dc:relation get
 // the app's items added, none removed; dc:description and dc:source are
 // set only where the file has none. What the app added the last time
-// (listed under its namespace) is taken back first, and every property of
+// (listed under its namespace) is taken back first, a description or a
+// source only while it is the text the app wrote, and every property of
 // its namespace replaced, so writing the same packet twice gives the same
 // bytes. ErrNotXMP when the bytes are not an XMP packet.
-func Merge(theirs []byte, p Packet) ([]byte, error) {
-	root, err := parse(theirs)
+func Merge(theirs []byte, p Packet) ([]byte, error) { return merge(theirs, p, false) }
+
+// MergeOwn is Merge into a file that is byte for byte as the app wrote it.
+// All its lists name is still the app's, also where a file of an earlier
+// version names a description or a source without its text's sum; and a
+// character XML does not allow, which such a version wrote as it was, does
+// not stop it.
+func MergeOwn(ours []byte, p Packet) ([]byte, error) {
+	return merge(bytes.Map(allowed, ours), p, true)
+}
+
+// merge is Merge; unchanged says that nobody changed the file since the app
+// wrote it.
+func merge(data []byte, p Packet, unchanged bool) ([]byte, error) {
+	root, err := parse(data)
 	if err != nil {
 		return nil, err
 	}
@@ -29,11 +45,11 @@ func Merge(theirs []byte, p Packet) ([]byte, error) {
 	}
 	before := ownedBefore(descs)
 	for _, d := range descs {
-		takeBack(d, before)
+		takeBack(d, before, unchanged)
 		dropOwn(d)
 	}
 	m := &merger{desc: descs[0], all: descs}
-	m.put(p)
+	m.put(p.readable())
 	var b bytes.Buffer
 	root.write(&b)
 	return b.Bytes(), nil
@@ -66,7 +82,10 @@ const (
 	addedSubject      = "addedSubject"
 	addedHierarchical = "addedHierarchicalSubject"
 	addedRelation     = "addedRelation"
-	ownedValues       = "owned" // the shared properties the app made, by name
+	// ownedValues are the shared properties the app made, by name; one of a
+	// single text with its sum after the name (sumOf), so a text another
+	// program changed since is told from the app's.
+	ownedValues = "owned"
 )
 
 // describing are the app's fields about its description, written only
@@ -91,17 +110,66 @@ func ownedBefore(descs []*node) added {
 
 // takeBack takes out of a description what the app put there the last
 // time.
-func takeBack(d *node, before added) {
+func takeBack(d *node, before added, unchanged bool) {
 	for _, p := range shared {
 		if p.list != "" {
 			dropItems(d, p.uri, p.local, before[p.list])
 		}
-		prop := d.child(p.uri, p.local)
-		made := slices.Contains(before[ownedValues], p.name)
-		if made && (p.list == "" || prop == nil || len(items(prop)) == 0) {
+		if before.made(d, p, unchanged) {
 			dropProp(d, p.uri, p.local)
 		}
 	}
+}
+
+// made says whether a shared property of a description is the app's to take
+// out: a list it made that is left empty, or a text it made that is still
+// the one it wrote. A text noted without its sum counts only in a file
+// unchanged since.
+func (a added) made(d *node, p sharedProp, unchanged bool) bool {
+	if p.list != "" {
+		prop := d.child(p.uri, p.local)
+		return slices.Contains(a[ownedValues], p.name) && (prop == nil || len(items(prop)) == 0)
+	}
+	for _, noted := range a[ownedValues] {
+		name, sum, _ := strings.Cut(noted, " ")
+		if name != p.name {
+			continue
+		}
+		if sum == "" {
+			return unchanged
+		}
+		return !slices.ContainsFunc(textsOf(d, p), func(text string) bool { return sumOf(text) != sum })
+	}
+	return false
+}
+
+// textsOf are the texts a description has of a property, as elements or as
+// attributes, "" for an empty one.
+func textsOf(d *node, p sharedProp) []string {
+	var out []string
+	for _, k := range d.elems() {
+		if !k.is(p.uri, p.local) {
+			continue
+		}
+		if texts := items(k); len(texts) > 0 {
+			out = append(out, texts...)
+		} else {
+			out = append(out, "")
+		}
+	}
+	for _, a := range d.attr {
+		if d.attrIs(a, p.uri, p.local) {
+			out = append(out, a.Value)
+		}
+	}
+	return out
+}
+
+// sumOf is a text's sum as the app's list notes it: the hex MD5 of the text
+// without the white space around it, which another program may leave out.
+func sumOf(text string) string {
+	sum := md5.Sum([]byte(strings.TrimSpace(text)))
+	return hex.EncodeToString(sum[:])
 }
 
 // sharedProp is a property the photo tools share that the app writes:
@@ -228,11 +296,11 @@ func (m *merger) put(p Packet) {
 	described := p.Description != "" && !m.has(nsDC, "description")
 	if described {
 		m.addAlt(nsDC, "dc", "description", p.Description)
-		m.made(descriptionProp)
+		m.madeText(descriptionProp, p.Description)
 	}
 	if p.Source != "" && !m.has(nsDC, "source") {
 		m.addSimple(nsDC, "dc", "source", p.Source)
-		m.made(sourceProp)
+		m.madeText(sourceProp, p.Source)
 	}
 	m.addItems(relationProp, p.Relations)
 	for _, f := range p.Own {
@@ -287,6 +355,11 @@ func (m *merger) addItems(sp sharedProp, want []string) {
 // again with nothing for it.
 func (m *merger) made(sp sharedProp) {
 	m.note[ownedValues] = append(m.note[ownedValues], sp.name)
+}
+
+// madeText notes a property of a single text the app made, with its sum.
+func (m *merger) madeText(sp sharedProp, text string) {
+	m.note[ownedValues] = append(m.note[ownedValues], sp.name+" "+sumOf(text))
 }
 
 // addBag adds a list property holding the items.

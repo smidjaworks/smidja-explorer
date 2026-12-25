@@ -65,7 +65,7 @@ func TestTrashRefusesWhatIsNotAFileAndMovesNothing(t *testing.T) {
 // This one really puts a small file in the recycle bin of the drive that
 // holds the temporary folder, so it runs only when asked for:
 //
-//	REFLIB_TEST_TRASH=1 go test ./internal/platform -run Recycle -v
+//	REFLIB_TEST_TRASH=1 go test ./internal/platform/windows -run Recycle -v
 func TestTrashMovesAFileToTheRecycleBin(t *testing.T) {
 	if os.Getenv("REFLIB_TEST_TRASH") == "" {
 		t.Skip("set REFLIB_TEST_TRASH=1 to put a file in the recycle bin")
@@ -96,7 +96,7 @@ func TestTrashMovesAFileToTheRecycleBin(t *testing.T) {
 // This one too puts a file in the recycle bin, and takes it back out
 // through the shell's Restore, so it runs only when asked for:
 //
-//	REFLIB_TEST_TRASH=1 go test ./internal/platform -run Restore -v
+//	REFLIB_TEST_TRASH=1 go test ./internal/platform/windows -run Restore -v
 func TestRestorePutsAFileBackFromTheRecycleBin(t *testing.T) {
 	if os.Getenv("REFLIB_TEST_TRASH") == "" {
 		t.Skip("set REFLIB_TEST_TRASH=1 to put a file in the recycle bin and take it back")

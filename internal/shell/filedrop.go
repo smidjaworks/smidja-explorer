@@ -71,10 +71,7 @@ func (sh *shell) fileDrag() contracts.FileDrag {
 		}
 	}
 	return contracts.FileDrag{
-		Enter: func(paths []string, at contracts.DragPoint) {
-			sh.dragTaken(false)
-			tell(dragStep(api.DragEnter, paths, app.DraggedTypes(paths), at))
-		},
+		Enter: func(paths []string, at contracts.DragPoint) { sh.filesEntered(tell, paths, at) },
 		Over:  func(at contracts.DragPoint) { tell(dragStep(api.DragOver, nil, nil, at)) },
 		Leave: func() { tell(dragStep(api.DragLeave, nil, nil, contracts.DragPoint{})) },
 		Drop: func(paths []string, at contracts.DragPoint) {
@@ -86,6 +83,15 @@ func (sh *shell) fileDrag() contracts.FileDrag {
 		},
 		DropWeb: func(p contracts.WebPicture, at contracts.DragPoint) { sh.webDropped(tell, p, at) },
 	}
+}
+
+// filesEntered tells the page of files from Explorer over the window. A
+// browser's picture let go where nothing takes one is still kept, as the
+// page answers no such drop: it is forgotten here.
+func (sh *shell) filesEntered(tell func(api.FileDrag), paths []string, at contracts.DragPoint) {
+	sh.dragTaken(false)
+	sh.webDrop.Store(nil)
+	tell(dragStep(api.DragEnter, paths, app.DraggedTypes(paths), at))
 }
 
 // webEntered tells the page of a picture from a web browser over the
@@ -106,6 +112,13 @@ func (sh *shell) webDropped(tell func(api.FileDrag), p contracts.WebPicture, at 
 	s := dragStep(api.DragDrop, []string{webShown(app.WebName(p.Name, p.URL))}, nil, at)
 	s.Web = true
 	tell(s)
+}
+
+// isWebDrop says whether the files the page named in a drop are the
+// browser's picture kept, by the name the page was given for it
+// (webDropped); files from Explorer are named by their full paths.
+func isWebDrop(web *app.WebPicture, files []string) bool {
+	return web != nil && len(files) == 1 && files[0] == webShown(app.WebName(web.Name, web.URL))
 }
 
 // webShown is the name the page is given for a browser's picture: the
@@ -148,7 +161,7 @@ func (sh *shell) dropped(e *application.WindowEvent) {
 	if target == nil || len(files) == 0 || sh.core == nil {
 		return
 	}
-	if web != nil {
+	if isWebDrop(web, files) {
 		sh.saveWeb(*web, target.Attributes)
 		return
 	}

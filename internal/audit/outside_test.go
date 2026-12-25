@@ -84,6 +84,34 @@ func TestTheAppsOwnChangeIsNotSeenAsOutside(t *testing.T) {
 	}
 }
 
+// Opening a file with another program, or showing a folder in the file
+// manager, changes nothing: what is changed there next is the owner's work
+// and is recorded.
+func TestAChangeAfterAHandOffIsSeenAsOutside(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	for _, name := range []string{"a.png", "sub/b.png"} { // made by another program: not through the log
+		if name == "sub/b.png" {
+			testkit.Must(t, r.fake.MakeDir(ctx, r.at("sub")))
+		}
+		n, err := r.fake.CreateNew(ctx, r.at(name))
+		testkit.Must(t, err)
+		testkit.Must(t, n.Commit())
+	}
+	testkit.Must(t, r.files.OpenWithSystem(ctx, r.at("a.png")))
+	testkit.Must(t, r.files.Reveal(ctx, r.at("sub")))
+	if n := len(all(t, r.log, Query{Kind: KindChange})); n != 2 {
+		t.Errorf("%d entries of the two hand-offs", n)
+	}
+	r.log.Outside(watched, []c.Seen{
+		{Op: c.SeenChanged, Path: r.at("a.png"), Size: 9, Was: 5},
+		{Op: c.SeenGone, Path: r.at("sub/b.png")},
+	})
+	if got := all(t, r.log, Query{Kind: KindOutside}); len(got) != 2 {
+		t.Errorf("outside %+v, want a.png changed and b.png gone", got)
+	}
+}
+
 // The metadata files the app writes beside a picture, its JSON sidecar
 // and an XMP sidecar, written and written over through the log, are not
 // changes made outside the app when a watch's listing finds them (review

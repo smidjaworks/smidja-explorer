@@ -6,8 +6,9 @@
 // tool's file is merged, never replaced: every element and attribute the
 // app does not own is kept as it was, byte for byte where it can be; the
 // shared lists get the app's items added, never theirs removed; a value
-// of theirs is never written over. What the app added is listed in its
-// own namespace, so writing the file again takes back only that. Pure: it
+// of theirs is never written over, nor is one of the app's they changed
+// since. What the app added is listed in its own namespace, a text with its
+// sum, so writing the file again takes back only that. Pure: it
 // reads and writes bytes, never a file.
 //
 // The app's namespace is http://reflib.invalid/ns/1.0/. Golden files,
@@ -17,7 +18,9 @@ package xmp
 import (
 	"errors"
 	"strconv"
+	"strings"
 
+	"reflib/internal/conv"
 	"reflib/internal/exchange/facts"
 )
 
@@ -56,6 +59,28 @@ type Packet struct {
 type Field struct {
 	Name  string
 	Value string
+}
+
+// allowed is a character as XML 1.0 lets a document hold it: a space for a
+// control character, as text copied from an office program or a PDF may
+// carry, and for the few others no reader takes, not even escaped.
+func allowed(r rune) rune {
+	switch {
+	case r == '\t', r == '\n', r == '\r',
+		r >= 0x20 && r <= 0xD7FF, r >= 0xE000 && r <= 0xFFFD, r >= 0x10000 && r <= 0x10FFFF:
+		return r
+	}
+	return ' '
+}
+
+// readable is the packet with every text as XML allows it.
+func (p Packet) readable() Packet {
+	text := func(s string) string { return strings.Map(allowed, s) }
+	p.Subjects, p.Hierarchical = conv.Map(p.Subjects, text), conv.Map(p.Hierarchical, text)
+	p.Relations = conv.Map(p.Relations, text)
+	p.Description, p.Source = text(p.Description), text(p.Source)
+	p.Own = conv.Map(p.Own, func(f Field) Field { return Field{f.Name, text(f.Value)} })
+	return p
 }
 
 // Of is a picture's facts as the XMP sidecar carries them: what was built

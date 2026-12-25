@@ -149,6 +149,15 @@ type WrittenFile struct {
 	Step      StepID // the step of undo that wrote it last
 }
 
+// HeldFile is what a metadata file held before a step wrote it again.
+type HeldFile struct {
+	Data []byte
+	// Theirs says the file was another program's, or the app's changed by
+	// one, which the step merged into: written back it is theirs again, no
+	// file of the app's own.
+	Theirs bool
+}
+
 // WrittenStore keeps the app's record of the metadata files it wrote, in
 // library.db. It is no step of undo itself: the app keeps it in step with
 // the files.
@@ -159,9 +168,9 @@ type WrittenStore interface {
 	// KeepHeld keeps with a step what the files it wrote again held before,
 	// by the path its PathChange names; it goes with the step. ErrNoRow
 	// when there is no such step.
-	KeepHeld(ctx context.Context, step StepID, held map[string][]byte) error
+	KeepHeld(ctx context.Context, step StepID, held map[string]HeldFile) error
 	// HeldBefore reads what KeepHeld kept with a step, by path.
-	HeldBefore(ctx context.Context, step StepID) (map[string][]byte, error)
+	HeldBefore(ctx context.Context, step StepID) (map[string]HeldFile, error)
 	// WrittenFiles reads what is recorded at the paths, by their PathKey;
 	// a path with nothing recorded is left out.
 	WrittenFiles(ctx context.Context, paths []string) (map[string]WrittenFile, error)
