@@ -618,7 +618,7 @@ func (t *Thumbs) animationCache() pictureCache {
 // previews' own lane, newest request first, and stops when ctx does. It
 // fails with errNoThumb for a file the worker cannot draw.
 func (t *Thumbs) Preview(ctx context.Context, f c.File, path string) ([]byte, error) {
-	version := c.ThumbVersion(f, PreviewSize, PreviewQuality) + adapterVersion(f.Name)
+	version := c.ThumbVersion(f, PreviewSize, PreviewQuality) + t.sourceVersion(f)
 	p := c.ThumbnailParams{Size: PreviewSize, Quality: PreviewQuality, Format: "jpeg"}
 	return t.cached(ctx, t.previewCache(), f.ID, version, func() ([]byte, error) { return t.makeCached(ctx, f.ID, path, p) })
 }

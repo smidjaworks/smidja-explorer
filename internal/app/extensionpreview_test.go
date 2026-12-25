@@ -98,6 +98,25 @@ func TestAThumbnailIsMadeOfTheKeptPicture(t *testing.T) {
 	}
 }
 
+// The viewer's preview is made again of a later version of the extension's
+// picture, as the thumbnail is, and kept until then.
+func TestAPreviewIsMadeAgainOfALaterPicture(t *testing.T) {
+	t.Parallel()
+	core, kept, f, path := previewCore(t, "madeup6")
+	maker := &fakeMaker{}
+	core.Thumbs.Maker = maker
+	p := previews.Picture{Size: f.Size, ModTime: f.ModifiedAt.UnixNano(), Version: 1, Width: 4000, Height: 3000}
+	for i, version := range []int{1, 1, 2} {
+		p.Version = version
+		must(t, kept.Put("maker", f.ID, p, aPNG(t)))
+		_, err := core.Thumbs.Preview(tctx, f, path)
+		must(t, err)
+		if got := int(maker.Calls.Load()); got != version {
+			t.Errorf("preview %d, of version %d: the worker was asked %d times", i, version, got)
+		}
+	}
+}
+
 // What the extension said it has no picture of fails with the code of a
 // built-in format without one, and no model reads it.
 func TestAFileTheExtensionHasNoPictureOf(t *testing.T) {
