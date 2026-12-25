@@ -63,7 +63,7 @@ func (e *WorkerError) Error() string { return e.Code + ": " + e.Message }
 // HelloParams opens the conversation. hello must be the first request.
 type HelloParams struct {
 	Protocol  int `json:"protocol"`
-	MaxFileMB int `json:"max_file_mb,omitempty"` // refuse larger files; bounds worker memory
+	MaxFileMB int `json:"max_file_mb,omitempty"` // refuse larger files
 }
 
 // HelloResult reports what the worker is, before any runtime is loaded.

@@ -492,11 +492,17 @@ char *shim_vips_formats(void) {
 }
 
 /* The decoded image upright, in 8-bit sRGB (alpha kept), held in memory so
-   each model's input is made from one decode. NULL when it fails. */
-static VipsImage *decode_srgb(const void *file, size_t len) {
+   each model's input is made from one decode. A picture of more pixels than
+   SHIM_WHOLE_PIXELS_MAX is refused from its header. */
+static int decode_srgb(const void *file, size_t len, VipsImage **out) {
     VipsImage *t[4] = {NULL, NULL, NULL, NULL};
-    VipsImage *held = NULL;
+    int rc = SHIM_DECODE_FAILED;
+    if (!vips_foreign_find_load_buffer(file, len)) return SHIM_UNSUPPORTED;
     if (!(t[0] = vips_image_new_from_buffer(file, len, "", NULL))) goto done;
+    if ((double)vips_image_get_width(t[0]) * vips_image_get_height(t[0]) > SHIM_WHOLE_PIXELS_MAX) {
+        rc = SHIM_TOO_MANY_PIXELS;
+        goto done;
+    }
     if (vips_autorot(t[0], &t[1], NULL)) goto done;
     /* An embedded profile is honoured; one libvips cannot read falls back
        to the plain conversion. */
@@ -506,11 +512,11 @@ static VipsImage *decode_srgb(const void *file, size_t len) {
         if (vips_colourspace(t[1], &t[2], VIPS_INTERPRETATION_sRGB, NULL)) goto done;
     }
     if (vips_cast_uchar(t[2], &t[3], NULL)) goto done;
-    held = vips_image_copy_memory(t[3]);
+    if ((*out = vips_image_copy_memory(t[3]))) rc = SHIM_OK;
 done:
     for (int i = 0; i < 4; i++)
         if (t[i]) g_object_unref(t[i]);
-    return held;
+    return rc;
 }
 
 /* Where a part given as fractions begins and how long it is, in pixels of a
@@ -542,18 +548,18 @@ static VipsImage *cut_part(VipsImage *whole, const shim_part *part, int size) {
 int shim_cut(const void *file, size_t file_len, const shim_part *part,
              int size, int quality, int format,
              void **out, size_t *out_len, int *orig_w, int *orig_h) {
+    VipsImage *whole = NULL;
     begin_call();
-    int rc = SHIM_UNSUPPORTED;
-    if (vips_foreign_find_load_buffer(file, file_len)) {
-        VipsImage *whole = decode_srgb(file, file_len);
-        VipsImage *cut = whole ? cut_part(whole, part, size) : NULL;
+    int rc = decode_srgb(file, file_len, &whole);
+    if (rc == SHIM_OK) {
+        VipsImage *cut = cut_part(whole, part, size);
         rc = cut ? encode(cut, quality, format, out, out_len) : SHIM_DECODE_FAILED;
         if (rc == SHIM_OK) {
             *orig_w = vips_image_get_width(whole);
             *orig_h = vips_image_get_height(whole);
         }
         if (cut) g_object_unref(cut);
-        if (whole) g_object_unref(whole);
+        g_object_unref(whole);
     }
     return end_call(rc);
 }
@@ -635,17 +641,16 @@ done:
 
 int shim_prepare(const void *file, size_t file_len, const shim_prep *specs, int n, unsigned char *const *outs,
                  int *width, int *height) {
+    VipsImage *rgb = NULL;
     begin_call();
-    int rc = SHIM_UNSUPPORTED;
-    if (vips_foreign_find_load_buffer(file, file_len)) {
-        VipsImage *rgb = decode_srgb(file, file_len);
-        rc = rgb ? SHIM_OK : SHIM_DECODE_FAILED;
+    int rc = decode_srgb(file, file_len, &rgb);
+    if (rc == SHIM_OK) {
         for (int i = 0; i < n && rc == SHIM_OK; i++) rc = make_input(rgb, &specs[i], outs[i]);
         if (rc == SHIM_OK) {
             *width = vips_image_get_width(rgb);
             *height = vips_image_get_height(rgb);
         }
-        if (rgb) g_object_unref(rgb);
+        g_object_unref(rgb);
     }
     return end_call(rc);
 }
@@ -675,16 +680,16 @@ static int warp_input(VipsImage *rgb, const shim_prep *p, const double m[6], uns
 
 int shim_prepare_warp(const void *file, size_t file_len, const shim_prep *spec, const double m[6], unsigned char *out,
                       int *width, int *height) {
+    VipsImage *rgb = NULL;
     begin_call();
-    int rc = SHIM_UNSUPPORTED;
-    if (vips_foreign_find_load_buffer(file, file_len)) {
-        VipsImage *rgb = decode_srgb(file, file_len);
-        rc = rgb ? warp_input(rgb, spec, m, out) : SHIM_DECODE_FAILED;
+    int rc = decode_srgb(file, file_len, &rgb);
+    if (rc == SHIM_OK) {
+        rc = warp_input(rgb, spec, m, out);
         if (rc == SHIM_OK) {
             *width = vips_image_get_width(rgb);
             *height = vips_image_get_height(rgb);
         }
-        if (rgb) g_object_unref(rgb);
+        g_object_unref(rgb);
     }
     return end_call(rc);
 }

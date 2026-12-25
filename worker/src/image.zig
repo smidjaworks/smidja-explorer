@@ -144,7 +144,7 @@ pub fn fileFailure(err: os.FileError, path: []const u8, why: *protocol.Failure) 
 /// A failed libvips call, with libvips' own text.
 pub fn vipsFailure(rc: c_int, path: []const u8, why: *protocol.Failure) error{Failed} {
     const code: protocol.ErrorCode = switch (rc) {
-        shims.unsupported, shims.no_animation, shims.too_large => .unsupported,
+        shims.unsupported, shims.no_animation, shims.too_large, shims.too_many_pixels => .unsupported,
         shims.decode_failed => .decode_failed,
         else => .internal,
     };
@@ -152,6 +152,7 @@ pub fn vipsFailure(rc: c_int, path: []const u8, why: *protocol.Failure) error{Fa
     defer shims.shim_vips_free(text);
     if (rc == shims.no_animation) return why.fail(code, "{s}: not an animation", .{path});
     if (rc == shims.too_large) return why.fail(code, "{s}: the animation is larger than the limits", .{path});
+    if (rc == shims.too_many_pixels) return why.fail(code, "{s}: the picture has more than {d} pixels", .{ path, shims.whole_pixels_max });
     const said = if (text) |msg| std.mem.span(msg) else "";
     return why.fail(code, "{s}: {s}", .{ path, if (said.len > 0) said else "the image could not be read" });
 }
@@ -550,6 +551,115 @@ test "jpeg output" {
     const made = try testMake(one_pixel_gif, testParams(shims.format_jpeg, false));
     defer made.free();
     try t.expectEqualStrings("\xff\xd8", made.data[0..2]);
+    // The GIF's one pixel is transparent: on white, as JPEG has no transparency.
+    const again = try testMake(made.data, testParams(shims.format_webp, true));
+    defer again.free();
+    try t.expect(again.grey[0] > 250);
+}
+
+/// The grey of `made`'s probe at x, y of its 32 by 32.
+fn greyAt(made: *const Made, x: usize, y: usize) u8 {
+    return made.grey[y * 32 + x];
+}
+
+test "a picture stored on its side: its header, thumbnail and part are upright" {
+    // Stored 32 by 16, red to the right and green downwards, to be shown
+    // turned a quarter clockwise: green at the top left, dark at the top
+    // right, yellow at the bottom left, red at the bottom right.
+    const file = try testFile("turned.jpg");
+    defer t.allocator.free(file);
+    const head = try testHead(file);
+    try t.expectEqual(@as(c_int, 16), head.width);
+    try t.expectEqual(@as(c_int, 32), head.height);
+
+    const made = try testMake(file, testParams(shims.format_webp, true));
+    defer made.free();
+    try t.expectEqual(@as(c_int, 16), made.width);
+    try t.expectEqual(@as(c_int, 32), made.height);
+    const small = try testHead(made.data);
+    try t.expectEqual(@as(c_int, 16), small.width);
+    try t.expectEqual(@as(c_int, 32), small.height);
+    try t.expect(greyAt(&made, 3, 2) > 150);
+    try t.expect(greyAt(&made, 28, 2) < 90);
+    try t.expect(greyAt(&made, 3, 29) > 180);
+    try t.expect(greyAt(&made, 28, 29) > 100 and greyAt(&made, 28, 29) < 160);
+
+    // The quarters at the top: the left one green in its corner, the right
+    // one dark in its own.
+    for ([_]f64{ 0, 0.5 }) |x| {
+        var p = testParams(shims.format_webp, false);
+        p.cut = .{ .x = x, .y = 0, .w = 0.5, .h = 0.5, .turn = 0 };
+        const part = try testMake(file, p);
+        defer part.free();
+        try t.expectEqual(@as(c_int, 16), part.width);
+        try t.expectEqual(@as(c_int, 32), part.height);
+        const cut = try testMake(part.data, testParams(shims.format_webp, true));
+        defer cut.free();
+        try t.expectEqual(@as(c_int, 8), cut.width);
+        try t.expectEqual(@as(c_int, 16), cut.height);
+        if (x == 0) try t.expect(greyAt(&cut, 1, 1) > 150) else try t.expect(greyAt(&cut, 30, 1) < 90);
+    }
+}
+
+test "a colour profile is honoured, and one that cannot be read is left out" {
+    // All red; the profile's red is sRGB's green.
+    const red: [64][3]u8 = @splat(.{ 255, 0, 0 });
+    var profile = testpng.swappedProfile();
+    for ([_]bool{ true, false }) |readable| {
+        if (!readable) profile[132..136].* = "none".*; // no red primary
+        const chunk = try testpng.iccp(t.allocator, &profile);
+        defer t.allocator.free(chunk);
+        const file = try testpng.png(t.allocator, .{ .width = 8, .height = 8, .colour = 2, .pixels = std.mem.asBytes(&red), .chunks = &.{.{ .kind = "iCCP", .data = chunk }} });
+        defer t.allocator.free(file);
+
+        // The thumbnail, which keeps no profile, read again: the grey of
+        // green is 220, that of red 127.
+        const made = try testMake(file, testParams(shims.format_webp, false));
+        defer made.free();
+        const again = try testMake(made.data, testParams(shims.format_webp, true));
+        defer again.free();
+        try t.expectApproxEqAbs(@as(f32, if (readable) 220 else 127), @as(f32, @floatFromInt(greyAt(&again, 16, 16))), 6);
+
+        // A model's input.
+        var px: [16 * 16 * 3]u8 = undefined;
+        try t.expectEqual(shims.ok, testInput(file, &px));
+        const want: [3]u8 = if (readable) .{ 0, 255, 0 } else .{ 255, 0, 0 };
+        for (want, px[0..3]) |w, got| try t.expectApproxEqAbs(@as(f32, @floatFromInt(w)), @as(f32, @floatFromInt(got)), 4);
+    }
+}
+
+/// What a model's input of 16 by 16 made of `file` ends in; its pixels in `out`.
+fn testInput(file: []const u8, out: *[16 * 16 * 3]u8) c_int {
+    const spec = [_]shims.Prep{.{ .size = 16, .fit = shims.fit_squash, .interp = shims.interp_bicubic, .pad_rgb = .{ 0, 0, 0 } }};
+    const outs = [_][*]u8{out};
+    var w: c_int = 0;
+    var h: c_int = 0;
+    return shims.shim_prepare(file.ptr, file.len, &spec, 1, &outs, &w, &h);
+}
+
+test "a picture of too many pixels is not decoded whole" {
+    try t.expect(init());
+    // A few KB whose header says 200,010,000 pixels.
+    const file = try testpng.png(t.allocator, .{ .width = 20001, .height = 10000, .pixels = &@as([10000]u8, @splat(0)) });
+    defer t.allocator.free(file);
+    const head = try testHead(file);
+    try t.expect(@as(i64, head.width) * head.height > shims.whole_pixels_max);
+
+    var px: [16 * 16 * 3]u8 = undefined;
+    try t.expectEqual(shims.too_many_pixels, testInput(file, &px));
+    const spec: shims.Prep = .{ .size = 16, .fit = shims.fit_squash, .interp = shims.interp_bilinear, .pad_rgb = .{ 0, 0, 0 } };
+    var w: c_int = 0;
+    var h: c_int = 0;
+    try t.expectEqual(shims.too_many_pixels, shims.shim_prepare_warp(file.ptr, file.len, &spec, &.{ 1, 0, 0, 1, 0, 0 }, &px, &w, &h));
+    var p = testParams(shims.format_webp, false);
+    p.cut = .{ .x = 0, .y = 0, .w = 0.5, .h = 0.5, .turn = 0 };
+    var made: Made = undefined;
+    const rc = make(file, p, &made);
+    try t.expectEqual(shims.too_many_pixels, rc);
+
+    var why: protocol.Failure = .{};
+    try t.expectError(error.Failed, @as(error{Failed}!void, vipsFailure(rc, "a.png", &why)));
+    try t.expectEqual(protocol.ErrorCode.unsupported, why.code);
 }
 
 test "bytes that are no image, and an image cut short, logged as the worker logs" {
@@ -772,7 +882,7 @@ test "a picture of one frame is no animation" {
 /// Whether a call ended in a stated way: a picture, or the file refused
 /// with a code the app turns into a failed job.
 fn stated(rc: c_int) bool {
-    return rc == shims.ok or rc == shims.unsupported or rc == shims.decode_failed;
+    return rc == shims.ok or rc == shims.unsupported or rc == shims.decode_failed or rc == shims.too_many_pixels;
 }
 
 /// Makes a thumbnail with a probe, an animation, the header and a model's input, fitted and warped, of

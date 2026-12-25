@@ -12,6 +12,16 @@
 #define SHIM_INTERNAL 3 /* libvips could not start, or could not encode */
 #define SHIM_NO_ANIMATION 4 /* one frame, or frames turned by an orientation tag */
 #define SHIM_TOO_LARGE 5 /* an animation of two frames would pass a limit */
+#define SHIM_TOO_MANY_PIXELS 6 /* a picture over SHIM_WHOLE_PIXELS_MAX */
+
+/* The most pixels, width times height, of a picture decoded whole: for a
+   model's input and for a part cut out. It is held in memory at 3 bytes a
+   pixel, 4 with transparency, on every decode thread at once, and a file of
+   a few MB can say it is any size; its header is asked before a pixel is
+   read. 200 million, 600 to 800 MB, is the largest single shot of today's
+   cameras (16320 by 12240). A thumbnail is shrunk as it is read and has no
+   such limit. */
+#define SHIM_WHOLE_PIXELS_MAX 200000000.0
 
 #define SHIM_FORMAT_WEBP 0
 #define SHIM_FORMAT_JPEG 1
@@ -88,7 +98,8 @@ typedef struct {
    to size on its longest side, never enlarged, turned and encoded as
    shim_thumbnail does. The part is at least one pixel and never leaves the
    picture. *orig_w and *orig_h are the whole picture's, upright. *out is
-   freed with shim_vips_free. */
+   freed with shim_vips_free. SHIM_TOO_MANY_PIXELS for a picture over
+   SHIM_WHOLE_PIXELS_MAX. */
 int shim_cut(const void *file, size_t file_len, const shim_part *part,
              int size, int quality, int format,
              void **out, size_t *out_len, int *orig_w, int *orig_h);
@@ -136,7 +147,8 @@ typedef struct {
    it: specs[i].size squared RGB pixels, 8 bits, row by row, into outs[i]
    (size * size * 3 bytes, the caller's). The orientation tag is applied,
    colours are converted to sRGB, an animation gives its first frame.
-   *width and *height receive the picture's size after its orientation tag. */
+   *width and *height receive the picture's size after its orientation tag.
+   SHIM_TOO_MANY_PIXELS for a picture over SHIM_WHOLE_PIXELS_MAX. */
 int shim_prepare(const void *file, size_t file_len, const shim_prep *specs, int n, unsigned char *const *outs,
                  int *width, int *height);
 
