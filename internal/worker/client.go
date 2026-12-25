@@ -4,8 +4,10 @@
 //
 // Every request has a deadline of its own, kept even when its caller stops
 // waiting: one that passes it means a hung decoder, and the worker is
-// killed. At most MaxInFlight thumbnails and MaxModelInFlight model
-// requests are with the worker at once; control methods are not counted.
+// killed. One that waits behind the opening of its model's text half has its
+// time from the end of the open. At most MaxInFlight thumbnails and
+// MaxModelInFlight model requests are with the worker at once; control
+// methods are not counted.
 // Supervisor restarts a worker that went away, and replays the runtime and
 // the models into the new one.
 //
@@ -122,8 +124,13 @@ type flight struct {
 	timer  *time.Timer
 	slots  chan struct{}
 	method string
-	model  string
+	model  string        // the model it is about, "" for none
 	limit  time.Duration // how long the worker may take over it
+	opens  bool          // it may open the model's text half first (embedDeadline)
+	sent   time.Time
+	// freed is when the last request that may have kept it waiting behind
+	// an open was answered; zero for none (due).
+	freed time.Time
 }
 
 // Lost is what was with a worker when it went away: whether a load_runtime
@@ -213,7 +220,7 @@ func lostOf(pending map[int64]flight) Lost {
 		case c.MethodLoadModel:
 			l.Loading = true
 		}
-		if f.model != "" && !seen[f.model] {
+		if f.model != "" && f.method != c.MethodUnloadModel && !seen[f.model] {
 			seen[f.model] = true
 			l.Models = append(l.Models, f.model)
 		}
@@ -253,6 +260,7 @@ func (cl *Client) land(id int64) (flight, bool) {
 		f.timer.Stop()
 		delete(cl.pending, id)
 		f.free()
+		cl.openEnded(f)
 	}
 	return f, ok
 }
@@ -262,21 +270,22 @@ func (cl *Client) land(id int64) (flight, bool) {
 // deadline, and its reply is dropped. model names the model the request is
 // about, "" for none.
 func (cl *Client) call(ctx context.Context, method, model string, params, result any) error {
-	return cl.callWithin(ctx, cl.deadline(method), method, model, params, result)
+	return cl.fly(ctx, flight{method: method, model: model, limit: cl.deadline(method)}, params, result)
 }
 
-// callWithin is call with the time the worker may take over the request.
-func (cl *Client) callWithin(ctx context.Context, limit time.Duration, method, model string, params, result any) error {
+// fly is call for a request described by f: its method, its model, the time
+// the worker may take over it, and whether it may open the model.
+func (cl *Client) fly(ctx context.Context, f flight, params, result any) error {
 	raw, err := json.Marshal(params)
 	if err != nil {
 		return err
 	}
-	slots := cl.lane(method)
-	if err := cl.acquire(ctx, slots); err != nil {
+	f.slots = cl.lane(f.method)
+	if err := cl.acquire(ctx, f.slots); err != nil {
 		return err
 	}
 	sent := time.Now()
-	id, reply, err := cl.send(flight{slots: slots, method: method, model: model, limit: limit}, raw)
+	id, reply, err := cl.send(f, raw)
 	if err != nil {
 		return err
 	}
@@ -285,7 +294,7 @@ func (cl *Client) callWithin(ctx context.Context, limit time.Duration, method, m
 		if !ok {
 			return cl.lostErr(id)
 		}
-		metrics.Default.Timing(metrics.WorkerCall, method).Since(sent)
+		metrics.Default.Timing(metrics.WorkerCall, f.method).Since(sent)
 		if resp.Error != nil {
 			return resp.Error
 		}
@@ -336,7 +345,7 @@ func (cl *Client) send(f flight, params json.RawMessage) (int64, chan c.Response
 	}
 	cl.nextID++
 	id := cl.nextID
-	f.reply = make(chan c.Response, 1)
+	f.reply, f.sent = make(chan c.Response, 1), time.Now()
 	f.timer = time.AfterFunc(f.limit, func() { cl.overdue(id) })
 	cl.pending[id] = f
 	cl.mu.Unlock()
@@ -358,7 +367,8 @@ func (cl *Client) send(f flight, params json.RawMessage) (int64, chan c.Response
 // model's text half, which the worker opens on its first use and again
 // after it has rested (ADR 0059): an open is a load, and under a busy card
 // takes far longer than an embed, so text has load_model's time. A slow
-// open is never taken for a hang.
+// open is never taken for a hang, neither by the text nor by what waits
+// behind it (due).
 func (cl *Client) embedDeadline(in c.InputParams) time.Duration {
 	if in.Kind == c.InputTokens {
 		return max(cl.deadline(c.MethodEmbed), cl.deadline(c.MethodLoadModel))
@@ -373,10 +383,59 @@ func (cl *Client) deadline(method string) time.Duration {
 	return time.Minute
 }
 
-// overdue kills the worker for a request that passed its deadline.
+// waitsBehind says whether f may wait for the open g does. The text half is
+// opened on the model's one inference thread, where its other embeds queue,
+// and unload_model waits for that thread to end. A request that may open it
+// itself has the time for it already, and is never given more, so a worker
+// that hangs in an open is noticed at that request's deadline.
+func waitsBehind(f, g flight) bool {
+	return g.opens && !f.opens && f.model != "" && f.model == g.model
+}
+
+// due is when a request counts as hung: its limit after it was sent, or
+// after the last open it waited behind. While one is with the worker, that
+// one's own deadline comes first. No more than one load's time is added in
+// all, so a steady run of text cannot hide a hang for good. The lock is held.
+func (cl *Client) due(f flight) time.Time {
+	from := f.sent
+	if f.freed.After(from) {
+		from = f.freed
+	}
+	for _, g := range cl.pending {
+		if end := g.sent.Add(g.limit); waitsBehind(f, g) && end.After(from) {
+			from = end
+		}
+	}
+	if most := f.sent.Add(cl.deadline(c.MethodLoadModel)); from.After(most) {
+		from = most
+	}
+	return from.Add(f.limit)
+}
+
+// openEnded gives the requests that waited behind g, which was answered,
+// their time from now. The lock is held.
+func (cl *Client) openEnded(g flight) {
+	for id, f := range cl.pending {
+		if waitsBehind(f, g) {
+			f.freed = time.Now()
+			cl.pending[id] = f
+			f.timer.Reset(time.Until(cl.due(f)))
+		}
+	}
+}
+
+// overdue kills the worker for a request that passed its deadline, or waits
+// on when the request was held behind an open.
 func (cl *Client) overdue(id int64) {
 	cl.mu.Lock()
-	_, waiting := cl.pending[id]
+	f, waiting := cl.pending[id]
+	if waiting {
+		if left := time.Until(cl.due(f)); left > 0 {
+			f.timer.Reset(left)
+			cl.mu.Unlock()
+			return
+		}
+	}
 	if waiting && cl.hung == 0 {
 		cl.hung = id
 	}
@@ -431,11 +490,12 @@ func (cl *Client) LoadModel(ctx context.Context, p c.LoadModelParams) error {
 }
 
 func (cl *Client) UnloadModel(ctx context.Context, model string) error {
-	return cl.call(ctx, c.MethodUnloadModel, "", c.UnloadModelParams{Model: model}, nil)
+	return cl.call(ctx, c.MethodUnloadModel, model, c.UnloadModelParams{Model: model}, nil)
 }
 
 func (cl *Client) Embed(ctx context.Context, p c.EmbedParams) (r c.EmbedReply, err error) {
-	err = cl.callWithin(ctx, cl.embedDeadline(p.Input), c.MethodEmbed, p.Model, p, &r)
+	f := flight{method: c.MethodEmbed, model: p.Model, limit: cl.embedDeadline(p.Input), opens: p.Input.Kind == c.InputTokens}
+	err = cl.fly(ctx, f, p, &r)
 	return
 }
 
