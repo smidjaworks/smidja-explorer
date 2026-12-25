@@ -11,9 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"reflib/internal/testkit"
+	"golang.org/x/sys/windows"
 
 	"reflib/internal/contracts"
+	"reflib/internal/testkit"
 )
 
 // pipeName is a name no other test or copy of the app uses.
@@ -121,5 +122,54 @@ func TestThePipeIsOneServerAndCloses(t *testing.T) {
 	}
 	if _, err := l.Accept(); !errors.Is(err, contracts.ErrListenerClosed) {
 		t.Errorf("a second Accept after Close: %v", err)
+	}
+}
+
+// A connect that fails, and a wait that does, are errors of that Accept
+// alone and not the listener's end: the next Accept serves the next client.
+func TestThePipeGoesOnAfterAFailedAccept(t *testing.T) {
+	name := pipeName(t)
+	made, err := native{}.ListenLocal(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := made.(*pipeListener)
+	defer l.Close()
+	fails := func(what string) {
+		t.Helper()
+		if conn, err := l.Accept(); err == nil {
+			_ = conn.Close()
+			t.Fatalf("%s: Accept took a client", what)
+		} else if errors.Is(err, contracts.ErrListenerClosed) {
+			t.Errorf("%s is reported as the listener's end: %v", what, err)
+		}
+	}
+	stop := l.stop
+	l.stop = 0 // no handle: the wait itself fails, with the connect under way
+	fails("a failed wait")
+	l.stop = stop
+
+	event, err := windows.CreateEvent(nil, 1, 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.pending = event // no pipe: the connect fails at once
+	fails("a failed connect")
+
+	served := make(chan error, 1)
+	go func() { served <- echoOnce(l) }()
+	var conn io.ReadWriteCloser
+	testkit.Eventually(t, "the pipe is served again", func() bool {
+		conn, err = native{}.DialLocal(name)
+		return err == nil
+	})
+	_, err = io.WriteString(conn, "hello\n")
+	line, _ := bufio.NewReader(conn).ReadString('\n')
+	_ = conn.Close()
+	if err != nil || line != "hello\n" {
+		t.Errorf("echoed %q, %v", line, err)
+	}
+	if err := <-served; err != nil {
+		t.Errorf("the server: %v", err)
 	}
 }
