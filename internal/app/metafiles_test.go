@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/metafiles"
 
 	"reflib/internal/api"
@@ -269,4 +270,44 @@ func TestUndoLeavesAFileChangedToTheSameSizeAndTime(t *testing.T) {
 	if got, err := os.ReadFile(path); err != nil || string(got) != string(changed) {
 		t.Fatalf("the changed file went: %v", err)
 	}
+}
+
+// The records of the metadata files in a folder follow its rename and the
+// undo of it: written, the folder renamed and written again, each step is
+// undone in turn, and done again (review 2026-12-24, FEATFILES-08).
+func TestTheMetadataFilesOfARenamedFolderAreUndone(t *testing.T) {
+	t.Parallel()
+	r := newMetaRig(t)
+	must(t, writeSetting(tctx, r.core.Lib, keyAllowDelete, true))
+	scope := api.MetadataScope{Dir: int64(r.sub0)}
+	if res := r.write(t, scope, every); res.Written != 9 {
+		t.Fatalf("written: %+v", res)
+	}
+	first := r.read(t, r.rels[0]+c.AppMetaSuffix)
+	_, err := browse.NewFileOpsService(r.core.Browser).RenameDir(int64(r.sub0), "kept")
+	must(t, err)
+	again := every
+	again.Again, again.Note = true, false
+	if res := r.write(t, scope, again); res.Again != 9 || res.Skipped+res.Written != 0 {
+		t.Fatalf("written again in the renamed folder: %+v", res)
+	}
+	un := newUndo(r.core)
+	turned := func(what string, turn func() (api.UndoResult, error), done int) {
+		t.Helper()
+		if res, err := turn(); err != nil || res.Done != done || len(res.Left) != 0 || res.Reason != "" {
+			t.Fatalf("%s: %+v, %v; want %d done", what, res, err, done)
+		}
+	}
+	turned("undo of the second writing", un.Undo, 9)
+	turned("undo of the rename", un.Undo, 1)
+	if got := r.read(t, r.rels[0]+c.AppMetaSuffix); string(got) != string(first) {
+		t.Errorf("after both undos the sidecar holds\n%s\nwant\n%s", got, first)
+	}
+	turned("undo of the first writing", un.Undo, 9)
+	if left, _ := filepath.Glob(filepath.Join(r.root, "sub0", "*"+c.AppMetaSuffix)); len(left) != 0 {
+		t.Errorf("files left: %v", left)
+	}
+	turned("redo of the first writing", un.Redo, 9)
+	turned("redo of the rename", un.Redo, 1)
+	turned("redo of the second writing", un.Redo, 9)
 }
