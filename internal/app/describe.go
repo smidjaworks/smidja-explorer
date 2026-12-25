@@ -123,18 +123,18 @@ type Describe struct {
 	sent        throttle
 	revs        sequence
 
-	mu       sync.Mutex
-	caught   map[string]bool   // models whose cursor reached the end since the last kick
-	recheck  []c.FileID        // files whose conditions changed, to look at again
-	done     map[string]int    // files described per model in this run
-	waits    map[string]string // per model on a server, why its jobs wait for it (api.ReasonServerDown, ...)
+	mu      sync.Mutex
+	caught  map[string]bool   // models whose cursor reached the end since the last kick
+	recheck []c.FileID        // files whose conditions changed, to look at again
+	done    map[string]int    // files described per model in this run
+	waits   map[string]string // per model on a server, why its jobs wait for it (api.ReasonServerDown, ...)
 	// downUntil is, per model whose server failed a batch, when it is asked
 	// again: its jobs wait until then without a request each.
 	downUntil map[string]time.Time
-	picked   picked            // the files of "Describe now"
-	checked  checkRun          // the matcher's checks since they last ran out
-	checkNow api.JobNow        // what asked for the checks under way, for their line
-	walked   time.Time         // when the library's walk of the checks last reached the end
+	picked    picked     // the files of "Describe now"
+	checked   checkRun   // the matcher's checks since they last ran out
+	checkNow  api.JobNow // what asked for the checks under way, for their line
+	walked    time.Time  // when the library's walk of the checks last reached the end
 	// passed is when a model's filler last read on to the end through pages
 	// that gave no job (walkPages).
 	passed  map[string]time.Time

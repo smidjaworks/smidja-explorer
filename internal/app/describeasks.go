@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"math"
 	"slices"
 	"sync"
@@ -25,7 +26,8 @@ import (
 // new-file claim has not settled gets no job yet (ADR 0043): it stays in
 // its ask, which stands aside (stalled) once it has no other, and gets its
 // job when the claim settles. What becomes of the pictures without a job is
-// in describeasksettle.go.
+// in describeasksettle.go, what becomes of a folder moved in
+// describeasksfollow.go.
 
 // settingAsks keeps the open asks.
 const settingAsks = "describe.asks"
@@ -71,8 +73,16 @@ type askList struct {
 	claims sync.RWMutex
 }
 
-// loadAsks reads the asks kept from the last run.
+// loadAsks reads the asks kept from the last run, each folder's named by
+// where it is now.
 func (d *Describe) loadAsks(ctx context.Context) error {
+	err := d.readAsks(ctx)
+	_, placed := d.placeAsks(ctx)
+	return errors.Join(err, placed)
+}
+
+// readAsks reads the asks as they were kept.
+func (d *Describe) readAsks(ctx context.Context) error {
 	kept, err := readSetting[[]*ask](ctx, d.lib, settingAsks)
 	d.asks.mu.Lock()
 	defer d.asks.mu.Unlock()
@@ -391,10 +401,13 @@ func (d *Describe) CancelAsk(ctx context.Context, id int64) (bool, error) {
 // followNew adds the files that just arrived in a followed folder to its
 // ask: its new pictures are described as they arrive.
 func (d *Describe) followNew(ctx context.Context, files []c.FileID) error {
-	follows := d.followed()
-	if len(follows) == 0 || len(files) == 0 {
+	if len(files) == 0 || len(d.followed()) == 0 {
 		return nil
 	}
+	if _, err := d.placeAsks(ctx); err != nil { // a followed folder may have moved
+		return err
+	}
+	follows := d.followed()
 	rows, err := d.lib.Files(ctx, files)
 	if err != nil {
 		return err
