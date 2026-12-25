@@ -53,6 +53,9 @@ LangString notClosed ${LANG_CZECH} "Aplikaci ${INFO_PRODUCTNAME} se nepodařilo 
 LangString unNotClosed ${LANG_ENGLISH} "${INFO_PRODUCTNAME} could not be closed within a minute. Quit it from the tray, then uninstall again."
 LangString unNotClosed ${LANG_CZECH} "Aplikaci ${INFO_PRODUCTNAME} se nepodařilo zavřít do minuty. Ukončete ji z oznamovací oblasti a spusťte odinstalaci znovu."
 
+LangString unFilesHeld ${LANG_ENGLISH} "Another program still uses files of ${INFO_PRODUCTNAME}, perhaps an assistant that runs smidja. Nothing has been removed. Close it and try again."
+LangString unFilesHeld ${LANG_CZECH} "Soubory aplikace ${INFO_PRODUCTNAME} stále používá jiný program, třeba asistent, který spouští smidja. Nic se zatím neodebralo. Zavřete ho a zkuste to znovu."
+
 LangString newerInstalled ${LANG_ENGLISH} "Version $InstalledVersion is installed, which is newer than this one (${INFO_PRODUCTVERSION}). Setup stops and changes nothing."
 LangString newerInstalled ${LANG_CZECH} "Je nainstalovaná verze $InstalledVersion, novější než tato (${INFO_PRODUCTVERSION}). Instalátor končí a nic nemění."
 

@@ -20,6 +20,8 @@ The app keeps three things separate: the program, the data folder with your libr
 
 If the app hasn't closed within a minute, quit it from the tray and run the uninstaller again.
 
+If another program still uses the app's files, such as an assistant that runs smidja, the uninstaller says so and removes nothing. Close that program and press Retry.
+
 A copy you run from the portable zip isn't installed. Just quit it and delete its folder. Models kept in that folder go with it. Your library stays in its data folder; **Settings** › **Storage** shows where that is.
 
 ## Keep or remove the library and the models

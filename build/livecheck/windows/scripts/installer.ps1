@@ -116,6 +116,19 @@ function Test-Locked([string] $v) {
     Assert-AppStarts 'an update that did not go in'
 }
 
+# Another program holds smidja.exe, as an assistant that runs smidja mcp
+# does, while the uninstaller runs: it stops with 4 and removes nothing.
+function Test-UninstallHeld([string] $v) {
+    $dir = Assert-Installed $v
+    Get-Process 'smidja-explorer', 'smidja-worker' -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Seconds 2
+    $held = [System.IO.File]::Open((Join-Path $dir 'smidja.exe'), 'Open', 'Read', 'Read')
+    # _?= runs it in its place, not from a copy, so its exit code can be read
+    try { $got = Invoke-ToEnd (Join-Path $dir 'uninstall.exe') "/S _?=$dir" } finally { $held.Close() }
+    Assert-That ($got -eq 4) "the uninstaller ends with 4 while a file is held (it ended with $got)"
+    [void](Assert-Installed $v)
+}
+
 # A version from before the app's name (ADR 0064), as its installer left it.
 function Set-OldVersion {
     $dir = Join-Path $Programs $OldProduct
@@ -174,6 +187,7 @@ switch ($What) {
     'update' { Invoke-Silent $Version 0 '/S /UPDATE'; Assert-AppStarts 'an update' }
     'installed' { Assert-Default $Version }
     'locked' { Test-Locked $Version }
+    'uninstall-held' { Test-UninstallHeld $Version }
     'old-name' { Test-OldName $Version }
     'uninstall' { [void](Start-Process (Join-Path (Get-Entry $Product).InstallLocation 'uninstall.exe') -PassThru) }
     'uninstall-silent' { [void](Invoke-ToEnd (Join-Path (Get-Entry $Product).InstallLocation 'uninstall.exe') '/S') }
