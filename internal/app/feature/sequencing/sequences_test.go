@@ -395,3 +395,61 @@ func TestAFinderErrorPutsTheFoldersDueAgain(t *testing.T) {
 		t.Error("the folder the error stopped at was not due again")
 	}
 }
+
+// failsFor fails the look at the folder that holds a file of this name, and
+// notes how often each folder was looked at, by its first file.
+type failsFor struct {
+	name  string
+	looks map[string]int
+}
+
+func (*failsFor) Name() string { return "fails" }
+func (*failsFor) Version() int { return 1 }
+func (f *failsFor) Find(_ context.Context, pics []c.SequencePicture, _ func(a, b c.FileID) bool) ([]c.FoundSequence, error) {
+	if len(pics) == 0 {
+		return nil, nil
+	}
+	f.looks[pics[0].Name]++
+	if pics[0].Name == f.name {
+		return nil, errors.New("boom")
+	}
+	return nil, nil
+}
+
+// A folder looked at before whose pictures are the same is due again when a
+// look at it fails, as after new vectors; so are the folders after it.
+// Next time the one that failed is last, so it keeps no other waiting.
+func TestAFailedFolderIsLookedAtAgainThoughNothingChanged(t *testing.T) {
+	t.Parallel()
+	finder := &failsFor{looks: map[string]int{}}
+	s := newSeqLibWith(t, finder)
+	s.job.stale = false
+	var files []c.FileID
+	for _, name := range []string{"a.png", "b.png"} {
+		dir := filepath.Join(s.dir, name[:1])
+		must(t, s.core.Lib.UpsertScan(tctx, dir, []c.ScanEntry{{Name: name, Kind: c.KindImage, Size: 9}}))
+		d, err := s.core.Lib.DirByPath(tctx, dir)
+		must(t, err)
+		names, err := s.core.Lib.FileNames(tctx, d.ID)
+		must(t, err)
+		files = append(files, names[0].ID)
+	}
+	s.job.embedded(files)
+	must(t, s.job.pass(tctx)) // both looked at once, their prints kept
+	finder.name = "a.png"
+	s.job.embedded(files)
+	for range 2 {
+		if err := s.job.pass(tctx); err == nil {
+			t.Fatal("the pass over the failing folder ended well")
+		}
+	}
+	if want := map[string]int{"a.png": 3, "b.png": 2}; !reflect.DeepEqual(finder.looks, want) {
+		t.Errorf("looked %v, want %v: the failed folder again, after the one it kept waiting", finder.looks, want)
+	}
+	finder.name = ""
+	must(t, s.job.pass(tctx))
+	must(t, s.job.pass(tctx))
+	if finder.looks["a.png"] != 4 || finder.looks["b.png"] != 2 {
+		t.Errorf("looked %v; want the failed folder once more, then nothing", finder.looks)
+	}
+}
