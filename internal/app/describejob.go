@@ -434,11 +434,40 @@ func serverReason(err error) string {
 }
 
 // serverDown has the jobs wait for their model's server, counting no
-// attempt: only one image's own failure counts against it (board 85).
+// attempt: only one image's own failure counts against it (board 85). The
+// model's other jobs wait as long (stillDown).
 func (d *Describe) serverDown(ctx context.Context, jobs []c.Job, reason string) {
+	until := time.Now().Add(serverRetry)
 	d.setWait(jobs[0].Model, reason)
+	d.mu.Lock()
+	d.downUntil[jobs[0].Model] = until
+	d.mu.Unlock()
+	d.waitUntil(ctx, jobs, until, reason)
+}
+
+// stillDown has the jobs of a batch wait when their server failed another
+// just now, asking it nothing: a server that answers wrongly at once would
+// else be asked for one batch after another without a pause.
+func (d *Describe) stillDown(ctx context.Context, b modelBatch) bool {
+	if b.role.Server == nil {
+		return false
+	}
+	model := b.role.Info().ID
+	d.mu.Lock()
+	until, reason := d.downUntil[model], d.waits[model]
+	d.mu.Unlock()
+	if reason == "" || !time.Now().Before(until) {
+		return false
+	}
+	d.waitUntil(ctx, b.jobs, until, reason)
+	return true
+}
+
+// waitUntil puts the jobs off until then for the reason, counting no
+// attempt.
+func (d *Describe) waitUntil(ctx context.Context, jobs []c.Job, until time.Time, reason string) {
 	for _, j := range jobs {
-		if err := d.lib.Postpone(outcome(ctx), j.ID, time.Now().Add(serverRetry), reason); err != nil {
+		if err := d.lib.Postpone(outcome(ctx), j.ID, until, reason); err != nil {
 			describeLog.Error("a job failed", "job", j.ID, "err", err)
 		}
 	}
@@ -479,6 +508,7 @@ func (d *Describe) waitOf(model string) string {
 func (d *Describe) ServerAgain() {
 	d.mu.Lock()
 	clear(d.waits)
+	clear(d.downUntil)
 	d.mu.Unlock()
 	d.Jobs.Changed()
 	d.Kick()

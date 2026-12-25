@@ -128,6 +128,9 @@ type Describe struct {
 	recheck  []c.FileID        // files whose conditions changed, to look at again
 	done     map[string]int    // files described per model in this run
 	waits    map[string]string // per model on a server, why its jobs wait for it (api.ReasonServerDown, ...)
+	// downUntil is, per model whose server failed a batch, when it is asked
+	// again: its jobs wait until then without a request each.
+	downUntil map[string]time.Time
 	picked   picked            // the files of "Describe now"
 	checked  checkRun          // the matcher's checks since they last ran out
 	checkNow api.JobNow        // what asked for the checks under way, for their line
@@ -146,7 +149,7 @@ func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Regi
 	d := &Describe{
 		lib: lib, vectors: vectors, files: files, appRun: run, roles: roles, extract: imageExtractor{files: files},
 		exts: formats.App().Drawn, sent: throttle{Every: progressEvery},
-		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{}, passed: map[string]time.Time{},
+		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{}, downUntil: map[string]time.Time{}, passed: map[string]time.Time{},
 	}
 	d.jobLoop = newLoop(api.JobDescribe, d.loop)
 	return d
@@ -315,6 +318,9 @@ func (d *Describe) turn(ctx context.Context, running []models.Role) (int, error)
 		if turn.Err() != nil || !d.mayRun() {
 			d.release(ctx, batches[i:])
 			return len(jobs), nil
+		}
+		if d.stillDown(ctx, b) {
+			continue
 		}
 		if err := d.batch(ctx, b); err != nil {
 			// batch settled its own jobs; one it left running goes back too
