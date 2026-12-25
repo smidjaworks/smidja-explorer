@@ -508,7 +508,7 @@ func testSequencesAreSearchedInAnyCase(t *testing.T, l Store) {
 	f := libFiles(t, l, 3)
 	makeSeq(t, l, "Šaty Červené", steps(f[0], f[1]))
 	for _, name := range []string{"Šaty Červené", "šaty červené", "ŠATY ČERVENÉ"} {
-		q := c.Query{WholeLibrary: true, Sequences: []c.SequenceTerm{{Name: name}}, Order: []c.SortBy{{Key: c.SortName}}}
+		q := c.Query{WholeLibrary: true, Sequences: []c.SequenceTerm{{Name: name}}, Order: []c.SortBy{{Key: c.SortName, Ascending: true}}}
 		testkit.Same(t, name, query(t, l, q), f[:2])
 	}
 	q := c.Query{WholeLibrary: true, Sequences: []c.SequenceTerm{{Name: "šaty"}}}

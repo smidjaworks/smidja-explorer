@@ -24,15 +24,15 @@ import (
 const inlineView = `{"id":"cmp","blocks":[{"type":"canvas","id":"k","html":"<head></head><p>hi there</p>",` +
 	`"data":{"item":"m1"}}]}`
 
-// A canvas that names a src of its own is no view of the protocol: the
-// schema refuses the reply, and nothing is shown.
-func TestACanvasNamingItsOwnSrcIsRefused(t *testing.T) {
+// A canvas that names a src of its own does not get it: the frame loads
+// from the app's route alone.
+func TestACanvasNamingItsOwnSrcLoadsFromTheApp(t *testing.T) {
 	t.Parallel()
 	r := newFindRig(t, extensions.PermCommand, "ui.viewer")
 	scriptView(r.fake, strings.Replace(inlineView, `"data":`, `"src":"https://evil.example/x.html","data":`, 1))
 	shown, err := r.x.ShowPlace(tctx, api.ExtensionShowPlace{Extension: r.id, Place: manifest().Places[0].ID, File: int64(r.files[0])})
 	must(t, err)
-	if shown.Shown != "" || shown.View != nil || shown.Failure != "invalid" {
+	if view := string(shown.View); shown.Failure != "" || strings.Contains(view, "evil.example") || !strings.Contains(view, `"src":"/ext/fake/canvas/`) {
 		t.Fatalf("shown %+v", shown)
 	}
 }

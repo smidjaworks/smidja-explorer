@@ -194,6 +194,7 @@ func TestDeletingTagsLeavesTheFiles(t *testing.T) {
 	if err != nil || n != 1 {
 		t.Errorf("deleted %d empty tags, %v; want 1", n, err)
 	}
+	eventually(t, "the kept tag's count", func() bool { return managed(t, tags)[keep.ID].Count == 1 })
 	list := managed(t, tags)
 	if _, ok := list[unlisted.ID]; !ok {
 		t.Error("a tag on no file that was not named went")

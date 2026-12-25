@@ -164,7 +164,7 @@ func testDescriptionsAreOrderedByTheNamesKey(t *testing.T, l Store) {
 	}
 	markLibrary(t, l, "/lib")
 	got := listed(t, l, c.DescriptionScan{State: c.DescribedNow, Model: capNow, Order: c.OrderName})
-	testkit.Same(t, "as the grid by name", got, query(t, l, c.Query{WholeLibrary: true, Order: []c.SortBy{{Key: c.SortName}}}))
+	testkit.Same(t, "as the grid by name", got, query(t, l, c.Query{WholeLibrary: true, Order: []c.SortBy{{Key: c.SortName, Ascending: true}}}))
 }
 
 func testAnOwnDescriptionIsSearchedInPlace(t *testing.T, l Store) {

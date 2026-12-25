@@ -301,6 +301,7 @@ func TestACopyTriedAgainKeepsItsImportsTags(t *testing.T) {
 	if len(first.Failed) != 1 {
 		t.Fatalf("the first import: %+v", first)
 	}
+	readMD5s(t, r.core) // the copies of the first import
 	other := filepath.Join(t.TempDir(), "other")
 	putFiles(t, other, map[string]string{"z.png": "zz"})
 	run(other, "sketch")
@@ -311,7 +312,7 @@ func TestACopyTriedAgainKeepsItsImportsTags(t *testing.T) {
 	if tr := r.wait(again, "done"); tr.Done != 1 {
 		t.Fatalf("tried again: %+v", tr)
 	}
-	if got := r.tagNames(t, filepath.Join(r.root, "sub", "gallery", "mori", "3.png")); got != "reference" {
+	if got := r.tagNames(t, filepath.Join(r.root, "sub", "gallery", "mori", "3.png")); got != "general/reference" {
 		t.Errorf("the file tried again has the tags %q, want its own import's", got)
 	}
 	if now, _ := r.svc.State(); now.Result == nil || now.Result.From != other {

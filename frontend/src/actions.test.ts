@@ -229,10 +229,10 @@ describe("Move to the recycle bin in a collection", () => {
     const del = await import("./deleting");
     const set = await import("./settings");
     await set.setAllowDelete(true);
-    s.selectFile(102);
     filtering.filter.value = { ...filtering.filter.value, collection: 1 };
+    s.selectFile(102);
     act.askRecycle();
-    expect(del.asking.value?.ids).toEqual([102]);
+    await vi.waitFor(() => expect(del.asking.value?.ids).toEqual([102]));
     expect(api.removeFromCollection).not.toHaveBeenCalled();
     del.asking.value = null;
     act.askDelete();

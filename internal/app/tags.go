@@ -396,13 +396,7 @@ func (s *TagService) AddNew(files []int64, text string) (api.Tag, error) {
 		return api.Tag{}, errTagNameAmbiguous(name)
 	}
 	isNew := id == 0
-	told := func() error {
-		if !isNew {
-			return nil
-		}
-		// A new name of that text waits in Review: its files are merged again.
-		return s.vocabularyChanged(nil, id, tagkey.Alias(name))
-	}
+	key := tagkey.Alias(name) // a new name of that text waits in Review: its files are merged again
 	err = s.core.InStepPartly(ctx, stepOf("tags.add", len(files), "tag", name), func(step c.StepID) error {
 		if isNew {
 			if id, err = s.core.Lib.PutTag(ctx, step, c.Tag{Type: cmp.Or(kind, c.TagGeneral), Name: name}); err != nil {
@@ -410,11 +404,16 @@ func (s *TagService) AddNew(files []int64, text string) (api.Tag, error) {
 			}
 		}
 		return s.add(step, files, id)
-	}, func() { logError("tags: a new tag put on no file", told()) })
-	if err != nil {
+	}, func() { logError("tags: a new tag put on no file", s.vocabularyChanged(nil, id, key)) })
+	switch {
+	case err != nil:
 		return api.Tag{}, err
+	case isNew && len(files) == 0:
+		err = s.vocabularyChanged(nil, id, key)
+	case isNew: // add told the files that have it; no other shows it
+		err = s.core.vocabularyChanged(ctx, []c.TagID{id}, []string{key})
 	}
-	if err := told(); err != nil {
+	if err != nil {
 		return api.Tag{}, err
 	}
 	return s.tag(id)

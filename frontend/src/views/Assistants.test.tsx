@@ -127,7 +127,7 @@ describe("Settings, privacy", () => {
       files: 7,
     });
     await openSettingsAt("Privacy");
-    const table = await screen.findByRole("table", { name: "Folders never sent" });
+    const table = await screen.findByRole("grid", { name: "Folders never sent" });
     const [gone, there] = within(table).getAllByRole("row").slice(1);
     expect(gone?.textContent).toBe("Refs\\familyNot found");
     expect(there?.textContent).toBe("Refs\\work7");
