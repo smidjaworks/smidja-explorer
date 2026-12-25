@@ -7418,7 +7418,8 @@ export const cs = defineLanguage({
   "error.models_move_taken": "Složka {path} už obsahuje modely. Vyberte prázdnou složku.",
   "error.models_move_failed":
     "Soubor {file} nešlo zkopírovat. Aplikace dál používá starou složku; nic z ní nebylo odstraněno. Když vyberete stejnou složku znovu, bude se pokračovat tam, kde to skončilo.",
-  "error.models_move_no_room": "Ve složce {path} je volných {free}, modely potřebují {need}. Aplikace dál používá starou složku.",
+  "error.models_move_no_room":
+    "Ve složce {path} je volných {free}, modely potřebují {need}. Aplikace dál používá starou složku.",
   "error.model_role": "Tento model tuto roli nepřebírá.",
   "error.role_no_rule": "Pro tento druh modelu nelze složce nastavit pravidlo.",
   "error.not_in_group": "Tato kopie teď není v žádné skupině duplikátů. Podívejte se znovu.",
