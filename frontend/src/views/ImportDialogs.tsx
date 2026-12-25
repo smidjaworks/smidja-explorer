@@ -193,6 +193,8 @@ export function resultItems(r: Result): PropertyItem[] {
   add(r.pinsLeftOut, t("exchange.result.pinsLeftOut"), t("exchange.result.pinsLeftOutValue", { count: r.pinsLeftOut }));
   const left = r.collectionsLeft;
   add(left, t("exchange.result.collectionsLeft"), t("exchange.result.collectionsLeftValue", { count: left }));
+  const unmade = r.sequencesLeft;
+  add(unmade, t("exchange.result.sequencesLeft"), t("exchange.result.sequencesLeftValue", { count: unmade }));
   const skipped = r.aliasesSkipped;
   add(skipped, t("exchange.result.aliasesSkipped"), t("exchange.result.aliasesSkippedValue", { count: skipped }));
   return items;

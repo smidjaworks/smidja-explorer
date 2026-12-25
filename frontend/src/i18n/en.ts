@@ -4998,6 +4998,11 @@ export const en = defineMessages({
     one: "{count}: its name is taken here by a collection of other files",
     other: "{count}: their names are taken here by collections of other files",
   },
+  "exchange.result.sequencesLeft": "Sequences left out",
+  "exchange.result.sequencesLeftValue": {
+    one: "{count}: it could not be made here",
+    other: "{count}: they could not be made here",
+  },
   "exchange.result.done": "Done",
   "exchange.result.showNotFound": "Show the files not found",
   "exchange.imported": { one: "Added tags and notes to {count} file", other: "Added tags and notes to {count} files" },
