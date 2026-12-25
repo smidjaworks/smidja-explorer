@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"slices"
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
@@ -76,40 +75,24 @@ func (s *FacesService) Name(faces []api.FaceRef, tag int64, name string) (int64,
 	if tag == 0 {
 		info.Args[api.ValueTag], info.Args["tagKind"] = made.Name, string(c.TagPerson)
 	}
-	id, err := asStep(ctx, k, info, func(step c.StepID) (c.TagID, error) {
-		return k.nameFaces(ctx, step, cen, spots, c.TagID(tag), made)
+	id, others := c.TagID(tag), []c.TagID{}
+	err = k.InStepPartly(ctx, info, func(step c.StepID) error {
+		t, err := k.namedTag(ctx, step, c.TagID(tag), made)
+		id = t.ID
+		if err != nil {
+			return err
+		}
+		return k.answerFaces(ctx, step, t, spots, c.FaceYes, &others)
+	}, func() {
+		k.personMade(id, made)
+		k.facesPartly(ctx, spots, append(others, id)...)
 	})
 	if err != nil {
 		return 0, err
 	}
-	k.named(ctx, id, made, spots)
+	k.personMade(id, made)
+	k.named(ctx, spots, append(others, id))
 	return int64(id), nil
-}
-
-// nameFaces writes Name… in the step: the new tag, the switch, and for
-// each face the tag confirmed on its picture, another person's Yes for
-// it taken back and a Yes for this one; a face hidden leaves the faces
-// hidden.
-func (k *Core) nameFaces(ctx context.Context, step c.StepID, cen *faceCensus, spots []c.FaceSpot, tag c.TagID, made c.Tag) (c.TagID, error) {
-	t, err := k.namedTag(ctx, step, tag, made)
-	if err != nil {
-		return 0, err
-	}
-	confirm := []c.TagDecision{{Tag: t.ID, State: c.TagConfirmed}}
-	files := slices.Compact(slices.Sorted(slices.Values(conv.Map(spots, func(s c.FaceSpot) c.FileID { return s.File }))))
-	if err := faceError(k.Lib.SettleTags(ctx, step, files, confirm), t); err != nil {
-		return 0, err
-	}
-	for _, sp := range spots {
-		if err := k.takeBackOthers(ctx, step, cen, sp, t.ID); err != nil {
-			return 0, err
-		}
-		face := c.TagFace{File: sp.File, Tag: t.ID, Box: sp.Box, Answer: c.FaceYes}
-		if err := faceError(k.Lib.SetTagFace(ctx, step, face), t); err != nil {
-			return 0, err
-		}
-	}
-	return t.ID, k.unhide(ctx, step, spots)
 }
 
 // namedTag is the person the faces are named for: made new in the step,
@@ -139,34 +122,41 @@ func (k *Core) namedTag(ctx context.Context, step c.StepID, tag c.TagID, made c.
 	return t, faceError(k.Lib.SetTagByFace(ctx, step, t.ID, true), t)
 }
 
-// takeBackOthers takes back a Yes another person has for the face: a face
-// is one person's.
-func (k *Core) takeBackOthers(ctx context.Context, step c.StepID, cen *faceCensus, sp c.FaceSpot, tag c.TagID) error {
-	ref, ok := cen.refAt(sp.File, sp.Box)
-	if !ok {
-		return nil
+// takeBackOthers takes back a Yes another person has for the face, and
+// adds that person to others: a face is one person's.
+func (k *Core) takeBackOthers(ctx context.Context, step c.StepID, sp c.FaceSpot, tag c.TagID, others *[]c.TagID) error {
+	answers, err := k.Lib.FileTagFaces(ctx, sp.File)
+	if err != nil {
+		return storeError(err, errFileUnknown())
 	}
-	for other, answer := range cen.said[ref] {
-		if other != tag && answer == c.FaceYes {
-			if err := k.Lib.ClearTagFace(ctx, step, sp.File, other, sp.Box); err != nil {
-				return storeError(err, errFileUnknown())
-			}
+	for _, a := range answers {
+		if a.Tag == tag || a.Answer != c.FaceYes || !a.Box.SameFace(sp.Box) {
+			continue
 		}
+		if err := k.Lib.ClearTagFace(ctx, step, sp.File, a.Tag, a.Box); err != nil {
+			return storeError(err, errFileUnknown())
+		}
+		*others = append(*others, a.Tag)
 	}
 	return nil
 }
 
-// named tells what Name… changed: the tag made, the files' tags, the
-// person's fit, and the groups made again.
-func (k *Core) named(ctx context.Context, tag c.TagID, made c.Tag, spots []c.FaceSpot) {
-	if made.Name != "" {
+// personMade tells the vocabulary of the person Name… made; nothing for
+// one that was there, or that was not made.
+func (k *Core) personMade(tag c.TagID, made c.Tag) {
+	if made.Name != "" && tag != 0 {
 		logError("faces: a new person's name", k.tagVocab().vocabularyChanged(nil, tag, tagkey.Alias(made.Name)))
 	}
-	for _, sp := range spots {
-		k.TagsChanged.Add(int64(sp.File))
-	}
+}
+
+// named tells what Name… changed: the files' tags, the fits of the person
+// and of those the faces were taken from, and the groups made again.
+func (k *Core) named(ctx context.Context, spots []c.FaceSpot, tags []c.TagID) {
+	k.TagsChanged.Add(conv.Plain(filesOf(spots))...)
 	k.MergeDue()
-	k.faceChanged(ctx, tag)
+	for _, tag := range conv.Distinct(tags) {
+		k.faceChanged(ctx, tag)
+	}
 	logError("faces: the groups after an answer", k.FaceGroups.Regroup(ctx))
 }
 

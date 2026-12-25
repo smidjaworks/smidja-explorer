@@ -56,13 +56,17 @@ func (l *Library) MarkAllMergeDue(ctx context.Context) error {
 }
 
 func (l *Library) MarkMergeDueFor(ctx context.Context, tags []c.TagID, keys []string) error {
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		files, err := touchedBy(ctx, tx, tags, keys)
-		if err != nil {
-			return err
-		}
-		return markDue(ctx, tx, files, true)
-	})
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error { return markDueFor(ctx, tx, tags, keys) })
+}
+
+// markDueFor marks the files the tags and keys touch due, first, in the
+// caller's transaction.
+func markDueFor(ctx context.Context, tx bun.Tx, tags []c.TagID, keys []string) error {
+	files, err := touchedBy(ctx, tx, tags, keys)
+	if err != nil {
+		return err
+	}
+	return markDue(ctx, tx, files, true)
 }
 
 // touchedBy is the files a change of these tags and keys touches: with a

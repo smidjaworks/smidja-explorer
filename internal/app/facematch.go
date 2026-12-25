@@ -33,6 +33,8 @@ import (
 const (
 	settingFacesFitted = "faces.fitted"
 	settingFacesCursor = "faces.cursor"
+	// settingFacesWaiting is the lowest picture waiting to be scored.
+	settingFacesWaiting = "faces.waiting"
 	// settingFacesStand is how each tag's pictures stood as examples at
 	// its last fit (faceStand): what the tag's panel reads.
 	settingFacesStand = "faces.stand"
@@ -104,8 +106,9 @@ type FaceMatch struct {
 	Fitted func()
 	clock  func() time.Time
 
-	mu     sync.Mutex
-	queued conv.Queue[c.FileID]
+	queued *scoreQueue
+
+	mu sync.Mutex
 	// refitted says the pass under way fitted a tag by face.
 	refitted bool
 	// picks are the faces each tag's last fit took without an answer,
@@ -116,18 +119,14 @@ type FaceMatch struct {
 // NewFaceMatch is the match over the library and the vectors.
 func NewFaceMatch(lib faceMatchStores, vecs c.VectorStore) *FaceMatch {
 	return &FaceMatch{
-		lib: lib, vecs: vecs, clock: time.Now,
+		lib: lib, vecs: vecs, clock: time.Now, queued: newScoreQueue(lib, settingFacesWaiting),
 		Models: func() (FaceModels, bool) { return FaceModels{}, false },
 	}
 }
 
 // Enqueue has pictures scored against every rule soon: those whose faces
 // were found or read again.
-func (f *FaceMatch) Enqueue(files []c.FileID) {
-	f.mu.Lock()
-	f.queued.Push(files...)
-	f.mu.Unlock()
-}
+func (f *FaceMatch) Enqueue(files []c.FileID) { f.queued.Push(files) }
 
 // faceModels are the face models in their roles, each "" when missing;
 // ok when both are there.
@@ -627,49 +626,36 @@ func (f *FaceMatch) scoreNew(ctx context.Context) (int, error) {
 	if !ok {
 		return 0, nil
 	}
-	files, cursor, err := f.nextFiles(ctx, m.Recogniser)
-	if err != nil || len(files) == 0 {
-		return 0, err
-	}
+	return scoreNext(ctx, f.lib, f.vecs, scoring{
+		queued: f.queued, cursor: settingFacesCursor, model: m.Recogniser,
+		score: func(ctx context.Context, _ string, files []c.FileID) error { return f.scoreFiles(ctx, m, files) },
+	})
+}
+
+// scoreFiles scores the pictures against every rule by face; a picture told
+// twice is scored once.
+func (f *FaceMatch) scoreFiles(ctx context.Context, m FaceModels, files []c.FileID) error {
+	files = slices.Compact(slices.Sorted(slices.Values(files)))
 	vecs, err := f.vecs.GetVectors(ctx, m.Recogniser, files)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	if err := f.dropDeclined(ctx, m, vecs); err != nil {
-		return 0, err
+		return err
 	}
 	rules, err := f.lib.ClassifierRules(ctx, m.Recogniser)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	refused, err := f.refused(ctx, m, conv.Map(rules, func(r c.ClassifierRule) c.TagID { return r.Tag }), files)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	hits, err := classify.ScanFaces(ctx, classify.GivenFaces(vecs), rules, refused)
 	if err != nil {
-		return 0, err
+		return err
 	}
-	if err := f.writeHits(ctx, m, files, hits, faceWrite{exact: true}); err != nil {
-		return 0, err
-	}
-	if cursor != nil {
-		err = writeSetting(ctx, f.lib, settingFacesCursor, *cursor)
-	}
-	return len(files), err
-}
-
-// nextFiles are the queued pictures, or else the next with a vector of
-// the recogniser past the cursor, with the cursor after them.
-func (f *FaceMatch) nextFiles(ctx context.Context, recogniser string) ([]c.FileID, *classifyCursor, error) {
-	f.mu.Lock()
-	files := f.queued.Take(classifyNewBatch)
-	f.mu.Unlock()
-	if len(files) > 0 {
-		slices.Sort(files)
-		return slices.Compact(files), nil, nil
-	}
-	return filesPast(ctx, f.lib, f.vecs, settingFacesCursor, recogniser)
+	return f.writeHits(ctx, m, files, hits, faceWrite{exact: true})
 }
 
 // faceVectors are every face vector of a recogniser, by picture: read

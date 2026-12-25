@@ -4666,6 +4666,8 @@ export const en = defineMessages({
   "undo.step.tag.split": 'Made "{alias}" a tag of its own, apart from "{tag}"',
   "undo.step.tag.keepAlias": 'Kept "{alias}" as another name of "{tag}"',
   "undo.step.tag.kindMerge": 'Changed the kind of "{tag}" and merged it into "{into}"',
+  "undo.step.tag.kindMerge.neverSent":
+    'Changed the kind of "{tag}" and merged it into "{into}", which is never sent now either',
   "undo.step.review.recheck": { one: 'Took "{tag}" off {count} file', other: 'Took "{tag}" off {count} files' },
   "undo.step.tag.alias": 'Added a name to "{tag}"',
   "undo.step.tag.unalias": 'Took a name off "{tag}"',
@@ -4673,9 +4675,17 @@ export const en = defineMessages({
     one: 'Merged "{tag}" into "{into}": {count} file',
     other: 'Merged "{tag}" into "{into}": {count} files',
   },
+  "undo.step.tag.merge.neverSent": {
+    one: 'Merged "{tag}" into "{into}": {count} file. "{into}" is never sent now either.',
+    other: 'Merged "{tag}" into "{into}": {count} files. "{into}" is never sent now either.',
+  },
   "undo.step.tag.mergeMany": {
     one: 'Merged {tags} tags into "{into}": {count} file',
     other: 'Merged {tags} tags into "{into}": {count} files',
+  },
+  "undo.step.tag.mergeMany.neverSent": {
+    one: 'Merged {tags} tags into "{into}": {count} file. "{into}" is never sent now either.',
+    other: 'Merged {tags} tags into "{into}": {count} files. "{into}" is never sent now either.',
   },
   "undo.step.tag.delete": 'Deleted the tag "{tag}"',
   "undo.step.tag.notSame": 'Marked "{tag}" and "{other}" as not the same',

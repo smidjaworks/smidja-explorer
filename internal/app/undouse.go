@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 
 	"reflib/internal/app/feature/metafiles"
 
@@ -25,6 +26,11 @@ const (
 	tableTagFaces = "tag_faces"
 )
 
+// vocabularyTables are the tables of the vocabulary the merge reads: an undo
+// that writes one has every view read its tags again and every file merged
+// again.
+var vocabularyTables = []string{tableTags, "aliases", "character_series", "ignored_names", "tag_not_duplicates"}
+
 // useUndo makes the undo over the base and fills its table of turns.
 func (k *Core) useUndo() {
 	k.Undoing = undo.NewUndoing(k.Base)
@@ -38,11 +44,12 @@ func (k *Core) useUndo() {
 		Rows: map[string]undo.RowsTurn{
 			stepRoleRule: func(ctx context.Context, st c.Step, _ bool) { k.roleRuleTurned(ctx, st) },
 			stepSplit:    k.splitTurned,
+			stepMerge:    k.mergeTurned, stepKindMerge: k.mergeTurned, stepMergeMany: k.mergeTurned,
 		},
 		Tables: []undo.TablesTurn{
-			{Tables: []string{tableTags, "aliases", "ignored_names", "tag_not_duplicates", tableFileTags}, Turned: k.tagsTurned},
+			{Tables: append(slices.Clone(vocabularyTables), tableFileTags), Turned: k.tagsTurned},
 			{Tables: []string{"dirs", tableTags, tableFileTags}, Turned: k.nsfwTurned},
-			{Tables: []string{"tag_pictures"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.TagsChanged.Reset() }},
+			{Tables: []string{"tag_pictures", "tag_links"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.TagsChanged.Reset() }},
 			{Tables: []string{"face_apart", "face_hidden", tableTagFaces}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.faceGroupsTurned() }},
 			{Tables: []string{"face_marks"}, Turned: func(ctx context.Context, res c.UndoResult, _ map[string]bool) { k.facesMarksTurned(ctx, res) }},
 			{Tables: []string{"lookalike_dismissed"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.lookalikeAnswersTurned() }},
@@ -63,11 +70,12 @@ func (k *Core) splitTurned(ctx context.Context, st c.Step, back bool) {
 // tagsTurned tells the views what an undo or a redo of the tags or the
 // files' tags changed, and has the files it touched merged again.
 func (k *Core) tagsTurned(ctx context.Context, res c.UndoResult, tables map[string]bool) {
-	if tables[tableTags] || tables["aliases"] || tables["ignored_names"] || tables["tag_not_duplicates"] {
+	if slices.ContainsFunc(vocabularyTables, func(t string) bool { return tables[t] }) {
 		k.TagsChanged.Reset()
 		logError("undo: Check again of a split undone", k.dropStaleRechecks(ctx))
 		logError("undo: the merge after a change of the vocabulary", k.Lib.MarkAllMergeDue(ctx))
 		logError("undo: the merge", k.vocabularyChanged(ctx, nil, nil))
+		k.peopleChanged(ctx)
 		return
 	}
 	k.TagsChanged.Add(conv.Plain(res.Files)...)

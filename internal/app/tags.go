@@ -12,6 +12,7 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/search"
+	"reflib/internal/tags/tagkey"
 
 	c "reflib/internal/contracts"
 )
@@ -63,15 +64,27 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.Tag, erro
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
+	out, err := s.detailed(ctx, hidden, tags, charactersOf(tags), uses, suspect)
+	if err != nil {
+		return nil, err
+	}
+	slices.SortStableFunc(out, func(a, b api.Tag) int { return cmp.Compare(b.Count, a.Count) })
+	return out, nil
+}
+
+// detailed is each of the tags as the UI gets it, in their order: its use as
+// given, its aliases, links, picture, and the files the match by face finds
+// it on. characters are the characters of each series.
+func (s *TagService) detailed(ctx context.Context, hidden bool, tags []c.Tag, characters, uses map[c.TagID]int, suspect map[string]bool) ([]api.Tag, error) {
 	aliases, err := s.core.Lib.Aliases(ctx)
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
-	links, err := s.core.Lib.TagLinks(ctx, nil)
+	links, err := s.core.Lib.TagLinks(ctx, conv.Map(tags, func(t c.Tag) c.TagID { return t.ID }))
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
-	byTag, characters := aliasesByTag(aliases), charactersOf(tags)
+	byTag := aliasesByTag(aliases)
 	out := conv.Map(tags, func(t c.Tag) api.Tag {
 		d := tagDTO(t, uses[t.ID])
 		d.Characters = characters[t.ID]
@@ -86,11 +99,7 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.Tag, erro
 	if err := s.core.withPictures(ctx, out); err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
-	if err := s.core.foundByFace(ctx, hidden, out); err != nil {
-		return nil, storeError(err, errTagUnknown())
-	}
-	slices.SortStableFunc(out, func(a, b api.Tag) int { return cmp.Compare(b.Count, a.Count) })
-	return out, nil
+	return out, storeError(s.core.foundByFace(ctx, hidden, out), errTagUnknown())
 }
 
 // foundByFace fills, for each person recognised by face, how many library
@@ -100,18 +109,20 @@ func (k *Core) foundByFace(ctx context.Context, hidden bool, tags []api.Tag) err
 	if _, ok := k.faceModels(); !ok {
 		return nil
 	}
-	for i := range tags {
-		if !tags[i].ByFace || tags[i].Type != string(c.TagPerson) {
-			continue
+	var people []c.TagID
+	for _, t := range tags {
+		if t.ByFace && t.Type == string(c.TagPerson) {
+			people = append(people, c.TagID(t.ID))
 		}
-		id := []c.TagID{c.TagID(tags[i].ID)}
-		found, err := k.Lib.CountQuery(ctx, c.Query{WholeLibrary: true, ShowHidden: hidden, Nsfw: k.Nsfw(), People: [][]c.TagID{id}, NoTags: id})
-		if err != nil {
-			return err
-		}
-		tags[i].FoundByFace = found
 	}
-	return nil
+	if len(people) == 0 {
+		return nil
+	}
+	found, err := k.Lib.CountFoundByFace(ctx, c.Query{WholeLibrary: true, ShowHidden: hidden, Nsfw: k.Nsfw()}, people)
+	for i := range tags {
+		tags[i].FoundByFace = found[c.TagID(tags[i].ID)]
+	}
+	return err
 }
 
 // aliasesByTag are the other names of each tag.
@@ -380,19 +391,30 @@ func (s *TagService) AddNew(files []int64, text string) (api.Tag, error) {
 	if err != nil {
 		return api.Tag{}, err
 	}
-	id, err := asStep(ctx, s.core, stepOf("tags.add", len(files), "tag", name), func(step c.StepID) (c.TagID, error) {
-		id, choose := l.match(kind, name)
-		if len(choose) > 1 {
-			return 0, errTagNameAmbiguous(name)
+	id, choose := l.match(kind, name)
+	if len(choose) > 1 {
+		return api.Tag{}, errTagNameAmbiguous(name)
+	}
+	isNew := id == 0
+	told := func() error {
+		if !isNew {
+			return nil
 		}
-		if id == 0 {
+		// A new name of that text waits in Review: its files are merged again.
+		return s.vocabularyChanged(nil, id, tagkey.Alias(name))
+	}
+	err = s.core.InStepPartly(ctx, stepOf("tags.add", len(files), "tag", name), func(step c.StepID) error {
+		if isNew {
 			if id, err = s.core.Lib.PutTag(ctx, step, c.Tag{Type: cmp.Or(kind, c.TagGeneral), Name: name}); err != nil {
-				return 0, storeError(err, errTagUnknown())
+				return storeError(err, errTagUnknown())
 			}
 		}
-		return id, s.add(step, files, id)
-	})
+		return s.add(step, files, id)
+	}, func() { logError("tags: a new tag put on no file", told()) })
 	if err != nil {
+		return api.Tag{}, err
+	}
+	if err := told(); err != nil {
 		return api.Tag{}, err
 	}
 	return s.tag(id)
@@ -401,22 +423,27 @@ func (s *TagService) AddNew(files []int64, text string) (api.Tag, error) {
 // tagName is a tag's name as typed, with one space between words.
 func tagName(name string) string { return strings.Join(strings.Fields(name), " ") }
 
-// tag is one tag with its use, as the list of tags has it.
+// tag is one tag with its use, as the list of tags has it, made without the
+// others.
 func (s *TagService) tag(id c.TagID) (api.Tag, error) {
-	tags, err := s.Tags()
+	ctx := context.Background()
+	tags, err := s.core.Lib.Tags(ctx, "")
+	if err != nil {
+		return api.Tag{}, tagError(err)
+	}
+	at := slices.IndexFunc(tags, func(t c.Tag) bool { return t.ID == id })
+	if at < 0 {
+		return api.Tag{}, errTagUnknown()
+	}
+	one := []c.Tag{tags[at]}
+	if len(s.core.shownTags(slices.Clone(one))) == 0 {
+		return tagDTO(one[0], 0), nil // NSFW, put on files that are hidden by it: not in the list
+	}
+	out, err := s.detailed(ctx, s.core.ShowsHidden(), one, charactersOf(tags), nil, nil)
 	if err != nil {
 		return api.Tag{}, err
 	}
-	for _, t := range tags {
-		if t.ID == int64(id) {
-			return s.counted(t)
-		}
-	}
-	ctx := context.Background()
-	if vocab, err := s.core.Vocabulary(ctx); err == nil && vocab[id].Builtin == c.TagNsfw {
-		return tagDTO(vocab[id], 0), nil // put on files that are hidden by it: not in the list
-	}
-	return api.Tag{}, errTagUnknown()
+	return s.counted(out[0])
 }
 
 // counted is a tag just written with its uses counted now: the uses the
@@ -451,16 +478,22 @@ func (k *Core) takeOff(ctx context.Context, files []int64, tags []int64) error {
 		info = k.tagStep(ctx, "tags.offMany", len(files), tagArg{api.ValueTag, c.TagID(tags[0])}, tagArg{"second", c.TagID(tags[1])})
 		info.Args["tags"] = strconv.Itoa(len(tags))
 	}
-	return k.InStep(ctx, info, func(step c.StepID) error {
+	told := func() {
+		k.TagsChanged.Add(files...)
+		k.nsfwTagged(ctx, conv.Typed[c.TagID](tags)...)
+	}
+	err := k.InStepPartly(ctx, info, func(step c.StepID) error {
 		for _, tag := range tags {
 			if err := k.Lib.TakeOff(ctx, step, conv.Typed[c.FileID](files), c.TagID(tag)); err != nil {
 				return tagError(err)
 			}
 		}
-		k.TagsChanged.Add(files...)
-		k.nsfwTagged(ctx, conv.Typed[c.TagID](tags)...)
 		return nil
-	})
+	}, told)
+	if err == nil {
+		told()
+	}
+	return err
 }
 
 // tagError is a store error of a call about a tag: a missing row is the tag.

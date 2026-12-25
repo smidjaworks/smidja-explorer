@@ -96,6 +96,25 @@ func TestMergeManyTakesAnotherNameAndKeepsTheOld(t *testing.T) {
 	}
 }
 
+// The name of the tag that stays may be another name of one folded in: the
+// merge gives it that other name anyway, so a third name is taken.
+func TestMergeManyTakesAThirdNameWhenTheOldOneIsAPickedTagsOtherName(t *testing.T) {
+	t.Parallel()
+	r := newIdentityRig(t, 1)
+	kept, folded := r.tag(t, c.TagCharacter, "raiden"), r.tag(t, c.TagCharacter, "raiden shogun")
+	must(t, r.lib.PutAlias(tctx, 0, c.Alias{Text: "raiden", Tag: folded}))
+	must(t, r.tags.MergeMany([]int64{int64(folded)}, int64(kept), "raiden ei"))
+	got := managed(t, r.tags)[int64(kept)]
+	aliases := slices.Sorted(slices.Values(got.Aliases))
+	if got.Name != "raiden ei" || !reflect.DeepEqual(aliases, []string{"raiden", "raiden shogun"}) {
+		t.Errorf("after the merge %q, other names %v", got.Name, aliases)
+	}
+	mustTurn(t, newUndo(r.core).Undo, api.StepUndone)
+	if got := managed(t, r.tags); got[int64(kept)].Name != "raiden" || got[int64(folded)].Name != "raiden shogun" {
+		t.Errorf("after the undo: %+v, %+v", got[int64(kept)], got[int64(folded)])
+	}
+}
+
 func TestMergeManyUnderTheNameOfAnotherPickedKeepsThatTag(t *testing.T) {
 	t.Parallel()
 	r, shogun, ei, baal := threeRaidens(t)

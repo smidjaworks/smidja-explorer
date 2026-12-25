@@ -227,7 +227,11 @@ func (k *Core) facePeople(ctx context.Context, sets *faceSets, counted map[int64
 	out := []api.FacePerson{}
 	cen := sets.census
 	for _, tag := range slices.Concat(cen.tags, cen.off) {
-		p := api.FacePerson{Tag: int64(tag), Name: vocab[tag].Name, ByFace: byFace(vocab[tag]), Photos: len(photos[tag])}
+		t, ok := vocab[tag]
+		if !ok {
+			continue // deleted or merged since; the groups are being made again
+		}
+		p := api.FacePerson{Tag: int64(tag), Name: t.Name, ByFace: byFace(t), Photos: len(photos[tag])}
 		if n, ok := counted[int64(tag)]; ok {
 			p.Faces, p.Waiting = n.Faces, n.Waiting
 		}

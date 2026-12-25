@@ -114,12 +114,16 @@ func (s *TagService) SetKind(tag int64, kind string) error {
 	ctx := context.Background()
 	info := s.core.tagStep(ctx, "tag.kind", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["kind"] = kind
-	return s.core.InStep(ctx, info, func(step c.StepID) error {
+	err := s.core.InStep(ctx, info, func(step c.StepID) error {
 		return s.change(step, tag, func(t *c.Tag) error {
 			t.Type = k
 			return nil
 		})
 	})
+	if err == nil {
+		s.core.peopleChanged(ctx)
+	}
+	return err
 }
 
 // SetSeries replaces a character's series (ADR 0049 §4); none clears them.
@@ -279,13 +283,13 @@ func (s *TagService) RemoveAlias(tag int64, alias string) error {
 // Merge folds one tag into another of its kind; two kinds are refused
 // (ADR 0049 §3).
 func (s *TagService) Merge(from, into int64) error {
-	return s.merge("tag.merge", from, into, false)
+	return s.merge(stepMerge, from, into, false)
 }
 
 // ChangeKindAndMerge folds a tag into another whatever their kinds, in one
 // step: "Change the kind and merge" of Possible duplicates.
 func (s *TagService) ChangeKindAndMerge(from, into int64) error {
-	return s.merge("tag.kindMerge", from, into, true)
+	return s.merge(stepKindMerge, from, into, true)
 }
 
 // merge folds from into into as one step; across lets two kinds through.
@@ -313,15 +317,25 @@ func (s *TagService) merge(action string, from, into int64, across bool) error {
 
 // mergeAll folds every tag of from into into, in that order, as one step:
 // the one merge of two tags and of several (board 74). then runs last in
-// the same step, after the merges; nil for nothing.
+// the same step, after the merges; nil for nothing. When one of from is
+// never sent, into is not either from here on, and the step says so.
 func (s *TagService) mergeAll(ctx context.Context, info c.StepInfo, from []c.Tag, into c.Tag, then func(step c.StepID) error) error {
 	ids := conv.Map(from, func(t c.Tag) c.TagID { return t.ID })
 	// The files of the tags are found while they are there; the merge then reads the new vocabulary.
 	if err := s.core.vocabularyChanged(ctx, ids, nil); err != nil {
 		return err
 	}
+	unsent, err := s.core.keepUnsent(ctx, ids, into.ID)
+	if err != nil {
+		return err
+	}
+	if unsent {
+		info.Args[argState] = stateNeverSent
+	}
+	info.Args[argMerged], info.Args[argKept] = joinedIDs(ids), strconv.FormatInt(int64(into.ID), 10)
 	keys := conv.Map(from, func(t c.Tag) string { return tagkey.Alias(t.Name) })
-	return s.core.InStep(ctx, info, func(step c.StepID) error {
+	merged := func() error { return s.vocabularyChanged(nil, into.ID, keys...) }
+	err = s.core.InStepPartly(ctx, info, func(step c.StepID) error {
 		if err := s.keepSeries(ctx, step, from, into); err != nil {
 			return err
 		}
@@ -330,11 +344,18 @@ func (s *TagService) mergeAll(ctx context.Context, info c.StepInfo, from []c.Tag
 				return tagError(err)
 			}
 		}
-		if err := s.vocabularyChanged(nil, into.ID, keys...); err != nil || then == nil {
+		if err := merged(); err != nil || then == nil {
 			return err
 		}
 		return then(step)
+	}, func() {
+		logError("tags: a merge that failed half way", merged())
+		s.core.peopleChanged(ctx)
 	})
+	if err == nil {
+		s.core.peopleChanged(ctx)
+	}
+	return err
 }
 
 // keepSeries gives a character the series of every character merged into it.
@@ -368,9 +389,13 @@ func (s *TagService) Delete(tag int64) error {
 	if err := s.core.vocabularyChanged(ctx, []c.TagID{c.TagID(tag)}, nil); err != nil {
 		return err
 	}
-	return s.core.InStep(ctx, info, func(step c.StepID) error {
+	err = s.core.InStep(ctx, info, func(step c.StepID) error {
 		return s.vocabularyChanged(s.core.Lib.DeleteTag(ctx, step, c.TagID(tag)), 0, tagkey.Alias(vocab[c.TagID(tag)].Name))
 	})
+	if err == nil {
+		s.core.peopleChanged(ctx)
+	}
+	return err
 }
 
 // DeleteEmpty deletes every tag no file carries and says how many went.
@@ -386,6 +411,7 @@ func (s *TagService) DeleteEmpty() (int, error) {
 		return 0, nil
 	}
 	s.core.TagsChanged.Reset()
+	s.core.peopleChanged(ctx)
 	// Their suggestions went with them; the items that named them are merged again.
 	return len(gone), s.core.vocabularyChanged(ctx, gone, nil)
 }

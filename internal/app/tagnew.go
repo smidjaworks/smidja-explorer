@@ -110,7 +110,8 @@ func (s *TagService) RenameKeeping(tag int64, name string) error {
 
 // keptFits checks a rename that keeps the old name before anything is
 // changed: the new name no tag of the kind has, the old one no other tag's
-// other name and no name of a tag of another kind.
+// other name and no name of a tag of another kind. The vocabulary given is
+// without the tags folded in at once: their other names go to this tag.
 func (s *TagService) keptFits(vocab map[c.TagID]c.Tag, was c.Tag, name, keep string) error {
 	renamed := was
 	renamed.Name = name
@@ -122,7 +123,9 @@ func (s *TagService) keptFits(vocab map[c.TagID]c.Tag, was c.Tag, name, keep str
 	case err != nil:
 		return err
 	case owner != 0 && owner != was.ID:
-		return errAliasTaken(keep, vocab[owner])
+		if other, stays := vocab[owner]; stays {
+			return errAliasTaken(keep, other)
+		}
 	}
 	if other, ok := otherKindNamed(vocab, renamed, keep); ok {
 		return errAliasIsTag(keep, other)

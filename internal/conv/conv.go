@@ -144,6 +144,10 @@ type Queue[T any] struct {
 // Push adds the items at the back.
 func (q *Queue[T]) Push(items ...T) { q.items = append(q.items, items...) }
 
+// PutBack puts items taken back at the front, before those that wait, in
+// the order they were taken: the work on them failed.
+func (q *Queue[T]) PutBack(items ...T) { q.items, q.taken = slices.Concat(items, q.items), 0 }
+
 // Len is how many items are waiting.
 func (q *Queue[T]) Len() int { return len(q.items) }
 

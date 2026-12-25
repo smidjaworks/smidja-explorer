@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -541,6 +542,46 @@ func TestTheCensusGatesNewNamesEndToEnd(t *testing.T) {
 	}
 }
 
+// secondWalkFails is the library whose second stream of the taggers'
+// evidence cannot be read: the census' walk for the files of the names that
+// reached the gate.
+type secondWalkFails struct {
+	*memlib.Library
+	walks int
+}
+
+func (l *secondWalkFails) EvidenceAfter(ctx context.Context, producer string, after c.FileID, limit int) ([]c.Evidence, error) {
+	if after == 0 {
+		l.walks++
+	}
+	if l.walks == 2 {
+		return nil, errors.New("the disk is gone")
+	}
+	return l.Library.EvidenceAfter(ctx, producer, after, limit)
+}
+
+// A census that fails before the files of a name at the gate are marked
+// stores no count: the next one finds the name reaching the gate again.
+func TestACensusThatFailsHalfWayIsMadeAgain(t *testing.T) {
+	t.Parallel()
+	r := newModelRig(t, 25)
+	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
+	r.labelRows(t, pixaiID, r.files, []int32{4}, []uint16{900}) // new_thing on 25 files
+	r.mergeAll(t)
+	census := NewCensus(&secondWalkFails{Library: r.lib}, r.roles.Registry)
+	if err := census.maybeRun(tctx); err == nil {
+		t.Fatal("the census did not fail")
+	}
+	if n, err := r.lib.CensusCounts(tctx, []string{"new thing"}); err != nil || len(n) != 0 {
+		t.Errorf("counts stored without the marks: %v, %v", n, err)
+	}
+	must(t, census.maybeRun(tctx))
+	r.mergeAll(t)
+	if !r.hasNewName(t, "new thing") {
+		t.Error("the name is not listed after the census that went through")
+	}
+}
+
 // mergeAll merges every file due.
 func (r *modelRig) mergeAll(t *testing.T) {
 	t.Helper()
@@ -581,9 +622,7 @@ func TestTheClassifierRunsOnTheActiveEmbedderAndScoresWhatIsEmbedded(t *testing.
 		t.Fatalf("the classifier's model: %v", ok)
 	}
 	r.drain(t)
-	cl.mu.Lock()
-	queued := cl.queued.Len()
-	cl.mu.Unlock()
+	queued := cl.queued.waiting.Len()
 	if queued != len(r.files) {
 		t.Errorf("%d files queued for the classifier, want %d", queued, len(r.files))
 	}

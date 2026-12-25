@@ -5745,6 +5745,8 @@ export const cs = defineLanguage({
   "undo.step.tag.split": "Z „{alias}“ vytvořen samostatný štítek, oddělený od „{tag}“",
   "undo.step.tag.keepAlias": "„{alias}“ ponecháno jako jiný název štítku „{tag}“",
   "undo.step.tag.kindMerge": "Změněn druh štítku „{tag}“ a štítek sloučen do „{into}“",
+  "undo.step.tag.kindMerge.neverSent":
+    "Změněn druh štítku „{tag}“ a štítek sloučen do „{into}“, který se teď také nikdy neodešle",
   "undo.step.review.recheck": {
     one: "Odebrán štítek „{tag}“ z {count} souboru",
     few: "Odebrán štítek „{tag}“ ze {count} souborů",
@@ -5759,11 +5761,23 @@ export const cs = defineLanguage({
     many: "Štítek „{tag}“ sloučen do „{into}“: {count} souboru",
     other: "Štítek „{tag}“ sloučen do „{into}“: {count} souborů",
   },
+  "undo.step.tag.merge.neverSent": {
+    one: "Štítek „{tag}“ sloučen do „{into}“: {count} soubor. „{into}“ se teď také nikdy neodešle.",
+    few: "Štítek „{tag}“ sloučen do „{into}“: {count} soubory. „{into}“ se teď také nikdy neodešle.",
+    many: "Štítek „{tag}“ sloučen do „{into}“: {count} souboru. „{into}“ se teď také nikdy neodešle.",
+    other: "Štítek „{tag}“ sloučen do „{into}“: {count} souborů. „{into}“ se teď také nikdy neodešle.",
+  },
   "undo.step.tag.mergeMany": {
     one: "Štítky ({tags}) sloučeny do „{into}“: {count} soubor",
     few: "Štítky ({tags}) sloučeny do „{into}“: {count} soubory",
     many: "Štítky ({tags}) sloučeny do „{into}“: {count} souboru",
     other: "Štítky ({tags}) sloučeny do „{into}“: {count} souborů",
+  },
+  "undo.step.tag.mergeMany.neverSent": {
+    one: "Štítky ({tags}) sloučeny do „{into}“: {count} soubor. „{into}“ se teď také nikdy neodešle.",
+    few: "Štítky ({tags}) sloučeny do „{into}“: {count} soubory. „{into}“ se teď také nikdy neodešle.",
+    many: "Štítky ({tags}) sloučeny do „{into}“: {count} souboru. „{into}“ se teď také nikdy neodešle.",
+    other: "Štítky ({tags}) sloučeny do „{into}“: {count} souborů. „{into}“ se teď také nikdy neodešle.",
   },
   "undo.step.tag.delete": "Odstraněn štítek „{tag}“",
   "undo.step.tag.notSame": "„{tag}“ a „{other}“ označeny jako různé",

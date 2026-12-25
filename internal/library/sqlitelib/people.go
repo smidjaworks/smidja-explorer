@@ -1,6 +1,8 @@
 package sqlitelib
 
 import (
+	"context"
+
 	"github.com/uptrace/bun"
 
 	"reflib/internal/conv"
@@ -25,6 +27,29 @@ const faceUnsure = `EXISTS (SELECT 1 FROM review_items AS r WHERE r.file_id = f.
 // personArgs are personOn's arguments for the tags.
 func personArgs(tags []c.TagID) []any {
 	return []any{bun.List(conv.Plain(tags)), c.TagConfirmed, c.TagSuggested, c.ProducerFaceMatch}
+}
+
+// CountFoundByFace counts, for each of the tags, the files a query matches
+// that have it only suggested, by the match by face: one read of the tags'
+// rows, however many tags.
+func (l *Library) CountFoundByFace(ctx context.Context, q c.Query, tags []c.TagID) (map[c.TagID]int, error) {
+	out := map[c.TagID]int{}
+	if len(tags) == 0 {
+		return out, nil
+	}
+	files, err := l.matching(q)
+	if err != nil {
+		return nil, err
+	}
+	var rows []tagCount
+	err = l.db.NewSelect().TableExpr("file_tags AS a").ColumnExpr("a.tag_id, count(*) AS n").
+		Where("a.tag_id IN (?)", bun.List(conv.Plain(tags))).Where("a.state = ?", c.TagSuggested).
+		Where("EXISTS (SELECT 1 FROM json_each(a.producers) AS pr WHERE pr.value = ?)", c.ProducerFaceMatch).
+		Where("a.file_id IN (?)", files).Group("a.tag_id").Scan(ctx, &rows)
+	for _, r := range rows {
+		out[c.TagID(r.Tag)] = r.N
+	}
+	return out, err
 }
 
 // byPeople: the people a file must be, those it must not be, and the Not

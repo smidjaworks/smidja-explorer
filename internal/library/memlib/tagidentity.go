@@ -119,11 +119,13 @@ func (l *Library) Related(_ context.Context, tag c.TagID, nsfw c.NsfwChoice) ([]
 	return out, nil
 }
 
-// PutNameKinds replaces the name census' stated kinds.
-func (l *Library) PutNameKinds(_ context.Context, kinds []c.NameKind) error {
+// PutNameKinds replaces the name census' stated kinds and marks the files
+// of what it changed for the merge.
+func (l *Library) PutNameKinds(_ context.Context, kinds []c.NameKind, due c.NamesDue) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.nameKinds = slices.DeleteFunc(slices.Clone(kinds), func(k c.NameKind) bool { return k.Files <= 0 })
+	l.markDueFor(due.Tags, due.Keys)
 	return nil
 }
 

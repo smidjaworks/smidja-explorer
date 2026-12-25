@@ -207,7 +207,7 @@ func TestAddAliasRefusesAnotherThing(t *testing.T) {
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	xyz := r.tag(t, c.TagArtist, "xyz")
 	kaya := r.tag(t, c.TagPerson, "Kaya")
-	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "def", Kind: c.TagArtist, Files: 34}, {Key: "申鶴", Kind: c.TagCharacter, Files: 3}}))
+	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "def", Kind: c.TagArtist, Files: 34}, {Key: "申鶴", Kind: c.TagCharacter, Files: 3}}, c.NamesDue{}))
 
 	err := r.tags.AddAlias(int64(shenhe), "XYZ", false)
 	if refusal(err) != api.ReasonAliasIsTag || apptest.Value(err, "tag") != itoa(xyz) || apptest.Value(err, "kind") != "artist" {
@@ -276,11 +276,33 @@ func TestSeveralSeriesUndo(t *testing.T) {
 	if got := managed(t, r.tags); !slices.Equal(got[int64(saber)].Series, []int64{int64(fate), int64(fgo)}) || got[int64(fate)].Characters != 1 {
 		t.Errorf("after setting: %+v, %+v", got[int64(saber)], got[int64(fate)])
 	}
-	_, err := newUndo(r.core).Undo()
+	read, err := r.merge.vocabulary(tctx)
+	must(t, err)
+	ev := &events{}
+	r.core.UseEvents(ev.Add)
+	t.Cleanup(r.core.TagsChanged.Close)
+	_, err = newUndo(r.core).Undo()
 	must(t, err)
 	if got := managed(t, r.tags)[int64(saber)].Series; len(got) != 0 {
 		t.Errorf("after the undo: %v", got)
 	}
+	if now, err := r.merge.vocabulary(tctx); err != nil || now == read {
+		t.Errorf("the merge kept the vocabulary with the series: %v", err)
+	}
+	eventually(t, "tags.changed after the undo", func() bool { return ev.Count(api.EvTagsChanged) > 0 })
+}
+
+// The links of a tag undone are read again by the views.
+func TestLinksUndoneAreTold(t *testing.T) {
+	t.Parallel()
+	r := newIdentityRig(t, 1)
+	cat := r.tag(t, c.TagGeneral, "cat")
+	must(t, r.tags.SetLinks(int64(cat), []api.TagLink{{URL: "https://example.com/cats", Title: "Cats"}}))
+	ev := &events{}
+	r.core.UseEvents(ev.Add)
+	t.Cleanup(r.core.TagsChanged.Close)
+	mustTurn(t, newUndo(r.core).Undo, api.StepUndone)
+	eventually(t, "tags.changed after the undo", func() bool { return ev.Count(api.EvTagsChanged) > 0 })
 }
 
 // The repair (ADR 0049 §7): a wrong other name made before 0049 is listed,
@@ -292,7 +314,7 @@ func TestSplitAliasIsOneUndoStep(t *testing.T) {
 	ctx := tctx
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	must(t, r.lib.PutAlias(ctx, 0, c.Alias{Text: "xyz", Tag: shenhe})) // made before 0049
-	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "xyz", Kind: c.TagArtist, Files: 34}}))
+	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "xyz", Kind: c.TagArtist, Files: 34}}, c.NamesDue{}))
 	r.sidecar(t, r.files[0], "xyz")           // only the wrong alias gives Shenhe
 	r.sidecar(t, r.files[1], "xyz", "shenhe") // its own name too
 	r.sidecar(t, r.files[2], "xyz")
@@ -394,7 +416,7 @@ func TestKeepAliasUntilItsCountDoubles(t *testing.T) {
 	ctx := tctx
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	must(t, r.lib.PutAlias(ctx, 0, c.Alias{Text: "shenhe art", Tag: shenhe, Origin: c.AliasManual}))
-	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "shenhe art", Kind: c.TagArtist, Files: 3}}))
+	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "shenhe art", Kind: c.TagArtist, Files: 3}}, c.NamesDue{}))
 	listed := func() int {
 		checks, err := r.tags.AliasesToCheck()
 		must(t, err)
@@ -410,15 +432,15 @@ func TestKeepAliasUntilItsCountDoubles(t *testing.T) {
 	if listed() != 0 {
 		t.Error("listed after It is the same")
 	}
-	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "shenhe art", Kind: c.TagArtist, Files: 5}}))
+	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "shenhe art", Kind: c.TagArtist, Files: 5}}, c.NamesDue{}))
 	if listed() != 0 {
 		t.Error("listed again before the count doubled")
 	}
-	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "shenhe art", Kind: c.TagArtist, Files: 6}}))
+	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "shenhe art", Kind: c.TagArtist, Files: 6}}, c.NamesDue{}))
 	if listed() != 1 {
 		t.Error("not listed again once the count doubled")
 	}
-	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "shenhe art", Kind: c.TagArtist, Files: 3}}))
+	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "shenhe art", Kind: c.TagArtist, Files: 3}}, c.NamesDue{}))
 	_, err := newUndo(r.core).Undo()
 	must(t, err)
 	if listed() != 1 {

@@ -31,6 +31,15 @@ describe("the words of a step (board 42)", () => {
     const off = step({ action: "tag.by_face", args: { tag: "Kei Arima", state: "off" }, files: 0 });
     expect(stepText(off)).toBe('Changed whether "Kei Arima" is recognised by face');
   });
+  it("says that the tag a merge left is never sent now either", () => {
+    const args = { tag: "secret", into: "work", tags: "3", state: "neverSent" };
+    const said = (action: string, files: number) => stepText(step({ action, args, files }));
+    expect(said("tag.merge", 1)).toBe('Merged "secret" into "work": 1 file. "work" is never sent now either.');
+    expect(said("tag.mergeMany", 41)).toBe('Merged 3 tags into "work": 41 files. "work" is never sent now either.');
+    expect(said("tag.kindMerge", 0)).toBe(
+      'Changed the kind of "secret" and merged it into "work", which is never sent now either',
+    );
+  });
   it("names what each step did with the names Go kept", () => {
     expect(stepText(step({}))).toBe('Added "rim light" to 500 files');
     expect(stepText(step({ action: "review.confirm", args: { tag: "portrait" }, files: 1204 }))).toBe(

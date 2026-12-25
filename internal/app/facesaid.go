@@ -65,6 +65,9 @@ func (a faceSaid) into(fc *faceCensus) {
 		if said == nil {
 			said = map[c.TagID]c.FaceAnswer{}
 		}
+		if a.yes { // a face is one person's: another's Yes was taken back
+			maps.DeleteFunc(said, func(_ c.TagID, was c.FaceAnswer) bool { return was == c.FaceYes })
+		}
 		said[a.tag] = answer
 		fc.said[ref] = said
 		if a.yes {
@@ -75,13 +78,10 @@ func (a faceSaid) into(fc *faceCensus) {
 	}
 }
 
-// sayYes makes the face the person's, unless the owner named another for
-// it: it waits no longer, and a face of the picture the person's pick
-// took without an answer is no longer the person's.
+// sayYes makes the face the person's, whoever had it: it waits no longer,
+// and a face of the picture the person's pick took without an answer is no
+// longer the person's.
 func (fc *faceCensus) sayYes(ref c.FaceRef, tag c.TagID) {
-	if p, held := fc.person[ref]; held && p.Said && p.Tag != tag {
-		return
-	}
 	fc.person[ref] = personFace{Tag: tag, Said: true}
 	delete(fc.waiting, ref)
 	for i := range fc.found[ref.File].Faces {

@@ -42,13 +42,9 @@ type Points struct {
 // Put adds a face's vector, or replaces it. False, and nothing kept, for
 // a vector without a length or of another size than the faces before it.
 func (p *Points) Put(face c.FaceRef, vec []float32) bool {
-	unit, ok := vectors.Normalised(vec)
-	if !ok || (len(p.vecs) > 0 && len(unit) != len(p.vecs[0])) {
+	half, ok := kept(vec)
+	if !ok || (len(p.vecs) > 0 && len(half) != len(p.vecs[0])) {
 		return false
-	}
-	half := make([]uint16, len(unit))
-	for j, f := range unit {
-		half[j] = vectors.ToHalf(f)
 	}
 	if k, has := p.at[face]; has {
 		p.vecs[k] = half
@@ -61,6 +57,29 @@ func (p *Points) Put(face c.FaceRef, vec []float32) bool {
 	p.refs = append(p.refs, face)
 	p.vecs = append(p.vecs, half)
 	return true
+}
+
+// kept is a vector as the points keep it: a unit one, at half precision.
+func kept(vec []float32) ([]uint16, bool) {
+	unit, ok := vectors.Normalised(vec)
+	if !ok {
+		return nil, false
+	}
+	half := make([]uint16, len(unit))
+	for j, f := range unit {
+		half[j] = vectors.ToHalf(f)
+	}
+	return half, true
+}
+
+// Same reports whether the face is among them with this vector.
+func (p *Points) Same(face c.FaceRef, vec []float32) bool {
+	k, has := p.at[face]
+	if !has {
+		return false
+	}
+	half, ok := kept(vec)
+	return ok && slices.Equal(half, p.vecs[k])
 }
 
 // drop takes a face away; the last face takes its place.

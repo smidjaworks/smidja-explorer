@@ -49,7 +49,7 @@ Do některých obrázků nikomu nic není. V **Nastavení**, v části **Soukrom
 1. Stiskněte **Přidat složku** a vyberte složku, nebo napište štítek do pole **Přidat štítek, který se nikdy neodešle**.
 2. Podívejte se na počet pod nimi: tolik souborů se teď nikdy neodešle.
 
-Pro asistenta soubory v těchto složkách nebo s těmito štítky neexistují. Nikdy se nevypíšou, nezapočítají, nenajdou ani nepopíšou a samotné štítky se nikdy nejmenují. Nové pravidlo platí od příštího volání. [NSFW](nsfw.md) je v seznamu od začátku, pro označené soubory i pro soubory v označených složkách.
+Pro asistenta soubory v těchto složkách nebo s těmito štítky neexistují. Nikdy se nevypíšou, nezapočítají, nenajdou ani nepopíšou a samotné štítky se nikdy nejmenují. Nové pravidlo platí od příštího volání. Když štítek ze seznamu sloučíte do jiného, přidá se do seznamu i štítek, který zůstane, a po vrácení sloučení v něm zůstane. [NSFW](nsfw.md) je v seznamu od začátku, pro označené soubory i pro soubory v označených složkách.
 
 Kromě toho asistent vidí jen soubory ve složkách knihovny. Dostane náhledy nejvýše 512 pixelů, nikdy samotný soubor, a cesty začínající u složky knihovny, nikdy jednotku.
 

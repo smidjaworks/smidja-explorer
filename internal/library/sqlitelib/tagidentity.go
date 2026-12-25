@@ -166,15 +166,21 @@ func (l *Library) Related(ctx context.Context, tag c.TagID, nsfw c.NsfwChoice) (
 	}), err
 }
 
-// PutNameKinds replaces the name census' stated kinds.
-func (l *Library) PutNameKinds(ctx context.Context, kinds []c.NameKind) error {
+// PutNameKinds replaces the name census' stated kinds and marks the files
+// of what it changed for the merge.
+func (l *Library) PutNameKinds(ctx context.Context, kinds []c.NameKind, due c.NamesDue) error {
 	rows := make([]nameKindRow, 0, len(kinds))
 	for _, k := range kinds {
 		if k.Files > 0 {
 			rows = append(rows, nameKindRow{Key: k.Key, Kind: string(k.Kind), Files: k.Files})
 		}
 	}
-	return replaceAll(l, ctx, rows)
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if err := replaceAll(ctx, tx, rows); err != nil {
+			return err
+		}
+		return markDueFor(ctx, tx, due.Tags, due.Keys)
+	})
 }
 
 // NameKinds reads the stated kinds of the keys.
