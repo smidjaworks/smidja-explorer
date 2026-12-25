@@ -228,13 +228,14 @@ type ReviewAPI interface {
 	MapName(key string, tag int64) (int64, error)
 	// CreateTags makes a tag of each new name, of its kind, and returns
 	// them, in one step. It never takes an existing tag: a name a tag of
-	// that kind has is refused with tag_name_taken, naming it, and nothing
-	// is made (ADR 0049 §3).
+	// that kind has is refused with tag_name_taken, and one that is a tag's
+	// other name with tag_name_is_alias, unless the sources state it as this
+	// kind and that tag is of another; both name the tag, and nothing is
+	// made (ADR 0049 §3).
 	CreateTags(names []NewTag) ([]Tag, error)
 	// MapToNewTag is the last row of "Another name for…" (board 49): a
 	// tag of the kind and name is made and the new name becomes its other
-	// name, in one step. A name a tag of the kind has is refused with
-	// tag_name_taken, as CreateTags refuses it.
+	// name, in one step. A name is refused as CreateTags refuses it.
 	MapToNewTag(key, kind, name string) (Tag, error)
 	// Recheck answers Check again for the tag on files: keep leaves it
 	// confirmed, otherwise it is taken off them; the items go either way.
