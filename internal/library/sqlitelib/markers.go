@@ -42,3 +42,39 @@ func (l *Library) MarkedFiles(ctx context.Context, model string, after c.FileID,
 		Order("file_id").Apply(sqlitedb.Limit(limit)).Scan(ctx, &ids)
 	return conv.Typed[c.FileID](ids), err
 }
+
+// staleVectorsRow is a file whose stored vectors are of what it was.
+type staleVectorsRow struct {
+	bun.BaseModel `bun:"table:stale_vectors,alias:sv"`
+
+	FileID int64 `bun:"file_id,pk"`
+}
+
+// markStaleVectors lists the files' vectors stale, in the transaction that
+// drops their evidence.
+func markStaleVectors(ctx context.Context, tx bun.Tx, files []int64) error {
+	return eachChunk(files, func(part []int64) error {
+		rows := conv.Map(part, func(id int64) staleVectorsRow { return staleVectorsRow{FileID: id} })
+		_, err := tx.NewInsert().Model(&rows).On("CONFLICT (file_id) DO NOTHING").Exec(ctx)
+		return err
+	})
+}
+
+func (l *Library) StaleVectors(ctx context.Context, limit int) ([]c.FileID, error) {
+	var ids []int64
+	err := l.db.NewSelect().Model((*staleVectorsRow)(nil)).Column("file_id").
+		Order("file_id").Apply(sqlitedb.Limit(limit)).Scan(ctx, &ids)
+	return conv.Typed[c.FileID](ids), err
+}
+
+func (l *Library) VectorsDropped(ctx context.Context, files []c.FileID) error {
+	if len(files) == 0 {
+		return nil
+	}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		return eachChunk(files, func(part []int64) error {
+			_, err := tx.NewDelete().Model((*staleVectorsRow)(nil)).Where("file_id IN (?)", bun.List(part)).Exec(ctx)
+			return err
+		})
+	})
+}

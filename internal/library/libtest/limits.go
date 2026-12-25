@@ -33,6 +33,7 @@ var limitedMethods = []limited{
 	{"MergeDue", func(l Store, n int) (int, error) { return lengthOf(l.MergeDue(ctx, n)) }},
 	{"ClassifierDue", func(l Store, n int) (int, error) { return lengthOf(l.ClassifierDue(ctx, n)) }},
 	{"EvidenceAfter", func(l Store, n int) (int, error) { return lengthOf(l.EvidenceAfter(ctx, c.ProducerTagger, 0, n)) }},
+	{"StaleVectors", func(l Store, n int) (int, error) { return lengthOf(l.StaleVectors(ctx, n)) }},
 	{"Unpaletted", func(l Store, n int) (int, error) {
 		return lengthOf(l.Unpaletted(ctx, palette.Version, []string{"png"}, 0, n))
 	}},
@@ -70,6 +71,9 @@ func seedLimits(t *testing.T, l Store) {
 		step := newStep(t, l, "file.note")
 		testkit.Must(t, l.SetNote(ctx, step, f, fmt.Sprintf("note %d", i)))
 	}
+	testkit.Must(t, l.PutEvidence(ctx, rows))
+	_, err := l.DropDescribedByExtension(ctx, []string{"png"}) // their vectors are listed stale
+	testkit.Must(t, err)
 	testkit.Must(t, l.PutEvidence(ctx, rows))
 	testkit.Must(t, l.MarkMergeDue(ctx, files, false))
 	testkit.Must(t, l.MarkClassifierDue(ctx, tags))

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"reflib/internal/app/job"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -20,7 +21,9 @@ import (
 // the file is due again, and a vector without a marker gets its marker when
 // library.db has its file; the vector of a file it does not have goes, as
 // one keyed by a file ID an older library never had (review 2026-12-04,
-// A5): it is never taken for embedded. The face models' markers are
+// A5): it is never taken for embedded. A vector of a file whose content
+// changed since (StaleVectors) is left alone: Describe deletes it, and the
+// file is embedded again. The face models' markers are
 // compared the same way (ADR 0065 §5): a detector's with the pictures it
 // has looked at, a recogniser's with its faces' vectors.
 
@@ -38,9 +41,10 @@ type EmbeddingMarkers interface {
 	// after the given one, at most limit of them.
 	MarkedFiles(ctx context.Context, model string, after c.FileID, limit int) ([]c.FileID, error)
 	DeleteEvidenceOf(ctx context.Context, files []c.FileID, producer, model string) error
-	PutEvidence(ctx context.Context, e []c.Evidence) error
-	// ExistingFiles returns those of the files library.db has.
-	ExistingFiles(ctx context.Context, ids []c.FileID) ([]c.FileID, error)
+	PutEvidenceIfSame(ctx context.Context, e []c.Evidence, read []c.FileVersion) ([]c.FileID, error)
+	// Files returns the rows of those of the files library.db has.
+	Files(ctx context.Context, ids []c.FileID) ([]c.File, error)
+	StaleVectors(ctx context.Context, limit int) ([]c.FileID, error)
 }
 
 // VectorRepair runs the repair once, in the background. The zero value is
@@ -226,15 +230,25 @@ func (w *walker) unmark(ctx context.Context) error {
 }
 
 // flush writes the markers of the vectors gathered so far, one per view,
-// for the files library.db has; the vectors of the others go.
+// for the files library.db has; the vectors of the others go. The files'
+// rows are read first, then which are stale, then the vectors: a file that
+// changes after the first is refused by the write, one that changed before
+// is stale or has had its vector deleted.
 func (w *walker) flush(ctx context.Context) error {
 	if len(w.toMark) == 0 {
 		return nil
 	}
-	files, err := w.known(ctx)
+	known, err := w.known(ctx)
 	if err != nil {
 		return err
 	}
+	stale, err := w.r.marks.StaleVectors(ctx, -1)
+	if err != nil {
+		return err
+	}
+	old := conv.Set(stale)
+	known = slices.DeleteFunc(known, func(f c.File) bool { return old[f.ID] })
+	files := conv.Map(known, func(f c.File) c.FileID { return f.ID })
 	views, err := w.r.store.GetVectors(ctx, w.model, files)
 	if err != nil {
 		return err
@@ -255,19 +269,20 @@ func (w *walker) flush(ctx context.Context) error {
 	}
 	w.marked += len(rows)
 	w.toMark = w.toMark[:0]
-	return w.r.marks.PutEvidence(ctx, rows)
+	_, err = w.r.marks.PutEvidenceIfSame(ctx, rows, conv.Map(known, c.VersionOf))
+	return err
 }
 
 // known are the files of toMark library.db has; the vectors of the rest
 // are deleted.
-func (w *walker) known(ctx context.Context) ([]c.FileID, error) {
-	existing, err := w.r.marks.ExistingFiles(ctx, w.toMark)
+func (w *walker) known(ctx context.Context) ([]c.File, error) {
+	existing, err := w.r.marks.Files(ctx, w.toMark)
 	if err != nil {
 		return nil, err
 	}
 	have := make(map[c.FileID]bool, len(existing))
-	for _, id := range existing {
-		have[id] = true
+	for _, f := range existing {
+		have[f.ID] = true
 	}
 	gone := slices.DeleteFunc(slices.Clone(w.toMark), func(id c.FileID) bool { return have[id] })
 	if len(gone) > 0 {

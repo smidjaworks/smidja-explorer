@@ -63,6 +63,7 @@ func (s *Memory) PutVector(_ context.Context, model string, file c.FileID, view 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.m[key{model, file, view.Kind, view.Index}] = entry{view.TimeMs, Rounded(vec)}
+	delete(s.neighbours[model], file)
 	return nil
 }
 

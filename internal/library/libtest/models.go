@@ -27,6 +27,10 @@ var modelTests = map[string]func(*testing.T, Store){
 	"DescribeDueIsTheLazyBacklog":         testDescribeDueIsTheLazyBacklog,
 	"DescribeDueOnlyWhatTheWorkerDecodes": testDescribeDueOnlyWhatTheWorkerDecodes,
 	"DescribeDueNeedsADescription":        testDescribeDueNeedsADescription,
+	"DescribeDueTakesTheOwnersWords":      testDescribeDueTakesTheOwnersWords,
+	"UnsettledAreTheClaimsStillOpen":      testUnsettledAreTheClaimsStillOpen,
+	"EvidenceOnlyOfTheContentRead":        testEvidenceOnlyOfTheContentRead,
+	"VectorsOfChangedContentAreStale":     testVectorsOfChangedContentAreStale,
 	"DescribeDueWithNewNames":             testDescribeDueWithNewNames,
 	"DescribeDueWithNoProducerWalksAll":   testDescribeDueWithNoProducerWalksAll,
 	"JobsForAFile":                        testJobsForAFile,
@@ -403,6 +407,89 @@ func testDescribeDueNeedsADescription(t *testing.T, l Store) {
 	testkit.Same(t, "once embedded", dueFor(t, l, scan), nil)
 	scan.Needs = ""
 	testkit.Same(t, "without a need", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
+}
+
+// The owner's own description is one the text model reads, with no
+// description of the model's; what else the owner wrote is not.
+func testDescribeDueTakesTheOwnersWords(t *testing.T, l Store) {
+	files := settledFiles(t, l, 3)
+	other := c.OwnCaptionEvidence(files[2], c.OwnCaption{Text: "x", At: t0})
+	other.Kind, other.Payload = c.EvidenceRawTags, []byte(`[]`)
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{c.OwnCaptionEvidence(files[1], c.OwnCaption{Text: "My fox.", At: t0}), other}))
+	scan := c.DescribeScan{
+		Producer: c.ProducerEmbedder, Model: "text-v1", Kinds: []c.MediaKind{c.KindImage},
+		Exts: []string{"png"}, Limit: 10, Needs: c.ProducerCaptioner,
+	}
+	testkit.Same(t, "the file the owner described", dueFor(t, l, scan), []c.FileID{files[1]})
+	n, err := l.CountDescribeLeft(ctx, c.DescribeLeft{Scan: scan})
+	testkit.Must(t, err)
+	testkit.Same(t, "counted", n, 1)
+	scan.Needs = c.ProducerFaceDetector
+	testkit.Same(t, "for another need", dueFor(t, l, scan), nil)
+}
+
+// The files Ensure makes no describe job of: new, or with an identity
+// choice open.
+func testUnsettledAreTheClaimsStillOpen(t *testing.T, l Store) {
+	files := settledFiles(t, l, 2)
+	fresh := scanOne(t, l, "/lib", "new.png", 9, "md5-new")
+	testkit.Must(t, l.AddIdentityChoice(ctx, files[0], one(files[1])))
+	got, err := l.Unsettled(ctx, []c.FileID{fresh, files[1], files[0], fresh, 9999})
+	testkit.Must(t, err)
+	testkit.Same(t, "the unsettled", got, []c.FileID{files[0], fresh})
+	claim(t, l, fresh)
+	got, err = l.Unsettled(ctx, one(fresh))
+	testkit.Must(t, err)
+	testkit.Same(t, "once claimed", got, []c.FileID{})
+}
+
+// Evidence made from a file's bytes is kept only while the file is what
+// was read; the other files of the batch keep theirs.
+func testEvidenceOnlyOfTheContentRead(t *testing.T, l Store) {
+	files := settledFiles(t, l, 3)
+	var read []c.FileVersion
+	var rows []c.Evidence
+	for _, f := range files {
+		read, rows = append(read, c.VersionOf(fileOf(t, l, f))), append(rows, labelRow(f, pixai))
+	}
+	later := t0.Add(time.Hour)
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("a.png", 77, t0), entry("b.png", 2, later)}))
+	rows, read = append(rows, labelRow(9999, pixai)), append(read, c.FileVersion{File: 9999})
+	changed, err := l.PutEvidenceIfSame(ctx, rows, read)
+	testkit.Must(t, err)
+	testkit.Same(t, "another size, another time, not stored", changed, []c.FileID{files[0], files[1], 9999})
+	have, err := l.FilesWithEvidence(ctx, c.ProducerTagger, pixai, files)
+	testkit.Must(t, err)
+	testkit.Same(t, "written", have, files[2:])
+	changed, err = l.PutEvidenceIfSame(ctx, nil, nil)
+	testkit.Must(t, err)
+	testkit.Same(t, "nothing asked", changed, nil)
+}
+
+// A file whose content changed, or whose evidence a new stand-in dropped,
+// is listed until its vectors are deleted, and goes from the list with its
+// row.
+func testVectorsOfChangedContentAreStale(t *testing.T, l Store) {
+	files := settledFiles(t, l, 3)
+	stale := func(what string, want ...c.FileID) {
+		t.Helper()
+		got, err := l.StaleVectors(ctx, -1)
+		testkit.Must(t, err)
+		testkit.Same(t, what, got, want)
+	}
+	stale("at first")
+	testkit.Must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("a.png", 1, t0), entry("b.png", 77, t0), entry("c.png", 78, t0)}))
+	stale("two changed", files[1], files[2])
+	testkit.Must(t, l.VectorsDropped(ctx, one(files[1])))
+	stale("one dropped", files[2])
+	testkit.Must(t, l.MarkMissing(ctx, one(files[2])))
+	_, err := l.RemoveMissing(ctx, one(files[2]))
+	testkit.Must(t, err)
+	stale("its file gone")
+	testkit.Must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[0], pixai)}))
+	_, err = l.DropDescribedByExtension(ctx, []string{"png"})
+	testkit.Must(t, err)
+	stale("read again by a stand-in", files[0])
 }
 
 // The leftover resolver's backlog: the files with a new name waiting that

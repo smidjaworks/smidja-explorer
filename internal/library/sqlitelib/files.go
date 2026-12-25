@@ -91,7 +91,8 @@ func changedFiles(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow, are
 
 // contentChanged clears the probe of files whose content changed and drops
 // the evidence read from their bytes (c.ContentProducers) and their
-// palettes (ADR 0057), made again from the new thumbnail.
+// palettes (ADR 0057), made again from the new thumbnail; their vectors
+// are listed stale.
 func contentChanged(ctx context.Context, tx bun.Tx, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -113,6 +114,9 @@ func contentChanged(ctx context.Context, tx bun.Tx, ids []int64) error {
 	// Its colours go with it (palette_colours cascades).
 	_, err = tx.NewDelete().Model((*paletteRow)(nil)).Where("file_id IN (?)", bun.List(ids)).Exec(ctx)
 	if err != nil {
+		return err
+	}
+	if err := markStaleVectors(ctx, tx, ids); err != nil {
 		return err
 	}
 	return markDue(ctx, tx, ids, false)

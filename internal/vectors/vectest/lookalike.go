@@ -16,6 +16,7 @@ var lookalikeTests = map[string]func(*testing.T, c.VectorStore){
 	"PutCellsReplacesAModelsCells":    testPutCellsReplacesAModelsCells,
 	"NeighboursComeBackByFile":        testNeighboursComeBackByFile,
 	"PutNeighboursReplacesAFilesList": testPutNeighboursReplacesAFilesList,
+	"ANewVectorDropsTheFilesOwnList":  testANewVectorDropsTheFilesOwnList,
 	"EachNeighboursStopsAtAnError":    testEachNeighboursStopsAtAnError,
 	"NeighboursOfTheFilesGiven":       testNeighboursOfTheFilesGiven,
 	"GroupsLargestFirstAndPaged":      testGroupsLargestFirstAndPaged,
@@ -97,6 +98,21 @@ func testPutNeighboursReplacesAFilesList(t *testing.T, s c.VectorStore) {
 	}
 	if !slices.EqualFunc(got, want, sameNeighbours) {
 		t.Errorf("neighbours:\n got %+v\nwant %+v", got, want)
+	}
+}
+
+// A vector put again leaves the file without its list, which was found
+// with the one before; the other files and models keep theirs.
+func testANewVectorDropsTheFilesOwnList(t *testing.T, s c.VectorStore) {
+	two := c.Neighbours{File: 2, Cell: 1, List: []c.Neighbour{{File: 1, Similarity: 0.5}}}
+	testkit.Must(t, s.PutNeighbours(ctx, modelA, []c.Neighbours{{File: 1, Cell: 1, List: []c.Neighbour{{File: 2, Similarity: 0.5}}}, two}))
+	testkit.Must(t, s.PutNeighbours(ctx, modelB, []c.Neighbours{{File: 1, Cell: 3}}))
+	put(t, s, modelA, 1, c.ViewRef{Kind: c.ViewImage}, 1, 0)
+	if got := neighboursOf(t, s, modelA); !slices.EqualFunc(got, []c.Neighbours{two}, sameNeighbours) {
+		t.Errorf("the lists after file 1's new vector: %+v; want file 2's alone", got)
+	}
+	if got := neighboursOf(t, s, modelB); len(got) != 1 {
+		t.Errorf("the other model's lists: %+v; want file 1's", got)
 	}
 }
 

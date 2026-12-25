@@ -257,7 +257,7 @@ func (k *Core) followRoles(roles *ModelRoles, d *Describe, census *Census) {
 			k.Merge.SetModels(MergeModels(reg))
 		}
 		if d != nil {
-			d.Kick()
+			d.RolesChanged()
 		}
 		if census != nil {
 			census.RolesChanged(reg)

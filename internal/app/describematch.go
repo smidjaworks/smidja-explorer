@@ -34,12 +34,16 @@ func (d *Describe) matchBatch(ctx context.Context, b modelBatch) error {
 			f.got.Done()
 		}
 	}()
-	if err != nil || len(files) == 0 {
+	if err != nil {
+		d.retryAll(ctx, b.jobs, retryReason(err))
 		return err
+	}
+	if len(files) == 0 {
+		return nil
 	}
 	checks, err := d.checksOf(ctx, files)
 	if err != nil {
-		d.retryAll(ctx, conv.Map(files, func(f batchFile) c.Job { return f.job }), retryReason(err))
+		d.retryAll(ctx, jobsOf(files), retryReason(err))
 		return err
 	}
 	asked, inputs := d.matchInputs(ctx, files, checks)
@@ -99,39 +103,53 @@ func (d *Describe) matchInputs(ctx context.Context, files []batchFile, checks ma
 }
 
 // writeChecks writes each file's answers over the checks it had, in one
-// call, and ends the jobs; a file whose answer is an error has it on its
-// job.
+// call, and ends the jobs; a job whose answer is an error has it, and one
+// whose picture changed since it was read is asked again. A batch may hold
+// two jobs of one picture (two tags' images asked for): its answers are in
+// the jobs' order, and its one row has what both checked.
 func (d *Describe) writeChecks(ctx context.Context, model string, asked []batchFile, checks map[c.JobID][]c.TagCheck, res []c.MatchResult) error {
 	have, err := d.lib.EvidenceOf(ctx, c.ProducerMatcher, conv.Map(asked, func(f batchFile) c.FileID { return f.job.File }))
 	if err != nil {
-		d.retryAll(ctx, conv.Map(asked, func(f batchFile) c.Job { return f.job }), retryReason(err))
+		d.retryAll(ctx, jobsOf(asked), retryReason(err))
 		return err
 	}
 	byFile := map[c.FileID][]c.MatchResult{}
 	for _, r := range res {
 		byFile[r.File] = append(byFile[r.File], r)
 	}
-	var rows []c.Evidence
+	scored := map[c.FileID]map[c.TagID]checkScore{}
 	var done []c.Job
 	failed := 0
 	for _, f := range asked {
-		got := byFile[f.job.File]
+		file := f.job.File
+		n := min(len(f.views), len(byFile[file]))
+		got := byFile[file][:n]
+		byFile[file] = byFile[file][n:]
 		if err := matchError(got, len(f.views)); err != nil {
 			d.failed(ctx, f.job, err)
 			failed++
 			continue
 		}
-		scores := checkedScores(have[f.job.File], model)
+		scores := scored[file]
+		if scores == nil {
+			scores = checkedScores(have[file], model)
+			scored[file] = scores
+		}
 		for _, tc := range checks[f.job.ID] {
 			scores[tc.Tag] = checkScore{yes: appliesIn(got, tc.Tag), desc: c.DescriptionHash(tc.Description)}
 		}
-		rows = append(rows, matchRow(f.job.File, model, scores))
 		done = append(done, f.job)
 	}
-	if err := d.lib.PutEvidence(ctx, rows); err != nil {
+	var rows []c.Evidence
+	for _, file := range slices.Sorted(maps.Keys(scored)) {
+		rows = append(rows, matchRow(file, model, scored[file]))
+	}
+	changed, err := d.lib.PutEvidenceIfSame(ctx, rows, versionsOf(asked))
+	if err != nil {
 		d.retryAll(ctx, done, retryReason(err))
 		return err
 	}
+	done = d.unchanged(ctx, done, changed)
 	for _, j := range done {
 		d.finish(ctx, j)
 	}

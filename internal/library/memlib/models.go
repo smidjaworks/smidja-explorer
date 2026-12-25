@@ -50,6 +50,8 @@ type phase4 struct {
 	classDue   classDue
 	autoRules  map[c.TagID]c.AutoRule
 	autoTagged map[fileTag]time.Time // the run that tagged the file
+	// staleVectors are the files whose stored vectors are of older content.
+	staleVectors map[c.FileID]bool
 }
 
 func newPhase4() phase4 {
@@ -59,6 +61,7 @@ func newPhase4() phase4 {
 		rules: map[ruleKey]c.ClassifierRule{}, census: map[string]int{},
 		lookalikes: map[c.LookalikePair]bool{}, classDue: newClassDue(),
 		autoRules: map[c.TagID]c.AutoRule{}, autoTagged: map[fileTag]time.Time{},
+		staleVectors: map[c.FileID]bool{},
 	}
 }
 
@@ -88,6 +91,7 @@ func (l *Library) dropPhase4File(id c.FileID) {
 	maps.DeleteFunc(l.scores, func(k scoreKey, _ float32) bool { return k.file == id })
 	maps.DeleteFunc(l.lookalikes, func(p c.LookalikePair, _ bool) bool { return p.File == id || p.Anchor == id })
 	maps.DeleteFunc(l.autoTagged, func(k fileTag, _ time.Time) bool { return k.file == id })
+	delete(l.staleVectors, id)
 }
 
 // dropPhase4Tag does what the foreign keys do when a tag goes. The lock is
@@ -291,6 +295,26 @@ func (l *Library) settled(id c.FileID) bool {
 	return !l.fresh[id] && len(l.choices[id]) == 0
 }
 
+// meetsNeed says a row is what a scan needs: the producer's, or the
+// owner's own description where the captioner's is needed.
+func meetsNeed(e c.Evidence, needs string) bool {
+	return e.Producer == needs ||
+		(needs == c.ProducerCaptioner && e.Producer == c.ProducerManual && e.Kind == c.EvidenceOwnCaption)
+}
+
+func (l *Library) Unsettled(_ context.Context, files []c.FileID) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.FileID{}
+	for _, id := range files {
+		if l.files[id] != nil && !l.settled(id) {
+			out = append(out, id)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
 func (l *Library) DescribeDue(_ context.Context, s c.DescribeScan) ([]c.FileID, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -299,7 +323,7 @@ func (l *Library) DescribeDue(_ context.Context, s c.DescribeScan) ([]c.FileID, 
 		if s.Producer != "" && e.Producer == s.Producer && e.Model == s.Model {
 			described[e.File] = true
 		}
-		if e.Producer == s.Needs {
+		if meetsNeed(e, s.Needs) {
 			needed[e.File] = true
 		}
 	}

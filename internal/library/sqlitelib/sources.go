@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"maps"
 	"slices"
 	"time"
 
@@ -199,6 +200,50 @@ func (l *Library) PutEvidence(ctx context.Context, rows []c.Evidence) error {
 		}
 		return l.putEvidence(ctx, tx, rows)
 	})
+}
+
+func (l *Library) PutEvidenceIfSame(ctx context.Context, rows []c.Evidence, read []c.FileVersion) ([]c.FileID, error) {
+	var changed []c.FileID
+	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		var err error
+		if changed, err = notSame(ctx, tx, read); err != nil {
+			return err
+		}
+		kept := slices.DeleteFunc(slices.Clone(rows), func(e c.Evidence) bool { return slices.Contains(changed, e.File) })
+		for _, e := range kept {
+			if err := mustExist(ctx, tx, "files", int64(e.File)); err != nil {
+				return err
+			}
+		}
+		if len(kept) == 0 {
+			return nil
+		}
+		return l.putEvidence(ctx, tx, kept)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return changed, nil
+}
+
+// notSame are the files, by ID, that are no longer what was read of them,
+// those not stored among them.
+func notSame(ctx context.Context, tx bun.Tx, read []c.FileVersion) ([]c.FileID, error) {
+	was := make(map[int64]c.FileVersion, len(read))
+	for _, v := range read {
+		was[int64(v.File)] = v
+	}
+	err := eachChunk(slices.Collect(maps.Keys(was)), func(part []int64) error {
+		var stored []fileRow
+		err := tx.NewSelect().Model(&stored).Column("id", "size", "modified_at").Where("id IN (?)", bun.List(part)).Scan(ctx)
+		for _, f := range stored {
+			if v := was[f.ID]; f.Size == v.Size && f.ModifiedAt == nanos(v.ModifiedAt) {
+				delete(was, f.ID)
+			}
+		}
+		return err
+	})
+	return conv.Typed[c.FileID](slices.Sorted(maps.Keys(was))), err
 }
 
 // putEvidence writes rows of stored files and marks them for the merge.

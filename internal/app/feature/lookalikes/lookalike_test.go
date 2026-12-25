@@ -225,6 +225,28 @@ func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
 	}
 }
 
+// A picture embedded again after its content changed leaves the group of
+// what it was and joins the one it is like now, without a full build.
+func TestAPictureEmbeddedAgainMovesToItsNewGroup(t *testing.T) {
+	t.Parallel()
+	l := newLookalikeLib(t)
+	must(t, l.look.Refresh(tctx))
+	moved := l.Clusters[1][0]
+	l.Put(t, moved, l.Centres[2])
+	must(t, l.look.Refresh(tctx))
+	groupOf := func(f c.FileID) []c.FileID {
+		g, _, err := l.Vectors.GroupOf(tctx, "m", f)
+		must(t, err)
+		return g.Members
+	}
+	if got := groupOf(l.Clusters[1][1]); slices.Contains(got, moved) || !slices.Contains(got, l.Clusters[1][2]) {
+		t.Errorf("its old group: %v; want its mates without %d", got, moved)
+	}
+	if got := groupOf(moved); !slices.Contains(got, l.Clusters[2][0]) {
+		t.Errorf("its group: %v; want the cluster %v with it", got, l.Clusters[2])
+	}
+}
+
 func TestTakeOutLeavesTheRestOfTheGroup(t *testing.T) {
 	t.Parallel()
 	l := newLookalikeLib(t)

@@ -160,7 +160,7 @@ func (d *Describe) libraryChunk(ctx context.Context, after c.FileID) ([]c.FileID
 // fillMatches tops up the library's checks from its cursor while the
 // switch is on, once the description model's own jobs ran out: the files
 // with a described tag to check get a match job at the backlog's
-// priority.
+// priority; pages without one are read on through (walkPages).
 func (d *Describe) fillMatches(ctx context.Context, running []models.Role) error {
 	role, ok := captionerOf(running)
 	if !ok || role.Matcher == nil || d.Planned == nil || !d.walkDue() {
@@ -169,26 +169,32 @@ func (d *Describe) fillMatches(ctx context.Context, running []models.Role) error
 	if busy, err := d.matchesWait(ctx, role); err != nil || busy {
 		return err
 	}
+	return d.walkPages(ctx, fillPages, func() (int, bool, error) { return d.matchPage(ctx, role) })
+}
+
+// matchPage makes the checks of the next page of the library: how many,
+// and whether the page was the last.
+func (d *Describe) matchPage(ctx context.Context, role models.Role) (made int, end bool, err error) {
 	key := matcherCursor + role.Info().ID
 	after, err := d.cursor(ctx, key)
 	if err != nil {
-		return err
+		return 0, false, err
 	}
 	files, next, err := d.libraryChunk(ctx, after)
 	if err != nil {
-		return err
+		return 0, false, err
 	}
 	due, err := d.Planned(ctx, files)
 	if err != nil {
-		return err
+		return 0, false, err
 	}
 	if next == 0 {
 		d.walkEnded()
 	}
 	if err := d.ensureLibrary(ctx, role, due); err != nil {
-		return err
+		return 0, false, err
 	}
-	return d.setCursor(ctx, key, next)
+	return len(due), next == 0, d.setCursor(ctx, key, next)
 }
 
 // matchesWait says the library's checks wait: the descriptions have work,

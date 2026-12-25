@@ -334,6 +334,22 @@ func TestANewFileFindsItsNeighboursAndJoinsItsGroup(t *testing.T) {
 	}
 }
 
+// A file without a list of its own is placed anew: the others' lists hold
+// no similarity to what it was.
+func TestAFileWithoutAListLeavesTheListsOfTheOthers(t *testing.T) {
+	lib := generate(t, 6, 2, 5, 40)
+	b := build(t, lookalike.PointsOf(lib.loaded, nil), 1)
+	again := lib.clusters[0][0]
+	lists := slices.DeleteFunc(slices.Clone(b.Lists), func(n c.Neighbours) bool { return n.File == again })
+	st := lookalike.Restore(b.Centres, lists)
+	st.Prune(func(c.FileID) bool { return true })
+	for _, n := range st.Lists() {
+		if slices.ContainsFunc(n.List, func(x c.Neighbour) bool { return x.File == again }) {
+			t.Errorf("file %d still holds a similarity to the file put again", n.File)
+		}
+	}
+}
+
 func TestAFileGoneLeavesTheListsThatNameIt(t *testing.T) {
 	lib := generate(t, 6, 2, 5, 40)
 	b := build(t, lookalike.PointsOf(lib.loaded, nil), 1)

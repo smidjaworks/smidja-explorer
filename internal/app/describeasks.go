@@ -20,7 +20,11 @@ import (
 // asked is described first. An ask keeps the pictures it has left, and is
 // kept in the settings across a restart; one that is done stays in the
 // list until the app closes. A folder asked with Follow stays open: its
-// new pictures join it as they arrive.
+// new pictures join it as they arrive. An ask's jobs are of the model in
+// use: another model's are made when it takes the role. A picture whose
+// new-file claim has not settled gets no job yet (ADR 0043): it stays in
+// its ask, which stands aside (stalled) once it has no other, and gets its
+// job when the claim settles.
 
 // settingAsks keeps the open asks.
 const settingAsks = "describe.asks"
@@ -40,7 +44,8 @@ type ask struct {
 	Failed  int               `json:"failed"`
 	Left    []c.FileID        `json:"left"`
 	Ended   bool              `json:"-"` // done; kept until the app closes
-	fed     bool              // its jobs are in the line
+	fedFor  string            // the model its jobs in the line are of; "" for none
+	stalled bool              // every picture left waits for its new-file claim
 }
 
 // open says the ask is not over: pictures left, or a folder followed.
@@ -67,6 +72,9 @@ func (d *Describe) loadAsks(ctx context.Context) error {
 	}
 	return err
 }
+
+// waits says the ask has pictures left the line can take.
+func (a *ask) waits() bool { return a.open() && !a.stalled && len(a.Left) > 0 }
 
 // saveAsks keeps the open asks.
 func (d *Describe) saveAsks(ctx context.Context) {
@@ -105,7 +113,7 @@ func (d *Describe) AskOf(ctx context.Context, scope api.DescribeScope, name stri
 		if err := d.putFirst(ctx, todo); err != nil {
 			return out, err
 		}
-		a.fed = true
+		a.fedFor = role.Info().ID
 	}
 	d.asks.mu.Lock()
 	d.asks.next++
@@ -167,31 +175,73 @@ func (d *Describe) asksChanged(ctx context.Context) {
 	d.Kick()
 }
 
-// feedAsks puts the jobs of the first ask of a folder or a tag with
-// pictures left in the line, once; the others wait their turn. The
-// picked ones are fed when asked.
+// feedAsks puts in the line, once for the model in use, the jobs of the
+// picked asks (made when asked, and again after a restart or for another
+// model) and of the first ask of a folder or a tag with pictures left; the
+// others wait their turn.
 func (d *Describe) feedAsks(ctx context.Context) {
-	d.asks.mu.Lock()
-	var head *ask
-	for _, a := range d.asks.all {
-		if a.open() && !a.picked() && len(a.Left) > 0 {
-			head = a
-			break
-		}
-	}
-	if head == nil || head.fed {
-		d.asks.mu.Unlock()
+	role, ok := d.roles().Captioner()
+	if !ok {
 		return
 	}
-	head.fed = true
-	files := slices.Clone(head.Left)
-	d.asks.mu.Unlock()
-	if err := d.ensureCaptions(ctx, files, c.PriorityAsked); err != nil {
-		describeLog.Error("the pictures asked for", "err", err)
+	model := role.Info().ID
+	for _, a := range d.toFeed(model) {
 		d.asks.mu.Lock()
-		head.fed = false
+		a.fedFor = model
+		files, priority := slices.Clone(a.Left), a.priority()
 		d.asks.mu.Unlock()
+		if err := d.ensureCaptions(ctx, files, priority); err != nil {
+			describeLog.Error("the pictures asked for", "err", err)
+			d.asks.mu.Lock()
+			a.fedFor = ""
+			d.asks.mu.Unlock()
+		}
 	}
+}
+
+// toFeed are the asks whose turn it is and whose jobs are not of the
+// model.
+func (d *Describe) toFeed(model string) []*ask {
+	d.asks.mu.Lock()
+	defer d.asks.mu.Unlock()
+	var out []*ask
+	head := false
+	for _, a := range d.asks.all {
+		if !a.waits() || (!a.picked() && head) {
+			continue
+		}
+		head = head || !a.picked()
+		if a.fedFor != model {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// priority is the priority of the ask's jobs.
+func (a *ask) priority() c.Priority {
+	if a.picked() {
+		return c.PrioritySelection
+	}
+	return c.PriorityAsked
+}
+
+// RolesChanged says the models in their roles changed: the jobs of a
+// description model that left its role are gone, so the asks they were of
+// are fed again.
+func (d *Describe) RolesChanged() {
+	model := ""
+	if role, ok := d.roles().Captioner(); ok {
+		model = role.Info().ID
+	}
+	d.asks.mu.Lock()
+	for _, a := range d.asks.all {
+		if a.fedFor != model {
+			a.fedFor = ""
+		}
+	}
+	d.asks.mu.Unlock()
+	d.Kick()
 }
 
 // asksDescribed takes described (or failed for good) files off the asks:
@@ -233,44 +283,141 @@ func takeOff(a *ask, gone map[c.FileID]bool, failed bool) bool {
 
 // settleAsks takes off the asks in the line the files that have no
 // pending or running job of the model left: described, failed for good,
-// or gone. Called when the jobs ran out.
+// or gone. Those without one because their new-file claim has not settled
+// stay. None of them is waited for as picked any more. Called when the
+// jobs ran out.
 func (d *Describe) settleAsks(ctx context.Context) {
 	role, ok := d.roles().Captioner()
 	if !ok {
 		return
 	}
-	left := d.fedLeft()
+	model := role.Info().ID
+	left := d.fedLeft(model)
 	if len(left) == 0 {
 		return
 	}
-	jobs, err := d.lib.JobsFor(ctx, c.JobDescribe, left)
+	unsettled, err := d.lib.Unsettled(ctx, left) // before the jobs: one settled since has its job made
+	if err != nil {
+		describeLog.Error("the asks' new files", "err", err)
+		return
+	}
+	waiting, failed, err := d.captionJobs(ctx, model, left)
 	if err != nil {
 		describeLog.Error("the asks' jobs", "err", err)
 		return
 	}
-	waiting, failed := map[c.FileID]bool{}, []c.FileID{}
+	if held, err := d.holdsRole(ctx, role.Name, model); err != nil || !held {
+		return // its jobs went with the role: RolesChanged has the asks fed again
+	}
+	d.asksDescribed(failed, true)
+	stay, failedSet := conv.Set(unsettled), conv.Set(failed)
+	d.asksDescribed(slices.DeleteFunc(slices.Clone(left), func(f c.FileID) bool {
+		return waiting[f] || failedSet[f] || stay[f]
+	}), false)
+	d.unpick(slices.DeleteFunc(left, func(f c.FileID) bool { return waiting[f] })...)
+	d.stallAsks(ctx, model, stay)
+}
+
+// captionJobs are which of the files have a job of the description model
+// waiting or running, and those whose job failed for good.
+func (d *Describe) captionJobs(ctx context.Context, model string, files []c.FileID) (waiting map[c.FileID]bool, failed []c.FileID, err error) {
+	jobs, err := d.lib.JobsFor(ctx, c.JobDescribe, files)
+	waiting = map[c.FileID]bool{}
 	for _, j := range jobs {
-		if j.Producer != c.ProducerCaptioner || j.Model != role.Info().ID {
-			continue
-		}
-		if j.State == c.JobFailed {
+		switch {
+		case j.Producer != c.ProducerCaptioner || j.Model != model:
+		case j.State == c.JobFailed:
 			failed = append(failed, j.File)
-		} else {
+		default:
 			waiting[j.File] = true
 		}
 	}
-	d.asksDescribed(failed, true)
-	failedSet := conv.Set(failed)
-	d.asksDescribed(slices.DeleteFunc(left, func(f c.FileID) bool { return waiting[f] || failedSet[f] }), false)
+	return waiting, failed, err
 }
 
-// fedLeft are the files left of the asks in the line.
-func (d *Describe) fedLeft() []c.FileID {
+// holdsRole says whether the model is still the one the library has in the
+// role: the registry follows a change only after the store made it.
+func (d *Describe) holdsRole(ctx context.Context, name c.ModelRole, model string) (bool, error) {
+	slots, err := d.lib.Roles(ctx)
+	return c.ActiveIn(slots, name) == model, err
+}
+
+// stallAsks has the asks in the line with only pictures left whose claim
+// has not settled stand aside, and feeds the next.
+func (d *Describe) stallAsks(ctx context.Context, model string, unsettled map[c.FileID]bool) {
+	if len(unsettled) == 0 {
+		return
+	}
+	stalled := false
+	d.asks.mu.Lock()
+	for _, a := range d.asks.all {
+		if a.waits() && a.fedFor == model && !slices.ContainsFunc(a.Left, func(f c.FileID) bool { return !unsettled[f] }) {
+			a.stalled, stalled = true, true
+		}
+	}
+	d.asks.mu.Unlock()
+	if stalled {
+		d.feedAsks(ctx)
+		d.Jobs.Changed()
+		d.jobLoop.Kick()
+	}
+}
+
+// claimedInAsks gives files whose new-file claim just settled the jobs the
+// asks they are in could not make.
+func (d *Describe) claimedInAsks(ctx context.Context, files []c.FileID) error {
+	role, inUse := d.roles().Captioner()
+	settled := conv.Set(files)
+	jobs := map[c.Priority][]c.FileID{}
+	found := false
+	d.asks.mu.Lock()
+	for _, a := range d.asks.all {
+		i := slices.IndexFunc(a.Left, func(f c.FileID) bool { return settled[f] })
+		if !a.open() || i < 0 {
+			continue
+		}
+		a.stalled, found = false, true
+		if inUse && a.fedFor == role.Info().ID {
+			for _, f := range a.Left[i:] {
+				if settled[f] {
+					jobs[a.priority()] = append(jobs[a.priority()], f)
+				}
+			}
+		}
+	}
+	d.asks.mu.Unlock()
+	if !found {
+		return nil
+	}
+	defer d.jobLoop.Kick()
+	d.Jobs.Changed()
+	for priority, fs := range jobs {
+		if err := d.ensureCaptions(ctx, fs, priority); err != nil {
+			d.unfeed(settled)
+			return err
+		}
+	}
+	return nil
+}
+
+// unfeed has the asks with any of the files fed again.
+func (d *Describe) unfeed(files map[c.FileID]bool) {
+	d.asks.mu.Lock()
+	defer d.asks.mu.Unlock()
+	for _, a := range d.asks.all {
+		if slices.ContainsFunc(a.Left, func(f c.FileID) bool { return files[f] }) {
+			a.fedFor = ""
+		}
+	}
+}
+
+// fedLeft are the files left of the asks in the line with the model's jobs.
+func (d *Describe) fedLeft(model string) []c.FileID {
 	d.asks.mu.Lock()
 	defer d.asks.mu.Unlock()
 	var out []c.FileID
 	for _, a := range d.asks.all {
-		if a.open() && a.fed {
+		if a.waits() && a.fedFor == model {
 			out = append(out, a.Left...)
 		}
 	}
@@ -371,7 +518,12 @@ func (d *Describe) addToAsks(ctx context.Context, added map[int64][]c.FileID) er
 		d.asks.mu.Lock()
 		if i := slices.IndexFunc(d.asks.all, func(a *ask) bool { return a.ID == id }); i >= 0 {
 			a := d.asks.all[i]
-			a.Left, a.Total, a.fed = append(a.Left, files...), a.Total+len(files), false
+			has := conv.Set(a.Left) // asked for before its claim settled
+			files = slices.DeleteFunc(files, func(f c.FileID) bool { return has[f] })
+			if len(files) > 0 {
+				a.Left, a.Total = append(a.Left, files...), a.Total+len(files)
+				a.fedFor, a.stalled = "", false
+			}
 		}
 		d.asks.mu.Unlock()
 	}
@@ -410,7 +562,7 @@ func askState(a *ask) string {
 		return api.AskDone
 	case len(a.Left) == 0:
 		return api.AskFollowing
-	case a.fed:
+	case a.fedFor != "" && !a.stalled:
 		return api.AskWorking
 	}
 	return api.AskWaiting
@@ -434,7 +586,7 @@ func (d *Describe) askedNow() (now api.JobNow, done, total int, ok bool) {
 	d.asks.mu.Lock()
 	defer d.asks.mu.Unlock()
 	for _, a := range d.asks.all {
-		if !a.open() || len(a.Left) == 0 {
+		if !a.waits() {
 			continue
 		}
 		if now.Count == 0 {

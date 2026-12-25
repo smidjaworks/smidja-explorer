@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -282,6 +283,29 @@ func dropLeftJobs(ctx context.Context, tx bun.Tx, models []string) error {
 // settled (ADR 0043): no longer new, with no identity choice open.
 const claimSettled = `(NOT f.fresh AND NOT EXISTS (SELECT 1 FROM identity_choices AS ic WHERE ic.file_id = f.id))`
 
+// ownCaptionSQL is the condition on a file f that the owner wrote its
+// description.
+const ownCaptionSQL = `EXISTS (SELECT 1 FROM evidence AS o WHERE o.file_id = f.id AND o.producer = ? AND o.kind = ?)`
+
+func (l *Library) Unsettled(ctx context.Context, files []c.FileID) ([]c.FileID, error) {
+	return unsettled(ctx, l.db, files)
+}
+
+// unsettled are those of the files whose claim has not settled, by ID,
+// each once.
+func unsettled(ctx context.Context, db bun.IDB, files []c.FileID) ([]c.FileID, error) {
+	var out []int64
+	err := eachChunk(files, func(part []int64) error {
+		var ids []int64
+		err := db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.id IN (?)", bun.List(part)).
+			Where("NOT "+claimSettled).Scan(ctx, &ids)
+		out = append(out, ids...)
+		return err
+	})
+	slices.Sort(out)
+	return conv.Typed[c.FileID](slices.Compact(out)), err
+}
+
 func (l *Library) DescribeDue(ctx context.Context, s c.DescribeScan) ([]c.FileID, error) {
 	ids := []int64{}
 	if s.Limit <= 0 || len(s.Kinds) == 0 || len(s.Exts) == 0 {
@@ -306,7 +330,8 @@ func (l *Library) describeDue(s c.DescribeScan) *bun.SelectQuery {
 func (l *Library) describeScan(s c.DescribeScan, base string) *bun.SelectQuery {
 	q := l.db.NewSelect().Model((*fileRow)(nil)).Where(base).
 		Where("f.kind IN (?)", bun.List(s.Kinds)).Where("f.ext IN (?)", bun.List(s.Exts)).Where(claimSettled).
-		Where("? = '' OR EXISTS (SELECT 1 FROM evidence AS n WHERE n.file_id = f.id AND n.producer = ?)", s.Needs, s.Needs).
+		Where("? = '' OR EXISTS (SELECT 1 FROM evidence AS n WHERE n.file_id = f.id AND n.producer = ?) OR (? AND "+ownCaptionSQL+")",
+			s.Needs, s.Needs, s.Needs == c.ProducerCaptioner, c.ProducerManual, c.EvidenceOwnCaption).
 		Where("NOT ? OR EXISTS (SELECT 1 FROM review_items AS r WHERE r.file_id = f.id AND +r.kind = ?)", s.NewNames, c.ReviewUnresolved)
 	if s.Producer != "" {
 		q = q.Where("NOT EXISTS (SELECT 1 FROM evidence AS e WHERE e.file_id = f.id AND e.model = ? AND e.producer = ?)", s.Model, s.Producer)

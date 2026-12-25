@@ -617,12 +617,12 @@ func TestABatchTheHoldCutsShortCostsNoAttempt(t *testing.T) {
 // evidenceWrites counts the library's writes of evidence.
 type evidenceWrites struct {
 	*memlib.Library
-	writes []int // the rows of each PutEvidence
+	writes []int // the rows of each PutEvidenceIfSame
 }
 
-func (l *evidenceWrites) PutEvidence(ctx context.Context, rows []c.Evidence) error {
+func (l *evidenceWrites) PutEvidenceIfSame(ctx context.Context, rows []c.Evidence, read []c.FileVersion) ([]c.FileID, error) {
 	l.writes = append(l.writes, len(rows))
-	return l.Library.PutEvidence(ctx, rows)
+	return l.Library.PutEvidenceIfSame(ctx, rows, read)
 }
 
 // A batch's evidence is written in one transaction, not one per file.
@@ -642,11 +642,11 @@ func TestABatchWritesItsEvidenceAtOnce(t *testing.T) {
 // ended context fails.
 type endedWrites struct{ *memlib.Library }
 
-func (l endedWrites) PutEvidence(ctx context.Context, rows []c.Evidence) error {
+func (l endedWrites) PutEvidenceIfSame(ctx context.Context, rows []c.Evidence, read []c.FileVersion) ([]c.FileID, error) {
 	if err := ctx.Err(); err != nil {
-		return err
+		return nil, err
 	}
-	return l.Library.PutEvidence(ctx, rows)
+	return l.Library.PutEvidenceIfSame(ctx, rows, read)
 }
 
 func (l endedWrites) Complete(ctx context.Context, id c.JobID) error {

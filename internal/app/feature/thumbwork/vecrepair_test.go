@@ -20,10 +20,23 @@ type fakeMarkers struct {
 	deleted []c.FileID
 	deletes int               // calls of DeleteEvidenceOf
 	gone    map[c.FileID]bool // files library.db does not have
+	stale   []c.FileID        // files whose content changed since their vectors were made
 }
 
-func (f *fakeMarkers) ExistingFiles(_ context.Context, ids []c.FileID) ([]c.FileID, error) {
-	return slices.DeleteFunc(slices.Clone(ids), func(id c.FileID) bool { return f.gone[id] }), nil
+func (f *fakeMarkers) Files(_ context.Context, ids []c.FileID) ([]c.File, error) {
+	var out []c.File
+	for _, id := range ids {
+		if !f.gone[id] {
+			out = append(out, c.File{ID: id})
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeMarkers) StaleVectors(context.Context, int) ([]c.FileID, error) { return f.stale, nil }
+
+func (f *fakeMarkers) PutEvidenceIfSame(ctx context.Context, rows []c.Evidence, _ []c.FileVersion) ([]c.FileID, error) {
+	return nil, f.PutEvidence(ctx, rows)
 }
 
 func newFakeMarkers() *fakeMarkers {
@@ -89,6 +102,20 @@ func (f *fakeMarkers) mark(model string, files ...c.FileID) {
 func markedFiles(f *fakeMarkers, model string) []c.FileID {
 	ids, _ := f.MarkedFiles(tctx, model, 0, 1<<30)
 	return ids
+}
+
+// The old vector of a picture whose content changed is not taken for the
+// new one's: it gets no marker, and stays for the scheduler to delete.
+func TestTheRepairLeavesTheVectorsOfChangedContent(t *testing.T) {
+	t.Parallel()
+	marks, store := newFakeMarkers(), vectors.NewMemory()
+	marks.mark("m", 1)
+	putVectors(t, store, "m", 1, 2, 3)
+	marks.stale = []c.FileID{2}
+	must(t, NewVectorRepair(marks, store, nil).Run(tctx))
+	if got := markedFiles(marks, "m"); !slices.Equal(got, []c.FileID{1, 3}) {
+		t.Errorf("marked %v; want 1 and 3, not 2, whose content changed", got)
+	}
 }
 
 func TestTheRepairMatchesMarkersAndVectors(t *testing.T) {

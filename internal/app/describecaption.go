@@ -191,17 +191,42 @@ func embeddedText(d api.Description) string {
 }
 
 // describeAgain has the text model read the files' descriptions again:
-// they were just written (ADR 0059 §4). Without a text model, nothing.
+// they were just written (ADR 0059 §4); in a switch, the pending one too,
+// which may have read them already. Without a text model, nothing.
 func (d *Describe) describeAgain(ctx context.Context, files []c.FileID) {
-	role, ok := d.roles().TextEmbedder()
-	if !ok || d.texts == nil || role.Pending {
+	for _, role := range d.withStores(d.roles().Running(c.KindImage)) {
+		if !role.ReadsDescriptions() {
+			continue
+		}
+		info := role.Info()
+		jobs := conv.Map(files, func(f c.FileID) c.Job {
+			return c.Job{File: f, Kind: c.JobDescribe, Producer: info.Producer, Model: info.ID, Priority: c.PriorityBacklog, Rank: role.Rank}
+		})
+		if err := d.lib.Ensure(ctx, jobs, true); err != nil {
+			describeLog.Error("the descriptions' vectors", "n", len(files), "err", err)
+		}
+	}
+}
+
+// textsSince has the text model read again the descriptions that changed
+// while it read them: a change makes no job beside the one running.
+func (d *Describe) textsSince(ctx context.Context, files []batchFile, written []c.FileID) {
+	if len(written) == 0 {
 		return
 	}
-	info := role.Info()
-	jobs := conv.Map(files, func(f c.FileID) c.Job {
-		return c.Job{File: f, Kind: c.JobDescribe, Producer: info.Producer, Model: info.ID, Priority: c.PriorityBacklog, Rank: role.Rank}
-	})
-	if err := d.lib.Ensure(ctx, jobs, true); err != nil {
-		describeLog.Error("the descriptions' vectors", "n", len(files), "err", err)
+	now, err := d.ShownTexts(outcome(ctx), written)
+	if err != nil {
+		describeLog.Error("the descriptions as they are now", "err", err)
+		return
+	}
+	done := conv.Set(written)
+	var again []c.FileID
+	for _, f := range files {
+		if done[f.job.File] && len(f.views) > 0 && f.views[0].Text != now[f.job.File] {
+			again = append(again, f.job.File)
+		}
+	}
+	if len(again) > 0 {
+		d.describeAgain(outcome(ctx), again)
 	}
 }
