@@ -1,9 +1,6 @@
 package metadata
 
-import (
-	"strings"
-	"time"
-)
+import "time"
 
 // Credits is what the merge reads of the metadata (ADR 0045 §5): the
 // keywords (IPTC, then XMP subjects) and the creators of the first source
@@ -18,12 +15,21 @@ func Credits(raw map[string]string) (keywords, creators []string) {
 			if f.Code != Creator {
 				continue
 			}
-			for _, name := range strings.Split(f.Text, ", ") {
+			for _, name := range creatorNames(f) {
 				creators = append(creators, nonEmpty(name)...)
 			}
 		}
 	}
 	return m.Keywords, unique(creators)
+}
+
+// creatorNames are a creator field's names as its source lists them, never
+// cut at a comma, which a name may hold ("Doe, Jane"). EXIF gives one text.
+func creatorNames(f Field) []string {
+	if len(f.Names) > 0 {
+		return f.Names
+	}
+	return []string{f.Text}
 }
 
 // iptcExtNS is the IPTC Extension's XMP namespace.

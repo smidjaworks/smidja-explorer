@@ -23,8 +23,9 @@ import (
 // names. Rules.Version adds the thresholds. When it changes, every library
 // file is merged again: 2 is the tag identity of ADR 0049, 3 the tags
 // matched against a file's description (board 111), 4 a person's face
-// (ADR 0065 §7).
-const Version = "4"
+// (ADR 0065 §7), 5 the creators of the metadata as the file lists them, no
+// name cut at its comma.
+const Version = "5"
 
 // Rules are the thresholds of the merge (ADR 0045 §2), and the models
 // whose evidence counts, with their trust (ADR 0047 §8).

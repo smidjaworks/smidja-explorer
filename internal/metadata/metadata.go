@@ -54,6 +54,7 @@ type Field struct {
 	Origin   string // a From constant
 	Name     string
 	Text     string
+	Names    []string  // Creator: each name the source lists, as Text joins them; EXIF gives one text
 	At       time.Time // Taken and Edited; zero when the text is no date
 	Exposure ExposureParts
 	Lat, Lon float64 // Location, in degrees; south and west are negative

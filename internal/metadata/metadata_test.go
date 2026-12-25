@@ -101,7 +101,7 @@ func TestACameraFileFillsEveryPart(t *testing.T) {
 
 	rights := m.Parts[1].Fields
 	want := []Field{
-		{Code: Creator, Origin: FromXMP, Name: "dc:creator", Text: "M. Ilves"},
+		{Code: Creator, Origin: FromXMP, Name: "dc:creator", Text: "M. Ilves", Names: []string{"M. Ilves"}},
 		{Code: Rights, Origin: FromXMP, Name: "dc:rights", Text: "© 2024 M. Ilves. For study only."},
 		{Code: Description, Origin: FromXMP, Name: "dc:description", Text: "Costume test, winter coat, three-quarter view."},
 	}
@@ -147,7 +147,7 @@ func TestTheProbesOwnSample(t *testing.T) {
 			{Code: Taken, Origin: FromEXIF, Name: "DateTimeOriginal", Text: "2026:03:14 21:07:55", At: time.Date(2026, 3, 14, 21, 7, 55, 0, time.UTC)},
 			{Code: Software, Origin: FromEXIF, Name: "Software", Text: "Adobe Photoshop 27.1"},
 		}},
-		{PartRights, []Field{{Code: Creator, Origin: FromXMP, Name: "dc:creator", Text: "someartist"}}},
+		{PartRights, []Field{{Code: Creator, Origin: FromXMP, Name: "dc:creator", Text: "someartist", Names: []string{"someartist"}}}},
 	}, Keywords: []string{}, Other: []Field{}}
 	if !reflect.DeepEqual(m, want) {
 		t.Errorf("got  %+v\nwant %+v", m, want)
@@ -304,7 +304,7 @@ func TestXMPValues(t *testing.T) {
 func TestIPTCStopsWhereTheBlockIsCut(t *testing.T) {
 	full := iptcBlock(iptcSet{80, "A"}, iptcSet{80, "B"}, iptcSet{105, "Headline"}, iptcSet{200, "x"})
 	r := readIPTC(full)
-	want := []Field{{Code: Creator, Origin: FromIPTC, Name: "By-line", Text: "A, B"}}
+	want := []Field{{Code: Creator, Origin: FromIPTC, Name: "By-line", Text: "A, B", Names: []string{"A", "B"}}}
 	if !reflect.DeepEqual(r.fields, want) || len(r.other) != 2 || r.other[1].Name != "2:200" {
 		t.Errorf("fields %+v, other %+v", r.fields, r.other)
 	}

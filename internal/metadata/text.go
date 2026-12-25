@@ -43,6 +43,16 @@ func rightsFields(sources ...[]Field) (fields, rest []Field) {
 	return fields, rest
 }
 
+// coded is the field with its well-known meaning, a creator's with the names
+// it joins.
+func (f Field) coded(code string, values []string) Field {
+	f.Code = code
+	if code == Creator {
+		f.Names = values
+	}
+	return f
+}
+
 func joinValues(values []string) string {
 	return strings.Join(values, ", ")
 }
