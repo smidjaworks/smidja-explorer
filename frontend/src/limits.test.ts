@@ -31,6 +31,9 @@ describe("the limits", () => {
     await limits.set("gpuHoldPct", "25");
     await limits.set("quietSeconds", "300");
     expect(limits.words()).toMatchObject({ hold: "25%", wait: "5 min" });
+    await limits.set("gpuWindowSeconds", "30");
+    expect(limits.words().window).toBe("30 s");
+    expect(limits.wholeCardWords()).toMatchObject({ hold: "25%", window: "10 s" }); // one check, whatever is set
   });
 
   it("stores one limit, says it changed, and leaves the same value alone", async () => {

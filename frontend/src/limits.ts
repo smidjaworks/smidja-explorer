@@ -158,6 +158,12 @@ export function words(): LimitWords {
   };
 }
 
+/** How long a card read only as a whole is read for, whatever the window's limit (the governor's GPUCheckFor). */
+const WHOLE_CHECK_MS = 10_000;
+
+/** words for a card read only as a whole: each check is judged by itself, so its window is the check's. */
+export const wholeCardWords = (): LimitWords => ({ ...words(), window: formatDuration(WHOLE_CHECK_MS) });
+
 live("limits", { listen: () => void load(), readAgain: () => void load() });
 
 /** The run-now limit in minutes: how long "Run now" and "Resume now" last. */

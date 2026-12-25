@@ -10,7 +10,7 @@ import * as api from "../api";
 import * as bg from "../bgrules";
 import { formatNumber, formatPercent, t } from "../i18n";
 import * as jobs from "../jobs";
-import { runNowMinutes, words as limitWords } from "../limits";
+import { runNowMinutes, wholeCardWords, words as limitWords } from "../limits";
 import {
   Button,
   Card,
@@ -59,6 +59,7 @@ function Reading(): JSX.Element {
       </Card>
     );
   }
+  const source = sourceOf(r);
   const mem = r ? bg.memory(r) : null;
   const others = r && r.othersPct >= 0 ? r.othersPct : 0;
   const enc = r && r.othersEncPct >= 0 ? r.othersEncPct : 0;
@@ -79,7 +80,7 @@ function Reading(): JSX.Element {
           })}
         />
       ) : null}
-      <span class="hint">{t(`bg.gpu.source.${sourceOf(r)}`, limitWords())}</span>
+      <span class="hint">{t(`bg.gpu.source.${source}`, source === "whole" ? wholeCardWords() : limitWords())}</span>
     </Card>
   );
 }
