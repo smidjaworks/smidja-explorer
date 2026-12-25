@@ -3,15 +3,12 @@ package sqlitedb
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"time"
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
-
-	"reflib/internal/ownfiles"
 )
 
 // State is where the schema of a file stands against this build.
@@ -116,22 +113,12 @@ const FailedInfix = ".failed-update-"
 // PutCopyBack undoes a failed update of the file at path: the file, which
 // may hold part of the update, is set aside with its journal as
 // <path>.failed-update-<when>, a second later for each name already taken,
-// so an earlier failed file is never replaced; the newest copy made before
-// a schema change takes its place. The copy itself stays. Nothing is
-// deleted. The file must be closed. It returns the failed file's new name.
-func PutCopyBack(path string) (string, error) {
-	backup, err := NewestBackup(path)
-	if err != nil {
-		return "", err
-	}
-	if backup == "" {
-		return "", fmt.Errorf("no copy of %s to put back", path)
-	}
-	aside, err := setAsideAs(path, FailedInfix, time.Now())
-	if err != nil {
-		return "", err
-	}
-	return aside, ownfiles.Copy(backup, path, ownfiles.CopyOptions{Exclusive: true})
+// so an earlier failed file is never replaced; the copy at copyPath, the one
+// that update made (BackupSince), takes its place. The copy itself stays.
+// Nothing is deleted. The file must be closed. It returns the failed file's
+// new name; on an error the file is in its place as the update left it.
+func PutCopyBack(path, copyPath string) (string, error) {
+	return placeCopy(path, copyPath, FailedInfix, time.Now())
 }
 
 // setAside renames a file when it is there.

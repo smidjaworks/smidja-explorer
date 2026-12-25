@@ -78,6 +78,13 @@ func (s Session) save(dir string) error {
 	return base.WriteReplace(dir, sessionPath(dir), data)
 }
 
+// Running reports whether the copy of the app that set the running marker
+// still runs: that copy has the data folder's databases open, and a start
+// beside it checks, moves, updates and restores nothing.
+func (s Session) Running(running func(pid int) bool) bool {
+	return s.PID != 0 && running(s.PID)
+}
+
 // CheckReason says why library.db is checked in the start-up window, as an
 // api.Check reason, or "" for no check there. running says whether a
 // process runs; lastVersion is the version that last opened the library,
@@ -85,12 +92,12 @@ func (s Session) save(dir string) error {
 // schema needs an update.
 func (s Session) CheckReason(running func(pid int) bool, lastVersion, version string, updateDue bool) string {
 	switch {
+	case s.Running(running):
+		return "" // that copy takes this start over
 	case s.OpenAnyway && !updateDue:
 		return ""
 	case s.Damaged || s.OpenAnyway:
 		return api.CheckDamaged
-	case s.PID != 0 && running(s.PID):
-		return "" // another copy runs: it takes this start over
 	case s.PID != 0:
 		return api.CheckUnclean
 	case updateDue || lastVersion != version:
@@ -132,6 +139,29 @@ func (k *Sessions) Change(change func(*Session)) error {
 // Begin sets the running marker for the process pid.
 func (k *Sessions) Begin(pid int) error {
 	return k.Change(func(s *Session) { s.PID = pid })
+}
+
+// noProcess is the running marker of a copy that no longer runs, whose
+// process ID another program has now.
+const noProcess = -1
+
+// Orphaned corrects the running marker once this copy holds the single
+// instance although the marked process runs: that process is no copy of the
+// app, and the last one did not end properly. It reads the record again,
+// since that copy may have ended meanwhile and cleared it.
+func (k *Sessions) Orphaned() error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	marked := k.now.PID
+	now, err := ReadSession(k.dir)
+	if err == nil {
+		k.now = now
+	}
+	if k.now.PID != marked {
+		return nil
+	}
+	k.now.PID = noProcess
+	return k.now.save(k.dir)
 }
 
 // End clears the running marker: the app ended properly.

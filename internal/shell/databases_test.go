@@ -9,8 +9,10 @@ import (
 	"strings"
 	"testing"
 
+	"reflib/internal/api"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/library/sqlitelib"
+	"reflib/internal/platform/platformtest"
 	"reflib/internal/sqlitedb/dbtest"
 	"reflib/internal/thumbs/sqlitethumbs"
 	"reflib/internal/vectors/sqlitevec"
@@ -140,8 +142,53 @@ func TestADamagedFileThatCanBeMadeAgainPassesTheLookForUpdates(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, name), bytes.Repeat([]byte("not a database "), 1000), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if updates, newer := updatesOf(dir); newer != "" {
-			t.Errorf("%s: newer %q, updates %d", name, newer, len(updates))
+		if found, err := lookAt(dir); err != nil || found.newer != "" || found.damaged != nil {
+			t.Errorf("%s: %+v, %v", name, found, err)
 		}
+	}
+}
+
+// A library.db damaged where its schema is does not end the start: the
+// start-up window opens on it, for a restore that waits when there is one,
+// whatever was chosen for the file before.
+func TestALibraryDamagedAtItsStartOpensTheStartUpWindow(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	lib := filepath.Join(dir, sqlitelib.FileName)
+	if err := os.WriteFile(lib, bytes.Repeat([]byte("not a database "), 1000), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	found, err := lookAt(dir)
+	if err != nil || found.damaged == nil || found.newer != "" {
+		t.Fatalf("found %+v, %v", found, err)
+	}
+	sessions := datafolder.OpenSessions(dir)
+	if err := sessions.Change(func(s *datafolder.Session) { s.OpenAnyway, s.Damaged = true, true }); err != nil {
+		t.Fatal(err)
+	}
+	plat := platformtest.NewFake()
+	if got := startReason(found, "", lib, sessions, plat); got != api.CheckDamaged {
+		t.Errorf("without a restore the reason is %q", got)
+	}
+	if got := startReason(found, "library.db.bak", lib, sessions, plat); got != api.CheckRestore {
+		t.Errorf("with a restore that waits the reason is %q", got)
+	}
+}
+
+// The new library the start-up window makes is one the next start opens
+// without a check or an update.
+func TestANewLibraryNeedsNoCheckAtTheNextStart(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	lib := filepath.Join(dir, sqlitelib.FileName)
+	if err := newLibrary(context.Background(), lib); err != nil {
+		t.Fatal(err)
+	}
+	found, err := lookAt(dir)
+	if err != nil || len(found.updates) != 0 || found.newer != "" {
+		t.Fatalf("found %+v, %v", found, err)
+	}
+	if got := startReason(found, "", lib, datafolder.OpenSessions(dir), platformtest.NewFake()); got != "" {
+		t.Errorf("a new library is checked: %q", got)
 	}
 }

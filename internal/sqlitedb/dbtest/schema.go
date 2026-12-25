@@ -30,6 +30,7 @@ func Run(t *testing.T, schema sqlitedb.Schema, tables ...string) {
 		"TheStateOfAFileIsReadWithoutChangingIt": func(t *testing.T) { testState(t, schema) },
 		"AFileFromBeforeTheBaselineIsAdopted":    func(t *testing.T) { testAdopted(t, schema) },
 		"AFileOlderThanTheBaselineIsRefused":     func(t *testing.T) { testTooOld(t, schema) },
+		"ACopyPutBackOpensAgain":                 func(t *testing.T) { testCopyPutBackOpens(t, schema) },
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -135,5 +136,36 @@ func testState(t *testing.T, schema sqlitedb.Schema) {
 	st, err := schema.State(ctx, path)
 	if err != nil || st.Pending != 0 || st.Newer != "29990101000000" || st.Update() {
 		t.Errorf("a file from a newer app: %+v, %v", st, err)
+	}
+}
+
+// testCopyPutBackOpens: the copy made before a change of the schema opens
+// again once it is put back after that change failed, with what it held.
+func testCopyPutBackOpens(t *testing.T, schema sqlitedb.Schema) {
+	if !schema.CopyBeforeChange {
+		t.Skip("the file is not copied before a change")
+	}
+	db, path := connect(t)
+	_, err := schema.Migrate(ctx, db, path)
+	Must(t, err)
+	_, err = db.ExecContext(ctx, "CREATE TABLE of_the_owner (x INTEGER)")
+	Must(t, err)
+	_, err = db.ExecContext(ctx, "INSERT INTO of_the_owner VALUES (7)")
+	Must(t, err)
+	_, err = schema.Rollback(ctx, db, path) // the change that is to be undone
+	Must(t, err)
+	Must(t, db.Close())
+	backup, err := sqlitedb.NewestBackup(path)
+	Must(t, err)
+	_, err = sqlitedb.PutCopyBack(path, backup)
+	Must(t, err)
+
+	again, err := sqlitedb.Open(ctx, path, schema)
+	Must(t, err)
+	defer again.Close()
+	var x int
+	Must(t, again.QueryRowContext(ctx, "SELECT x FROM of_the_owner").Scan(&x))
+	if x != 7 {
+		t.Errorf("the copy put back holds %d, want 7", x)
 	}
 }

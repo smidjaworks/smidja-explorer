@@ -51,7 +51,7 @@ export type CheckState = "checking" | "updating" | "passed" | "damaged" | "copy_
 /** Why the copy chosen for a restore was not used (LibraryCheck.problemCode): its check failed, or it passed and could not be put in place. */
 export type RestoreProblem = "check" | "not_placed";
 /** What became of a file whose update failed (UpdateProgress.reason). */
-export type UpdateFailure = "copy_back" | "copy_not_back" | "no_copy";
+export type UpdateFailure = "copy_back" | "copy_not_back" | "unchanged" | "no_copy";
 
 /** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
 export const onJobsProgress = (fn: (rev: number, jobs: JobStatus[]) => void): (() => void) =>

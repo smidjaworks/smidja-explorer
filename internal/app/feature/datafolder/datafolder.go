@@ -117,6 +117,12 @@ func HasLibrary(dir, libraryFile string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
+// folderThere says why there is no folder at dir; nil when there is one.
+func folderThere(dir string) error {
+	_, err := os.ReadDir(dir)
+	return err
+}
+
 // SaveDataFolder records the data folder in the bootstrap file of the
 // default folder, which it makes when it is missing.
 func SaveDataFolder(defaultDir, path string) error {

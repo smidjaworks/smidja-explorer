@@ -73,6 +73,7 @@ func newCheckWindow(t *testing.T, dir, path string, update bool) checkWindow {
 		Path: path, Reason: api.CheckUpdated, Version: "0.1.0",
 		Settle:    func(context.Context) error { settled = true; return nil },
 		ReadBytes: func() (int64, error) { return 0, nil },
+		Create:    newLibraryAt,
 	}
 	restarted := make(chan struct{})
 	sessions := OpenSessions(dir)
@@ -208,11 +209,72 @@ func TestStartFreshSetsTheDamagedFileAsideAndOpenAnywayMarksIt(t *testing.T) {
 	waitCheck(t, w.svc, api.CheckFailed)
 	dbtest.Must(t, w.svc.StartFresh())
 	<-w.restarted
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		t.Errorf("library.db is still in place: %v", err)
+	dbtest.Must(t, sqlitedb.QuickCheck(tctx, path))
+	if err := (DataFolder{Path: dir, Default: t.TempDir(), Chosen: true}).Check(sqlitelib.FileName); err != nil {
+		t.Errorf("the next start does not open the new library of a chosen folder: %v", err)
 	}
 	if got := filesIn(t, dir); !slices.ContainsFunc(got, func(n string) bool { return len(n) == len("library.db.damaged-20261130T091204Z") }) {
 		t.Errorf("the damaged file is not kept: %v", got)
+	}
+}
+
+// One choice is carried out at a time, and none after one went through: a
+// second press never sets the good copy aside or ends the app in the middle
+// of the first.
+func TestOneChoiceForTheDamagedFileIsTaken(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path, _ := damagedLibraryIn(t, dir)
+	making, goOn := make(chan struct{}), make(chan struct{})
+	restarts := 0
+	plan := LibraryCheckPlan{Path: path, Reason: api.CheckDamaged, Version: "0.1.0", Create: func(ctx context.Context, at string) error {
+		close(making)
+		<-goOn
+		return newLibraryAt(ctx, at)
+	}}
+	svc := NewCheckingService(dir, plan, nil, OpenSessions(dir), func() { restarts++ }, func() {})
+	svc.BeginCheck()
+	waitCheck(t, svc, api.CheckFailed)
+	first := make(chan error, 1)
+	go func() { first <- svc.StartFresh() }()
+	<-making
+	if !KeepsWindow(svc) {
+		t.Error("the window can be closed while the new library is made")
+	}
+	if err := svc.OpenAnyway(); err == nil {
+		t.Error("opened anyway while the new library is made")
+	}
+	close(goOn)
+	dbtest.Must(t, <-first)
+	if err := svc.StartFresh(); err == nil {
+		t.Error("a second new library was started")
+	}
+	if restarts != 1 || KeepsWindow(svc) {
+		t.Errorf("started again %d times, the window held: %v", restarts, KeepsWindow(svc))
+	}
+	aside, _ := filepath.Glob(path + ".damaged-*Z") // not its journals
+	if len(aside) != 1 {
+		t.Errorf("set aside %v, want the damaged file alone", aside)
+	}
+}
+
+// A file whose schema cannot be read is not opened anyway, and is damaged
+// even when the check finds nothing: the app could not open it.
+func TestALibraryWithoutAReadableSchemaIsNotOpenedAnyway(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	plan := LibraryCheckPlan{
+		Path: libraryIn(t, dir, "0.1.0"), Reason: api.CheckDamaged, Version: "0.1.0",
+		Damaged: &sqlitedb.DamagedError{Path: "library.db", First: "malformed database schema"},
+	}
+	svc := NewCheckingService(dir, plan, nil, OpenSessions(dir), func() { t.Error("started again") }, func() {})
+	svc.BeginCheck()
+	p := waitCheck(t, svc, api.CheckFailed)
+	if p.CanOpen || p.Problem != "malformed database schema" {
+		t.Errorf("progress %+v", p)
+	}
+	if err := svc.OpenAnyway(); err == nil {
+		t.Error("opened a library whose schema cannot be read")
 	}
 }
 

@@ -119,15 +119,23 @@ export const openPage = (): Promise<boolean> => refusal.run(api.openReleasePage)
 export const pause = (): Promise<boolean> => refusal.run(api.pauseUpdate);
 export const resume = (): Promise<boolean> => refusal.run(api.resumeUpdate);
 export const stop = (): Promise<boolean> => refusal.run(api.stopUpdate);
+/** Restart and install is asked of Go: the button waits for the answer. */
+export const restarting = signal(false);
 /** Restart and install. */
 export async function restart(): Promise<void> {
+  if (restarting.value) return;
+  restarting.value = true;
   await refusal.run(api.installUpdate, () => void (dialog.value = null));
+  restarting.value = false;
 }
 /** Install when the app quits, or not. */
 export const atQuit = (on: boolean): Promise<boolean> => refusal.run(() => api.installUpdateAtQuit(on));
 
-/** Opens a dialog. */
-export const open = (which: UpdateDialog): void => void (dialog.value = which);
+/** Opens a dialog, an earlier refusal let go: the dialog shows only its own. */
+export function open(which: UpdateDialog): void {
+  refusal.dismiss();
+  dialog.value = which;
+}
 /** Closes the dialog: Later, Not now, Close. */
 export const close = (): void => void (dialog.value = null);
 

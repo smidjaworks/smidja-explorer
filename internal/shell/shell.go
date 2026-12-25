@@ -71,6 +71,9 @@ type shell struct {
 	// sessions is the record of the run in the data folder: the running
 	// marker and what the start-up window decided (ADR 0046).
 	sessions *datafolder.Sessions
+	// skippedChecks says the start left the data folder unchecked, for the
+	// copy marked as running (checkAfterAll).
+	skippedChecks bool
 	// lang is the language the owner chose, also read by the start-up
 	// window (ADR 0030).
 	lang *datafolder.LanguageService

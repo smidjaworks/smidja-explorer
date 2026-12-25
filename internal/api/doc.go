@@ -81,6 +81,7 @@ const (
 	ReasonNotBuilt           = "not_built"             //
 	ReasonRevealFailed       = "reveal_failed"         // values: detail
 	ReasonLibraryNotReplaced = "library_not_replaced"  // values: detail, when there is one; a choice for a damaged library.db failed
+	ReasonNewLibraryFailed   = "new_library_failed"    // values: detail; the new library of the start-up window could not be made in the folder chosen
 	ReasonDrivesFailed       = "drives_failed"         // values: detail
 	ReasonOpenFailed         = "open_failed"           // values: detail
 	ReasonOpenTooLong        = "open_too_long"         // the path is too long for Windows to hand to a program

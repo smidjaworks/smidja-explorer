@@ -3422,6 +3422,8 @@ export const cs = defineLanguage({
     "Soubor {file} se nepodařilo aktualizovat, proto byla vrácena kopie uložená před aktualizací. Aplikace se nespustí. Co se pokazilo:",
   "startup.updateFailed.bodyNotBack":
     "Soubor {file} se nepodařilo aktualizovat a kopii uloženou před aktualizací se nepodařilo vrátit. Aplikace se nespustí. Co se pokazilo:",
+  "startup.updateFailed.bodyUnchanged":
+    "Soubor {file} se nepodařilo aktualizovat. Aktualizace skončila dřív, než cokoli změnila, takže soubor zůstal, jak byl. Aplikace se nespustí. Co se pokazilo:",
   "startup.updateFailed.bodyNoCopy": "Soubor {file} se nepodařilo aktualizovat. Aplikace se nespustí. Co se pokazilo:",
   "startup.updateFailed.log": "Protokol je v této složce:",
   "startup.unreachable.title": "Datová složka není dostupná",
@@ -3479,8 +3481,7 @@ export const cs = defineLanguage({
   "startup.damaged.noCopyNoExport":
     "Není tu žádná kopie, ke které by se šlo vrátit, ani export. Nová knihovna začne prázdná; poškozený soubor zůstane v datové složce.",
   "startup.damaged.lastExport": "Poslední export: {date} · {path}",
-  "startup.damaged.noOpen":
-    "Takto jej nelze otevřít: tato verze by jej musela nejprve aktualizovat a poškozený soubor se nikdy neaktualizuje.",
+  "startup.damaged.noOpen": "Takto jej nelze otevřít a poškozený soubor se nikdy neaktualizuje.",
   "settings.library.title": "Složky knihovny",
   "settings.showHidden": "Zobrazit skryté a systémové soubory",
   "settings.showNsfw": "Zobrazit soubory NSFW",
@@ -4855,6 +4856,7 @@ export const cs = defineLanguage({
   "error.item_order": "Nastavení toto pořadí řádků neuchovává.",
   "error.not_colour": "Není barva: „{value}“. Barva je hexadecimální kód, například #1f8f86.",
   "error.reveal_failed": "Nelze zobrazit v Průzkumníkovi: {detail}",
+  "error.new_library_failed": "V této složce se nepodařilo založit novou knihovnu: {detail}",
   "error.library_not_replaced": "To nelze provést. Důvod najdete v protokolu v datové složce.",
   "error.tray_text": "Nabídku ikony v oznamovací oblasti nelze zapsat.",
   "error.language": "Jazyk „{language}“ nelze zvolit.",

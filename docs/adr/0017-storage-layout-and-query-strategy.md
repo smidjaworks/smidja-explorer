@@ -34,8 +34,8 @@ Disk use should stay low and selects fast. At 150k files no special engine is ne
 
 - A data-folder setting, separate from the image folders, default `%LOCALAPPDATA%\reflib` (usually an SSD); a separate models folder ([0014](0014-model-management.md)).
 - **The bootstrap file** `data-folder.json` in the default folder names the folder in use; without it the default is used and made on first start. `REFLIB_DATA` replaces the default for development.
-- **A chosen folder is never made.** When it or its `library.db` is missing, a start-up window opens instead (board "Start-up"): Try again, Choose another data folder, Quit. A chosen folder without a library asks "Start a new library in this folder?" first, the only way a second, empty library comes about.
-- **The start-up window is a copy of the app** with one service and the page `/?startup`, opening no database. Once settled, the bootstrap file is written through a temporary file and the app restarts with the same arguments.
+- **A chosen folder is never made.** When it or its `library.db` is missing, a start-up window opens instead (board "Start-up"): Try again, Choose another data folder, Quit. A chosen folder without a library asks "Start a new library in this folder?" first, the only way a second, empty library comes about but for the new library in the place of a damaged one ([0046](0046-phase-3b-views-undo-export-and-update-path.md)). The window makes that library itself, whole under a temporary name first, before the app starts again: a chosen folder without a library is never opened, whatever led to it.
+- **The start-up window is a copy of the app** with one service and the page `/?startup`, which opens a database only to check, update, restore or make it. It comes up only while no other copy of the app runs on the folder. Once settled, the bootstrap file is written through a temporary file and the app restarts with the same arguments.
 - The settings show the data folder, its databases' size and a button that opens it.
 
 **Moving the data folder; the old one is kept.**

@@ -36,6 +36,20 @@ export const checking = signal<api.LibraryCheck | null>(null);
 /** How often the window asks how far a move or an update is. */
 export const MOVE_POLL_MS = 250;
 
+/**
+ * A choice that starts the app again is carried out: the copy or a new
+ * library put in place takes a while. It stays so once it worked, until the
+ * app has started again and this window closes, so no second choice is made.
+ */
+export const choosing = signal(false);
+
+/** Carries out a choice that starts the app again, unless one is under way. */
+async function settle(call: () => Promise<void>): Promise<void> {
+  if (choosing.value) return;
+  choosing.value = true;
+  if (!(await steps.run(call))) choosing.value = false;
+}
+
 /** Reads the problem. */
 export async function load(): Promise<void> {
   await api.failInto(failed, async () => (problem.value = await api.startupProblem()));
@@ -146,17 +160,17 @@ export async function keepLibrary(): Promise<void> {
 
 /** Puts the newest copy that passes its check in place; the app starts again. */
 export async function useCopy(): Promise<void> {
-  await steps.run(api.startupUseCopy);
+  await settle(api.startupUseCopy);
 }
 
 /** Sets the damaged file aside and starts a new library; the app starts again. */
 export async function startFresh(): Promise<void> {
-  await steps.run(api.startupStartFresh);
+  await settle(api.startupStartFresh);
 }
 
 /** Opens the damaged file as it is; the app starts again with its work paused. */
 export async function openAnyway(): Promise<void> {
-  await steps.run(api.startupOpenAnyway);
+  await settle(api.startupOpenAnyway);
 }
 
 /** Opens the folder of the log. */
@@ -181,11 +195,12 @@ export async function choose(title: string): Promise<void> {
 export async function startNew(): Promise<void> {
   const path = asking.value;
   if (!path) return;
-  await api.failInto(failed, () => api.startupStartNew(path));
+  await settle(() => api.startupStartNew(path));
 }
 
-/** Back from the question to the first dialog. */
+/** Back from the question to the first dialog; why a new library failed goes with it. */
 export function back(): void {
+  steps.dismiss();
   asking.value = null;
 }
 

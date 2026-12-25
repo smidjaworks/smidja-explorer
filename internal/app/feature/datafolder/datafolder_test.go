@@ -1,6 +1,7 @@
 package datafolder
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -85,7 +86,7 @@ func startupFor(t *testing.T, picked *string) (svc *StartupService, def, away st
 	t.Helper()
 	def, away = t.TempDir(), filepath.Join(t.TempDir(), "away")
 	n := 0
-	svc = NewStartupService(def, away, libFile, func(string) (string, error) { return *picked, nil }, func() { n++ }, func() {})
+	svc = NewStartupService(def, away, libFile, newLibraryAt, func(string) (string, error) { return *picked, nil }, func() { n++ }, func() {})
 	return svc, def, away, &n
 }
 
@@ -123,8 +124,12 @@ func TestStartupWaitsForTheFolderOrAsksBeforeANewLibrary(t *testing.T) {
 	if err := svc.StartNew(empty); err != nil || *restarted != 2 {
 		t.Errorf("start new: %v, %d", err, *restarted)
 	}
-	if f, _ := FindDataFolder(def); f.Path != empty || !f.Chosen {
-		t.Errorf("the new folder was not recorded: %+v", f)
+	f, err := FindDataFolder(def)
+	if err != nil || f.Path != empty || !f.Chosen {
+		t.Errorf("the new folder was not recorded: %+v, %v", f, err)
+	}
+	if err := f.Check(libFile); err != nil {
+		t.Errorf("the next start does not open the new library: %v", err)
 	}
 
 	// A folder with a library is used at once.
@@ -134,5 +139,37 @@ func TestStartupWaitsForTheFolderOrAsksBeforeANewLibrary(t *testing.T) {
 	}
 	if err := svc.StartNew("relative"); reason(err) != api.ReasonPathNotFull {
 		t.Errorf("a relative path: %v", err)
+	}
+}
+
+// A new library that cannot be made records nothing and leaves nothing in
+// the folder; the owner can press again.
+func TestANewLibraryThatCannotBeMadeStartsNothing(t *testing.T) {
+	t.Parallel()
+	def, empty, restarted := t.TempDir(), t.TempDir(), 0
+	fails := true
+	create := func(ctx context.Context, path string) error {
+		if fails {
+			touch(t, path)
+			return errors.New("no space left on the disk")
+		}
+		return newLibraryAt(ctx, path)
+	}
+	svc := NewStartupService(def, filepath.Join(def, "away"), libFile, create, nil, func() { restarted++ }, func() {})
+	if err := svc.StartNew(empty); reason(err) != api.ReasonNewLibraryFailed {
+		t.Errorf("got %v", err)
+	}
+	if f, _ := FindDataFolder(def); f.Chosen || restarted != 0 || len(filesIn(t, empty)) != 0 {
+		t.Errorf("recorded %+v, started %d times, left %v", f, restarted, filesIn(t, empty))
+	}
+	if err := svc.StartNew(filepath.Join(empty, "gone")); reason(err) != api.ReasonNewLibraryFailed {
+		t.Errorf("a folder that is not there: %v", err)
+	}
+	fails = false
+	if err := svc.StartNew(empty); err != nil || restarted != 1 {
+		t.Errorf("again: %v, started %d times", err, restarted)
+	}
+	if err := svc.StartNew(empty); err == nil || restarted != 1 {
+		t.Errorf("a second press started the app again: %v, %d", err, restarted)
 	}
 }

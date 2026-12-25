@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
@@ -23,14 +24,17 @@ type StartupService struct {
 	progress event.Guarded[api.MoveProgress] // how far a move is
 	moving   DataFolder                      // the folder to move; Path is empty when there is none
 	begun    sync.Once
-	update   *updating // the databases to bring up to date; nil when there are none
-	check    *checking // the check of library.db before it opens; nil when there is none
+	update   *updating   // the databases to bring up to date; nil when there are none
+	check    *checking   // the check of library.db before it opens; nil when there is none
+	choosing atomic.Bool // a choice of the library to start with is carried out, or went through (chooseOnce)
+	held     atomic.Bool // the window stays open for now (KeepsWindow)
 }
 
 // startupFolders is what the start-up window works with.
 type startupFolders struct {
 	defaultDir  string                             // where the bootstrap file is
 	libraryFile string                             // the file that makes a folder a library
+	create      NewLibrary                         // makes the library of StartNew
 	pick        func(title string) (string, error) // the folder dialog; empty is cancelled
 	restart     func()                             // starts the app again and ends this copy
 	quit        func()
@@ -39,10 +43,10 @@ type startupFolders struct {
 var _ api.StartupAPI = (*StartupService)(nil)
 
 // NewStartupService describes the problem with the data folder at path.
-func NewStartupService(defaultDir, path, libraryFile string, pick func(string) (string, error), restart, quit func()) *StartupService {
+func NewStartupService(defaultDir, path, libraryFile string, create NewLibrary, pick func(string) (string, error), restart, quit func()) *StartupService {
 	return &StartupService{
 		problem: api.StartupProblem{Kind: api.StartupUnreachable, Path: path},
-		folders: startupFolders{defaultDir: defaultDir, libraryFile: libraryFile, pick: pick, restart: restart, quit: quit},
+		folders: startupFolders{defaultDir: defaultDir, libraryFile: libraryFile, create: create, pick: pick, restart: restart, quit: quit},
 	}
 }
 
@@ -130,20 +134,53 @@ func (s *StartupService) Choose(title string) (api.StartupChoice, error) {
 }
 
 // StartNew starts a new, empty library in a folder the owner chose and
-// agreed to. A folder that holds a library is simply used.
+// agreed to: the library is made there, the folder recorded, and the app
+// starts with it. A folder that holds a library is simply used.
 func (s *StartupService) StartNew(path string) error {
 	if !filepath.IsAbs(path) {
 		return apierr.PathNotFull()
 	}
-	return s.use(c.CleanDirPath(path))
+	if s.folders.defaultDir == "" {
+		return apierr.NotBuilt()
+	}
+	path = c.CleanDirPath(path)
+	return s.chooseOnce(func() error {
+		if err := s.makeLibrary(path); err != nil {
+			logger.Error("make a new library", "folder", path, "err", err)
+			return apierr.WithDetail(api.APIFileSystem, api.ReasonNewLibraryFailed, "Could not make a new library in the folder", err)
+		}
+		return s.record(path)
+	})
+}
+
+// makeLibrary makes a new library in the folder, unless it holds one. The
+// folder itself is never made: a drive that went away stays the problem.
+func (s *StartupService) makeLibrary(folder string) error {
+	if HasLibrary(folder, s.folders.libraryFile) {
+		return nil
+	}
+	if err := folderThere(folder); err != nil {
+		return err
+	}
+	_, err := startNewLibrary(filepath.Join(folder, s.folders.libraryFile), s.folders.create)
+	return err
 }
 
 // Quit ends the app without starting it.
 func (s *StartupService) Quit() { s.folders.quit() }
 
-// use records the data folder and starts the app with it. A window that
-// does not know the default folder, where the record goes, records none.
+// use records the data folder and starts the app with it.
 func (s *StartupService) use(path string) error {
+	if err := s.record(path); err != nil {
+		return err
+	}
+	s.folders.restart()
+	return nil
+}
+
+// record writes the data folder in the bootstrap file. A window that does
+// not know the default folder, where that file is, records none.
+func (s *StartupService) record(path string) error {
 	if s.folders.defaultDir == "" {
 		return apierr.NotBuilt()
 	}
@@ -152,6 +189,5 @@ func (s *StartupService) use(path string) error {
 		return apierr.WithDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
 	}
 	logger.Info("data folder changed", "path", path)
-	s.folders.restart()
 	return nil
 }

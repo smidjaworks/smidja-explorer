@@ -128,7 +128,7 @@ func Main() {
 	defer waitForNewCopy()
 	plat, placed, err := placesFromEnv(platform.New())
 	if err != nil {
-		fatal("the places", err)
+		fatal("", "the places", err)
 	}
 	webView, ok := datafolder.WebView(plat)
 	if !ok {
@@ -136,26 +136,35 @@ func Main() {
 	}
 	folder, err := datafolder.Find(plat.DataDir)
 	if err != nil {
-		fatal("the data folder", err)
+		fatal("", "the data folder", err)
 	}
 	defaultDir := folder.Default
 	sessions := datafolder.OpenSessions(folder.Path)
 	gw := newGateway(folder.Path)
 	defer gw.close()
 	lang := datafolder.NewLanguageService(defaultDir, plat)
-	if startupFirst(folder, lang) || databasesFirst(folder, plat, gw, sessions, lang) {
+	// While another copy runs on the folder, nothing here looks at it, moves
+	// it or changes its databases: run hands that copy the start.
+	other := sessions.Now().Running(plat.ProcessRunning)
+	if !other && (startupFirst(folder, sessions, lang) || databasesFirst(folder, plat, gw, sessions, lang)) {
 		return
 	}
 	sh := &shell{dataDir: folder.Path, folder: folder, webView: webView, sessions: sessions, gw: gw, lang: lang, desk: platform.NewDesktop()}
+	sh.skippedChecks = other
 	if err := sh.run(plat, placed); err != nil {
-		fatal("run", err)
+		fatal(datafolder.LogDir(folder.Path), "run", err)
 	}
 }
 
-// fatal logs why the app cannot go on and exits; deferred calls do not
-// run.
-func fatal(what string, err error) {
+// fatal logs why the app cannot go on, says it in a message box of the
+// system, as there is no window to say it, and exits; deferred calls do not
+// run. logDir is the folder of the log, empty when none is open. A run in
+// the background shows nothing on the owner's screen.
+func fatal(logDir, what string, err error) {
 	logger.Error(what, "err", err)
+	if !inBackground() {
+		datafolder.CannotStart(platform.New(), logDir, err)
+	}
 	os.Exit(1)
 }
 
@@ -166,6 +175,9 @@ func (sh *shell) run(plat contracts.Platform, placed string) error {
 	offlineWebView(&opts)
 	backgroundApp(&opts, sh.dataDir)
 	sh.wails = application.New(opts)
+	if sh.skippedChecks && sh.checkAfterAll() {
+		return nil
+	}
 	defer keepBehind(sh.desk)()
 	sh.begin(placed)
 	took := startTimes{began: time.Now()}
@@ -180,6 +192,23 @@ func (sh *shell) run(plat contracts.Platform, placed string) error {
 	err := sh.wails.Run()
 	sh.shutdown() // once more, in case Run ended another way than Quit
 	return err
+}
+
+// checkAfterAll starts the app again, with the checks of a start, when this
+// copy holds the single instance although the marked process runs: another
+// program has the process ID of a copy that ended, and what Main left to
+// that copy was not done. It reports whether it did; else the app goes on
+// as it is.
+func (sh *shell) checkAfterAll() bool {
+	if err := sh.sessions.Orphaned(); err != nil {
+		logger.Error("correct the running marker", "err", err)
+		return false
+	}
+	if err := startAgain(); err != nil {
+		logger.Error("start the app again", "err", err)
+		return false
+	}
+	return true
 }
 
 // startTimes are when the steps of the start ended, for the log: until the
