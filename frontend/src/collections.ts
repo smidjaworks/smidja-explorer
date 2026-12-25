@@ -7,7 +7,6 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import { errorText } from "./i18n";
 import { latest } from "./latest";
 import { say } from "./notice";
 import { menuState } from "./menus";
@@ -15,6 +14,7 @@ import * as s from "./state";
 import * as problem from "./problem";
 import * as filtering from "./filtering";
 import { live } from "./live";
+import { naming } from "./naming";
 
 /** Favourites, then the owner's collections in their order. */
 export const list = signal<readonly api.Collection[]>([]);
@@ -29,6 +29,8 @@ export const dropOn = signal(0);
 /** Where the drop line is while files of a collection in "Your order" are dragged: before the file at that position; null for none. */
 export const reorderLine = signal<number | null>(null);
 
+const maker = naming<Making>();
+
 /** The question "New collection": the files it adds and the name typed; null while it is not asked. */
 export interface Making {
   files: readonly number[];
@@ -36,7 +38,7 @@ export interface Making {
   /** Why the name was refused, as the field says it; "" while none. */
   refused: string;
 }
-export const making = signal<Making | null>(null);
+export const making = maker.asking;
 
 /** The open menu of a collection in the sidebar: where, and which. */
 export const { menu, open: openMenu, close: closeMenu } = menuState<{ id: number }>();
@@ -180,27 +182,20 @@ export async function addTo(id: number, files: readonly number[]): Promise<void>
 
 /** "New collection…": asks its name, for these files. */
 export function askNew(files: readonly number[]): void {
-  making.value = { files, name: "", refused: "" };
+  maker.ask({ files, name: "", refused: "" });
 }
 
 /** The name typed in the question. */
-export function typeName(name: string): void {
-  if (making.value) making.value = { ...making.value, name, refused: "" };
-}
+export const typeName = maker.typeName;
+
+/** Closes the question: no collection is made. */
+export const cancelNew = maker.cancel;
 
 /** Makes the collection asked for, with its files; a name another has is said under the field. */
 export async function make(): Promise<void> {
-  const asked = making.value;
-  if (!asked) return;
-  try {
-    const made = await api.createCollection(asked.name, asked.files);
-    making.value = null;
-    recent.value = used(recent.value, made.id);
-  } catch (err) {
-    making.value = { ...asked, refused: errorText(api.toApiError(err)) };
-  } finally {
-    void load();
-  }
+  const made = await maker.answer((asked) => api.createCollection(asked.name, asked.files));
+  if (made) recent.value = used(recent.value, made.id);
+  void load();
 }
 
 /** Remove from this collection (Delete in its tab, the chip's cross in the viewer): never the file. */

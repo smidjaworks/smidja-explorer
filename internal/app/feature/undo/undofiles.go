@@ -295,7 +295,8 @@ func restoreError(err error) string {
 }
 
 // deleteAgain sends the files of a delete undone to the recycle bin again,
-// with the checks of a delete.
+// with the checks of a delete: a file changed since it was listed stays, one
+// that would go along with its picture too, and is told as left.
 func (k *Undoing) deleteAgain(ctx context.Context, paths []c.PathChange) (api.UndoResult, error) {
 	if !k.DeleteAllowed(ctx) {
 		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
@@ -305,11 +306,18 @@ func (k *Undoing) deleteAgain(ctx context.Context, paths []c.PathChange) (api.Un
 	if err != nil {
 		return api.UndoResult{}, apierr.Store(err, apierr.FileUnknown())
 	}
-	moved, err := k.Recycle(ctx, k.Unchanged(ctx, files))
-	r := api.UndoResult{Done: len(moved)}
+	gone, err := k.RecycleAll(ctx, k.Unchanged(ctx, files))
+	r := api.UndoResult{Done: len(gone.Moved)}
+	told := map[string]bool{}
 	for _, p := range paths {
-		if !slices.Contains(moved, c.FileID(p.ID)) {
+		if !slices.Contains(gone.Moved, c.FileID(p.ID)) {
 			base.Leave(&r, p.Before, api.UndoFileChanged)
+			told[c.PathKey(p.Before)] = true
+		}
+	}
+	for _, h := range gone.Held {
+		if !told[c.PathKey(h)] { // the step need not name it: one held back the first time too
+			base.Leave(&r, h, api.UndoFileChanged)
 		}
 	}
 	if err != nil {

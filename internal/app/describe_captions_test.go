@@ -107,12 +107,14 @@ type fakeModelServer struct {
 	mu      sync.Mutex
 	err     error
 	running bool
+	starts  int // how often it was asked to start, once a batch
 	stops   int
 }
 
 func (f *fakeModelServer) Start(context.Context) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.starts++
 	if f.err != nil {
 		return f.err
 	}
@@ -126,6 +128,12 @@ func (f *fakeModelServer) Stop(context.Context) error {
 	f.running = false
 	f.stops++
 	return nil
+}
+
+func (f *fakeModelServer) startCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.starts
 }
 
 func (f *fakeModelServer) Health(context.Context) error { return nil }
@@ -223,6 +231,28 @@ func TestAServerDownHoldsTheJobsWithoutAnAttempt(t *testing.T) {
 	r.describe.ServerAgain()
 	if r.describe.waitOf(captionerID) != "" {
 		t.Error("Start again kept the wait")
+	}
+}
+
+// A server that fails at once is not asked for the next batch until its
+// wait is over: the model's other jobs wait with those it failed.
+func TestAServerDownIsAskedOnceForAllItsJobs(t *testing.T) {
+	t.Parallel()
+	r := newModelRig(t, 3*captionBatch)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	r.server.fail(errors.New("the model server answers no input: 404"))
+	must(t, r.oneTurn(t, func() {}))
+	if n := r.server.startCount(); n != 1 {
+		t.Errorf("the server was asked %d times, want once", n)
+	}
+	all := jobs(t, r.lib)
+	for _, j := range all {
+		if j.State != c.JobPending || j.Attempts != 0 || j.LastError != api.ReasonServerDown {
+			t.Errorf("job %+v: want pending, no attempt, server_down", j)
+		}
+	}
+	if len(all) != 3*captionBatch {
+		t.Errorf("%d jobs wait, want all", len(all))
 	}
 }
 

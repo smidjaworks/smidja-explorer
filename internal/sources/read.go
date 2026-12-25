@@ -1,15 +1,14 @@
 package sources
 
 import (
-	"bytes"
 	"context"
-	"encoding/binary"
 	"errors"
 	"io"
 	"path/filepath"
 	"strings"
 	"time"
-	"unicode/utf16"
+
+	"reflib/internal/textenc"
 
 	c "reflib/internal/contracts"
 )
@@ -57,6 +56,9 @@ type Reader struct {
 	// "<id>@<version>", folded into the reads' version (VersionWith); nil
 	// folds none.
 	Versions func(ctx context.Context) ([]string, error)
+	// Language is the app's language (en, cs), by which a sidecar that is
+	// not Unicode is read where its letters do not decide; nil names none.
+	Language func() string
 }
 
 // Pass is one run of the reader over files; it lists each folder once.
@@ -280,7 +282,17 @@ func (p *Pass) list(ctx context.Context, dir string) map[string]string {
 	return names
 }
 
-// readLimited reads at most maxSidecar bytes of a file as text.
+// hint helps to read a sidecar that is not Unicode, as older tools wrote
+// them: its name says no language, so the app's is all there is.
+func (p *Pass) hint() textenc.Hint {
+	if p.r.Language == nil {
+		return textenc.Hint{}
+	}
+	return textenc.Hint{App: p.r.Language()}
+}
+
+// readLimited reads at most maxSidecar bytes of a file as text, in the
+// encoding it was saved in; JSON too, though its standard knows only Unicode.
 func (p *Pass) readLimited(ctx context.Context, path string) (string, error) {
 	f, err := p.r.Files.Open(ctx, path)
 	if err != nil {
@@ -288,26 +300,7 @@ func (p *Pass) readLimited(ctx context.Context, path string) (string, error) {
 	}
 	defer f.Close()
 	b, err := io.ReadAll(io.LimitReader(f, maxSidecar))
-	return decodeText(b), err
-}
-
-// decodeText is a file's bytes as text: UTF-16 with a byte order mark, as
-// some Windows tools write, or else UTF-8 as it is.
-func decodeText(b []byte) string {
-	var order binary.ByteOrder
-	switch {
-	case bytes.HasPrefix(b, []byte{0xFF, 0xFE}):
-		order = binary.LittleEndian
-	case bytes.HasPrefix(b, []byte{0xFE, 0xFF}):
-		order = binary.BigEndian
-	default:
-		return string(b)
-	}
-	units := make([]uint16, 0, len(b)/2)
-	for i := 2; i+1 < len(b); i += 2 {
-		units = append(units, order.Uint16(b[i:]))
-	}
-	return string(utf16.Decode(units))
+	return textenc.Decode(b, p.hint()), err
 }
 
 // Group groups into batches the files read that were created from from to

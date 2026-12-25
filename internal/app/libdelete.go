@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"slices"
 	"time"
 
@@ -40,7 +39,7 @@ func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 	asked := len(fileIDs) + len(parts)
 	files, ready = append(files, parts...), append(ready, s.core.Unchanged(ctx, parts)...)
 	at := time.Now()
-	moved, companions, err := s.core.RecycleAllBut(ctx, ready, s.heldBack(ctx, parts, ready))
+	moved, companions, err := s.core.RecycleAllBut(ctx, ready, s.core.HeldBack(ctx, parts, ready))
 	s.core.DeleteStep(ctx, files, ready, moved, companionChanges(companions, at), at)
 	listed := slices.DeleteFunc(slices.Clone(moved), func(f c.FileID) bool { return unlisted[f] })
 	res := api.DeleteResult{Recycled: conv.Plain(listed), Skipped: asked - len(ready)}
@@ -48,17 +47,4 @@ func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 		return res, trashError(err)
 	}
 	return res, nil
-}
-
-// heldBack are the paths of the parts that are not going: changed on disk
-// since they were listed, so skipped, and left beside their picture.
-func (s *LibraryService) heldBack(ctx context.Context, parts []c.File, ready []base.Doomed) []string {
-	going := conv.Set(conv.Map(ready, func(d base.Doomed) c.FileID { return d.ID }))
-	var held []string
-	for _, f := range parts {
-		if path, err := s.core.Lib.Path(ctx, f.ID); err == nil && !going[f.ID] {
-			held = append(held, path)
-		}
-	}
-	return held
 }

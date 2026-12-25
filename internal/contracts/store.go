@@ -399,8 +399,12 @@ type FileStore interface {
 	// them; a folder that holds a file with tags, notes, a source or the
 	// owner's own description, the file a tag's picture was cut from (ADR
 	// 0078) or one with an answer of the owner's about a face (ADR 0065: who
-	// it is, not a face, a face drawn, two kept apart, one hidden); a folder
-	// with a pin or holding a pinned file (ADR 0041) or a file in a
+	// it is, not a face, a face drawn, two kept apart, one hidden); one that
+	// holds a file with another answer of the owner's: a step of a confirmed
+	// sequence, a labelled pair or a "not a sequence" (ADR 0061), a group
+	// made or taken apart by hand (ADR 0083), an answer about duplicates, a
+	// look-alike dismissed or a labelled batch (what was only suggested
+	// keeps nothing); a folder with a model rule of its own; a folder with a pin or holding a pinned file (ADR 0041) or a file in a
 	// collection (ADR 0046); a folder marked NSFW (ADR 0079); and every
 	// folder above a kept one. Nothing on disk is touched. It deletes in
 	// short parts, deepest folders first, and stops between two parts when

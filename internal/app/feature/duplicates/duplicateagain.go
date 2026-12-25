@@ -40,13 +40,16 @@ func (k *Duplicates) RemoveAgain(ctx context.Context, st c.Step, paths []c.PathC
 			if p.ID == 0 {
 				continue // a companion goes with its picture
 			}
-			why, err := k.removeAgain(ctx, life.Err() != nil, p, rows[c.FileID(p.ID)], rows[keptOf(st, p)])
+			held, why, err := k.removeAgain(ctx, life.Err() != nil, p, rows[c.FileID(p.ID)], rows[keptOf(st, p)])
 			if err != nil {
 				refused = err
 			}
 			if why != "" {
 				base.Leave(&r, p.Before, why)
 				continue
+			}
+			for _, h := range held {
+				base.Leave(&r, h, api.UndoFileChanged)
 			}
 			r.Done++
 		}
@@ -58,29 +61,30 @@ func (k *Duplicates) RemoveAgain(ctx context.Context, st c.Step, paths []c.PathC
 }
 
 // removeAgain sends one copy to the recycle bin; why is the reason it was
-// left, and err what the bin refused it with. closing says the app closes:
+// left, and err what the bin refused it with. held are the files beside it
+// that stayed, changed since they were listed. closing says the app closes:
 // no more copies go.
-func (k *Duplicates) removeAgain(ctx context.Context, closing bool, p c.PathChange, f, kept c.File) (why string, err error) {
+func (k *Duplicates) removeAgain(ctx context.Context, closing bool, p c.PathChange, f, kept c.File) (held []string, why string, err error) {
 	switch {
 	case f.ID == 0, f.Size != p.Size, !f.ModifiedAt.Equal(p.Modified):
-		return api.UndoFileChanged, nil
+		return nil, api.UndoFileChanged, nil
 	case closing:
-		return api.UndoFileFailed, nil
+		return nil, api.UndoFileFailed, nil
 	case kept.ID == 0, !k.stillThere(ctx, kept), !dupes.Alike(hashOf(f), hashOf(kept)):
-		return api.UndoKeptChanged, nil
+		return nil, api.UndoKeptChanged, nil
 	}
 	ready := k.Unchanged(ctx, []c.File{f})
 	if len(ready) == 0 {
-		return api.UndoFileChanged, nil
+		return nil, api.UndoFileChanged, nil
 	}
-	moved, err := k.Recycle(ctx, ready)
-	if len(moved) == 0 {
-		return api.UndoFileFailed, err
+	gone, err := k.RecycleAll(ctx, ready)
+	if len(gone.Moved) == 0 {
+		return nil, api.UndoFileFailed, err
 	}
 	if err != nil {
 		logger.Error("a duplicate moved again", "path", ready[0].Path, "err", err)
 	}
-	return "", nil
+	return gone.Held, "", nil
 }
 
 // keptOf is the copy kept for one that went. The steps recorded before each

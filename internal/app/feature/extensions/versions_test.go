@@ -285,7 +285,9 @@ func TestTwoUpdatesAtOnceAreOneInstall(t *testing.T) {
 	if v.Version != "0.2.0" || v.Previous != "0.1.0" {
 		t.Fatalf("after the updates %+v", v)
 	}
-	for _, dir := range []string{v.Path, previousFolder(r.x.b.DataDir, "versions", v.Path)} {
+	e, err := r.lib.Extension(tctx, "versions")
+	must(t, err)
+	for _, dir := range []string{v.Path, previousFolder(r.x.b.DataDir, e)} {
 		if _, err := os.Stat(filepath.Join(dir, "extension.json")); err != nil {
 			t.Errorf("the files of %s: %v", dir, err)
 		}

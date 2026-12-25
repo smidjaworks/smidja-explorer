@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -130,7 +131,7 @@ type Thumbs struct {
 	making map[thumbKey]*thumbCall
 	// refused are the files the worker refused in this run, with its
 	// answer, so a later call (the backlog's, after the grid's) records
-	// the same code.
+	// the same code; ForgetRefused has them read again.
 	refused map[thumbKey]error
 	// probed is, by file, the version of the normal thumbnail made with a
 	// probe that was kept in this run.
@@ -404,6 +405,23 @@ func (t *Thumbs) finish(ctx context.Context, key thumbKey, call *thumbCall, path
 	}
 	t.mu.Unlock()
 	close(call.done)
+}
+
+// ForgetRefused has the worker read the files again that it refused in this
+// run: the owner asked to try them again, and what was wrong may be gone. No
+// files named means every one of them.
+func (t *Thumbs) ForgetRefused(files ...c.FileID) {
+	if t == nil {
+		return
+	}
+	t.forget(func(key thumbKey) bool { return len(files) == 0 || slices.Contains(files, key.id) })
+}
+
+// forget drops the refusals of the keys which names.
+func (t *Thumbs) forget(which func(key thumbKey) bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	maps.DeleteFunc(t.refused, func(key thumbKey, _ error) bool { return which(key) })
 }
 
 // shown tells Shown of a call the screen started, once it has ended well.

@@ -210,6 +210,7 @@ SectionEnd
 
 Section "Uninstall"
     SetShellVarContext current
+    Call un.waitForProgram
     !insertmacro reflib.removeFiles
     Delete "$INSTDIR\${OLD_EXECUTABLE}"
     Delete "$INSTDIR\${OLD_CLI}"
@@ -386,14 +387,9 @@ FunctionEnd
     ${EndIf}
 !macroend
 
-## waitForProgram waits until the program's files can be written: the app
-## and its worker have ended, after the quit or a quit the app made itself
-## before an update; smidja.exe too, which an assistant may run (smidja mcp).
-## At most a minute. The program of a version before the app's name counts
-## too. Still held then, a silent run stops before it writes anything, with
-## EXIT_FILES: NSIS would pass over the held file, write the rest and call it
-## done. With its pages, NSIS asks about the file: Retry, Ignore or Abort.
-Function waitForProgram
+## waitForFiles waits, at most a minute, until no program holds the files of
+## the install; $2 is 1 when one still does.
+!macro waitForFiles
     StrCpy $1 0
     ${Do}
         StrCpy $2 0
@@ -410,6 +406,17 @@ Function waitForProgram
         Sleep 500
         IntOp $1 $1 + 1
     ${Loop}
+!macroend
+
+## waitForProgram waits until the program's files can be written: the app
+## and its worker have ended, after the quit or a quit the app made itself
+## before an update; smidja.exe too, which an assistant may run (smidja mcp).
+## At most a minute. The program of a version before the app's name counts
+## too. Still held then, a silent run stops before it writes anything, with
+## EXIT_FILES: NSIS would pass over the held file, write the rest and call it
+## done. With its pages, NSIS asks about the file: Retry, Ignore or Abort.
+Function waitForProgram
+    !insertmacro waitForFiles
     ${If} $2 != 0
     ${AndIf} ${Silent}
         Abort
@@ -528,6 +535,25 @@ Function un.closeRunningApp
         SetErrorLevel ${EXIT_NOT_CLOSED}
         Quit
     ${EndIf}
+FunctionEnd
+
+## un.waitForProgram waits until the program's files can be removed, as
+## smidja.exe may be run by an assistant (smidja mcp). While one is held,
+## nothing is removed, so the entry in Windows's list stays and the
+## uninstall can be run again: a silent run stops with EXIT_FILES, and with
+## its pages it asks whether to try again.
+Function un.waitForProgram
+    ${Do}
+        !insertmacro waitForFiles
+        ${If} $2 == 0
+            ${Break}
+        ${EndIf}
+        ${If} ${Silent}
+        ${OrIf} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(unFilesHeld)" IDCANCEL`
+            SetErrorLevel ${EXIT_FILES}
+            Quit
+        ${EndIf}
+    ${Loop}
 FunctionEnd
 
 ## un.readFolders reads where the data and models folders are, and the

@@ -18,9 +18,10 @@ type Which = "all" | "chosen";
 /** Which files: the choice, and under Chosen folders a box per library folder with its count. */
 export function ExtensionScope({ e }: ExtensionPartProps): JSX.Element {
   const scope = x.scopeNow(e);
-  const [which, setWhich] = useState<Which>(scope.length > 0 ? "chosen" : "all");
+  const [choosing, setChoosing] = useState<boolean>(false);
+  const which: Which = choosing || scope.length > 0 ? "chosen" : "all";
   const choose = (next: Which): void => {
-    setWhich(next);
+    setChoosing(next === "chosen");
     if (next === "all") void x.scopeAll(e);
   };
   const noneYet = which === "chosen" && scope.length === 0;

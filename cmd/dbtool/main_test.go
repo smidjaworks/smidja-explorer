@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/instance"
+	"reflib/internal/platform"
 	"reflib/internal/sqlitedb"
 )
 
@@ -65,6 +67,61 @@ func TestStatusRefusesAMissingFileAndCreatesNothing(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Dir(path)); err == nil {
 		t.Errorf("status made a folder")
+	}
+}
+
+// rollback of a mistyped path makes no file of it.
+func TestRollbackRefusesAMissingFileAndCreatesNothing(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sub", "library.db")
+	if err := run(context.Background(), []string{"-db", path, "rollback"}); err == nil {
+		t.Fatal("rollback of a missing file: no error")
+	}
+	if _, err := os.Stat(filepath.Dir(path)); err == nil {
+		t.Errorf("rollback made a folder")
+	}
+}
+
+// migrate and rollback leave a file alone while a copy of the app serves its
+// folder, named by -db or by REFLIB_DATA; status reads it all the same, and
+// a file of another folder may be changed.
+func TestAFileOfARunningAppIsNotChanged(t *testing.T) {
+	dir, other := t.TempDir(), t.TempDir()
+	t.Setenv("REFLIB_DATA", dir)
+	path := filepath.Join(dir, stores["library"].fileName)
+	try := func(args ...string) error { return run(context.Background(), args) }
+	if err := try("migrate"); err != nil {
+		t.Fatal(err)
+	}
+	app, err := platform.New().ListenLocal(instance.PipeName(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	served := make(chan struct{})
+	go func() {
+		defer close(served)
+		for {
+			conn, err := app.Accept()
+			if err != nil {
+				return
+			}
+			_ = conn.Close()
+		}
+	}()
+	for _, args := range [][]string{{"rollback"}, {"migrate"}, {"-db", path, "rollback"}, {"-db", path, "migrate"}} {
+		if err := try(args...); err == nil || !strings.Contains(err.Error(), "the app runs on") {
+			t.Errorf("%v while the app runs: %v", args, err)
+		}
+	}
+	if err := try("status"); err != nil {
+		t.Errorf("status while the app runs: %v", err)
+	}
+	if err := try("-db", filepath.Join(other, "library.db"), "migrate"); err != nil {
+		t.Errorf("a file of another folder: %v", err)
+	}
+	_ = app.Close()
+	<-served
+	if err := try("rollback"); err != nil {
+		t.Errorf("rollback once the app quit: %v", err)
 	}
 }
 

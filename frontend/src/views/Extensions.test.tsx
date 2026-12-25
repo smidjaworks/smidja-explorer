@@ -287,6 +287,16 @@ describe("the Extensions tab's Installed and Settings › Extensions", () => {
     expect(api.scopeExtension).toHaveBeenCalledWith("dead-links", [2]);
   });
 
+  it("goes back to the folders chosen when seeing every folder was refused", async () => {
+    const { api } = await opened([extensionFixture({ scope: [1] })]);
+    vi.mocked(api.scopeExtension).mockRejectedValueOnce(new Error("busy"));
+    fireEvent.click(await screen.findByText("Dead links"));
+    const chosen = await screen.findByRole("radio", { name: "Chosen folders" });
+    fireEvent.click(screen.getByRole("radio", { name: "Every library folder" }));
+    await vi.waitFor(() => expect(api.scopeExtension).toHaveBeenCalledWith("dead-links", []));
+    await vi.waitFor(() => expect(chosen.getAttribute("aria-checked")).toBe("true"));
+  });
+
   it("ticks a box back when it is clicked again while its change is on its way", async () => {
     const { api } = await opened();
     let answer: () => void = () => undefined;

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"testing"
 	"time"
 
@@ -176,4 +177,134 @@ func testPruneKeepsAnOwnDescription(t *testing.T, l Store) {
 	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
 	testkit.Must(t, err)
 	testkit.Same(t, "removed", removed, []c.FileID{models})
+}
+
+// answerCases are the answers of the owner's that keep a folder: each is
+// given for the files of two folders and keeps both.
+var answerCases = map[string]func(*testing.T, Store, c.FileID, c.FileID){
+	"a confirmed sequence": func(t *testing.T, l Store, a, b c.FileID) {
+		_, err := l.MakeSequence(ctx, 0, c.Sequence{Name: "Knight", Steps: steps(a, b)})
+		testkit.Must(t, err)
+	},
+	"not a sequence": func(t *testing.T, l Store, a, b c.FileID) {
+		testkit.Must(t, l.AddSequenceNots(ctx, 0, []c.DuplicatePair{c.PairOf(a, b)}))
+	},
+	"a labelled pair": func(t *testing.T, l Store, a, b c.FileID) {
+		testkit.Must(t, l.RecordSequenceLabels(ctx, 0, []c.SequenceLabel{{A: a, B: b, Same: true, Source: c.LabelConfirm, At: t0}}))
+	},
+	"a duplicate answer": func(t *testing.T, l Store, a, b c.FileID) {
+		testkit.Must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{a, b}, c.AnswerNotSame))
+	},
+	"a look-alike dismissed": func(t *testing.T, l Store, a, b c.FileID) {
+		testkit.Must(t, l.DismissLookalikes(ctx, 0, a, []c.FileID{b}))
+	},
+	"a labelled batch": func(t *testing.T, l Store, a, b c.FileID) {
+		id, err := l.CreateBatch(ctx, c.Batch{StartedAt: t0}, []c.FileID{a, b})
+		testkit.Must(t, err)
+		testkit.Must(t, l.LabelBatch(ctx, 0, id, "Armour"))
+	},
+	"a group by hand": func(t *testing.T, l Store, a, b c.FileID) {
+		for _, f := range []c.FileID{a, b} {
+			testkit.Must(t, l.GroupFiles(ctx, 0, f, []c.FileID{f, besideOf(t, l, f)}))
+		}
+	},
+	"a group taken apart": func(t *testing.T, l Store, a, b c.FileID) {
+		for _, f := range []c.FileID{a, b} {
+			foundWithBeside(t, l, f)
+			testkit.Must(t, l.Ungroup(ctx, 0, []c.FileID{besideOf(t, l, f)}))
+		}
+	},
+	"a folder's model rule": func(t *testing.T, l Store, a, b c.FileID) {
+		for _, f := range []c.FileID{a, b} {
+			testkit.Must(t, l.SetRoleRule(ctx, 0, dirOf(t, l, f), c.RoleTaggerImagePhoto, c.RoleNever))
+		}
+	},
+}
+
+// testPruneKeepsTheOwnersOtherAnswers: what the owner answered about
+// sequences, groups, duplicates, look-alikes, batches and a folder's models
+// cannot be made again, so the folders stay.
+func testPruneKeepsTheOwnersOtherAnswers(t *testing.T, l Store) {
+	names := slices.Sorted(maps.Keys(answerCases))
+	want, plain := map[string][]c.FileID{}, c.FileID(0)
+	asIfLongAgo(l, func() {
+		for i, name := range names {
+			a, b := twoIn(t, l, fmt.Sprintf("/kept/%d/a", i)), twoIn(t, l, fmt.Sprintf("/kept/%d/b", i))
+			answerCases[name](t, l, a, b)
+			want[name] = []c.FileID{a, b}
+		}
+		plain = twoIn(t, l, "/plain")
+	})
+	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
+	testkit.Must(t, err)
+	if len(removed) != 2 || !slices.Contains(removed, plain) {
+		t.Errorf("removed %v; want the two files of the folder with no answer", removed)
+	}
+	for _, name := range names {
+		left, err := l.ExistingFiles(ctx, want[name])
+		testkit.Must(t, err)
+		testkit.Same(t, name, left, want[name])
+	}
+}
+
+// testPruneDropsWhatWasOnlySuggested: a sequence or a group that was only
+// found, a step only offered for a confirmed sequence and a batch with no
+// label are no answers of the owner's, and keep no folder.
+func testPruneDropsWhatWasOnlySuggested(t *testing.T, l Store) {
+	var own, dropped []c.FileID
+	asIfLongAgo(l, func() {
+		file := func(dir string) c.FileID { return twoIn(t, l, dir) }
+		found, found2, step, step2, offered, batched, grouped := file("/found/a"), file("/found/b"), file("/own/a"), file("/own/b"), file("/offered"), file("/batched"), file("/grouped")
+		own, dropped = []c.FileID{step, step2}, []c.FileID{found, found2, offered, batched, grouped}
+		id, err := l.MakeSequence(ctx, 0, c.Sequence{Name: "Knight", Steps: steps(step, step2)})
+		testkit.Must(t, err)
+		testkit.Must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{
+			{Name: "Found", FoundBy: "clues", Steps: steps(found, found2)}, {ID: id, Steps: steps(offered)},
+		}))
+		_, err = l.CreateBatch(ctx, c.Batch{StartedAt: t0}, []c.FileID{batched})
+		testkit.Must(t, err)
+		foundWithBeside(t, l, grouped)
+	})
+	_, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
+	testkit.Must(t, err)
+	left, err := l.ExistingFiles(ctx, append(slices.Clone(own), dropped...))
+	testkit.Must(t, err)
+	testkit.Same(t, "left", left, own)
+}
+
+// asIfLongAgo runs fn with the clock at t0, and leaves it two days later.
+func asIfLongAgo(l Store, fn func()) {
+	now := t0
+	l.SetClock(func() time.Time { return now })
+	fn()
+	now = t0.Add(48 * time.Hour)
+}
+
+// twoIn scans f.png and g.png in a folder, and returns f.png.
+func twoIn(t *testing.T, l Store, dir string) c.FileID {
+	t.Helper()
+	testkit.Must(t, l.UpsertScan(ctx, p(dir), []c.ScanEntry{entry("f.png", 1, t0), entry("g.png", 2, t0)}))
+	d, err := l.DirByPath(ctx, p(dir))
+	testkit.Must(t, err)
+	return query(t, l, c.Query{Dirs: []c.DirID{d.ID}, Order: byName})[0]
+}
+
+// dirOf is the folder of a file.
+func dirOf(t *testing.T, l Store, f c.FileID) c.DirID {
+	t.Helper()
+	files, err := l.Files(ctx, []c.FileID{f})
+	testkit.Must(t, err)
+	return files[0].Dir
+}
+
+// besideOf is the file beside f.png in its folder, as twoIn scans them.
+func besideOf(t *testing.T, l Store, f c.FileID) c.FileID {
+	t.Helper()
+	return query(t, l, c.Query{Dirs: []c.DirID{dirOf(t, l, f)}, Order: byName})[1]
+}
+
+// foundWithBeside groups the file and the one beside it as a grouper does.
+func foundWithBeside(t *testing.T, l Store, f c.FileID) {
+	t.Helper()
+	testkit.Must(t, l.SetFoundGroups(ctx, dirOf(t, l, f), []c.FoundGroup{foundGroup("f.png", "g.png")}))
 }

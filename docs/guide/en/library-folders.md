@@ -52,7 +52,7 @@ The folder is no longer tagged or searched, but you can still browse it as thumb
 2. Choose **Remove from library…**.
 3. Read the question and press **Remove from library**.
 
-Nothing on disk changes, and your files stay where they are. The folder becomes an ordinary folder that you can still browse. Its tags and notes are kept. Everything else, such as its thumbnails, is kept for 30 days in case you add the folder back. **Settings** › **Folders** has the same **Remove from library…** option.
+Nothing on disk changes, and your files stay where they are. The folder becomes an ordinary folder that you can still browse. Its tags, notes and your other answers, such as sequences you confirmed and groups you made, are kept. Everything else, such as its thumbnails, is kept for 30 days in case you add the folder back. **Settings** › **Folders** has the same **Remove from library…** option.
 
 ## The data and models folders stay apart
 

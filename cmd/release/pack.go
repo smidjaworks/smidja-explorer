@@ -31,6 +31,12 @@ func packCommand(root string, args []string) error {
 	if err := noArgs(args); err != nil {
 		return err
 	}
+	// The build writes files Git tracks (go.mod, package-lock.json, the
+	// licences, docs/models.md): one that was behind is in the programs but
+	// not in the commit the tag would name.
+	if err := committed(root); err != nil {
+		return fmt.Errorf("the build changed the tree; commit it and run wails3 task release again: %w", err)
+	}
 	version, err := currentVersion(root)
 	if err != nil {
 		return err

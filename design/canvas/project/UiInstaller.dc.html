@@ -145,7 +145,7 @@ body{margin:0}
 <div class="win-check"><i></i><span>Also remove the downloaded models and the GPU pack (14.2 GB)<br><span class="win-mute">The models folder D:\Models\reflib; they can be downloaded again</span></span></div>
 </div>
 <div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn">Cancel</span><span class="win-btn def">Uninstall</span></div></div>
-<span style="color: var(--mute)">An nsDialogs page added before the template's UNPAGE_INSTFILES. Both boxes start empty. smidja-setup reads the folders at uninstall: the data folder as the app finds it (REFLIB_DATA, the bootstrap file), the models folder from library.db, read only; the sizes count the app's own files; a folder without any is not offered.</span>
+<span style="color: var(--mute)">An nsDialogs page added before the template's UNPAGE_INSTFILES. Both boxes start empty. smidja-setup reads the folders at uninstall: the data folder as the app finds it (REFLIB_DATA, the bootstrap file), the models folder from library.db, read only; the sizes count the app's own files; a folder without any is not offered. Before anything is removed it waits, at most a minute, for the program's files to be free; one still held brings Windows's message box with Retry and Cancel: "Another program still uses files of smidja explorer, perhaps an assistant that runs smidja. Nothing has been removed. Close it and try again."</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">

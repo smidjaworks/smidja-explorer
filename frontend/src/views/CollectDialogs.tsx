@@ -51,7 +51,7 @@ export function NewCollectionDialog(): JSX.Element | null {
       title={t("newCollection.title")}
       cancel={t("newCollection.cancel")}
       confirm={count > 0 ? t("newCollection.makeWith", { count }) : t("newCollection.make")}
-      onCancel={() => (coll.making.value = null)}
+      onCancel={coll.cancelNew}
       onConfirm={() => void coll.make()}
     >
       <NamedField
@@ -103,7 +103,7 @@ export function SaveViewDialog(): JSX.Element | null {
       title={t("views.save.title")}
       cancel={t("views.save.cancel")}
       confirm={t("views.save.confirm")}
-      onCancel={() => (views.saving.value = null)}
+      onCancel={views.cancelSave}
       onConfirm={() => void views.save()}
     >
       <NamedField

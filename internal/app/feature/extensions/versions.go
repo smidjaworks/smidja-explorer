@@ -262,7 +262,7 @@ func (x *Extensions) UpdateListed(ctx context.Context, id, path string, ticked [
 		removeQuietly(x.b.DataDir, dir)
 		return storeError(err)
 	}
-	x.settled(id, e.Path, dir, r.checked.Findings)
+	x.settled(id, e.Path, dir, r.checked.Findings, true)
 	logger.Info("an extension was updated", "extension", id, "from", e.Version, "to", next.Version)
 	return nil
 }
@@ -299,9 +299,10 @@ func grantAfter(e c.Extension, ticked []string) []string {
 
 // GoBack swaps the version of id in use and the previous one kept: what is
 // granted stays as it is (a permission the older one asks and lacks stays
-// not granted until the owner grants it). A version a source revoked is
-// refused. One install at a time
-// (installing).
+// not granted until the owner grants it). A version whose files are not
+// those agreed to while it was in use goes back off, until the owner agrees
+// again (Agree), as when those of the version in use change. A version a
+// source revoked is refused. One install at a time (installing).
 func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	x.installing.Lock()
 	defer x.installing.Unlock()
@@ -313,24 +314,38 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	next := x.versionOf(r, prev)
+	next, agreed := asAgreed(x.versionOf(r, prev), e.Previous)
 	if err := x.notRevoked(ctx, asVersion(e, next)); err != nil {
 		return err
 	}
 	defer x.holdTool(e)()
+	if !agreed {
+		if err := x.turnOff(ctx, id); err != nil { // before the swap: it never runs unagreed
+			return storeError(err)
+		}
+	}
 	if err := x.store.SetExtensionVersion(ctx, id, next); err != nil { // with no level: the one listed was the later version's
 		return storeError(err)
 	}
-	x.settled(id, e.Path, prev, r.checked.Findings)
-	logger.Info("an extension went back", "extension", id, "from", e.Version, "to", r.checked.Manifest.Version)
+	x.settled(id, e.Path, prev, r.checked.Findings, agreed)
+	logger.Info("an extension went back", "extension", id, "from", e.Version, "to", r.checked.Manifest.Version, "agreed", agreed)
 	return nil
+}
+
+// asAgreed is the version next with the hashes agreed to while it was in
+// use, and whether its files are still those. With others the row's checks
+// (checkFile, consented) keep it off; one nothing is remembered of has none.
+func asAgreed(next c.ExtensionVersion, was c.ExtensionPrevious) (c.ExtensionVersion, bool) {
+	agreed := was.ManifestSHA256 != "" && next.ManifestSHA256 == was.ManifestSHA256 && next.ProgramSHA256 == was.ProgramSHA256
+	next.ManifestSHA256, next.ProgramSHA256 = was.ManifestSHA256, was.ProgramSHA256
+	return next, agreed
 }
 
 // previous reads the version of e kept for Go back, and gives its folder.
 func (x *Extensions) previous(ctx context.Context, e c.Extension) (read, string, error) {
 	prev := ""
 	if e.Form == c.ExtensionArchive {
-		prev = previousFolder(x.b.DataDir, e.ID, e.Path)
+		prev = previousFolder(x.b.DataDir, e)
 	}
 	if prev == "" {
 		return read{}, "", errNoBack(e.ID)
@@ -369,8 +384,9 @@ func (x *Extensions) versionOf(r read, dir string) c.ExtensionVersion {
 }
 
 // settled is after a swap from was to now: the versions but those two
-// removed, what this run knew of the old one forgotten, and the UI told.
-func (x *Extensions) settled(id, was, now string, found []extensions.Finding) {
+// removed, what this run knew of the old one forgotten, and the UI told;
+// agreed says the files of now are those the owner agreed to.
+func (x *Extensions) settled(id, was, now string, found []extensions.Finding, agreed bool) {
 	keep := []string{now}
 	if slices.ContainsFunc(versionFolders(x.b.DataDir, id), func(d string) bool { return samePath(d, was) }) {
 		keep = append(keep, was) // 2.1's files straight in extensions\<id>\ are no version: they go
@@ -379,7 +395,7 @@ func (x *Extensions) settled(id, was, now string, found []extensions.Finding) {
 		logger.Error("remove an extension's earlier versions", "extension", id, "err", err)
 	}
 	x.with(id, func(h *held) {
-		h.waiting, h.served, h.asksMore, h.changed = nil, nil, nil, false
+		h.waiting, h.served, h.asksMore, h.changed = nil, nil, nil, !agreed
 		h.warnings = warnings(found)
 	})
 	x.dialogs.dropOf(id) // a view shown meanwhile is the version's before
@@ -439,7 +455,7 @@ func askedOf(e c.Extension) []string {
 // view; "" for none.
 func (x *Extensions) versionsOf(e c.Extension, h held) (previous, waitingVersion string) {
 	if e.Form == c.ExtensionArchive {
-		if dir := previousFolder(x.b.DataDir, e.ID, e.Path); dir != "" {
+		if dir := previousFolder(x.b.DataDir, e); dir != "" {
 			previous = versionOfFolder(dir)
 		}
 	}

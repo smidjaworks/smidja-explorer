@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"reflib/internal/tags/tagkey"
+	"reflib/internal/textenc"
 
 	c "reflib/internal/contracts"
 )
@@ -126,11 +127,11 @@ func TestSidecarWithoutNul(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("json: %+v", got)
 	}
-	text := decodeText([]byte("\xff\xfes\x00k\x00y\x00,\x00 \x00c\x00l\x00o\x00u\x00d\x00"))
+	text := textenc.Decode([]byte("\xff\xfes\x00k\x00y\x00,\x00 \x00c\x00l\x00o\x00u\x00d\x00"), textenc.Hint{})
 	if got := Parse(FormatText, text); !reflect.DeepEqual(got.Tags, tags("", "sky", "cloud")) {
 		t.Errorf("utf-16 text: %+v", got.Tags)
 	}
-	if got := decodeText([]byte("\xfe\xff\x00o\x00k")); got != "ok" {
+	if got := textenc.Decode([]byte("\xfe\xff\x00o\x00k"), textenc.Hint{}); got != "ok" {
 		t.Errorf("big endian: %q", got)
 	}
 }

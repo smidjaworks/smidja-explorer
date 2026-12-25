@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/subtitles"
+	"reflib/internal/textenc"
 
 	c "reflib/internal/contracts"
 )
@@ -40,7 +41,7 @@ func (k *Core) serveSubtitle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the file cannot be read", http.StatusServiceUnavailable)
 		return
 	}
-	hint := subtitles.Hint{App: r.URL.Query().Get("lang")}
+	hint := textenc.Hint{App: r.URL.Query().Get("lang")}
 	if groups, err := k.Lib.FileGroups(r.Context(), []c.FileID{f.ID}); err == nil {
 		for _, p := range groups[f.ID].Parts {
 			if p.File == f.ID {

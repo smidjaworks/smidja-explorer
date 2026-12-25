@@ -174,3 +174,87 @@ func TestReplaceTakesTheSourceFileAlong(t *testing.T) {
 		t.Errorf("the bin holds %d files, want the old picture and its source file", len(got))
 	}
 }
+
+// changeSource writes the picture's source file again after its listing.
+func changeSource(t *testing.T, root, name string) {
+	t.Helper()
+	must(t, os.WriteFile(filepath.Join(root, name+".json"), []byte(`{"changed": true}`), 0o600))
+}
+
+// leftChanged checks the one file a redo left as changed, and that it is there.
+func leftChanged(t *testing.T, res api.UndoResult, path string) {
+	t.Helper()
+	if len(res.Left) != 1 || res.Left[0] != (api.UndoLeft{Path: path, Reason: api.UndoFileChanged}) || free(path) {
+		t.Errorf("left %+v, %s gone: %v", res.Left, path, free(path))
+	}
+}
+
+// A delete done again holds back a source file changed since, and says so.
+func TestADeleteDoneAgainLeavesAChangedSourceFile(t *testing.T) {
+	t.Parallel()
+	for _, grouped := range []bool{false, true} {
+		r := newSourceRig(t, grouped, map[string]string{"sea.jpg": "sea", "sea.jpg.json": "{}"})
+		_, err := r.lib.Delete([]int64{r.id(t, "sea.jpg")})
+		must(t, err)
+		undo := newUndo(r.core)
+		mustTurn(t, undo.Undo, api.StepUndone)
+		changeSource(t, r.root, "sea.jpg")
+		res := mustTurn(t, undo.Redo, api.StepDone)
+		if res.Done != 1 || !free(filepath.Join(r.root, "sea.jpg")) {
+			t.Errorf("grouped %v: the picture: %+v", grouped, res)
+		}
+		leftChanged(t, res, filepath.Join(r.root, "sea.jpg.json"))
+	}
+}
+
+// A source file held back by the delete is in no step of undo: done again,
+// the delete holds it back once more and says so.
+func TestADeleteDoneAgainLeavesASourceFileItNeverTook(t *testing.T) {
+	t.Parallel()
+	r := newSourceRig(t, false, map[string]string{"sea.jpg": "sea", "sea.jpg.json": "{}"})
+	sea := r.id(t, "sea.jpg")
+	changeSource(t, r.root, "sea.jpg")
+	_, err := r.lib.Delete([]int64{sea})
+	must(t, err)
+	undo := newUndo(r.core)
+	mustTurn(t, undo.Undo, api.StepUndone)
+	must(t, os.WriteFile(filepath.Join(r.root, "sea.jpg.json"), []byte("changed again, longer"), 0o600))
+	leftChanged(t, mustTurn(t, undo.Redo, api.StepDone), filepath.Join(r.root, "sea.jpg.json"))
+}
+
+// A duplicate removed takes its source file along as it was listed; one
+// changed since stays, the first time and done again.
+func TestARemovedDuplicateLeavesAChangedSourceFile(t *testing.T) {
+	t.Parallel()
+	d := newDupLibWith(t, map[string]string{"copy.png.json": "{}"}, nil)
+	d.plat.BinDir = t.TempDir()
+	allowDelete(t, d.core, true)
+	source := filepath.Join(d.root, "copy.png.json")
+	remove := func() {
+		t.Helper()
+		res, err := d.lib.RemoveDuplicates(int64(d.id["keep.png"]), d.ids("copy.png"))
+		if err != nil || !res.Files[0].Recycled || res.Files[0].Reason != "" {
+			t.Fatalf("removed: %+v, %v", res, err)
+		}
+	}
+	undo := newUndo(d.core)
+	remove()
+	if !free(source) {
+		t.Error("the source file as listed stayed")
+	}
+	mustTurn(t, undo.Undo, api.StepUndone)
+	changeSource(t, d.root, "copy.png")
+	res := mustTurn(t, undo.Redo, api.StepDone)
+	if res.Done != 1 {
+		t.Errorf("done again: %+v", res)
+	}
+	leftChanged(t, res, source)
+
+	mustTurn(t, undo.Undo, api.StepUndone)
+	changeSource(t, d.root, "copy.png")
+	must(t, os.WriteFile(source, []byte("changed again, longer"), 0o600))
+	remove()
+	if free(source) {
+		t.Error("a removal took the changed source file")
+	}
+}

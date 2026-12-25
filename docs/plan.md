@@ -35,6 +35,8 @@ The UX review's findings not yet built (its report was a scratch file; each item
 
 - Redo of a removal some of whose copies stay turns the rows of all of them: the tags and the note of a copy that stayed go to the copy kept once more, until the step is undone again. Only the rows of the copies that went should turn, which needs the rows of a step by file in the store ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md) §3).
 
+A source file changed on disk since it was listed stays when its duplicate goes ([0033](adr/0033-deleting-is-an-option-with-guards.md)). Doing the removal again names it as left; the first removal only writes it in the log. Open: a line for it in the results on Duplicates (a board first).
+
 ### Tags and descriptions
 
 - The tags from descriptions are scored by the owner's answers from 50 (board 134, [0036](adr/0036-tags-with-a-description-matched-on-demand.md)); to see with the real text model whether a tenth more answers is the right moment to fit again, and whether the floor of 0.3 should follow the fit.

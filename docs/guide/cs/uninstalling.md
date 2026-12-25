@@ -6,7 +6,7 @@ lead: Odinstalace odebere program a vašich obrázků se nikdy nedotkne. Sami ro
 version: 0.1.0
 minutes: 2
 screens: [board 121]
-translatedFrom: 86fbf4909f7b06c1577b5a7a721b551a39b7fc0fa2e83f3c44afad64f4a346e3
+translatedFrom: 9bd66be2711a9d533f4fdee46e0c7f127ae6f4d538f99a2a51209a1aff043786
 ---
 
 # Odinstalace
@@ -20,6 +20,8 @@ Aplikace drží odděleně tři věci: program, datovou složku s vaší knihovn
 3. Pokud aplikace běží, i kdyby jen v oznamovací oblasti, odinstalace ji požádá o zavření. Aplikace dokončí, co právě zapisuje, a ukončí se.
 
 Pokud se aplikace do minuty nezavře, ukončete ji z oznamovací oblasti a spusťte odinstalaci znovu.
+
+Pokud soubory aplikace ještě používá jiný program, třeba asistent, který spouští smidja, odinstalace to oznámí a nic neodebere. Zavřete ho a stiskněte Opakovat.
 
 Kopie spuštěná z přenosného ZIPu není nainstalovaná. Stačí ji ukončit a smazat její složku. Modely uložené v té složce zmizí s ní. Knihovna zůstane ve své datové složce; kde je, ukazuje **Nastavení** › **Úložiště**.
 

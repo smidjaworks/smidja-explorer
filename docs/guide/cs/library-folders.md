@@ -6,7 +6,7 @@ lead: Aplikace umí procházet jakoukoli složku, ale štítky a hledání mají
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 2, 19, 160]
-translatedFrom: 547579ed9185e7b9f32aafb42cf5c335b439de59887fd61d8e6f9619d60985c0
+translatedFrom: 67dbca51fbe4e68a6d0825edb57523ddc691d0adfd1f20e2b58e250e688e60ea
 ---
 
 # Složky knihovny a ostatní složky
@@ -53,7 +53,7 @@ Složka se už neoznačuje štítky ani neprohledává, ale procházet ji jako n
 2. Zvolte **Odebrat z knihovny…**.
 3. Přečtěte si dotaz a stiskněte **Odebrat z knihovny**.
 
-Na disku se nic nezmění a soubory zůstanou, kde jsou. Ze složky se stane obyčejná složka, kterou můžete dál procházet. Její štítky a poznámky zůstávají. Vše ostatní, třeba náhledy, se uchová 30 dní pro případ, že složku přidáte zpět. Stejnou volbu **Odebrat z knihovny…** najdete i v **Nastavení** › **Složky**.
+Na disku se nic nezmění a soubory zůstanou, kde jsou. Ze složky se stane obyčejná složka, kterou můžete dál procházet. Její štítky, poznámky i vaše další odpovědi, třeba potvrzené sekvence a skupiny, které jste vytvořili, zůstávají. Vše ostatní, třeba náhledy, se uchová 30 dní pro případ, že složku přidáte zpět. Stejnou volbu **Odebrat z knihovny…** najdete i v **Nastavení** › **Složky**.
 
 ## Datová složka a složka modelů zůstávají stranou
 
