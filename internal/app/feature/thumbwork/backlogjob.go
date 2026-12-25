@@ -273,7 +273,7 @@ func (b *Backlog) libraryRoot(ctx context.Context, root string) (c.Dir, bool, er
 // Refill gives the backlog every image and video of the library folders roots, read
 // or not, at the lowest priority: their thumbnails are made again after the
 // thumbnail settings changed (ADR 0026). A job makes the normal size, and
-// the large size of a file that had one.
+// the large size of a file that had one. Say SetRefill once all are listed.
 func (b *Backlog) Refill(ctx context.Context, roots []c.Dir) error {
 	for _, d := range roots {
 		q := c.Query{
@@ -284,12 +284,11 @@ func (b *Backlog) Refill(ctx context.Context, roots []c.Dir) error {
 			return err
 		}
 	}
-	b.SetRefill(true) // after the jobs: an empty queue ends the refill
-	b.progress(true)
 	return nil
 }
 
-// SetRefill says that the queue holds a refill an earlier run started.
+// SetRefill says that the queue holds a whole refill, listed now or by an
+// earlier run: once the queue is empty, the refill is done.
 func (b *Backlog) SetRefill(on bool) {
 	b.mu.Lock()
 	b.refill = on

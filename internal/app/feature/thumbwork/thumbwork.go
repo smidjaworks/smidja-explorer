@@ -30,6 +30,7 @@ type Thumbwork struct {
 	// VideosChanged is told that videos may have a picture now, or no longer
 	// (UseVideoTool): the rows shown are read again. nil tells no one.
 	VideosChanged func()
+	refill        refillState // the refill after the thumbnail settings changed
 	video         videoState
 	icons         iconCache // the system's icons the /icon/ route gave
 }
