@@ -3,6 +3,7 @@ package transfer
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -127,6 +128,36 @@ func TestASourceThatStaysLeavesAWholeCopyOnce(t *testing.T) {
 	r.wait(again, ended)
 	if got := names(t, r.dest); got != "a.png" {
 		t.Errorf("tried again, dest holds %s", got)
+	}
+}
+
+// A move whose source was said to have stayed, and is not seen any more when
+// the file there refuses to go: the copy may be the only one left, so it
+// stays at its part and never goes to the recycle bin.
+func TestACopyWhoseSourceIsGoneIsNotTakenBack(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	a := r.put(filepath.Join(r.src, "a.png"), "new")
+	there := r.put(filepath.Join(r.dest, "a.png"), "old")
+	r.lib.mu.Lock()
+	r.lib.replace, r.lib.refuse = true, map[string]bool{"a.png": true}
+	r.lib.refused = func() { testkit.Must(t, os.Rename(a, filepath.Join(t.TempDir(), "a.png"))) }
+	r.lib.mu.Unlock()
+	e := r.over(&hooked{rename: otherDrive, stays: c.ErrDenied})
+	id := e.Start(Request{Op: Move, Sources: []string{a}, Dest: r.dest})
+	r.wait(id, asking)
+	testkit.Must(t, e.Answer(context.Background(), id, r.seq(id), Replace, false))
+	s := r.wait(id, ended)
+	if len(s.Failed) != 1 || s.Failed[0].Code != CodeNotRecycled {
+		t.Errorf("after the move: %+v", s)
+	}
+	if r.read(there) != "old" || r.read(there+partSuffix) != "new" {
+		t.Errorf("dest holds %s", names(t, r.dest))
+	}
+	r.lib.mu.Lock()
+	defer r.lib.mu.Unlock()
+	if len(r.lib.replaced) != 0 {
+		t.Errorf("went to the recycle bin: %v", r.lib.replaced)
 	}
 }
 
