@@ -240,12 +240,7 @@ func (p *plan) addDir(op Op, src, to string, home bool) {
 		return
 	}
 	shared := p.shared[c.PathKey(to)]
-	at, err := to, error(nil)
-	if home {
-		at, err = p.freeDir(to)
-	} else if p.fileHas(to, p.isFile) {
-		at, err = p.besideFile(to)
-	}
+	at, err := p.dirAt(to, home)
 	if err != nil {
 		p.failed = append(p.failed, Failure{Path: src, To: to, Code: codeOf(err)})
 		return
@@ -262,10 +257,23 @@ func (p *plan) addDir(op Op, src, to string, home bool) {
 	p.walk(op, src, to)
 }
 
+// dirAt is where a source folder that is to go to to goes: a free name in its
+// own folder (home) or beside a file that has the name, else to itself.
+func (p *plan) dirAt(to string, home bool) (string, error) {
+	switch {
+	case home:
+		return p.freeDir(to)
+	case p.fileHas(to, p.isFile):
+		return p.besideFile(to)
+	}
+	return to, nil
+}
+
 // freeDir is the first free name after to for a folder: free on the disk,
-// and not where another source goes.
+// and not where another source goes. A folder's name is counted whole
+// ("v1.2 (2)"): what follows its last dot is no extension.
 func (p *plan) freeDir(to string) (string, error) {
-	free, err := freeNameBut(p.ctx, p.disk, to, MaxFreeName, func(path string) bool {
+	free, err := freeNameBut(p.ctx, p.disk, to, "", MaxFreeName, func(path string) bool {
 		key := c.PathKey(path)
 		return p.wanted[key] || p.planned[key]
 	})
@@ -392,46 +400,34 @@ func (lk look) count(dir string) (files int, bytes int64) {
 // name tried.
 const MaxFreeName = 999
 
-// FreeName is path when nothing is there, or else the first of
-// "name (2).ext", "name (3).ext", ... up to "name (limit).ext" that is free;
-// a folder's name is counted whole, without an extension. An error reading
-// a name other than "not there" is returned, and c.ErrNameTaken when every
-// name up to limit is taken.
+// FreeName is a file's path when nothing is there, or else the first of
+// "name (2).ext", "name (3).ext", ... up to "name (limit).ext" that is free,
+// whatever has the name: a file or a folder. An error reading a name other
+// than "not there" is returned, and c.ErrNameTaken when every name up to
+// limit is taken.
 func FreeName(ctx context.Context, files c.Files, path string, limit int) (string, error) {
-	return freeNameBut(ctx, files, path, limit, func(string) bool { return false })
+	return freeNameBut(ctx, files, path, filepath.Ext(path), limit, func(string) bool { return false })
 }
 
-// freeNameBut is FreeName that passes over the names used says are spoken
-// for, though nothing is there yet.
-func freeNameBut(ctx context.Context, files c.Files, path string, limit int, used func(path string) bool) (string, error) {
-	there, err := files.Stat(ctx, path)
-	free := errors.Is(err, fs.ErrNotExist)
-	if free && !used(path) {
-		return path, nil
-	}
-	if err != nil && !free {
-		return "", err
-	}
-	dir, base := filepath.Split(path)
-	ext := filepath.Ext(base)
-	if there.Dir {
-		ext = ""
-	}
-	stem := strings.TrimSuffix(base, ext)
-	for n := 2; n <= limit; n++ {
-		p := filepath.Join(dir, fmt.Sprintf("%s (%d)%s", stem, n, ext))
-		if used(p) {
-			continue
+// freeNameBut is FreeName that counts before the ending ext, and passes over
+// the names used says are spoken for, though nothing is there yet.
+func freeNameBut(ctx context.Context, files c.Files, path, ext string, limit int, used func(path string) bool) (string, error) {
+	stem, at := strings.TrimSuffix(path, ext), path
+	for n := 2; ; n++ {
+		if !used(at) {
+			_, err := files.Stat(ctx, at)
+			if errors.Is(err, fs.ErrNotExist) {
+				return at, nil
+			}
+			if err != nil {
+				return "", err
+			}
 		}
-		_, err := files.Stat(ctx, p)
-		if errors.Is(err, fs.ErrNotExist) {
-			return p, nil
+		if n > limit {
+			return "", c.ErrNameTaken
 		}
-		if err != nil {
-			return "", err
-		}
+		at = fmt.Sprintf("%s (%d)%s", stem, n, ext)
 	}
-	return "", c.ErrNameTaken
 }
 
 // freeName is FreeName on the disk the transfer looks at.

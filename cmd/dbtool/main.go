@@ -152,8 +152,8 @@ func changeable(channel contracts.LocalChannel, command, path string) error {
 		return err
 	}
 	folders := []string{folder}
-	if real, err := filepath.EvalSymlinks(folder); err == nil {
-		folders = append(folders, real)
+	if followed, err := filepath.EvalSymlinks(folder); err == nil {
+		folders = append(folders, followed)
 	}
 	for _, f := range folders {
 		if err := notServed(channel, f); err != nil {

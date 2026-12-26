@@ -297,36 +297,44 @@ func (s *Sequences) pass(ctx context.Context) error {
 func (s *Sequences) folder(ctx context.Context, dir c.DirID) error {
 	s.work.Lock()
 	defer s.work.Unlock()
-	finders, with := s.current()
-	in, err := s.lib.SequenceInputs(ctx, dir)
-	if err == nil {
-		_, err = s.findIn(ctx, dir, in, finders, s.sure(), false)
-	}
-	dropped := false
-	if err == nil {
-		err = s.lib.LookedAtSequences(ctx, dir, with)
-		dropped = errors.Is(err, c.ErrNoRow)
-	}
+	seen, there, err := s.lookedAt(ctx, dir)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	switch {
-	case dropped:
-		delete(s.failed, dir)
-		return nil
-	case err != nil:
+	if err != nil {
 		s.failed[dir] = true
 		return err
 	}
 	delete(s.failed, dir)
-	s.prints[dir] = picturesPrint(in, with) // only now: all that was found is written
+	if there {
+		s.prints[dir] = seen // only now: all that was found is written
+	}
 	return nil
+}
+
+// lookedAt is folder's work: it finds, writes and marks the folder looked
+// at. It returns the print of the pictures it looked at, and false for a
+// folder dropped from the library meanwhile.
+func (s *Sequences) lookedAt(ctx context.Context, dir c.DirID) (seen uint64, there bool, err error) {
+	finders, with := s.current()
+	in, err := s.lib.SequenceInputs(ctx, dir)
+	if err != nil {
+		return 0, false, err
+	}
+	if _, err := s.findIn(ctx, dir, in, finders, s.sure(), false); err != nil {
+		return 0, false, err
+	}
+	err = s.lib.LookedAtSequences(ctx, dir, with)
+	if errors.Is(err, c.ErrNoRow) {
+		return 0, false, nil
+	}
+	return picturesPrint(in, with), err == nil, err
 }
 
 // findIn finds the sequences of a folder, whose pictures are in, with the
 // finders, keeps those at least as sure as least, marks those below the
-// table's Sure as maybes, and writes what changed; look is a look the owner asked for,
-// which drops the maybes it does not find again. It returns the folder's
-// suggestions after.
+// table's Sure as maybes, and writes what changed; look is a look the owner
+// asked for, which drops the maybes it does not find again. It returns the
+// folder's suggestions after.
 func (s *Sequences) findIn(ctx context.Context, dir c.DirID, in []c.SequenceInput, finders []c.SequenceFinder, least float64, look bool) ([]c.Sequence, error) {
 	lib := s.lib
 	have, err := lib.SequencesIn(ctx, dir)

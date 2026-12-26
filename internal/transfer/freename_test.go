@@ -31,11 +31,11 @@ func TestFreeNameCountsFromTwo(t *testing.T) {
 	if _, err := FreeName(ctx, files, path, 2); !errors.Is(err, c.ErrNameTaken) {
 		t.Errorf("past the limit: %v", err)
 	}
-	folder := filepath.Join(dir, "b.d")
+	folder := filepath.Join(dir, "b.png")
 	if err := os.Mkdir(folder, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := FreeName(ctx, files, folder, MaxFreeName); err != nil || got != filepath.Join(dir, "b.d (2)") {
-		t.Errorf("a folder: %q, %v", got, err)
+	if got, err := FreeName(ctx, files, folder, MaxFreeName); err != nil || got != filepath.Join(dir, "b (2).png") {
+		t.Errorf("a file whose name a folder has: %q, %v", got, err)
 	}
 }

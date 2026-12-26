@@ -75,12 +75,12 @@ func (l *Library) searchFiles() []c.FileID {
 
 // dueFile says whether a file is due: in the library with a fingerprint
 // other than the one its row was written at, or out of it with a row.
-func (l *Library) dueFile(id c.FileID, print int64) (c.DueFile, bool) {
+func (l *Library) dueFile(id c.FileID, mark int64) (c.DueFile, bool) {
 	in := l.inLibrary(id)
 	saved, ok := l.search.saved[id]
 	_, hasRow := l.search.docs[id]
-	due := (in && (!ok || saved != print)) || (!in && hasRow)
-	return c.DueFile{File: id, Mark: print, InLibrary: in}, due
+	due := (in && (!ok || saved != mark)) || (!in && hasRow)
+	return c.DueFile{File: id, Mark: mark, InLibrary: in}, due
 }
 
 func (l *Library) SaveSearch(_ context.Context, done []c.DueFile, docs []c.SearchDoc) error {

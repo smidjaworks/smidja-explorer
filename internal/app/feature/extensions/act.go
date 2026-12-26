@@ -50,7 +50,7 @@ func (x *Extensions) Act(ctx context.Context, req api.ExtensionAct) (api.Extensi
 	}
 	ctx, cancel := pressContext(ctx, d)
 	defer cancel()
-	scope, view := ScopeOf(e.Scope).Folders, d.current()
+	scope, view := ScopeOf(e).Folders, d.current()
 	checks, values, named := x.checkValues(ctx, d, scope, view, req)
 	if len(checks) > 0 {
 		out.Checks = checks

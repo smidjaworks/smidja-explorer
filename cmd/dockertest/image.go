@@ -25,8 +25,14 @@ var imageFiles = []struct{ as, from string }{
 	{"go.sum", "go.sum"},
 }
 
+// dockerWait is how long the engine has to say what it is: one that hangs
+// takes the question and never answers it.
+const dockerWait = 30 * time.Second
+
 // dockerReady says why no container can run, nil when one can.
 func dockerReady(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, dockerWait)
+	defer cancel()
 	out, err := exec.CommandContext(ctx, "docker", "info", "--format", "{{.OSType}}").Output()
 	if err != nil || strings.TrimSpace(string(out)) != "linux" {
 		return errors.New("no Docker engine with Linux containers answers: start Docker, or run the tests on this computer with wails3 task test:host")

@@ -49,8 +49,8 @@ type linkedEntry struct {
 func linkLines(ctx context.Context, files c.Files, dir string, folders, links []c.Entry) (string, error) {
 	w := &linkWalk{ctx: ctx, files: files, seen: map[string]bool{}}
 	root := dir
-	if real, _, err := resolve(ctx, files, dir); err == nil {
-		root = real
+	if followed, _, err := resolve(ctx, files, dir); err == nil {
+		root = followed
 	}
 	w.seen[c.PathKey(root)] = true
 	for _, e := range folders {
@@ -86,16 +86,16 @@ func within(dir, root string, e c.Entry) (string, c.Entry, error) {
 
 // link writes a link's line, then the file or the folder it leads to.
 func (w *linkWalk) link(l linkedEntry) error {
-	real, to, err := resolve(w.ctx, w.files, l.entry.Path)
+	at, to, err := resolve(w.ctx, w.files, l.entry.Path)
 	if err != nil {
 		w.line("broken", l.name, l.entry.Target)
 		return w.ctx.Err() // given up: that it was not followed says nothing
 	}
-	w.line("link", l.name, c.PathKey(real))
+	w.line("link", l.name, c.PathKey(at))
 	if to.Dir {
-		return w.folder(l.name, real)
+		return w.folder(l.name, at)
 	}
-	return w.file(l.name, real)
+	return w.file(l.name, at)
 }
 
 // folder writes the files of the folder at the real path dir and of those

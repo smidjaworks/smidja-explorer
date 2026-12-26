@@ -235,8 +235,8 @@ func (d *Describe) dropStaleFor(ctx context.Context, role models.Role) error {
 	return nil
 }
 
-// keepMatching keeps the files the role runs on now, and gives them; a file of a
-// conditional role that no longer matches loses the model's evidence.
+// keepMatching keeps the files the role runs on now, and gives them; a file
+// of a conditional role that no longer matches loses the model's evidence.
 func (d *Describe) keepMatching(ctx context.Context, role models.Role, ids []c.FileID) (map[c.FileID]bool, error) {
 	if role.When == nil {
 		return conv.Set(ids), nil

@@ -101,19 +101,19 @@ func TestAmongSeveralFacesTheOneClearlyNearestIsThePersons(t *testing.T) {
 	r, cl := matchRig(t, 40)
 	tags := NewTagService(r.core)
 	one := r.oneFace(t, 6)
-	clear, unclear, early := one[3], one[4], one[5]
+	plain, unclear, early := one[3], one[4], one[5]
 	anna := r.person(t, "anna", one[:5]...)
 	r.person(t, "bea", one[0], early)
 	r.drain(t)
 	r.alike(t, one[:3]...)
-	r.twoFaces(t, clear, 5, 0)
+	r.twoFaces(t, plain, 5, 0)
 	r.twoFaces(t, unclear, 0, 0)
 	r.twoFaces(t, early, 0, 5)
 	for range 2 { // not due, then from what the fit kept
-		if f := faceOf(t, tags, clear, 2); f.Taken != int64(anna) {
+		if f := faceOf(t, tags, plain, 2); f.Taken != int64(anna) {
 			t.Errorf("the face clearly nearest her examples: %+v", f)
 		}
-		if f := faceOf(t, tags, clear, 1); f.Taken != 0 {
+		if f := faceOf(t, tags, plain, 1); f.Taken != 0 {
 			t.Errorf("the other face of that picture: %+v", f)
 		}
 		for n := 1; n <= 2; n++ {
@@ -126,13 +126,13 @@ func TestAmongSeveralFacesTheOneClearlyNearestIsThePersons(t *testing.T) {
 		}
 		must(t, cl.pass(tctx))
 	}
-	if held, _, ok := r.core.FaceMatch.picks.get(r.faceModels(t), anna); !ok || held[clear] != 2 || len(held) != 4 {
+	if held, _, ok := r.core.FaceMatch.picks.get(r.faceModels(t), anna); !ok || held[plain] != 2 || len(held) != 4 {
 		t.Errorf("what the fit kept of her pick: %v, %v", held, ok)
 	}
-	f := faceOf(t, tags, clear, 2)
-	must(t, tags.SetFace(int64(clear), int64(anna), f.Box, "no"))
+	f := faceOf(t, tags, plain, 2)
+	must(t, tags.SetFace(int64(plain), int64(anna), f.Box, "no"))
 	for n := 1; n <= 2; n++ { // due: gathered again, and one face is left
-		if f := faceOf(t, tags, clear, n); (f.Taken == int64(anna)) != (n == 1) {
+		if f := faceOf(t, tags, plain, n); (f.Taken == int64(anna)) != (n == 1) {
 			t.Errorf("face %d after the owner's no for the second: %+v", n, f)
 		}
 	}

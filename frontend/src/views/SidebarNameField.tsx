@@ -7,7 +7,6 @@ import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Field } from "../ui";
 import { takeFocusSelected } from "../ui/focus";
-import { keepComposing } from "../ui/keys";
 
 export interface SidebarNameFieldProps {
   /** The name as it is now. */
@@ -35,7 +34,6 @@ export function once(keep: () => void, cancel: () => void): { keep: () => void; 
 /** Enter keeps the name, Escape goes back; every key stays in the field. */
 function onNameKey(event: KeyboardEvent, keep: () => void, cancel: () => void): void {
   event.stopPropagation();
-  if (keepComposing(event)) return;
   if (event.key === "Escape") {
     event.preventDefault();
     cancel();

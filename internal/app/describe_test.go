@@ -166,8 +166,8 @@ func (r *modelRig) read(m c.InstalledModel) (models.Installed, error) {
 	if info.Producer == c.ProducerFaceRecogniser {
 		in.Scale, in.GroupCut = models.Scale{Logit: faceScale.Logit, Bias: faceScale.Bias, Examples: faceMeasuredWith}, faceGroupCut
 	}
-	if real, ok := r.realFaces[m.ID]; ok {
-		in.Entry, in.Scale = real, r.realScales[m.ID]
+	if trained, ok := r.realFaces[m.ID]; ok {
+		in.Entry, in.Scale = trained, r.realScales[m.ID]
 	}
 	if served(info) {
 		in.Server = &models.ServerModel{Entry: models.CatalogueEntry{ID: info.ID}}

@@ -253,7 +253,7 @@ func (x *Extensions) viewAs(e c.Extension, m extensions.Manifest, h held, bg []s
 		On: e.On, Off: offReason(e.On, h), Reach: h.reach, Failure: h.failure, FailureCode: h.code,
 		Needs: conv.Map(h.needs, func(n extensions.Need) api.ExtensionNeed { return api.ExtensionNeed{What: n.What, How: n.How} }),
 		Asked: conv.NotNil(m.Permissions), Granted: conv.NotNil(grantOf(e.Granted)), AsksMore: conv.NotNil(h.asksMore),
-		Scope: conv.Plain(ScopeOf(e.Scope).Folders), Hooks: conv.NotNil(m.Hooks), Events: conv.NotNil(m.Events),
+		Scope: conv.Plain(ScopeOf(e).Folders), Hooks: conv.NotNil(m.Hooks), Events: conv.NotNil(m.Events),
 		Commands: conv.Map(m.Commands, command), Places: conv.Map(m.Places, place), DeclaresHosts: conv.NotNil(m.DeclaresHosts),
 		DeclaresSourceHosts: m.DeclaresSourceHosts, Tags: declaredTags(m.Tags), Publisher: publisherOf(m.Publisher),
 		Key: e.CallKey, Signer: e.Signer, Source: e.Source, AddedMs: base.Ms(e.Added), SeenMs: base.Ms(e.Seen), LastCall: x.lastCall(e.ID),

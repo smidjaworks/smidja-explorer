@@ -189,7 +189,7 @@ func (x *Extensions) bridgeFile(ctx context.Context, e c.Extension, op canvas.Op
 	if err != nil {
 		return 0, err
 	}
-	scope := ScopeOf(e.Scope).Folders
+	scope := ScopeOf(e).Folders
 	notFound := &BridgeFailure{canvas.CodeNotFound, "no such file for this extension"}
 	if x.RefsIn == nil || x.Give == nil {
 		return 0, notFound
@@ -253,7 +253,7 @@ func (x *Extensions) bridgeRead(ctx context.Context, e c.Extension, op canvas.Op
 	if x.BridgeRead == nil {
 		return 0, &BridgeFailure{canvas.CodeFailed, "the library is not ready"}
 	}
-	value, files, err := x.BridgeRead(ctx, ScopeOf(e.Scope).Folders, op.Name, args)
+	value, files, err := x.BridgeRead(ctx, ScopeOf(e).Folders, op.Name, args)
 	if err != nil {
 		return 0, err
 	}
@@ -424,7 +424,7 @@ func (x *Extensions) CanvasOpens(ctx context.Context, shown string, ref int64) (
 	if err != nil || ref < 1 || x.RefsIn == nil {
 		return false, err
 	}
-	seen, in, err := x.RefsIn(ctx, ScopeOf(e.Scope).Folders, []c.FileID{c.FileID(ref)})
+	seen, in, err := x.RefsIn(ctx, ScopeOf(e).Folders, []c.FileID{c.FileID(ref)})
 	if err != nil {
 		return false, err
 	}

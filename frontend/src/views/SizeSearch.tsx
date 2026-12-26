@@ -22,7 +22,6 @@ import {
   type MenuEntry,
   type Point,
 } from "../ui";
-import { keepComposing } from "../ui/keys";
 
 /** The orientation's choices: Any, then the three. */
 type OrientationChoice = sz.Orientation | "any";
@@ -67,7 +66,7 @@ function PixelRow({ sizeKey }: PixelRowProps): JSX.Element {
       class="size-search__row"
       onFocusOut={commit}
       onKeyDown={(e) => {
-        if (!keepComposing(e) && e.key === "Enter") commit();
+        if (e.key === "Enter") commit();
       }}
     >
       <span>{t(`size.row.${sizeKey}`)}</span>

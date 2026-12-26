@@ -175,7 +175,7 @@ func (k *Core) cutPicture(ctx context.Context, cut api.TagPictureCut) (c.TagPict
 	if k.Thumbs == nil {
 		return p, errNotBuilt()
 	}
-	path := ""
+	var path string
 	if cut.Held > 0 {
 		held, _, ok := k.heldPicture.get(cut.Held)
 		if !ok {

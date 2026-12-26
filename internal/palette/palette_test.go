@@ -34,7 +34,7 @@ func filled(fn func(x, y int) color.Color) image.Image {
 var (
 	red   = color.NRGBA{255, 0, 0, 255}
 	blue  = color.NRGBA{0, 0, 255, 255}
-	clear = color.NRGBA{0, 0, 0, 0}
+	empty = color.NRGBA{0, 0, 0, 0}
 )
 
 func solid() image.Image { return filled(func(int, int) color.Color { return red }) }
@@ -68,7 +68,7 @@ func halfClear() image.Image {
 		if y < h/2 {
 			return red
 		}
-		return clear
+		return empty
 	})
 }
 
@@ -104,7 +104,7 @@ func TestTransparentPixelsDoNotCount(t *testing.T) {
 	if len(p.Swatches) != 1 || p.Swatches[0].Share != 1000 {
 		t.Errorf("red over transparency: %+v, want red alone", p)
 	}
-	none := Of(filled(func(int, int) color.Color { return clear }))
+	none := Of(filled(func(int, int) color.Color { return empty }))
 	if len(none.Swatches) != 0 || none.Version != Version {
 		t.Errorf("a transparent image: %+v, want no colour", none)
 	}

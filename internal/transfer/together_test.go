@@ -110,13 +110,15 @@ func TestAFileAndAFolderOfOneName(t *testing.T) {
 			{"the folder first", []string{"b/x", "a/x"}, "x x (2) x/f.png"},
 			{"a file and two folders", []string{"a/x", "b/x", "c/x"}, "x x (2) x (2)/f.png x (2)/g.png"},
 			{"a folder has the free name", []string{"a/x", "b/x", "d/x (2)"}, "x x (2) x (2)/h.png x (3) x (3)/f.png"},
+			{"a dot in the folder's name", []string{"a/v1.2", "b/v1.2"}, "v1.2 v1.2 (2) v1.2 (2)/f.png"},
+			{"a dot, the folder first", []string{"b/v1.2", "a/v1.2"}, "v1 (2).2 v1.2 v1.2/f.png"},
 			{"below, the file first", []string{"a/s", "b/s"}, "s s/x s/x (2) s/x (2)/f.png"},
 			{"below, the folder first", []string{"b/s", "a/s"}, "s s/x s/x (2) s/x/f.png"},
 		} {
 			t.Run(string(op)+" "+tc.name, func(t *testing.T) {
 				t.Parallel()
 				r := newRig(t)
-				for _, f := range []string{"a/x", "b/x/f.png", "c/x/g.png", "d/x (2)/h.png", "a/s/x", "b/s/x/f.png"} {
+				for _, f := range []string{"a/x", "b/x/f.png", "c/x/g.png", "d/x (2)/h.png", "a/s/x", "b/s/x/f.png", "a/v1.2", "b/v1.2/f.png"} {
 					r.put(filepath.Join(r.src, filepath.FromSlash(f)), f)
 				}
 				var sources []string

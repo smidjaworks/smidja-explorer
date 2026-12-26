@@ -28,7 +28,6 @@ import { useLatestRead } from "./useLatestRead";
 import { kindName, kindWord } from "./kindText";
 import { tipOf } from "../tagcontext";
 import { takeFocus } from "../ui/focus";
-import { keepComposing } from "../ui/keys";
 
 export interface TagFieldProps {
   /** The tags already on, which the list leaves out. */
@@ -202,7 +201,7 @@ export function TagField({
   const { text, setText } = typing;
   const name = label ?? t("tags.add");
   const onKey = (event: KeyboardEvent): void => {
-    if (!(event.target instanceof HTMLInputElement) || keepComposing(event)) return;
+    if (!(event.target instanceof HTMLInputElement)) return;
     const enter = (): void => void enterIn(typing, allowNew, on);
     keyInField(event, { text, enter, clear: () => setText(""), onEmptyBackspace });
     if (event.key === "ArrowDown") takeFocus(box.current?.querySelector<HTMLElement>('.ap-menu [tabindex="0"]'));

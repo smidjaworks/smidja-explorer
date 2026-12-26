@@ -223,15 +223,15 @@ func (p *Pass) Sidecars(ctx context.Context, path string) []NamedSidecar {
 	out := []NamedSidecar{}
 	for _, f := range sidecarNames {
 		for _, name := range f.names(stem, base) {
-			real, ok := names[c.NameKey(name)]
+			listed, ok := names[c.NameKey(name)]
 			// The app's own metadata files are never read back as
 			// sidecars (ADR 0061 §5.2).
 			if !ok || c.SameName(name, base) || c.IsAppMetaFile(name) {
 				continue
 			}
-			if s, read := p.sidecar(ctx, f.format, filepath.Join(dir, real)); read {
+			if s, read := p.sidecar(ctx, f.format, filepath.Join(dir, listed)); read {
 				if !s.Empty() {
-					out = append(out, NamedSidecar{Name: real, Sidecar: s})
+					out = append(out, NamedSidecar{Name: listed, Sidecar: s})
 				}
 				break
 			}

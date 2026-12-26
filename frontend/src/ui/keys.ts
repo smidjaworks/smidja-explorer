@@ -1,9 +1,11 @@
-import { takeFocus } from "./focus";
 // Keys shared by the components: the arrow keys, Home and End moving the
 // focus among the stops of a list (tabs, a menu, the icon picker), the one
-// step held at the ends (Table, the icon picker, the grid of files), the keys an
-// input method keeps, and the keys of something that floats staying in it, Escape closing it.
-// The elements on the page are the list, so nothing is kept in state.
+// step held at the ends (Table, the icon picker, the grid of files), the
+// keys an input method keeps, and the keys of something that floats staying
+// in it, Escape closing it. The elements on the page are the list, so nothing
+// is kept in state.
+
+import { takeFocus } from "./focus";
 
 export type Axis = "horizontal" | "vertical";
 
@@ -34,14 +36,13 @@ export function wrapping(axis: Axis): Step {
 export const asksMenu = (e: KeyboardEvent): boolean => e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
 
 /**
- * Whether an input method (Japanese, Chinese) is composing, so the key is
- * its own: Enter takes the conversion, Escape drops it, and neither is the
- * field's or, going no further, the screen's. Every field that acts on Enter
- * asks this first.
+ * A key pressed while an input method (Japanese, Chinese) composes is its
+ * own: Enter takes the conversion, Escape drops it. It goes no further, so
+ * neither what holds the field nor the screen acts on it. Field's box calls
+ * it; nothing around a Field has to ask.
  */
-export function keepComposing(event: KeyboardEvent): boolean {
+export function keepComposing(event: KeyboardEvent): void {
   if (event.isComposing) event.stopPropagation();
-  return event.isComposing;
 }
 
 /** Call from onKeyDown of the container. It acts only when the key was pressed on one of the stops. */

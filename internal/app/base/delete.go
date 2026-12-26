@@ -90,34 +90,47 @@ func (k *Base) RecycleAll(ctx context.Context, files []Doomed) (Recycled, error)
 	if err != nil {
 		return Recycled{}, err
 	}
-	out := Recycled{Held: k.HeldBack(ctx, rows, k.Unchanged(ctx, rows))}
-	out.Moved, out.Travellers, err = k.RecycleAllBut(ctx, files, out.Held)
-	return out, err
+	held, err := k.HeldBack(ctx, rows, k.Unchanged(ctx, rows))
+	if err != nil {
+		return Recycled{}, err
+	}
+	return k.RecycleAllBut(ctx, files, held)
 }
 
 // HeldBack are the paths of the files going along that are not ready to:
 // changed on disk since they were listed (Unchanged), so skipped, and left
-// beside their picture.
-func (k *Base) HeldBack(ctx context.Context, along []c.File, ready []Doomed) []string {
+// beside their picture. One whose path cannot be read is an error, as it
+// would go unchecked; one without a row any more is not the library's to
+// hold back.
+func (k *Base) HeldBack(ctx context.Context, along []c.File, ready []Doomed) ([]string, error) {
 	going := conv.Set(conv.Map(ready, func(d Doomed) c.FileID { return d.ID }))
 	var held []string
 	for _, f := range along {
-		if path, err := k.Lib.Path(ctx, f.ID); err == nil && !going[f.ID] {
-			held = append(held, path)
+		if going[f.ID] {
+			continue
 		}
+		path, err := k.Lib.Path(ctx, f.ID)
+		if errors.Is(err, c.ErrNoRow) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		held = append(held, path)
 	}
-	return held
+	return held, nil
 }
 
 // RecycleAllBut is RecycleAll with what is held back worked out by the
 // caller (HeldBack), who asked what goes along already: the travellers at
 // held stay where they are, so a delete that says it skipped one never bins
 // it beside its picture.
-func (k *Base) RecycleAllBut(ctx context.Context, files []Doomed, held []string) ([]c.FileID, []string, error) {
+func (k *Base) RecycleAllBut(ctx context.Context, files []Doomed, held []string) (Recycled, error) {
 	paths := conv.Map(files, func(d Doomed) string { return d.Path })
 	keep := conv.Set(conv.Map(held, c.PathKey))
 	others := slices.DeleteFunc(k.TravellersOf(ctx, paths), func(p string) bool { return keep[c.PathKey(p)] })
-	return k.recycle(ctx, files, others)
+	moved, went, err := k.recycle(ctx, files, others)
+	return Recycled{Moved: moved, Travellers: went, Held: held}, err
 }
 
 // RecycleJust is recycle of the files alone, none beside them: the files

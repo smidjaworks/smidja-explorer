@@ -344,7 +344,7 @@ func pictureExt(data []byte) string {
 // same failure, so the thumbnails and the describe jobs record it alike.
 // Anything else (the file locked, a read that failed) may pass.
 func standInError(err error) error {
-	code := ""
+	var code string
 	switch {
 	case errors.Is(err, standin.ErrNoPreview):
 		code = c.ErrNoPreview

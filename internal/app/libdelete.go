@@ -38,10 +38,14 @@ func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 	}
 	asked := len(fileIDs) + len(parts)
 	files, ready = append(files, parts...), append(ready, s.core.Unchanged(ctx, parts)...)
+	held, err := s.core.HeldBack(ctx, parts, ready)
+	if err != nil {
+		return none, storeError(err, errFileUnknown())
+	}
 	at := time.Now()
-	moved, companions, err := s.core.RecycleAllBut(ctx, ready, s.core.HeldBack(ctx, parts, ready))
-	s.core.DeleteStep(ctx, files, ready, moved, companionChanges(companions, at), at)
-	listed := slices.DeleteFunc(slices.Clone(moved), func(f c.FileID) bool { return unlisted[f] })
+	gone, err := s.core.RecycleAllBut(ctx, ready, held)
+	s.core.DeleteStep(ctx, files, ready, gone.Moved, companionChanges(gone.Travellers, at), at)
+	listed := slices.DeleteFunc(slices.Clone(gone.Moved), func(f c.FileID) bool { return unlisted[f] })
 	res := api.DeleteResult{Recycled: conv.Plain(listed), Skipped: asked - len(ready)}
 	if err != nil {
 		return res, trashError(err)

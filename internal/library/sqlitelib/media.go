@@ -59,14 +59,14 @@ func unsureArgs(tags []c.TagID, file any) []any {
 // byMedia: the media the file must have one of, and those it must have none of.
 func byMedia(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	if len(q.Media)+len(q.MediaKinds) > 0 {
-		sel = sel.WhereGroup(" AND ", func(any *bun.SelectQuery) *bun.SelectQuery {
+		sel = sel.WhereGroup(" AND ", func(either *bun.SelectQuery) *bun.SelectQuery {
 			if len(q.Media) > 0 {
-				any = any.WhereOr(asMedium, mediumArgs(q.Media)...)
+				either = either.WhereOr(asMedium, mediumArgs(q.Media)...)
 			}
 			if len(q.MediaKinds) > 0 {
-				any = any.WhereOr("f.kind IN (?)", bun.List(q.MediaKinds))
+				either = either.WhereOr("f.kind IN (?)", bun.List(q.MediaKinds))
 			}
-			return any
+			return either
 		})
 	}
 	if len(q.NoMediaKinds) > 0 {

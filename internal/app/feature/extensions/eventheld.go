@@ -68,7 +68,7 @@ func (x *Extensions) stillTold(ctx context.Context, id string, b *batch) bool {
 	if len(files) == 0 {
 		held = nil
 	}
-	see := sightOf(ScopeOf(e.Scope), x.libraryRoots(ctx))
+	see := sightOf(ScopeOf(e), x.libraryRoots(ctx))
 	return !slices.ContainsFunc(b.seen, func(ch Change) bool { return held[ch.Ref] || !see.stillSees(ch) || names(ch, tags) })
 }
 

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"cmp"
 	"context"
 	"math"
 	"slices"
@@ -389,8 +388,9 @@ func (s *ReviewService) plan(ctx context.Context, names []api.NewTag) ([]newTag,
 	return out, nil
 }
 
-// planOne checks one new name: a known kind, a name no tag of the kind
-// has and none that is a tag's other name (newNameFits), series only for a character, and whether its key is kept.
+// planOne checks one new name: a known kind, a name no tag of the kind has
+// and none that is a tag's other name (newNameFits), series only for a
+// character, and whether its key is kept.
 func (s *ReviewService) planOne(ctx context.Context, vocab map[c.TagID]c.Tag, n api.NewTag) (newTag, error) {
 	p := newTag{tag: c.Tag{Type: c.TagType(n.Kind), Name: tagName(n.Name)}, key: tagkey.Alias(n.Key)}
 	switch {
@@ -426,23 +426,21 @@ func (s *ReviewService) planOne(ctx context.Context, vocab map[c.TagID]c.Tag, n 
 // new tag's kind is free when it is the other name of a tag of another kind:
 // the merge never crosses a stated kind (§8), so its tag is made here.
 func (s *ReviewService) newNameFits(ctx context.Context, vocab map[c.TagID]c.Tag, t c.Tag) error {
-	names, text := s.core.tagVocab(), tagkey.Alias(t.Name)
-	refused := names.notAnOtherName(vocab, t.Name, 0)
-	if refused == nil {
-		return nil
-	}
-	owner, err := names.aliasOwner(text)
-	if err != nil || merge.SameFamily(vocab[owner].Type, t.Type) {
-		return cmp.Or(err, refused)
-	}
-	stated, err := s.core.statedKind(ctx, text)
-	if err != nil {
+	other, taken, err := s.core.tagVocab().otherNamed(vocab, t.Name)
+	if err != nil || !taken {
 		return err
 	}
-	if stated != "" && merge.SameFamily(stated, t.Type) {
-		return nil
+	text := tagkey.Alias(t.Name)
+	if !merge.SameFamily(other.Type, t.Type) {
+		stated, err := s.core.statedKind(ctx, text)
+		if err != nil {
+			return err
+		}
+		if stated != "" && merge.SameFamily(stated, t.Type) {
+			return nil
+		}
 	}
-	return refused
+	return errTagNameIsAlias(text, other)
 }
 
 // kindNamed finds the tag of a kind with the name, as PutTag would.

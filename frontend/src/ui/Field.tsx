@@ -2,6 +2,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { useId, useRef } from "preact/hooks";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
+import { keepComposing } from "./keys";
 
 export interface FieldProps {
   /** Shown above in mute. Without one, pass aria-label. */
@@ -124,6 +125,7 @@ function boxAttributes(p: TextBoxProps) {
     autoComplete: numeric ? "off" : undefined,
     value: p.onChange ? (p.value ?? "") : undefined,
     defaultValue: p.onChange ? undefined : p.value,
+    onKeyDown: keepComposing,
   };
 }
 

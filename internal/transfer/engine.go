@@ -223,10 +223,9 @@ func (e *Engine) Retry(id int64) (int64, error) {
 	return e.Start(r), nil
 }
 
-// planRetry has r try again what failed: each file or folder
-// to where it was to go. One below a folder that failed too goes with it. A
-// folder that was to be made for the files is made first again, never taken
-// as a source.
+// planRetry has r try again what failed: each file or folder to where it was
+// to go. One below a folder that failed too goes with it. A folder that was
+// to be made for the files is made first again, never taken as a source.
 func planRetry(r *Request, failed []Failure) {
 	sources := map[string]bool{}
 	for _, f := range failed {

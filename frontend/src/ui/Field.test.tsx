@@ -153,6 +153,24 @@ describe("Field", () => {
     expect(box.value).toBe("abc");
   });
 
+  it("keeps the keys an input method composes with from whatever holds it", () => {
+    const held = vi.fn<(key: string) => void>();
+    render(
+      <div onKeyDown={(e) => held(e.key)}>
+        <Field label="Name" />
+        <Field label="Note" multiline />
+      </div>,
+    );
+    for (const box of screen.getAllByRole("textbox")) {
+      fireEvent.keyDown(box, { key: "Enter", isComposing: true });
+      fireEvent.keyDown(box, { key: "Escape", isComposing: true });
+      expect(held).not.toHaveBeenCalled();
+      fireEvent.keyDown(box, { key: "Enter" });
+      expect(held).toHaveBeenCalledOnce();
+      held.mockClear();
+    }
+  });
+
   it("draws another control under its label, a group described by its error", () => {
     render(<Field label="Folder" error="Choose a folder." control={<button type="button">Choose</button>} />);
     const group = screen.getByRole("group", { name: "Folder" });
