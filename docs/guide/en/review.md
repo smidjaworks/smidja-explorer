@@ -59,17 +59,17 @@ New names and Check again are read only in the viewer; answer them in Review.
 
 Above the files, **Found from** lists the sources behind the tag, each with how many files it covers. The **Found from** filter above the list shows only the tags from one source, such as a keyword in the file or a tagger.
 
-On the right, **On this file** lists everything waiting on the file under the cursor. Below that, **Why**, with the tag's name, shows each source, how sure it was and how they add up. **Confirm 3 suggested** confirms everything suggested for that one file, and **Open in the viewer** opens it.
+On the right, **On this file** lists everything waiting on the file under the cursor. Below that, **Why**, with the tag's name, shows each source, how sure it was and how they add up. **Confirm 3 suggested** confirms everything suggested for that one file, and **Open in the viewer** opens it. [How the app works out its suggestions](how-suggestions-work.md) explains how the sources are weighed.
 
 In the viewer, the tags part of the panel shows **Suggested** and **Not sure** for the open picture. Right-click a suggested tag for **Confirm**, **Reject** or **Why**, or press **Show why**. **Review this file** opens the file in Review.
 
 ## Answer conflicts
 
-A conflict is when two sources disagree, for example by naming two different characters for one picture.
+A conflict is when two sources disagree about a picture's medium: one says it's a photo, another that it's an illustration. A picture has only one medium, so you say which.
 
 1. Choose **Conflicts** at the top, then a conflict in the list.
 2. Tick the files you want to answer. Nothing is ticked to start with.
-3. Press **It is Mira: 3 ticked**, the button for the other candidate, or **Neither: 3 ticked**.
+3. Press **It is photo: 3 ticked**, the button for the other candidate, or **Neither: 3 ticked**.
 
 You can also pick the first and second candidates with the 1 and 2 keys on the number row. The app goes by the key's position, so they work with any keyboard layout.
 

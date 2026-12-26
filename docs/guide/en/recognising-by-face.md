@@ -20,7 +20,7 @@ Two models do the work. One finds faces in a photo, and the other compares each 
 2. Go to the last section, **Faces**.
 3. Download a model under each of its two headings.
 
-Nothing is matched until both models are in use. The image similarity model, under **Finding pictures**, has to be in use too.
+Nothing is matched until both models are in use. The image similarity model, under **Finding pictures**, has to be in use too. [How the app works out its suggestions](how-suggestions-work.md) shows the steps from a photo to a suggestion.
 
 ## Switch it on for a person
 

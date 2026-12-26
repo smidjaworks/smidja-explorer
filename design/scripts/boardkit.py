@@ -1,4 +1,4 @@
-# The pieces the generated boards (230 to 263) are written from: x-imports with their props, a window's frame, notes, and the demo
+# The pieces the generated boards (230 to 264) are written from: x-imports with their props, a window's frame, notes, and the demo
 # pictures (The Cleveland Museum of Art, Open Access, CC0) as canvas assets. Used by the boards_*.py scripts.
 import html, json, os, re
 

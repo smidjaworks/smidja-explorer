@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 394" width="680" height="394">
+<title>Jak se rozpozná osoba</title>
+<style>
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;font-size:13px;fill:#151515}
+.node{fill:#ffffff;stroke:#151515;stroke-width:1.3}
+.group{fill:#f2f2f2;stroke:#c4c4c4}
+.edge{fill:none;stroke:#151515;stroke-width:1.4}
+.edge.no{stroke:#8a5a00}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700}
+.s{fill:#5a5a5a}
+.m{font-family:"Geist Mono",ui-monospace,Consolas,monospace;font-size:12px}
+.n{font-size:12px;fill:#8a5a00}
+</style>
+<defs><marker id="to" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" fill="#151515"/></marker><marker id="back" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="0.5" refY="4" orient="auto"><path d="M9 0 L0 4 L9 8 z" fill="#151515"/></marker><marker id="learn" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" fill="#8a5a00"/></marker></defs>
+<rect width="680" height="394" fill="#ffffff"/>
+<rect x="10" y="10" width="660" height="374" rx="10" class="group"/>
+<text x="28" y="35" class="g" text-anchor="start">Ve vašem počítači</text>
+<text x="652" y="35" class="s" text-anchor="end">žádný obrázek se nikam neposílá</text>
+<rect x="30" y="50" width="184" height="74" rx="6" class="node"/>
+<text x="122" y="74.5" class="t" text-anchor="middle">Vaše fotografie</text>
+<text x="122" y="93.5" class="s" text-anchor="middle">ve složce knihovny;</text>
+<text x="122" y="110.5" class="s" text-anchor="middle">kresby se vynechávají</text>
+<rect x="248" y="50" width="184" height="74" rx="6" class="node"/>
+<text x="340" y="74.5" class="t" text-anchor="middle">Najde obličeje</text>
+<text x="340" y="93.5" class="s" text-anchor="middle">každý v rámečku;</text>
+<text x="340" y="110.5" class="s" text-anchor="middle">příliš malé se nečtou</text>
+<rect x="466" y="50" width="184" height="74" rx="6" class="node"/>
+<text x="558" y="74.5" class="t" text-anchor="middle">Přečte každý obličej</text>
+<text x="558" y="93.5" class="s" text-anchor="middle">jako řadu čísel;</text>
+<text x="558" y="110.5" class="s" text-anchor="middle">podobné mají podobná</text>
+<path d="M214 87 H248" class="edge" marker-end="url(#to)"/>
+<path d="M432 87 H466" class="edge" marker-end="url(#to)"/>
+<path d="M558 124 V170" class="edge" marker-end="url(#to)"/>
+<rect x="466" y="170" width="184" height="74" rx="6" class="node"/>
+<text x="558" y="194.5" class="t" text-anchor="middle">Porovná</text>
+<text x="558" y="213.5" class="s" text-anchor="middle">s obličeji té osoby,</text>
+<text x="558" y="230.5" class="s" text-anchor="middle">aspoň s pěti jasnými</text>
+<rect x="248" y="170" width="184" height="74" rx="6" class="node"/>
+<text x="340" y="194.5" class="t" text-anchor="middle">Kontrola</text>
+<text x="340" y="213.5" class="s" text-anchor="middle">potvrdíte, nebo odmítnete;</text>
+<text x="340" y="230.5" class="s" text-anchor="middle">Proč ukáže obličej</text>
+<rect x="30" y="170" width="184" height="74" rx="6" class="node"/>
+<text x="122" y="194.5" class="t" text-anchor="middle">Váš štítek</text>
+<text x="122" y="213.5" class="s" text-anchor="middle">jméno osoby</text>
+<text x="122" y="230.5" class="s" text-anchor="middle">u fotografie</text>
+<path d="M466 207 H432" class="edge" marker-end="url(#to)"/>
+<path d="M248 207 H214" class="edge" marker-end="url(#to)"/>
+<path d="M540 244 V296" class="edge" marker-end="url(#to)"/>
+<text x="550" y="274" class="l" text-anchor="start">neshoduje se</text>
+<rect x="466" y="296" width="184" height="74" rx="6" class="node"/>
+<text x="558" y="320.5" class="t" text-anchor="middle">Lidé</text>
+<text x="558" y="339.5" class="s" text-anchor="middle">obličeje beze jména,</text>
+<text x="558" y="356.5" class="s" text-anchor="middle">ve skupinách k pojmenování</text>
+<path d="M340 244 V272 H500 V244" class="edge no" stroke-dasharray="6 4" marker-end="url(#learn)"/>
+<text x="446" y="291" class="n" text-anchor="end">potvrzené obličeje slouží jako příklady</text>
+</svg>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 394" width="680" height="394">
+<title>How a person is recognised</title>
+<style>
+text{font-family:Geist,system-ui,"Segoe UI",sans-serif;font-size:13px;fill:#151515}
+.node{fill:#ffffff;stroke:#151515;stroke-width:1.3}
+.group{fill:#f2f2f2;stroke:#c4c4c4}
+.edge{fill:none;stroke:#151515;stroke-width:1.4}
+.edge.no{stroke:#8a5a00}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700}
+.s{fill:#5a5a5a}
+.m{font-family:"Geist Mono",ui-monospace,Consolas,monospace;font-size:12px}
+.n{font-size:12px;fill:#8a5a00}
+</style>
+<defs><marker id="to" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" fill="#151515"/></marker><marker id="back" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="0.5" refY="4" orient="auto"><path d="M9 0 L0 4 L9 8 z" fill="#151515"/></marker><marker id="learn" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" fill="#8a5a00"/></marker></defs>
+<rect width="680" height="394" fill="#ffffff"/>
+<rect x="10" y="10" width="660" height="374" rx="10" class="group"/>
+<text x="28" y="35" class="g" text-anchor="start">On your computer</text>
+<text x="652" y="35" class="s" text-anchor="end">no picture is sent anywhere</text>
+<rect x="30" y="50" width="184" height="74" rx="6" class="node"/>
+<text x="122" y="74.5" class="t" text-anchor="middle">Your photo</text>
+<text x="122" y="93.5" class="s" text-anchor="middle">in a library folder;</text>
+<text x="122" y="110.5" class="s" text-anchor="middle">drawings are left out</text>
+<rect x="248" y="50" width="184" height="74" rx="6" class="node"/>
+<text x="340" y="74.5" class="t" text-anchor="middle">Finds the faces</text>
+<text x="340" y="93.5" class="s" text-anchor="middle">a box around each one;</text>
+<text x="340" y="110.5" class="s" text-anchor="middle">tiny ones aren't read</text>
+<rect x="466" y="50" width="184" height="74" rx="6" class="node"/>
+<text x="558" y="74.5" class="t" text-anchor="middle">Reads each face</text>
+<text x="558" y="93.5" class="s" text-anchor="middle">as a row of numbers;</text>
+<text x="558" y="110.5" class="s" text-anchor="middle">alike faces, alike numbers</text>
+<path d="M214 87 H248" class="edge" marker-end="url(#to)"/>
+<path d="M432 87 H466" class="edge" marker-end="url(#to)"/>
+<path d="M558 124 V170" class="edge" marker-end="url(#to)"/>
+<rect x="466" y="170" width="184" height="74" rx="6" class="node"/>
+<text x="558" y="194.5" class="t" text-anchor="middle">Compares</text>
+<text x="558" y="213.5" class="s" text-anchor="middle">with the person's faces,</text>
+<text x="558" y="230.5" class="s" text-anchor="middle">at least five clear ones</text>
+<rect x="248" y="170" width="184" height="74" rx="6" class="node"/>
+<text x="340" y="194.5" class="t" text-anchor="middle">Review</text>
+<text x="340" y="213.5" class="s" text-anchor="middle">you confirm or reject;</text>
+<text x="340" y="230.5" class="s" text-anchor="middle">Why shows the face</text>
+<rect x="30" y="170" width="184" height="74" rx="6" class="node"/>
+<text x="122" y="194.5" class="t" text-anchor="middle">Your tag</text>
+<text x="122" y="213.5" class="s" text-anchor="middle">the person's name</text>
+<text x="122" y="230.5" class="s" text-anchor="middle">on the photo</text>
+<path d="M466 207 H432" class="edge" marker-end="url(#to)"/>
+<path d="M248 207 H214" class="edge" marker-end="url(#to)"/>
+<path d="M540 244 V296" class="edge" marker-end="url(#to)"/>
+<text x="550" y="274" class="l" text-anchor="start">no match</text>
+<rect x="466" y="296" width="184" height="74" rx="6" class="node"/>
+<text x="558" y="320.5" class="t" text-anchor="middle">People</text>
+<text x="558" y="339.5" class="s" text-anchor="middle">faces without a name,</text>
+<text x="558" y="356.5" class="s" text-anchor="middle">in groups you can name</text>
+<path d="M340 244 V272 H500 V244" class="edge no" stroke-dasharray="6 4" marker-end="url(#learn)"/>
+<text x="446" y="291" class="n" text-anchor="end">confirmed faces become examples</text>
+</svg>
