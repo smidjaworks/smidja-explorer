@@ -22,18 +22,18 @@ The Go tests run in a Linux container, where no antivirus slows them, and those 
 
 The first build fetches libvips into `worker/deps/`. [docs/build.md](docs/build.md) explains each tool and dependency. To run the app on test folders only, set `REFLIB_DATA` and `REFLIB_PLACES` ([docs/build.md](docs/build.md#running-the-app-on-test-folders-only)).
 
-Before a larger change, read the part of [docs/plan.md](docs/plan.md) it belongs to and the decision records it touches ([docs/adr](docs/adr/README.md)).
+Before a change, read the decision records it touches ([docs/adr](docs/adr/README.md)) and the area's recent commits; before a larger one, also its part of [docs/plan.md](docs/plan.md).
 
 ## Making a change
 
 1. **Work in a worktree on its own branch**, never in the main checkout: `git worktree add .claude/worktrees/<name> -b <type>/<name>`. Branch types: `feat`, `fix`, `chore`, `docs`, `design`, `refactor`, `test`, `perf`, `scaffold`.
 2. **Design first, for anything you can see.** A new or changed screen or component is drawn on the design canvas with the design system and agreed before UI code is written.
 3. **Write the change with its tests.**
-4. **Run the checks**: `wails3 task fmt`, `wails3 task lint` (no issues), `wails3 build`, `wails3 task test`. For a change to the UI or the shell, also start `bin\smidja-explorer.exe` on test folders and look at it. The performance measurement is not a check; it runs only when the owner asks ([ADR 0039](docs/adr/0039-measuring-performance-on-request.md)).
+4. **Run the checks**, once: `wails3 task fmt`, `wails3 task lint` (no issues), `wails3 build` and the tests of what the change touches. For a change to the UI or the shell, also start `bin\smidja-explorer.exe` on test folders and look at it. The performance measurement is not a check; it runs only when the owner asks ([ADR 0039](docs/adr/0039-measuring-performance-on-request.md)).
 5. **Update the documents in the same change**: `docs/plan.md` and the diagrams follow the code; the plan holds only what is open, so an item that lands leaves it (git and the ADRs keep what was built), and a done phase keeps one line with its ADRs under Done. A new decision gets a new record and a row in [docs/adr/README.md](docs/adr/README.md); a changed decision is edited in its record, stating only the current decision.
-6. **Commit, then merge into `main`** with a merge commit once the checks pass, remove the worktree and run the tests on `main`. Pushing is the owner's call.
+6. **Commit, then merge into `main`** with a merge commit once the checks pass, remove the worktree and run the full `wails3 task test` once on `main`. A change to documents that no test reads needs neither build nor tests. Pushing is the owner's call.
 
-Commit messages: a short imperative summary line ("Add the SQLite library"), a blank line, then what changed and why as a short list.
+Commit messages: the type, the area and what changed ("fix(video): the player keeps its place"), with the types of the branches above, a blank line, then what changed and why as a short list.
 
 ## Secrets: gitleaks
 
