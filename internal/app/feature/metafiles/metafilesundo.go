@@ -182,9 +182,10 @@ func (k *Metafiles) binMade(ctx context.Context, r *api.UndoResult, made []c.Pat
 
 // rewriteMeta writes the step's files again, each at the path the step
 // keeps and no file beside them: each sidecar from its picture, each
-// sequence's file from its sequence, as the library has them now. A file whose picture or sequence is gone is left. A step that
-// merged into another program's file sends it to the recycle bin again, so
-// it needs deleting to be allowed, as the writing did.
+// sequence's file from its sequence, as the library has them now. A file
+// whose picture or sequence is gone is left. A step that merged into another
+// program's file sends it to the recycle bin again, so it needs deleting to
+// be allowed, as the writing did.
 func (k *Metafiles) rewriteMeta(ctx context.Context, st c.Step, paths []c.PathChange) (api.UndoResult, error) {
 	held, err := k.Lib.HeldBefore(ctx, st.ID)
 	if err != nil {

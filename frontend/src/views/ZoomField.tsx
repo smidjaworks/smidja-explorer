@@ -14,7 +14,6 @@ import * as vz from "../viewzoom";
 import { percentOf } from "../zoom";
 import { useFoot } from "./fieldFoot";
 import { takeFocusSelected } from "../ui/focus";
-import { keepComposing } from "../ui/keys";
 
 /** The steps the list offers, in percent. */
 const LISTED = [10, 25, 50, 200, 400, 800, 1600] as const;
@@ -96,7 +95,7 @@ export function ZoomField(): JSX.Element {
     setOpen(false);
   };
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (keepComposing(event) || (event.key !== "Enter" && event.key !== "Escape")) return;
+    if (event.key !== "Enter" && event.key !== "Escape") return;
     event.preventDefault(); // not the viewer's Enter or Escape
     if (event.key === "Enter" && draft !== null && !applyText(draft)) return setWrong(true);
     blur(event.target);

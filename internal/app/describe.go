@@ -285,8 +285,8 @@ func (d *Describe) loop(ctx context.Context) {
 }
 
 // drained is the end of a turn that found no job: the drained hook, the
-// switches and passes done, the picked work asked for ended, then a wait for a kick or describePoll, after
-// which the loop looks again.
+// switches and passes done, the picked work asked for ended, then a wait for
+// a kick or describePoll, after which the loop looks again.
 func (d *Describe) drained(ctx context.Context, running []models.Role) {
 	if d.Drained != nil {
 		d.Drained()

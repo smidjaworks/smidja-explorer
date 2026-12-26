@@ -15,6 +15,7 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
 	"reflib/internal/app/job"
+	"reflib/internal/conv"
 	"reflib/internal/formats"
 	"reflib/internal/phash"
 	"reflib/internal/worker"
@@ -408,13 +409,21 @@ func (t *Thumbs) finish(ctx context.Context, key thumbKey, call *thumbCall, path
 }
 
 // ForgetRefused has the worker read the files again that it refused in this
-// run: the owner asked to try them again, and what was wrong may be gone. No
-// files named means every one of them.
-func (t *Thumbs) ForgetRefused(files ...c.FileID) {
+// run: the owner asked to try them again, and what was wrong may be gone.
+func (t *Thumbs) ForgetRefused(files []c.FileID) {
 	if t == nil {
 		return
 	}
-	t.forget(func(key thumbKey) bool { return len(files) == 0 || slices.Contains(files, key.id) })
+	named := conv.Set(files)
+	t.forget(func(key thumbKey) bool { return named[key.id] })
+}
+
+// ForgetEveryRefusal is ForgetRefused for every file.
+func (t *Thumbs) ForgetEveryRefusal() {
+	if t == nil {
+		return
+	}
+	t.forget(func(thumbKey) bool { return true })
 }
 
 // forget drops the refusals of the keys which names.
@@ -669,10 +678,10 @@ func (t *Thumbs) Animation(ctx context.Context, f c.File, path string) ([]byte, 
 	return t.cached(ctx, t.animationCache(), f.ID, t.version(f)+animationVersion, func() ([]byte, error) { return t.makeCached(ctx, f.ID, path, p) })
 }
 
-// cached returns the picture of a file from a cache, or has make make it and
-// keeps it. Making one takes a turn of the previews' lane and stops when ctx
+// cached returns the picture of a file from a cache, or has produce make it
+// and keeps it. Making one takes a turn of the previews' lane and stops when ctx
 // does.
-func (t *Thumbs) cached(ctx context.Context, k pictureCache, id c.FileID, version string, make func() ([]byte, error)) ([]byte, error) {
+func (t *Thumbs) cached(ctx context.Context, k pictureCache, id c.FileID, version string, produce func() ([]byte, error)) ([]byte, error) {
 	if data, ok, err := k.get(ctx, id, version); err != nil || ok {
 		return data, err
 	}
@@ -684,7 +693,7 @@ func (t *Thumbs) cached(ctx context.Context, k pictureCache, id c.FileID, versio
 	if data, ok, err := k.get(ctx, id, version); err != nil || ok {
 		return data, err
 	}
-	data, err := make()
+	data, err := produce()
 	if err != nil {
 		return nil, err
 	}

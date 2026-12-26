@@ -73,7 +73,7 @@ func (x *Extensions) chooserOf(ctx context.Context, dialog, form, field string) 
 	if !ok {
 		return nil, "", errDialogGone(dialog)
 	}
-	return ScopeOf(e.Scope).Folders, pick, nil
+	return ScopeOf(e).Folders, pick, nil
 }
 
 // chooserPick is what a field of a view's form chooses, a folder or a

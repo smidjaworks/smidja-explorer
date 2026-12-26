@@ -310,22 +310,33 @@ func (k *Undoing) deleteAgain(ctx context.Context, paths []c.PathChange) (api.Un
 	}
 	gone, err := k.RecycleAll(ctx, k.Unchanged(ctx, files))
 	r := api.UndoResult{Done: len(gone.Moved)}
-	told := map[string]bool{}
-	for _, p := range paths {
-		if !slices.Contains(gone.Moved, c.FileID(p.ID)) {
-			base.Leave(&r, p.Before, api.UndoFileChanged)
-			told[c.PathKey(p.Before)] = true
-		}
-	}
-	for _, h := range gone.Held {
-		if !told[c.PathKey(h)] { // the step need not name it: one held back the first time too
-			base.Leave(&r, h, api.UndoFileChanged)
-		}
+	for _, path := range stayed(paths, gone) {
+		base.Leave(&r, path, api.UndoFileChanged)
 	}
 	if err != nil {
 		return r, base.TrashError(err)
 	}
 	return r, nil
+}
+
+// stayed are the paths of the files of a delete that did not go again, each
+// once: the step's own, and those held back beside a picture, which the step
+// need not name (one held back the first time too).
+func stayed(paths []c.PathChange, gone base.Recycled) []string {
+	moved, told := conv.Set(gone.Moved), map[string]bool{}
+	var out []string
+	for _, p := range paths {
+		if !moved[c.FileID(p.ID)] {
+			told[c.PathKey(p.Before)] = true
+			out = append(out, p.Before)
+		}
+	}
+	for _, h := range gone.Held {
+		if !told[c.PathKey(h)] {
+			out = append(out, h)
+		}
+	}
+	return out
 }
 
 // turnMove moves files and folders back where they were, or there again,

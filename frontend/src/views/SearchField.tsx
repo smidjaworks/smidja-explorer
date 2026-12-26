@@ -30,7 +30,6 @@ import { useFoot } from "./fieldFoot";
 import { outsideDrop, searchDrop } from "./ImageSearch";
 import { kindName } from "./kindText";
 import { takeFocus } from "../ui/focus";
-import { keepComposing } from "../ui/keys";
 
 export interface SearchFieldProps {
   /** The chips of filters picked elsewhere: the missing files, the sidebar's site, batch and tags. */
@@ -291,7 +290,6 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
       }}
       onFocusOut={leave}
       onKeyDown={(e) => {
-        if (keepComposing(e)) return;
         if (endsTyping(e)) setTyping(false);
         onKey(e, box.current);
       }}

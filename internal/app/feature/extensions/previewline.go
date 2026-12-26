@@ -83,7 +83,7 @@ type previewState struct {
 func (x *Extensions) runPreviewer(ctx context.Context, p linePlan, wake <-chan struct{}) {
 	exts, _ := x.PreviewFormats(p.e.ID)
 	s := &previewState{
-		plan: p, exts: exts, scope: ScopeOf(p.e.Scope).Folders,
+		plan: p, exts: exts, scope: ScopeOf(p.e).Folders,
 		line: x.b.Jobs.Line(api.JobExtensionPreview, p.e.ID), skip: map[c.FileID]bool{},
 	}
 	defer s.line.End(context.Canceled)

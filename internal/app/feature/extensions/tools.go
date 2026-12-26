@@ -150,9 +150,10 @@ func (t *Tools) hold(id string) (release func()) {
 	}
 }
 
-// asStored is the row of e read again once its start is noted: the caller's may
-// be from before its version was swapped, it was switched off or removed,
-// or all were switched off. A hold or a stop from here on ends the start.
+// asStored is the row of e read again once its start is noted: the caller's
+// may be from before its version was swapped, it was switched off or
+// removed, or all were switched off. A hold or a stop from here on ends the
+// start.
 func (t *Tools) asStored(ctx context.Context, e c.Extension) (c.Extension, error) {
 	all, err := t.x.AllOn(ctx)
 	if err != nil {

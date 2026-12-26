@@ -115,9 +115,9 @@ func sum(data []byte) string {
 
 // programSum is the SHA-256 of what a tool runs: exe's program for this
 // system; for node and python every file of the folder, each path and hash
-// in order, hashed again, with what its links lead to; for command its program and the files its
-// arguments name, those in the folder (commandSum); "" for docker, whose
-// image the manifest names, and for none.
+// in order, hashed again, with what its links lead to; for command its
+// program and the files its arguments name, those in the folder
+// (commandSum); "" for docker, whose image the manifest names, and for none.
 func programSum(ctx context.Context, files c.Files, dir string, run *extensions.Run) (string, error) {
 	if run == nil {
 		return "", nil

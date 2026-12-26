@@ -84,8 +84,7 @@ func (s *Scanner) ShowsHidden() bool { return s.showHidden.Load() }
 // ScanDir reads one folder from disk and brings the store in step with it:
 // new and changed files are written, files that are gone are marked missing
 // (forgotten in a folder outside every library), and every subfolder gets
-// a row so the tree can show it. It does not go
-// into the subfolders.
+// a row so the tree can show it. It does not go into the subfolders.
 func (s *Scanner) ScanDir(ctx context.Context, path string) (c.Dir, error) {
 	l, err := s.scanDir(ctx, path)
 	if err != nil {
@@ -286,10 +285,10 @@ type subfolder struct {
 
 // subfolders gives every subfolder a row with its hidden mark and its
 // modified time, all rows in one write. In a library folder it also marks
-// why each one is left out, by
-// the rules. It returns the subfolders a walk goes into: not a hidden one
-// unless the scanner shows hidden folders, in a library folder not an
-// excluded one, and not one that skip, when not nil, names.
+// why each one is left out, by the rules. It returns the subfolders a walk
+// goes into: not a hidden one unless the scanner shows hidden folders, in a
+// library folder not an excluded one, and not one that skip, when not nil,
+// names.
 func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, subs []subfolder, skip func(c.Dir) bool, onDisk map[string]bool) ([]string, error) {
 	rules, shown := s.Rules(), s.ShowsHidden()
 	paths := make([]string, len(subs))

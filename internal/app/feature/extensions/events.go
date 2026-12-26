@@ -400,7 +400,7 @@ func (x *Extensions) listening(ctx context.Context) ([]c.Extension, error) {
 func (x *Extensions) listenerOf(e c.Extension) *listener {
 	m := x.manifestOf(e)
 	grant := grantOf(e.Granted)
-	l := &listener{id: e.ID, events: map[string]bool{}, scope: ScopeOf(e.Scope)}
+	l := &listener{id: e.ID, events: map[string]bool{}, scope: ScopeOf(e)}
 	for _, ev := range m.Events {
 		if p, ok := extensions.EventPermission(ev); ok && extensions.Allowed(grant, p) {
 			l.events[ev] = true

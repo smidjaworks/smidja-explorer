@@ -26,6 +26,11 @@ func (d *Describe) dirWent(ctx context.Context, w browse.Went) error {
 			return err
 		}
 	}
+	return d.followDirs(ctx)
+}
+
+// followDirs is placeAsks, what changed kept and told.
+func (d *Describe) followDirs(ctx context.Context) error {
 	changed, err := d.placeAsks(ctx)
 	if changed {
 		d.saveAsks(ctx)

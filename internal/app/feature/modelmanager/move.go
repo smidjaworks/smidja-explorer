@@ -23,9 +23,10 @@ import (
 // paused downloads among them, is copied while the worker runs from the old
 // folder, each checked by its SHA-256, then the worker stops, the setting
 // changes, and only then do the old copies go to the recycle bin, while
-// deleting is on; otherwise they stay and are listed. A copy that fails leaves the old folder in use, and what was
-// copied where it is: the folder is remembered (settingMoveTarget), so
-// choosing it again goes on with the files not copied yet.
+// deleting is on; otherwise they stay and are listed. A copy that fails
+// leaves the old folder in use, and what was copied where it is: the folder
+// is remembered (settingMoveTarget), so choosing it again goes on with the
+// files not copied yet.
 
 // subfolders are what the app keeps in the models folder: one list with
 // the uninstaller's, so a move refuses, carries and leaves the same ones.

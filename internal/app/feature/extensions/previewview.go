@@ -58,7 +58,7 @@ func (x *Extensions) Formats(ctx context.Context, id string, formats []string) (
 // countFormat counts the files of ext that e may be given, and those it
 // answered about by version of its previews, in f.
 func (x *Extensions) countFormat(ctx context.Context, e c.Extension, ext string, version int, f *api.ExtensionFormat) error {
-	files, err := x.Previews.Files(ctx, ScopeOf(e.Scope).Folders, []string{ext})
+	files, err := x.Previews.Files(ctx, ScopeOf(e).Folders, []string{ext})
 	if err != nil {
 		return err
 	}

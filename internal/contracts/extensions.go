@@ -77,8 +77,8 @@ type Extension struct {
 
 // ExtensionPrevious is what is remembered of a version no longer in use: its
 // folder, the hashes the owner had agreed to, by which Go back tells files
-// changed since, and the key that signed it ("" unsigned). Zero for none, and for a version replaced before this
-// was remembered.
+// changed since, and the key that signed it ("" unsigned). Zero for none, and
+// for a version replaced before this was remembered.
 type ExtensionPrevious struct {
 	Path           string
 	ManifestSHA256 string
@@ -179,7 +179,8 @@ type ExtensionStore interface {
 	// SetExtensionVersion writes a version swapped in, and only that: the
 	// manifest read, the folder, the level and the signer, and the grant
 	// when not nil. The version it takes the place of becomes the row's
-	// Previous, its folder, hashes and signer as they were. ErrNoRow and ErrBadExtension as SetExtensionAgreed.
+	// Previous, its folder, hashes and signer as they were. ErrNoRow and
+	// ErrBadExtension as SetExtensionAgreed.
 	SetExtensionVersion(ctx context.Context, id string, v ExtensionVersion) error
 	// Extension is the extension of the ID; ErrNoRow when there is none.
 	Extension(ctx context.Context, id string) (Extension, error)

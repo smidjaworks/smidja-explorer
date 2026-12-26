@@ -1,11 +1,14 @@
 package app
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/filegrouping"
 	"reflib/internal/testkit"
@@ -256,5 +259,40 @@ func TestARemovedDuplicateLeavesAChangedSourceFile(t *testing.T) {
 	remove()
 	if free(source) {
 		t.Error("a removal took the changed source file")
+	}
+}
+
+// pathless is a library that cannot say where one file is.
+type pathless struct {
+	c.Library
+	file c.FileID
+}
+
+func (l pathless) Path(ctx context.Context, id c.FileID) (string, error) {
+	if id == l.file {
+		return "", errDisk
+	}
+	return l.Library.Path(ctx, id)
+}
+
+// A source file the library lists, but cannot say where it is, cannot be
+// told changed or not: nothing goes to the bin, not even its picture.
+func TestADeleteThatCannotCheckASourceFileTakesNothing(t *testing.T) {
+	t.Parallel()
+	for _, grouped := range []bool{false, true} {
+		r := newSourceRig(t, grouped, map[string]string{"sea.jpg": "sea", "sea.jpg.json": "{}"})
+		sea, source := r.id(t, "sea.jpg"), r.id(t, "sea.jpg.json")
+		lib := r.core.Lib
+		r.core.Lib = pathless{Library: lib, file: c.FileID(source)}
+		if _, err := r.lib.Delete([]int64{sea}); err == nil {
+			t.Errorf("grouped %v: the delete said nothing", grouped)
+		}
+		ready := []base.Doomed{{ID: c.FileID(sea), Path: filepath.Join(r.root, "sea.jpg")}}
+		if gone, err := r.core.RecycleAll(tctx, ready); !errors.Is(err, errDisk) || len(gone.Moved) != 0 {
+			t.Errorf("grouped %v: recycled %+v, %v", grouped, gone, err)
+		}
+		if free(filepath.Join(r.root, "sea.jpg")) || free(filepath.Join(r.root, "sea.jpg.json")) {
+			t.Errorf("grouped %v: a file went", grouped)
+		}
 	}
 }

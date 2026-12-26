@@ -407,11 +407,12 @@ type FileStore interface {
 	// sequence, a labelled pair or a "not a sequence" (ADR 0061), a group
 	// made or taken apart by hand (ADR 0083), an answer about duplicates, a
 	// look-alike dismissed or a labelled batch (what was only suggested
-	// keeps nothing); a folder with a model rule of its own; a folder with a pin or holding a pinned file (ADR 0041) or a file in a
-	// collection (ADR 0046); a folder marked NSFW (ADR 0079); and every
-	// folder above a kept one. Nothing on disk is touched. It deletes in
-	// short parts, deepest folders first, and stops between two parts when
-	// ctx ends: removed then holds what went before, with ctx's error.
+	// keeps nothing); a folder with a model rule of its own; a folder with a
+	// pin or holding a pinned file (ADR 0041) or a file in a collection (ADR
+	// 0046); a folder marked NSFW (ADR 0079); and every folder above a kept
+	// one. Nothing on disk is touched. It deletes in short parts, deepest
+	// folders first, and stops between two parts when ctx ends: removed then
+	// holds what went before, with ctx's error.
 	PruneVisited(ctx context.Context, before time.Time, open []string) (removed []FileID, err error)
 
 	// QueryDated is QueryIDs with the date of the order's first key beside

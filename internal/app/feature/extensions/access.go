@@ -43,7 +43,7 @@ type caller struct {
 
 // goBy has w go by e.
 func (w *caller) goBy(e c.Extension) {
-	w.ext, w.grant, w.scope = e, grantOf(e.Granted), ScopeOf(e.Scope).Folders
+	w.ext, w.grant, w.scope = e, grantOf(e.Granted), ScopeOf(e).Folders
 	if !w.preview {
 		w.grant = withoutPreview(w.grant)
 	}
@@ -127,7 +127,7 @@ func (x *Extensions) mayBeGiven(ctx context.Context, e c.Extension, file c.FileI
 	if x.MayGive == nil || file == 0 {
 		return false, nil
 	}
-	ok, err := x.MayGive(ctx, ScopeOf(e.Scope).Folders, []c.FileID{file})
+	ok, err := x.MayGive(ctx, ScopeOf(e).Folders, []c.FileID{file})
 	return ok[file], err
 }
 

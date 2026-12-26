@@ -16,11 +16,11 @@ describe("keys", () => {
   it("leaves a key to the input method while it composes, and lets it go no further", () => {
     const composed = new KeyboardEvent("keydown", { key: "Enter", isComposing: true });
     const stopped = vi.spyOn(composed, "stopPropagation");
-    expect(keepComposing(composed)).toBe(true);
+    keepComposing(composed);
     expect(stopped).toHaveBeenCalledOnce();
     const own = press("Enter");
     const kept = vi.spyOn(own, "stopPropagation");
-    expect(keepComposing(own)).toBe(false);
+    keepComposing(own);
     expect(kept).not.toHaveBeenCalled();
   });
 

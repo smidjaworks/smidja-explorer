@@ -11,7 +11,6 @@ import * as ord from "../order";
 import * as views from "../savedviews";
 import { folderName } from "../searchfield";
 import { Dialog, Field, PropertyList, type PropertyItem } from "../ui";
-import { keepComposing } from "../ui/keys";
 import { describe } from "./SortOrder";
 
 export interface NamedFieldProps {
@@ -25,7 +24,7 @@ export interface NamedFieldProps {
 /** The name field of a question: Enter confirms. */
 export function NamedField({ label, value, refused, onChange, onEnter }: NamedFieldProps): JSX.Element {
   const onKey = (event: KeyboardEvent): void => {
-    if (keepComposing(event) || event.key !== "Enter") return;
+    if (event.key !== "Enter") return;
     event.preventDefault();
     onEnter();
   };

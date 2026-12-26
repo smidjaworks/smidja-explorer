@@ -9,7 +9,6 @@ import type { ComponentChildren, JSX } from "preact";
 import { formatNumber, t } from "../../i18n";
 import { Checkbox } from "../Checkbox";
 import { Field } from "../Field";
-import { keepComposing } from "../keys";
 import { MenuButton } from "../MenuButton";
 import { SegmentedControl } from "../SegmentedControl";
 import { Slider } from "../Slider";
@@ -40,7 +39,7 @@ function TextValueField({ field, value, onChange, error, onEnter }: FormFieldPro
   return (
     <div
       onKeyDown={(e) => {
-        if (keepComposing(e) || e.key !== "Enter" || (multiline && !e.ctrlKey)) return;
+        if (e.key !== "Enter" || (multiline && !e.ctrlKey)) return;
         e.preventDefault();
         onEnter();
       }}

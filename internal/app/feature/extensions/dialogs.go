@@ -236,7 +236,7 @@ func (x *Extensions) keepView(r *commandRun) string {
 		logger.Info("an extension's view is not kept: it is gone or off", "extension", r.ext.ID, "err", err)
 		return ""
 	}
-	if _, err := x.checkedView(ctx, d, ScopeOf(e.Scope).Folders, r.last.View); err != nil {
+	if _, err := x.checkedView(ctx, d, ScopeOf(e).Folders, r.last.View); err != nil {
 		logger.Warn("an extension's view is not drawn", "extension", r.ext.ID, "command", r.cmd.ID, "err", err)
 		return ""
 	}

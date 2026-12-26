@@ -68,16 +68,21 @@ func (s *tagVocab) newTag(kind, text string) (c.Tag, error) {
 // one (0 for none): one text, one tag. The other names of a tag that is not
 // in the vocabulary given, one folded in at once, are free.
 func (s *tagVocab) notAnOtherName(vocab map[c.TagID]c.Tag, name string, this c.TagID) error {
-	text := tagkey.Alias(name)
-	owner, err := s.aliasOwner(text)
-	if err != nil || owner == 0 || owner == this {
+	other, taken, err := s.otherNamed(vocab, name)
+	if err != nil || !taken || other.ID == this {
 		return err
 	}
-	other, stays := vocab[owner]
-	if !stays {
-		return nil
+	return errTagNameIsAlias(tagkey.Alias(name), other)
+}
+
+// otherNamed finds the tag of the vocabulary whose other name the name is.
+func (s *tagVocab) otherNamed(vocab map[c.TagID]c.Tag, name string) (c.Tag, bool, error) {
+	owner, err := s.aliasOwner(tagkey.Alias(name))
+	if err != nil {
+		return c.Tag{}, false, err
 	}
-	return errTagNameIsAlias(text, other)
+	other, found := vocab[owner]
+	return other, found, nil
 }
 
 // RenameKeeping gives a tag a name no tag of its kind has and keeps its old

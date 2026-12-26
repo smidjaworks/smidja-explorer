@@ -87,11 +87,11 @@ const answeredDirs = `SELECT f.dir_id FROM sequences AS sq CROSS JOIN sequence_s
 // tag's picture was cut from (ADR 0078), one with an answer of the owner's
 // about a face (ADR 0065) or with their own description, is marked NSFW
 // (ADR 0079), holds a file with one of the owner's other answers or has a
-// model rule of its own (answeredDirs), or has such a folder below it. Each part chunk
-// runs it again, so the files with something to keep are found from the
-// rows that make them so (the partial indexes of notes and turns, the
-// sources, the owner's tags, the pins, the answers), never by reading every file; CROSS
-// JOIN keeps SQLite from turning those joins round.
+// model rule of its own (answeredDirs), or has such a folder below it. Each
+// part chunk runs it again, so the files with something to keep are found
+// from the rows that make them so (the partial indexes of notes and turns,
+// the sources, the owner's tags, the pins, the answers), never by reading
+// every file; CROSS JOIN keeps SQLite from turning those joins round.
 const keptDirs = `
 	WITH RECURSIVE
 	held (id) AS (

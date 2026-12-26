@@ -20,15 +20,15 @@ type Scope struct {
 // noFolder is the ID no folder has: a scope of it alone sees nothing.
 const noFolder c.DirID = -1
 
-// ScopeOf reads a stored scope: {} and the empty are every folder. One that
-// cannot be read is no folder, never more than the owner chose.
-func ScopeOf(raw json.RawMessage) Scope {
+// ScopeOf reads the scope stored of e: {} and the empty are every folder. One
+// that cannot be read is no folder, never more than the owner chose.
+func ScopeOf(e c.Extension) Scope {
 	var s Scope
-	if len(raw) == 0 {
+	if len(e.Scope) == 0 {
 		return s
 	}
-	if err := json.Unmarshal(raw, &s); err != nil {
-		logger.Error("an extension's scope cannot be read; it sees no folder", "err", err)
+	if err := json.Unmarshal(e.Scope, &s); err != nil {
+		logger.Error("an extension's scope cannot be read; it sees no folder", "extension", e.ID, "err", err)
 		return Scope{Folders: []c.DirID{noFolder}}
 	}
 	return s
@@ -113,19 +113,22 @@ func (x *Extensions) Grant(ctx context.Context, id string, ticked []string) erro
 }
 
 // SetScope sets the library folders the extension id may see; none is
-// every library folder. A folder that is not one is refused. Its dialogs
-// and places shown are forgotten.
+// every library folder. A folder that is not one is refused (scopeOfNow).
+// Its dialogs and places shown are forgotten.
 func (x *Extensions) SetScope(ctx context.Context, id string, folders []c.DirID) error {
+	e, err := x.store.Extension(ctx, id)
+	if err != nil {
+		return storeError(err)
+	}
 	dirs, err := x.store.LibraryDirs(ctx)
 	if err != nil {
 		return storeError(err)
 	}
-	for _, f := range folders {
-		if !slices.ContainsFunc(dirs, func(d c.Dir) bool { return d.ID == f }) {
-			return errScope()
-		}
+	kept, ok := scopeOfNow(folders, ScopeOf(e).Folders, dirs)
+	if !ok {
+		return errScope()
 	}
-	raw, err := json.Marshal(Scope{Folders: slices.Clone(folders)})
+	raw, err := json.Marshal(Scope{Folders: kept})
 	if err != nil {
 		return storeError(err)
 	}
@@ -135,6 +138,24 @@ func (x *Extensions) SetScope(ctx context.Context, id string, folders []c.DirID)
 	x.dialogs.dropOf(id) // their files and views were checked against the folders before
 	x.changed(nil)
 	return nil
+}
+
+// scopeOfNow are the folders asked for that are library folders now. One of
+// the scope before that is none any more (a folder taken out of the library,
+// noFolder) comes back with every change of the page and is left out; any
+// other is refused, false, and so are folders of which none is left: that
+// would be every folder.
+func scopeOfNow(asked, before []c.DirID, library []c.Dir) ([]c.DirID, bool) {
+	var kept []c.DirID
+	for _, f := range asked {
+		switch {
+		case slices.ContainsFunc(library, func(d c.Dir) bool { return d.ID == f }):
+			kept = append(kept, f)
+		case !slices.Contains(before, f):
+			return nil, false
+		}
+	}
+	return kept, len(kept) > 0 || len(asked) == 0
 }
 
 // Remove removes the extension id: its row, its archive unpacked, and with

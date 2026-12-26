@@ -121,7 +121,7 @@ func (k *Core) retryFailed(ctx context.Context, kind string) (int, error) {
 // so the backlog never meets a refusal remembered.
 func (k *Core) readAgain(kind c.JobKind) {
 	if kind == c.JobThumbnail {
-		k.Thumbs.ForgetRefused()
+		k.Thumbs.ForgetEveryRefusal()
 	}
 }
 
@@ -210,7 +210,5 @@ func (k *Core) readFilesAgain(jobs []c.Job) {
 			files = append(files, j.File)
 		}
 	}
-	if len(files) > 0 {
-		k.Thumbs.ForgetRefused(files...)
-	}
+	k.Thumbs.ForgetRefused(files)
 }

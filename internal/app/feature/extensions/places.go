@@ -119,7 +119,7 @@ func (x *Extensions) ShowPlace(ctx context.Context, ask api.ExtensionShowPlace) 
 	if err != nil || raw == nil {
 		return out, shownFailed(&out, err)
 	}
-	b, err := x.checkedView(actx, d, ScopeOf(e.Scope).Folders, raw)
+	b, err := x.checkedView(actx, d, ScopeOf(e).Folders, raw)
 	if err != nil {
 		logger.Warn("an extension's view is not drawn", "extension", e.ID, "place", p.ID, "err", err)
 		out.Misfit = true
@@ -195,7 +195,7 @@ func (x *Extensions) giveShown(ctx context.Context, d *dialog, e c.Extension) ([
 	if !d.place.WantsPreview {
 		grant = withoutPreview(grant)
 	}
-	given, err := x.Give(ctx, ScopeOf(e.Scope).Folders, grant, []c.FileID{d.file})
+	given, err := x.Give(ctx, ScopeOf(e).Folders, grant, []c.FileID{d.file})
 	if err != nil || len(given) == 0 || given[0].Held {
 		d.setFiles(nil, nil) // no longer the place's: neither named nor written
 		return given[:min(len(given), 1)], err

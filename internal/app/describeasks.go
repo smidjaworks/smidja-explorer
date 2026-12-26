@@ -404,7 +404,7 @@ func (d *Describe) followNew(ctx context.Context, files []c.FileID) error {
 	if len(files) == 0 || len(d.followed()) == 0 {
 		return nil
 	}
-	if _, err := d.placeAsks(ctx); err != nil { // a followed folder may have moved
+	if err := d.followDirs(ctx); err != nil { // a followed folder may have moved
 		return err
 	}
 	follows := d.followed()
