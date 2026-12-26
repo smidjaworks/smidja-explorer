@@ -1,101 +1,44 @@
-# Build tasks. `wails3 build`, `wails3 dev` and `wails3 task <name>` run these.
+# Build tasks. `wails3 build`, `wails3 dev` and `wails3 task <name>` run these;
+# `wails3 task --list` lists them, and docs/build.md tells them in full.
 # Windows only for now; build/windows/Taskfile.yml holds the platform part.
 version: '3'
 
 vars:
   APP_NAME: "smidja-explorer"
   BIN_DIR: "bin"
-  PACKAGE_MANAGER: '{{.PACKAGE_MANAGER | default "npm"}}'
   VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
-  # The main checkout's .git folder: the sibling repositories (smidja-extensions,
-  # smidja-explorer-extensions) are beside that checkout, from a worktree too.
-  MAIN_GIT:
-    sh: git rev-parse --path-format=absolute --git-common-dir
+
+env:
+  GOARCH: amd64 # the app and its tools are 64-bit, whichever Go is first on PATH
 
 includes:
   common: ./build/Taskfile.yml
   windows: ./build/windows/Taskfile.yml
+  livecheck: ./build/livecheck/Taskfile.yml
 
 tasks:
+  # The app
+
   build:
-    summary: Builds the worker and the app into bin/
-    deps:
-      - task: worker
+    desc: Builds the worker and the app into bin/
+    deps: [worker]
     cmds:
       - task: notices
       - task: models:docs
       - task: windows:build
 
-  models:docs:
-    summary: Writes docs/models.md from internal/models/catalogue.json, every model with its files, licences and how to get them by hand; a test keeps them in step
-    sources:
-      - internal/models/catalogue.json
-      - cmd/modeldocs/*.go
-      - frontend/src/i18n/en.ts
-    generates:
-      - docs/models.md
+  run:
+    desc: Runs the built app
     cmds:
-      - go run ./cmd/modeldocs
+      - task: windows:run
 
-  ext:sync:
-    summary: "Copies the extensions' schema, examples and package vectors from ../smidja-extensions at its HEAD into internal/extensions and writes internal/extensions/schema/SOURCE (cmd/extsync); CLI_ARGS=\"-from <folder>\" for another checkout"
-    env:
-      GOARCH: amd64
+  dev:
+    desc: Runs the app in development mode, with hot reload of the UI
     cmds:
-      - go run ./cmd/extsync {{.CLI_ARGS}}
-
-  ext:market-sync:
-    summary: "Writes internal/extensions/market/testdata/mirror, the market's golden documents: a static source built by ../smidja-marketplace's marketplace static from the shared package vector, and testdata/SOURCE naming its commit (cmd/marketsync); run after ext:sync; CLI_ARGS=\"-from <folder>\" for another checkout"
-    env:
-      GOARCH: amd64
-    cmds:
-      - go run ./cmd/marketsync {{.CLI_ARGS}}
-
-  notices:
-    summary: Writes internal/notices/licences.json, every part of the build that others made with its licence; the app embeds it
-    deps:
-      - task: worker:deps
-      - task: common:install:frontend:deps
-    sources:
-      - go.mod
-      - go.sum
-      - frontend/package-lock.json
-      - deps.lock.json
-      - LICENSE
-      - build/licenses/**/*
-      - build/windows/info.json
-    generates:
-      - internal/notices/licences.json
-    cmds:
-      - go run ./cmd/notices
-
-  portable:
-    summary: Builds the app, then makes the portable folder bin/portable/smidja-explorer and its zip, with the licences. It writes its own files over the last ones and removes nothing, so a models folder inside stays (ADR 0047 §4)
-    cmds:
-      - task: build
-      - go run ./cmd/portable
-
-  installer:
-    summary: "Builds the portable folder, then the installer from it: bin/smidja-explorer-<version>-amd64-installer.exe (ADR 0058, board 121); needs makensis (NSIS 3) on PATH"
-    preconditions:
-      - sh: makensis -VERSION
-        msg: "makensis (NSIS 3) is not on PATH: install NSIS 3 (winget install NSIS.NSIS, or scoop install nsis from the extras bucket) and open a new shell; see docs/build.md"
-    cmds:
-      - task: secrets # nothing ships from a history that holds a secret or personal information
-      - task: portable
-      - task: windows:installer
-
-  release:
-    summary: "Makes a release (ADR 0058): checks that it can be one, builds the installer and the portable zip with the updates' address and key of build/release.json, and puts them, signed and checked, into bin/release/v<version>; publishes nothing. REFLIB_RELEASE_KEY names the private key's file; cmd/release has the parts (version, keygen, check, pack, site)"
-    env:
-      GOARCH: amd64
-    cmds:
-      - go run ./cmd/release check
-      - REFLIB_UPDATES_URL="$(go run ./cmd/release value updates)" REFLIB_UPDATES_KEY="$(go run ./cmd/release value key)" wails3 task installer
-      - go run ./cmd/release pack
+      - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
 
   worker:
-    summary: Builds the Zig worker into bin/smidja-worker.exe, with the app's icon and the version of build/windows/info.json
+    desc: Builds the Zig worker into bin/smidja-worker.exe, with the app's icon and version
     dir: worker
     vars:
       VERSION:
@@ -119,7 +62,7 @@ tasks:
       - zig build --release=safe --prefix .. --prefix-exe-dir {{.BIN_DIR}} -Dversion={{.VERSION}}
 
   worker:deps:
-    summary: Fetches the prebuilt libraries of deps.lock.json (libvips, ONNX Runtime) into worker/deps, checked by SHA-256
+    desc: Fetches the prebuilt libraries of deps.lock.json into worker/deps, checked by SHA-256
     sources:
       - deps.lock.json
     generates:
@@ -128,32 +71,94 @@ tasks:
     cmds:
       - go run ./cmd/fetchdeps
 
-  worker:test:
-    summary: Runs the worker's unit tests
-    dir: worker
-    deps: [worker:deps]
+  # Files written from others
+
+  models:docs:
+    desc: Writes docs/models.md from internal/models/catalogue.json; a test keeps them in step
+    sources:
+      - internal/models/catalogue.json
+      - cmd/modeldocs/*.go
+      - frontend/src/i18n/en.ts
+    generates:
+      - docs/models.md
     cmds:
-      - zig build test
+      - go run ./cmd/modeldocs
+
+  notices:
+    desc: Writes internal/notices/licences.json, the licences of what others made; the app embeds it
+    deps:
+      - worker:deps
+      - common:install:frontend:deps
+    sources:
+      - cmd/notices/*.go
+      - internal/notices/*.go
+      - go.mod
+      - go.sum
+      - frontend/package-lock.json
+      - deps.lock.json
+      - LICENSE
+      - build/licenses/**/*
+      - build/windows/info.json
+    generates:
+      - internal/notices/licences.json
+    cmds:
+      - go run ./cmd/notices
+
+  ext:sync:
+    desc: Copies the extensions' schema, examples and package vectors from ../smidja-extensions; CLI_ARGS="-from <folder>" for another checkout
+    cmds:
+      - go run ./cmd/extsync {{.CLI_ARGS}}
+
+  ext:market-sync:
+    desc: Writes the market's golden documents by ../smidja-marketplace, after ext:sync; CLI_ARGS="-from <folder>" for another checkout
+    cmds:
+      - go run ./cmd/marketsync {{.CLI_ARGS}}
+
+  # What is given out
+
+  portable:
+    desc: Builds the app, then the portable folder bin/portable/smidja-explorer and its zip; removes nothing there, so a models folder stays
+    cmds:
+      - task: build
+      - go run ./cmd/portable
+
+  installer:
+    desc: Builds the portable folder, then the installer from it, into bin/; needs makensis (NSIS 3)
+    preconditions:
+      - sh: makensis -VERSION
+        msg: "makensis (NSIS 3) is not on PATH: install NSIS 3 (winget install NSIS.NSIS, or scoop install nsis from the extras bucket) and open a new shell; see docs/build.md"
+    cmds:
+      - task: secrets # nothing ships from a history that holds a secret or personal information
+      - task: portable
+      - task: windows:installer
+
+  release:
+    desc: Makes a release, signed and checked, into bin/release/v<version> (ADR 0058); publishes nothing; REFLIB_RELEASE_KEY names the private key's file
+    cmds:
+      - go run ./cmd/release check
+      - REFLIB_UPDATES_URL="$(go run ./cmd/release value updates)" REFLIB_UPDATES_KEY="$(go run ./cmd/release value key)" wails3 task installer
+      - go run ./cmd/release pack
+
+  # Checks
 
   fmt:
-    summary: Formats the Go code (gofumpt and goimports) and the UI code (prettier)
+    desc: Formats the Go code (gofumpt and goimports) and the UI code (prettier)
     cmds:
       - golangci-lint fmt
       - npm --prefix frontend run -s fmt
 
   lint:
-    summary: Runs the Go linters, the UI format check, the UI type check and the UI linter (ESLint); fails on any finding
-    env:
-      GOARCH: amd64 # the linters check the 64-bit build the app is, whichever Go is first on PATH
+    desc: Runs the Go linters, the UI's format check, type check and ESLint; fails on any finding
+    deps: [common:frontend:ready]
     cmds:
-      - golangci-lint fmt --diff
-      - golangci-lint run
+      - golangci-lint run # the format too, but not of other systems' files, which are all in internal/platform
+      - golangci-lint fmt --diff internal/platform
       - npm --prefix frontend run -s fmt:check
       - npm --prefix frontend run -s typecheck
       - npm --prefix frontend run -s lint
 
   secrets:
-    summary: Scans all history and the uncommitted changes for secrets and personal information (gitleaks, .gitleaks.toml)
+    desc: Scans all history and the uncommitted changes for secrets and personal information (gitleaks)
     preconditions:
       - sh: gitleaks version
         msg: "gitleaks is not on PATH: see CONTRIBUTING.md, Secrets"
@@ -164,57 +169,51 @@ tasks:
       - gitleaks git . --no-banner --redact --pre-commit
 
   hooks:push:
-    summary: Installs the pre-push secret scan (scripts/git-hooks/pre-push) into this clone, for every worktree; run it again when the script changes
+    desc: Installs the pre-push secret scan into this clone, for every worktree; run it again when scripts/git-hooks/pre-push changes
+    vars:
+      HOOKS:
+        sh: git rev-parse --path-format=absolute --git-common-dir
     cmds:
-      - mkdir -p "{{.MAIN_GIT}}/hooks"
-      - cp scripts/git-hooks/pre-push "{{.MAIN_GIT}}/hooks/pre-push"
-      - chmod +x "{{.MAIN_GIT}}/hooks/pre-push"
+      - mkdir -p "{{.HOOKS}}/hooks"
+      - cp scripts/git-hooks/pre-push "{{.HOOKS}}/hooks/pre-push"
+      - chmod +x "{{.HOOKS}}/hooks/pre-push"
+
+  # Tests (ADR 0086)
 
   test:
-    summary: "Runs the Go tests in a Linux container (needs Docker) and those that hold only on Windows here, beside the worker's and the UI's (ADR 0086); the long scale tests (the stores' and the classifier's at full size, the library's large folder) are left to test:full. Without Docker: test:host"
+    desc: Runs the Go tests in a Linux container and Windows' own here, the worker's and the UI's; without Docker, test:host
     cmds:
-      - task: worker # the Windows group drives the real worker
-      - task: test:parts
+      - task: test:full
         vars: { GO_TEST_FLAGS: -short }
 
   test:full:
-    summary: Runs test with every scale test (about a minute more)
+    desc: Runs test with the long scale tests too (about a minute more)
     cmds:
-      - task: worker
-      - task: test:parts
+      - task: worker # the Windows group drives the real worker
+      - task: test:go
+        vars: { GO_TEST_FLAGS: "{{.GO_TEST_FLAGS}}" }
+      # after them, not beside: with the processors shared, its longest tests run past their time limit
+      - task: test:ui
 
   test:host:
-    summary: "Runs every test on this computer, as test did before the container: the check that all of it holds on Windows, before a release, or where there is no Docker; -short, or CLI_ARGS=\" \" for the scale tests too"
+    desc: Runs every test on this computer, before a release or without Docker; CLI_ARGS=" " for the scale tests too
     cmds:
       - task: worker
       - task: test:host:parts
         vars: { GO_TEST_FLAGS: '{{.CLI_ARGS | default "-short"}}' }
 
   test:linux:
-    summary: 'Runs Go tests in the Linux container alone, all of them or what go test is told: CLI_ARGS="-short ./internal/audit -run Rotates"; SMIDJA_TEST_CPUS says how many processors it may use (8)'
-    env:
-      GOARCH: amd64
+    desc: Runs Go tests in the Linux container alone, all or CLI_ARGS="-short ./internal/audit -run Rotates"; SMIDJA_TEST_CPUS is how many processors it may use (8)
     cmds:
       - go run ./cmd/dockertest linux {{.CLI_ARGS}}
 
   test:windows:
-    summary: "Runs on this computer the Go tests that hold only on Windows: those that call testkit.Windows, and the packages of cmd/dockertest/windows.go"
-    env:
-      GOARCH: amd64 # the tests run the 64-bit build the app is, whichever Go is first on PATH
+    desc: Runs the Go tests that hold only on Windows, on this computer
     cmds:
       - go vet ./...
       - go run ./cmd/dockertest windows {{.CLI_ARGS}}
 
-  test:parts:
-    internal: true
-    summary: The Go tests in the container, the Windows group (vet first) and the worker's at the same time, then the UI's
-    cmds:
-      - task: test:parts:go
-        vars: { GO_TEST_FLAGS: "{{.GO_TEST_FLAGS}}" }
-      # after them, not beside: with the processors shared, its longest tests run past their time limit
-      - task: test:ui
-
-  test:parts:go:
+  test:go:
     internal: true
     deps:
       - task: test:linux
@@ -226,15 +225,13 @@ tasks:
   test:host:parts:
     internal: true
     deps:
-      - task: test:go
+      - task: test:host:go
         vars: { GO_TEST_FLAGS: "{{.GO_TEST_FLAGS}}" }
       - task: worker:test
       - task: test:ui
 
-  test:go:
+  test:host:go:
     internal: true
-    env:
-      GOARCH: amd64 # the tests run the 64-bit build the app is, whichever Go is first on PATH
     cmds:
       - go vet ./...
       # -vet=off: every vet check has just run, so go test does not repeat its own
@@ -242,235 +239,80 @@ tasks:
 
   test:ui:
     internal: true
+    deps: [common:frontend:ready]
     cmds:
       - npm --prefix frontend run -s test
 
+  worker:test:
+    desc: Runs the worker's unit tests
+    dir: worker
+    deps: [worker:deps]
+    cmds:
+      - zig build test
+
+  # The site (ADR 0064)
+
   site:
-    summary: "Builds the site and the guide on the web into bin/site (ADR 0064): every page in English and Czech from site/ and docs/guide; look at it with wails3 task site:serve"
-    env:
-      GOARCH: amd64
+    desc: Builds the site and the guide on the web into bin/site
     cmds:
       - go run ./cmd/site -out {{.BIN_DIR}}/site
 
   site:serve:
-    summary: "Builds the site into bin/site and serves it on http://localhost:8080 to look at it, as GitHub Pages will show it; Ctrl+C stops it. Publishing is wails3 task site:publish"
-    env:
-      GOARCH: amd64
+    desc: Builds the site and serves it on http://localhost:8080, as GitHub Pages will show it
     cmds:
       - go run ./cmd/site -out {{.BIN_DIR}}/site -serve localhost:8080
 
   site:features:
-    summary: "Writes docs/features.md, the site's Features page as Markdown, from site/features.json and site/text/en.json; a test of internal/productsite fails while it is behind"
-    env:
-      GOARCH: amd64
+    desc: Writes docs/features.md, the Features page as Markdown, from site/features.json; a test keeps them in step
     cmds:
       - go run ./cmd/site -features
 
   site:publish:
-    summary: "Tests the site, builds it from the last commit and pushes it to origin's gh-pages branch, which GitHub Pages serves (docs/build.md, The site). It refuses with uncommitted changes; CLI_ARGS names another remote"
-    env:
-      GOARCH: amd64
+    desc: Tests the site, builds it from the last commit and pushes it to origin's gh-pages branch, or to the remote CLI_ARGS names
     cmds:
       - go test ./internal/productsite/...
       - go run ./cmd/site -publish {{.CLI_ARGS | default "origin"}}
 
+  # Measuring (ADR 0039)
+
   synthlib:
-    summary: "Writes the synthetic library, the same files for the same seed and count: wails3 task synthlib CLI_ARGS=\"-out <folder> -n 150000\""
-    env:
-      GOARCH: amd64
+    desc: Writes the synthetic library, the same for the same seed and count; CLI_ARGS="-out <folder> -n 150000"
     cmds:
       - go run ./cmd/synthlib {{.CLI_ARGS}}
 
-  livecheck:
-    summary: "Runs a live check of the built app inside Windows Sandbox, away from the owner's screen and folders (ADR 0073): wails3 task livecheck CLI_ARGS=\"-check smoke -record\"; the results in bin/livecheck/<check>-<time>; needs Windows Sandbox turned on (docs/build.md)"
-    deps:
-      - task: portable
-    env:
-      GOARCH: amd64
-    cmds:
-      - go run ./cmd/synthlib -out bin/livecheck/library -n 300
-      - go run ./cmd/livecheck {{.CLI_ARGS}}
-
-  livecheck:installer:
-    summary: "Runs the live check of the installer, the app's own update and the uninstaller (ADR 0058) inside Windows Sandbox: cmd/release livecheck builds this version and the next, with an update address on loopback and a throwaway key, then livecheck -check installer; needs makensis; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
-    deps:
-      - task: portable
-    env:
-      GOARCH: amd64
-    vars:
-      OUT: bin/livecheck/installer
-    cmds:
-      - go build -trimpath -buildvcs=false -ldflags="-w -s" -o bin/smidja-setup.exe ./cmd/smidja-setup
-      - go run ./cmd/synthlib -out bin/livecheck/library -n 300
-      - go run ./cmd/release livecheck {{.OUT}}
-      - go run ./cmd/livecheck -check installer-silent -fixture {{.OUT}}/fixture -timeout 20m
-      - go run ./cmd/livecheck -check installer -fixture {{.OUT}}/fixture -timeout 20m {{.CLI_ARGS}}
-
-  livecheck:market:
-    summary: "Runs the marketplace's live check (stage 10.5) inside Windows Sandbox against a local static source: cmd/marketsync -livecheck writes the fixture (needs ../smidja-marketplace), then livecheck -check market -fixture bin/livecheck/market; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
-    deps:
-      - task: portable
-    env:
-      GOARCH: amd64
-    cmds:
-      - go run ./cmd/synthlib -out bin/livecheck/library -n 300
-      - go run ./cmd/marketsync -livecheck bin/livecheck/market
-      - go run ./cmd/livecheck -check market -fixture bin/livecheck/market {{.CLI_ARGS}}
-
-  livecheck:m1:
-    summary: "Runs the dead-link checker's live check (milestone M1, step 2.7) inside Windows Sandbox, which cannot run Docker: the checker's Go code is built for Windows and packed as an exe extension with a throwaway key, cmd/fakesites livecheck writes the pictures and the fixture (needs ../smidja-explorer-extensions), then livecheck -check m1; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
-    deps:
-      - task: portable
-    env:
-      GOARCH: amd64
-      CGO_ENABLED: "0"
-      GOWORK: "off"
-    vars:
-      EXT: '{{.EXT | default (print (dir (dir .MAIN_GIT)) "/smidja-explorer-extensions/extensions/dead-links")}}'
-      OUT: bin/livecheck/m1
-    cmds:
-      - go -C {{.EXT}} build -trimpath -o "{{.ROOT_DIR | toSlash}}/{{.OUT}}"/extension/bin/dead-links.exe ./cmd/dead-links
-      - go build -o {{.OUT}}/fixture/fakesites.exe ./cmd/fakesites
-      - go run ./cmd/fakesites livecheck -out {{.OUT}} -ext {{.EXT}} -entry windows-amd64=bin/dead-links.exe -at 'C:\fixture'
-      - go run ./cmd/livecheck -check m1 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
-
-  livecheck:m2:
-    summary: "Runs the live check of the extensions' commands and events (milestone M2, step 3.5) inside Windows Sandbox, which has no Node and no Docker: the rule engine sample is packed as an exe extension started by this computer's own Node program, put in its package (cmd/extlive sample; needs ../smidja-extensions and node on PATH), and the dead-link checker as in livecheck:m1 (needs ../smidja-explorer-extensions); cmd/extlive pictures writes the pictures tagged and those that arrive, then livecheck -check m2; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
-    deps:
-      - task: portable
-    env:
-      GOARCH: amd64
-      CGO_ENABLED: "0"
-      GOWORK: "off"
-    vars:
-      EXT: '{{.EXT | default (print (dir (dir .MAIN_GIT)) "/smidja-explorer-extensions/extensions/dead-links")}}'
-      SAMPLES: '{{.SAMPLES | default (print (dir (dir .MAIN_GIT)) "/smidja-extensions/samples/explorer")}}'
-      OUT: bin/livecheck/m2
-    cmds:
-      - go -C {{.EXT}} build -trimpath -o "{{.ROOT_DIR | toSlash}}/{{.OUT}}"/extension/bin/dead-links.exe ./cmd/dead-links
-      - go build -o {{.OUT}}/fixture/fakesites.exe ./cmd/fakesites
-      - go build -o {{.OUT}}/fixture/extlive.exe ./cmd/extlive
-      - go run ./cmd/fakesites livecheck -out {{.OUT}} -ext {{.EXT}} -entry windows-amd64=bin/dead-links.exe -at 'C:\fixture'
-      - go run ./cmd/extlive sample -from {{.SAMPLES}}/rule-engine -node windows-amd64=node -out {{.OUT}} -at 'C:\fixture' -var ruleEngine
-      - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 4 -prefix s
-      - go run ./cmd/extlive pictures -out {{.OUT}}/fixture/arrivals -n 3 -prefix a
-      - go run ./cmd/livecheck -check m2 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 20m {{.CLI_ARGS}}
-
-  livecheck:m3:
-    summary: "Runs the live check of the extensions' blocks and places (milestone M3, step 4.7) inside Windows Sandbox: the source lookup sample packed as an exe extension started by this computer's own Node program (cmd/extlive sample; needs ../smidja-extensions and node on PATH), the dead-link checker as in livecheck:m1, answering with its dialog (needs ../smidja-explorer-extensions), and Places check, cmd/extlive's own extension with a tool tab and a settings place (cmd/extlive places), then livecheck -check m3; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
-    deps:
-      - task: portable
-    env:
-      GOARCH: amd64
-      CGO_ENABLED: "0"
-      GOWORK: "off"
-    vars:
-      EXT: '{{.EXT | default (print (dir (dir .MAIN_GIT)) "/smidja-explorer-extensions/extensions/dead-links")}}'
-      SAMPLES: '{{.SAMPLES | default (print (dir (dir .MAIN_GIT)) "/smidja-extensions/samples/explorer")}}'
-      OUT: bin/livecheck/m3
-    cmds:
-      - go -C {{.EXT}} build -trimpath -o "{{.ROOT_DIR | toSlash}}/{{.OUT}}"/extension/bin/dead-links.exe ./cmd/dead-links
-      - go build -o {{.OUT}}/fixture/fakesites.exe ./cmd/fakesites
-      - go build -o {{.OUT}}/places/extlive.exe ./cmd/extlive
-      - go run ./cmd/fakesites livecheck -out {{.OUT}} -ext {{.EXT}} -entry windows-amd64=bin/dead-links.exe -at 'C:\fixture'
-      - go run ./cmd/extlive sample -from {{.SAMPLES}}/source-lookup -node windows-amd64=node -out {{.OUT}} -at 'C:\fixture' -var sourceLookup
-      - go run ./cmd/extlive places -program windows-amd64={{.OUT}}/places/extlive.exe -out {{.OUT}} -at 'C:\fixture'
-      - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 4 -prefix s
-      - go run ./cmd/livecheck -check m3 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 20m {{.CLI_ARGS}}
-
-  livecheck:drawn:
-    summary: "Runs the live check of the files an extension draws (file.preview, step 9.2, board 249) inside Windows Sandbox: the pixel text sample packed as an exe extension started by this computer's own Node program (cmd/extlive sample; needs ../smidja-extensions and node on PATH) and files of its made-up format (cmd/extlive pixels), then livecheck -check drawn; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
-    deps:
-      - task: portable
-    env:
-      GOARCH: amd64
-      CGO_ENABLED: "0"
-      GOWORK: "off"
-    vars:
-      SAMPLES: '{{.SAMPLES | default (print (dir (dir .MAIN_GIT)) "/smidja-extensions/samples/explorer")}}'
-      OUT: bin/livecheck/drawn
-    cmds:
-      - go run ./cmd/extlive sample -from {{.SAMPLES}}/pixel-text -node windows-amd64=node -out {{.OUT}} -at 'C:\fixture' -var pixelText
-      - go run ./cmd/extlive pixels -out {{.OUT}}/library/drawn
-      - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 2 -prefix s
-      - go run ./cmd/livecheck -check drawn -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
-
-  livecheck:video:
-    summary: "Runs the live check of the videos (ADR 0082, boards 253 to 255) inside Windows Sandbox: ffmpeg on this computer draws the clips (a test picture, none of them real) and is put beside them for the app to find on PATH, then livecheck -check video; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
-    deps:
-      - task: portable
-    env:
-      GOARCH: amd64
-    vars:
-      OUT: bin/livecheck/video
-    cmds:
-      - go run ./cmd/extlive clips -out {{.OUT}}
-      - go run ./cmd/extlive pictures -out {{.OUT}}/library/clips -n 2 -prefix z
-      - go run ./cmd/livecheck -check video -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
-
-  livecheck:frame:
-    summary: "Runs the canvas frame's isolation check (ADR 0072, milestone M5) inside Windows Sandbox: Frame check, cmd/extlive's own extension (cmd/extlive frame), whose canvas component, a document, script, style sheet and picture of its own, reaches its tool through the bridge, then tries every way out of its frame towards a trap its tool opens on loopback and on the sandbox's own address (hence -net); Ask the trap's toast says whether anything arrived; then livecheck -check frame; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
-    deps:
-      - task: portable
-    env:
-      GOARCH: amd64
-      CGO_ENABLED: "0"
-      GOWORK: "off"
-    vars:
-      OUT: bin/livecheck/frame
-    cmds:
-      - go build -o {{.OUT}}/frame/extlive.exe ./cmd/extlive
-      - go run ./cmd/extlive frame -program windows-amd64={{.OUT}}/frame/extlive.exe -out {{.OUT}} -at 'C:\fixture'
-      - go run ./cmd/extlive pictures -out {{.OUT}}/library -n 2 -prefix f
-      - go run ./cmd/livecheck -check frame -library {{.OUT}}/library -fixture {{.OUT}}/fixture -net -timeout 15m {{.CLI_ARGS}}
-
   measure:
-    summary: "Measures the phase 0 targets headless, through the real worker: wails3 task measure CLI_ARGS=\"-lib <folder> -data <folder>\" (docs/measured-targets.md); not part of test"
-    deps:
-      - task: worker
-    env:
-      GOARCH: amd64 # the app's core needs a 64-bit address space, whichever Go is first on PATH
+    desc: Measures the phase 0 targets headless, through the real worker; CLI_ARGS="-lib <folder> -data <folder>"
+    deps: [worker]
     cmds:
       - go run ./cmd/measure -worker {{.BIN_DIR}}/smidja-worker.exe {{.CLI_ARGS}}
 
   perf:
-    summary: "The full measurement on the synthetic 150k in $REFLIB_PERF (lib150k, runs); only when the owner asks (ADR 0039), never in test"
-    deps:
-      - task: worker
-    env:
-      GOARCH: amd64
+    desc: The full measurement on the synthetic 150k in $REFLIB_PERF; only when the owner asks
+    deps: [worker]
     preconditions:
       - sh: test -n "$REFLIB_PERF" && test -d "$REFLIB_PERF/lib150k"
         msg: "Set REFLIB_PERF to the performance folder; make its library with: wails3 task synthlib CLI_ARGS=\"-out $REFLIB_PERF/lib150k -n 150000\""
     cmds:
       - go run ./cmd/measure -worker {{.BIN_DIR}}/smidja-worker.exe -lib "$REFLIB_PERF/lib150k" -data "$REFLIB_PERF/runs" {{.CLI_ARGS}}
 
+  # Migrations: library.db, or CLI_ARGS="-store thumbs" (or vectors)
+
   db:status:
-    summary: "Lists the migrations of library.db, applied and pending; for another file: wails3 task db:status CLI_ARGS=\"-store thumbs\" (or vectors)"
+    desc: Lists the migrations, applied and pending; CLI_ARGS="-store thumbs" (or vectors) for another file than library.db
     cmds:
       - go run ./cmd/dbtool {{.CLI_ARGS}} status
 
   db:migrate:
-    summary: "Applies the pending migrations (the app does this itself at start); takes -store too; refused while the app runs on that data folder"
+    desc: Applies the pending migrations, as the app does at start; takes -store too; refused while the app runs there
     cmds:
       - go run ./cmd/dbtool {{.CLI_ARGS}} migrate
 
   db:rollback:
-    summary: "Undoes the last group of migrations, after copying the file if it is library.db; takes -store too; refused while the app runs on that data folder"
+    desc: Undoes the last group of migrations, library.db copied first; takes -store too; refused while the app runs there
     cmds:
       - go run ./cmd/dbtool {{.CLI_ARGS}} rollback
 
   db:new:
-    summary: "Creates an empty up and down script: wails3 task db:new CLI_ARGS=add_something, or CLI_ARGS=\"-store thumbs add_something\""
+    desc: Creates an empty up and down script; CLI_ARGS=add_something, or CLI_ARGS="-store thumbs add_something"
     cmds:
       - go run ./cmd/dbtool new {{.CLI_ARGS}}
-
-  run:
-    summary: Runs the built app
-    cmds:
-      - task: windows:run
-
-  dev:
-    summary: Runs the app in development mode, with hot reload of the UI
-    cmds:
-      - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}

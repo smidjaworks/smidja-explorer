@@ -15,6 +15,7 @@
     "pretypecheck": "npm run -s gen:blocks",
     "typecheck": "node node_modules/typescript7/bin/tsc",
     "tokens": "node scripts/tokens.mjs",
+    "pretest": "npm run -s gen:blocks",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
