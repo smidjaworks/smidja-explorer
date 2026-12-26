@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -138,7 +138,7 @@ func onDisk(t *testing.T, root string) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out
 }
 
@@ -163,7 +163,7 @@ func stored(t *testing.T, core *Core, root string) []string {
 		rel, _ := filepath.Rel(root, p)
 		out[i] = strings.ToLower(rel)
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out
 }
 

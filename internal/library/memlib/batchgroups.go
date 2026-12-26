@@ -1,8 +1,9 @@
 package memlib
 
 import (
+	"cmp"
 	"context"
-	"sort"
+	"slices"
 	"time"
 
 	"reflib/internal/conv"
@@ -28,11 +29,8 @@ func (l *Library) BatchItems(_ context.Context, from, to time.Time) ([]c.BatchIt
 			out = append(out, l.batchItem(id, r.Site))
 		}
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if !out[i].Created.Equal(out[j].Created) {
-			return out[i].Created.Before(out[j].Created)
-		}
-		return out[i].File < out[j].File
+	slices.SortFunc(out, func(a, b c.BatchItem) int {
+		return cmp.Or(a.Created.Compare(b.Created), cmp.Compare(a.File, b.File))
 	})
 	return out, nil
 }
@@ -150,11 +148,8 @@ func (l *Library) BatchPage(_ context.Context, offset, limit int, nsfw c.NsfwCho
 			all = append(all, b)
 		}
 	}
-	sort.Slice(all, func(i, j int) bool {
-		if !all[i].StartedAt.Equal(all[j].StartedAt) {
-			return all[i].StartedAt.After(all[j].StartedAt)
-		}
-		return all[i].ID > all[j].ID
+	slices.SortFunc(all, func(a, b c.Batch) int {
+		return cmp.Or(b.StartedAt.Compare(a.StartedAt), cmp.Compare(b.ID, a.ID))
 	})
 	return conv.Window(all, offset, limit), len(all), nil
 }

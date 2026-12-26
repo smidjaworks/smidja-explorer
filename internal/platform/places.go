@@ -35,7 +35,7 @@ var ErrNoPlaces = errors.New("places: give one or more full folder paths")
 // it exists is not checked here.
 func ParsePlaces(spec string) ([]contracts.Place, error) {
 	var out []contracts.Place
-	for _, entry := range strings.Split(spec, ";") {
+	for entry := range strings.SplitSeq(spec, ";") {
 		entry = strings.TrimSpace(entry)
 		if entry == "" {
 			continue

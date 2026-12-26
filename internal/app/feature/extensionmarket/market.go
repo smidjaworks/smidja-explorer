@@ -264,8 +264,7 @@ func (m *Market) readOf(source string) (reach.Read, bool) {
 
 // apiReason is the reason of the UI's error, "" for another error.
 func apiReason(err error) string {
-	var e *api.APIError
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*api.APIError](err); ok {
 		return e.Reason
 	}
 	return ""

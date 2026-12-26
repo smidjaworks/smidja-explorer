@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -273,7 +272,7 @@ func names(t *testing.T, dir string) string {
 		}
 		return err
 	}))
-	sort.Strings(out)
+	slices.Sort(out)
 	return strings.Join(out, " ")
 }
 

@@ -146,11 +146,9 @@ func (m *measurer) fetch(ctx context.Context, rows []api.FileRow) ([]time.Durati
 	errs := make([]error, len(rows))
 	var wg sync.WaitGroup
 	for i, r := range rows {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			took[i], errs[i] = m.h.thumb(ctx, r.ID, r.ThumbV)
-		}()
+		})
 	}
 	wg.Wait()
 	return took, errors.Join(errs...)

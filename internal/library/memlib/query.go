@@ -178,9 +178,9 @@ func (m *matcher) tags(f c.FileID) bool {
 	}
 	switch {
 	case !all(m.q.AllTags, has):
-	case len(m.q.AnyTags) > 0 && !anyOf(m.q.AnyTags, has):
-	case !all(m.q.TagSets, func(set []c.TagID) bool { return anyOf(set, has) }):
-	case anyOf(m.q.NoTags, has):
+	case len(m.q.AnyTags) > 0 && !slices.ContainsFunc(m.q.AnyTags, has):
+	case !all(m.q.TagSets, func(set []c.TagID) bool { return slices.ContainsFunc(set, has) }):
+	case slices.ContainsFunc(m.q.NoTags, has):
 	case !all(m.q.SuggestedTags, func(t c.TagID) bool { return m.l.suggestedOrConfirmed(f, t) }):
 	case !m.l.people(f, m.q):
 	default:
@@ -358,15 +358,6 @@ func all[T any](xs []T, ok func(T) bool) bool {
 		}
 	}
 	return true
-}
-
-func anyOf[T any](xs []T, ok func(T) bool) bool {
-	for _, x := range xs {
-		if ok(x) {
-			return true
-		}
-	}
-	return false
 }
 
 // inSequences says the file fits each sequence: term, as sqlitelib's

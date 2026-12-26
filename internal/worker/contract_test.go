@@ -230,8 +230,7 @@ func (s contractSchema) under(n schemaNode, where string) (schemaNode, string) {
 // jsonFields are the JSON names of a struct's fields and their types.
 func jsonFields(typ reflect.Type) map[string]reflect.Type {
 	out := map[string]reflect.Type{}
-	for i := range typ.NumField() {
-		f := typ.Field(i)
+	for f := range typ.Fields() {
 		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
 		if name != "" && name != "-" {
 			out[name] = f.Type

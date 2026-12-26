@@ -157,8 +157,7 @@ type failure struct{ kind, code, message string }
 // failureOf is how a call failed; a refusal before the call (the
 // extension off, its tool not started) is the error instead.
 func failureOf(err error) (failure, error) {
-	var refusal *api.APIError
-	if errors.As(err, &refusal) {
+	if _, ok := errors.AsType[*api.APIError](err); ok {
 		return failure{}, err
 	}
 	return callFailure(err), nil

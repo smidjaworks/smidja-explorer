@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -105,7 +104,7 @@ func refusalReasons(t *testing.T) []string {
 	for name := range seen {
 		out = append(out, name)
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	if len(out) < 20 {
 		t.Fatalf("only %d reasons found: the scan no longer sees the refusals", len(out))
 	}

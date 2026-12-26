@@ -56,7 +56,7 @@ func TestInstallerScriptTexts(t *testing.T) {
 // before the app's name (ADR 0064), never the program folder or any other
 // (board 121, rule 4). Signing stays off until there is a certificate.
 func TestInstallerScriptRemovesByName(t *testing.T) {
-	for _, line := range strings.Split(readNSIS(t, "project.nsi"), "\n") {
+	for line := range strings.SplitSeq(readNSIS(t, "project.nsi"), "\n") {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "RMDir /r") && line != `RMDir /r "$APPDATA\${PRODUCT_EXECUTABLE}"` &&
 			line != `RMDir /r "$APPDATA\${OLD_EXECUTABLE}"` {

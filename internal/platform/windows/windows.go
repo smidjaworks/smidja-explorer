@@ -128,7 +128,7 @@ func (native) Places() ([]contracts.Place, error) {
 	if err != nil {
 		return out, err
 	}
-	for i := 0; i < 26; i++ {
+	for i := range 26 {
 		if mask&(1<<uint(i)) != 0 {
 			letter := string(rune('A' + i))
 			out = append(out, contracts.Place{Kind: "drive", Name: letter + ":", Path: letter + `:\`})

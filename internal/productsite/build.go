@@ -27,7 +27,7 @@ import (
 	"html/template"
 	"io/fs"
 	"path"
-	"sort"
+	"slices"
 	"strings"
 
 	"reflib/internal/userguide"
@@ -206,7 +206,7 @@ func (f Files) Paths() []string {
 	for p := range f {
 		out = append(out, p)
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out
 }
 

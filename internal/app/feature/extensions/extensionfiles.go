@@ -88,7 +88,7 @@ func writeInside(dir, name string, data []byte) error {
 	if !filepath.IsLocal(rel) {
 		return fmt.Errorf("unpack: %q leaves the folder", name)
 	}
-	for _, part := range strings.Split(name, "/") {
+	for part := range strings.SplitSeq(name, "/") {
 		if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
 			return fmt.Errorf("unpack: %q has a part ending in a dot or a space", name)
 		}

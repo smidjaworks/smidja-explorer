@@ -198,7 +198,7 @@ func (p *Parsed) addKind(value string) {
 		p.BadKind = append(p.BadKind, value)
 	default:
 		for _, k := range kinds {
-			if !containsKind(p.Kinds, k) {
+			if !slices.Contains(p.Kinds, k) {
 				p.Kinds = append(p.Kinds, k)
 			}
 		}
@@ -227,7 +227,7 @@ func (p *Parsed) addSequence(t term) {
 
 // addColours reads the hex codes of a color: term, split at commas.
 func (p *Parsed) addColours(t term) {
-	for _, hex := range strings.Split(t.value, ",") {
+	for hex := range strings.SplitSeq(t.value, ",") {
 		hex = strings.TrimSpace(hex)
 		v, ok := palette.FromHex(hex)
 		switch {
@@ -241,15 +241,6 @@ func (p *Parsed) addColours(t term) {
 			}
 		}
 	}
-}
-
-func containsKind(kinds []c.MediaKind, k c.MediaKind) bool {
-	for _, have := range kinds {
-		if have == k {
-			return true
-		}
-	}
-	return false
 }
 
 func (p *Parsed) addWord(t term) {

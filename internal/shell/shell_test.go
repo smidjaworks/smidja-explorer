@@ -95,7 +95,7 @@ func coreJobs(t *testing.T, v reflect.Value) map[string]app.Job {
 			switch {
 			case !f.IsExported():
 			case f.Type.Implements(job):
-				made, _ := v.Field(i).Interface().(app.Job)
+				made, _ := reflect.TypeAssert[app.Job](v.Field(i))
 				if v.Field(i).IsNil() {
 					made = nil
 				}

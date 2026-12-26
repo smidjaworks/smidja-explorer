@@ -167,21 +167,21 @@ func chatAnswer(req chatRequest, pic []byte) string {
 // imageOf is the image and the prompt of a chat request; no image, and
 // no error, for a chat of text alone.
 func imageOf(req chatRequest) ([]byte, string, error) {
-	var prompt string
+	var prompt strings.Builder
 	for _, part := range req.Messages[0].Content {
 		switch part.Type {
 		case "text":
-			prompt += part.Text
+			prompt.WriteString(part.Text)
 		case "image_url":
 			data, ok := strings.CutPrefix(part.ImageURL.URL, "data:image/jpeg;base64,")
 			if !ok {
 				return nil, "", errors.New("not a JPEG data address")
 			}
 			pic, err := base64.StdEncoding.DecodeString(data)
-			return pic, prompt, err
+			return pic, prompt.String(), err
 		}
 	}
-	return nil, prompt, nil
+	return nil, prompt.String(), nil
 }
 
 func (f *FakeServer) embed(w http.ResponseWriter, r *http.Request) {

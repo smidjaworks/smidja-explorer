@@ -1,6 +1,9 @@
 package contracts
 
-import "context"
+import (
+	"context"
+	"slices"
+)
 
 // Taggers, embedders and captioners (ADR 0047 §15, 0059 §1)
 //
@@ -33,22 +36,12 @@ type ModelInfo struct {
 
 // Accepts reports whether the model reads files of this kind.
 func (m ModelInfo) Accepts(k MediaKind) bool {
-	for _, have := range m.FileKinds {
-		if have == k {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(m.FileKinds, k)
 }
 
 // Reads reports whether the model reads views of this kind.
 func (m ModelInfo) Reads(k ViewKind) bool {
-	for _, have := range m.Inputs {
-		if have == k {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(m.Inputs, k)
 }
 
 // Vocabulary is how a tagger's raw names map onto the library's tags.

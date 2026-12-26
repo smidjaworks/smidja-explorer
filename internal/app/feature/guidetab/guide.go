@@ -42,10 +42,8 @@ func New(fsys fs.FS) *Guide {
 
 // lang is a language the guide has, English for any other.
 func lang(l string) string {
-	for _, have := range Langs {
-		if l == have {
-			return l
-		}
+	if slices.Contains(Langs, l) {
+		return l
 	}
 	return Langs[0]
 }

@@ -3,6 +3,7 @@ package outside
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
@@ -59,7 +60,7 @@ func (o *Outside) read(ctx context.Context, e *outsideEntry) error {
 	if err != nil {
 		return err
 	}
-	vecs, err := embedPaths(ctx, emb, append(append([]string{}, paths...), unread...))
+	vecs, err := embedPaths(ctx, emb, slices.Concat(paths, unread))
 	if err != nil {
 		return err
 	}

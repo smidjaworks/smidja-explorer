@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -56,9 +57,7 @@ func newFake(t *testing.T) *fakeGitHub {
 	f := &fakeGitHub{files: map[string][]byte{}}
 	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.agents = append(f.agents, r.Header.Get("User-Agent"))
-		for k, v := range f.header {
-			w.Header()[k] = v
-		}
+		maps.Copy(w.Header(), f.header)
 		if f.status != 0 {
 			w.WriteHeader(f.status)
 			return

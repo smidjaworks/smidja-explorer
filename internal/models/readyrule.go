@@ -2,6 +2,7 @@ package models
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	c "reflib/internal/contracts"
@@ -33,10 +34,8 @@ func (e CatalogueEntry) readyValid() error {
 		if r.Kind == "" || blank(r.Name) || len(r.Phrases) == 0 || r.Slope <= 0 {
 			return errReadyRule
 		}
-		for _, p := range append(append([]string{}, r.Phrases...), r.Against...) {
-			if blank(p) {
-				return errReadyRule
-			}
+		if slices.ContainsFunc(slices.Concat(r.Phrases, r.Against), blank) {
+			return errReadyRule
 		}
 	}
 	return nil

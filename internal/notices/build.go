@@ -1,12 +1,13 @@
 package notices
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -51,9 +52,7 @@ func Build(root string) (Set, error) {
 			return Set{}, err
 		}
 	}
-	sort.SliceStable(b.set.Components, func(i, j int) bool {
-		return partRank[b.set.Components[i].Part] < partRank[b.set.Components[j].Part]
-	})
+	slices.SortStableFunc(b.set.Components, func(a, b Component) int { return cmp.Compare(partRank[a.Part], partRank[b.Part]) })
 	return b.set, nil
 }
 

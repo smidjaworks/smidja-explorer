@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"image/png"
+	"slices"
 	"testing"
 )
 
@@ -36,7 +37,7 @@ func dib(size, bits, compression int, topDown bool, masks []uint32, rows []byte)
 func TestABitmapOfTheClipboardIsReadInEachForm(t *testing.T) {
 	// Two rows of two pixels: red, green above; blue, white below.
 	bgr := []byte{0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 255, 255, 255, 0, 0} // 24 bits, rows of 6 padded to 8, top first
-	bgrUp := append(append([]byte{}, bgr[8:]...), bgr[:8]...)
+	bgrUp := slices.Concat(bgr[8:], bgr[:8])
 	bgra := []byte{0, 0, 255, 0, 0, 255, 0, 0, 255, 0, 0, 0, 255, 255, 255, 0} // alpha all zero: none
 	cases := map[string][]byte{
 		"24 bits, top-down":     dib(40, 24, biRGB, true, nil, bgr),

@@ -2,6 +2,7 @@ package extensions
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -63,9 +64,7 @@ func TestAGoodManifestHasNoFinding(t *testing.T) {
 func TestEachCheckFindsItsFault(t *testing.T) {
 	cmd := func(extra map[string]any) []map[string]any {
 		c := map[string]any{"id": "check", "scope": "files", "label": map[string]string{"en": "Check"}}
-		for k, v := range extra {
-			c[k] = v
-		}
+		maps.Copy(c, extra)
 		return []map[string]any{c}
 	}
 	cases := map[string]struct {

@@ -10,7 +10,7 @@ import "strings"
 func parseYAML(text string) map[string]any {
 	out := map[string]any{}
 	var open string // the top-level key whose block is being read
-	for _, raw := range strings.Split(text, "\n") {
+	for raw := range strings.SplitSeq(text, "\n") {
 		line := strings.TrimRight(raw, " \t\r")
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || strings.HasPrefix(trimmed, "#") || trimmed == "---" || trimmed == "..." {
@@ -84,8 +84,8 @@ func stripComment(v string) string {
 	if strings.HasPrefix(t, `"`) || strings.HasPrefix(t, "'") {
 		return t
 	}
-	if i := strings.Index(v, " #"); i >= 0 {
-		return v[:i]
+	if before, _, ok := strings.Cut(v, " #"); ok {
+		return before
 	}
 	return v
 }
@@ -94,7 +94,7 @@ func stripComment(v string) string {
 func scalarOrList(v string) any {
 	if strings.HasPrefix(v, "[") && strings.HasSuffix(v, "]") {
 		list := []any{}
-		for _, item := range strings.Split(v[1:len(v)-1], ",") {
+		for item := range strings.SplitSeq(v[1:len(v)-1], ",") {
 			if item = unquote(strings.TrimSpace(item)); item != "" {
 				list = append(list, item)
 			}

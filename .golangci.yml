@@ -25,6 +25,8 @@ linters:
     # rows read of a database: closed, and their error asked for at the end
     - rowserrcheck
     - sqlclosecheck
+    # what the language and the standard library have a shorter form for now
+    - modernize
     # a finding is fixed, not silenced: a nolint that must be names its linter
     # and says why
     - nolintlint
@@ -45,6 +47,11 @@ linters:
     - goconst
     - revive
   settings:
+    modernize:
+      disable:
+        # a literal names the embedded struct its fields are of: the short
+        # form hides where they live
+        - embedlit
     nolintlint:
       require-explanation: true
       require-specific: true

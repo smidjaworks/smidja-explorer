@@ -121,8 +121,7 @@ func (b *Backlog) problem(ctx context.Context, id c.FileID, code string) {
 // failReason is the code a failed job keeps: the worker's, which the queue
 // screen turns into words.
 func failReason(err error) string {
-	var w *c.WorkerError
-	if errors.As(err, &w) {
+	if w, ok := errors.AsType[*c.WorkerError](err); ok {
 		return w.Code
 	}
 	return c.ErrDecodeFailed

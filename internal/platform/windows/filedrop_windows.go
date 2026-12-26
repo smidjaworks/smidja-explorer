@@ -266,7 +266,7 @@ func (m *stgMedium) release() { _, _, _ = procRelMed.Call(uintptr(unsafe.Pointer
 func dropList(drop uintptr) []string {
 	n, _, _ := procQueryFn.Call(drop, 0xFFFFFFFF, 0, 0)
 	paths := make([]string, 0, n)
-	for i := uintptr(0); i < n; i++ {
+	for i := range n {
 		size, _, _ := procQueryFn.Call(drop, i, 0, 0)
 		buf := make([]uint16, size+1)
 		_, _, _ = procQueryFn.Call(drop, i, uintptr(unsafe.Pointer(&buf[0])), size+1)

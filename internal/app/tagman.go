@@ -220,8 +220,7 @@ func (s *tagVocab) addAlias(step c.StepID, tag int64, alias string, rule aliasRu
 		return err
 	}
 	err = s.core.Lib.PutAlias(context.Background(), step, c.Alias{Text: text, Tag: t.ID, Origin: rule.origin})
-	var taken *c.AliasTakenError
-	if errors.As(err, &taken) {
+	if taken, ok := errors.AsType[*c.AliasTakenError](err); ok {
 		return errAliasTaken(text, vocab[taken.Tag])
 	}
 	return s.vocabularyChanged(err, t.ID, text)

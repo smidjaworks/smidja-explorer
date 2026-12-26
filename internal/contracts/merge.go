@@ -152,7 +152,7 @@ func ReviewKeyTags(key string) []TagID {
 		return nil
 	}
 	var out []TagID
-	for _, part := range strings.Split(strings.Trim(key, ","), ",") {
+	for part := range strings.SplitSeq(strings.Trim(key, ","), ",") {
 		n, err := strconv.ParseInt(part, 10, 64)
 		if err != nil {
 			return nil

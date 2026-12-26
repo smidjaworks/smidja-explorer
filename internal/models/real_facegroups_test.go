@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"testing"
 
 	c "reflib/internal/contracts"
@@ -53,7 +53,7 @@ func groupPeople(t *testing.T, dir string) (names []string, photos [][]string) {
 	}
 	for _, p := range people {
 		files, _ := filepath.Glob(filepath.Join(dir, "photos", p.Name(), "*.jpg"))
-		sort.Strings(files)
+		slices.Sort(files)
 		if len(files) > 0 {
 			names, photos = append(names, p.Name()), append(photos, files)
 		}

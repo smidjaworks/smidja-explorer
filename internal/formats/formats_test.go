@@ -53,7 +53,7 @@ func TestTheAppsFormats(t *testing.T) {
 // one: the later would take it from the first without a word.
 func TestNoTwoOfTheAppReadOneFormat(t *testing.T) {
 	seen := map[string]string{}
-	for _, ext := range strings.Fields(decoded) {
+	for ext := range strings.FieldsSeq(decoded) {
 		seen[ext] = "the worker"
 	}
 	for _, a := range standin.Adapters() {

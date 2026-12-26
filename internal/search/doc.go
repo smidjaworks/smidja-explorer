@@ -279,11 +279,11 @@ func metaField(f metadata.Field) Document {
 // before "Negative prompt:", or before the settings line when there is no
 // negative part.
 func PositivePrompt(parameters string) string {
-	if at := strings.Index(parameters, "Negative prompt:"); at >= 0 {
-		return strings.TrimSpace(parameters[:at])
+	if before, _, ok := strings.Cut(parameters, "Negative prompt:"); ok {
+		return strings.TrimSpace(before)
 	}
-	if at := strings.Index(parameters, "\nSteps:"); at >= 0 {
-		return strings.TrimSpace(parameters[:at])
+	if before, _, ok := strings.Cut(parameters, "\nSteps:"); ok {
+		return strings.TrimSpace(before)
 	}
 	return strings.TrimSpace(parameters)
 }

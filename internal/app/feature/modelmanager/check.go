@@ -133,8 +133,7 @@ func (m *Manager) checkReady(ctx context.Context, e models.CatalogueEntry) (Runt
 
 // errorCode is a worker error's code, or "internal".
 func errorCode(err error) string {
-	var werr *c.WorkerError
-	if errors.As(err, &werr) {
+	if werr, ok := errors.AsType[*c.WorkerError](err); ok {
 		return werr.Code
 	}
 	return c.ErrInternal
@@ -274,8 +273,7 @@ func embedPhrases(ctx context.Context, emb c.Embedder, phrases []models.KnownPhr
 		texts[i] = p.Text
 	}
 	vecs, err := models.EmbedTexts(ctx, emb, texts)
-	var failedText *models.TextFailed
-	if errors.As(err, &failedText) {
+	if failedText, ok := errors.AsType[*models.TextFailed](err); ok {
 		return nil, models.DetailError + models.DetailPhrase + strconv.Itoa(failedText.At), nil
 	}
 	return vecs, "", err

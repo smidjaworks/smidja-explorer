@@ -43,8 +43,7 @@ func (e *Error) Unwrap() error { return e.Err }
 
 // ReasonOf is err's reason; "" when err carries none.
 func ReasonOf(err error) Reason {
-	var e *Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*Error](err); ok {
 		return e.Reason
 	}
 	return ""

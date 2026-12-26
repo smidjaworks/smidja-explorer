@@ -210,8 +210,7 @@ const (
 // AsAPIError is the error as the UI words it: an *APIError as it is, any
 // other as internal, without its text.
 func AsAPIError(err error) *APIError {
-	var e *APIError
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*APIError](err); ok {
 		return e
 	}
 	return &APIError{Code: APIInternal, Message: "internal error; see the log"}

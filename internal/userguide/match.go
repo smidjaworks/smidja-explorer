@@ -84,12 +84,7 @@ func (q Query) Phrases(text string) int {
 }
 
 func onlySigns(rs []rune) bool {
-	for _, r := range rs {
-		if isWordRune(r) {
-			return false
-		}
-	}
-	return true
+	return !slices.ContainsFunc(rs, isWordRune)
 }
 
 // runeSpans finds the query's words in runes, by rune offsets.

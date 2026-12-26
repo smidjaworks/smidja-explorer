@@ -2,6 +2,7 @@ package tagcompare
 
 import (
 	"encoding/json"
+	"slices"
 
 	"reflib/internal/merge"
 
@@ -59,7 +60,7 @@ func givenKinds(v c.Vocabulary) map[c.TagType]bool {
 	for _, l := range v.Labels {
 		kind, ok := v.Namespaces[l.NS]
 		switch {
-		case isIgnored(v, l.NS):
+		case slices.Contains(v.Ignored, l.NS):
 		case !ok || kind == "":
 			return nil
 		default:
@@ -70,13 +71,4 @@ func givenKinds(v c.Vocabulary) map[c.TagType]bool {
 		}
 	}
 	return out
-}
-
-func isIgnored(v c.Vocabulary, ns string) bool {
-	for _, n := range v.Ignored {
-		if n == ns {
-			return true
-		}
-	}
-	return false
 }

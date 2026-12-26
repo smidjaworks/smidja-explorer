@@ -42,7 +42,7 @@ func ReadLabels(path string, isCSV bool) ([]c.Label, error) {
 // listLabels reads one name a line, skipping empty lines.
 func listLabels(data []byte) ([]c.Label, error) {
 	var out []c.Label
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		if name := strings.TrimRight(line, "\r"); name != "" {
 			out = append(out, c.Label{Name: name, NS: nsGeneral})
 		}

@@ -95,12 +95,10 @@ func NotFound(name string) *Error {
 // ErrorOf is an error as a client is told it: its code, internal for one
 // that is neither an Error nor one of the app's codes a client is told.
 func ErrorOf(err error) *Error {
-	var e *Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*Error](err); ok {
 		return e
 	}
-	var ae *api.APIError
-	if errors.As(err, &ae) {
+	if ae, ok := errors.AsType[*api.APIError](err); ok {
 		if code, ok := apiCodes[ae.Code]; ok {
 			return Fail(code, ae.Message)
 		}

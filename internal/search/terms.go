@@ -95,11 +95,11 @@ func Terms(w c.SearchWord) (text string, prefix bool) {
 // character with none before it.
 func endsWithLoneCJK(text string) bool {
 	runes := []rune(text)
-	for i := len(runes) - 1; i >= 0; i-- {
-		if !c.IsTokenRune(runes[i]) {
+	for i, r := range slices.Backward(runes) {
+		if !c.IsTokenRune(r) {
 			continue
 		}
-		return isCJK(runes[i]) && (i == 0 || !isCJK(runes[i-1]))
+		return isCJK(r) && (i == 0 || !isCJK(runes[i-1]))
 	}
 	return false
 }

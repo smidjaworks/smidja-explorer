@@ -17,6 +17,7 @@ package xmp
 
 import (
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -148,10 +149,8 @@ const empty = "<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n" +
 
 // appendOnce appends s unless the list has it.
 func appendOnce(list []string, s string) []string {
-	for _, have := range list {
-		if have == s {
-			return list
-		}
+	if slices.Contains(list, s) {
+		return list
 	}
 	return append(list, s)
 }

@@ -102,8 +102,7 @@ func (f *Failure) Unwrap() error { return f.Err }
 
 // AsFailure is err's Failure, or nil when it holds none.
 func AsFailure(err error) *Failure {
-	var f *Failure
-	if errors.As(err, &f) {
+	if f, ok := errors.AsType[*Failure](err); ok {
 		return f
 	}
 	return nil

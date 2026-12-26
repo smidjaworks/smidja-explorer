@@ -369,8 +369,8 @@ func (e *Engine) nextWaiting() *job {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	ended := 0
-	for i := len(e.jobs) - 1; i >= 0; i-- {
-		if p := e.jobs[i].Phase; p == Finished || p == Cancelled {
+	for i, j := range slices.Backward(e.jobs) {
+		if p := j.Phase; p == Finished || p == Cancelled {
 			if ended++; ended > keepEnded {
 				e.jobs = slices.Delete(e.jobs, i, i+1)
 			}

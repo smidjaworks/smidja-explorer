@@ -192,8 +192,7 @@ func (e *moveError) Unwrap() error { return e.err }
 
 // MoveReason is the reason a move failed, as DataFolderInfo.MoveFailed says it.
 func MoveReason(err error) string {
-	var m *moveError
-	if errors.As(err, &m) {
+	if m, ok := errors.AsType[*moveError](err); ok {
 		return m.reason
 	}
 	return api.MoveCopyFailed

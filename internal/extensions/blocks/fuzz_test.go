@@ -79,7 +79,7 @@ func TestTheIconsAreTheInterfaces(t *testing.T) {
 		t.Fatal("no ICONS in Icon.tsx")
 	}
 	var names []string
-	for _, line := range strings.Split(src[start:end], "\n") {
+	for line := range strings.SplitSeq(src[start:end], "\n") {
 		if !strings.HasPrefix(line, "  ") || strings.HasPrefix(line, "   ") || strings.HasPrefix(line, "  //") {
 			continue
 		}

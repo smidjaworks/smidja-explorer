@@ -371,11 +371,9 @@ func (x *Extensions) buildListeners(ctx context.Context) {
 	}
 	for id, old := range x.ev.all {
 		if _, ok := next[id]; !ok {
-			x.ev.closing.Add(1)
-			go func() { // it may wait for a call that takes the lock
-				defer x.ev.closing.Done()
+			x.ev.closing.Go(func() { // it may wait for a call that takes the lock
 				old.hub.close()
-			}()
+			})
 		}
 	}
 	x.ev.all, x.ev.wants, x.ev.built = next, wants, true

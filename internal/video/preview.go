@@ -3,6 +3,7 @@ package video
 import (
 	"context"
 	"strconv"
+	"strings"
 )
 
 // What a preview shows (ADR 0082 §3).
@@ -79,14 +80,14 @@ func (t *Tool) Moments(ctx context.Context, path string, info Info, side int, ba
 // second call writes over the first.
 func (t *Tool) Join(ctx context.Context, m Moments, quality int) (string, error) {
 	var args []string
-	graph := ""
+	var graph strings.Builder
 	for i, f := range m.files {
 		args = append(args, input(f)...)
-		graph += "[" + strconv.Itoa(i) + ":v]"
+		graph.WriteString("[" + strconv.Itoa(i) + ":v]")
 	}
-	graph += "concat=n=" + strconv.Itoa(len(m.files)) + ":v=1:a=0"
+	graph.WriteString("concat=n=" + strconv.Itoa(len(m.files)) + ":v=1:a=0")
 	to := previewFile(m.base)
-	args = append(args, "-filter_complex", graph, "-frames:v", strconv.Itoa(shortFrames),
+	args = append(args, "-filter_complex", graph.String(), "-frames:v", strconv.Itoa(shortFrames),
 		"-c:v", "libwebp_anim", "-quality", strconv.Itoa(quality), "-loop", "0", "-threads", threads, "-f", "webp", "file:"+to)
 	return to, t.encode(ctx, args...)
 }

@@ -1,10 +1,10 @@
 package memlib
 
 import (
+	"cmp"
 	"context"
 	"maps"
 	"slices"
-	"sort"
 	"time"
 
 	c "reflib/internal/contracts"
@@ -192,6 +192,6 @@ func (l *Library) SiteCounts(_ context.Context, nsfw c.NsfwChoice) ([]c.SiteCoun
 	for site, n := range counts {
 		out = append(out, c.SiteCount{Site: site, Files: n})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Site < out[j].Site })
+	slices.SortFunc(out, func(a, b c.SiteCount) int { return cmp.Compare(a.Site, b.Site) })
 	return out, nil
 }

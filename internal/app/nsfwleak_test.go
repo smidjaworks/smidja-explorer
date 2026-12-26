@@ -88,7 +88,7 @@ func TestEveryServiceOfTheShellIsWalked(t *testing.T) {
 	}
 	out := map[string]bool{}
 	for reason, names := range leftOut {
-		for _, n := range strings.Fields(names) {
+		for n := range strings.FieldsSeq(names) {
 			if out[n] {
 				t.Errorf("%s is left out twice (%s)", n, reason)
 			}
@@ -98,8 +98,8 @@ func TestEveryServiceOfTheShellIsWalked(t *testing.T) {
 	walked := leakWalk(newLeakRig(t, false))
 	for _, svc := range have {
 		typ := reflect.TypeOf(svc)
-		for i := range typ.NumMethod() {
-			name := cmp.Or(strings.TrimSuffix(typ.Elem().Name(), "Service"), "Model") + "." + typ.Method(i).Name
+		for method := range typ.Methods() {
+			name := cmp.Or(strings.TrimSuffix(typ.Elem().Name(), "Service"), "Model") + "." + method.Name
 			_, called := walked[name]
 			if called == out[name] {
 				t.Errorf("%s: called %v, left out %v; want one of the two", name, called, out[name])

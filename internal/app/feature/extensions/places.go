@@ -123,8 +123,7 @@ func (x *Extensions) ShowPlace(ctx context.Context, ask api.ExtensionShowPlace) 
 	if err != nil {
 		logger.Warn("an extension's view is not drawn", "extension", e.ID, "place", p.ID, "err", err)
 		out.Misfit = true
-		var missing *MissingComponent
-		if errors.As(err, &missing) {
+		if missing, ok := errors.AsType[*MissingComponent](err); ok {
 			out.MissingComponent, out.MissingEntry = missing.Component, missing.Entry
 		}
 		return out, nil

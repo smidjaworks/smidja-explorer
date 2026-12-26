@@ -139,13 +139,11 @@ func (m *Manager) CheckIfDue() {
 	if m.stopped {
 		return
 	}
-	m.wg.Add(1)
-	go func() {
-		defer m.wg.Done()
+	m.wg.Go(func() {
 		if out, err := m.lookForModels(m.baseCtx, true); err != nil || out.Status == api.CatalogueFailed {
 			logger.Warn("the catalogue's update failed", "reason", out.Reason, "detail", out.Detail, "err", err)
 		}
-	}()
+	})
 }
 
 // lookForModels fetches the catalogue when due: auto counts every try, the

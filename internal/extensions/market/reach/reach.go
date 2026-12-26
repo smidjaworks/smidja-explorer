@@ -97,8 +97,7 @@ func (e *Error) Unwrap() error { return e.Err }
 // FailureCode is err's code: a request's (Error), a document's refusal
 // (market.Refusal), or FailedUnreachable.
 func FailureCode(err error) string {
-	var e *Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*Error](err); ok {
 		return e.Code
 	}
 	if c := market.RefusalCode(err); c != "" {
