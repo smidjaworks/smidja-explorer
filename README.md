@@ -139,7 +139,7 @@ wails3 task portable         # a portable folder and its zip, with the licences
 - **Local only.** The app sends no picture, and nothing about one, to the internet; it connects only for the downloads and checks you start or turn on. An assistant or an extension you add gets what you allow it, and what it does with that is its own.
 - **Your files are never changed** without you asking. The library is an index beside them.
 
-Each decision has a record with its reasons in [docs/adr](docs/adr/README.md); what is open is in [docs/plan.md](docs/plan.md) and [docs/phases.md](docs/phases.md).
+Each decision has a record with its reasons in [docs/adr](docs/adr/README.md); what is open is in [docs/plan.md](docs/plan.md).
 
 <details>
 <summary><b>Where your data lives</b></summary>

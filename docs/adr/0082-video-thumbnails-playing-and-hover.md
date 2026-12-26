@@ -1,6 +1,6 @@
 # 0082: Video: thumbnails, playing and hover
 
-Status: Accepted (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4). Boards 253 to 256; the design in [video-implementation.md](../design/video-implementation.md). The subtitles of a video are a file group, [0083](0083-file-groups.md).
+Status: Accepted (the owner asked for the capability on 2026-12-16 and chose ffmpeg alone and where it comes from, §1, the preview of four moments, §3, and Video as a medium, §4). Boards 253 to 256. The subtitles of a video are a file group, [0083](0083-file-groups.md).
 
 Diagram: [thumbnails, hover and playing](../diagrams/video.svg).
 
@@ -71,7 +71,7 @@ The owner's idea, 2026-12-16: make a short preview and play it on hover.
 - **What it shows**: four moments across the video, a second each, at 12 frames a second; a video of a few seconds plays from its start. In a video longer than a minute a moment starts at the keyframe before it, which is several times quicker; in a shorter one at its exact second, as several could share a keyframe. The frames are capped, and so are the bytes, as 0068 caps them.
 - The rules are 0068's: after 300 ms, one tile at a time, the still until the preview is there, never with reduced motion. A pointer that leaves stops the making.
 - **A switch of its own**, "Play videos in the grid".
-- Checked on the 14 files: all gave a preview, about 140 KB each (the moments) or 100 KB (3 seconds in one piece). They are drawn test pictures. Five real videos of the owner's gave 81 to 438 KB in 0.4 to 2.2 seconds, each moment starting at the keyframe before it; at the exact second it took up to 10.5 ([the plan](../design/video-implementation.md#5-the-preview-on-hover)). The TS file gave twice the frames asked for, hence the cap.
+- Checked on the 14 files: all gave a preview, about 140 KB each (the moments) or 100 KB (3 seconds in one piece). They are drawn test pictures. Five real videos of the owner's, which are private (nothing made from them is committed or shown, only such figures noted), gave 81 to 438 KB in 0.4 to 2.2 seconds, each moment starting at the keyframe before it; at the exact second it took up to 10.5. The TS file gave twice the frames asked for, hence the cap.
 
 ### 4. Video is a medium of its own
 
