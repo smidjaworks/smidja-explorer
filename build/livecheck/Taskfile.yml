@@ -1,0 +1,127 @@
+# The live checks: the built app inside Windows Sandbox (ADR 0073). What each
+# one does and needs is told in docs/build.md, Live checks in a sandbox. Each
+# takes more flags of cmd/livecheck in CLI_ARGS, such as "-record".
+version: '3'
+
+tasks:
+  default:
+    desc: Runs a live check of the built app in Windows Sandbox; CLI_ARGS="-check smoke -record"
+    deps: [":portable"]
+    cmds:
+      - go run ./cmd/synthlib -out bin/livecheck/library -n 300
+      - go run ./cmd/livecheck {{.CLI_ARGS}}
+
+  installer:
+    desc: Live check of the installer, the app's own update and the uninstaller (ADR 0058); needs makensis
+    deps: [":portable"]
+    vars:
+      OUT: bin/livecheck/installer
+    cmds:
+      - go build -trimpath -buildvcs=false -ldflags="-w -s" -o bin/smidja-setup.exe ./cmd/smidja-setup
+      - go run ./cmd/synthlib -out bin/livecheck/library -n 300
+      - go run ./cmd/release livecheck {{.OUT}}
+      - go run ./cmd/livecheck -check installer-silent -fixture {{.OUT}}/fixture -timeout 20m
+      - go run ./cmd/livecheck -check installer -fixture {{.OUT}}/fixture -timeout 20m {{.CLI_ARGS}}
+
+  market:
+    desc: Live check of the marketplace, against a local static source; needs ../smidja-marketplace
+    deps: [":portable"]
+    cmds:
+      - go run ./cmd/synthlib -out bin/livecheck/library -n 300
+      - go run ./cmd/marketsync -livecheck bin/livecheck/market
+      - go run ./cmd/livecheck -check market -fixture bin/livecheck/market {{.CLI_ARGS}}
+
+  m1:
+    desc: Live check of the dead-link checker (milestone M1); needs ../smidja-explorer-extensions
+    deps: [":portable"]
+    vars:
+      OUT: bin/livecheck/m1
+    cmds:
+      - { task: dead-links, vars: { OUT: "{{.OUT}}" } }
+      - go run ./cmd/livecheck -check m1 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
+
+  m2:
+    desc: Live check of the extensions' commands and events (M2); needs node, ../smidja-extensions and ../smidja-explorer-extensions
+    deps: [":portable"]
+    env: &static # the programs run in the sandbox, built outside any Go workspace
+      CGO_ENABLED: "0"
+      GOWORK: "off"
+    vars:
+      OUT: bin/livecheck/m2
+    cmds:
+      - { task: dead-links, vars: { OUT: "{{.OUT}}" } }
+      - go build -o {{.OUT}}/fixture/extlive.exe ./cmd/extlive
+      - { task: sample, vars: { OUT: "{{.OUT}}", SAMPLE: rule-engine, VAR: ruleEngine } }
+      - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 4 -prefix s
+      - go run ./cmd/extlive pictures -out {{.OUT}}/fixture/arrivals -n 3 -prefix a
+      - go run ./cmd/livecheck -check m2 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 20m {{.CLI_ARGS}}
+
+  m3:
+    desc: Live check of the extensions' blocks and places (M3); needs what m2 does
+    deps: [":portable"]
+    env: *static
+    vars:
+      OUT: bin/livecheck/m3
+    cmds:
+      - { task: dead-links, vars: { OUT: "{{.OUT}}" } }
+      - go build -o {{.OUT}}/places/extlive.exe ./cmd/extlive
+      - { task: sample, vars: { OUT: "{{.OUT}}", SAMPLE: source-lookup, VAR: sourceLookup } }
+      - go run ./cmd/extlive places -program windows-amd64={{.OUT}}/places/extlive.exe -out {{.OUT}} -at 'C:\fixture'
+      - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 4 -prefix s
+      - go run ./cmd/livecheck -check m3 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 20m {{.CLI_ARGS}}
+
+  drawn:
+    desc: Live check of the files an extension draws (file.preview); needs node and ../smidja-extensions
+    deps: [":portable"]
+    vars:
+      OUT: bin/livecheck/drawn
+    cmds:
+      - { task: sample, vars: { OUT: "{{.OUT}}", SAMPLE: pixel-text, VAR: pixelText } }
+      - go run ./cmd/extlive pixels -out {{.OUT}}/library/drawn
+      - go run ./cmd/extlive pictures -out {{.OUT}}/library/studies -n 2 -prefix s
+      - go run ./cmd/livecheck -check drawn -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
+
+  video:
+    desc: Live check of the videos (ADR 0082); needs ffmpeg on PATH, which draws the clips
+    deps: [":portable"]
+    vars:
+      OUT: bin/livecheck/video
+    cmds:
+      - go run ./cmd/extlive clips -out {{.OUT}}
+      - go run ./cmd/extlive pictures -out {{.OUT}}/library/clips -n 2 -prefix z
+      - go run ./cmd/livecheck -check video -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
+
+  frame:
+    desc: Live check of the canvas frame's isolation (M5, ADR 0072)
+    deps: [":portable"]
+    env: *static
+    vars:
+      OUT: bin/livecheck/frame
+    cmds:
+      - go build -o {{.OUT}}/frame/extlive.exe ./cmd/extlive
+      - go run ./cmd/extlive frame -program windows-amd64={{.OUT}}/frame/extlive.exe -out {{.OUT}} -at 'C:\fixture'
+      - go run ./cmd/extlive pictures -out {{.OUT}}/library -n 2 -prefix f
+      - go run ./cmd/livecheck -check frame -library {{.OUT}}/library -fixture {{.OUT}}/fixture -net -timeout 15m {{.CLI_ARGS}}
+
+  # The dead-link checker packed as an exe extension, with the fake websites it asks, into OUT.
+  dead-links:
+    internal: true
+    env: *static
+    vars:
+      # The sister repositories are beside the main checkout, from a worktree too.
+      MAIN_GIT: &mainGit
+        sh: git rev-parse --path-format=absolute --git-common-dir
+      EXT: '{{.EXT | default (print (dir (dir .MAIN_GIT)) "/smidja-explorer-extensions/extensions/dead-links")}}'
+    cmds:
+      - go -C {{.EXT}} build -trimpath -o "{{.ROOT_DIR | toSlash}}/{{.OUT}}"/extension/bin/dead-links.exe ./cmd/dead-links
+      - go build -o {{.OUT}}/fixture/fakesites.exe ./cmd/fakesites
+      - go run ./cmd/fakesites livecheck -out {{.OUT}} -ext {{.EXT}} -entry windows-amd64=bin/dead-links.exe -at 'C:\fixture'
+
+  # A sample of smidja-extensions packed as an exe extension with this computer's own Node program, into OUT.
+  sample:
+    internal: true
+    vars:
+      MAIN_GIT: *mainGit
+      SAMPLES: '{{.SAMPLES | default (print (dir (dir .MAIN_GIT)) "/smidja-extensions/samples/explorer")}}'
+    cmds:
+      - go run ./cmd/extlive sample -from {{.SAMPLES}}/{{.SAMPLE}} -node windows-amd64=node -out {{.OUT}} -at 'C:\fixture' -var {{.VAR}}

@@ -18,7 +18,7 @@ tasks:
       - package.json
       - package-lock.json
     generates:
-      - node_modules
+      - node_modules/.package-lock.json # a file: a folder never counts as made
     cmds:
       - npm install
 
@@ -38,6 +38,13 @@ tasks:
     cmds:
       # the app's main package; the shell it imports is internal/shell
       - wails3 generate bindings -f '{{.BUILD_FLAGS}}' -clean=true -ts -i ./cmd/smidja-explorer
+
+  frontend:ready:
+    summary: What the UI's type check, linter and tests need, its packages and the bindings
+    internal: true
+    deps:
+      - install:frontend:deps
+      - generate:bindings
 
   build:frontend:
     label: build:frontend (DEV={{.DEV}})
