@@ -7,7 +7,7 @@ How the user guide is written, illustrated and kept in two languages. The guide'
 - **Plain and short.** Write for an artist who knows Windows, not for a programmer. One idea a sentence; most sentences under 20 words. No jargon where a plain word does: "the steps of one drawing", not "an ordered image series".
 - **Second person, present tense.** "You confirm the ones that are." In Czech the polite plural (vy), as the app (`frontend/src/i18n/cs-glossary.md`).
 - **Sentence case** in titles, headings and everything else, as the app. Names the owner gave (folders, tags) and product names are written as they are.
-- **Say what the app does, not how it is built.** No database, worker, embedding or ADR. "Models on your graphics card", not "ONNX Runtime with the CUDA provider".
+- **Say what the app does, not how it is built.** No database, worker, embedding or ADR. "Models on your graphics card", not "ONNX Runtime with the CUDA provider". One article, How the app works out its suggestions, says how the app comes to an answer, for a reader who wonders why a suggestion turned up: what follows from what, in the same plain words ("a row of numbers"), never the parts it is built of.
 - **Only what the version does.** An article describes the version in its header; nothing planned, nothing "soon".
 - **Calm about risk.** Say what is remembered or cannot be undone, once, in a caution Callout; never alarm.
 
@@ -41,7 +41,7 @@ How the user guide is written, illustrated and kept in two languages. The guide'
 - **Marks**: numbered in the order the text names them, at most five, said in the caption ("1 The suggestions… 2 The steps…").
 - **Alt text**: what the picture shows, in a sentence.
 - **One set per language**: `docs/guide/img/en/`, `docs/guide/img/cs/`, the same file names, each with the app in that language; taken again by hand when a screen changes.
-- **A diagram** only where the text explains who calls whom (Writing an extension): drawn at the article's 680 px, in the Paper theme's colours, one SVG a language in `design/guide-diagrams/`, and shown as a PNG of it at twice the size.
+- **A diagram** only where the text explains who calls whom (Writing an extension) or what follows from what (How the app works out its suggestions): drawn at the article's 680 px, in the Paper theme's colours, by a script over `design/scripts/guide_diagram.py`, one SVG a language in `design/guide-diagrams/`, and shown as a PNG of it at twice the size.
 - PNG, no shadow or frame of its own: the Figure draws the frame.
 
 ## English and Czech in step

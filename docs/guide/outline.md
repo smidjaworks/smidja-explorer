@@ -59,11 +59,12 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 
 ## 6. Models and descriptions
 
-| Article                                          | Tasks                                                                                                                                                                 | Shows                                       |
-|--------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------|
-| Models and the GPU pack (`models`, written)      | What each purpose does; download the GPU pack and a model after its licence; what works without an NVIDIA card; move the models folder; use your own model server     | Boards 45, 46, 84, 99; ADR 0047, 0059       |
-| Descriptions (`descriptions`, written)           | Turn descriptions on; describe pictures, a folder, a tag or the whole library; read, edit and search them; the groups of descriptions alike; tags suggested from them | Boards 83, 85, 96, 97, 239, 241; ADR 0080   |
-| Background work and the Queue (`queue`, written) | Read the Queue's lines; pause and resume; why work is held (a full-screen program, battery, hours); files that could not be processed and trying again                | Boards 61, 94, 95, 108, 184; ADR 0021, 0048 |
+| Article                                                                 | Tasks                                                                                                                                                                                                      | Shows                                             |
+|-------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------|
+| Models and the GPU pack (`models`, written)                             | What each purpose does; download the GPU pack and a model after its licence; what works without an NVIDIA card; move the models folder; use your own model server                                          | Boards 45, 46, 84, 99; ADR 0047, 0059             |
+| How the app works out its suggestions (`how-suggestions-work`, written) | What happens to a new picture; where a suggested tag comes from; what your answers teach; how a person is recognised; how duplicates, look-alikes and similar pictures differ; what stays on your computer | Board 264; ADR 0012, 0043, 0044, 0045, 0065, 0077 |
+| Descriptions (`descriptions`, written)                                  | Turn descriptions on; describe pictures, a folder, a tag or the whole library; read, edit and search them; the groups of descriptions alike; tags suggested from them                                      | Boards 83, 85, 96, 97, 239, 241; ADR 0080         |
+| Background work and the Queue (`queue`, written)                        | Read the Queue's lines; pause and resume; why work is held (a full-screen program, battery, hours); files that could not be processed and trying again                                                     | Boards 61, 94, 95, 108, 184; ADR 0021, 0048       |
 
 ## 7. Bringing in and taking out
 

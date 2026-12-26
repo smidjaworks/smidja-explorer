@@ -6,7 +6,7 @@ lead: Aplikace navrhuje štítky pro obrázky ve složkách knihovny. V Kontrole
 version: 0.1.0
 minutes: 5
 screens: [boards 4, 39, 60, 92]
-translatedFrom: 19b7c2a89a0d188a6b0f7bede3af8e8cc59aae25ad6ac54a99cba266f8aba5df
+translatedFrom: 357416a490fdc97935b5482c74d8a5f851a9938b04bd6e90d6def69046d47c8b
 ---
 
 # Odpovědi na navržené štítky v Kontrole
@@ -60,17 +60,17 @@ Nové názvy a Zkontrolovat znovu jsou v prohlížeči jen pro čtení; odpovít
 
 Nad soubory vypisuje **Nalezeno v** zdroje, ze kterých štítek pochází, a u každého počet souborů. Filtr **Nalezeno v** nad seznamem ukáže jen štítky z jednoho zdroje, třeba z klíčového slova v souboru nebo ze štítkovacího modelu.
 
-Vpravo **U tohoto souboru** vypisuje vše, co čeká u souboru pod kurzorem. Pod tím **Proč** s názvem štítku uvádí každý zdroj, jak moc si byl jistý a jak se to sečetlo. **Potvrdit navržené (3)** potvrdí vše navržené u tohoto jednoho souboru, **Otevřít v prohlížeči** ho otevře.
+Vpravo **U tohoto souboru** vypisuje vše, co čeká u souboru pod kurzorem. Pod tím **Proč** s názvem štítku uvádí každý zdroj, jak moc si byl jistý a jak se to sečetlo. **Potvrdit navržené (3)** potvrdí vše navržené u tohoto jednoho souboru, **Otevřít v prohlížeči** ho otevře. Jak se zdroje váží, vysvětluje článek [Jak aplikace přichází na své návrhy](how-suggestions-work.md).
 
 V prohlížeči ukazuje část panelu se štítky u otevřeného obrázku **Navrženo** a **Nejisté**. Klikněte na navržený štítek pravým tlačítkem a zvolte **Potvrdit**, **Odmítnout** nebo **Proč**, případně stiskněte **Zobrazit proč**. **Zkontrolovat tento soubor** otevře soubor v Kontrole.
 
 ## Odpovězte na rozpory
 
-Rozpor nastane, když se dva zdroje neshodují, třeba když u jednoho obrázku uvádějí dvě různé postavy.
+Rozpor nastane, když se dva zdroje neshodnou na médiu obrázku: jeden říká, že je to fotografie, druhý, že ilustrace. Obrázek má jen jedno médium, takže rozhodnete vy.
 
 1. Nahoře zvolte **Rozpory** a pak v seznamu vyberte rozpor.
 2. Zaškrtněte soubory, na které chcete odpovědět. Na začátku není zaškrtnuté nic.
-3. Stiskněte **Je to Mira: zaškrtnuté (3)**, tlačítko druhé možnosti, nebo **Ani jeden: zaškrtnuté (3)**.
+3. Stiskněte **Je to fotografie: zaškrtnuté (3)**, tlačítko druhé možnosti, nebo **Ani jeden: zaškrtnuté (3)**.
 
 První a druhou možnost můžete zvolit také klávesami 1 a 2 v číselné řadě. Aplikace se řídí polohou klávesy, takže fungují s jakýmkoli rozložením klávesnice; na české klávesnici jsou to klávesy + a ě.
 
