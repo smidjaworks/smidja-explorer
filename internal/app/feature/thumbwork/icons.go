@@ -39,15 +39,15 @@ type iconCache struct {
 	kept map[string][]byte
 }
 
-// get returns the kept icon, or asks make for it and keeps the answer.
-func (c *iconCache) get(key string, make func() ([]byte, error)) ([]byte, error) {
+// get returns the kept icon, or asks read for it and keeps the answer.
+func (c *iconCache) get(key string, read func() ([]byte, error)) ([]byte, error) {
 	c.mu.Lock()
 	data, ok := c.kept[key]
 	c.mu.Unlock()
 	if ok {
 		return data, nil
 	}
-	data, err := make()
+	data, err := read()
 	if err != nil {
 		return nil, err
 	}

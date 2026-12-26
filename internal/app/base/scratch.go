@@ -151,11 +151,11 @@ func StandInPlace(dir, name string) (string, error) {
 	return filepath.Join(dir, name), os.MkdirAll(dir, 0o755)
 }
 
-// ReadStandIn is what a program wrote beside the stand-ins, refused over max
+// ReadStandIn is what a program wrote beside the stand-ins, refused over most
 // bytes.
-func ReadStandIn(path string, max int64) (data []byte, fits bool, err error) {
+func ReadStandIn(path string, most int64) (data []byte, fits bool, err error) {
 	info, err := os.Stat(path)
-	if err != nil || info.Size() > max {
+	if err != nil || info.Size() > most {
 		return nil, false, err
 	}
 	data, err = os.ReadFile(path)

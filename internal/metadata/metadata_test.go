@@ -351,8 +351,8 @@ func TestIPTCInsidePhotoshopResources(t *testing.T) {
 	if !reflect.DeepEqual(r.keywords, []string{"portrait"}) || len(r.other) != 1 || r.other[0].Text != "Ba." {
 		t.Errorf("keywords %v, other %+v", r.keywords, r.other)
 	}
-	real := "UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAC0cAhkACHBvcnRyYWl0HAIZAAxzdHVkaW8gbGlnaHQcAloACkJyYXRpc2xhdmEA"
-	if r := readIPTC(real); !reflect.DeepEqual(r.keywords, []string{"portrait", "studio light"}) {
+	probed := "UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAC0cAhkACHBvcnRyYWl0HAIZAAxzdHVkaW8gbGlnaHQcAloACkJyYXRpc2xhdmEA"
+	if r := readIPTC(probed); !reflect.DeepEqual(r.keywords, []string{"portrait", "studio light"}) {
 		t.Errorf("the probe's block: %v %+v", r.keywords, r.other)
 	}
 }

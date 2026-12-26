@@ -54,7 +54,7 @@ func TestAnEmbeddedDatabaseIsReadOnlyInMemory(t *testing.T) {
 	if err := e.QueryRowContext(ctx, "SELECT v FROM t").Scan(&v); err != nil || v != "kept" {
 		t.Errorf("read %q, %v", v, err)
 	}
-	if _, err := e.QueryContext(ctx, "INSERT INTO t VALUES ('more') RETURNING v"); err == nil {
+	if err := e.QueryRowContext(ctx, "INSERT INTO t VALUES ('more') RETURNING v").Scan(&v); err == nil {
 		t.Error("a write was allowed")
 	}
 }

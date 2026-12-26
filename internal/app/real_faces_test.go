@@ -454,9 +454,9 @@ func (k *calRig) report(t *testing.T, round string) {
 			k.recogniser, round, kinds, row.what, len(score), at(score, 5), at(score, 25), at(score, 50), at(score, 75), at(score, 95), at(score, 100),
 			shareAt(row.s.merged, bars.Unsure), shareAt(row.s.merged, bars.Suggest))
 	}
-	if found, clear := shareAt(own.merged, bars.Unsure), shareAt(own.merged, bars.Suggest); found < calOwn || clear < calClear {
+	if found, sure := shareAt(own.merged, bars.Unsure), shareAt(own.merged, bars.Suggest); found < calOwn || sure < calClear {
 		t.Errorf("%s, %s: %.1f %% of a person's own photos at Not sure or more (%.0f wanted), %.1f %% suggested (%.0f wanted)",
-			k.recogniser, round, found, calOwn, clear, calClear)
+			k.recogniser, round, found, calOwn, sure, calClear)
 	}
 	if named := shareAt(others.merged, bars.Unsure); named > 0 {
 		t.Errorf("%s, %s: %.3f %% of the pairs with another person's photo are named", k.recogniser, round, named)

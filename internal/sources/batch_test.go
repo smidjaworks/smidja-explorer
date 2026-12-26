@@ -11,9 +11,9 @@ import (
 
 var t0 = time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
 
-// at is a file of folder 1 saved min minutes after t0, from site.
-func at(file c.FileID, min int, site string) c.BatchItem {
-	return c.BatchItem{File: file, Dir: 1, Created: t0.Add(time.Duration(min) * time.Minute), Site: site}
+// at is a file of folder 1 saved so many minutes after t0, from site.
+func at(file c.FileID, minutes int, site string) c.BatchItem {
+	return c.BatchItem{File: file, Dir: 1, Created: t0.Add(time.Duration(minutes) * time.Minute), Site: site}
 }
 
 func inDir(it c.BatchItem, d c.DirID) c.BatchItem { it.Dir = d; return it }

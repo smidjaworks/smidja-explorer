@@ -19,6 +19,15 @@ linters:
     - unconvert
     - unparam
     - copyloopvar
+    - nilnesserr
+    - wastedassign
+    - predeclared
+    # rows read of a database: closed, and their error asked for at the end
+    - rowserrcheck
+    - sqlclosecheck
+    # a finding is fixed, not silenced: a nolint that must be names its linter
+    # and says why
+    - nolintlint
     # size and shape (AGENTS.md: a function does one thing and stays short)
     - funlen
     - gocyclo
@@ -36,6 +45,9 @@ linters:
     - goconst
     - revive
   settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
     funlen:
       lines: 60
       statements: 40
