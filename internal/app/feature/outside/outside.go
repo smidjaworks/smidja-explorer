@@ -237,8 +237,7 @@ func InLibrary(ctx context.Context, lib c.FileStore, path string) (c.FileID, boo
 func (o *Outside) Dropped(ctx context.Context, paths []string) {
 	img, err := o.fromPaths(ctx, paths, api.OutsideDropped)
 	drop := api.OutsideDrop{Image: img, Values: map[string]string{}}
-	var refused *api.APIError
-	if errors.As(err, &refused) {
+	if refused, ok := errors.AsType[*api.APIError](err); ok {
 		drop.Reason = refused.Reason
 		maps.Copy(drop.Values, refused.Values)
 	}

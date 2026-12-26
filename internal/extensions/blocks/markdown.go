@@ -42,7 +42,7 @@ var (
 // tables, HTML) stays its plain text.
 func Markdown(s string) []Node {
 	var md mdBlocks
-	for _, line := range strings.Split(s, "\n") {
+	for line := range strings.SplitSeq(s, "\n") {
 		md.line(line)
 	}
 	md.flush()

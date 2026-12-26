@@ -75,9 +75,7 @@ func (l *Library) DuplicateAnswers(context.Context) (map[c.DuplicatePair]c.Dupli
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	out := make(map[c.DuplicatePair]c.DuplicateAnswer, len(l.answers))
-	for p, a := range l.answers {
-		out[p] = a
-	}
+	maps.Copy(out, l.answers)
 	return out, nil
 }
 

@@ -193,9 +193,7 @@ func (m *Manager) begin(id string, work func(ctx context.Context, id string) err
 	ctx, cancel := context.WithCancel(m.baseCtx)
 	j := &job{cancel: cancel, done: make(chan struct{})}
 	m.jobs[id] = j
-	m.wg.Add(1)
-	go func() {
-		defer m.wg.Done()
+	m.wg.Go(func() {
 		defer close(j.done)
 		defer cancel()
 		err := work(ctx, id)
@@ -207,7 +205,7 @@ func (m *Manager) begin(id string, work func(ctx context.Context, id string) err
 		}
 		m.changed(id)
 		m.pump(m.baseCtx)
-	}()
+	})
 	return true
 }
 

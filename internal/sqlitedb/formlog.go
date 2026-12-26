@@ -31,11 +31,10 @@ func (formLog) AfterQuery(_ context.Context, e *bun.QueryEvent) {
 // formError is the first error bun wrote into query in place of a value,
 // up to its closing parenthesis; false when there is none.
 func formError(query string) (string, bool) {
-	i := strings.Index(query, unformed)
-	if i < 0 {
+	_, rest, ok := strings.Cut(query, unformed)
+	if !ok {
 		return "", false
 	}
-	rest := query[i+len(unformed):]
 	depth := 1
 	for j, r := range rest {
 		switch r {

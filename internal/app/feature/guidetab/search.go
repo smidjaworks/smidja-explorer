@@ -1,7 +1,8 @@
 package guidetab
 
 import (
-	"sort"
+	"cmp"
+	"slices"
 	"strings"
 
 	"reflib/internal/api"
@@ -39,7 +40,7 @@ func (g *Guide) Search(l, typed string) ([]api.GuideHit, error) {
 			hits = append(hits, h)
 		}
 	}
-	sort.SliceStable(hits, func(i, j int) bool { return hits[i].rank > hits[j].rank })
+	slices.SortStableFunc(hits, func(a, b hit) int { return cmp.Compare(b.rank, a.rank) })
 	out := make([]api.GuideHit, 0, len(hits))
 	for _, h := range hits {
 		out = append(out, h.GuideHit)

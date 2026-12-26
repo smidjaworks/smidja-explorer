@@ -28,8 +28,7 @@ func (e *DamagedError) Is(target error) bool { return target == ErrDamaged }
 // FirstProblem is the first problem a failed check found: SQLite's words
 // for a damaged file, or the error itself for a check that could not run.
 func FirstProblem(err error) string {
-	var d *DamagedError
-	if errors.As(err, &d) {
+	if d, ok := errors.AsType[*DamagedError](err); ok {
 		return d.First
 	}
 	if err == nil {

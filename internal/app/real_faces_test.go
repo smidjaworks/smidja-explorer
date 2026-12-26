@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"testing"
 	"time"
 
@@ -51,7 +50,7 @@ func realPhotosOf(t *testing.T, dir string, most, each int) string {
 	root, taken := t.TempDir(), 0
 	for _, p := range people {
 		files, _ := filepath.Glob(filepath.Join(dir, "photos", p.Name(), "*.jpg"))
-		sort.Strings(files)
+		slices.Sort(files)
 		if len(files) < each || taken == most {
 			continue
 		}

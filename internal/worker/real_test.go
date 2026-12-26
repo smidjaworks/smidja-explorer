@@ -108,9 +108,8 @@ func TestTheRealWorkerSaysWhyAFileGivesNoThumbnail(t *testing.T) {
 		long:                           "",
 	} {
 		_, err := cl.Thumbnail(ctx, c.ThumbnailParams{Path: path, Size: 64, Quality: 80})
-		var w *c.WorkerError
 		got := ""
-		if errors.As(err, &w) {
+		if w, ok := errors.AsType[*c.WorkerError](err); ok {
 			got = w.Code
 		} else if err != nil {
 			t.Fatal(err)

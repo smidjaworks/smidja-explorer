@@ -261,11 +261,9 @@ func (b *Backlog) run(ctx context.Context, batch []c.Job) {
 	var lost atomic.Bool
 	var wg sync.WaitGroup
 	for range min(b.places, len(batch)) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			b.work(ctx, todo, &lost)
-		}()
+		})
 	}
 	wg.Wait()
 	close(todo)

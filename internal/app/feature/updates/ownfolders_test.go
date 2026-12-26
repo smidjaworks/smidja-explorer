@@ -3,6 +3,7 @@ package updates
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"reflib/internal/app/base"
@@ -25,7 +26,7 @@ func TestTheStartRemovesOnlyTheAppsOwnFiles(t *testing.T) {
 		filepath.Join(updateDirName, "drafts", "a.png"),
 		filepath.Join(base.StandInsFolder, "holiday.jpg"),
 	}
-	for _, rel := range append(append([]string{}, ours...), owners...) {
+	for _, rel := range slices.Concat(ours, owners) {
 		write(t, filepath.Join(dir, rel))
 	}
 	clearUpdateFiles(dir)

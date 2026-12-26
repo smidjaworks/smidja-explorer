@@ -45,8 +45,8 @@ func TestTheTableSendsEveryFieldOnce(t *testing.T) {
 	}
 	var fields []string
 	ty := reflect.TypeFor[GivenFile]()
-	for i := range ty.NumField() {
-		name, _, _ := strings.Cut(ty.Field(i).Tag.Get("json"), ",")
+	for field := range ty.Fields() {
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
 		fields = append(fields, name)
 	}
 	if got := slices.Sorted(maps.Keys(sent)); !slices.Equal(got, slices.Sorted(slices.Values(fields))) {

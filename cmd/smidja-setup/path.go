@@ -36,7 +36,7 @@ func (e env) path(args []string) int {
 
 // pathWith is value with dir at its end, unless it holds it already.
 func pathWith(value, dir string) string {
-	for _, p := range strings.Split(value, ";") {
+	for p := range strings.SplitSeq(value, ";") {
 		if sameEntry(p, dir) {
 			return value
 		}

@@ -42,8 +42,7 @@ func ARun() *c.Run { return c.NewRun(time.Now()) }
 
 // APIError is the UI's error in err, nil for another error or none.
 func APIError(err error) *api.APIError {
-	var e *api.APIError
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*api.APIError](err); ok {
 		return e
 	}
 	return nil

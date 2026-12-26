@@ -35,7 +35,7 @@ func number(p string) bool {
 
 // preRelease: dot-separated parts, none empty, of [0-9A-Za-z-].
 func preRelease(pre string) bool {
-	for _, id := range strings.Split(pre, ".") {
+	for id := range strings.SplitSeq(pre, ".") {
 		if id == "" {
 			return false
 		}

@@ -314,7 +314,7 @@ func (l *CallLog[T]) lastCalls() []T {
 		return nil
 	}
 	var out []T
-	for _, line := range bytes.Split(data, []byte{'\n'}) {
+	for line := range bytes.SplitSeq(data, []byte{'\n'}) {
 		var call T
 		if json.Unmarshal(line, &call) == nil && l.whole(call) {
 			out = append(out, call)

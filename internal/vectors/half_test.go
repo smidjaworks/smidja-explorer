@@ -77,7 +77,7 @@ func TestEveryHalfRoundTrips(t *testing.T) {
 
 // FromHalf agrees with the definition, computed in float64.
 func TestFromHalfMatchesTheDefinition(t *testing.T) {
-	for i := 0; i < halfInf; i++ {
+	for i := range halfInf {
 		exp, frac := i>>halfFracBits, float64(i&halfFracMask)
 		want := math.Ldexp(1+frac/1024, exp-halfBias)
 		if exp == 0 {
@@ -97,7 +97,7 @@ func TestFromHalfMatchesTheDefinition(t *testing.T) {
 // ten fraction bits), and no nearer half exists.
 func TestRoundTripErrorBounds(t *testing.T) {
 	rng := rand.New(rand.NewSource(1))
-	for i := 0; i < 2_000_000; i++ {
+	for range 2_000_000 {
 		// magnitudes spread evenly over the exponents 2^-14 .. 2^14
 		f := float32(math.Ldexp(1+rng.Float64(), rng.Intn(29)-14))
 		if rng.Intn(2) == 0 {

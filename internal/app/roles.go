@@ -151,7 +151,7 @@ func (k *Core) rulesChanged(ctx context.Context, role c.ModelRole, files []c.Fil
 // that was undone or done again.
 func (k *Core) roleRuleTurned(ctx context.Context, st c.Step) {
 	var dirs []c.DirID
-	for _, part := range strings.Split(st.Args["dirs"], ",") {
+	for part := range strings.SplitSeq(st.Args["dirs"], ",") {
 		if id, err := strconv.ParseInt(part, 10, 64); err == nil {
 			dirs = append(dirs, c.DirID(id))
 		}

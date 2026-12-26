@@ -174,10 +174,8 @@ func matchError(got []c.MatchResult, views int) error {
 // appliesIn says whether any view's answer has the tag apply.
 func appliesIn(got []c.MatchResult, tag c.TagID) bool {
 	for _, r := range got {
-		for _, t := range r.Applies {
-			if t == tag {
-				return true
-			}
+		if slices.Contains(r.Applies, tag) {
+			return true
 		}
 	}
 	return false

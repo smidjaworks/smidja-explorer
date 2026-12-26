@@ -12,6 +12,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 // The photo-like images: landscapes of value noise (a sky, ridges, a
@@ -156,12 +157,7 @@ func landscape(seed uint64) *image.RGBA {
 
 func (s scene) inBlock(x, y int) bool {
 	p := image.Pt(x, y)
-	for _, b := range s.blocks {
-		if p.In(b) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(s.blocks, p.In)
 }
 
 // pixel is the scene's colour at (u, v), each from 0 to 1.

@@ -564,11 +564,9 @@ func TestTwoRequestsRecordedTogetherAreBothInTheSentList(t *testing.T) {
 	k, _ := updatesCore(t, r, nil)
 	var wg sync.WaitGroup
 	for i := range 20 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			k.Updates.recordSent(api.SentUpdateCheck, r.srv.URL, "", fmt.Sprint(i))
-		}()
+		})
 	}
 	wg.Wait()
 	if sent := k.Updates.Sent(time.Now().Add(-time.Hour)); len(sent) != 20 {

@@ -159,9 +159,9 @@ func toUndo(steps []c.Step) (c.Step, bool) {
 // toRedo is the oldest undone step: the undone ones are the newest, since
 // a new step drops them.
 func toRedo(steps []c.Step) (c.Step, bool) {
-	for i := len(steps) - 1; i >= 0; i-- {
-		if steps[i].State == c.StepUndone {
-			return steps[i], true
+	for _, step := range slices.Backward(steps) {
+		if step.State == c.StepUndone {
+			return step, true
 		}
 	}
 	return c.Step{}, false

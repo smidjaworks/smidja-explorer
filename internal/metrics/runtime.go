@@ -3,6 +3,7 @@ package metrics
 import (
 	"math"
 	"runtime/metrics"
+	"slices"
 	"time"
 )
 
@@ -65,12 +66,12 @@ func runtimeFigures(before, now runtimeRead, took time.Duration) map[string]floa
 // longestPause is the top of the highest bucket of pauses that grew from
 // before to now, in seconds; 0 when none did.
 func longestPause(before, now runtimeRead) float64 {
-	for i := len(now.pauses) - 1; i >= 0; i-- {
+	for i, count := range slices.Backward(now.pauses) {
 		var was uint64
 		if i < len(before.pauses) {
 			was = before.pauses[i]
 		}
-		if now.pauses[i] <= was {
+		if count <= was {
 			continue
 		}
 		top := now.bounds[i+1]

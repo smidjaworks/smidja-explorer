@@ -3,6 +3,7 @@ package contracts
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -233,12 +234,7 @@ func CheckSequence(name string, steps []SequenceStep) error {
 
 // KnownRole says whether a role is of StepRoles.
 func KnownRole(r StepRole) bool {
-	for _, k := range StepRoles {
-		if k == r {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(StepRoles, r)
 }
 
 // MarksOf are the marks of those of the files that are steps of the

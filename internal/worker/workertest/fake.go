@@ -109,7 +109,7 @@ func Log(t *testing.T, dir string) [][]string {
 	}
 	var out [][]string
 	at := map[string]int{}
-	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(b)), "\n") {
 		id, rest, ok := strings.Cut(line, " ")
 		if !ok {
 			continue

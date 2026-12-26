@@ -49,8 +49,7 @@ func refuse(code string, format string, args ...any) error {
 
 // RefusalCode is err's refusal code; "" when err is no refusal.
 func RefusalCode(err error) string {
-	var r *Refusal
-	if errors.As(err, &r) {
+	if r, ok := errors.AsType[*Refusal](err); ok {
 		return r.Code
 	}
 	return ""

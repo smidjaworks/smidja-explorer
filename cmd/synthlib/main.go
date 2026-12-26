@@ -91,15 +91,13 @@ func write(ctx context.Context, root string, files []File, jobs int) (*stats, er
 	var wg sync.WaitGroup
 	var first atomic.Pointer[error]
 	for range jobs {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for f := range todo {
 				if err := st.one(root, f); err != nil {
 					first.CompareAndSwap(nil, &err)
 				}
 			}
-		}()
+		})
 	}
 	feed(ctx, todo, files, &first)
 	wg.Wait()

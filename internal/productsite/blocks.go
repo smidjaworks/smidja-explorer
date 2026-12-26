@@ -1,6 +1,7 @@
 package productsite
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/yuin/goldmark/ast"
@@ -165,11 +166,8 @@ func propertyList(lines []string) string {
 // Facts' rows (one fact a row) in place of its boxes side by side.
 func facts(lines []string) string {
 	class := "ap-facts"
-	for _, line := range lines {
-		if strings.Count(line, "|") >= 2 {
-			class += " ap-facts--rows"
-			break
-		}
+	if slices.ContainsFunc(lines, func(line string) bool { return strings.Count(line, "|") >= 2 }) {
+		class += " ap-facts--rows"
 	}
 	var b strings.Builder
 	b.WriteString(`<dl class="` + class + `">`)

@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"testing"
 
 	"reflib/internal/classify"
@@ -71,7 +70,7 @@ func manyPhotos(t *testing.T, dir string) (string, []int) {
 	strangers := 0
 	for _, p := range people {
 		files, _ := filepath.Glob(filepath.Join(dir, "photos", p.Name(), "*.jpg"))
-		sort.Strings(files)
+		slices.Sort(files)
 		switch {
 		case len(files) >= manyLeast:
 			files = files[:min(len(files), manyMost)]

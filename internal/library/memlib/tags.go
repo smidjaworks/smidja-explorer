@@ -1,9 +1,9 @@
 package memlib
 
 import (
+	"cmp"
 	"context"
 	"slices"
-	"sort"
 	"time"
 
 	"reflib/internal/conv"
@@ -24,11 +24,8 @@ func (l *Library) Tags(_ context.Context, t c.TagType) ([]c.Tag, error) {
 			out = append(out, tag)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Name != out[j].Name {
-			return out[i].Name < out[j].Name
-		}
-		return out[i].ID < out[j].ID
+	slices.SortFunc(out, func(a, b c.Tag) int {
+		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID, b.ID))
 	})
 	return out, nil
 }
@@ -153,7 +150,7 @@ func (l *Library) Assignments(_ context.Context, file c.FileID) ([]c.TagAssignme
 	for _, a := range l.assigned[file] {
 		out = append(out, a)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Tag < out[j].Tag })
+	slices.SortFunc(out, func(a, b c.TagAssignment) int { return cmp.Compare(a.Tag, b.Tag) })
 	return out, nil
 }
 
@@ -199,7 +196,7 @@ func (l *Library) ReviewItems(_ context.Context, kind c.ReviewKind, limit int) (
 			out = append(out, item)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	slices.SortFunc(out, func(a, b c.ReviewItem) int { return cmp.Compare(a.ID, b.ID) })
 	out = conv.First(out, limit)
 	return out, nil
 }
@@ -395,7 +392,7 @@ func (l *Library) FilesAnswered(_ context.Context, t c.TagType) ([]c.FileID, err
 			}
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	slices.Sort(out)
 	return out, nil
 }
 
@@ -416,11 +413,8 @@ func (l *Library) AnsweredBy(_ context.Context, producer string) ([]c.TagAssignm
 			}
 		}
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].File != out[j].File {
-			return out[i].File < out[j].File
-		}
-		return out[i].Tag < out[j].Tag
+	slices.SortFunc(out, func(a, b c.TagAssignment) int {
+		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Tag, b.Tag))
 	})
 	return out, nil
 }
@@ -433,7 +427,7 @@ func (l *Library) Aliases(_ context.Context) ([]c.Alias, error) {
 	for _, a := range l.aliases {
 		out = append(out, a)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Text < out[j].Text })
+	slices.SortFunc(out, func(a, b c.Alias) int { return cmp.Compare(a.Text, b.Text) })
 	return out, nil
 }
 
@@ -476,7 +470,7 @@ func (l *Library) tagsIn(files []c.FileID, state c.TagState) map[c.FileID][]c.Ta
 			}
 		}
 		if len(on) > 0 {
-			sort.Slice(on, func(i, j int) bool { return on[i] < on[j] })
+			slices.Sort(on)
 			out[f] = on
 		}
 	}

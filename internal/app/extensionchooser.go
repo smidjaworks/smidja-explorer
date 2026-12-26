@@ -270,7 +270,7 @@ func (ch *chooser) filesIn(dir c.DirID) c.Query {
 // for and is left out.
 func chooserWords(query string) []c.SearchWord {
 	var out []c.SearchWord
-	for _, w := range strings.Fields(search.Fold(query)) {
+	for w := range strings.FieldsSeq(search.Fold(query)) {
 		if word := (c.SearchWord{Text: w}); word.Indexed() {
 			out = append(out, word)
 		}

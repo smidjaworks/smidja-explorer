@@ -225,7 +225,7 @@ func runTagRm(c *call) int { return c.tagWrite(instance.CmdTagRm) }
 // first word names the tags, split by commas.
 func (c *call) tagWrite(cmd string) int {
 	var tags []string
-	for _, t := range strings.Split(c.words[0], ",") {
+	for t := range strings.SplitSeq(c.words[0], ",") {
 		if t = strings.TrimSpace(t); t != "" {
 			tags = append(tags, t)
 		}

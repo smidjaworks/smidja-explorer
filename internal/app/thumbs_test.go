@@ -141,11 +141,9 @@ func TestRequestsForOneThumbnailShareOneCall(t *testing.T) {
 	var wg sync.WaitGroup
 	codes := make([]int, 8)
 	for i := range codes {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			codes[i] = fetch(h, thumbURL(rows[0], rows[0].ThumbV)).Code
-		}()
+		})
 	}
 	close(maker.Hold)
 	wg.Wait()

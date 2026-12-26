@@ -15,8 +15,7 @@ import (
 
 // mcpCode is the code of an assistant's refusal, or "".
 func mcpCode(err error) string {
-	var e *mcp.Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*mcp.Error](err); ok {
 		return e.Code
 	}
 	return ""

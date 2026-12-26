@@ -148,8 +148,7 @@ func TestNoFaceIsInTheExport(t *testing.T) {
 			return
 		}
 		seen[typ] = true
-		for i := range typ.NumField() {
-			f := typ.Field(i)
+		for f := range typ.Fields() {
 			name := strings.ToLower(f.Name)
 			picture := strings.HasSuffix(path, ".Picture") && name == "box"
 			if name != "byface" && !picture && (strings.Contains(name, "face") || strings.Contains(name, "box") || strings.Contains(name, "vector")) {

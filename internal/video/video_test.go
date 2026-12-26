@@ -61,8 +61,7 @@ func TestFindRefusesWhatIsNoFFmpeg(t *testing.T) {
 
 // code is the worker's code of an error.
 func code(err error) string {
-	var w *c.WorkerError
-	if errors.As(err, &w) {
+	if w, ok := errors.AsType[*c.WorkerError](err); ok {
 		return w.Code
 	}
 	return ""

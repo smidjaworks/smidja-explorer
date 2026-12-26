@@ -511,8 +511,7 @@ var opOf = map[string]string{
 func TestEveryMethodOfFilesIsRecorded(t *testing.T) {
 	t.Parallel()
 	iface := reflect.TypeFor[c.Files]()
-	for i := range iface.NumMethod() {
-		m := iface.Method(i)
+	for m := range iface.Methods() {
 		op, known := opOf[m.Name]
 		if !known {
 			t.Errorf("%s: not recorded by the decorator (add it, and its op here)", m.Name)
@@ -532,8 +531,7 @@ func argsFor(t *testing.T, fn reflect.Type, path string) []reflect.Value {
 	t.Helper()
 	ctxType := reflect.TypeFor[context.Context]()
 	var args []reflect.Value
-	for i := range fn.NumIn() {
-		in := fn.In(i)
+	for in := range fn.Ins() {
 		switch {
 		case in == ctxType:
 			args = append(args, reflect.ValueOf(ctx))
@@ -544,8 +542,8 @@ func argsFor(t *testing.T, fn reflect.Type, path string) []reflect.Value {
 		case in.Kind() == reflect.Func:
 			args = append(args, reflect.MakeFunc(in, func([]reflect.Value) []reflect.Value {
 				var out []reflect.Value
-				for j := range in.NumOut() {
-					out = append(out, reflect.Zero(in.Out(j)))
+				for result := range in.Outs() {
+					out = append(out, reflect.Zero(result))
 				}
 				return out
 			}))

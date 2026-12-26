@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -150,10 +151,8 @@ func cleanName(name string) string {
 // name that is only an extension.
 func withType(name, ext string) string {
 	have := strings.ToLower(path.Ext(name))
-	for _, e := range extsOf(ext) {
-		if have == e {
-			return name
-		}
+	if slices.Contains(extsOf(ext), have) {
+		return name
 	}
 	stem := strings.TrimSuffix(name, path.Ext(name))
 	if have == "" || len(have) > 6 {

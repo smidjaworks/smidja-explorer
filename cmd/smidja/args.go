@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -107,10 +108,8 @@ func (cmd command) flag(p *parsed, args []string, i int) (int, error) {
 // spec is the flag of a name.
 func (cmd command) spec(name string) (flagSpec, bool) {
 	for _, f := range cmd.flags {
-		for _, n := range f.names {
-			if n == name {
-				return f, true
-			}
+		if slices.Contains(f.names, name) {
+			return f, true
 		}
 	}
 	return flagSpec{}, false

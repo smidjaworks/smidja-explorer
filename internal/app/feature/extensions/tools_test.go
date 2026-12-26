@@ -462,13 +462,11 @@ func TestTheCrashMarkerIsWrittenInTheBackground(t *testing.T) {
 	}
 	var wg sync.WaitGroup
 	for i := range 30 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			id := "x" + itoa(i%3)
 			cs.begin(id)
 			cs.end(id)
-		}()
+		})
 	}
 	wg.Wait()
 	cs.begin("held")

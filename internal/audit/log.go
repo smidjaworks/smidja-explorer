@@ -235,7 +235,7 @@ func (l *Log) drop() {
 // lastSeq is the seq of the last line of the newest log file that has one;
 // 0 for none.
 func lastSeq(dir string) (int64, error) {
-	for i := 0; i < Keep; i++ {
+	for i := range Keep {
 		seq, found, err := lastSeqOf(filepath.Join(dir, nameOf(i)))
 		if err != nil || found {
 			return seq, err

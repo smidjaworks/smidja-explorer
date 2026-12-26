@@ -163,7 +163,7 @@ func (p *page) facts(e models.CatalogueEntry) {
 // cannot hold the bar between them.
 func faceSteps(steps string) string {
 	var parts []string
-	for _, part := range strings.Split(steps, "|") {
+	for part := range strings.SplitSeq(steps, "|") {
 		if part != "" {
 			parts = append(parts, "`"+part+"`")
 		}

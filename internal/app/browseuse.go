@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -157,9 +158,7 @@ func (k *Core) documents(ctx context.Context, files []c.FileID) (map[c.FileID]se
 		out[f.ID] = search.Document{{Column: search.ColName, Field: search.FieldName, Text: f.Name}}
 	}
 	docs, err := search.Documents(ctx, k.Lib, lib)
-	for id, d := range docs {
-		out[id] = d
-	}
+	maps.Copy(out, docs)
 	return out, err
 }
 

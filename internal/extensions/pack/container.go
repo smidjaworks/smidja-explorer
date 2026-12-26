@@ -102,7 +102,7 @@ func checkPath(f *zip.File, seen map[string]bool) error {
 	if trimmed == "" || strings.HasPrefix(name, "/") || strings.ContainsAny(name, "\\:\x00") {
 		return refuse(ReasonPath, "path %q is not allowed", name)
 	}
-	for _, seg := range strings.Split(trimmed, "/") {
+	for seg := range strings.SplitSeq(trimmed, "/") {
 		if seg == "" || strings.HasSuffix(seg, ".") || strings.HasSuffix(seg, " ") {
 			return refuse(ReasonPath, "path %q is not allowed", name)
 		}
@@ -172,7 +172,7 @@ func parseHashes(list []byte) (map[string]string, error) {
 	}
 	listed := map[string]string{}
 	var order []string
-	for _, line := range strings.Split(strings.TrimSuffix(text, "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSuffix(text, "\n"), "\n") {
 		sum, name, ok := strings.Cut(line, "  ")
 		if !ok || len(sum) != 64 || strings.ToLower(sum) != sum || name == "" {
 			return nil, refuse(ReasonListFormat, "%s: line %q is not \"<sha256>  <path>\"", FilesPath, line)

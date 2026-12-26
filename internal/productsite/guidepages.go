@@ -3,6 +3,7 @@ package productsite
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"reflib/internal/userguide"
@@ -12,10 +13,8 @@ import (
 // not written, its words alone; anything else, an error.
 func (b *builder) articleLink(p *Page) func(file string) (string, bool, error) {
 	return func(file string) (string, bool, error) {
-		for _, f := range b.written {
-			if f == file {
-				return p.href("guide/" + file + "/"), true, nil
-			}
+		if slices.Contains(b.written, file) {
+			return p.href("guide/" + file + "/"), true, nil
 		}
 		if b.outline.Has(file) {
 			return "", false, nil

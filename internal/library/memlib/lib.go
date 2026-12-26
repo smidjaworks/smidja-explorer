@@ -14,7 +14,6 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
-	"sort"
 	"sync"
 	"time"
 
@@ -382,7 +381,7 @@ func (l *Library) ChildDirs(_ context.Context, parent c.DirID) ([]c.Dir, error) 
 			out = append(out, l.view(d))
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return c.NameKey(out[i].Name) < c.NameKey(out[j].Name) })
+	slices.SortFunc(out, func(a, b c.Dir) int { return cmp.Compare(c.NameKey(a.Name), c.NameKey(b.Name)) })
 	return out, nil
 }
 
@@ -450,7 +449,7 @@ func (l *Library) ExcludedDirs(context.Context) ([]c.Dir, error) {
 			out = append(out, l.view(d))
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return c.PathKey(out[i].Path) < c.PathKey(out[j].Path) })
+	slices.SortFunc(out, func(a, b c.Dir) int { return cmp.Compare(c.PathKey(a.Path), c.PathKey(b.Path)) })
 	return out, nil
 }
 
@@ -480,7 +479,7 @@ func (l *Library) dirsWhere(pass func(*dir) bool) []c.Dir {
 			out = append(out, l.view(d))
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return c.PathKey(out[i].Path) < c.PathKey(out[j].Path) })
+	slices.SortFunc(out, func(a, b c.Dir) int { return cmp.Compare(c.PathKey(a.Path), c.PathKey(b.Path)) })
 	return out
 }
 
@@ -627,7 +626,7 @@ func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []str
 			delete(l.seqDirs, id)
 		}
 	}
-	sort.Slice(removed, func(i, j int) bool { return removed[i] < removed[j] })
+	slices.Sort(removed)
 	return removed, nil
 }
 

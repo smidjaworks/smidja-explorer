@@ -1,11 +1,12 @@
 package index
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"io/fs"
 	"path/filepath"
-	"sort"
+	"slices"
 	"sync"
 	"time"
 
@@ -153,7 +154,7 @@ func sorted(set map[string]string) []string {
 	for _, p := range set {
 		out = append(out, p)
 	}
-	sort.Slice(out, func(i, j int) bool { return c.PathKey(out[i]) < c.PathKey(out[j]) })
+	slices.SortFunc(out, func(a, b string) int { return cmp.Compare(c.PathKey(a), c.PathKey(b)) })
 	return out
 }
 

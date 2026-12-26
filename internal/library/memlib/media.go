@@ -55,10 +55,8 @@ func (l *Library) hasMedium(f c.FileID, tags []c.TagID) bool {
 		return false
 	}
 	for _, m := range l.mediaOf(f) {
-		for _, t := range tags {
-			if m == t {
-				return true
-			}
+		if slices.Contains(tags, m) {
+			return true
 		}
 	}
 	return false

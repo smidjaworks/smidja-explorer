@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"maps"
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
@@ -298,9 +299,7 @@ func place(p extensions.Place) api.ExtensionPlace {
 // texts are a resolved text's words by language; never nil.
 func texts(l extensions.Localised) map[string]string {
 	out := map[string]string{}
-	for lang, s := range l.Text {
-		out[lang] = s
-	}
+	maps.Copy(out, l.Text)
 	return out
 }
 

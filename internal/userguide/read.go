@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -27,10 +28,8 @@ type Outline struct {
 // Has reports whether the outline names an article by its file name.
 func (o Outline) Has(file string) bool {
 	for _, c := range o.Chapters {
-		for _, f := range c.Files {
-			if f == file {
-				return true
-			}
+		if slices.Contains(c.Files, file) {
+			return true
 		}
 	}
 	return false
@@ -97,7 +96,7 @@ func SplitFront(src []byte) (map[string]string, []byte, error) {
 	head := src[4 : 4+end]
 	body := src[4+end+5:]
 	fields := map[string]string{}
-	for _, line := range strings.Split(string(head), "\n") {
+	for line := range strings.SplitSeq(string(head), "\n") {
 		k, v, ok := strings.Cut(line, ":")
 		if !ok {
 			return nil, nil, fmt.Errorf("header line %q", line)
@@ -150,10 +149,8 @@ func Written(fsys fs.FS, o Outline) []string {
 // ChapterOf names the outline chapter an article's file is in.
 func (o Outline) ChapterOf(file string) string {
 	for _, c := range o.Chapters {
-		for _, f := range c.Files {
-			if f == file {
-				return c.Key
-			}
+		if slices.Contains(c.Files, file) {
+			return c.Key
 		}
 	}
 	return ""

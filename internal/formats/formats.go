@@ -59,11 +59,11 @@ type Registry struct {
 func New() *Registry {
 	r := &Registry{byExt: map[string]format{}}
 	for kind, exts := range known {
-		for _, ext := range strings.Fields(exts) {
+		for ext := range strings.FieldsSeq(exts) {
 			r.byExt[ext] = format{kind: kind}
 		}
 	}
-	for _, ext := range strings.Fields(decoded) {
+	for ext := range strings.FieldsSeq(decoded) {
 		r.byExt[ext] = format{kind: c.KindImage, drawn: true}
 	}
 	for _, a := range standin.Adapters() {

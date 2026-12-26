@@ -146,8 +146,7 @@ func (k *Core) fetchPicture(ctx context.Context, address string) ([]byte, error)
 	k.Sent.Record(api.SentWebPicture, address, answered, got)
 	if err != nil {
 		logger.Warn("a picture from a browser: fetching", "host", host, "err", err)
-		var refused *webRefusal
-		if errors.As(err, &refused) {
+		if _, ok := errors.AsType[*webRefusal](err); ok {
 			return nil, err
 		}
 		return nil, refuseWeb(api.ReasonWebFetchFailed, map[string]string{"host": host})

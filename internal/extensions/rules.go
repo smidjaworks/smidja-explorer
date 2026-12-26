@@ -2,7 +2,6 @@ package extensions
 
 import (
 	"slices"
-	"sort"
 	"strconv"
 )
 
@@ -117,7 +116,7 @@ func checkEntries(m Manifest, files Files) []Finding {
 		for p := range m.Run.Entry.ByPlatform {
 			platforms = append(platforms, p)
 		}
-		sort.Strings(platforms)
+		slices.Sort(platforms)
 		for _, p := range platforms {
 			need(m.Run.Entry.ByPlatform[p], "run.entry."+p)
 		}

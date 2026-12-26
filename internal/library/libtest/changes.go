@@ -124,8 +124,8 @@ var reads = []string{
 // write cannot skip marking; and each write that marks is called below.
 func testEveryMethodIsAWriteOrARead(t *testing.T, _ Store) {
 	lib := reflect.TypeFor[c.Library]()
-	for i := range lib.NumMethod() {
-		name := lib.Method(i).Name
+	for method := range lib.Methods() {
+		name := method.Name
 		_, write := writeAreas[name]
 		if write == slices.Contains(reads, name) {
 			t.Errorf("%s: in both lists or in neither; a write goes in writeAreas with its areas (ADR 0051 §6)", name)

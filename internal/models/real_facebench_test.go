@@ -7,7 +7,7 @@ import (
 	"image/jpeg"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -273,7 +273,7 @@ func benchPeopleOf(t *testing.T, dir string) [][]string {
 	var out [][]string
 	for _, p := range people {
 		files, _ := filepath.Glob(filepath.Join(dir, "photos", p.Name(), "*.jpg"))
-		sort.Strings(files)
+		slices.Sort(files)
 		if len(files) >= benchEach && len(out) < benchPeople {
 			out = append(out, files[:benchEach])
 		}

@@ -2,6 +2,7 @@ package audit
 
 import (
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -28,11 +29,11 @@ func (j *join) file(recs []*record, visit func(*Entry) bool) bool {
 			j.roots[r.Root] = r.Path
 		}
 	}
-	for i := len(recs) - 1; i >= 0; i-- {
-		if !j.take(recs[i]) {
+	for _, rec := range slices.Backward(recs) {
+		if !j.take(rec) {
 			continue
 		}
-		if !visit(j.entryOf(recs[i])) {
+		if !visit(j.entryOf(rec)) {
 			return false
 		}
 	}

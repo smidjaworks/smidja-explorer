@@ -320,18 +320,9 @@ func TestIgnoredNamesSayWhichAreBuiltIn(t *testing.T) {
 			t.Errorf("a built-in name: %+v", n)
 		}
 	}
-	if !slicesContain(list, api.IgnoredName{Key: "highres", BuiltIn: true}) {
+	if !slices.Contains(list, api.IgnoredName{Key: "highres", BuiltIn: true}) {
 		t.Errorf("highres is built in: %+v", list)
 	}
-}
-
-func slicesContain[T comparable](list []T, x T) bool {
-	for _, y := range list {
-		if y == x {
-			return true
-		}
-	}
-	return false
 }
 
 // One text, one tag (ADR 0049 §3): a tag takes no name that is another

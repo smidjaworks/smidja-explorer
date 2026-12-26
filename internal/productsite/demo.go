@@ -103,7 +103,7 @@ func (d Demo) WordMatches(query string) []string {
 }
 
 func demoFinds(own []string, query string) bool {
-	for _, w := range strings.Fields(strings.ToLower(query)) {
+	for w := range strings.FieldsSeq(strings.ToLower(query)) {
 		not := strings.HasPrefix(w, "-")
 		word := strings.TrimPrefix(w, "-")
 		keyed := false

@@ -107,8 +107,7 @@ func (x *Extensions) runCalls(r *commandRun) error {
 // about, so the next may still be answered: not a refusal, nor a tool that
 // is not reachable, asks to wait or was given up.
 func ofTheFile(err error) bool {
-	var own *fileError
-	if errors.As(err, &own) {
+	if _, ok := errors.AsType[*fileError](err); ok {
 		return true
 	}
 	f := call.AsFailure(err)

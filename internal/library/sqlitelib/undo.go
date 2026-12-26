@@ -167,10 +167,10 @@ func (l *Library) AddPaths(ctx context.Context, step c.StepID, changes []c.PathC
 		}
 		row := undoRowRow{StepID: int64(step), Tbl: pathTable, Key: toJSON(key)}
 		if p.Before != "" {
-			row.Before = ptr(toJSON(map[string]any{"path": p.Before}))
+			row.Before = new(toJSON(map[string]any{"path": p.Before}))
 		}
 		if p.After != "" {
-			row.After = ptr(toJSON(map[string]any{"path": p.After, "size": p.Size, "modified": nanos(p.Modified)}))
+			row.After = new(toJSON(map[string]any{"path": p.After, "size": p.Size, "modified": nanos(p.Modified)}))
 		}
 		return row
 	})
@@ -186,8 +186,6 @@ func (l *Library) AddPaths(ctx context.Context, step c.StepID, changes []c.PathC
 		return markDone(ctx, tx, step)
 	})
 }
-
-func ptr[T any](v T) *T { return &v }
 
 func (l *Library) StepPaths(ctx context.Context, step c.StepID) ([]c.PathChange, error) {
 	var rows []undoRowRow

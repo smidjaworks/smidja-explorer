@@ -1,6 +1,7 @@
 package memlib
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"sort"
@@ -254,7 +255,7 @@ func (l *Library) FailedJobs(_ context.Context, kind c.JobKind, limit int) ([]c.
 			out = append(out, *j)
 		}
 	}
-	sort.Slice(out, func(a, b int) bool { return out[a].ID > out[b].ID })
+	slices.SortFunc(out, func(a, b c.Job) int { return cmp.Compare(b.ID, a.ID) })
 	out = conv.First(out, limit)
 	return out, nil
 }
@@ -284,7 +285,7 @@ func (l *Library) JobsFor(_ context.Context, kind c.JobKind, files []c.FileID) (
 			out = append(out, *j)
 		}
 	}
-	sort.Slice(out, func(a, b int) bool { return out[a].ID < out[b].ID })
+	slices.SortFunc(out, func(a, b c.Job) int { return cmp.Compare(a.ID, b.ID) })
 	return out, nil
 }
 
@@ -339,6 +340,6 @@ func (l *Library) Jobs(context.Context) ([]c.Job, error) {
 	for _, j := range l.jobs {
 		out = append(out, *j)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	slices.SortFunc(out, func(a, b c.Job) int { return cmp.Compare(a.ID, b.ID) })
 	return out, nil
 }

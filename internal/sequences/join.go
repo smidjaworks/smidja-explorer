@@ -104,7 +104,7 @@ func sameSet(out []Joined, taken map[c.FileID]int, steps []c.SequenceStep) (at i
 // order first seen.
 func joinCodes(codes, more string) string {
 	out := strings.Split(codes, ",")
-	for _, x := range strings.Split(more, ",") {
+	for x := range strings.SplitSeq(more, ",") {
 		if x != "" && !slices.Contains(out, x) {
 			out = append(out, x)
 		}

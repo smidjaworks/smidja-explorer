@@ -5,7 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"testing"
 	"time"
 
@@ -95,7 +95,7 @@ func gatePhotos(t *testing.T, dir string) [][]string {
 	var out [][]string
 	for _, p := range people {
 		files, _ := filepath.Glob(filepath.Join(dir, "photos", p.Name(), "*.jpg"))
-		sort.Strings(files)
+		slices.Sort(files)
 		if len(files) >= gateEach && len(out) < gatePeople {
 			out = append(out, files[:gateEach])
 		}
@@ -282,7 +282,7 @@ func spread(v []float64) string {
 		return "none"
 	}
 	s := append([]float64(nil), v...)
-	sort.Float64s(s)
+	slices.Sort(s)
 	at := func(q float64) float64 { return s[int(q*float64(len(s)-1))] }
 	return fmt.Sprintf("n=%d p5=%.3f p50=%.3f p95=%.3f", len(s), at(0.05), at(0.5), at(0.95))
 }

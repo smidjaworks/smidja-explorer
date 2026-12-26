@@ -5,7 +5,7 @@ package phash
 
 import (
 	"math"
-	"sort"
+	"slices"
 )
 
 // Side is the width and height of the grey image.
@@ -39,7 +39,7 @@ func Hash(grey [Side * Side]byte) uint64 {
 	coef := transform(grey)
 	rest := make([]float64, 0, block*block-1)
 	rest = append(rest, coef[1:]...)
-	sort.Float64s(rest)
+	slices.Sort(rest)
 	median := rest[len(rest)/2]
 	var h uint64
 	for i := 1; i < block*block; i++ {

@@ -3,6 +3,7 @@ package notices
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -12,7 +13,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 )
 
@@ -56,7 +56,7 @@ func GoModules(root string) ([]Module, error) {
 	for _, m := range found {
 		mods = append(mods, m)
 	}
-	sort.Slice(mods, func(i, j int) bool { return mods[i].Path < mods[j].Path })
+	slices.SortFunc(mods, func(a, b Module) int { return cmp.Compare(a.Path, b.Path) })
 	return mods, lines.Err()
 }
 
@@ -122,7 +122,7 @@ func NpmPackages(frontend string) ([]Package, error) {
 		name := key[strings.LastIndex(key, "node_modules/")+len("node_modules/"):]
 		pkgs = append(pkgs, Package{Name: name, Version: p.Version, Licence: p.License, Dir: filepath.Join(frontend, filepath.FromSlash(key))})
 	}
-	sort.Slice(pkgs, func(i, j int) bool { return pkgs[i].Name < pkgs[j].Name })
+	slices.SortFunc(pkgs, func(a, b Package) int { return cmp.Compare(a.Name, b.Name) })
 	return pkgs, nil
 }
 

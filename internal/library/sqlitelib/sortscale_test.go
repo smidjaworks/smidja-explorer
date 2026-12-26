@@ -23,7 +23,7 @@ func TestAnExpandedViewOfAWholeLibraryInSeveralKeys(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "lib")
 	base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	exts := []string{"png", "jpg", "webp", "gif", "mp4"}
-	for d := 0; d < n/perDir; d++ {
+	for d := range n / perDir {
 		entries := make([]c.ScanEntry, perDir)
 		for i := range entries {
 			k := d*perDir + i

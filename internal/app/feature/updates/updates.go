@@ -294,8 +294,7 @@ func sentFailCode(ctx context.Context, err error) string {
 
 // waitMs is until when GitHub asked to wait; 0 for another failure.
 func waitMs(err error) int64 {
-	var wait *update.WaitError
-	if errors.As(err, &wait) {
+	if wait, ok := errors.AsType[*update.WaitError](err); ok {
 		return wait.Until.UnixMilli()
 	}
 	return 0
