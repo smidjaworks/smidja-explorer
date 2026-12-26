@@ -508,7 +508,7 @@ The sources are a feature of their own, `internal/app/feature/extensionmarket`, 
 - **Text**: the app's words only in `frontend/src/i18n`; Go sends codes.
 - **Platform**: process, job object and program finding only through `contracts.Platform`.
 - **Tests on generated data only**; the live checks in Windows Sandbox; no measurement unless the owner asks.
-- **Docs in step**: `docs/plan.md`, `docs/phases.md`, the package docs, the diagrams, the guide at each milestone, and this file's note of each step.
+- **Docs in step**: `docs/plan.md`, the package docs, the diagrams, the guide at each milestone, and this file's note of each step.
 - **smidja-extensions in step**: a change to a name or a payload is made there first, then synced (0.2).
 
 ## Risks

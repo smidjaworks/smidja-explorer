@@ -1,6 +1,6 @@
 # 0046: Phase 3b: saved views, favourites and collections, undo, the export and the update path
 
-Status: Accepted (the owner, 2026-11-30), with every point under "Agreed with the owner" as recommended. The design note phase 3b asks for ([phases](../phases.md)). Drawn on boards 40 to 44 of the [design canvas](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M).
+Status: Accepted (the owner, 2026-11-30), with every point under "Agreed with the owner" as recommended. The design note phase 3b asks for ([phases](../plan.md#done)). Drawn on boards 40 to 44 of the [design canvas](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M).
 
 ## Context
 

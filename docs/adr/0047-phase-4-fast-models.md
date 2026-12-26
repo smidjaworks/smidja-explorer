@@ -1,6 +1,6 @@
 # 0047: Phase 4: the models, the tagger interface, the tokenizer, find similar, look-alike groups, the classifier's numbers, the pause rules and licences
 
-Status: Accepted (the owner, 2026-11-30). The design note phase 4 asks for ([phases](../phases.md)). The owner decided: the embedding model is SigLIP 2, downloaded models go into a models folder next to the app (section 4), taggers are generic, behind one Go interface (section 15), JoyTag tags photos (section 3), and text search by description is not in phase 4 (section 9); every other point is as recommended here.
+Status: Accepted (the owner, 2026-11-30). The design note phase 4 asks for ([phases](../plan.md#done)). The owner decided: the embedding model is SigLIP 2, downloaded models go into a models folder next to the app (section 4), taggers are generic, behind one Go interface (section 15), JoyTag tags photos (section 3), and text search by description is not in phase 4 (section 9); every other point is as recommended here.
 
 ## Context
 
